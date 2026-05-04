@@ -1,0 +1,1450 @@
+{
+  "metadata": {
+    "lastUpdated": "2026-01-19T00:00:00Z",
+    "version": "2.0",
+    "description": "NVQS Dashboard Dummy Data - 3 Years (2024, 2025, 2026)"
+  },
+  
+  "years": {
+    "2024": {
+      "summary": {
+        "yearWiseEnrollment": {
+          "total": 485234,
+          "trend": [38000, 42000, 39000, 45000, 43000, 52000, 48000, 58000, 55000, 62000, 60000, 65000],
+          "labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+          "changePercent": 8.2,
+          "provinceWise": {
+            "years": [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+            "AJK": [309, 1443, 3045, 1276, 1590, 2000, 2500, 3000, 3500, 4405, 5046],
+            "Baluchistan": [500, 1000, 1000, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500],
+            "GB": [200, 500, 500, 500, 700, 800, 900, 1000, 1100, 1200, 1300],
+            "ICT": [200, 500, 500, 500, 700, 800, 900, 1000, 1100, 1200, 1300],
+            "KP": [100, 1000, 1000, 5949, 7874, 9240, 11896, 14034, 15443, 16572, 18360],
+            "FATA": [80, 300, 450, 1200, 1600, 2200, 2900, 3600, 4200, 5100, 5900],
+            "Punjab": [309, 1443, 3045, 15432, 15935, 20996, 25198, 47307, 57182, 77530, 99401],
+            "Sindh": [100, 1000, 1000, 4649, 5979, 6613, 7293, 8216, 9210, 12617, 13998]
+          }
+        },
+        "instituteProvinceWise": {
+          "total": 2156,
+          "changePercent": 5.8,
+          "breakdown": [
+            { "province": "AJK", "count": 38 },
+            { "province": "Baluchistan", "count": 298 },
+            { "province": "GB", "count": 65 },
+            { "province": "ICT", "count": 34 },
+            { "province": "KP", "count": 116 },
+            { "province": "FATA", "count": 125 },
+            { "province": "Punjab", "count": 995 },
+            { "province": "Sindh", "count": 240 }
+          ]
+        },
+        "cbtaTotal": {
+          "value": 385234,
+          "formatted": "$13,456",
+          "changePercent": 12.3,
+          "gender": {
+            "male": 197234,
+            "female": 187800,
+            "trans": 200
+          }
+        },
+        "iscedWiseEnrollment": {
+          "total": 96542,
+          "distribution": [22, 32, 25, 15, 6],
+          "labels": ["ISCED 2", "ISCED 3", "ISCED 4", "ISCED 5", "ISCED 6"],
+          "detailedCategories": {
+            "labels": ["Audio visual", "Fashion & ID", "Finearts", "Handicrafts", "Management", "Marketing", "Wholesale", "Computer use", "Software", "Electricity & energy", "Electronics", "Mechanics", "Motor vehicles", "Food processing", "Materials", "Textiles", "Mining", "Civil Eng", "Crop & livestock", "Nursing", "Domestic services", "Hair & beauty serv", "Hotel & Cat", "Transportation", "Health Sciences", "Agriculture & Forestry", "Construction & Building", "ICT & Digital Literacy", "Tourism & Hospitality", "Business & Admin", "Teacher Training", "Green Skills & Environment"],
+            "values": [1200, 115000, 800, 500, 15000, 2000, 160000, 25000, 18000, 90000, 35000, 28000, 22000, 1500, 3000, 12000, 400, 45000, 8000, 25000, 5000, 70000, 18000, 15000, 18500, 14200, 22100, 19800, 16500, 25600, 9200, 8400]
+          }
+        },
+        "cbtAssessment": {
+          "total": 67234,
+          "changePercent": 6.5,
+          "assessmentStatus": {
+            "completed": 62662,
+            "nyc": 3429,
+            "absent": 1143
+          },
+          "certificateStatus": {
+            "issued": 59378,
+            "pending": 7856
+          }
+        },
+        "rplAssessment": {
+          "total": 98456,
+          "changePercent": 4.2,
+          "gender": {
+            "male": 77234,
+            "female": 21180,
+            "trans": 42
+          },
+          "assessmentStatus": {
+            "completed": 83884,
+            "nyc": 10633,
+            "absent": 3939
+          },
+          "certificateStatus": {
+            "issued": 94321,
+            "pending": 4135
+          }
+        },
+        "genderCompletion": {
+          "male": {
+            "completed": 246742,
+            "nyc": 8057
+          },
+          "female": {
+            "completed": 193974,
+            "nyc": 2150
+          }
+        },
+        "instructors": {
+          "total": 6254,
+          "male": 3752,
+          "female": 2502,
+          "changePercent": 5.2
+        },
+        "qabs": {
+          "total": 11,
+          "changePercent": 0
+        },
+        "institutes": {
+          "total": 2156,
+          "changePercent": 5.8
+        },
+        "enrollment": {
+          "total": 485234,
+          "changePercent": 8.2
+        },
+        "assessors": {
+          "total": 2856,
+          "changePercent": 4.5,
+          "byProvince": [
+            { "province": "AJK", "count": 146 },
+            { "province": "Baluchistan", "count": 193 },
+            { "province": "GB", "count": 67 },
+            { "province": "ICT", "count": 58 },
+            { "province": "KP", "count": 770 },
+            { "province": "FATA", "count": 214 },
+            { "province": "Punjab", "count": 1636 },
+            { "province": "Sindh", "count": 329 }
+          ]
+        },
+        "convenors": {
+          "total": 428,
+          "changePercent": 5.2,
+          "byProvince": [
+            { "province": "AJK", "count": 22 },
+            { "province": "Baluchistan", "count": 29 },
+            { "province": "GB", "count": 10 },
+            { "province": "ICT", "count": 9 },
+            { "province": "KP", "count": 116 },
+            { "province": "FATA", "count": 32 },
+            { "province": "Punjab", "count": 245 },
+            { "province": "Sindh", "count": 49 }
+          ]
+        },
+        "instituteDistrictWise": {
+          "Punjab": [
+            { "district": "Lahore", "count": 285 },
+            { "district": "Faisalabad", "count": 192 },
+            { "district": "Rawalpindi", "count": 148 },
+            { "district": "Multan", "count": 125 },
+            { "district": "Gujranwala", "count": 98 },
+            { "district": "Sargodha", "count": 72 },
+            { "district": "Bahawalpur", "count": 48 },
+            { "district": "DeraGhaziKhan", "count": 27 }
+          ],
+          "Sindh": [
+            { "district": "Karachi", "count": 95 },
+            { "district": "Hyderabad", "count": 52 },
+            { "district": "Sukkur", "count": 32 },
+            { "district": "Larkana", "count": 28 },
+            { "district": "MirpurKhas", "count": 18 },
+            { "district": "RannofKutch", "count": 15 }
+          ],
+          "KP": [
+            { "district": "Peshawar", "count": 42 },
+            { "district": "Mardan", "count": 22 },
+            { "district": "Malakand", "count": 15 },
+            { "district": "Hazara", "count": 12 },
+            { "district": "DeraIsmailKhan", "count": 10 },
+            { "district": "Bannu", "count": 8 },
+            { "district": "Kohat", "count": 5 },
+            { "district": "F.A.T.A.", "count": 2 }
+          ],
+          "Baluchistan": [
+            { "district": "Quetta", "count": 125 },
+            { "district": "Kalat", "count": 58 },
+            { "district": "Makran", "count": 52 },
+            { "district": "Nasirabad", "count": 35 },
+            { "district": "Sibi", "count": 18 },
+            { "district": "Zhob", "count": 10 }
+          ],
+          "AJK": [{ "district": "AzadKashmir", "count": 38 }],
+          "GB": [{ "district": "NorthernAreas", "count": 65 }],
+          "ICT": [{ "district": "Islamabad", "count": 34 }],
+          "FATA": [{ "district": "F.A.T.A.", "count": 125 }]
+        },
+        "instituteDivisionWise": {
+          "Punjab": [
+            { "division": "Lahore", "count": 42 },
+            { "division": "Faisalabad", "count": 28 },
+            { "division": "Rawalpindi", "count": 22 },
+            { "division": "Multan", "count": 18 },
+            { "division": "Sargodha", "count": 12 },
+            { "division": "Bahawalpur", "count": 8 },
+            { "division": "Gujranwala1", "count": 10 },
+            { "division": "Sheikhupura", "count": 7 }
+          ],
+          "Sindh": [
+            { "division": "KarachiCentral", "count": 25 },
+            { "division": "KarachiEast", "count": 18 },
+            { "division": "Hyderabad", "count": 12 },
+            { "division": "Sukkur", "count": 8 },
+            { "division": "RannofKutch", "count": 5 }
+          ],
+          "AJK": [
+            { "division": "Muzaffarabad", "count": 10 },
+            { "division": "Mirpur", "count": 8 },
+            { "division": "Bagh", "count": 5 }
+          ],
+          "Baluchistan": [
+            { "division": "Quetta", "count": 35 },
+            { "division": "Kalat", "count": 15 }
+          ],
+          "GB": [{ "division": "Gilgit", "count": 20 }],
+          "ICT": [{ "division": "Islamabad", "count": 34 }],
+          "KP": [
+            { "division": "Peshawar", "count": 25 },
+            { "division": "Mardan", "count": 12 }
+          ],
+          "FATA": [{ "division": "Khyber", "count": 15 }]
+        },
+        "qualifications": {
+          "total": 385,
+          "changePercent": 2.1
+        },
+        "competencies": {
+          "total": 1654,
+          "changePercent": 3.8
+        },
+        "dropout": {
+          "total": 11234,
+          "male": 7189,
+          "female": 4045,
+          "changePercent": 3.8
+        },
+        "cbtaStatus": {
+          "completed": 285234,
+          "nyc": 4890,
+          "abandoned": 15234
+        },
+        "rplStatus": {
+          "completed": 78456,
+          "nyc": 3522,
+          "abandoned": 9642
+        }
+      },
+      "genderWise": [
+        { "province": "AJK", "male": 18523, "female": 28456, "trans": 4 },
+        { "province": "Baluchistan", "male": 9023, "female": 6034, "trans": 2 },
+        { "province": "GB", "male": 1493, "female": 502, "trans": 3 },
+        { "province": "ICT", "male": 11342, "female": 3248, "trans": 18 },
+        { "province": "KP", "male": 53232, "female": 27189, "trans": 15 },
+        { "province": "FATA", "male": 16754, "female": 9455, "trans": 3 },
+        { "province": "Punjab", "male": 153630, "female": 129167, "trans": 16 },
+        { "province": "Sindh", "male": 28494, "female": 15281, "trans": 6 }
+      ],
+      "streamWise": [
+        { "province": "AJK", "cbta": 44789, "rpl": 2172 },
+        { "province": "Baluchistan", "cbta": 8076, "rpl": 6980 },
+        { "province": "GB", "cbta": 108, "rpl": 1891 },
+        { "province": "ICT", "cbta": 3716, "rpl": 10894 },
+        { "province": "KP", "cbta": 69176, "rpl": 11234 },
+        { "province": "FATA", "cbta": 20850, "rpl": 5350 },
+        { "province": "Punjab", "cbta": 227006, "rpl": 55820 },
+        { "province": "Sindh", "cbta": 34790, "rpl": 8992 }
+      ],
+      "assessorsByDistrict": {
+        "Punjab": [
+          { "district": "Lahore", "count": 468 },
+          { "district": "Faisalabad", "count": 312 },
+          { "district": "Rawalpindi", "count": 245 },
+          { "district": "Multan", "count": 198 },
+          { "district": "Gujranwala", "count": 156 },
+          { "district": "Sargodha", "count": 112 },
+          { "district": "Bahawalpur", "count": 82 },
+          { "district": "DeraGhaziKhan", "count": 63 }
+        ],
+        "Sindh": [
+          { "district": "Karachi", "count": 142 },
+          { "district": "Hyderabad", "count": 68 },
+          { "district": "Sukkur", "count": 42 },
+          { "district": "Larkana", "count": 35 },
+          { "district": "MirpurKhas", "count": 28 },
+          { "district": "RannofKutch", "count": 14 }
+        ],
+        "KP": [
+          { "district": "Peshawar", "count": 285 },
+          { "district": "Mardan", "count": 142 },
+          { "district": "Malakand", "count": 98 },
+          { "district": "Hazara", "count": 88 },
+          { "district": "DeraIsmailKhan", "count": 72 },
+          { "district": "Bannu", "count": 45 },
+          { "district": "Kohat", "count": 28 },
+          { "district": "F.A.T.A.", "count": 12 }
+        ],
+        "Baluchistan": [
+          { "district": "Quetta", "count": 78 },
+          { "district": "Kalat", "count": 38 },
+          { "district": "Makran", "count": 32 },
+          { "district": "Nasirabad", "count": 25 },
+          { "district": "Sibi", "count": 12 },
+          { "district": "Zhob", "count": 8 }
+        ],
+        "AJK": [{ "district": "AzadKashmir", "count": 146 }],
+        "GB": [{ "district": "NorthernAreas", "count": 67 }],
+        "ICT": [{ "district": "Islamabad", "count": 58 }],
+        "FATA": [{ "district": "F.A.T.A.", "count": 214 }]
+      },
+      "convenorsByDistrict": {
+        "Punjab": [
+          { "district": "Lahore", "count": 72 },
+          { "district": "Faisalabad", "count": 48 },
+          { "district": "Rawalpindi", "count": 38 },
+          { "district": "Multan", "count": 32 },
+          { "district": "Gujranwala", "count": 22 },
+          { "district": "Sargodha", "count": 18 },
+          { "district": "Bahawalpur", "count": 10 },
+          { "district": "DeraGhaziKhan", "count": 5 }
+        ],
+        "Sindh": [
+          { "district": "Karachi", "count": 18 },
+          { "district": "Hyderabad", "count": 10 },
+          { "district": "Sukkur", "count": 8 },
+          { "district": "Larkana", "count": 5 },
+          { "district": "MirpurKhas", "count": 4 },
+          { "district": "RannofKutch", "count": 4 }
+        ],
+        "KP": [
+          { "district": "Peshawar", "count": 38 },
+          { "district": "Mardan", "count": 22 },
+          { "district": "Malakand", "count": 18 },
+          { "district": "Hazara", "count": 14 },
+          { "district": "DeraIsmailKhan", "count": 12 },
+          { "district": "Bannu", "count": 6 },
+          { "district": "Kohat", "count": 4 },
+          { "district": "F.A.T.A.", "count": 2 }
+        ],
+        "Baluchistan": [
+          { "district": "Quetta", "count": 12 },
+          { "district": "Kalat", "count": 6 },
+          { "district": "Makran", "count": 5 },
+          { "district": "Nasirabad", "count": 3 },
+          { "district": "Sibi", "count": 2 },
+          { "district": "Zhob", "count": 1 }
+        ],
+        "AJK": [{ "district": "AzadKashmir", "count": 22 }],
+        "GB": [{ "district": "NorthernAreas", "count": 10 }],
+        "ICT": [{ "district": "Islamabad", "count": 9 }],
+        "FATA": [{ "district": "F.A.T.A.", "count": 32 }]
+      },
+      "enrollmentByDistrict": {
+        "Punjab": [
+          { "district": "Lahore", "count": 85200 },
+          { "district": "Faisalabad", "count": 57200 },
+          { "district": "Rawalpindi", "count": 44100 },
+          { "district": "Multan", "count": 37200 },
+          { "district": "Gujranwala", "count": 29400 },
+          { "district": "Sargodha", "count": 21500 },
+          { "district": "Bahawalpur", "count": 14400 },
+          { "district": "DeraGhaziKhan", "count": 8426 }
+        ],
+        "Sindh": [
+          { "district": "Karachi", "count": 17500 },
+          { "district": "Hyderabad", "count": 9850 },
+          { "district": "Sukkur", "count": 6120 },
+          { "district": "Larkana", "count": 5320 },
+          { "district": "MirpurKhas", "count": 3420 },
+          { "district": "RannofKutch", "count": 1572 }
+        ],
+        "KP": [
+          { "district": "Peshawar", "count": 25100 },
+          { "district": "Mardan", "count": 13200 },
+          { "district": "Malakand", "count": 9100 },
+          { "district": "Hazara", "count": 8200 },
+          { "district": "DeraIsmailKhan", "count": 6700 },
+          { "district": "Bannu", "count": 4200 },
+          { "district": "Kohat", "count": 2610 },
+          { "district": "F.A.T.A.", "count": 1120 }
+        ],
+        "Baluchistan": [
+          { "district": "Quetta", "count": 6200 },
+          { "district": "Kalat", "count": 2980 },
+          { "district": "Makran", "count": 2520 },
+          { "district": "Nasirabad", "count": 1980 },
+          { "district": "Sibi", "count": 980 },
+          { "district": "Zhob", "count": 616 }
+        ],
+        "AJK": [{ "district": "AzadKashmir", "count": 46961 }],
+        "GB": [{ "district": "NorthernAreas", "count": 1999 }],
+        "ICT": [{ "district": "Islamabad", "count": 14610 }],
+        "FATA": [{ "district": "F.A.T.A.", "count": 26200 }]
+      },
+      "assessorsByDivision": {
+        "Punjab": [{ "division": "Lahore", "count": 120 }, { "division": "Faisalabad", "count": 85 }, { "division": "Rawalpindi", "count": 70 }],
+        "Sindh": [{ "division": "KarachiCentral", "count": 45 }, { "division": "Hyderabad", "count": 25 }],
+        "AJK": [{ "division": "Muzaffarabad", "count": 35 }],
+        "Baluchistan": [{ "division": "Quetta", "count": 60 }],
+        "GB": [{ "division": "Gilgit", "count": 22 }],
+        "ICT": [{ "division": "Islamabad", "count": 58 }],
+        "KP": [{ "division": "Peshawar", "count": 95 }],
+        "FATA": [{ "division": "Khyber", "count": 40 }]
+      },
+      "convenorsByDivision": {
+        "Punjab": [{ "division": "Lahore", "count": 18 }, { "division": "Faisalabad", "count": 12 }],
+        "Sindh": [{ "division": "KarachiCentral", "count": 10 }],
+        "AJK": [{ "division": "Muzaffarabad", "count": 3 }],
+        "Baluchistan": [{ "division": "Quetta", "count": 8 }],
+        "GB": [{ "division": "Gilgit", "count": 2 }],
+        "ICT": [{ "division": "Islamabad", "count": 9 }],
+        "KP": [{ "division": "Peshawar", "count": 25 }],
+        "FATA": [{ "division": "Khyber", "count": 6 }]
+      },
+      "enrollmentByDivision": {
+        "Punjab": [{ "division": "Lahore", "count": 28000 }, { "division": "Faisalabad", "count": 19000 }, { "division": "Rawalpindi", "count": 15000 }],
+        "Sindh": [{ "division": "KarachiCentral", "count": 12000 }, { "division": "Hyderabad", "count": 6500 }],
+        "AJK": [{ "division": "Muzaffarabad", "count": 12000 }],
+        "Baluchistan": [{ "division": "Quetta", "count": 8500 }],
+        "GB": [{ "division": "Gilgit", "count": 2000 }],
+        "ICT": [{ "division": "Islamabad", "count": 14610 }],
+        "KP": [{ "division": "Peshawar", "count": 18000 }],
+        "FATA": [{ "division": "Khyber", "count": 6500 }]
+      },
+      "genderDistribution": {
+        "male": 275737,
+        "female": 208877,
+        "trans": 64,
+        "malePercent": 56.9,
+        "femalePercent": 43.0,
+        "transPercent": 0.01
+      },
+      "ageDistribution": {
+        "labels": ["15-20", "21-25", "26-30", "31-40", "40+"],
+        "values": [36, 29, 21, 11, 3],
+        "counts": [174684, 140718, 101899, 53376, 15001]
+      },
+      "districtTop15": {
+        "labels": [
+          "Lahore", "Karachi", "Faisalabad", "Rawalpindi", "Multan",
+          "Peshawar", "Gujranwala", "Quetta", "Islamabad", "Sialkot",
+          "Hyderabad", "Bahawalpur", "Sargodha", "Sukkur", "Mardan"
+        ],
+        "values": [34258, 31759, 21732, 19074, 16617, 14907, 13676, 11759, 10892, 10092, 9259, 8426, 7592, 7407, 6926]
+      },
+      "cbtQualificationTop15": {
+        "labels": [
+          "Electrician", "Plumber", "Welder", "Auto Mechanic", "Computer Operator",
+          "HVAC Technician", "Carpenter", "Mason", "Beautician", "Dress Making",
+          "Chef", "Graphic Designer", "Web Developer", "Mobile Repair", "Solar Panel Tech"
+        ],
+        "values": [26759, 24342, 21574, 19074, 17592, 15926, 14907, 13676, 12407, 11426, 10592, 9759, 8990, 8157, 7324]
+      },
+      "rplQualificationTop15": {
+        "labels": [
+          "Driver HTV", "Security Guard", "Construction Worker", "Tailor", "Cook",
+          "Painter", "Mechanic", "Electrician", "Plumber", "Welder",
+          "Carpenter", "Mason", "Beautician", "AC Technician", "Mobile Tech"
+        ],
+        "values": [14074, 12407, 10741, 9259, 8426, 7592, 6759, 6574, 5741, 4907, 4074, 3241, 2410, 1580, 824]
+      },
+      "qualificationDemandVsEnrollmentTop15": {
+        "labels": [
+          "Electrician", "Plumber", "Welder", "Auto Mechanic", "Computer Operator",
+          "HVAC Technician", "Carpenter", "Mason", "Beautician", "Dress Making",
+          "Chef", "Graphic Designer", "Web Developer", "Mobile Repair", "Solar Panel Tech"
+        ],
+        "enrolled": [26759, 56342, 21574, 19074, 17592, 15926, 14907, 13676, 12407, 11426, 10592, 9759, 8990, 8157, 7324],
+        "demand":   [32000, 29500, 26000, 22000, 21000, 20500, 18000, 17500, 16000, 15000, 14500, 13000, 15000, 12000, 14000]
+      },
+      "statusLast30Days": {
+        "labels": [
+          "Jan 1", "Jan 2", "Jan 3", "Jan 4", "Jan 5", "Jan 6", "Jan 7", "Jan 8", "Jan 9", "Jan 10",
+          "Jan 11", "Jan 12", "Jan 13", "Jan 14", "Jan 15", "Jan 16", "Jan 17", "Jan 18", "Jan 19", "Jan 20",
+          "Jan 21", "Jan 22", "Jan 23", "Jan 24", "Jan 25", "Jan 26", "Jan 27", "Jan 28", "Jan 29", "Jan 30"
+        ],
+        "cbtEnrollment": [90, 109, 99, 117, 134, 124, 142, 151, 140, 158, 149, 169, 161, 176, 184, 174, 192, 200, 191, 209, 217, 207, 224, 233, 227, 244, 239, 257, 251, 269],
+        "rplEnrollment": [64, 69, 66, 71, 77, 74, 81, 86, 83, 92, 89, 96, 94, 101, 107, 104, 111, 116, 113, 122, 126, 123, 131, 137, 134, 141, 146, 152, 149, 158],
+        "modularAssessment": [34, 39, 36, 41, 47, 44, 49, 54, 51, 56, 62, 59, 64, 69, 66, 71, 77, 74, 79, 84, 81, 86, 92, 89, 94, 99, 96, 101, 107, 111],
+        "intgAssessment": [24, 29, 26, 32, 36, 34, 39, 44, 41, 47, 51, 49, 54, 59, 56, 62, 66, 64, 69, 74, 71, 77, 81, 79, 84, 89, 86, 92, 96, 101]
+      }
+    },
+    "2025": {
+      "summary": {
+        "yearWiseEnrollment": {
+          "total": 565432,
+          "trend": [42000, 48000, 45000, 55000, 52000, 65000, 61000, 72000, 68000, 78000, 75000, 82000],
+          "labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+          "changePercent": 16.5,
+          "provinceWise": {
+            "years": [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+            "AJK": [309, 1443, 3045, 1276, 1590, 2000, 2500, 3000, 3500, 4405, 5046],
+            "Baluchistan": [500, 1000, 1000, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500],
+            "GB": [200, 500, 500, 500, 700, 800, 900, 1000, 1100, 1200, 1300],
+            "ICT": [200, 500, 500, 500, 700, 800, 900, 1000, 1100, 1200, 1300],
+            "KP": [100, 1000, 1000, 5949, 7874, 9240, 11896, 14034, 15443, 16572, 18360],
+            "FATA": [90, 340, 500, 1350, 1800, 2500, 3300, 4100, 4800, 5800, 6700],
+            "Punjab": [309, 1443, 3045, 15432, 15935, 20996, 25198, 47307, 57182, 77530, 99401],
+            "Sindh": [100, 1000, 1000, 4649, 5979, 6613, 7293, 8216, 9210, 12617, 13998]
+          }
+        },
+        "instituteProvinceWise": {
+          "total": 2501,
+          "changePercent": 16.0,
+          "breakdown": [
+            { "province": "AJK", "count": 42 },
+            { "province": "Baluchistan", "count": 324 },
+            { "province": "GB", "count": 71 },
+            { "province": "ICT", "count": 37 },
+            { "province": "KP", "count": 127 },
+            { "province": "FATA", "count": 138 },
+            { "province": "Punjab", "count": 1083 },
+            { "province": "Sindh", "count": 262 }
+          ]
+        },
+        "cbtaTotal": {
+          "value": 451567,
+          "formatted": "$15,789",
+          "changePercent": 17.2,
+          "gender": {
+            "male": 231234,
+            "female": 219800,
+            "trans": 533
+          }
+        },
+        "iscedWiseEnrollment": {
+          "total": 112456,
+          "distribution": [24, 34, 22, 15, 5],
+          "labels": ["ISCED 2", "ISCED 3", "ISCED 4", "ISCED 5", "ISCED 6"],
+          "detailedCategories": {
+            "labels": ["Audio visual", "Fashion & ID", "Finearts", "Handicrafts", "Management", "Marketing", "Wholesale", "Computer use", "Software", "Electricity & energy", "Electronics", "Mechanics", "Motor vehicles", "Food processing", "Materials", "Textiles", "Mining", "Civil Eng", "Crop & livestock", "Nursing", "Domestic services", "Hair & beauty serv", "Hotel & Cat", "Transportation", "Health Sciences", "Agriculture & Forestry", "Construction & Building", "ICT & Digital Literacy", "Tourism & Hospitality", "Business & Admin", "Teacher Training", "Green Skills & Environment"],
+            "values": [1400, 125000, 900, 600, 18000, 2500, 175000, 28000, 20000, 95000, 38000, 30000, 24000, 1800, 3500, 14000, 500, 50000, 9000, 28000, 6000, 75000, 20000, 17000, 21200, 16800, 25800, 23400, 19200, 29800, 10800, 9900]
+          }
+        },
+        "cbtAssessment": {
+          "total": 78345,
+          "changePercent": 16.5,
+          "assessmentStatus": {
+            "completed": 72978,
+            "nyc": 3996,
+            "absent": 1371
+          },
+          "certificateStatus": {
+            "issued": 69165,
+            "pending": 9180
+          }
+        },
+        "rplAssessment": {
+          "total": 114567,
+          "changePercent": 16.4,
+          "gender": {
+            "male": 89934,
+            "female": 24591,
+            "trans": 42
+          },
+          "assessmentStatus": {
+            "completed": 97613,
+            "nyc": 12373,
+            "absent": 4581
+          },
+          "certificateStatus": {
+            "issued": 109755,
+            "pending": 4812
+          }
+        },
+        "genderCompletion": {
+          "male": {
+            "completed": 251234,
+            "nyc": 8234
+          },
+          "female": {
+            "completed": 198456,
+            "nyc": 2234
+          }
+        },
+        "instructors": {
+          "total": 6908,
+          "male": 4145,
+          "female": 2763,
+          "changePercent": 10.5
+        },
+        "qabs": {
+          "total": 12,
+          "changePercent": 9.1
+        },
+        "institutes": {
+          "total": 2501,
+          "changePercent": 16.0
+        },
+        "enrollment": {
+          "total": 565432,
+          "changePercent": 16.5
+        },
+        "assessors": {
+          "total": 3023,
+          "changePercent": 5.8,
+          "byProvince": [
+            { "province": "AJK", "count": 146 },
+            { "province": "Baluchistan", "count": 193 },
+            { "province": "GB", "count": 67 },
+            { "province": "ICT", "count": 58 },
+            { "province": "KP", "count": 770 },
+            { "province": "FATA", "count": 227 },
+            { "province": "Punjab", "count": 1636 },
+            { "province": "Sindh", "count": 329 }
+          ]
+        },
+        "convenors": {
+          "total": 454,
+          "changePercent": 6.1,
+          "byProvince": [
+            { "province": "AJK", "count": 23 },
+            { "province": "Baluchistan", "count": 31 },
+            { "province": "GB", "count": 11 },
+            { "province": "ICT", "count": 10 },
+            { "province": "KP", "count": 122 },
+            { "province": "FATA", "count": 34 },
+            { "province": "Punjab", "count": 259 },
+            { "province": "Sindh", "count": 52 }
+          ]
+        },
+        "instituteDistrictWise": {
+          "Punjab": [
+            { "district": "Lahore", "count": 312 },
+            { "district": "Faisalabad", "count": 218 },
+            { "district": "Rawalpindi", "count": 168 },
+            { "district": "Multan", "count": 142 },
+            { "district": "Gujranwala", "count": 112 },
+            { "district": "Sargodha", "count": 82 },
+            { "district": "Bahawalpur", "count": 55 },
+            { "district": "DeraGhaziKhan", "count": 31 }
+          ],
+          "Sindh": [
+            { "district": "Karachi", "count": 108 },
+            { "district": "Hyderabad", "count": 59 },
+            { "district": "Sukkur", "count": 36 },
+            { "district": "Larkana", "count": 32 },
+            { "district": "MirpurKhas", "count": 20 },
+            { "district": "RannofKutch", "count": 7 }
+          ],
+          "KP": [
+            { "district": "Peshawar", "count": 48 },
+            { "district": "Mardan", "count": 25 },
+            { "district": "Malakand", "count": 17 },
+            { "district": "Hazara", "count": 14 },
+            { "district": "DeraIsmailKhan", "count": 11 },
+            { "district": "Bannu", "count": 8 },
+            { "district": "Kohat", "count": 4 },
+            { "district": "F.A.T.A.", "count": 0 }
+          ],
+          "Baluchistan": [
+            { "district": "Quetta", "count": 142 },
+            { "district": "Kalat", "count": 66 },
+            { "district": "Makran", "count": 59 },
+            { "district": "Nasirabad", "count": 40 },
+            { "district": "Sibi", "count": 12 },
+            { "district": "Zhob", "count": 5 }
+          ],
+          "AJK": [{ "district": "AzadKashmir", "count": 42 }],
+          "GB": [{ "district": "NorthernAreas", "count": 71 }],
+          "ICT": [{ "district": "Islamabad", "count": 37 }],
+          "FATA": [{ "district": "F.A.T.A.", "count": 138 }]
+        },
+        "instituteDivisionWise": {
+          "Punjab": [
+            { "division": "Lahore", "count": 48 },
+            { "division": "Faisalabad", "count": 32 },
+            { "division": "Rawalpindi", "count": 25 },
+            { "division": "Multan", "count": 20 },
+            { "division": "Sargodha", "count": 14 },
+            { "division": "Bahawalpur", "count": 10 },
+            { "division": "Gujranwala1", "count": 12 },
+            { "division": "Sheikhupura", "count": 9 }
+          ],
+          "Sindh": [
+            { "division": "KarachiCentral", "count": 28 },
+            { "division": "KarachiEast", "count": 20 },
+            { "division": "Hyderabad", "count": 14 },
+            { "division": "Sukkur", "count": 9 },
+            { "division": "RannofKutch", "count": 6 }
+          ],
+          "AJK": [
+            { "division": "Muzaffarabad", "count": 12 },
+            { "division": "Mirpur", "count": 9 },
+            { "division": "Bagh", "count": 6 }
+          ],
+          "Baluchistan": [
+            { "division": "Quetta", "count": 40 },
+            { "division": "Kalat", "count": 18 }
+          ],
+          "GB": [{ "division": "Gilgit", "count": 23 }],
+          "ICT": [{ "division": "Islamabad", "count": 37 }],
+          "KP": [
+            { "division": "Peshawar", "count": 28 },
+            { "division": "Mardan", "count": 14 }
+          ],
+          "FATA": [{ "division": "Khyber", "count": 18 }]
+        },
+        "qualifications": {
+          "total": 398,
+          "changePercent": 3.4
+        },
+        "competencies": {
+          "total": 1723,
+          "changePercent": 4.2
+        },
+        "dropout": {
+          "total": 12845,
+          "male": 8234,
+          "female": 4611,
+          "changePercent": 14.3
+        },
+        "cbtaStatus": {
+          "completed": 318567,
+          "nyc": 5345,
+          "abandoned": 17234
+        },
+        "rplStatus": {
+          "completed": 85678,
+          "nyc": 3890,
+          "abandoned": 10890
+        }
+      },
+      "genderWise": [
+        { "province": "AJK", "male": 21567, "female": 33189, "trans": 5 },
+        { "province": "Baluchistan", "male": 10512, "female": 7034, "trans": 2 },
+        { "province": "GB", "male": 1742, "female": 586, "trans": 4 },
+        { "province": "ICT", "male": 13233, "female": 3789, "trans": 22 },
+        { "province": "KP", "male": 62104, "female": 31721, "trans": 18 },
+        { "province": "FATA", "male": 18820, "female": 10640, "trans": 4 },
+        { "province": "Punjab", "male": 179235, "female": 150695, "trans": 19 },
+        { "province": "Sindh", "male": 33227, "female": 17827, "trans": 7 }
+      ],
+      "streamWise": [
+        { "province": "AJK", "cbta": 52245, "rpl": 2534 },
+        { "province": "Baluchistan", "cbta": 9422, "rpl": 8145 },
+        { "province": "GB", "cbta": 126, "rpl": 2206 },
+        { "province": "ICT", "cbta": 4335, "rpl": 12709 },
+        { "province": "KP", "cbta": 80725, "rpl": 13106 },
+        { "province": "FATA", "cbta": 23480, "rpl": 6025 },
+        { "province": "Punjab", "cbta": 264841, "rpl": 65124 },
+        { "province": "Sindh", "cbta": 40589, "rpl": 10465 }
+      ],
+      "assessorsByDistrict": {
+        "Punjab": [
+          { "district": "Lahore", "count": 518 },
+          { "district": "Faisalabad", "count": 342 },
+          { "district": "Rawalpindi", "count": 268 },
+          { "district": "Multan", "count": 218 },
+          { "district": "Gujranwala", "count": 172 },
+          { "district": "Sargodha", "count": 124 },
+          { "district": "Bahawalpur", "count": 92 },
+          { "district": "DeraGhaziKhan", "count": 69 }
+        ],
+        "Sindh": [
+          { "district": "Karachi", "count": 158 },
+          { "district": "Hyderabad", "count": 75 },
+          { "district": "Sukkur", "count": 46 },
+          { "district": "Larkana", "count": 38 },
+          { "district": "MirpurKhas", "count": 30 },
+          { "district": "RannofKutch", "count": 16 }
+        ],
+        "KP": [
+          { "district": "Peshawar", "count": 312 },
+          { "district": "Mardan", "count": 156 },
+          { "district": "Malakand", "count": 108 },
+          { "district": "Hazara", "count": 96 },
+          { "district": "DeraIsmailKhan", "count": 78 },
+          { "district": "Bannu", "count": 49 },
+          { "district": "Kohat", "count": 30 },
+          { "district": "F.A.T.A.", "count": 13 }
+        ],
+        "Baluchistan": [
+          { "district": "Quetta", "count": 85 },
+          { "district": "Kalat", "count": 41 },
+          { "district": "Makran", "count": 35 },
+          { "district": "Nasirabad", "count": 28 },
+          { "district": "Sibi", "count": 14 },
+          { "district": "Zhob", "count": 10 }
+        ],
+        "AJK": [{ "district": "AzadKashmir", "count": 146 }],
+        "GB": [{ "district": "NorthernAreas", "count": 67 }],
+        "ICT": [{ "district": "Islamabad", "count": 58 }],
+        "FATA": [{ "district": "F.A.T.A.", "count": 227 }]
+      },
+      "convenorsByDistrict": {
+        "Punjab": [
+          { "district": "Lahore", "count": 78 },
+          { "district": "Faisalabad", "count": 52 },
+          { "district": "Rawalpindi", "count": 42 },
+          { "district": "Multan", "count": 35 },
+          { "district": "Gujranwala", "count": 24 },
+          { "district": "Sargodha", "count": 20 },
+          { "district": "Bahawalpur", "count": 11 },
+          { "district": "DeraGhaziKhan", "count": 6 }
+        ],
+        "Sindh": [
+          { "district": "Karachi", "count": 20 },
+          { "district": "Hyderabad", "count": 11 },
+          { "district": "Sukkur", "count": 9 },
+          { "district": "Larkana", "count": 6 },
+          { "district": "MirpurKhas", "count": 3 },
+          { "district": "RannofKutch", "count": 3 }
+        ],
+        "KP": [
+          { "district": "Peshawar", "count": 42 },
+          { "district": "Mardan", "count": 24 },
+          { "district": "Malakand", "count": 20 },
+          { "district": "Hazara", "count": 15 },
+          { "district": "DeraIsmailKhan", "count": 13 },
+          { "district": "Bannu", "count": 4 },
+          { "district": "Kohat", "count": 2 },
+          { "district": "F.A.T.A.", "count": 2 }
+        ],
+        "Baluchistan": [
+          { "district": "Quetta", "count": 13 },
+          { "district": "Kalat", "count": 7 },
+          { "district": "Makran", "count": 6 },
+          { "district": "Nasirabad", "count": 3 },
+          { "district": "Sibi", "count": 1 },
+          { "district": "Zhob", "count": 1 }
+        ],
+        "AJK": [{ "district": "AzadKashmir", "count": 23 }],
+        "GB": [{ "district": "NorthernAreas", "count": 11 }],
+        "ICT": [{ "district": "Islamabad", "count": 10 }],
+        "FATA": [{ "district": "F.A.T.A.", "count": 34 }]
+      },
+      "enrollmentByDistrict": {
+        "Punjab": [
+          { "district": "Lahore", "count": 94200 },
+          { "district": "Faisalabad", "count": 63200 },
+          { "district": "Rawalpindi", "count": 48700 },
+          { "district": "Multan", "count": 41100 },
+          { "district": "Gujranwala", "count": 32500 },
+          { "district": "Sargodha", "count": 23800 },
+          { "district": "Bahawalpur", "count": 15900 },
+          { "district": "DeraGhaziKhan", "count": 9310 }
+        ],
+        "Sindh": [
+          { "district": "Karachi", "count": 19300 },
+          { "district": "Hyderabad", "count": 10900 },
+          { "district": "Sukkur", "count": 6760 },
+          { "district": "Larkana", "count": 5880 },
+          { "district": "MirpurKhas", "count": 3780 },
+          { "district": "RannofKutch", "count": 1740 }
+        ],
+        "KP": [
+          { "district": "Peshawar", "count": 27800 },
+          { "district": "Mardan", "count": 14600 },
+          { "district": "Malakand", "count": 10060 },
+          { "district": "Hazara", "count": 9060 },
+          { "district": "DeraIsmailKhan", "count": 7400 },
+          { "district": "Bannu", "count": 4640 },
+          { "district": "Kohat", "count": 2890 },
+          { "district": "F.A.T.A.", "count": 1240 }
+        ],
+        "Baluchistan": [
+          { "district": "Quetta", "count": 6860 },
+          { "district": "Kalat", "count": 3290 },
+          { "district": "Makran", "count": 2780 },
+          { "district": "Nasirabad", "count": 2190 },
+          { "district": "Sibi", "count": 1090 },
+          { "district": "Zhob", "count": 686 }
+        ],
+        "AJK": [{ "district": "AzadKashmir", "count": 51928 }],
+        "GB": [{ "district": "NorthernAreas", "count": 2332 }],
+        "ICT": [{ "district": "Islamabad", "count": 17044 }],
+        "FATA": [{ "district": "F.A.T.A.", "count": 29505 }]
+      },
+      "assessorsByDivision": {
+        "Punjab": [{ "division": "Lahore", "count": 132 }, { "division": "Faisalabad", "count": 94 }, { "division": "Rawalpindi", "count": 77 }],
+        "Sindh": [{ "division": "KarachiCentral", "count": 50 }, { "division": "Hyderabad", "count": 28 }],
+        "AJK": [{ "division": "Muzaffarabad", "count": 38 }],
+        "Baluchistan": [{ "division": "Quetta", "count": 66 }],
+        "GB": [{ "division": "Gilgit", "count": 24 }],
+        "ICT": [{ "division": "Islamabad", "count": 64 }],
+        "KP": [{ "division": "Peshawar", "count": 105 }],
+        "FATA": [{ "division": "Khyber", "count": 44 }]
+      },
+      "convenorsByDivision": {
+        "Punjab": [{ "division": "Lahore", "count": 20 }, { "division": "Faisalabad", "count": 13 }],
+        "Sindh": [{ "division": "KarachiCentral", "count": 11 }],
+        "AJK": [{ "division": "Muzaffarabad", "count": 4 }],
+        "Baluchistan": [{ "division": "Quetta", "count": 9 }],
+        "GB": [{ "division": "Gilgit", "count": 3 }],
+        "ICT": [{ "division": "Islamabad", "count": 10 }],
+        "KP": [{ "division": "Peshawar", "count": 28 }],
+        "FATA": [{ "division": "Khyber", "count": 7 }]
+      },
+      "enrollmentByDivision": {
+        "Punjab": [{ "division": "Lahore", "count": 31000 }, { "division": "Faisalabad", "count": 21000 }, { "division": "Rawalpindi", "count": 16500 }],
+        "Sindh": [{ "division": "KarachiCentral", "count": 13200 }, { "division": "Hyderabad", "count": 7200 }],
+        "AJK": [{ "division": "Muzaffarabad", "count": 13200 }],
+        "Baluchistan": [{ "division": "Quetta", "count": 9400 }],
+        "GB": [{ "division": "Gilgit", "count": 2332 }],
+        "ICT": [{ "division": "Islamabad", "count": 17044 }],
+        "KP": [{ "division": "Peshawar", "count": 19800 }],
+        "FATA": [{ "division": "Khyber", "count": 7200 }]
+      },
+      "genderDistribution": {
+        "male": 321390,
+        "female": 243841,
+        "trans": 77,
+        "malePercent": 56.8,
+        "femalePercent": 43.1,
+        "transPercent": 0.01
+      },
+      "ageDistribution": {
+        "labels": ["15-20", "21-25", "26-30", "31-40", "40+"],
+        "values": [35, 28, 20, 12, 5],
+        "counts": [197970, 158321, 113086, 67852, 28079]
+      },
+      "districtTop15": {
+        "labels": [
+          "Lahore", "Karachi", "Faisalabad", "Rawalpindi", "Multan",
+          "Peshawar", "Gujranwala", "Quetta", "Islamabad", "Sialkot",
+          "Hyderabad", "Bahawalpur", "Sargodha", "Sukkur", "Mardan"
+        ],
+        "values": [39968, 37042, 25354, 22258, 19392, 17392, 15955, 13719, 12708, 11767, 10802, 9842, 8867, 8642, 8080]
+      },
+      "cbtQualificationTop15": {
+        "labels": [
+          "Electrician", "Plumber", "Welder", "Auto Mechanic", "Computer Operator",
+          "HVAC Technician", "Carpenter", "Mason", "Beautician", "Dress Making",
+          "Chef", "Graphic Designer", "Web Developer", "Mobile Repair", "Solar Panel Tech"
+        ],
+        "values": [31242, 28405, 25170, 22258, 20518, 18570, 17392, 15955, 14475, 13337, 12358, 11389, 10488, 9514, 8538]
+      },
+      "rplQualificationTop15": {
+        "labels": [
+          "Driver HTV", "Security Guard", "Construction Worker", "Tailor", "Cook",
+          "Painter", "Mechanic", "Electrician", "Plumber", "Welder",
+          "Carpenter", "Mason", "Beautician", "AC Technician", "Mobile Tech"
+        ],
+        "values": [16419, 14475, 12531, 10802, 9842, 8867, 7894, 7674, 6701, 5728, 4755, 3782, 2810, 1845, 962]
+      },
+      "qualificationDemandVsEnrollmentTop15": {
+        "labels": [
+          "Electrician", "Plumber", "Welder", "Auto Mechanic", "Computer Operator",
+          "HVAC Technician", "Carpenter", "Mason", "Beautician", "Dress Making",
+          "Chef", "Graphic Designer", "Web Developer", "Mobile Repair", "Solar Panel Tech"
+        ],
+        "enrolled": [31242, 28405, 25170, 22258, 20518, 18570, 17392, 15955, 14475, 13337, 12358, 11389, 10488, 9514, 8538],
+        "demand":   [42000, 38000, 34000, 30000, 28000, 26000, 24000, 23000, 20000, 19000, 18500, 17000, 20000, 15500, 17500]
+      },
+      "statusLast30Days": {
+        "labels": [
+          "Jan 1", "Jan 2", "Jan 3", "Jan 4", "Jan 5", "Jan 6", "Jan 7", "Jan 8", "Jan 9", "Jan 10",
+          "Jan 11", "Jan 12", "Jan 13", "Jan 14", "Jan 15", "Jan 16", "Jan 17", "Jan 18", "Jan 19", "Jan 20",
+          "Jan 21", "Jan 22", "Jan 23", "Jan 24", "Jan 25", "Jan 26", "Jan 27", "Jan 28", "Jan 29", "Jan 30"
+        ],
+        "cbtEnrollment": [105, 127, 116, 137, 156, 145, 166, 176, 164, 184, 173, 195, 186, 203, 213, 201, 221, 230, 219, 240, 249, 237, 256, 266, 259, 279, 273, 293, 287, 307],
+        "rplEnrollment": [75, 81, 77, 83, 90, 86, 95, 101, 97, 107, 103, 112, 110, 119, 125, 121, 130, 136, 132, 143, 148, 144, 154, 160, 156, 165, 171, 177, 173, 183],
+        "modularAssessment": [40, 46, 42, 48, 55, 51, 58, 63, 60, 66, 73, 69, 75, 81, 77, 83, 90, 87, 93, 99, 95, 101, 108, 104, 111, 117, 113, 120, 127, 132],
+        "intgAssessment": [28, 34, 31, 38, 43, 40, 46, 51, 48, 55, 60, 57, 63, 69, 66, 72, 77, 74, 81, 87, 83, 90, 95, 92, 99, 104, 101, 108, 114, 120]
+      }
+    },
+    "2026": {
+      "summary": {
+        "yearWiseEnrollment": {
+          "total": 645789,
+          "trend": [45000, 52000, 48000, 61000, 58000, 72000, 68000, 81000, 77000, 89000, 85000, 92000],
+          "labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+          "changePercent": 14.2,
+          "provinceWise": {
+            "years": [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+            "AJK": [309, 1443, 3045, 1276, 1590, 2000, 2500, 3000, 3500, 4405, 5046],
+            "Baluchistan": [500, 1000, 1000, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500],
+            "GB": [200, 500, 500, 500, 700, 800, 900, 1000, 1100, 1200, 1300],
+            "ICT": [200, 500, 500, 500, 700, 800, 900, 1000, 1100, 1200, 1300],
+            "KP": [100, 1000, 1000, 5949, 7874, 9240, 11896, 14034, 15443, 16572, 18360],
+            "FATA": [100, 380, 560, 1500, 2050, 2800, 3700, 4600, 5400, 6500, 7600],
+            "Punjab": [309, 1443, 3045, 15432, 15935, 20996, 25198, 47307, 57182, 77530, 99401],
+            "Sindh": [100, 1000, 1000, 4649, 5979, 6613, 7293, 8216, 9210, 12617, 13998]
+          }
+        },
+        "instituteProvinceWise": {
+          "total": 2847,
+          "changePercent": 13.8,
+          "breakdown": [
+            { "province": "AJK", "count": 45 },
+            { "province": "Baluchistan", "count": 350 },
+            { "province": "GB", "count": 77 },
+            { "province": "ICT", "count": 40 },
+            { "province": "KP", "count": 137 },
+            { "province": "FATA", "count": 152 },
+            { "province": "Punjab", "count": 1171 },
+            { "province": "Sindh", "count": 283 }
+          ]
+        },
+        "cbtaTotal": {
+          "value": 517922,
+          "formatted": "$17,999",
+          "changePercent": 14.7,
+          "gender": {
+            "male": 265253,
+            "female": 251799,
+            "trans": 47
+          }
+        },
+        "iscedWiseEnrollment": {
+          "total": 128456,
+          "distribution": [25, 35, 20, 15, 5],
+          "labels": ["ISCED 2", "ISCED 3", "ISCED 4", "ISCED 5", "ISCED 6"],
+          "detailedCategories": {
+            "labels": ["Audio visual", "Fashion & ID", "Finearts", "Handicrafts", "Management", "Marketing", "Wholesale", "Computer use", "Software", "Electricity & energy", "Electronics", "Mechanics", "Motor vehicles", "Food processing", "Materials", "Textiles", "Mining", "Civil Eng", "Crop & livestock", "Nursing", "Domestic services", "Hair & beauty serv", "Hotel & Cat", "Transportation", "Health Sciences", "Agriculture & Forestry", "Construction & Building", "ICT & Digital Literacy", "Tourism & Hospitality", "Business & Admin", "Teacher Training", "Green Skills & Environment"],
+            "values": [1600, 135000, 1000, 700, 20000, 3000, 190000, 30000, 22000, 100000, 40000, 32000, 26000, 2000, 4000, 16000, 600, 55000, 10000, 30000, 7000, 80000, 22000, 19000, 24200, 19500, 29600, 27200, 22000, 34200, 12500, 11500]
+          }
+        },
+        "cbtAssessment": {
+          "total": 89547,
+          "changePercent": 14.3,
+          "assessmentStatus": {
+            "completed": 83418,
+            "nyc": 4566,
+            "absent": 1563
+          },
+          "certificateStatus": {
+            "issued": 79050,
+            "pending": 10497
+          }
+        },
+        "rplAssessment": {
+          "total": 130642,
+          "changePercent": 14.0,
+          "gender": {
+            "male": 102536,
+            "female": 28071,
+            "trans": 42
+          },
+          "assessmentStatus": {
+            "completed": 111307,
+            "nyc": 14109,
+            "absent": 5226
+          },
+          "certificateStatus": {
+            "issued": 125155,
+            "pending": 5487
+          }
+        },
+        "genderCompletion": {
+          "male": {
+            "completed": 254789,
+            "nyc": 8405
+          },
+          "female": {
+            "completed": 201234,
+            "nyc": 2289
+          }
+        },
+        "instructors": {
+          "total": 7565,
+          "male": 4540,
+          "female": 3025,
+          "changePercent": 9.5
+        },
+        "qabs": {
+          "total": 13,
+          "changePercent": 8.3
+        },
+        "institutes": {
+          "total": 2847,
+          "changePercent": 13.8
+        },
+        "enrollment": {
+          "total": 645789,
+          "changePercent": 14.2
+        },
+        "assessors": {
+          "total": 3199,
+          "changePercent": 5.8,
+          "byProvince": [
+            { "province": "AJK", "count": 146 },
+            { "province": "Baluchistan", "count": 193 },
+            { "province": "GB", "count": 67 },
+            { "province": "ICT", "count": 58 },
+            { "province": "KP", "count": 770 },
+            { "province": "FATA", "count": 240 },
+            { "province": "Punjab", "count": 1636 },
+            { "province": "Sindh", "count": 329 }
+          ]
+        },
+        "convenors": {
+          "total": 480,
+          "changePercent": 5.7,
+          "byProvince": [
+            { "province": "AJK", "count": 24 },
+            { "province": "Baluchistan", "count": 33 },
+            { "province": "GB", "count": 12 },
+            { "province": "ICT", "count": 11 },
+            { "province": "KP", "count": 129 },
+            { "province": "FATA", "count": 36 },
+            { "province": "Punjab", "count": 274 },
+            { "province": "Sindh", "count": 55 }
+          ]
+        },
+        "instituteDistrictWise": {
+          "Punjab": [
+            { "district": "Lahore", "count": 339 },
+            { "district": "Faisalabad", "count": 244 },
+            { "district": "Rawalpindi", "count": 188 },
+            { "district": "Multan", "count": 159 },
+            { "district": "Gujranwala", "count": 126 },
+            { "district": "Sargodha", "count": 92 },
+            { "district": "Bahawalpur", "count": 62 },
+            { "district": "DeraGhaziKhan", "count": 35 }
+          ],
+          "Sindh": [
+            { "district": "Karachi", "count": 121 },
+            { "district": "Hyderabad", "count": 66 },
+            { "district": "Sukkur", "count": 40 },
+            { "district": "Larkana", "count": 36 },
+            { "district": "MirpurKhas", "count": 22 },
+            { "district": "RannofKutch", "count": 17 }
+          ],
+          "KP": [
+            { "district": "Peshawar", "count": 54 },
+            { "district": "Mardan", "count": 28 },
+            { "district": "Malakand", "count": 19 },
+            { "district": "Hazara", "count": 16 },
+            { "district": "DeraIsmailKhan", "count": 13 },
+            { "district": "Bannu", "count": 9 },
+            { "district": "Kohat", "count": 6 },
+            { "district": "F.A.T.A.", "count": 4 }
+          ],
+          "Baluchistan": [
+            { "district": "Quetta", "count": 159 },
+            { "district": "Kalat", "count": 74 },
+            { "district": "Makran", "count": 66 },
+            { "district": "Nasirabad", "count": 45 },
+            { "district": "Sibi", "count": 14 },
+            { "district": "Zhob", "count": 7 }
+          ],
+          "AJK": [{ "district": "AzadKashmir", "count": 46 }],
+          "GB": [{ "district": "NorthernAreas", "count": 77 }],
+          "ICT": [{ "district": "Islamabad", "count": 40 }],
+          "FATA": [{ "district": "F.A.T.A.", "count": 151 }]
+        },
+        "instituteDivisionWise": {
+          "Punjab": [
+            { "division": "Lahore", "count": 52 },
+            { "division": "Faisalabad", "count": 35 },
+            { "division": "Rawalpindi", "count": 28 },
+            { "division": "Multan", "count": 22 },
+            { "division": "Sargodha", "count": 16 },
+            { "division": "Bahawalpur", "count": 11 },
+            { "division": "Gujranwala1", "count": 14 },
+            { "division": "Sheikhupura", "count": 10 }
+          ],
+          "Sindh": [
+            { "division": "KarachiCentral", "count": 31 },
+            { "division": "KarachiEast", "count": 22 },
+            { "division": "Hyderabad", "count": 16 },
+            { "division": "Sukkur", "count": 10 },
+            { "division": "RannofKutch", "count": 7 }
+          ],
+          "AJK": [
+            { "division": "Muzaffarabad", "count": 14 },
+            { "division": "Mirpur", "count": 10 },
+            { "division": "Bagh", "count": 7 }
+          ],
+          "Baluchistan": [
+            { "division": "Quetta", "count": 45 },
+            { "division": "Kalat", "count": 20 }
+          ],
+          "GB": [{ "division": "Gilgit", "count": 26 }],
+          "ICT": [{ "division": "Islamabad", "count": 40 }],
+          "KP": [
+            { "division": "Peshawar", "count": 31 },
+            { "division": "Mardan", "count": 16 }
+          ],
+          "FATA": [{ "division": "Khyber", "count": 20 }]
+        },
+        "qualifications": {
+          "total": 414,
+          "changePercent": 4.0
+        },
+        "competencies": {
+          "total": 1796,
+          "changePercent": 4.2
+        },
+        "dropout": {
+          "total": 14351,
+          "male": 9179,
+          "female": 5167,
+          "changePercent": 11.7
+        },
+        "cbtaStatus": {
+          "completed": 348873,
+          "nyc": 5890,
+          "abandoned": 19670
+        },
+        "rplStatus": {
+          "completed": 91906,
+          "nyc": 4322,
+          "abandoned": 11642
+        }
+      },
+      "genderWise": [
+        { "province": "AJK", "male": 24679, "female": 37929, "trans": 6 },
+        { "province": "Baluchistan", "male": 12026, "female": 8045, "trans": 3 },
+        { "province": "GB", "male": 1991, "female": 669, "trans": 5 },
+        { "province": "ICT", "male": 15123, "female": 4330, "trans": 25 },
+        { "province": "KP", "male": 70976, "female": 36252, "trans": 21 },
+        { "province": "FATA", "male": 21015, "female": 11892, "trans": 4 },
+        { "province": "Punjab", "male": 204840, "female": 172223, "trans": 21 },
+        { "province": "Sindh", "male": 37992, "female": 20374, "trans": 8 }
+      ],
+      "streamWise": [
+        { "province": "AJK", "cbta": 59719, "rpl": 2895 },
+        { "province": "Baluchistan", "cbta": 10768, "rpl": 9306 },
+        { "province": "GB", "cbta": 144, "rpl": 2521 },
+        { "province": "ICT", "cbta": 4955, "rpl": 14525 },
+        { "province": "KP", "cbta": 92274, "rpl": 14979 },
+        { "province": "FATA", "cbta": 26240, "rpl": 6740 },
+        { "province": "Punjab", "cbta": 302675, "rpl": 74427 },
+        { "province": "Sindh", "cbta": 46387, "rpl": 11989 }
+      ],
+      "assessorsByDistrict": {
+        "Punjab": [
+          { "district": "Lahore", "count": 568 },
+          { "district": "Faisalabad", "count": 372 },
+          { "district": "Rawalpindi", "count": 291 },
+          { "district": "Multan", "count": 238 },
+          { "district": "Gujranwala", "count": 188 },
+          { "district": "Sargodha", "count": 136 },
+          { "district": "Bahawalpur", "count": 102 },
+          { "district": "DeraGhaziKhan", "count": 75 }
+        ],
+        "Sindh": [
+          { "district": "Karachi", "count": 174 },
+          { "district": "Hyderabad", "count": 82 },
+          { "district": "Sukkur", "count": 50 },
+          { "district": "Larkana", "count": 41 },
+          { "district": "MirpurKhas", "count": 32 },
+          { "district": "RannofKutch", "count": 18 }
+        ],
+        "KP": [
+          { "district": "Peshawar", "count": 339 },
+          { "district": "Mardan", "count": 170 },
+          { "district": "Malakand", "count": 118 },
+          { "district": "Hazara", "count": 104 },
+          { "district": "DeraIsmailKhan", "count": 85 },
+          { "district": "Bannu", "count": 53 },
+          { "district": "Kohat", "count": 32 },
+          { "district": "F.A.T.A.", "count": 14 }
+        ],
+        "Baluchistan": [
+          { "district": "Quetta", "count": 92 },
+          { "district": "Kalat", "count": 44 },
+          { "district": "Makran", "count": 38 },
+          { "district": "Nasirabad", "count": 31 },
+          { "district": "Sibi", "count": 16 },
+          { "district": "Zhob", "count": 12 }
+        ],
+        "AJK": [{ "district": "AzadKashmir", "count": 146 }],
+        "GB": [{ "district": "NorthernAreas", "count": 67 }],
+        "ICT": [{ "district": "Islamabad", "count": 58 }],
+        "FATA": [{ "district": "F.A.T.A.", "count": 240 }]
+      },
+      "convenorsByDistrict": {
+        "Punjab": [
+          { "district": "Lahore", "count": 84 },
+          { "district": "Faisalabad", "count": 56 },
+          { "district": "Rawalpindi", "count": 46 },
+          { "district": "Multan", "count": 38 },
+          { "district": "Gujranwala", "count": 26 },
+          { "district": "Sargodha", "count": 22 },
+          { "district": "Bahawalpur", "count": 12 },
+          { "district": "DeraGhaziKhan", "count": 7 }
+        ],
+        "Sindh": [
+          { "district": "Karachi", "count": 22 },
+          { "district": "Hyderabad", "count": 12 },
+          { "district": "Sukkur", "count": 10 },
+          { "district": "Larkana", "count": 6 },
+          { "district": "MirpurKhas", "count": 3 },
+          { "district": "RannofKutch", "count": 2 }
+        ],
+        "KP": [
+          { "district": "Peshawar", "count": 46 },
+          { "district": "Mardan", "count": 26 },
+          { "district": "Malakand", "count": 22 },
+          { "district": "Hazara", "count": 16 },
+          { "district": "DeraIsmailKhan", "count": 14 },
+          { "district": "Bannu", "count": 3 },
+          { "district": "Kohat", "count": 1 },
+          { "district": "F.A.T.A.", "count": 1 }
+        ],
+        "Baluchistan": [
+          { "district": "Quetta", "count": 14 },
+          { "district": "Kalat", "count": 8 },
+          { "district": "Makran", "count": 6 },
+          { "district": "Nasirabad", "count": 3 },
+          { "district": "Sibi", "count": 1 },
+          { "district": "Zhob", "count": 1 }
+        ],
+        "AJK": [{ "district": "AzadKashmir", "count": 24 }],
+        "GB": [{ "district": "NorthernAreas", "count": 12 }],
+        "ICT": [{ "district": "Islamabad", "count": 11 }],
+        "FATA": [{ "district": "F.A.T.A.", "count": 36 }]
+      },
+      "enrollmentByDistrict": {
+        "Punjab": [
+          { "district": "Lahore", "count": 103400 },
+          { "district": "Faisalabad", "count": 69200 },
+          { "district": "Rawalpindi", "count": 53300 },
+          { "district": "Multan", "count": 45000 },
+          { "district": "Gujranwala", "count": 35600 },
+          { "district": "Sargodha", "count": 26100 },
+          { "district": "Bahawalpur", "count": 17400 },
+          { "district": "DeraGhaziKhan", "count": 10200 }
+        ],
+        "Sindh": [
+          { "district": "Karachi", "count": 21100 },
+          { "district": "Hyderabad", "count": 11900 },
+          { "district": "Sukkur", "count": 7380 },
+          { "district": "Larkana", "count": 6420 },
+          { "district": "MirpurKhas", "count": 4130 },
+          { "district": "RannofKutch", "count": 1900 }
+        ],
+        "KP": [
+          { "district": "Peshawar", "count": 30500 },
+          { "district": "Mardan", "count": 16000 },
+          { "district": "Malakand", "count": 11020 },
+          { "district": "Hazara", "count": 9920 },
+          { "district": "DeraIsmailKhan", "count": 8100 },
+          { "district": "Bannu", "count": 5080 },
+          { "district": "Kohat", "count": 3160 },
+          { "district": "F.A.T.A.", "count": 1360 }
+        ],
+        "Baluchistan": [
+          { "district": "Quetta", "count": 7520 },
+          { "district": "Kalat", "count": 3600 },
+          { "district": "Makran", "count": 3040 },
+          { "district": "Nasirabad", "count": 2460 },
+          { "district": "Sibi", "count": 1190 },
+          { "district": "Zhob", "count": 750 }
+        ],
+        "AJK": [{ "district": "AzadKashmir", "count": 62614 }],
+        "GB": [{ "district": "NorthernAreas", "count": 2665 }],
+        "ICT": [{ "district": "Islamabad", "count": 19480 }],
+        "FATA": [{ "district": "F.A.T.A.", "count": 32980 }]
+      },
+      "assessorsByDivision": {
+        "Punjab": [{ "division": "Lahore", "count": 145 }, { "division": "Faisalabad", "count": 103 }, { "division": "Rawalpindi", "count": 85 }],
+        "Sindh": [{ "division": "KarachiCentral", "count": 55 }, { "division": "Hyderabad", "count": 31 }],
+        "AJK": [{ "division": "Muzaffarabad", "count": 42 }],
+        "Baluchistan": [{ "division": "Quetta", "count": 72 }],
+        "GB": [{ "division": "Gilgit", "count": 27 }],
+        "ICT": [{ "division": "Islamabad", "count": 70 }],
+        "KP": [{ "division": "Peshawar", "count": 115 }],
+        "FATA": [{ "division": "Khyber", "count": 48 }]
+      },
+      "convenorsByDivision": {
+        "Punjab": [{ "division": "Lahore", "count": 22 }, { "division": "Faisalabad", "count": 14 }],
+        "Sindh": [{ "division": "KarachiCentral", "count": 12 }],
+        "AJK": [{ "division": "Muzaffarabad", "count": 5 }],
+        "Baluchistan": [{ "division": "Quetta", "count": 10 }],
+        "GB": [{ "division": "Gilgit", "count": 3 }],
+        "ICT": [{ "division": "Islamabad", "count": 11 }],
+        "KP": [{ "division": "Peshawar", "count": 31 }],
+        "FATA": [{ "division": "Khyber", "count": 8 }]
+      },
+      "enrollmentByDivision": {
+        "Punjab": [{ "division": "Lahore", "count": 34000 }, { "division": "Faisalabad", "count": 23000 }, { "division": "Rawalpindi", "count": 18000 }],
+        "Sindh": [{ "division": "KarachiCentral", "count": 14500 }, { "division": "Hyderabad", "count": 7900 }],
+        "AJK": [{ "division": "Muzaffarabad", "count": 14500 }],
+        "Baluchistan": [{ "division": "Quetta", "count": 10300 }],
+        "GB": [{ "division": "Gilgit", "count": 2665 }],
+        "ICT": [{ "division": "Islamabad", "count": 19480 }],
+        "KP": [{ "division": "Peshawar", "count": 21600 }],
+        "FATA": [{ "division": "Khyber", "count": 7900 }]
+      },
+      "genderDistribution": {
+        "male": 367627,
+        "female": 279822,
+        "trans": 89,
+        "malePercent": 56.8,
+        "femalePercent": 43.2,
+        "transPercent": 0.01
+      },
+      "ageDistribution": {
+        "labels": ["15-20", "21-25", "26-30", "31-40", "40+"],
+        "values": [35, 28, 20, 12, 5],
+        "counts": [226775, 181421, 129558, 77749, 32395]
+      },
+      "districtTop15": {
+        "labels": [
+          "Lahore", "Karachi", "Faisalabad", "Rawalpindi", "Multan",
+          "Peshawar", "Gujranwala", "Quetta", "Islamabad", "Sialkot",
+          "Hyderabad", "Bahawalpur", "Sargodha", "Sukkur", "Mardan"
+        ],
+        "values": [45678, 42345, 28976, 25432, 22156, 19876, 18234, 15678, 14523, 13456, 12345, 11234, 10123, 9876, 9234]
+      },
+      "cbtQualificationTop15": {
+        "labels": [
+          "Electrician", "Plumber", "Welder", "Auto Mechanic", "Computer Operator",
+          "HVAC Technician", "Carpenter", "Mason", "Beautician", "Dress Making",
+          "Chef", "Graphic Designer", "Web Developer", "Mobile Repair", "Solar Panel Tech"
+        ],
+        "values": [35678, 32456, 28765, 25432, 23456, 21234, 19876, 18234, 16543, 15234, 14123, 13012, 11987, 10876, 9765]
+      },
+      "rplQualificationTop15": {
+        "labels": [
+          "Driver HTV", "Security Guard", "Construction Worker", "Tailor", "Cook",
+          "Painter", "Mechanic", "Electrician", "Plumber", "Welder",
+          "Carpenter", "Mason", "Beautician", "AC Technician", "Mobile Tech"
+        ],
+        "values": [34678, 32456, 28765, 25432, 23456, 21234, 19876, 18234, 16543, 15234, 14123, 13012, 11987, 10876, 9665]
+      },
+      "qualificationDemandVsEnrollmentTop15": {
+        "labels": [
+          "Electrician", "Plumber", "Welder", "Auto Mechanic", "Computer Operator",
+          "HVAC Technician", "Carpenter", "Mason", "Beautician", "Dress Making",
+          "Chef", "Graphic Designer", "Web Developer", "Mobile Repair", "Solar Panel Tech"
+        ],
+        "enrolled": [35678, 32456, 28765, 25432, 23456, 21234, 19876, 18234, 16543, 15234, 14123, 13012, 11987, 10876, 9765],
+        "demand":   [48000, 43000, 39000, 34000, 32000, 29000, 27000, 25500, 23500, 22000, 21000, 19500, 23000, 17500, 20000]
+      },
+      "statusLast30Days": {
+        "labels": [
+          "Jan 1", "Jan 2", "Jan 3", "Jan 4", "Jan 5", "Jan 6", "Jan 7", "Jan 8", "Jan 9", "Jan 10",
+          "Jan 11", "Jan 12", "Jan 13", "Jan 14", "Jan 15", "Jan 16", "Jan 17", "Jan 18", "Jan 19", "Jan 20",
+          "Jan 21", "Jan 22", "Jan 23", "Jan 24", "Jan 25", "Jan 26", "Jan 27", "Jan 28", "Jan 29", "Jan 30"
+        ],
+        "cbtEnrollment": [120, 145, 132, 156, 178, 165, 189, 201, 187, 210, 198, 225, 215, 234, 245, 232, 256, 267, 254, 278, 289, 276, 298, 310, 302, 325, 318, 342, 335, 358],
+        "rplEnrollment": [85, 92, 88, 95, 102, 98, 108, 115, 110, 122, 118, 128, 125, 135, 142, 138, 148, 155, 150, 162, 168, 164, 175, 182, 178, 188, 195, 202, 198, 210],
+        "modularAssessment": [45, 52, 48, 55, 62, 58, 65, 72, 68, 75, 82, 78, 85, 92, 88, 95, 102, 98, 105, 112, 108, 115, 122, 118, 125, 132, 128, 135, 142, 148],
+        "intgAssessment": [32, 38, 35, 42, 48, 45, 52, 58, 55, 62, 68, 65, 72, 78, 75, 82, 88, 85, 92, 98, 95, 102, 108, 105, 112, 118, 115, 122, 128, 135]
+      }
+    }
+  },
+  
+  "filters": {
+    "provinces": ["All", "AJK", "Baluchistan", "GB", "ICT", "KP", "FATA", "Punjab", "Sindh"],
+    "years": ["All", "2024", "2025", "2026"],
+    "streams": ["All", "CBT&A", "RPL"],
+    "ageGroups": ["All", "15-20", "21-25", "26-30", "31-40", "40+"]
+  },
+
+  "latestCourses": [
+    { "title": "Coding Classes", "image": "images/courses/course-01.jpg", "rating": "4.2", "date": "2025-01-15" },
+    { "title": "Data Science", "image": "images/courses/course-02.jpg", "rating": "4.2", "date": "2025-01-18" },
+    { "title": "Marketing", "image": "images/courses/course-03.jpg", "rating": "4.2", "date": "2025-01-22" },
+    { "title": "Java", "image": "images/courses/course-04.jpg", "rating": "4.2", "date": "2025-02-01" },
+    { "title": "UX/UI Design", "image": "images/courses/course-05.jpg", "rating": "4.2", "date": "2025-02-10" }
+  ]
+}

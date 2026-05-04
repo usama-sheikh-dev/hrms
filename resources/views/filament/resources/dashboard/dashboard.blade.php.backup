@@ -1,0 +1,1680 @@
+@push('styles')
+<style>
+    /* Status Cards - Fixed Height and Width */
+    .status-card-wrapper {
+        width: 100%;
+    }
+    
+    .status-card {
+        height: 200px;
+        min-height: 200px;
+        max-height: 200px;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .status-card .box-header {
+        flex-shrink: 0;
+    }
+    
+    .status-card-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 1.5rem 1rem;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .status-card {
+            height: auto;
+            min-height: 180px;
+            max-height: none;
+        }
+    }
+    
+    @media (min-width: 769px) and (max-width: 1279px) {
+        .status-card {
+            height: 190px;
+            min-height: 190px;
+            max-height: 190px;
+        }
+    }
+    
+    @media (min-width: 1280px) {
+        .status-card {
+            height: 200px;
+            min-height: 200px;
+            max-height: 200px;
+        }
+    }
+    
+    /* In-Progress Animation */
+    .progress-in-progress {
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .progress-in-progress::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        animation: shimmer 2s infinite;
+    }
+    
+    @keyframes shimmer {
+        0% {
+            left: -100%;
+        }
+        100% {
+            left: 100%;
+        }
+    }
+    
+    .progress-bar .ri-loader-4-line {
+        display: inline-block;
+        font-size: 0.875rem;
+    }
+    
+    /* Form Wizard Progress Bar Styles */
+    .wizard-progress-container {
+        padding: 2rem 1rem;
+    }
+    
+    .wizard-progress-steps {
+        position: relative;
+        width: 100%;
+    }
+    
+    .wizard-step {
+        position: relative;
+        z-index: 1;
+    }
+    
+    .wizard-step-circle {
+        position: relative;
+        z-index: 2;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .wizard-step.completed .wizard-step-circle {
+        box-shadow: 0 2px 12px rgba(var(--success-rgb, 34, 197, 94), 0.3);
+    }
+    
+    .wizard-step.in-progress .wizard-step-circle {
+        box-shadow: 0 2px 12px rgba(var(--warning-rgb, 251, 191, 36), 0.3);
+    }
+    
+    .wizard-connector {
+        position: absolute;
+        top: 24px;
+        z-index: 0;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .wizard-progress-container {
+            padding: 1.5rem 0.5rem;
+        }
+        
+        .wizard-step-circle {
+            width: 2.5rem;
+            height: 2.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .wizard-step p {
+            font-size: 0.625rem;
+        }
+        
+        .wizard-connector {
+            top: 20px;
+        }
+    }
+    
+    @media (max-width: 640px) {
+        .wizard-step-circle {
+            width: 2rem;
+            height: 2rem;
+            font-size: 0.75rem;
+        }
+        
+        .wizard-step p {
+            font-size: 0.5rem;
+        }
+    }
+</style>
+@endpush
+
+<div>
+    @php
+        try {
+            \Log::info('Dashboard Blade: Starting data fetch');
+            
+            $stats = $this->getStats();
+            \Log::info('Dashboard Blade: Stats fetched', ['stats' => $stats]);
+            
+            $userRole = $this->getUserRole();
+            \Log::info('Dashboard Blade: User role fetched', ['role' => $userRole]);
+            
+            $institutes = $this->getInstituteData();
+            \Log::info('Dashboard Blade: Institute data fetched', ['count' => $institutes->count()]);
+            
+            $certificateStatuses = $this->getCertificateStatuses();
+            \Log::info('Dashboard Blade: Certificate statuses fetched');
+            
+            $suggestions = $this->getAssessmentSuggestions();
+            \Log::info('Dashboard Blade: Assessment suggestions fetched');
+            
+            $visitStats = $this->getVisitStats();
+            \Log::info('Dashboard Blade: Visit stats fetched', ['stats' => $visitStats]);
+            
+            $isApproved = $this->isApproved();
+            \Log::info('Dashboard Blade: isApproved fetched', ['isApproved' => $isApproved]);
+            
+            $progress = $this->getInstituteProgress();
+            \Log::info('Dashboard Blade: Institute progress fetched', ['progress' => $progress]);
+            
+            $monthlyStats = $this->getMonthlyStats();
+            \Log::info('Dashboard Blade: Monthly stats fetched');
+            
+            \Log::info('Dashboard Blade: All data fetched successfully');
+        } catch (\Exception $e) {
+            \Log::error('Dashboard Blade: Error fetching data', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            throw $e;
+        }
+    @endphp
+
+<!-- Start::app-content -->
+<div class="main-content app-content">
+        <div class="container-fluid">
+
+            <!-- Page Header -->
+            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
+                <div>
+                    <nav>
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ url('/') }}">Home</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+                        </ol>
+                    </nav>
+                </div>
+            </div>
+            <!-- Page Header Close -->
+
+            <!-- Application Submitted Success Message -->
+            @if(session('application_submitted'))
+                <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+                    <div class="d-flex align-items-center">
+                        <i class="ti ti-check-circle me-2 text-[1.5rem]"></i>
+                        <div class="flex-grow-1">
+                            <h5 class="alert-heading mb-1">Application Submitted Successfully!</h5>
+                            <p class="mb-0">{{ session('application_submitted_message', 'Your application has been submitted successfully. Thank you for completing the registration process.') }}</p>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                </div>
+            @endif
+
+            <!-- Start:: row-1 -->
+            <div class="grid grid-cols-12 gap-6 mt-0">
+                
+                <!-- User Role Based Content -->
+                @if($userRole == 'admin')
+                    <!-- Admin Dashboard -->
+
+                    <div class="col-span-12">
+                        <div class="box mb-4 shadow-sm">
+                            <div class="box-body pt-3">
+                                <div class="flex items-end justify-between gap-2">
+                                    <div class="flex items-end gap-2">
+                                        <div class="flex flex-col">
+                                            <label class="form-label mb-2.5 text-sm">From Date</label>
+                                            <input type="date" 
+                                                   wire:model="fromDate"
+                                                   class="form-control form-control-sm"
+                                                   id="from_date"
+                                                   style="padding: 0.25rem 0.5rem; font-size: 0.8125rem; height: 2rem; width: auto; max-width: 180px;">
+                                        </div>
+
+                                        <div class="flex flex-col">
+                                            <label class="form-label mb-2.5 text-sm">To Date</label>
+                                            <input type="date" 
+                                                   wire:model="toDate"
+                                                   class="form-control form-control-sm"
+                                                   id="to_date"
+                                                   style="padding: 0.25rem 0.5rem; font-size: 0.8125rem; height: 2rem; width: auto; max-width: 180px;">
+                                        </div>
+                                    </div>
+
+                                    <div class="flex gap-2">
+                                        <button type="button" wire:click="applyFilter" class="ti-btn ti-btn-sm ti-btn-success btn-wave">
+                                            <i class="ti ti-filter me-2"></i> Apply Filter
+                                        </button>
+                                        <button type="button" wire:click="resetFilter" class="ti-btn ti-btn-sm ti-btn-outline-secondary btn-wave">
+                                            <i class="ti ti-refresh me-2"></i> Reset Filter
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if(!empty($stats))
+                        <div class="col-span-12">
+                            <div class="grid grid-cols-12 gap-x-6">
+                                <!-- New Registration Chart -->
+                                <div class="xl:col-span-4 lg:col-span-4 md:col-span-6 col-span-12">
+                                    <div class="box">
+                                        <div class="box-header justify-between">
+                                                    <div>
+                                                <div class="box-title">New Registration</div>
+                                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1" id="filter-indicator-new-registration">This Year {{ now()->year }}</div>
+                                                    </div>
+                                            <div class="flex items-center gap-2">
+                                                <div class="text-textmuted dark:text-textmuted/50 text-sm font-medium">{{ $stats['new_registration'] ?? 0 }} Total</div>
+                                                <div class="ti-dropdown hs-dropdown">
+                                                    <a href="javascript:void(0);" class="ti-btn ti-btn-light ti-btn-sm text-textmuted dark:text-textmuted/50 ti-dropdown-toggle hs-dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="true"> Sort By <i class="ri-arrow-down-s-line align-middle fs-13 d-inline-block"></i></a>
+                                                    <ul class="ti-dropdown-menu hs-dropdown-menu hidden" role="menu" data-popper-placement="bottom-end">
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('new_registration', 'last_month', event)">This Month</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('new_registration', 'this_year', event)">This Year</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('new_registration', 'previous_year', event)">Previous Year</a></li>
+                                                    </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="box-body">
+                                            <!-- Statistics Block -->
+                                        
+                                            <ul class="ti-list-group activity-feed mb-4" id="new-registration-stats">
+                                                <li class="ti-list-group-item !m-0">
+                                                    <div class="flex items-center justify-between">
+                                                        <div class="leading-none">
+                                                            <p class="mb-2 text-[13px] text-textmuted dark:text-textmuted/50">New Registration</p>
+                                                            <h6 class="font-medium mb-0"><span id="stat-new-registration-total">{{ $stats['new_registration'] ?? 0 }}</span><span class="text-xs text-primary ms-2 font-normal inline-block" id="stat-new-registration-comparison">100%<i class="ti ti-trending-up mx-1"></i></span></h6>
+                                                    </div>
+                                                    </div>
+                                                </li>
+                                                <li class="ti-list-group-item !m-0">
+                                                    <div class="flex items-center justify-between">
+                                                    <div class="leading-none">
+                                                            <p class="mb-2 text-[13px] text-textmuted dark:text-textmuted/50">Recommended</p>
+                                                            <h6 class="font-medium mb-0"><span id="stat-new-registration-recommended">{{ $stats['new_registration_recommended'] ?? 0 }}</span><span class="text-xs text-success ms-2 font-normal inline-block" id="stat-new-registration-recommended-comparison"><span id="stat-new-registration-recommended-percent">{{ number_format($stats['new_registration_recommended_percent'] ?? 0, 2) }}</span>%<i class="ti ti-trending-up mx-1"></i></span></h6>
+                                                    </div>
+                                                </div>
+                                                </li>
+                                                <li class="ti-list-group-item !m-0">
+                                                    <div class="flex items-center justify-between">
+                                                        <div class="leading-none">
+                                                            <p class="mb-2 text-[13px] text-textmuted dark:text-textmuted/50">Not Recommended</p>
+                                                            <h6 class="font-medium mb-0"><span id="stat-new-registration-not-recommended">{{ $stats['new_registration_not_recommended'] ?? 0 }}</span><span class="text-xs text-danger ms-2 font-normal inline-block" id="stat-new-registration-not-recommended-comparison"><span id="stat-new-registration-not-recommended-percent">{{ number_format($stats['new_registration_not_recommended_percent'] ?? 0, 2) }}</span>%<i class="ti ti-trending-down mx-1"></i></span></h6>
+                                            </div>
+                                        </div>
+                                                </li>
+                                            </ul>
+                                            <div id="chart-new-registration" wire:ignore style="height: 270px;"></div>
+                                            </div>
+                                        </div>
+                                </div>
+
+                                <!-- Renewal Registration Chart -->
+                                <div class="xl:col-span-4 lg:col-span-4 md:col-span-6 col-span-12">
+                                    <div class="box">
+                                        <div class="box-header justify-between">
+                                                    <div>
+                                                <div class="box-title">Renewal Registration</div>
+                                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1" id="filter-indicator-renewal">This Year {{ now()->year }}</div>
+                                                    </div>
+                                            <div class="flex items-center gap-2">
+                                                <div class="text-textmuted dark:text-textmuted/50 text-sm font-medium">{{ $stats['renewal'] ?? 0 }} Total</div>
+                                                <div class="ti-dropdown hs-dropdown">
+                                                    <a href="javascript:void(0);" class="ti-btn ti-btn-light ti-btn-sm text-textmuted dark:text-textmuted/50 ti-dropdown-toggle hs-dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="true"> Sort By <i class="ri-arrow-down-s-line align-middle fs-13 d-inline-block"></i></a>
+                                                    <ul class="ti-dropdown-menu hs-dropdown-menu hidden" role="menu" data-popper-placement="bottom-end">
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('renewal', 'last_month', event)">This Month</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('renewal', 'this_year', event)">This Year</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('renewal', 'previous_year', event)">Previous Year</a></li>
+                                                    </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        <div class="box-body">
+                                            <div id="chart-renewal" wire:ignore style="height: 270px;"></div>
+                                        </div>
+                                        </div>
+                                </div>
+
+                                <!-- Hard Copies Chart -->
+                                <div class="xl:col-span-4 lg:col-span-4 md:col-span-6 col-span-12">
+                                    <div class="box">
+                                        <div class="box-header justify-between">
+                                            <div>
+                                                <div class="box-title">Hard Copies Received</div>
+                                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1" id="filter-indicator-hard-copies">This Year {{ now()->year }}</div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <div class="text-textmuted dark:text-textmuted/50 text-sm font-medium">{{ $stats['hard_copies'] ?? 0 }} Total</div>
+                                                <div class="ti-dropdown hs-dropdown">
+                                                    <a href="javascript:void(0);" class="ti-btn ti-btn-light ti-btn-sm text-textmuted dark:text-textmuted/50 ti-dropdown-toggle hs-dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="true"> Sort By <i class="ri-arrow-down-s-line align-middle fs-13 d-inline-block"></i></a>
+                                                    <ul class="ti-dropdown-menu hs-dropdown-menu hidden" role="menu" data-popper-placement="bottom-end">
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('hard_copies', 'last_month', event)">This Month</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('hard_copies', 'this_year', event)">This Year</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('hard_copies', 'previous_year', event)">Previous Year</a></li>
+                                                    </ul>
+                                                    </div>
+                                                    </div>
+                                                </div>
+                                        <div class="box-body">
+                                            <div id="chart-hard-copies" wire:ignore style="height: 270px;"></div>
+                                            </div>
+                                        </div>
+                                </div>
+
+                                <!-- TTC Institutes Chart -->
+                                <div class="xl:col-span-4 lg:col-span-4 md:col-span-6 col-span-12">
+                                    <div class="box">
+                                        <div class="box-header justify-between">
+                                            <div>
+                                                <div class="box-title">TTC (BEOE) Institutes</div>
+                                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1" id="filter-indicator-ttc">This Year {{ now()->year }}</div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <div class="text-textmuted dark:text-textmuted/50 text-sm font-medium">{{ $stats['ttc'] ?? 0 }} Total</div>
+                                                <div class="ti-dropdown hs-dropdown">
+                                                    <a href="javascript:void(0);" class="ti-btn ti-btn-light ti-btn-sm text-textmuted dark:text-textmuted/50 ti-dropdown-toggle hs-dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="true"> Sort By <i class="ri-arrow-down-s-line align-middle fs-13 d-inline-block"></i></a>
+                                                    <ul class="ti-dropdown-menu hs-dropdown-menu hidden" role="menu" data-popper-placement="bottom-end">
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('ttc', 'last_month', event)">This Month</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('ttc', 'this_year', event)">This Year</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('ttc', 'previous_year', event)">Previous Year</a></li>
+                                                    </ul>
+                                                    </div>
+                                                    </div>
+                                                </div>
+                                        <div class="box-body">
+                                            <div id="chart-ttc" wire:ignore style="height: 270px;"></div>
+                                            </div>
+                                        </div>
+                                </div>
+
+                                <!-- TVET Institutes Chart -->
+                                <div class="xl:col-span-4 lg:col-span-4 md:col-span-6 col-span-12">
+                                    <div class="box">
+                                        <div class="box-header justify-between">
+                                            <div>
+                                                <div class="box-title">TVET Training Institutes</div>
+                                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1" id="filter-indicator-tvet">This Year {{ now()->year }}</div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <div class="text-textmuted dark:text-textmuted/50 text-sm font-medium">{{ $stats['tvet'] ?? 0 }} Total</div>
+                                                <div class="ti-dropdown hs-dropdown">
+                                                    <a href="javascript:void(0);" class="ti-btn ti-btn-light ti-btn-sm text-textmuted dark:text-textmuted/50 ti-dropdown-toggle hs-dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="true"> Sort By <i class="ri-arrow-down-s-line align-middle fs-13 d-inline-block"></i></a>
+                                                    <ul class="ti-dropdown-menu hs-dropdown-menu hidden" role="menu" data-popper-placement="bottom-end">
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('tvet', 'last_month', event)">This Month</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('tvet', 'this_year', event)">This Year</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('tvet', 'previous_year', event)">Previous Year</a></li>
+                                                    </ul>
+                                                    </div>
+                                                    </div>
+                                                </div>
+                                        <div class="box-body">
+                                            <div id="chart-tvet" wire:ignore style="height: 270px;"></div>
+                                            </div>
+                                        </div>
+                                </div>
+
+                                <!-- Total Deposit Slip Chart -->
+                                <div class="xl:col-span-4 lg:col-span-4 md:col-span-6 col-span-12">
+                                    <div class="box">
+                                        <div class="box-header justify-between">
+                                            <div>
+                                                <div class="box-title">Institutes with Deposit Slip</div>
+                                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1" id="filter-indicator-total-deposit-slip">This Year {{ now()->year }}</div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <div class="text-textmuted dark:text-textmuted/50 text-sm font-medium">{{ $stats['total_deposit_slip'] ?? 0 }} Total</div>
+                                                <div class="ti-dropdown hs-dropdown">
+                                                    <a href="javascript:void(0);" class="ti-btn ti-btn-light ti-btn-sm text-textmuted dark:text-textmuted/50 ti-dropdown-toggle hs-dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="true"> Sort By <i class="ri-arrow-down-s-line align-middle fs-13 d-inline-block"></i></a>
+                                                    <ul class="ti-dropdown-menu hs-dropdown-menu hidden" role="menu" data-popper-placement="bottom-end">
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('total_deposit_slip', 'last_month', event)">This Month</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('total_deposit_slip', 'this_year', event)">This Year</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('total_deposit_slip', 'previous_year', event)">Previous Year</a></li>
+                                                    </ul>
+                                                    </div>
+                                                    </div>
+                                                </div>
+                                            <div class="box-body">
+                                            <div id="chart-total-deposit-slip" wire:ignore style="height: 270px;"></div>
+                                                    </div>
+                                                    </div>
+                                                </div>
+
+                                <!-- Total Fee Chart -->
+                                <div class="xl:col-span-4 lg:col-span-4 md:col-span-6 col-span-12">
+                                    <div class="box">
+                                        <div class="box-header justify-between">
+                                            <div>
+                                                <div class="box-title">Total Fee Submitted</div>
+                                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1" id="filter-indicator-total-fee">This Year {{ now()->year }}</div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <div class="text-textmuted dark:text-textmuted/50 text-sm font-medium">PKR {{ number_format($stats['total_fee'] ?? 0) }} Total</div>
+                                                <div class="ti-dropdown hs-dropdown">
+                                                    <a href="javascript:void(0);" class="ti-btn ti-btn-light ti-btn-sm text-textmuted dark:text-textmuted/50 ti-dropdown-toggle hs-dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="true"> Sort By <i class="ri-arrow-down-s-line align-middle fs-13 d-inline-block"></i></a>
+                                                    <ul class="ti-dropdown-menu hs-dropdown-menu hidden" role="menu" data-popper-placement="bottom-end">
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('total_fee', 'last_month', event)">This Month</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('total_fee', 'this_year', event)">This Year</a></li>
+                                                        <li><a class="ti-dropdown-item" href="javascript:void(0);" onclick="updateChartPeriod('total_fee', 'previous_year', event)">Previous Year</a></li>
+                                                    </ul>
+                                            </div>
+                                        </div>
+                                                </div>
+                                        <div class="box-body">
+                                            <div id="chart-total-fee" wire:ignore style="height: 270px;"></div>
+                                            </div>
+                                        </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                @elseif($userRole == 'user')
+                    <!-- Institute User Dashboard -->
+                    <div class="col-span-12">
+                        @if(!$isApproved)
+                            <div class="alert alert-warning text-center rounded shadow-sm mb-0">
+                                <h4 class="mb-1">Account Pending Approval</h4>
+                                <p class="mb-0">Your account is under review. Please wait for admin approval.</p>
+                            </div>
+                        @endif
+                    </div>
+
+                        <!-- Certificate Status -->
+                      
+
+                        @if($institutes->count() > 0)
+                            @php
+                                $firstInstitute = $institutes->first();
+                            @endphp
+                            
+                            <!-- Institute Registration Progress Bar -->
+                                <div class="col-span-12">
+                                <div class="box mb-0">
+                                    <div class="box-header py-2">
+                                        <div class="box-title">Institute Registration Progress</div>
+                                        </div>
+                                    <div class="box-body pt-0">
+                                        
+                                        <!-- Form Wizard Progress Bar -->
+                                        <div class="wizard-progress-container mb-0">
+                                            @php
+                                                // Determine step states
+                                                $steps = [
+                                                    1 => [
+                                                        'title' => 'Profile Approved',
+                                                        'state' => $progress['profile_approved_state'] ?? 'pending',
+                                                        'isCompleted' => $progress['profile_approved'] > 0,
+                                                        'color' => 'success'
+                                                    ],
+                                                    2 => [
+                                                        'title' => 'Application Submitted',
+                                                        'state' => $progress['application_submitted_state'] ?? 'pending',
+                                                        'isCompleted' => $progress['application_submitted'] > 0,
+                                                        'color' => 'info'
+                                                    ],
+                                                    3 => [
+                                                        'title' => 'Visit Assigned',
+                                                        'state' => $progress['visit_assigned_state'] ?? 'pending',
+                                                        'isCompleted' => $progress['visit_assigned'] > 0,
+                                                        'color' => 'primary'
+                                                    ],
+                                                    4 => [
+                                                        'title' => 'Recommended',
+                                                        'state' => $progress['recommended_state'] ?? 'pending',
+                                                        'isCompleted' => $progress['recommended'] > 0,
+                                                        'color' => 'secondary'
+                                                    ],
+                                                    5 => [
+                                                        'title' => 'Certificate',
+                                                        'state' => $progress['certificate_state'] ?? 'pending',
+                                                        'isCompleted' => $progress['certificate'] > 0,
+                                                        'color' => 'success'
+                                                    ]
+                                                ];
+                                                
+                                                // Helper function to get step classes
+                                                function getStepClasses($step, $state, $isCompleted, $color) {
+                                                    $classes = 'wizard-step flex flex-col items-center relative';
+                                                    
+                                                    if ($state === 'completed') {
+                                                        $classes .= ' completed';
+                                                    } elseif ($state === 'in_progress') {
+                                                        $classes .= ' in-progress';
+                                                    } else {
+                                                        $classes .= ' pending';
+                                                    }
+                                                    
+                                                    return $classes;
+                                                }
+                                                
+                                                // Helper function to get step icon
+                                                function getStepIcon($state, $isCompleted) {
+                                                    if ($state === 'completed') {
+                                                        return '<i class="ri-check-line text-white"></i>';
+                                                    } elseif ($state === 'in_progress') {
+                                                        return '<i class="ri-loader-4-line animate-spin text-white"></i>';
+                                                    } else {
+                                                        return '<span class="text-defaulttextcolor dark:text-white">' . ($isCompleted ? '✓' : '') . '</span>';
+                                                    }
+                                                }
+                                                
+                                                // Helper function to get step circle classes
+                                                function getStepCircleClasses($state, $color) {
+                                                    $classes = 'wizard-step-circle w-12 h-12 rounded-full flex items-center justify-center text-lg font-semibold transition-all duration-300';
+                                                    
+                                                    if ($state === 'completed') {
+                                                        $classes .= ' bg-' . $color . ' text-white';
+                                                    } elseif ($state === 'in_progress') {
+                                                        $classes .= ' bg-warning text-white progress-in-progress';
+                                                    } else {
+                                                        $classes .= ' bg-gray-200 dark:bg-light text-defaulttextcolor dark:text-white';
+                                                    }
+                                                    
+                                                    return $classes;
+                                                }
+                                                
+                                                // Helper function to get connector line classes
+                                                function getConnectorClasses($prevState, $currentState) {
+                                                    $classes = 'wizard-connector flex-1 h-0.5 mt-6 transition-all duration-300';
+                                                    
+                                                    if ($prevState === 'completed' || ($prevState === 'in_progress' && $currentState !== 'pending')) {
+                                                        $classes .= ' bg-primary';
+                                                    } else {
+                                                        $classes .= ' bg-gray-200 dark:bg-light';
+                                                    }
+                                                    
+                                                    return $classes;
+                                                }
+                            @endphp
+                                            
+                                            <div class="wizard-progress-steps flex items-start justify-between relative">
+                                                @foreach($steps as $stepNum => $step)
+                                                    <div class="{{ getStepClasses($stepNum, $step['state'], $step['isCompleted'], $step['color']) }}" style="flex: 1; max-width: 20%; position: relative;">
+                                                        <!-- Step Circle -->
+                                                        <div class="{{ getStepCircleClasses($step['state'], $step['color']) }}">
+                                                            {!! getStepIcon($step['state'], $step['isCompleted']) !!}
+                                            </div>
+                                                        
+                                                        <!-- Step Title -->
+                                                        <div class="mt-2 text-center">
+                                                            <p class="text-xs font-semibold mb-1 {{ $step['state'] === 'completed' ? 'text-success' : ($step['state'] === 'in_progress' ? 'text-warning' : 'text-gray-500 dark:text-white/50') }}">
+                                                                {{ $step['title'] }}
+                                                            </p>
+                                                            <p class="text-[0.625rem] text-gray-400 dark:text-white/30">
+                                                                @if($step['state'] === 'completed')
+                                                                    Completed
+                                                                @elseif($step['state'] === 'in_progress')
+                                                                    In Progress
+                                                @else
+                                                                    Pending
+                                                                @endif
+                                                            </p>
+                                                    </div>
+                                                        
+                                                        <!-- Connector Line (except for last step) -->
+                                                        @if($stepNum < 5)
+                                                            @php
+                                                                $nextStepState = $steps[$stepNum + 1]['state'] ?? 'pending';
+                                                                $connectorFilled = ($step['state'] === 'completed') || ($step['state'] === 'in_progress' && $nextStepState !== 'pending');
+                                                            @endphp
+                                                            <div class="wizard-connector {{ $connectorFilled ? 'bg-primary' : 'bg-gray-200 dark:bg-light' }}" style="position: absolute; top: 24px; left: calc(50% + 24px); width: calc(100% - 48px); height: 2px; z-index: 0;"></div>
+                                                @endif
+                                            </div>
+                                                @endforeach
+                                        </div>
+                                    </div>
+
+                                        <!-- Progress Details - 2 Columns Layout -->
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            @php
+                                                function getDetailProgressColor($state, $defaultColor) {
+                                                    if ($state === 'completed') {
+                                                        return $defaultColor;
+                                                    } elseif ($state === 'in_progress') {
+                                                        return 'bg-warning';
+                                                    } else {
+                                                        return 'bg-gray-200 dark:bg-light';
+                                                    }
+                                                }
+                                                
+                                                function getStatusLabel($state) {
+                                                    if ($state === 'completed') {
+                                                        return 'Completed';
+                                                    } elseif ($state === 'in_progress') {
+                                                        return 'In Progress';
+                                                    } else {
+                                                        return 'Pending';
+                                                    }
+                                                }
+                                                
+                                                function getProgressWidth($state, $currentProgress) {
+                                                    if ($state === 'completed') {
+                                                        return 100; // Full width when completed
+                                                    } elseif ($state === 'in_progress') {
+                                                        return max($currentProgress, 10); // At least 10% for in-progress
+                                                    } else {
+                                                        return 0; // 0% for pending
+                                                    }
+                                                }
+                                            @endphp
+                                            
+                                            <!-- Column 1: First 3 Items -->
+                                            <div class="border border-defaultborder dark:border-defaultborder/10 p-4 rounded-md">
+                                                <!-- Profile Approved -->
+                                                <p class="text-[0.75rem] font-semibold mb-0 text-[#8c9097] dark:text-white/50">
+                                                    Profile Approved
+                                                    <span class="ltr:float-right rtl:float-left text-[0.625rem] font-normal">
+                                                        @if($progress['profile_approved_state'] === 'in_progress')
+                                                            <span class="text-warning"><i class="ri-loader-4-line animate-spin"></i> In Progress</span>
+                                                        @else
+                                                            {{ getStatusLabel($progress['profile_approved_state']) }}
+                                                        @endif
+                                                    </span>
+                                                </p>
+                                                <div class="progress progress-xs mb-4 progress-animate" role="progressbar"
+                                                    aria-valuenow="{{ getProgressWidth($progress['profile_approved_state'], $progress['profile_approved']) }}" aria-valuemin="0" aria-valuemax="100">
+                                                    <div class="progress-bar {{ getDetailProgressColor($progress['profile_approved_state'], 'bg-success') }}" style="width: {{ getProgressWidth($progress['profile_approved_state'], $progress['profile_approved']) }}%">
+                                            </div>
+                                                    </div>
+
+                                                <!-- Application Submitted -->
+                                                <p class="text-[0.75rem] font-semibold mb-0 text-[#8c9097] dark:text-white/50">
+                                                    Application Submitted
+                                                    <span class="ltr:float-right rtl:float-left text-[0.625rem] font-normal">
+                                                        @if($progress['application_submitted_state'] === 'in_progress')
+                                                            <span class="text-warning"><i class="ri-loader-4-line animate-spin"></i> In Progress</span>
+                                                @else
+                                                            {{ getStatusLabel($progress['application_submitted_state']) }}
+                                                        @endif
+                                                    </span>
+                                                </p>
+                                                <div class="progress progress-xs mb-4 progress-animate" role="progressbar"
+                                                    aria-valuenow="{{ getProgressWidth($progress['application_submitted_state'], $progress['application_submitted']) }}" aria-valuemin="0" aria-valuemax="100">
+                                                    <div class="progress-bar {{ getDetailProgressColor($progress['application_submitted_state'], 'bg-info') }}" style="width: {{ getProgressWidth($progress['application_submitted_state'], $progress['application_submitted']) }}%">
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Visit Assigned -->
+                                                <p class="text-[0.75rem] font-semibold mb-0 text-[#8c9097] dark:text-white/50">
+                                                    Visit Assigned
+                                                    <span class="ltr:float-right rtl:float-left text-[0.625rem] font-normal">
+                                                        @if($progress['visit_assigned_state'] === 'in_progress')
+                                                            <span class="text-warning"><i class="ri-loader-4-line animate-spin"></i> In Progress</span>
+                                                @else
+                                                            {{ getStatusLabel($progress['visit_assigned_state']) }}
+                                                @endif
+                                                    </span>
+                                                </p>
+                                                <div class="progress progress-xs mb-0 progress-animate" role="progressbar"
+                                                    aria-valuenow="{{ getProgressWidth($progress['visit_assigned_state'], $progress['visit_assigned']) }}" aria-valuemin="0" aria-valuemax="100">
+                                                    <div class="progress-bar {{ getDetailProgressColor($progress['visit_assigned_state'], 'bg-primary') }}" style="width: {{ getProgressWidth($progress['visit_assigned_state'], $progress['visit_assigned']) }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                            <!-- Column 2: Last 2 Items -->
+                                            <div class="border border-defaultborder dark:border-defaultborder/10 p-4 rounded-md">
+                                                <!-- Recommended -->
+                                                <p class="text-[0.75rem] font-semibold mb-0 text-[#8c9097] dark:text-white/50">
+                                                    Recommended
+                                                    <span class="ltr:float-right rtl:float-left text-[0.625rem] font-normal">
+                                                        @if($progress['recommended_state'] === 'in_progress')
+                                                            <span class="text-warning"><i class="ri-loader-4-line animate-spin"></i> In Progress</span>
+                                                        @else
+                                                            {{ getStatusLabel($progress['recommended_state']) }}
+                                                        @endif
+                                                    </span>
+                                                </p>
+                                                <div class="progress progress-xs mb-4 progress-animate" role="progressbar"
+                                                    aria-valuenow="{{ getProgressWidth($progress['recommended_state'], $progress['recommended']) }}" aria-valuemin="0" aria-valuemax="100">
+                                                    <div class="progress-bar {{ getDetailProgressColor($progress['recommended_state'], 'bg-secondary') }}" style="width: {{ getProgressWidth($progress['recommended_state'], $progress['recommended']) }}%">
+                                            </div>
+                                                    </div>
+                                                
+                                                <!-- Certificate -->
+                                                <p class="text-[0.75rem] font-semibold mb-0 text-[#8c9097] dark:text-white/50">
+                                                    Certificate
+                                                    <span class="ltr:float-right rtl:float-left text-[0.625rem] font-normal">
+                                                        @if($progress['certificate_state'] === 'in_progress')
+                                                            <span class="text-warning"><i class="ri-loader-4-line animate-spin"></i> In Progress</span>
+                                                @else
+                                                            {{ getStatusLabel($progress['certificate_state']) }}
+                                                @endif
+                                                    </span>
+                                                </p>
+                                                <div class="progress progress-xs mb-0 progress-animate" role="progressbar"
+                                                    aria-valuenow="{{ getProgressWidth($progress['certificate_state'], $progress['certificate']) }}" aria-valuemin="0" aria-valuemax="100">
+                                                    <div class="progress-bar {{ getDetailProgressColor($progress['certificate_state'], 'bg-success') }}" style="width: {{ getProgressWidth($progress['certificate_state'], $progress['certificate']) }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                                </div>
+                            </div>
+                            
+                        @endif
+
+                            <!-- Assessment Suggestions -->
+                            @if($suggestions->count() > 0)
+                                <div class="col-span-12">
+                                    <div class="box mb-4">
+                                        <div class="box-header">
+                                            <div class="box-title">Assessment Comments/Suggestions</div>
+                                        </div>
+                                        <div class="box-body">
+                                            <ul class="list-none">
+                                                @foreach($suggestions as $s)
+                                                    <li class="mb-3 pb-3 border-b border-defaultborder dark:border-defaultborder/10 last:border-0">
+                                                        <strong>{{ $s->visit_date }}:</strong>
+                                                        {!! $s->suggestion !!}
+                                                        <br>
+                                                        <small class="text-textmuted dark:text-textmuted/50">
+                                                            <i>{{ \Carbon\Carbon::parse($s->created_at)->format('d-M-Y H:i') }}</i>
+                                                        </small>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+                @elseif($userRole == 'convenor')
+                    <!-- Convenor Dashboard -->
+                    <div class="col-span-12">
+                        <h2 class="text-center text-dark font-medium mb-5">Convener Dashboard</h2>
+                    </div>
+
+                    <div class="xl:col-span-6 col-span-12">
+                        <a href="#" class="text-decoration-none">
+                            <div class="box overflow-hidden hover:shadow-lg transition-all">
+                                <div class="box-body p-4">
+                                    <div class="flex items-center">
+                                        <div class="bg-warning/10 p-3 rounded-full me-4">
+                                            <i class="ti ti-calendar-check text-warning text-[2rem]"></i>
+                                        </div>
+                                        <div class="flex-auto">
+                                            <h6 class="text-textmuted dark:text-textmuted/50 mb-1">Active Visits</h6>
+                                            <h2 class="mb-0 text-dark font-medium">{{ $visitStats['active_visits'] ?? 0 }}</h2>
+                                            <small class="text-textmuted dark:text-textmuted/50">Click to view details</small>
+                                        </div>
+                                        <div class="ms-auto">
+                                            <i class="ti ti-chevron-right text-textmuted dark:text-textmuted/50"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="xl:col-span-6 col-span-12">
+                        <a href="#" class="text-decoration-none">
+                            <div class="box overflow-hidden hover:shadow-lg transition-all">
+                                <div class="box-body p-4">
+                                    <div class="flex items-center">
+                                        <div class="bg-success/10 p-3 rounded-full me-4">
+                                            <i class="ti ti-check-circle text-success text-[2rem]"></i>
+                                        </div>
+                                        <div class="flex-auto">
+                                            <h6 class="text-textmuted dark:text-textmuted/50 mb-1">Completed Visits</h6>
+                                            <h2 class="mb-0 text-dark font-medium">{{ $visitStats['completed_visits'] ?? 0 }}</h2>
+                                            <small class="text-textmuted dark:text-textmuted/50">Click to view details</small>
+                                        </div>
+                                        <div class="ms-auto">
+                                            <i class="ti ti-chevron-right text-textmuted dark:text-textmuted/50"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+
+                @elseif($userRole == 'assessor')
+                    <!-- Assessor Dashboard -->
+                    <div class="col-span-12">
+                        <div class="alert alert-info text-center rounded shadow-sm mb-4">
+                            <h4 class="mb-1">Welcome, Assessor!</h4>
+                            <p class="mb-0">Access your assessment tools and assigned visits.</p>
+                        </div>
+                    </div>
+
+                    @if(!empty($stats))
+                        <div class="col-span-12">
+                            <div class="grid grid-cols-12 gap-x-6">
+                        @php
+                            $statCards = [
+                                [
+                                    'title' => 'Total Institutes with Deposit Slip',
+                                    'count' => $stats['total_deposit_slip'] ?? 0,
+                                    'icon' => 'ti-building',
+                                    'bg' => 'bg-primary',
+                                    'route' => 'dashboard.details',
+                                    'type' => 'total-deposit-slip',
+                                ],
+                                [
+                                    'title' => 'Applied For New Registration',
+                                    'count' => $stats['new_registration'] ?? 0,
+                                    'icon' => 'ti-user-plus',
+                                    'bg' => 'bg-success',
+                                    'route' => 'dashboard.details',
+                                    'type' => 'new-registration',
+                                ],
+                                [
+                                    'title' => 'Applied For Renewal Registration',
+                                    'count' => $stats['renewal'] ?? 0,
+                                    'icon' => 'ti-refresh',
+                                    'bg' => 'bg-info',
+                                    'route' => 'dashboard.details',
+                                    'type' => 'renewal',
+                                ],
+                                [
+                                    'title' => 'TTC (BEOE) Institutes',
+                                    'count' => $stats['ttc'] ?? 0,
+                                    'icon' => 'ti-school',
+                                    'bg' => 'bg-warning',
+                                    'route' => 'dashboard.details',
+                                    'type' => 'ttc',
+                                ],
+                                [
+                                    'title' => 'TVET Training Institutes',
+                                    'count' => $stats['tvet'] ?? 0,
+                                    'icon' => 'ti-chalkboard',
+                                    'bg' => 'bg-secondary',
+                                    'route' => 'dashboard.details',
+                                    'type' => 'tvet',
+                                ],
+                                [
+                                            'title' => 'Total Fee Submitted by Institutes',
+                                            'count' => 'PKR ' . number_format($stats['total_fee'] ?? 0),
+                                            'textBadge' => 'PKR',
+                                            'bg' => 'bg-primary',
+                                    'route' => 'dashboard.feeDetails',
+                                    'type' => 'total-fee',
+                                ],
+                            ];
+                        @endphp
+
+                        @foreach($statCards as $stat)
+                            <div class="xl:col-span-4 col-span-12 mb-4">
+                                @if($stat['type'] === 'total-fee')
+                                    <a href="{{ route('filament.admin.pages.fee-details') }}" 
+                                       class="text-decoration-none">
+                                @else
+                                    <a href="{{ route('filament.admin.pages.dashboard-details') }}?type={{ $stat['type'] }}" 
+                                       class="text-decoration-none">
+                                @endif
+                                    <div class="box overflow-hidden hover:shadow-lg transition-all cursor-pointer">
+                                        <div class="box-body text-center {{ $stat['bg'] }} text-white py-4">
+                                            <div class="mb-3" style="font-size: 2.5rem;">
+                                                        @if(isset($stat['icon']))
+                                                <i class="ti {{ $stat['icon'] }} text-white"></i>
+                                                        @elseif(isset($stat['textBadge']))
+                                                            <span class="text-white font-bold text-xl">{{ $stat['textBadge'] }}</span>
+                                                        @endif
+                                            </div>
+
+                                            <h6 class="mb-2 font-medium">{{ $stat['title'] }}</h6>
+                                            <h3 class="font-medium mb-2">{{ $stat['count'] }}</h3>
+                                            <i class="ti ti-arrow-right text-light text-lg"></i>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        @endforeach
+                            </div>
+                        </div>
+                    @endif
+                @endif
+
+            </div>
+            <!-- End:: row-1 -->
+
+        </div>
+    </div>
+    <!-- End::app-content -->
+</div>
+
+@push('scripts')
+    @if(!empty($monthlyStats) && $userRole == 'admin')
+        <!-- Apex Charts JS -->
+        <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.42.0/dist/apexcharts.min.js"></script>
+        
+        <script>
+            (function () {
+                "use strict";
+                
+                // Store chart instances globally
+                window.chartInstances = window.chartInstances || {};
+                window.monthlyData = null;
+                window.chartConfigs = {};
+                
+                function getPrimaryColor() {
+                    const style = getComputedStyle(document.documentElement);
+                    const primaryRgb = style.getPropertyValue('--primary-rgb').trim();
+                    if (primaryRgb) {
+                        return 'rgba(' + primaryRgb + ')';
+                    }
+                    return 'rgba(118, 71, 229, 1)';
+                }
+                
+                function createOverviewChart(elementId, data, labels, title, color, chartKey) {
+                    const element = document.querySelector(elementId);
+                    if (!element) {
+                        console.error('Chart element not found:', elementId);
+                        return null;
+                    }
+                    
+                    // Ensure we have data
+                    if (!data || !Array.isArray(data) || data.length === 0) {
+                        console.warn('No data provided for chart:', elementId);
+                        return null;
+                    }
+                    
+                    // Destroy existing chart if it exists
+                    if (window.chartInstances && window.chartInstances[chartKey]) {
+                        try {
+                            window.chartInstances[chartKey].destroy();
+                            window.chartInstances[chartKey] = null;
+                        } catch (e) {
+                            console.warn('Error destroying chart:', e);
+                        }
+                    }
+                    
+                    // Clear element but ensure it's visible
+                    element.innerHTML = '';
+                    element.style.display = '';
+                    element.style.visibility = '';
+                    
+                    let finalColor = color;
+                    if (color.includes('var(--primary-rgb)')) {
+                        finalColor = getPrimaryColor();
+                    }
+                    
+                    const options = {
+                        series: [{
+                            name: title,
+                            type: "area",
+                            data: data
+                        }],
+                        chart: {
+                            redrawOnWindowResize: true,
+                            height: 270,
+                            type: 'area',
+                            toolbar: {
+                                show: false
+                            },
+                            dropShadow: {
+                                enabled: true,
+                                enabledOnSeries: undefined,
+                                top: 7,
+                                left: 0,
+                                blur: 1,
+                                color: [finalColor],
+                                opacity: 0.1,
+                            },
+                        },
+                        stroke: {
+                            width: 2,
+                            curve: "smooth",
+                        },
+                        fill: {
+                            type: 'gradient',
+                            gradient: {
+                                shade: 'light',
+                                type: 'vertical',
+                                shadeIntensity: 0.5,
+                                gradientToColors: [finalColor],
+                                inverseColors: false,
+                                opacityFrom: 0.4,
+                                opacityTo: 0.05,
+                                stops: [0, 100]
+                            }
+                        },
+                        colors: [finalColor],
+                        grid: {
+                            borderColor: '#f1f1f1',
+                            strokeDashArray: 3
+                        },
+                        dataLabels: {
+                            enabled: false
+                        },
+                        legend: {
+                            show: false
+                        },
+                        xaxis: {
+                            type: "category",
+                            categories: labels,
+                            axisBorder: {
+                                show: true,
+                                color: 'rgba(119, 119, 142, 0.05)',
+                                offsetX: 0,
+                                offsetY: 0,
+                            },
+                            axisTicks: {
+                                show: true,
+                                borderType: 'solid',
+                                color: 'rgba(119, 119, 142, 0.05)',
+                                width: 6,
+                                offsetX: 0,
+                                offsetY: 0
+                            },
+                            labels: {
+                                style: {
+                                    colors: "#8c9097",
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                    fontFamily: 'poppins, sans-serif',
+                                    cssClass: 'apexcharts-xaxis-label',
+                                },
+                            }
+                        },
+                        yaxis: {
+                            labels: {
+                                style: {
+                                    colors: "#8c9097",
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                },
+                                formatter: function (val) {
+                                    return val.toFixed(0);
+                                }
+                            }
+                        },
+                        tooltip: {
+                            y: {
+                                formatter: function (val, opts) {
+                                    // For new_registration chart, show recommended/not recommended counts
+                                    if (chartKey === 'new_registration') {
+                                        const monthlyData = window.monthlyData || {};
+                                        const period = window.chartPeriods?.new_registration || 'this_year';
+                                        
+                                        // Get the data index
+                                        const dataIndex = opts.dataPointIndex;
+                                        
+                                        // Get recommended and not recommended counts based on period
+                                        let recommended = 0;
+                                        let notRecommended = 0;
+                                        
+                                        if (period === 'this_year' && monthlyData.this_year) {
+                                            recommended = monthlyData.this_year.new_registration_recommended?.[dataIndex] || 0;
+                                            notRecommended = monthlyData.this_year.new_registration_not_recommended?.[dataIndex] || 0;
+                                        } else if (period === 'previous_year' && monthlyData.previous_year) {
+                                            recommended = monthlyData.previous_year.new_registration_recommended?.[dataIndex] || 0;
+                                            notRecommended = monthlyData.previous_year.new_registration_not_recommended?.[dataIndex] || 0;
+                                        } else {
+                                            recommended = monthlyData.new_registration_recommended?.[dataIndex] || 0;
+                                            notRecommended = monthlyData.new_registration_not_recommended?.[dataIndex] || 0;
+                                        }
+                                        
+                                        return '<div style="padding: 5px;">' +
+                                            '<div style="font-weight: 600; margin-bottom: 5px;">New Registration: ' + val.toFixed(0) + '</div>' +
+                                            '<div style="color: #10b981; margin-top: 3px;">Recommended: ' + recommended + '</div>' +
+                                            '<div style="color: #ef4444; margin-top: 3px;">Not Recommended: ' + notRecommended + '</div>' +
+                                            '</div>';
+                                    }
+                                    return val.toFixed(0);
+                                }
+                            }
+                        }
+                    };
+                    
+                    try {
+                        // Ensure element is visible before creating chart
+                        element.style.display = 'block';
+                        element.style.visibility = 'visible';
+                        element.style.opacity = '1';
+                        
+                        const chart = new ApexCharts(element, options);
+                        chart.render().then(function() {
+                            // Chart rendered successfully
+                            if (window.chartInstances) {
+                                window.chartInstances[chartKey] = chart;
+                            } else {
+                                window.chartInstances = {};
+                                window.chartInstances[chartKey] = chart;
+                            }
+                        }).catch(function(error) {
+                            console.error('Error rendering chart for ' + elementId + ':', error);
+                        });
+                        return chart;
+                    } catch (e) {
+                        console.error('Error creating chart for ' + elementId + ':', e);
+                        // Make sure element is still visible even if chart creation fails
+                        element.style.display = 'block';
+                        return null;
+                    }
+                }
+                
+                // Store chart periods globally
+                @if(isset($chartPeriods) && is_array($chartPeriods))
+                    window.chartPeriods = window.chartPeriods || @json($chartPeriods);
+                @else
+                    window.chartPeriods = window.chartPeriods || {};
+                @endif
+                
+                // Global function to update chart period
+                window.updateChartPeriod = function(chartType, period, event) {
+                    if (event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    
+                    // Close dropdown
+                    var dropdown = null;
+                    if (event && event.target) {
+                        dropdown = event.target.closest('.hs-dropdown');
+                    }
+                    if (dropdown) {
+                        var toggle = dropdown.querySelector('.hs-dropdown-toggle');
+                        if (toggle) {
+                            toggle.click();
+                        }
+                    }
+                    
+                    // Update local chart periods
+                    if (!window.chartPeriods) {
+                        window.chartPeriods = {};
+                    }
+                    window.chartPeriods[chartType] = period;
+                    
+                    // Update ONLY the specific chart immediately (don't refresh all charts)
+                    updateSingleChart(chartType, period);
+                    
+                    // Update statistics for new_registration chart
+                    if (chartType === 'new_registration') {
+                        updateNewRegistrationStats(period);
+                    }
+                    
+                    // Update filter indicator for this chart
+                    updateFilterIndicator(chartType, period);
+                    
+                    // Don't call Livewire to prevent component refresh
+                    // Chart periods are stored in window.chartPeriods and persist during the session
+                    // This prevents all charts from refreshing when a filter is applied
+                };
+                
+                // Function to update filter indicator text
+                function updateFilterIndicator(chartType, period) {
+                    const chartFilterMap = {
+                        'new_registration': 'filter-indicator-new-registration',
+                        'renewal': 'filter-indicator-renewal',
+                        'hard_copies': 'filter-indicator-hard-copies',
+                        'ttc': 'filter-indicator-ttc',
+                        'tvet': 'filter-indicator-tvet',
+                        'total_deposit_slip': 'filter-indicator-total-deposit-slip',
+                        'total_fee': 'filter-indicator-total-fee'
+                    };
+                    
+                    const indicatorId = chartFilterMap[chartType];
+                    if (!indicatorId) return;
+                    
+                    const indicatorEl = document.getElementById(indicatorId);
+                    if (!indicatorEl) return;
+                    
+                    // Get current date info
+                    const now = new Date();
+                    const currentYear = now.getFullYear();
+                    const previousYear = currentYear - 1;
+                    
+                    let displayText = '';
+                    
+                    if (period === 'this_year') {
+                        displayText = 'This Year ' + currentYear.toString();
+                    } else if (period === 'previous_year') {
+                        displayText = 'Previous Year ' + previousYear.toString();
+                    } else if (period === 'last_month') {
+                        // Get the last month name from the chart data
+                        let monthName = '';
+                        if (window.monthlyData && window.monthlyData.labels && window.monthlyData.labels.length > 0) {
+                            // Get the second-to-last month (current month) from labels
+                            const labels = window.monthlyData.labels;
+                            let monthIndex;
+                            if (labels.length >= 13) {
+                                monthIndex = 11; // December (current month)
+                            } else if (labels.length > 0) {
+                                monthIndex = labels.length - 2 >= 0 ? labels.length - 2 : labels.length - 1;
+                            } else {
+                                monthIndex = 0;
+                            }
+                            monthName = labels[monthIndex] || '';
+                        }
+                        
+                        // Fallback: get current month name if not found in labels
+                        if (!monthName) {
+                            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                            const currentMonth = now.getMonth();
+                            monthName = monthNames[currentMonth];
+                        }
+                        
+                        displayText = 'This Month ' + monthName;
+                    } else {
+                        displayText = period;
+                    }
+                    
+                    indicatorEl.textContent = displayText;
+                }
+                
+                // Function to update New Registration statistics based on selected period
+                function updateNewRegistrationStats(period) {
+                    if (!window.monthlyData) return;
+                    
+                    let totalData, recommendedData, notRecommendedData;
+                    let previousTotalData, previousRecommendedData, previousNotRecommendedData;
+                    
+                    // Get current period data
+                    if (period === 'this_year' && window.monthlyData.this_year) {
+                        totalData = window.monthlyData.this_year.new_registration || [];
+                        recommendedData = window.monthlyData.this_year.new_registration_recommended || [];
+                        notRecommendedData = window.monthlyData.this_year.new_registration_not_recommended || [];
+                        
+                        // Get previous year data for comparison
+                        previousTotalData = window.monthlyData.previous_year?.new_registration || [];
+                        previousRecommendedData = window.monthlyData.previous_year?.new_registration_recommended || [];
+                        previousNotRecommendedData = window.monthlyData.previous_year?.new_registration_not_recommended || [];
+                    } else if (period === 'previous_year' && window.monthlyData.previous_year) {
+                        totalData = window.monthlyData.previous_year.new_registration || [];
+                        recommendedData = window.monthlyData.previous_year.new_registration_recommended || [];
+                        notRecommendedData = window.monthlyData.previous_year.new_registration_not_recommended || [];
+                        
+                        // For previous year, compare with year before that (if available, otherwise use this_year)
+                        previousTotalData = window.monthlyData.this_year?.new_registration || [];
+                        previousRecommendedData = window.monthlyData.this_year?.new_registration_recommended || [];
+                        previousNotRecommendedData = window.monthlyData.this_year?.new_registration_not_recommended || [];
+                    } else if (period === 'last_month') {
+                        // For last month, get the last month's data
+                        totalData = window.monthlyData.new_registration || [];
+                        recommendedData = window.monthlyData.new_registration_recommended || [];
+                        notRecommendedData = window.monthlyData.new_registration_not_recommended || [];
+                        
+                        // Get the last month (index 11 if 13 months, or last element)
+                        const dataLength = totalData.length;
+                        let currentIndex;
+                        if (dataLength >= 13) {
+                            currentIndex = 11; // December (current month)
+                        } else if (dataLength > 0) {
+                            currentIndex = dataLength - 2 >= 0 ? dataLength - 2 : dataLength - 1;
+                        } else {
+                            currentIndex = 0;
+                        }
+                        
+                        totalData = [totalData[currentIndex] || 0];
+                        recommendedData = [recommendedData[currentIndex] || 0];
+                        notRecommendedData = [notRecommendedData[currentIndex] || 0];
+                        
+                        // Get previous month for comparison
+                        const previousIndex = currentIndex > 0 ? currentIndex - 1 : 0;
+                        previousTotalData = [window.monthlyData.new_registration?.[previousIndex] || 0];
+                        previousRecommendedData = [window.monthlyData.new_registration_recommended?.[previousIndex] || 0];
+                        previousNotRecommendedData = [window.monthlyData.new_registration_not_recommended?.[previousIndex] || 0];
+                    } else {
+                        totalData = window.monthlyData.new_registration || [];
+                        recommendedData = window.monthlyData.new_registration_recommended || [];
+                        notRecommendedData = window.monthlyData.new_registration_not_recommended || [];
+                        
+                        // Default: compare with previous year
+                        previousTotalData = window.monthlyData.previous_year?.new_registration || [];
+                        previousRecommendedData = window.monthlyData.previous_year?.new_registration_recommended || [];
+                        previousNotRecommendedData = window.monthlyData.previous_year?.new_registration_not_recommended || [];
+                    }
+                    
+                    // Calculate totals by summing the array
+                    const total = totalData.reduce((sum, val) => sum + (val || 0), 0);
+                    const recommended = recommendedData.reduce((sum, val) => sum + (val || 0), 0);
+                    const notRecommended = notRecommendedData.reduce((sum, val) => sum + (val || 0), 0);
+                    
+                    // Calculate previous period totals
+                    const previousTotal = previousTotalData.reduce((sum, val) => sum + (val || 0), 0);
+                    const previousRecommended = previousRecommendedData.reduce((sum, val) => sum + (val || 0), 0);
+                    const previousNotRecommended = previousNotRecommendedData.reduce((sum, val) => sum + (val || 0), 0);
+                    
+                    // Calculate percentages
+                    const recommendedPercent = total > 0 ? ((recommended / total) * 100).toFixed(2) : '0.00';
+                    const notRecommendedPercent = total > 0 ? ((notRecommended / total) * 100).toFixed(2) : '0.00';
+                    
+                    // Calculate comparison percentages (change from previous period)
+                    const totalChangePercent = previousTotal > 0 ? (((total - previousTotal) / previousTotal) * 100).toFixed(2) : '0.00';
+                    const recommendedChangePercent = previousRecommended > 0 ? (((recommended - previousRecommended) / previousRecommended) * 100).toFixed(2) : '0.00';
+                    const notRecommendedChangePercent = previousNotRecommended > 0 ? (((notRecommended - previousNotRecommended) / previousNotRecommended) * 100).toFixed(2) : '0.00';
+                    
+                    // Determine if change is positive or negative
+                    const totalIsPositive = parseFloat(totalChangePercent) >= 0;
+                    const recommendedIsPositive = parseFloat(recommendedChangePercent) >= 0;
+                    const notRecommendedIsPositive = parseFloat(notRecommendedChangePercent) >= 0;
+                    
+                    // Update DOM elements
+                    const totalEl = document.getElementById('stat-new-registration-total');
+                    const totalComparisonEl = document.getElementById('stat-new-registration-comparison');
+                    const recommendedEl = document.getElementById('stat-new-registration-recommended');
+                    const recommendedPercentEl = document.getElementById('stat-new-registration-recommended-percent');
+                    const recommendedComparisonEl = document.getElementById('stat-new-registration-recommended-comparison');
+                    const notRecommendedEl = document.getElementById('stat-new-registration-not-recommended');
+                    const notRecommendedPercentEl = document.getElementById('stat-new-registration-not-recommended-percent');
+                    const notRecommendedComparisonEl = document.getElementById('stat-new-registration-not-recommended-comparison');
+                    
+                    if (totalEl) totalEl.textContent = total;
+                    if (totalComparisonEl) {
+                        const changeClass = totalIsPositive ? 'text-success' : 'text-danger';
+                        const changeIcon = totalIsPositive ? 'ti-trending-up' : 'ti-trending-down';
+                        const changeSign = totalIsPositive ? '+' : '';
+                        totalComparisonEl.className = 'text-xs ' + changeClass + ' ms-2 font-normal inline-block';
+                        totalComparisonEl.innerHTML = changeSign + totalChangePercent + '%<i class="ti ' + changeIcon + ' mx-1"></i>';
+                    }
+                    
+                    if (recommendedEl) recommendedEl.textContent = recommended;
+                    if (recommendedPercentEl) recommendedPercentEl.textContent = recommendedPercent;
+                    if (recommendedComparisonEl) {
+                        const changeClass = recommendedIsPositive ? 'text-success' : 'text-danger';
+                        const changeIcon = recommendedIsPositive ? 'ti-trending-up' : 'ti-trending-down';
+                        const changeSign = recommendedIsPositive ? '+' : '';
+                        recommendedComparisonEl.className = 'text-xs ' + changeClass + ' ms-2 font-normal inline-block';
+                        recommendedComparisonEl.innerHTML = '<span id="stat-new-registration-recommended-percent">' + recommendedPercent + '</span>% <span class="ms-1">(' + changeSign + recommendedChangePercent + '%<i class="ti ' + changeIcon + ' mx-1"></i>)</span>';
+                    }
+                    
+                    if (notRecommendedEl) notRecommendedEl.textContent = notRecommended;
+                    if (notRecommendedPercentEl) notRecommendedPercentEl.textContent = notRecommendedPercent;
+                    if (notRecommendedComparisonEl) {
+                        const changeClass = notRecommendedIsPositive ? 'text-success' : 'text-danger';
+                        const changeIcon = notRecommendedIsPositive ? 'ti-trending-up' : 'ti-trending-down';
+                        const changeSign = notRecommendedIsPositive ? '+' : '';
+                        notRecommendedComparisonEl.className = 'text-xs ' + changeClass + ' ms-2 font-normal inline-block';
+                        notRecommendedComparisonEl.innerHTML = '<span id="stat-new-registration-not-recommended-percent">' + notRecommendedPercent + '</span>% <span class="ms-1">(' + changeSign + notRecommendedChangePercent + '%<i class="ti ' + changeIcon + ' mx-1"></i>)</span>';
+                    }
+                }
+                
+                function updateSingleChart(chartType, period) {
+                    if (!window.monthlyData) return;
+                    
+                    const chartMap = {
+                        'new_registration': { id: '#chart-new-registration', dataKey: 'new_registration', title: 'New Registration', color: 'rgba(var(--primary-rgb))' },
+                        'renewal': { id: '#chart-renewal', dataKey: 'renewal', title: 'Renewal Registration', color: 'rgba(227, 84, 212, 1)' },
+                        'hard_copies': { id: '#chart-hard-copies', dataKey: 'hard_copies', title: 'Hard Copies', color: 'rgba(255, 142, 111, 1)' },
+                        'ttc': { id: '#chart-ttc', dataKey: 'ttc', title: 'TTC Institutes', color: 'rgba(118, 71, 229, 1)' },
+                        'tvet': { id: '#chart-tvet', dataKey: 'tvet', title: 'TVET Institutes', color: 'rgba(140, 149, 4, 1)' },
+                        'total_deposit_slip': { id: '#chart-total-deposit-slip', dataKey: 'total_deposit_slip', title: 'Deposit Slips', color: 'rgba(var(--primary-rgb))' },
+                        'total_fee': { id: '#chart-total-fee', dataKey: 'total_fee', title: 'Total Fee (in thousands)', color: 'rgba(220, 53, 69, 1)' },
+                    };
+                    
+                    const config = chartMap[chartType];
+                    if (!config) return;
+                    
+                    // Handle year-based periods
+                    let data, labels;
+                    if (period === 'this_year' && window.monthlyData.this_year) {
+                        data = window.monthlyData.this_year[config.dataKey];
+                        labels = window.monthlyData.this_year.labels || [];
+                    } else if (period === 'previous_year' && window.monthlyData.previous_year) {
+                        data = window.monthlyData.previous_year[config.dataKey];
+                        labels = window.monthlyData.previous_year.labels || [];
+                    } else {
+                        data = window.monthlyData[config.dataKey];
+                        labels = window.monthlyData.labels || [];
+                    }
+                    
+                    if (!data || !Array.isArray(data) || data.length === 0) {
+                        console.warn('No data available for chart:', chartType, 'period:', period);
+                        return;
+                    }
+                    
+                    const filtered = getFilteredData(data, period, labels);
+                    let chartData = filtered.data;
+                    let chartLabels = filtered.labels;
+                    
+                    // Ensure we have at least one data point
+                    if (!chartData || chartData.length === 0) {
+                        console.warn('No filtered data for chart:', chartType, 'period:', period);
+                        // For year-based periods, use the data directly if filtered returns empty
+                        if ((period === 'this_year' || period === 'previous_year') && data && data.length > 0) {
+                            chartData = data;
+                            chartLabels = labels;
+                        } else {
+                            // Fallback to showing all data
+                            chartData = data;
+                            chartLabels = labels;
+                        }
+                    }
+                    
+                    // Scale fee data
+                    if (chartType === 'total_fee') {
+                        chartData = chartData.map(function(val) { return val / 1000; });
+                    }
+                    
+                    // Ensure chart element exists before creating chart
+                    const chartElement = document.querySelector(config.id);
+                    if (!chartElement) {
+                        console.error('Chart element not found:', config.id);
+                        return;
+                    }
+                    
+                    createOverviewChart(config.id, chartData, chartLabels, config.title, config.color, chartType);
+                }
+                
+                // Filter data based on selected period for each chart
+                function getFilteredData(data, period, allLabels) {
+                    if (!data || !Array.isArray(data) || data.length === 0) {
+                        return { data: [], labels: [] };
+                    }
+                    
+                    if (period === 'last_month') {
+                       
+                        var lastData, lastLabels;
+                        
+                        console.log('Last Month Filter - Data length:', data.length, 'Labels length:', allLabels.length);
+                        console.log('Last Month Filter - All labels:', allLabels);
+                        console.log('Last Month Filter - Last label:', allLabels[allLabels.length - 1]);
+                        console.log('Last Month Filter - Second to last label:', allLabels[allLabels.length - 2]);
+                        
+                        // Always get the second-to-last element to exclude the future month
+                        // If array has 13 elements, get index 11 (December)
+                        // If array has 12 elements, get index 10 (November) or last element
+                        if (data.length >= 13 && allLabels.length >= 13) {
+                            // We have 13+ months, get index 11 (the 12th element) - the current month
+                            console.log('Last Month Filter - Using index 11, label:', allLabels[11]);
+                            lastData = [data[11]];
+                            lastLabels = [allLabels[11]];
+                        } else if (data.length === 12 && allLabels.length === 12) {
+                            // We have exactly 12 months, get the last one (index 11)
+                            console.log('Last Month Filter - Using index 11 (12 months), label:', allLabels[11]);
+                            lastData = [data[11]];
+                            lastLabels = [allLabels[11]];
+                        } else {
+                            // Fallback: get second-to-last element (exclude last which might be future month)
+                            var targetIndex = data.length > 1 ? data.length - 2 : data.length - 1;
+                            console.log('Last Month Filter - Using fallback index', targetIndex, 'label:', allLabels[targetIndex]);
+                            lastData = [data[targetIndex]];
+                            lastLabels = [allLabels[targetIndex]];
+                        }
+                        
+                        console.log('Last Month Filter - Final label:', lastLabels[0]);
+                        
+                        // Ensure we have at least one data point, duplicate if needed for chart rendering
+                        if (lastData.length === 1 && lastData[0] !== undefined) {
+                            return {
+                                data: [lastData[0], lastData[0]],
+                                labels: [lastLabels[0], lastLabels[0]]
+                            };
+                        }
+                        return {
+                            data: lastData,
+                            labels: lastLabels
+                        };
+                    } else if (period === 'this_year') {
+                        // This year - return all 12 months of current year data
+                        // The data is already filtered in updateSingleChart to use this_year data
+                        return {
+                            data: data,
+                            labels: allLabels
+                        };
+                    } else if (period === 'previous_year') {
+                        // Previous year - return all 12 months of previous year data
+                        // The data is already filtered in updateSingleChart to use previous_year data
+                        return {
+                            data: data,
+                            labels: allLabels
+                        };
+                    }
+                    // Default: return all data (for this_year and previous_year, return all 12 months)
+                    return {
+                        data: data,
+                        labels: allLabels
+                    };
+                }
+                
+                function initDashboardCharts() {
+                    if (typeof ApexCharts === 'undefined') {
+                        console.warn('ApexCharts not loaded yet, retrying...');
+                        setTimeout(initDashboardCharts, 500);
+                        return;
+                    }
+                    
+                    const monthlyData = @json($monthlyStats ?? []);
+                    
+                    if (!monthlyData || Object.keys(monthlyData).length === 0) {
+                        console.warn('No monthly data available');
+                        return;
+                    }
+                    
+                    // Store data globally for later use
+                    window.monthlyData = monthlyData;
+                    
+                    // Initialize or update chart periods
+                    if (!window.chartPeriods || Object.keys(window.chartPeriods).length === 0) {
+                        @if(isset($chartPeriods) && is_array($chartPeriods))
+                            window.chartPeriods = @json($chartPeriods);
+                        @else
+                            window.chartPeriods = {};
+                        @endif
+                    }
+                    
+                    const labels = monthlyData.labels || [];
+                    const chartPeriods = window.chartPeriods;
+                    
+                    setTimeout(function() {
+                        // Use stored periods or default to 'this_year'
+                        // Helper function to get data and labels based on period
+                        function getDataForPeriod(dataKey, period) {
+                            let data, dataLabels;
+                            if (period === 'this_year' && monthlyData.this_year) {
+                                data = monthlyData.this_year[dataKey];
+                                dataLabels = monthlyData.this_year.labels || [];
+                            } else if (period === 'previous_year' && monthlyData.previous_year) {
+                                data = monthlyData.previous_year[dataKey];
+                                dataLabels = monthlyData.previous_year.labels || [];
+                            } else {
+                                data = monthlyData[dataKey];
+                                dataLabels = labels;
+                            }
+                            return { data: data, labels: dataLabels };
+                        }
+                        
+                        if (monthlyData.new_registration && Array.isArray(monthlyData.new_registration) && monthlyData.new_registration.length > 0) {
+                            const period = chartPeriods.new_registration || 'this_year';
+                            const dataSource = getDataForPeriod('new_registration', period);
+                            if (dataSource.data && Array.isArray(dataSource.data) && dataSource.data.length > 0) {
+                                const filtered = getFilteredData(dataSource.data, period, dataSource.labels);
+                                createOverviewChart('#chart-new-registration', filtered.data, filtered.labels, 'New Registration', 'rgba(var(--primary-rgb))', 'new_registration');
+                                // Update statistics for initial load
+                                updateNewRegistrationStats(period);
+                                // Update filter indicator
+                                updateFilterIndicator('new_registration', period);
+                            }
+                        }
+                        if (monthlyData.renewal && Array.isArray(monthlyData.renewal) && monthlyData.renewal.length > 0) {
+                            const period = chartPeriods.renewal || 'this_year';
+                            const dataSource = getDataForPeriod('renewal', period);
+                            if (dataSource.data && Array.isArray(dataSource.data) && dataSource.data.length > 0) {
+                                const filtered = getFilteredData(dataSource.data, period, dataSource.labels);
+                                createOverviewChart('#chart-renewal', filtered.data, filtered.labels, 'Renewal Registration', 'rgba(227, 84, 212, 1)', 'renewal');
+                                updateFilterIndicator('renewal', period);
+                            }
+                        }
+                        if (monthlyData.hard_copies && Array.isArray(monthlyData.hard_copies) && monthlyData.hard_copies.length > 0) {
+                            const period = chartPeriods.hard_copies || 'this_year';
+                            const dataSource = getDataForPeriod('hard_copies', period);
+                            if (dataSource.data && Array.isArray(dataSource.data) && dataSource.data.length > 0) {
+                                const filtered = getFilteredData(dataSource.data, period, dataSource.labels);
+                                createOverviewChart('#chart-hard-copies', filtered.data, filtered.labels, 'Hard Copies', 'rgba(255, 142, 111, 1)', 'hard_copies');
+                                updateFilterIndicator('hard_copies', period);
+                            }
+                        }
+                        if (monthlyData.ttc && Array.isArray(monthlyData.ttc) && monthlyData.ttc.length > 0) {
+                            const period = chartPeriods.ttc || 'this_year';
+                            const dataSource = getDataForPeriod('ttc', period);
+                            if (dataSource.data && Array.isArray(dataSource.data) && dataSource.data.length > 0) {
+                                const filtered = getFilteredData(dataSource.data, period, dataSource.labels);
+                                createOverviewChart('#chart-ttc', filtered.data, filtered.labels, 'TTC Institutes', 'rgba(118, 71, 229, 1)', 'ttc');
+                                updateFilterIndicator('ttc', period);
+                            }
+                        }
+                        if (monthlyData.tvet && Array.isArray(monthlyData.tvet) && monthlyData.tvet.length > 0) {
+                            const period = chartPeriods.tvet || 'this_year';
+                            const dataSource = getDataForPeriod('tvet', period);
+                            if (dataSource.data && Array.isArray(dataSource.data) && dataSource.data.length > 0) {
+                                const filtered = getFilteredData(dataSource.data, period, dataSource.labels);
+                                createOverviewChart('#chart-tvet', filtered.data, filtered.labels, 'TVET Institutes', 'rgba(140, 149, 4, 1)', 'tvet');
+                                updateFilterIndicator('tvet', period);
+                            }
+                        }
+                        if (monthlyData.total_deposit_slip && Array.isArray(monthlyData.total_deposit_slip) && monthlyData.total_deposit_slip.length > 0) {
+                            const period = chartPeriods.total_deposit_slip || 'this_year';
+                            const dataSource = getDataForPeriod('total_deposit_slip', period);
+                            if (dataSource.data && Array.isArray(dataSource.data) && dataSource.data.length > 0) {
+                                const filtered = getFilteredData(dataSource.data, period, dataSource.labels);
+                                createOverviewChart('#chart-total-deposit-slip', filtered.data, filtered.labels, 'Deposit Slips', 'rgba(var(--primary-rgb))', 'total_deposit_slip');
+                                updateFilterIndicator('total_deposit_slip', period);
+                            }
+                        }
+                        if (monthlyData.total_fee && Array.isArray(monthlyData.total_fee) && monthlyData.total_fee.length > 0) {
+                            const period = chartPeriods.total_fee || 'this_year';
+                            const dataSource = getDataForPeriod('total_fee', period);
+                            if (dataSource.data && Array.isArray(dataSource.data) && dataSource.data.length > 0) {
+                                const filtered = getFilteredData(dataSource.data, period, dataSource.labels);
+                                const scaledFee = filtered.data.map(function(val) { return val / 1000; });
+                                createOverviewChart('#chart-total-fee', scaledFee, filtered.labels, 'Total Fee (in thousands)', 'rgba(220, 53, 69, 1)', 'total_fee');
+                                updateFilterIndicator('total_fee', period);
+                            }
+                        }
+                    }, 300);
+                }
+                
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', function() {
+                        setTimeout(initDashboardCharts, 500);
+                    });
+                } else {
+                    setTimeout(initDashboardCharts, 500);
+                }
+                
+                if (typeof Livewire !== 'undefined') {
+                    // Only refresh all charts on initial navigation, not on subsequent updates
+                    var chartsInitialized = false;
+                    
+                    document.addEventListener('livewire:navigated', function() {
+                        // Only initialize charts once on first navigation
+                        if (!chartsInitialized) {
+                            setTimeout(function() {
+                                initDashboardCharts();
+                                chartsInitialized = true;
+                            }, 500);
+                        }
+                    });
+                }
+            })();
+        </script>
+    @endif
+@endpush
