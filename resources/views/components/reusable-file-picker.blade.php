@@ -1,0 +1,297 @@
+@props([
+    'wireModel' => '', // Livewire property to upload into on save (e.g., 'data.profile_picture')
+    'label' => '',
+    'required' => false,
+    'errorKey' => null,
+    'accept' => 'image/*,.pdf',
+    'maxSizeBytes' => 8388608, // Default 8MB (8388608 bytes) - can be overridden
+    'colSpan' => 'xl:col-span-12 col-span-12',
+    'helpText' => null,
+    'name' => null,
+    'alpineName' => null, // Alpine expression for dynamic name (e.g., `classrooms[${index}][front_view_photo]`)
+    'alpineCurrentPath' => null, // Alpine expression for current saved path (e.g., 'room.front_view_photo')
+])
+
+@php
+    // Prefer explicit name; fall back to wireModel-derived name when Livewire is used.
+    $name = $name ?? ($wireModel ? str_replace(['data.', '.'], ['', '_'], $wireModel) : '');
+
+    // DOM id must be unique. In Livewire mode we keep it stable for diffing; in Alpine-only mode we must avoid collisions
+    // because multiple steppers/rows can exist in the DOM at once (even if hidden).
+    $fieldId = $wireModel
+        ? ('filepicker_' . md5($wireModel . $name))
+        : ('filepicker_' . (function () {
+            try {
+                return bin2hex(random_bytes(6));
+            } catch (\Throwable $e) {
+                return str_replace('.', '', uniqid('', true));
+            }
+        })());
+    
+    // Ensure maxSizeBytes is set (default to 8MB if null)
+    $maxSizeBytes = $maxSizeBytes ?? 8388608; // 8MB default
+    
+    // Calculate max size in MB for display
+    $maxSizeMB = round($maxSizeBytes / (1024 * 1024), 1);
+
+    $currentValue = $wireModel ? data_get($this, $wireModel) : null;
+    $fileName = null;
+    $displayFileName = null;
+
+    if ($currentValue instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile) {
+        $fileName = $currentValue->getClientOriginalName();
+        $displayFileName = $fileName;
+    } elseif (is_string($currentValue) && !empty($currentValue)) {
+        $fileName = basename($currentValue);
+        // Remove timestamp prefix (format: YmdHis_originalname.ext)
+        if (preg_match('/^\d{14}_(.+)$/', $fileName, $matches)) {
+            $displayFileName = $matches[1];
+        } else {
+            $displayFileName = $fileName;
+        }
+    }
+@endphp
+
+<div class="{{ $colSpan }}" @if(!empty($wireModel)) wire:key="container_{{ $fieldId }}" @endif>
+    <div
+        class="relative"
+        x-data="{
+            inputId: @js($fieldId),
+            fieldName: @js($name),
+            fieldLabel: @js($label),
+            selectedName: null,
+            currentName: @js($displayFileName),
+            currentPath: @js(empty($alpineCurrentPath) && is_string($currentValue) ? $currentValue : null),
+            error: null,
+            maxSizeBytes: {{ (int) $maxSizeBytes }},
+            maxSizeMB: {{ $maxSizeMB }},
+            formatBytes(bytes) {
+                if (!bytes) return '0 B';
+                const mb = bytes / (1024 * 1024);
+                if (mb >= 1) {
+                    return mb.toFixed(2) + ' MB';
+                }
+                const kb = bytes / 1024;
+                return kb.toFixed(2) + ' KB';
+            },
+            displayNameFromPath(path) {
+                if (!path) return null;
+                try {
+                    const parts = String(path).split('/');
+                    const base = parts[parts.length - 1] || '';
+                    // remove timestamp prefix: 14digits_
+                    const m = base.match(/^\\d{14}_(.+)$/);
+                    return m ? m[1] : base;
+                } catch (e) {
+                    return null;
+                }
+            },
+            validate(file) {
+                if (!file) return true;
+                if (file.size > this.maxSizeBytes) {
+                    const fileSize = this.formatBytes(file.size);
+                    const maxSize = this.formatBytes(this.maxSizeBytes);
+                    this.error = `File size (${fileSize}) exceeds maximum allowed size of ${maxSize}.`;
+                    return false;
+                }
+                this.error = null;
+                return true;
+            },
+            onChange(e) {
+                const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+                if (!file) {
+                    this.selectedName = null;
+                    this.error = null;
+                    return;
+                }
+                if (!this.validate(file)) {
+                    e.target.value = '';
+                    this.selectedName = null;
+                    return;
+                }
+                this.selectedName = file.name;
+            },
+            clearSelection() {
+                if (this.$refs && this.$refs.fileInput) {
+                    this.$refs.fileInput.value = '';
+                }
+                this.selectedName = null;
+                this.error = null;
+            },
+            previewSelected() {
+                const input = this.$refs && this.$refs.fileInput;
+                const file = input && input.files && input.files[0];
+                if (!file || typeof window.openMediaPreview !== 'function') return;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    window.openMediaPreview(file.name || 'Preview', e.target.result, { isDirectUrl: true, mimeType: file.type });
+                };
+                reader.onerror = function() { };
+                reader.readAsDataURL(file);
+            },
+            previewCurrent() {
+                if (!this.currentPath || typeof window.openMediaPreview !== 'function') return;
+                window.openMediaPreview(this.fieldLabel || 'Preview', this.currentPath);
+            },
+            initFromAlpine() {
+                @if(!empty($alpineCurrentPath))
+                    try {
+                        const v = {{ $alpineCurrentPath }};
+                        this.currentName = this.displayNameFromPath(v);
+                        this.currentPath = (v && typeof v === 'string') ? v : null;
+                    } catch (e) {}
+                @endif
+            },
+            syncCurrentFromAlpine() {
+                // Same as initFromAlpine, but safe to call repeatedly (e.g. on step changes).
+                @if(!empty($alpineCurrentPath))
+                    try {
+                        const v = {{ $alpineCurrentPath }};
+                        this.currentName = this.displayNameFromPath(v);
+                        this.currentPath = (v && typeof v === 'string') ? v : null;
+                    } catch (e) {}
+                @endif
+            },
+            initViewOnly() {
+                this.isViewOnly = this.$el.closest('.view-only-mode') !== null;
+                if (this.isViewOnly && this.$refs.fileInput) {
+                    this.$refs.fileInput.disabled = true;
+                    this.$refs.fileInput.style.display = 'none';
+                    this.$refs.fileInput.style.pointerEvents = 'none';
+                }
+            },
+            initFieldName() {
+                // In Alpine-only mode `name` may be dynamic via x-bind:name (e.g. `staff_members[${index}][cv]`),
+                // so we can't rely on Blade-time `$name`. Use the runtime input name when available.
+                if ((!this.fieldName || this.fieldName === '') && this.$refs.fileInput && this.$refs.fileInput.name) {
+                    this.fieldName = this.$refs.fileInput.name;
+                }
+            },
+            initDomId() {
+                // IMPORTANT: This component is often used inside Alpine `x-for` templates.
+                // Alpine clones the template HTML, so any server-rendered id will collide across rows.
+                // We must generate a unique DOM id per instance at runtime.
+                window.__reusableFilePickerUid = (window.__reusableFilePickerUid || 0) + 1;
+                const suffix = window.__reusableFilePickerUid.toString(36) + '-' + Date.now().toString(36);
+                this.inputId = @js($fieldId) + '-' + suffix;
+
+                if (this.$refs && this.$refs.fileInput) {
+                    this.$refs.fileInput.id = this.inputId;
+                }
+            },
+        }"
+        x-init="initViewOnly(); initFromAlpine(); initFieldName(); initDomId();"
+        x-on:step-changed.window="syncCurrentFromAlpine()"
+        x-on:institute-registration-file-saved.window="
+            const runtimeName = ($refs && $refs.fileInput) ? $refs.fileInput.name : null;
+            if ($event.detail && ($event.detail.field === fieldName || (runtimeName && $event.detail.field === runtimeName))) {
+                currentName = displayNameFromPath($event.detail.path);
+                currentPath = $event.detail.path || null;
+                clearSelection();
+            }
+        "
+    >
+        <label class="ti-form-label" for="{{ $fieldId }}" x-bind:for="inputId">
+            {{ $label }}
+            @if($required)
+                <span class="text-danger">*</span>
+            @endif
+        </label>
+
+        <input
+            type="file"
+            id="{{ $fieldId }}"
+            x-bind:id="inputId"
+            @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}" @else name="{{ $name }}" @endif
+            data-lw-model="{{ $wireModel }}"
+            data-max-size-bytes="{{ $maxSizeBytes }}"
+            x-bind:data-current-name="currentName || ''"
+            x-ref="fileInput"
+            class="form-control block w-full border border-gray-200
+                !p-0
+                file:h-full file:rounded-none file:border-0
+                file:px-4 file:py-3
+                file:mr-0
+                focus:shadow-sm dark:focus:shadow-white/10 rounded-sm text-sm
+                focus:z-10 focus:outline-0 focus:border-gray-200
+                dark:focus:border-white/10 dark:border-white/10 dark:text-white/50
+                js-lw-file-picker
+                @error($errorKey ?? $wireModel) is-invalid border-danger ring-2 ring-red-500 @enderror"
+            accept="{{ $accept }}"
+            @if($required && !$displayFileName) required @endif
+            x-on:change="onChange($event)"
+        >
+
+        <template x-if="error">
+            <div class="mt-1 text-danger text-sm font-medium" x-text="error"></div>
+        </template>
+
+        {{-- Selected file (client-side) - shows when user picks a new file --}}
+        <template x-if="selectedName">
+            <div class="mt-1 flex items-center gap-2 text-xs flex-wrap">
+                <div class="flex items-center gap-1 text-muted">
+                    <i class="ri-attachment-2 text-primary"></i>
+                    <span class="font-medium">Selected:</span>
+                </div>
+                <span class="text-defaulttextcolor dark:text-white font-medium truncate"
+                      style="max-width: 180px;"
+                      :title="selectedName"
+                      x-text="selectedName"></span>
+                <button type="button"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                        title="View selected file"
+                        @click="previewSelected()">
+                    <i class="ri-eye-line text-sm"></i>
+                    <span>View</span>
+                </button>
+                <button type="button"
+                        class="text-gray-400 hover:text-danger ml-auto"
+                        title="Remove selected file"
+                        @click="clearSelection()">
+                    <i class="ri-close-circle-fill text-lg"></i>
+                </button>
+            </div>
+        </template>
+
+        {{-- Hint: Will replace existing file --}}
+        <template x-if="selectedName && currentName">
+            <div class="mt-1 text-xs text-muted italic">
+                Will replace: <span class="text-defaulttextcolor dark:text-white" x-text="currentName"></span>
+            </div>
+        </template>
+
+        {{-- Current file (from DB / saved) - only show when no new file is selected --}}
+        <template x-if="currentName && !selectedName">
+            <div class="mt-1 flex items-center gap-2 text-xs flex-wrap">
+                <div class="flex items-center gap-1 text-muted">
+                    <i class="ri-file-text-line text-info"></i>
+                    <span class="font-medium">Current:</span>
+                </div>
+                <span class="text-defaulttextcolor dark:text-white font-medium truncate"
+                      style="max-width: 180px;"
+                      :title="currentName"
+                      x-text="currentName"></span>
+                <button type="button"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                        title="View file"
+                        @click="previewCurrent()">
+                    <i class="ri-eye-line text-sm"></i>
+                    <span>View</span>
+                </button>
+            </div>
+        </template>
+    </div>
+
+    @error($errorKey ?? $wireModel)
+        <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+    @enderror
+
+    {{ $slot }}
+    @if($helpText)
+        <div class="form-text">{{ $helpText }}</div>
+    @else
+        <small class="text-muted">Maximum file size: {{ $maxSizeMB }} MB</small>
+    @endif
+</div>
+
+

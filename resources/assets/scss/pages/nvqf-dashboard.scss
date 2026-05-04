@@ -1,0 +1,5 @@
+// Vite entrypoint for NVQF dashboard styles.
+// Keep the actual styles in the partial to avoid changing existing imports.
+@use './_nvqf-dashboard';
+
+

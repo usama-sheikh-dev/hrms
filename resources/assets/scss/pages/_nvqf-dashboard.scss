@@ -1,0 +1,1122 @@
+/* NVQF Dashboard Custom Styles */
+
+// Colour palette variables (set from JS; fallback to theme primary)
+#nvqf-dashboard-root {
+    --nvqf-palette-primary: var(--nvqf-palette-1, var(--primary));
+    --nvqf-palette-primary-rgb: var(--nvqf-palette-1-rgb, var(--primary-rgb));
+}
+
+// Welcome banner: vivid animated gradient using palette colours
+@keyframes nvqf-banner-shift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes nvqf-banner-hue {
+    0%   { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(360deg); }
+}
+
+#nvqf-dashboard-root .box.main-dashboard-banner {
+    background: transparent !important;
+    border: none;
+    position: relative;
+    overflow: hidden;
+
+    &::before {
+        content: '' !important;
+        display: block !important;
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background: linear-gradient(
+            -45deg,
+            var(--nvqf-palette-1, #5c67f7),
+            var(--nvqf-palette-2, #e354d4),
+            var(--nvqf-palette-4, #0ca3e7),
+            var(--nvqf-palette-6, #10b981),
+            var(--nvqf-palette-3, #ff8e6f),
+            var(--nvqf-palette-1, #5c67f7)
+        );
+        background-size: 400% 400%;
+        animation:
+            nvqf-banner-shift 12s ease-in-out infinite,
+            nvqf-banner-hue 20s linear infinite;
+    }
+
+    &::after {
+        display: none !important;
+    }
+
+    img {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        bottom: auto !important;
+        inset-inline-end: auto !important;
+    }
+
+    .box-body {
+        background: transparent !important;
+        position: relative;
+        z-index: 1;
+    }
+}
+
+// Banner typing text: reserve minimum height so layout doesn't jump
+#nvqf-dashboard-root .box.main-dashboard-banner {
+    #nvqf-banner-title { min-height: 1.5em; }
+    #nvqf-banner-subtitle { min-height: 1.25em; }
+}
+
+// Buttons inside dashboard: use palette colors (override ti-btn-primary / ti-btn-soft-primary)
+#nvqf-dashboard-root {
+    .ti-btn-primary {
+        background-color: var(--nvqf-palette-primary) !important;
+        color: #fff !important;
+        &:hover {
+            background-color: var(--nvqf-palette-primary) !important;
+            filter: brightness(0.95);
+        }
+        &:focus {
+            --tw-ring-color: var(--nvqf-palette-primary);
+        }
+    }
+    .ti-btn-soft-primary {
+        background-color: rgba(var(--nvqf-palette-primary-rgb), 0.15) !important;
+        color: var(--nvqf-palette-primary) !important;
+        &:hover {
+            background-color: var(--nvqf-palette-primary) !important;
+            color: #fff !important;
+        }
+        &:focus {
+            --tw-ring-color: var(--nvqf-palette-primary);
+        }
+    }
+}
+
+// Text size scaling (dashboard-only; uses zoom for consistent scaling of rem/px)
+#nvqf-dashboard-root.nvqf-text-scale-90 {
+    zoom: 0.9;
+}
+#nvqf-dashboard-root.nvqf-text-scale-100 {
+    zoom: 1;
+}
+#nvqf-dashboard-root.nvqf-text-scale-112 {
+    zoom: 1.125;
+}
+#nvqf-dashboard-root.nvqf-text-scale-125 {
+    zoom: 1.25;
+}
+
+// Keep specific components at default scale even when dashboard zoom changes
+// (Fixes Chart.js canvas hit-testing + keeps map readable.)
+#nvqf-dashboard-root.nvqf-text-scale-90 .nvqf-no-zoom { zoom: 1.1111111; }  // 1 / 0.9
+#nvqf-dashboard-root.nvqf-text-scale-100 .nvqf-no-zoom { zoom: 1; }
+#nvqf-dashboard-root.nvqf-text-scale-112 .nvqf-no-zoom { zoom: 0.8888889; } // 1 / 1.125
+#nvqf-dashboard-root.nvqf-text-scale-125 .nvqf-no-zoom { zoom: 0.8; }       // 1 / 1.25
+
+.nvqf-dashboard {
+    // Filter bar spacing
+    .filter-bar {
+        .form-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--textmuted);
+        }
+
+        .form-select,
+        .form-control {
+            font-size: 0.875rem;
+        }
+    }
+
+    // Summary cards adjustments
+    .main-content-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .box-body {
+            padding: 1.25rem;
+        }
+
+        // Sparkline container
+        #sparkline-year-enrollment,
+        #sparkline-isced {
+            margin-top: 0.5rem;
+        }
+    }
+
+    // Chart containers
+    #gender-distribution-chart,
+    #age-distribution-chart {
+        min-height: 280px;
+    }
+
+    #district-top15-chart,
+    #cbt-qualification-top15-chart,
+    #rpl-qualification-top15-chart {
+        min-height: 400px;
+    }
+
+    #cbt-enrollment-status-chart,
+    #rpl-enrollment-status-chart,
+    #modular-assessment-status-chart,
+    #intg-assessment-status-chart {
+        min-height: 150px;
+    }
+
+    // Table responsive adjustments
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+
+        @media (max-width: 768px) {
+            .ti-custom-table {
+                font-size: 0.875rem;
+            }
+        }
+    }
+
+    // Filter buttons
+    #btn-apply-filter,
+    #btn-reset-filter {
+        white-space: nowrap;
+    }
+
+    // Dark mode adjustments
+    .dark {
+        .main-content-card {
+            background-color: var(--bodybg);
+            border-color: var(--defaultborder);
+        }
+
+        .form-select,
+        .form-control {
+            background-color: var(--bodybg);
+            border-color: var(--defaultborder);
+            color: var(--defaulttext);
+        }
+
+        .ti-custom-table {
+            thead {
+                background-color: var(--bodybg);
+            }
+
+            tbody {
+                tr {
+                    border-color: var(--defaultborder);
+                }
+            }
+        }
+    }
+
+    // Responsive breakpoints
+    @media (max-width: 1400px) {
+        .main-content-card {
+            .box-body {
+                padding: 1rem;
+            }
+        }
+    }
+
+    @media (max-width: 1200px) {
+        .filter-bar {
+            .grid {
+                gap: 1rem;
+            }
+        }
+    }
+
+    @media (max-width: 768px) {
+        .filter-bar {
+            .flex {
+                flex-direction: column;
+                gap: 0.5rem;
+
+                button {
+                    width: 100%;
+                }
+            }
+        }
+
+        .main-content-card {
+            .box-body {
+                padding: 0.875rem;
+            }
+        }
+    }
+
+    // Chart loading state (uses dashboard palette)
+    .chart-container {
+        position: relative;
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--nvqf-palette-primary);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        &.loading::before {
+            opacity: 1;
+        }
+    }
+
+    @keyframes spin {
+        to {
+            transform: translate(-50%, -50%) rotate(360deg);
+        }
+    }
+
+    /* Overlay loader: circular spin only (no translate) */
+    @keyframes nvqf-overlay-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    #filter-loading-overlay .nvqf-overlay-spin {
+        animation: nvqf-overlay-spin 0.8s linear infinite;
+    }
+
+}
+
+// Section title icons use dashboard palette primary
+#nvqf-dashboard-root .dashboard-section-title .text-primary {
+    color: var(--nvqf-palette-primary);
+}
+
+// Summary carousel cards use palette colours (data-palette-index 1–6)
+#nvqf-dashboard-root .nvqf-palette-card[data-palette-tint="true"][data-palette-index="1"] {
+    background-color: rgba(var(--nvqf-palette-1-rgb), 0.1);
+    .nvqf-palette-icon { color: var(--nvqf-palette-1); }
+}
+#nvqf-dashboard-root .nvqf-palette-card[data-palette-tint="true"][data-palette-index="2"] {
+    background-color: rgba(var(--nvqf-palette-2-rgb), 0.1);
+    .nvqf-palette-icon { color: var(--nvqf-palette-2); }
+}
+#nvqf-dashboard-root .nvqf-palette-card[data-palette-tint="true"][data-palette-index="4"] {
+    background-color: rgba(var(--nvqf-palette-4-rgb), 0.1);
+    .nvqf-palette-icon { color: var(--nvqf-palette-4); }
+}
+#nvqf-dashboard-root .nvqf-palette-card[data-palette-index="3"] {
+    background-color: var(--nvqf-palette-3);
+}
+#nvqf-dashboard-root .nvqf-palette-card[data-palette-index="5"] {
+    background-color: var(--nvqf-palette-5);
+}
+#nvqf-dashboard-root .nvqf-palette-card[data-palette-index="6"] {
+    background-color: var(--nvqf-palette-6);
+}
+
+// Solid palette backgrounds for cards (Instructors, Dropout, CBT&A/RPL status rows)
+#nvqf-dashboard-root .nvqf-palette-bg-1 {
+    background-color: var(--nvqf-palette-1);
+    color: #fff;
+}
+#nvqf-dashboard-root .nvqf-palette-bg-2 {
+    background-color: var(--nvqf-palette-2);
+    color: #fff;
+}
+#nvqf-dashboard-root .nvqf-palette-bg-3 {
+    background-color: var(--nvqf-palette-3);
+    color: #fff;
+}
+#nvqf-dashboard-root .nvqf-palette-bg-4 {
+    background-color: var(--nvqf-palette-4);
+    color: #fff;
+}
+
+// Enrollment distribution legend swatches (CBT&A / RPL) use palette 1 & 2
+#nvqf-dashboard-root .nvqf-palette-swatch-1 {
+    background-color: var(--nvqf-palette-1) !important;
+}
+#nvqf-dashboard-root .nvqf-palette-swatch-2 {
+    background-color: var(--nvqf-palette-2) !important;
+}
+#nvqf-dashboard-root .nvqf-palette-swatch-3 {
+    background-color: var(--nvqf-palette-3) !important;
+}
+#nvqf-dashboard-root .nvqf-palette-swatch-4 {
+    background-color: var(--nvqf-palette-4) !important;
+}
+#nvqf-dashboard-root .nvqf-palette-swatch-5 {
+    background-color: var(--nvqf-palette-5) !important;
+}
+
+// Box titles and icons: use palette primary instead of theme primary
+#nvqf-dashboard-root .text-primary {
+    color: var(--nvqf-palette-primary) !important;
+}
+
+// Palette text and tint for CBT&A block (Male/Female/Trans icons and trans box)
+#nvqf-dashboard-root .nvqf-palette-text-1 { color: var(--nvqf-palette-1); }
+#nvqf-dashboard-root .nvqf-palette-text-2 { color: var(--nvqf-palette-2); }
+#nvqf-dashboard-root .nvqf-palette-text-3 { color: var(--nvqf-palette-3); }
+#nvqf-dashboard-root .nvqf-palette-tint-3 {
+    background-color: rgba(var(--nvqf-palette-3-rgb), 0.1);
+}
+
+// Dashboard section wrappers (titled card groups)
+.dashboard-section {
+    background-color: rgba(121, 121, 185, 0.06);
+    border-radius: 0.5rem;
+    padding: 1.25rem 1.25rem 1.5rem;
+    border: 1px solid rgba(119, 119, 142, 0.1);
+
+    .dark & {
+        background-color: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .dashboard-section-header {
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid rgba(119, 119, 142, 0.12);
+
+        .dark & {
+            border-bottom-color: rgba(255, 255, 255, 0.08);
+        }
+    }
+
+    .dashboard-section-title {
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .dashboard-section-subtitle {
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .dashboard-section-content {
+        padding-top: 0.25rem;
+    }
+}
+
+// CEDEFOP-style: single card with all bar charts stacked vertically
+.cedefop-bar-stack {
+    .cedefop-bar-stack-body {
+        padding-top: 0.5rem;
+    }
+
+    .cedefop-bar-block {
+        padding: 1.25rem 0;
+        border-bottom: 1px solid rgba(119, 119, 142, 0.12);
+
+        .dark & {
+            border-bottom-color: rgba(255, 255, 255, 0.06);
+        }
+
+        &:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        &:first-child {
+            padding-top: 0;
+        }
+    }
+
+    .cedefop-bar-block-title {
+        margin: 0 0 0.75rem;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--defaulttextcolor);
+        line-height: 1.3;
+
+        .dark & {
+            color: rgba(255, 255, 255, 0.9);
+        }
+    }
+}
+
+// Totals row under province bar chart — match Registration Trends legend text (Helvetica 11px/600, #74767c)
+#nvqf-dashboard-root .nvqf-province-chart-totals {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
+    font-family: Helvetica, Arial, sans-serif;
+
+    .nvqf-province-chart-total-label {
+        color: #74767c;
+    }
+
+    .nvqf-province-chart-total-value {
+        color: var(--defaulttextcolor);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dark & {
+        .nvqf-province-chart-total-label {
+            color: rgba(255, 255, 255, 0.55);
+        }
+
+        .nvqf-province-chart-total-value {
+            color: rgba(255, 255, 255, 0.9);
+        }
+    }
+}
+
+// Live Activity Feed (NVQF_Dashboard.html reference — panel + feed + Quick KPIs)
+#nvqf-dashboard-root .nvqf-live-activity-feed {
+    .nvqf-live-activity-feed-body {
+        max-height: 595px;
+    }
+
+    .nvqf-live-activity-badge {
+        background: rgba(16, 185, 129, 0.09);
+        color: #10b981;
+    }
+
+    .nvqf-feed-item {
+        display: flex;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(119, 119, 142, 0.12);
+    }
+
+    .nvqf-feed-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        margin-top: 5px;
+    }
+
+    .nvqf-feed-dot--green {
+        background: #10b981;
+    }
+    .nvqf-feed-dot--blue {
+        background: var(--nvqf-palette-primary, #4b62be);
+    }
+    .nvqf-feed-dot--amber {
+        background: #f59e0b;
+    }
+    .nvqf-feed-dot--purple {
+        background: #6366f1;
+    }
+    .nvqf-feed-dot--red {
+        background: #ef4444;
+    }
+    .nvqf-feed-dot--teal {
+        background: #06b6d4;
+    }
+
+    .nvqf-feed-text {
+        font-size: 12px;
+        color: var(--textmuted);
+        line-height: 1.55;
+        font-weight: 500;
+    }
+
+    .nvqf-feed-time {
+        font-size: 10px;
+        color: var(--textmuted);
+        margin-top: 3px;
+        font-weight: 500;
+        opacity: 0.85;
+    }
+
+    .nvqf-feed-section-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--textmuted);
+    }
+
+    .nvqf-compact-stat {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        background: rgba(119, 119, 142, 0.06);
+        border-radius: 9px;
+        margin-bottom: 6px;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    .nvqf-compact-stat-l {
+        font-size: 12px;
+        color: var(--textmuted);
+        font-weight: 500;
+    }
+
+    .nvqf-compact-stat-r {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--defaulttextcolor);
+    }
+
+    .nvqf-compact-stat-r--green {
+        color: #10b981;
+    }
+
+    .nvqf-compact-stat-r--pink {
+        color: #ec4899;
+    }
+
+    .dark & {
+        .nvqf-feed-item {
+            border-bottom-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .nvqf-feed-text {
+            color: rgba(255, 255, 255, 0.75);
+        }
+
+        .nvqf-compact-stat {
+            background: rgba(255, 255, 255, 0.06);
+        }
+    }
+}
+
+// Chart legends: match Registration Trends (#registration-trends) — overrides global .apexcharts-legend px-5 / positioning
+#nvqf-dashboard-root #registration-trends,
+#nvqf-dashboard-root #province-institutes-assessors-convenors-chart,
+#nvqf-dashboard-root #qualification-demand-enrollment-chart {
+    .apexcharts-legend {
+        justify-content: center !important;
+        left: 0 !important;
+        top: 4px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    .apexcharts-legend-text {
+        font-size: 11px !important;
+        font-weight: 600 !important;
+        color: #74767c !important;
+        font-family: Helvetica, Arial, sans-serif !important;
+    }
+
+    // Same marker geometry as initRegistrationTrendsChart (sales-dashboard.js): size 4, radius 12 — keep circles
+    .apexcharts-legend-marker {
+        border-radius: 50% !important;
+    }
+
+    .dark & {
+        .apexcharts-legend-text {
+            color: rgba(255, 255, 255, 0.55) !important;
+        }
+    }
+}
+
+// Legend dots: one size across Registration Trends + province + qual (matches typical Apex render for size:4)
+#nvqf-dashboard-root #registration-trends .apexcharts-legend-marker,
+#nvqf-dashboard-root #province-institutes-assessors-convenors-chart .apexcharts-legend-marker,
+#nvqf-dashboard-root #qualification-demand-enrollment-chart .apexcharts-legend-marker {
+    width: 8px !important;
+    height: 8px !important;
+}
+
+// Swatches under province chart — align with legend markers above
+#nvqf-dashboard-root .nvqf-province-chart-total-marker {
+    width: 8px;
+    height: 8px;
+}
+
+// ── Reference UI (NVQF_Dashboard.html alignment) — scoped to .nvqf-ref-ui ──
+#nvqf-dashboard-root.nvqf-ref-ui {
+    --nvqf-ref-bg: #f0f4fc;
+    --nvqf-ref-surface: #ffffff;
+    --nvqf-ref-bg3: #f7f9fe;
+    --nvqf-ref-border: #e2e8f5;
+    --nvqf-ref-border2: #c8d5ef;
+    --nvqf-ref-text: #0f1729;
+    --nvqf-ref-text2: #526080;
+    --nvqf-ref-text3: #9aaabf;
+    --nvqf-ref-blue: #4b62be;
+    --nvqf-ref-shadow: 0 1px 4px rgba(15, 23, 41, 0.08), 0 4px 16px rgba(15, 23, 41, 0.04);
+    --nvqf-ref-shadow2: 0 2px 8px rgba(15, 23, 41, 0.1), 0 8px 32px rgba(15, 23, 41, 0.06);
+
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    color: var(--nvqf-ref-text);
+    background-color: var(--nvqf-ref-bg) !important;
+    border-radius: 0;
+
+    .main-content.app-content {
+        background-color: var(--nvqf-ref-bg);
+    }
+
+    .nvqf-ref-page-title {
+        font-family: 'Outfit', system-ui, sans-serif;
+        font-weight: 700;
+        font-size: 1.125rem;
+        color: var(--nvqf-ref-text);
+        letter-spacing: -0.01em;
+    }
+
+    .nvqf-ref-page-sub {
+        font-size: 0.6875rem;
+        color: var(--nvqf-ref-text3);
+        display: flex;
+        align-items: center;
+        gap: 0.125rem;
+        margin-top: 0.25rem;
+    }
+
+    .nvqf-ref-live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #10b981;
+        display: inline-block;
+        flex-shrink: 0;
+        animation: nvqf-ref-pulse 2s infinite;
+    }
+
+    @keyframes nvqf-ref-pulse {
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.3;
+        }
+    }
+
+    // Filter bar (topbar style)
+    .nvqf-ref-topbar {
+        background: var(--nvqf-ref-surface) !important;
+        border: 1px solid var(--nvqf-ref-border) !important;
+        border-radius: 0 !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 41, 0.05) !important;
+
+        .form-label,
+        .ti-form-label {
+            font-size: 0.6875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--nvqf-ref-text3);
+            margin-bottom: 0.375rem;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 9px;
+            border: 1px solid var(--nvqf-ref-border);
+            background: var(--nvqf-ref-bg3);
+            font-size: 0.75rem;
+            font-weight: 500;
+            min-height: 35px;
+            color: var(--nvqf-ref-text);
+
+            &:focus {
+                border-color: var(--nvqf-ref-blue);
+                background: #fff;
+                box-shadow: 0 0 0 3px rgba(75, 98, 190, 0.12);
+            }
+        }
+    }
+
+    .nvqf-ref-btn-reset.ti-btn-light {
+        border-radius: 9px;
+        border: 1px solid var(--nvqf-ref-border2);
+        font-size: 0.75rem;
+        font-weight: 600;
+        min-height: 35px;
+        color: var(--nvqf-ref-text2);
+
+        &:hover {
+            border-color: var(--nvqf-ref-blue);
+            color: var(--nvqf-ref-blue);
+        }
+    }
+
+    // Section groups (replaces purple-tinted dashboard-section)
+    .dashboard-section.nvqf-ref-section {
+        background: transparent;
+        border: none;
+        padding: 0.5rem 0 1rem;
+
+        .dashboard-section-header {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .dashboard-section-title {
+            font-family: 'Outfit', system-ui, sans-serif !important;
+            font-size: 0.6875rem !important;
+            font-weight: 700 !important;
+            line-height: 1.4 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: var(--nvqf-ref-text3) !important;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            width: 100%;
+
+            &::after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: var(--nvqf-ref-border);
+            }
+
+            i {
+                display: none;
+            }
+        }
+
+        .dashboard-section-subtitle {
+            font-size: 0.8125rem !important;
+            color: var(--nvqf-ref-text2) !important;
+            margin-top: 0.25rem;
+        }
+    }
+
+    // Generic panels (exclude province map pair)
+    .box:not(.province-map-box):not(.province-map-summary-box) {
+        border-radius: 16px;
+        border: 1px solid var(--nvqf-ref-border);
+        background: var(--nvqf-ref-surface);
+        box-shadow: var(--nvqf-ref-shadow);
+        overflow: hidden;
+    }
+
+    .box-header {
+        border-bottom: 1px solid var(--nvqf-ref-border);
+        padding: 1rem 1.25rem;
+
+        .box-title {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-weight: 700;
+            font-size: 0.875rem;
+            color: var(--nvqf-ref-text);
+        }
+    }
+
+    .box:not(.province-map-box):not(.province-map-summary-box) > .box-body:not(.p-0) {
+        padding: 1.25rem;
+    }
+
+    // Swiper KPI strip: outer box chrome removed; inner .nvqf-ref-kpi provides the card
+    .dashboard-cards-swiper .box {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    .dashboard-cards-swiper .swiper-slide {
+        height: auto;
+    }
+
+    // Carousel metric tiles → reference KPI card
+    .nvqf-ref-kpi.nvqf-palette-card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 1.125rem 1.25rem !important;
+        border-radius: 16px !important;
+        border: 1px solid var(--nvqf-ref-border) !important;
+        background: var(--nvqf-ref-surface) !important;
+        box-shadow: var(--nvqf-ref-shadow);
+        min-height: 152px;
+        width: 100%;
+        transition: box-shadow 0.2s, transform 0.2s;
+
+        &:hover {
+            box-shadow: var(--nvqf-ref-shadow2);
+            transform: translateY(-2px);
+        }
+
+        .nvqf-ref-kpi-top {
+            margin-bottom: 0.5rem;
+        }
+
+        .nvqf-ref-kpi-icon-wrap,
+        > .mb-3 {
+            width: 38px;
+            height: 38px;
+            min-height: 38px;
+            margin-bottom: 0 !important;
+            border-radius: 11px;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+
+            .nvqf-kpi-svg {
+                width: 22px;
+                height: 22px;
+                overflow: visible;
+                display: block;
+            }
+        }
+
+        .kpi-trend-chip {
+            font-size: 0.625rem;
+            font-weight: 600;
+            padding: 0.1875rem 0.4375rem;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.125rem;
+            white-space: nowrap;
+            line-height: 1.2;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        }
+
+        .chip-up {
+            background: rgba(16, 185, 129, 0.09);
+            color: #10b981;
+        }
+
+        .chip-down {
+            background: rgba(239, 68, 68, 0.09);
+            color: #ef4444;
+        }
+
+        .chip-neutral.nvqf-ref-kpi-trend-muted {
+            background: var(--nvqf-ref-bg3);
+            color: var(--nvqf-ref-text3);
+        }
+
+        h4 {
+            font-family: 'Outfit', system-ui, sans-serif !important;
+            font-weight: 800 !important;
+            font-size: 1.75rem !important;
+            line-height: 1 !important;
+            color: var(--nvqf-ref-text) !important;
+            margin-bottom: 0.25rem !important;
+        }
+
+        p {
+            font-size: 0.6875rem !important;
+            font-weight: 500 !important;
+            color: var(--nvqf-ref-text2) !important;
+            margin-bottom: 0 !important;
+        }
+
+        &::after {
+            content: '';
+            display: block;
+            width: 100%;
+            height: 3px;
+            border-radius: 2px;
+            margin-top: 0.75rem;
+            background: var(--nvqf-palette-primary);
+        }
+    }
+
+    .nvqf-ref-kpi[data-palette-tint='true'][data-palette-index='1'] .nvqf-ref-kpi-icon-wrap,
+    .nvqf-ref-kpi[data-palette-tint='true'][data-palette-index='1'] > .mb-3 {
+        background: rgba(var(--nvqf-palette-1-rgb), 0.09);
+    }
+    .nvqf-ref-kpi[data-palette-tint='true'][data-palette-index='2'] .nvqf-ref-kpi-icon-wrap,
+    .nvqf-ref-kpi[data-palette-tint='true'][data-palette-index='2'] > .mb-3 {
+        background: rgba(var(--nvqf-palette-2-rgb), 0.09);
+    }
+    .nvqf-ref-kpi[data-palette-tint='true'][data-palette-index='4'] .nvqf-ref-kpi-icon-wrap,
+    .nvqf-ref-kpi[data-palette-tint='true'][data-palette-index='4'] > .mb-3 {
+        background: rgba(var(--nvqf-palette-4-rgb), 0.09);
+    }
+
+    .nvqf-ref-kpi[data-palette-index='3'] .nvqf-ref-kpi-icon-wrap,
+    .nvqf-ref-kpi[data-palette-index='3'] > .mb-3 {
+        background: rgba(var(--nvqf-palette-3-rgb), 0.1);
+    }
+    .nvqf-ref-kpi[data-palette-index='5'] .nvqf-ref-kpi-icon-wrap,
+    .nvqf-ref-kpi[data-palette-index='5'] > .mb-3 {
+        background: rgba(var(--nvqf-palette-5-rgb), 0.1);
+    }
+    .nvqf-ref-kpi[data-palette-index='6'] .nvqf-ref-kpi-icon-wrap,
+    .nvqf-ref-kpi[data-palette-index='6'] > .mb-3 {
+        background: rgba(var(--nvqf-palette-6-rgb), 0.1);
+    }
+
+    .nvqf-ref-kpi .nvqf-ref-kpi-icon-wrap i.text-white,
+    .nvqf-ref-kpi .mb-3 i.text-white,
+    .nvqf-ref-kpi .nvqf-ref-kpi-icon-wrap svg.text-white,
+    .nvqf-ref-kpi .mb-3 svg.text-white,
+    .nvqf-ref-kpi h4.text-white {
+        color: var(--nvqf-ref-text) !important;
+    }
+
+    .nvqf-ref-kpi[data-palette-index='3'] .nvqf-ref-kpi-icon-wrap i,
+    .nvqf-ref-kpi[data-palette-index='3'] > .mb-3 i,
+    .nvqf-ref-kpi[data-palette-index='5'] .nvqf-ref-kpi-icon-wrap i,
+    .nvqf-ref-kpi[data-palette-index='5'] > .mb-3 i,
+    .nvqf-ref-kpi[data-palette-index='6'] .nvqf-ref-kpi-icon-wrap i,
+    .nvqf-ref-kpi[data-palette-index='6'] > .mb-3 i,
+    .nvqf-ref-kpi[data-palette-index='3'] .nvqf-ref-kpi-icon-wrap svg,
+    .nvqf-ref-kpi[data-palette-index='3'] > .mb-3 svg,
+    .nvqf-ref-kpi[data-palette-index='5'] .nvqf-ref-kpi-icon-wrap svg,
+    .nvqf-ref-kpi[data-palette-index='5'] > .mb-3 svg,
+    .nvqf-ref-kpi[data-palette-index='6'] .nvqf-ref-kpi-icon-wrap svg,
+    .nvqf-ref-kpi[data-palette-index='6'] > .mb-3 svg {
+        color: var(--nvqf-palette-primary) !important;
+    }
+
+    // Main KPI cards: shared shell (includes chart panels with .relative)
+    .nvqf-ref-main-kpi {
+        border-radius: 16px !important;
+    }
+
+    // Registration strip: Total Applications, Active Visit, Fees, Completed — match reference .kpi / .kpi-val / .kpi-label
+    .nvqf-ref-main-kpi.main-content-card:not(.relative) .box-body {
+        padding: 1.125rem 1.25rem;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .nvqf-ref-main-kpi.main-content-card:not(.relative) {
+        // Metric title row (e.g. Total Applications)
+        .box-body .flex.items-start span.block.text-textmuted {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+            font-size: 0.6875rem !important;
+            font-weight: 500 !important;
+            line-height: 1.35;
+            color: var(--nvqf-ref-text2) !important;
+        }
+
+        // Primary value — matches .kpi-val
+        .box-body h4 {
+            font-family: 'Outfit', system-ui, sans-serif !important;
+            font-weight: 800 !important;
+            font-size: 1.75rem !important;
+            line-height: 1 !important;
+            letter-spacing: -0.02em;
+            color: var(--nvqf-ref-text) !important;
+            margin-top: 0.125rem;
+        }
+
+        // Subline (New: … | Renewal: …) — matches .kpi-label density
+        .box-body h4 + div.text-xs {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+            font-size: 0.6875rem !important;
+            font-weight: 500 !important;
+            color: var(--nvqf-ref-text2) !important;
+            margin-top: 0.25rem !important;
+        }
+
+        // Trend row (Increased By / % Recommended)
+        .box-body > div:last-child {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+            font-size: 0.6875rem !important;
+            font-weight: 500 !important;
+            line-height: 1.45;
+            color: var(--nvqf-ref-text2) !important;
+            margin-top: 0.5rem;
+
+            .text-success,
+            .text-danger {
+                font-weight: 600 !important;
+            }
+        }
+    }
+
+    // Reference-style data tables (not province map summary)
+    table.ti-custom-table:not(#province-map-summary-table) {
+        font-size: 0.75rem;
+        border-collapse: collapse;
+
+        thead th {
+            text-align: left;
+            color: var(--nvqf-ref-text3);
+            font-weight: 600;
+            font-size: 0.625rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            padding: 0.4375rem 0.625rem;
+            border-bottom: 2px solid var(--nvqf-ref-border);
+            background: transparent;
+        }
+
+        tbody td {
+            padding: 0.5625rem 0.625rem;
+            border-bottom: 1px solid var(--nvqf-ref-border);
+            vertical-align: middle;
+        }
+
+        tbody tr:hover td {
+            background: var(--nvqf-ref-bg3);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+    }
+
+    .dark & {
+        --nvqf-ref-bg: var(--bodybg, #0f1729);
+        --nvqf-ref-surface: var(--bodybg, #1a2332);
+        --nvqf-ref-bg3: rgba(255, 255, 255, 0.04);
+        --nvqf-ref-border: rgba(255, 255, 255, 0.08);
+        --nvqf-ref-border2: rgba(255, 255, 255, 0.12);
+        --nvqf-ref-text: rgba(255, 255, 255, 0.92);
+        --nvqf-ref-text2: rgba(255, 255, 255, 0.65);
+        --nvqf-ref-text3: rgba(255, 255, 255, 0.45);
+    }
+}
+
+// Recent / Pending / District: equal-height columns; scrollable list/table bodies
+#nvqf-dashboard-root .nvqf-dashboard-apps-row {
+    align-items: stretch;
+
+    > [class*='col-span'] {
+        min-height: 0;
+    }
+}
+
+#nvqf-dashboard-root .nvqf-dashboard-apps-scroll {
+    -webkit-overflow-scrolling: touch;
+}
+
+// ISCED Wise Enrollment table: center numeric column
+#nvqf-dashboard-root #isced-table {
+    thead th:nth-child(2),
+    tbody td:nth-child(2) {
+        text-align: center !important;
+    }
+}
+
+// Institute Coming/Completed Assessments: full qualification text wraps; date column fixed width
+#nvqf-dashboard-root table.nvqf-institute-assessment-table {
+    table-layout: fixed;
+    width: 100%;
+
+    col:last-child {
+        width: 7.5rem;
+    }
+
+    tbody td {
+        vertical-align: top;
+    }
+
+    tbody td:last-child,
+    thead th:last-child {
+        width: 7.5rem;
+        max-width: 7.5rem;
+        white-space: nowrap;
+    }
+
+    tbody td:first-child .font-medium {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+    }
+}
+

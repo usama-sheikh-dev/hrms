@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-nav-layout="vertical" data-vertical-style="default" data-nav-style="icon-click" class="light" data-header-styles="light" data-menu-styles="color" data-width="fullwidth">
+
+    <head>
+
+        <!-- META DATA -->
+        <meta charset="UTF-8">
+        <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="Description" content="Laravel Tailwind Responsive Admin Web Dashboard Template">
+        <meta name="Author" content="Spruko Technologies Private Limited">
+        <meta name="keywords" content="template admin, dashboard, laravel template, admin panel laravel, admin dashboard template, template dashboard, laravel, laravel vite, admin, laravel framework, tailwind css, laravel dashboard, dashboard admin template, laravel tailwind, tailwind admin template, dashboard tailwind, tailwind dashboard, tailwind dashboard template">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+        <!-- TITLE -->
+        <title> {{ config('app.name', 'AMS') }} </title>
+
+        <!-- FAVICON -->
+        <link rel="icon" href="{{asset('images/navttcfavicon.png')}}" type="image/png">
+
+        <!-- Critical CSS to prevent FOUC -->
+        <style>
+            /* Hide content until Alpine.js and Livewire are ready */
+            [x-cloak] { display: none !important; }
+            
+            /* Prevent FOUC by hiding body until fully loaded */
+            body:not(.loaded) .page { 
+                opacity: 0; 
+                transition: opacity 0.3s ease-in-out;
+            }
+            body.loaded .page { 
+                opacity: 1; 
+            }
+            
+            /* Keep loader visible */
+            #loader {
+                position: fixed;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: white;
+                z-index: 99999;
+                transition: opacity 0.3s ease-in-out;
+            }
+            body.loaded #loader {
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            /* Collapsed sidebar applied only when data-toggled indicates closed state
+               so the footer toggle button cycles between collapsed/expanded correctly. */
+            @media (min-width: 992px) {
+                html[data-toggled="icon-click-closed"] .app-sidebar.nvqf-sidebar,
+                html[data-toggled="icon-hover-closed"] .app-sidebar.nvqf-sidebar,
+                html[data-toggled="menu-click-closed"] .app-sidebar.nvqf-sidebar,
+                html[data-toggled="menu-hover-closed"] .app-sidebar.nvqf-sidebar {
+                    width: 5rem !important;
+                    max-width: 5rem !important;
+                    /* Override _icon_click.scss position:absolute which causes the sidebar to scroll */
+                    position: fixed !important;
+                    top: 0 !important;
+                    inset-inline-start: 0 !important;
+                    height: 100vh !important;
+                    max-height: 100vh !important;
+                    overflow: hidden !important;
+                    z-index: 103 !important;
+                }
+
+                html[data-toggled="icon-click-closed"] .app-sidebar.nvqf-sidebar .main-sidebar-header.sidebar-brand-header,
+                html[data-toggled="icon-hover-closed"] .app-sidebar.nvqf-sidebar .main-sidebar-header.sidebar-brand-header,
+                html[data-toggled="menu-click-closed"] .app-sidebar.nvqf-sidebar .main-sidebar-header.sidebar-brand-header,
+                html[data-toggled="menu-hover-closed"] .app-sidebar.nvqf-sidebar .main-sidebar-header.sidebar-brand-header {
+                    width: 5rem !important;
+                    max-width: 5rem !important;
+                    height: 4.25rem !important;
+                    min-height: 4.25rem !important;
+                    max-height: 4.25rem !important;
+                    flex-shrink: 0 !important;
+                }
+
+                /* Logo area with gradient background in collapsed mode */
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .main-sidebar-header.sidebar-brand-header .logo-area {
+                    height: 4.25rem !important;
+                    min-height: 4.25rem !important;
+                    max-height: 4.25rem !important;
+                    padding: 0 0.35rem !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    box-sizing: border-box !important;
+                    background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+                }
+
+                /* Logo badge visible and styled in collapsed mode */
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .logo-badge {
+                    display: flex !important;
+                    margin-bottom: 0 !important;
+                    width: 2.25rem !important;
+                    height: 2.25rem !important;
+                    border-color: rgba(255, 255, 255, 0.35) !important;
+                    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+                }
+
+                /* Adjust main sidebar body height */
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .main-sidebar.nvqf-sidebar__body {
+                    padding-top: 0 !important;
+                    height: calc(100vh - 4.25rem) !important;
+                    max-height: calc(100vh - 4.25rem) !important;
+                }
+
+                /* Hide text labels in collapsed mode */
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .logo-name,
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .logo-sub,
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .user-chip-text,
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .nav-count,
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .side-menu__label,
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .category-name {
+                    display: none !important;
+                }
+
+                /* Show icons and adjust spacing in collapsed mode */
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .side-menu__icon {
+                    margin-inline-end: 0 !important;
+                    display: block !important;
+                    opacity: 1 !important;
+                }
+
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .side-menu__item {
+                    justify-content: center !important;
+                    padding: 10px 8px !important;
+                }
+
+                /* Profile section - vertical layout in collapsed mode */
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .nvqf-sidebar-footer-row {
+                    flex-direction: column !important;
+                    align-items: stretch !important;
+                }
+
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .nvqf-sidebar-profile-toggle {
+                    padding: 8px 4px !important;
+                }
+
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .user-chip {
+                    justify-content: center !important;
+                }
+
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .nvqf-sidebar-footer-collapse {
+                    border-inline-start: none !important;
+                    border-top: 1px solid #e2e8f5 !important;
+                    justify-content: center !important;
+                }
+
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .nvqf-sidebar-collapse-btn {
+                    width: 100% !important;
+                    padding: 0.35rem 0.25rem !important;
+                }
+
+                /* Category labels - show dots in collapsed mode */
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .slide__category {
+                    position: relative !important;
+                    padding: 10px 6px !important;
+                    min-height: 2.25rem !important;
+                }
+
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .slide__category::before {
+                    content: "" !important;
+                    position: absolute !important;
+                    width: 0.375rem !important;
+                    height: 0.375rem !important;
+                    border-radius: 50% !important;
+                    left: 50% !important;
+                    top: 50% !important;
+                    transform: translate(-50%, -50%) !important;
+                    background: currentColor !important;
+                    opacity: 0.6 !important;
+                }
+
+                /* Shift header/content based on sidebar width (expanded vs collapsed) */
+                html[data-toggled$="-closed"] .page:has(.app-sidebar.nvqf-sidebar) .app-header {
+                    padding-inline-start: 5rem !important;
+                }
+
+                html[data-toggled$="-closed"] .page:has(.app-sidebar.nvqf-sidebar) .main-content,
+                html[data-toggled$="-closed"] .page:has(.app-sidebar.nvqf-sidebar) .app-content {
+                    margin-inline-start: 5rem !important;
+                }
+
+                /* Hide header hamburger menu on desktop - sidebar footer has collapse button */
+                .main-header-container .nvqf-header-sidemenu-toggle {
+                    display: none !important;
+                }
+            }
+        </style>
+
+        <!-- Apply persisted sidebar rail preference before paint to avoid FOUC -->
+        <script>
+            (function() {
+                try {
+                    var html = document.documentElement;
+                    /* Default nav style: icon-click */
+                    if (!localStorage.getItem('xintranavstyles')) {
+                        localStorage.setItem('xintranavstyles', 'icon-click');
+                    }
+                    var navStyle = localStorage.getItem('xintranavstyles') || 'icon-click';
+                    html.setAttribute('data-nav-style', navStyle);
+
+                    /* Default sidebar rail: collapsed */
+                    var RAIL_KEY = 'nvqf.sidebar.railCollapsed';
+                    if (localStorage.getItem(RAIL_KEY) === null) {
+                        localStorage.setItem(RAIL_KEY, '1');
+                    }
+
+                    /* Apply rail-collapsed state immediately so sidebar paints at 5rem */
+                    if (window.innerWidth >= 992 && localStorage.getItem(RAIL_KEY) === '1') {
+                        var map = {
+                            'icon-click': 'icon-click-closed',
+                            'menu-click': 'menu-click-closed',
+                            'icon-hover': 'icon-hover-closed',
+                            'menu-hover': 'menu-hover-closed',
+                        };
+                        var attr = map[navStyle];
+                        if (attr) {
+                            html.setAttribute('data-toggled', attr);
+                        }
+                    }
+                } catch (e) { /* private mode */ }
+            })();
+        </script>
+
+        <!-- ICONS CSS -->
+        <link href="{{asset('build/assets/icon-fonts/icons.css')}}" rel="stylesheet">
+        
+        <!-- APP SCSS -->
+        <link
+            rel="stylesheet"
+            href="{{ Vite::asset('resources/sass/app.scss') }}"
+            data-navigate-track="reload"
+        />
+
+        <!-- APP CSS -->
+        <link
+            rel="stylesheet"
+            href="{{ Vite::asset('resources/css/app.css') }}"
+            data-navigate-track="reload"
+        />
+
+        @include('layouts.components.styles')
+        
+        <!-- MAIN JS -->
+        <script src="{{ asset('build/assets/main.js') }}" data-navigate-track="reload"></script>
+
+        @stack('styles')
+
+        @include('partials.table-hs-dropdown-styles')
+        
+        @filamentStyles
+        @livewireStyles
+
+    </head>
+
+    <body>
+
+        <!-- SWITCHER -->
+        @include('layouts.components.switcher')
+
+        <!-- END SWITCHER -->
+
+        <!-- LOADER -->
+        <div id="loader" >
+            <img src="{{asset('build/assets/images/media/loader.svg')}}" alt="">
+        </div>
+        <!-- LOADER -->
+
+        @livewire('notifications')
+        <x-reusable-confirmation-modal />
+        <x-reusable-loading-modal />
+        <x-score-preview-submission-modal />
+
+        <div class="page">
+            
+            <!-- HEADER -->
+            @include('layouts.components.header')
+
+            <!-- END HEADER -->
+
+            <!-- SIDEBAR -->
+            @include('layouts.components.sidebar')
+
+            <!-- END SIDEBAR -->
+
+            {{-- MAIN-CONTENT: @extends + @section('content'), or layout component $slot --}}
+            @hasSection('content')
+                @yield('content')
+            @else
+                {{ $slot ?? '' }}
+            @endif
+            <!-- MAIN-CONTENT -->
+
+            <!-- FOOTER -->
+            @include('layouts.components.footer')
+
+            <!-- END FOOTER -->
+
+        </div>
+
+        <!-- SCRIPTS -->
+        @include('layouts.components.scripts')
+
+        @stack('scripts')
+        
+        @livewireScripts
+
+        @include('partials.livewire-table-hs-dropdowns')
+
+        @filamentScripts(withCore: true)
+
+        <!-- STICKY JS -->
+        <script src="{{ asset('build/assets/sticky.js') }}" data-navigate-track="reload"></script>
+
+        <!-- APP JS -->
+        <script type="module" src="{{ Vite::asset('resources/js/app.js') }}" data-navigate-track="reload"></script>
+
+        <!-- CUSTOM-SWITCHER JS -->
+        <script type="module" src="{{ Vite::asset('resources/assets/js/custom-switcher.js') }}" data-navigate-track="reload"></script>
+
+        @auth
+            @if (request()->routeIs('filament.admin.pages.dashboard'))
+                @php
+                    $viteManifestPath = public_path('build/manifest.json');
+                    $hasNvqfTextSizeEntry = is_file($viteManifestPath)
+                        && str_contains(file_get_contents($viteManifestPath), '"resources/assets/js/nvqf-text-size-control.js"');
+                @endphp
+                @if ($hasNvqfTextSizeEntry)
+                    <script type="module" src="{{ Vite::asset('resources/assets/js/nvqf-text-size-control.js') }}" data-navigate-track="reload"></script>
+                @endif
+            @endif
+        @endauth
+        
+        <!-- Hide loader and show content when everything is ready -->
+        <script>
+            // Mark body as loaded when DOM and Alpine are ready
+            document.addEventListener('DOMContentLoaded', function() {
+                // Wait for Alpine and Livewire to initialize
+                const checkReady = setInterval(function() {
+                    if (typeof Alpine !== 'undefined' && typeof Livewire !== 'undefined') {
+                        clearInterval(checkReady);
+                        
+                        // Give Alpine a moment to process x-cloak
+                        requestAnimationFrame(function() {
+                            requestAnimationFrame(function() {
+                                document.body.classList.add('loaded');
+                            });
+                        });
+                    }
+                }, 50);
+                
+                // Fallback: Show content after 1 second regardless
+                setTimeout(function() {
+                    document.body.classList.add('loaded');
+                }, 1000);
+            });
+        </script>
+        <!-- END SCRIPTS -->
+    </body>
+
+</html>
+
