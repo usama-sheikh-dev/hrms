@@ -1,6 +1,6 @@
-# HRMS
+# Accreditation Management System
 
-A Laravel application with Filament admin panel for NAVTTC Human Resources Management (HRMS), accreditation workflows, and related modules.
+A Laravel 11 application with Filament admin panel for managing registrations.
 
 ## Prerequisites
 
