@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 class AmsLoginUsersSeeder extends Seeder
 {
     /**
-     * Seed AMS login users in login table.
+     * Seed demo login users in login table (for RBAC / QA).
      */
     public function run(): void
     {

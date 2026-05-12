@@ -2,14 +2,17 @@
 
 namespace App\Providers;
 
+use App\Helpers\RegistrationHelper;
+use App\Models\HrmsEmployee;
+use App\Observers\HrmsEmployeeObserver;
+use App\Queue\Connectors\OcrDatabaseConnector;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Queue;
-use App\Helpers\RegistrationHelper;
-use App\Queue\Connectors\OcrDatabaseConnector;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        HrmsEmployee::observe(HrmsEmployeeObserver::class);
+
         RateLimiter::for('visit-mail-send', function () {
             $perSecond = (int) config('visit.mail_rate_per_second', 1);
 
@@ -36,7 +41,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app['queue']->addConnector('ocr_database', function () {
             return new OcrDatabaseConnector($this->app['db']);
         });
-        
+
         View::composer(
             [
                 'layouts.components.sidebar',
@@ -52,7 +57,9 @@ class AppServiceProvider extends ServiceProvider
                     // Use institutes.filled_steps as the single source of truth for completion. isFullyComplete expects instituteUserId.
                     $hasSubmittedApplication = false;
 
-                    $iu = Auth::user()->instituteUser;
+                    $iu = Schema::hasTable('tbl_institute_users')
+                        ? Auth::user()->instituteUser
+                        : null;
                     if ($hasSubmittedApplication && $iu && (int) $iu->approve === 1) {
                         $hasPendingVisitRecommendations = null;
                     }

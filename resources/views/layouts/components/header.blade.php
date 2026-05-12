@@ -10,8 +10,8 @@
         <!-- Start::header-element -->
         <div class="header-element">
             <div class="horizontal-logo flex items-center gap-3 flex-row">
-                <img src="{{ asset('images/navttclogo.png') }}" alt="{{ config('app.name', 'AMS') }}" class="h-8 w-auto object-contain header-logo-img flex-shrink-0">
-                <h1 class="text-xl font-semibold mb-0 text-defaulttextcolor dark:text-white header-logo-text whitespace-nowrap">{{ config('app.name', 'AMS') }}</h1>
+                <img src="{{ asset('images/navttclogo.png') }}" alt="{{ config('app.name', 'HRMS') }}" class="h-8 w-auto object-contain header-logo-img flex-shrink-0">
+                <h1 class="text-xl font-semibold mb-0 text-defaulttextcolor dark:text-white header-logo-text whitespace-nowrap">{{ config('app.name', 'HRMS') }}</h1>
             </div>
         </div>
         <!-- End::header-element -->

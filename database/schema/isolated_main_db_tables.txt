@@ -1,0 +1,29 @@
+navttc_hrms_standalone.sql does NOT include login or sys_* — copy those from your main DB after importing the HR schema.
+
+Tables to pull from the main AMS database (e.g. hrms):
+
+login
+sys_systems
+sys_roles
+sys_permissions
+sys_role_permissions
+sys_user_roles
+sys_user_permissions
+
+Optional (only if you use DB sessions/queue/cache): sessions, jobs, failed_jobs, cache
+
+---
+
+Automated (full refresh: HR SQL + auth):
+
+  scripts/import-isolated-navttc-hrms-from-main.ps1
+
+You already imported navttc_hrms_standalone.sql? Import login/sys_* only:
+
+  scripts/import-login-sys-from-main-db.ps1
+
+Or command line (XAMPP / PowerShell), source=hrms target=navttc_hrms_standalone:
+
+  mysqldump -u root --single-transaction --quick --default-character-set=utf8mb4 --routines=0 --triggers=0 hrms sys_systems sys_roles sys_permissions sys_role_permissions login sys_user_roles sys_user_permissions | mysql -u root navttc_hrms_standalone
+
+phpMyAdmin: Export those tables from hrms, then Import the .sql into navttc_hrms_standalone.

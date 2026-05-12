@@ -289,12 +289,16 @@ $nvqf-sidebar-w: 230px;
 }
 
 @media (min-width: 992px) {
-  [data-nav-layout="vertical"] .page:has(.app-sidebar.nvqf-sidebar) .main-content,
-  [data-nav-layout="vertical"] .page:has(.app-sidebar.nvqf-sidebar) .app-content {
+  /*
+   | Use .page descendants only — avoid .page:has(.app-sidebar) so toggling data-toggled does not
+   | force Chrome to repeatedly re-scan the whole Filament/Livewire subtree (tab hangs).
+   */
+  [data-nav-layout="vertical"] .page .main-content,
+  [data-nav-layout="vertical"] .page .app-content {
     margin-inline-start: $nvqf-sidebar-w !important;
   }
 
-  [data-nav-layout="vertical"] .page:has(.app-sidebar.nvqf-sidebar) footer {
+  [data-nav-layout="vertical"] .page footer {
     padding-inline-start: $nvqf-sidebar-w !important;
   }
 
@@ -488,20 +492,20 @@ $nvqf-sidebar-w: 230px;
       }
     }
 
-    .app-sidebar.nvqf-sidebar:has(.sidebar-brand-header) .main-sidebar {
+    .app-sidebar.nvqf-sidebar .main-sidebar {
       margin-top: 4.25rem !important;
     }
 
-    .page:has(.app-sidebar.nvqf-sidebar) .app-header {
+    .page .app-header {
       padding-inline-start: 5rem !important;
     }
 
-    .page:has(.app-sidebar.nvqf-sidebar) .main-content,
-    .page:has(.app-sidebar.nvqf-sidebar) .app-content {
+    .page .main-content,
+    .page .app-content {
       margin-inline-start: 5rem !important;
     }
 
-    .page:has(.app-sidebar.nvqf-sidebar) footer {
+    .page footer {
       padding-inline-start: 5rem !important;
     }
   }

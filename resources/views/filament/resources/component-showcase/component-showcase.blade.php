@@ -3,7 +3,7 @@
 
         <div class="grid grid-cols-12 gap-6 mb-6">
             <div class="col-span-12">
-                <h2 class="text-xl font-bold text-defaulttextcolor">AMS Component Showcase</h2>
+                <h2 class="text-xl font-bold text-defaulttextcolor">HRMS Component Showcase</h2>
                 <p class="text-textmuted text-sm mt-1">All reusable components rendered here for visual verification.</p>
             </div>
         </div>

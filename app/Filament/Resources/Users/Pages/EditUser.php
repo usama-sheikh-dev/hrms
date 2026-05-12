@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Users\UserResource;
-use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Facades\Hash;
 
@@ -23,7 +23,7 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make()
+            HrmsDeleteAction::make()
                 ->before(function () {
                     // Prevent deleting yourself
                     if ($this->record->id === auth()->id()) {

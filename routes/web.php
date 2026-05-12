@@ -1,31 +1,26 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-use App\Http\Controllers\DashboardsController;
-use App\Http\Controllers\NvqfDashboardController;
-use App\Http\Controllers\PagesController;
-use App\Http\Controllers\TaskController;
-use App\Http\Controllers\AuthenticationController;
-use App\Http\Controllers\ErrorController;
-use App\Http\Controllers\UielementsController;
-use App\Http\Controllers\UtilitiesController;
-use App\Http\Controllers\FormsController;
 use App\Http\Controllers\AdvanceduiController;
-use App\Http\Controllers\WidgetsController;
 use App\Http\Controllers\AppsController;
-use App\Http\Controllers\TablesController;
+use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\CertificateVerificationController;
 use App\Http\Controllers\ChartsController;
-use App\Http\Controllers\MapsController;
+use App\Http\Controllers\DashboardsController;
+use App\Http\Controllers\ErrorController;
+use App\Http\Controllers\FormsController;
 use App\Http\Controllers\IconsController;
 use App\Http\Controllers\InstituteRegistration\InstituteRegistrationStepController;
+use App\Http\Controllers\MapsController;
+use App\Http\Controllers\NvqfDashboardController;
+use App\Http\Controllers\PagesController;
+use App\Http\Controllers\TablesController;
+use App\Http\Controllers\UielementsController;
+use App\Http\Controllers\UtilitiesController;
 use App\Http\Controllers\VisitAssignmentController;
 use App\Http\Controllers\VisitInvitationResponseController;
 use App\Http\Controllers\VisitRecommendationResponseController;
-use App\Http\Controllers\ApplicationRequirementsPdfController;
-use App\Filament\Resources\Dashboard\Pages\Dashboard as FilamentDashboardPage;
-use App\Http\Controllers\CertificateVerificationController;
-
+use App\Http\Controllers\WidgetsController;
+use Illuminate\Support\Facades\Route;
 
 // use App\Http\Controllers\Controller;
 
@@ -61,7 +56,7 @@ Route::get('/', function () {
 
     return redirect()->to('/admin/login');
 });
-Route::get('index', function() {
+Route::get('index', function () {
     return redirect()->route('filament.admin.pages.dashboard');
 }); // Old Filament Dashboard
 
@@ -322,24 +317,24 @@ Route::middleware(['auth', 'throttle:10,1'])->group(function () {
         ->name('admin.institute-registration.steps.ntn-fbr-registration.ocr-status');
     Route::post('admin/institute-registration/steps/ntn-fbr-registration/validate-ocr', [InstituteRegistrationStepController::class, 'validateNtnFbrRegistrationOcr'])
         ->name('admin.institute-registration.steps.ntn-fbr-registration.validate-ocr');
-    
+
     // Test route for OCR queue (remove in production)
-    Route::get('admin/test-ocr-queue', function() {
+    Route::get('admin/test-ocr-queue', function () {
         try {
             $instituteUserId = \App\Helpers\RegistrationHelper::getInstituteUserId();
-            if (!$instituteUserId) {
+            if (! $instituteUserId) {
                 return response()->json(['error' => 'No institute user found'], 400);
             }
-            
+
             $testPath = 'test/path/to/file.pdf';
             \App\Jobs\ProcessOcrJob::dispatch($instituteUserId, $testPath, 'ntn_certificate')
                 ->onConnection('ocr');
-            
+
             $jobCount = \Illuminate\Support\Facades\DB::table('tbl_ocr_jobs')
                 ->where('queue', config('queue.connections.ocr.queue', 'default'))
                 ->where('createdAt', '>=', now()->subMinute())
                 ->count();
-            
+
             return response()->json([
                 'success' => true,
                 'message' => 'Test job dispatched',
@@ -353,7 +348,7 @@ Route::middleware(['auth', 'throttle:10,1'])->group(function () {
             ], 500);
         }
     })->middleware('auth')->name('admin.test-ocr-queue');
-    
+
     Route::post('admin/institute-registration/steps/affidavit-compliance', [InstituteRegistrationStepController::class, 'saveAffidavitCompliance'])
         ->name('admin.institute-registration.steps.affidavit-compliance');
     Route::get('admin/institute-registration/steps/affidavit-compliance/ocr-status', [InstituteRegistrationStepController::class, 'getAffidavitComplianceOcrStatus'])
@@ -368,7 +363,7 @@ Route::middleware(['auth', 'throttle:10,1'])->group(function () {
         ->name('admin.institute-registration.qualifications-by-sector');
     Route::post('admin/institute-registration/steps/administrative-staff', [InstituteRegistrationStepController::class, 'saveAdministrativeStaff'])
         ->name('admin.institute-registration.steps.administrative-staff');
-    
+
     // Single staff member CRUD operations
     Route::get('admin/institute-registration/staff', [InstituteRegistrationStepController::class, 'listStaff'])
         ->name('admin.institute-registration.staff.list');
@@ -390,7 +385,7 @@ Route::middleware(['auth', 'throttle:10,1'])->group(function () {
         ->name('admin.institute-registration.teachers.update');
     Route::delete('admin/institute-registration/teachers/{id}', [InstituteRegistrationStepController::class, 'deleteTeacher'])
         ->name('admin.institute-registration.teachers.delete');
-    
+
     // Single classroom CRUD operations
     Route::get('admin/institute-registration/classrooms', [InstituteRegistrationStepController::class, 'listClassrooms'])
         ->name('admin.institute-registration.classrooms.list');

@@ -1,101 +1,70 @@
-<!-- ICONS CSS -->
-<link href="{{ asset('build/assets/icon-fonts/icons.css') }}" rel="stylesheet" data-navigate-track="reload">
-
-<!-- APP SCSS -->
-<link
-    rel="stylesheet"
-    href="{{ Vite::asset('resources/sass/app.scss') }}"
-    data-navigate-track="reload"
-/>
-
-<!-- APP CSS -->
-<link
-    rel="stylesheet"
-    href="{{ Vite::asset('resources/css/app.css') }}"
-    data-navigate-track="reload"
-/>
-
-<!-- NODE WAVES CSS -->
-<link href="{{ asset('build/assets/libs/node-waves/waves.min.css') }}" rel="stylesheet" data-navigate-track="reload">
-
-<!-- SIMPLEBAR CSS -->
-<link rel="stylesheet" href="{{ asset('build/assets/libs/simplebar/simplebar.min.css') }}" data-navigate-track="reload">
-
-<!-- COLOR PICKER CSS -->
-<link rel="stylesheet" href="{{ asset('build/assets/libs/flatpickr/flatpickr.min.css') }}" data-navigate-track="reload">
-<link rel="stylesheet" href="{{ asset('build/assets/libs/@simonwep/pickr/themes/nano.min.css') }}" data-navigate-track="reload">
-
-<!-- Choices Css -->
-<link rel="stylesheet" href="{{ asset('build/assets/libs/choices.js/public/assets/styles/choices.min.css') }}" data-navigate-track="reload">
-
-<!-- Auto Complete CSS -->
-<link rel="stylesheet" href="{{ asset('build/assets/libs/@tarekraafat/autocomplete.js/css/autoComplete.css') }}" data-navigate-track="reload">
-
-<!-- CUSTOM FILAMENT STYLES -->
+{{-- STYLES_AFTER: CSS overrides only. Full theme + Vite app.scss load from filament-master (no duplicate links). --}}
 <style>
-    /* Hide dashboard heading */
-    .fi-header-heading,
-    .fi-header {
+    /* Hide Filament header on hybrid layout (layouts.filament-master sets html.nvqf-filament-theme-blend). */
+    html.nvqf-filament-theme-blend .page .fi-header-heading,
+    html.nvqf-filament-theme-blend .page .fi-header {
         display: none !important;
     }
     
-    /* Ensure full width layout */
-    .fi-main {
+    /* Full-width Filament layout only inside theme-wrapped dashboard pages */
+    html.nvqf-filament-theme-blend .page .fi-main {
         max-width: 100% !important;
         width: 100% !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
     }
-    
-    .fi-main-ctn {
+
+    html.nvqf-filament-theme-blend .page .fi-main-ctn {
         width: 100% !important;
         max-width: 100% !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
     }
-    
-    /* Full width for page content */
-    .fi-page-content {
+
+    html.nvqf-filament-theme-blend .page .fi-page-content {
         width: 100% !important;
         max-width: 100% !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
     }
-    
-    /* Remove any container padding/margin that limits width */
-    .fi-page-main {
+
+    html.nvqf-filament-theme-blend .page .fi-page-main {
         width: 100% !important;
         max-width: 100% !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
     }
     
-    /* Ensure container-fluid uses full width */
+    /*
+     | main-content uses theme sidebar margin-inline-start; width:100% is laid out as 100% of the
+     | parent PLUS margin → horizontal overflow → .fi-body overflow-x:hidden clips the right edge.
+     */
     .main-content.app-content {
-        width: 100% !important;
+        width: auto !important;
         max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
     }
-    
+
     .main-content .container-fluid {
         width: 100% !important;
         max-width: 100% !important;
+        min-width: 0 !important;
         padding-left: 1rem !important;
         padding-right: 1rem !important;
+        box-sizing: border-box !important;
     }
     
-    /* Remove Filament's default page padding */
-    .fi-page {
+    html.nvqf-filament-theme-blend .page .fi-page {
         padding: 0 !important;
         min-height: calc(100vh - 200px) !important;
     }
-    
-    /* Full width for layout */
-    .fi-layout {
+
+    html.nvqf-filament-theme-blend .page .fi-layout {
         width: 100% !important;
     }
-    
-    /* Ensure content doesn't go under footer */
-    .fi-page-main {
+
+    html.nvqf-filament-theme-blend .page .fi-page-main {
         padding-bottom: 4rem !important;
         margin-bottom: 0 !important;
         min-height: calc(100vh - 250px) !important;
@@ -129,26 +98,119 @@
         padding-bottom: 6rem !important;
     }
     
-    /* Fix for Filament page content wrapper */
-    .fi-page-content {
+    html.nvqf-filament-theme-blend .page .fi-page-content {
         padding-bottom: 4rem !important;
         min-height: calc(100vh - 300px) !important;
     }
-    
-    /* Ensure proper layout structure */
-    .fi-main {
+
+    html.nvqf-filament-theme-blend .page .fi-main {
         padding-bottom: 4rem !important;
         min-height: calc(100vh - 200px) !important;
     }
-    
-    /* Ensure main container has proper spacing */
-    .fi-main-ctn {
+
+    html.nvqf-filament-theme-blend .page .fi-main-ctn {
         padding-bottom: 4rem !important;
     }
     
     /* Prevent content overflow */
     .fi-body {
         overflow-x: hidden !important;
+    }
+
+    /*
+     | Filament toast stack (.fi-no): above chrome (z), sit just under fixed app header (~4.25rem), not flush to viewport top.
+     */
+    html.fi .fi-no {
+        z-index: 10100 !important;
+    }
+
+    html.fi .fi-no.fi-vertical-align-start {
+        top: 5.75rem !important;
+        bottom: auto !important;
+        padding-top: 0.35rem !important;
+    }
+
+    html.fi .fi-no .fi-no-notification {
+        pointer-events: auto !important;
+        box-shadow: 0 10px 40px rgba(15, 23, 42, 0.18) !important;
+    }
+
+    /*
+     | Toast copy: theme / layout often styles h3 very large — keep Filament notifications readable.
+     */
+    html.fi .fi-no .fi-no-notification-title {
+        font-size: 1rem !important;
+        font-weight: 700 !important;
+        line-height: 1.35 !important;
+        margin: 0 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-body {
+        font-size: 0.8125rem !important;
+        font-weight: 400 !important;
+        line-height: 1.45 !important;
+        margin-top: 0.35rem !important;
+        color: rgb(71 85 105) !important;
+    }
+
+    html.fi.dark .fi-no .fi-no-notification-body {
+        color: rgb(148 163 184) !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-date {
+        font-size: 0.75rem !important;
+        line-height: 1.35 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-text {
+        font-size: 0.875rem !important;
+    }
+
+    /*
+     | Fixed NVQF sidebar must stay above Filament’s main shell so anchor clicks hit the rail,
+     | not an invisible layer from .fi-page / Livewire roots (same .page sibling, later in DOM).
+     */
+    @media (min-width: 992px) {
+        html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar {
+            z-index: 160 !important;
+            pointer-events: auto !important;
+        }
+
+        html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .side-menu__item {
+            pointer-events: auto !important;
+            position: relative;
+            z-index: 1;
+        }
+
+        /*
+         | Filament’s .fi-layout / main.fi-main are full viewport width (fixed rail is out of flow).
+         | The shell paints after the sidebar and can win hit-testing over the rail — sidebar links
+         | feel “dead”. Pass events through the shell; restore them only on real panel content.
+         */
+        html[data-nav-layout="vertical"] .page .fi-layout,
+        html[data-nav-layout="vertical"] .page .fi-layout .fi-main-ctn,
+        html[data-nav-layout="vertical"] .page .fi-layout main.fi-main {
+            pointer-events: none !important;
+        }
+
+        html[data-nav-layout="vertical"] .page .fi-layout .fi-main-ctn > *,
+        html[data-nav-layout="vertical"] .page .fi-layout main.fi-main > * {
+            pointer-events: auto !important;
+        }
+    }
+
+    /* Theme mobile overlay must never block the desktop rail if JS leaves .active on */
+    @media (min-width: 992px) {
+        #responsive-overlay {
+            pointer-events: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+        }
+    }
+
+    /* Boot spinner: keep visible but never steal clicks (sidebar/buttons work immediately) */
+    #loader {
+        pointer-events: none !important;
     }
     
     /* Hide Filament navigation tabs */
@@ -181,6 +243,192 @@
         margin: 0 !important;
         padding: 0 !important;
     }
+
+    /*
+     | Filament modals must stack above .app-header (z-index: 100) and sidebar rail (~160).
+     | Theme / Tailwind defaults can leave .fi-modal below the fixed chrome.
+     */
+    html.fi .fi-modal {
+        z-index: 10300 !important;
+    }
+
+    /*
+     | Long modal forms: scroll the body only. Do not restyle .fi-modal-window / .fi-modal-window-ctn
+     | (flex, max-height, overflow on those nodes breaks Filament + Alpine transitions and can hide
+     | the entire dialog while the backdrop still shows).
+     */
+    html.fi .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) .fi-modal-window-has-content .fi-modal-content {
+        max-height: min(75vh, calc(100vh - 10rem));
+        max-height: min(75vh, calc(100dvh - 10rem));
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /*
+     | Document upload / form modals: keep Cancel + Save in one row (same issue as delete dialogs).
+     */
+    html.fi .fi-modal-footer:has(.hrms-form-primary-action),
+    html.fi .fi-modal-footer:has(.hrms-form-outline-action) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 0.75rem !important;
+    }
+
+    html.fi .fi-modal-footer-actions:has(.hrms-form-primary-action),
+    html.fi .fi-modal-footer-actions:has(.hrms-form-outline-action) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        gap: 0.75rem !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        width: auto !important;
+        max-width: 100% !important;
+    }
+
+    html.fi .fi-modal-footer-actions:has(.hrms-form-primary-action) > *,
+    html.fi .fi-modal-footer-actions:has(.hrms-form-outline-action) > * {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+
+    html.fi .fi-modal-footer-actions:has(.hrms-form-primary-action) .fi-ac,
+    html.fi .fi-modal-footer-actions:has(.hrms-form-outline-action) .fi-ac {
+        display: inline-flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        width: auto !important;
+        align-items: center !important;
+    }
+
+    /*
+     | Modal copy: global theme styles often inflate heading/description — keep dialogs readable.
+     */
+    html.fi .fi-modal-heading {
+        font-size: 1.125rem !important;
+        font-weight: 600 !important;
+        line-height: 1.35 !important;
+        letter-spacing: -0.015em;
+        margin: 0 !important;
+    }
+
+    html.fi .fi-modal-description {
+        font-size: 0.875rem !important;
+        font-weight: 400 !important;
+        line-height: 1.5 !important;
+        color: rgb(71 85 105) !important;
+        margin: 0.5rem 0 0 !important;
+    }
+
+    html.fi.dark .fi-modal-description {
+        color: rgb(148 163 184) !important;
+    }
+
+    /*
+     | Confirmation modals (HrmsDeleteAction / HrmsDeleteBulkAction): polished Cancel + Delete.
+     | Footer must stay row: theme / Filament can make children width:100%, which stacks buttons.
+     */
+    html.fi .fi-modal-footer:has(.hrms-modal-btn) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.75rem !important;
+    }
+
+    html.fi .fi-modal-footer-actions:has(.hrms-modal-btn) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        gap: 0.75rem !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding-top: 0.25rem !important;
+        width: auto !important;
+        max-width: 100% !important;
+    }
+
+    html.fi .fi-modal-footer-actions:has(.hrms-modal-btn) > * {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+
+    html.fi .fi-modal-footer-actions:has(.hrms-modal-btn) .fi-ac {
+        display: inline-flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        width: auto !important;
+        align-items: center !important;
+    }
+
+    html.fi .fi-modal-footer-actions:has(.hrms-modal-btn) .fi-btn {
+        width: auto !important;
+        max-width: none !important;
+    }
+
+    html.fi .fi-modal-footer-actions .hrms-modal-btn {
+        min-height: 2.5rem !important;
+        padding-inline: 1.35rem !important;
+        border-radius: 0.5rem !important;
+        font-weight: 600 !important;
+        font-size: 0.875rem !important;
+        letter-spacing: 0.01em !important;
+        transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.12s ease, background-color 0.12s ease, border-color 0.12s ease !important;
+    }
+
+    html.fi .fi-modal-footer-actions .hrms-modal-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
+
+    html.fi .fi-modal-footer-actions .hrms-modal-btn:focus-visible {
+        outline: 2px solid rgb(59 130 246 / 0.55);
+        outline-offset: 2px;
+    }
+
+    html.fi .fi-modal-footer-actions .hrms-modal-btn-cancel {
+        background: #ffffff !important;
+        color: #334155 !important;
+        border: 1px solid #e2e8f0 !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+    }
+
+    html.fi .fi-modal-footer-actions .hrms-modal-btn-cancel:hover:not(:disabled) {
+        background: #f8fafc !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+    }
+
+    html.fi.dark .fi-modal-footer-actions .hrms-modal-btn-cancel {
+        background: rgb(30 41 59 / 0.85) !important;
+        color: rgb(241 245 249) !important;
+        border-color: rgb(51 65 85 / 0.9) !important;
+    }
+
+    html.fi.dark .fi-modal-footer-actions .hrms-modal-btn-cancel:hover:not(:disabled) {
+        background: rgb(51 65 85 / 0.95) !important;
+        border-color: rgb(71 85 105) !important;
+    }
+
+    html.fi .fi-modal-footer-actions .hrms-modal-btn-danger {
+        background: linear-gradient(180deg, #f87171 0%, #dc2626 55%, #b91c1c 100%) !important;
+        color: #ffffff !important;
+        border: 0 !important;
+        box-shadow: 0 2px 12px rgba(220, 38, 38, 0.4) !important;
+    }
+
+    html.fi .fi-modal-footer-actions .hrms-modal-btn-danger:hover:not(:disabled) {
+        filter: brightness(1.06);
+        box-shadow: 0 4px 18px rgba(185, 28, 28, 0.45) !important;
+    }
     
     /* Prevent sticky.js from moving header */
     .app-header.sticky,
@@ -192,16 +440,33 @@
         margin-top: 0 !important;
     }
     
-    /* Prevent layout shifts during Livewire updates */
-    [wire\:id] {
-        contain: layout style paint !important;
-    }
-    
-    /* Ensure main content doesn't cause header to shift */
-    .main-content {
+    /*
+     | Livewire containment for dashboard Livewire islands — must NOT apply to Filament
+     | resource pages: their root [wire:id] is div.fi-page, and `contain` breaks layout
+     | for Filament/Heroicons (search field, actions), producing enormous SVGs.
+     |
+     | Do not use `paint`: it clips all descendant painting to this box, so Filament modals
+     | (fixed, centered on the viewport) render invisible while only the backdrop overlap
+     | inside nested Livewire roots (e.g. relation managers on employee edit) is seen.
+     |
+     | `layout` + `style` alone can still break action modals that live under `height:0`
+     | `wire:partial="action-modals"` inside Filament tables — disable containment on those roots.
+     */
+    html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page) {
         contain: layout style !important;
     }
-    
+
+    html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page).fi-resource-relation-manager,
+    html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page):has(.fi-resource-relation-manager),
+    html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page):has(.fi-ta),
+    html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page):has([wire\:partial^='action-modals']) {
+        contain: none !important;
+    }
+
+    html.fi [wire\:partial^='action-modals'] {
+        overflow: visible !important;
+    }
+
     /* Ensure main content has proper spacing below fixed header */
     .main-content.app-content {
         margin-top: 4.25rem !important;
@@ -220,130 +485,618 @@
         margin-top: 0 !important;
     }
 
+    /*
+     |----------------------------------------------------------------------
+     | Filament CRUD without theme wrapper (e.g. HRMS resources)
+     |----------------------------------------------------------------------
+     | Dashboard / Applications use Blade that includes .main-content.app-content,
+     | which receives sidebar margin from _nvqf-sidebar.scss. Default Filament
+     | resource pages render .fi-page only — they need the same horizontal offset
+     | and must NOT use the global "hide .fi-header" / zero-padding rules meant
+     | for the full-width dashboard.
+     */
+    @media (min-width: 992px) {
+        /*
+         | Hybrid shell (html.nvqf-filament-theme-blend) always ships .main-content — skip :has on .page.
+         | These rules apply only when the panel uses the NVQF html attrs without the hybrid class.
+         */
+        html:not(.nvqf-filament-theme-blend) [data-nav-layout="vertical"] .page:not(:has(.main-content.app-content)):has(.fi-page) .fi-page {
+            margin-inline-start: 230px !important;
+            margin-top: 4.25rem !important;
+            box-sizing: border-box !important;
+            padding-inline: 1rem !important;
+            max-width: none !important;
+            width: auto !important;
+        }
+
+        html:not(.nvqf-filament-theme-blend)[data-toggled="icon-click-closed"] [data-nav-layout="vertical"] .page:not(:has(.main-content.app-content)):has(.fi-page) .fi-page,
+        html:not(.nvqf-filament-theme-blend)[data-toggled="icon-hover-closed"] [data-nav-layout="vertical"] .page:not(:has(.main-content.app-content)):has(.fi-page) .fi-page,
+        html:not(.nvqf-filament-theme-blend)[data-toggled="menu-click-closed"] [data-nav-layout="vertical"] .page:not(:has(.main-content.app-content)):has(.fi-page) .fi-page,
+        html:not(.nvqf-filament-theme-blend)[data-toggled="menu-hover-closed"] [data-nav-layout="vertical"] .page:not(:has(.main-content.app-content)):has(.fi-page) .fi-page {
+            margin-inline-start: 5rem !important;
+        }
+    }
+
+    html:not(.nvqf-filament-theme-blend) .page:not(:has(.main-content.app-content)) .fi-page-content {
+        padding-left: unset !important;
+        padding-right: unset !important;
+        width: unset !important;
+        max-width: unset !important;
+    }
+
+    html:not(.nvqf-filament-theme-blend) .page:not(:has(.main-content.app-content)) .fi-page-main {
+        padding-left: unset !important;
+        padding-right: unset !important;
+        width: unset !important;
+        max-width: unset !important;
+    }
+
+    html:not(.nvqf-filament-theme-blend) .page:not(:has(.main-content.app-content)) .fi-main {
+        padding-left: unset !important;
+        padding-right: unset !important;
+        max-width: unset !important;
+        width: unset !important;
+    }
+
+    html:not(.nvqf-filament-theme-blend) .page:not(:has(.main-content.app-content)) .fi-main-ctn {
+        padding-left: unset !important;
+        padding-right: unset !important;
+        max-width: unset !important;
+        width: unset !important;
+    }
+
+    /* Undo global .fi-page shrink rules for standalone Filament pages */
+    html:not(.nvqf-filament-theme-blend) .page:not(:has(.main-content.app-content)) .fi-page {
+        padding: unset !important;
+        min-height: unset !important;
+    }
+
+    /*
+     | Filament v4 icons are svg.fi-icon.fi-size-* — if theme CSS order/containment strips
+     | utilities, SVGs render at intrinsic size (huge). Scope to .fi-page OR .fi-hrms-shell
+     | (HRMS uses User Management–style shell without x-filament-panels::page).
+     */
+    .page .fi-page svg.fi-icon,
+    .page .fi-hrms-shell svg.fi-icon,
+    .page .main-content.app-content svg.fi-icon {
+        flex-shrink: 0 !important;
+        max-width: 2rem !important;
+        max-height: 2rem !important;
+    }
+
+    .page .fi-page svg.fi-icon.fi-size-xs,
+    .page .fi-hrms-shell svg.fi-icon.fi-size-xs,
+    .page .main-content.app-content svg.fi-icon.fi-size-xs {
+        width: 0.75rem !important;
+        height: 0.75rem !important;
+    }
+
+    .page .fi-page svg.fi-icon.fi-size-sm,
+    .page .fi-hrms-shell svg.fi-icon.fi-size-sm,
+    .page .main-content.app-content svg.fi-icon.fi-size-sm {
+        width: 1rem !important;
+        height: 1rem !important;
+    }
+
+    .page .fi-page svg.fi-icon.fi-size-md,
+    .page .fi-hrms-shell svg.fi-icon.fi-size-md,
+    .page .main-content.app-content svg.fi-icon.fi-size-md {
+        width: 1.25rem !important;
+        height: 1.25rem !important;
+    }
+
+    .page .fi-page svg.fi-icon.fi-size-lg,
+    .page .fi-hrms-shell svg.fi-icon.fi-size-lg,
+    .page .main-content.app-content svg.fi-icon.fi-size-lg {
+        width: 1.5rem !important;
+        height: 1.5rem !important;
+    }
+
+    .page .fi-page svg.fi-icon.fi-size-xl,
+    .page .fi-hrms-shell svg.fi-icon.fi-size-xl,
+    .page .main-content.app-content svg.fi-icon.fi-size-xl {
+        width: 1.75rem !important;
+        height: 1.75rem !important;
+    }
+
+    .page .fi-page svg.fi-icon.fi-size-2xl,
+    .page .fi-hrms-shell svg.fi-icon.fi-size-2xl,
+    .page .main-content.app-content svg.fi-icon.fi-size-2xl {
+        width: 2rem !important;
+        height: 2rem !important;
+    }
+
+    /* Backup if classes are missing from SVG (prefix icons, empty-state): cap any svg in Filament table/input chrome */
+    .page .fi-hrms-shell .fi-ta svg,
+    .page .fi-hrms-shell .fi-input-wrp svg,
+    .page .fi-hrms-shell .fi-ta-search-field svg,
+    .page .main-content.app-content .fi-ta svg,
+    .page .main-content.app-content .fi-input-wrp svg {
+        max-width: 2rem !important;
+        max-height: 2rem !important;
+        width: 1.25rem !important;
+        height: 1.25rem !important;
+        flex-shrink: 0 !important;
+    }
+
+    .page .fi-hrms-shell .fi-ta-empty-state svg,
+    .page .main-content.app-content .fi-ta-empty-state svg {
+        width: 3.5rem !important;
+        height: 3.5rem !important;
+        max-width: 4rem !important;
+        max-height: 4rem !important;
+    }
+
+    /*
+     | HRMS / User Management–style shell: .page in app SCSS uses flex + justify-center,
+     | which breaks admin list/forms. :has(> .fi-hrms-shell) only checks direct children (cheap).
+     */
+    html.nvqf-filament-theme-blend .page:has(> .fi-hrms-shell) {
+        justify-content: flex-start !important;
+    }
+
+    /*
+     | HRMS create/edit: Filament column uses huge min-height → actions sit at bottom of viewport.
+     | Scope :has to .fi-page-main / .fi-page-content (small) — not .page (sidebar + whole dashboard).
+     */
+    html.nvqf-filament-theme-blend .fi-page-main:has(.fi-hrms-shell) {
+        min-height: auto !important;
+        padding-bottom: 1rem !important;
+    }
+
+    html.nvqf-filament-theme-blend .fi-page-content:has(.fi-hrms-shell) {
+        min-height: auto !important;
+        padding-bottom: 1rem !important;
+    }
+
+    html.nvqf-filament-theme-blend .fi-main:has(.fi-hrms-shell),
+    html.nvqf-filament-theme-blend .fi-main-ctn:has(.fi-hrms-shell) {
+        min-height: auto !important;
+        padding-bottom: 0 !important;
+    }
+
+    html.nvqf-filament-theme-blend .fi-hrms-shell .main-content.app-content {
+        padding-bottom: 1rem !important;
+    }
+
+    html.nvqf-filament-theme-blend .fi-hrms-shell .main-content .container-fluid {
+        padding-bottom: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    /* Breadcrumb row: keep “Back to …” fully visible next to long crumbs */
+    html.nvqf-filament-theme-blend .fi-hrms-shell .page-header-breadcrumb {
+        align-items: flex-start !important;
+    }
+
+    html.nvqf-filament-theme-blend .fi-hrms-shell .page-header-breadcrumb > div:first-child {
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+    }
+
+    html.nvqf-filament-theme-blend .fi-hrms-shell .page-header-breadcrumb .btn-list {
+        flex-shrink: 0 !important;
+    }
+
+    /*
+     |----------------------------------------------------------------------
+     | HRMS (Departments / Designations / Employees) — reference light UI
+     | Light gray canvas, white card, table header row, primary blue actions
+     |----------------------------------------------------------------------
+     */
+    .hrms-ui-ref .hrms-ref-canvas.main-content {
+        background-color: #f0f2f5 !important;
+    }
+
+    .hrms-ui-ref .hrms-ref-bc-link {
+        color: #2f4f8a !important;
+        font-weight: 500;
+    }
+
+    .hrms-ui-ref .hrms-ref-bc-link:hover {
+        color: #1e3a6e !important;
+        text-decoration: underline;
+    }
+
+    .hrms-ui-ref .hrms-ref-btn-primary {
+        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+        color: #fff !important;
+        border-radius: 0.5rem !important;
+        font-weight: 600;
+    }
+
+    .hrms-ui-ref .hrms-ref-btn-primary:hover {
+        filter: brightness(1.05);
+    }
+
+    .hrms-ui-ref .hrms-ref-panel {
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+    }
+
+    /* Filament table: card-like table, light header row, grid lines */
+    .hrms-ui-ref .fi-ta {
+        background: transparent !important;
+    }
+
+    .hrms-ui-ref .fi-ta-ctn {
+        border: 1px solid #e5e7eb !important;
+        border-radius: 0.5rem !important;
+        overflow: hidden;
+        background: #fff !important;
+    }
+
+    .hrms-ui-ref .fi-ta-header-ctn {
+        background: #f9fafb !important;
+        border-bottom: 1px solid #e5e7eb !important;
+    }
+
+    .hrms-ui-ref .fi-ta-header-toolbar {
+        gap: 0.75rem;
+        padding: 0.75rem 1rem !important;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    /* Relation/table header: Filament defaults to a subtle link; ensure clicks work with layout pointer-events. */
+    html[data-nav-layout="vertical"] .page .hrms-ui-ref .fi-ta-header-toolbar,
+    html[data-nav-layout="vertical"] .page .hrms-ui-ref .fi-ta-header-toolbar a,
+    html[data-nav-layout="vertical"] .page .hrms-ui-ref .fi-ta-header-toolbar button {
+        pointer-events: auto !important;
+    }
+
+    .hrms-ui-ref .hrms-doc-upload-btn.fi-btn {
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .hrms-ui-ref .fi-ta-search-field .fi-input-wrp {
+        border-radius: 0.375rem !important;
+        border-color: #d1d5db !important;
+        background: #fff !important;
+    }
+
+    .hrms-ui-ref .fi-ta-content-ctn table {
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .hrms-ui-ref .fi-ta-header-cell {
+        background: #f3f4f6 !important;
+        color: #374151 !important;
+        font-weight: 600 !important;
+        font-size: 0.8125rem !important;
+        border-bottom: 1px solid #e5e7eb !important;
+    }
+
+    .hrms-ui-ref .fi-ta-cell {
+        border-color: #eef2f7 !important;
+        color: #1f2937 !important;
+        font-size: 0.875rem !important;
+    }
+
+    .hrms-ui-ref .fi-ta-row {
+        background: #fff !important;
+    }
+
+    .hrms-ui-ref .fi-ta-row:hover {
+        background: #f9fafb !important;
+    }
+
+    .hrms-ui-ref .fi-pagination {
+        padding: 0.75rem 1rem !important;
+        border-top: 1px solid #e5e7eb !important;
+        background: #fafbfc !important;
+    }
+
+    .hrms-ui-ref .fi-ta-empty-state {
+        padding: 2.5rem 1rem !important;
+    }
+
+    .hrms-ui-ref .fi-ta-empty-state-heading {
+        font-size: 1.0625rem !important;
+        font-weight: 600 !important;
+        line-height: 1.4 !important;
+        color: #1e293b !important;
+    }
+
+    .hrms-ui-ref .fi-ta-empty-state-description {
+        font-size: 0.875rem !important;
+        font-weight: 400 !important;
+        line-height: 1.5 !important;
+        color: #64748b !important;
+        margin-top: 0.35rem !important;
+    }
+
+    html.fi.dark .hrms-ui-ref .fi-ta-empty-state-heading {
+        color: #f1f5f9 !important;
+    }
+
+    html.fi.dark .hrms-ui-ref .fi-ta-empty-state-description {
+        color: #94a3b8 !important;
+    }
+
+    /*
+     | HRMS form pages: mirror User Management + theme .box (tailwind _components.scss)
+     | Stacked white panels, box-title header, box-body padding, footer actions like UM.
+     */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-section {
+        margin-bottom: 1.5rem;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-section:last-of-type {
+        margin-bottom: 0;
+    }
+
+    /* Match .box: rounded-md, shadow-defaultshadow, bg-white, border-0, text-[0.813rem] */
+    .hrms-ref-form-user-mgmt-layout .fi-section {
+        display: flex !important;
+        flex-direction: column !important;
+        border: 0 !important;
+        border-radius: 0.375rem !important;
+        background: #fff !important;
+        box-shadow: 0 6px 16px 2px rgba(0, 0, 0, 0.05) !important;
+        font-size: 0.813rem !important;
+        position: relative !important;
+    }
+
+    html.dark .hrms-ref-form-user-mgmt-layout .fi-section {
+        box-shadow: 0 2px 1px -1px rgba(255, 255, 255, 0.05) !important;
+    }
+
+    /* Match .box-header */
+    .hrms-ref-form-user-mgmt-layout .fi-section-header {
+        background: transparent !important;
+        border-bottom: 0 !important;
+        padding: 1rem 1rem 0.5rem 1rem !important;
+        align-items: center !important;
+    }
+
+    /* Match .box-title */
+    .hrms-ref-form-user-mgmt-layout .fi-section-header-heading {
+        font-size: 0.95rem !important;
+        font-weight: 500 !important;
+        color: inherit !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-section-header-description {
+        font-size: 0.8125rem !important;
+        font-weight: 400 !important;
+        color: rgb(100 116 139) !important;
+        margin-top: 0.25rem !important;
+    }
+
+    /* Match .box-body p-4 */
+    .hrms-ref-form-user-mgmt-layout .fi-section-content-ctn {
+        padding: 1rem !important;
+        background: transparent !important;
+    }
+
+    /*
+     | UM field grid (e.g. Convener Information): full-width row, grid-cols-12 → three × col-span-4.
+     | Ensure Filament schema grid uses full horizontal space like .box-body > .grid.
+     */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-form {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0 !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-section .fi-section-content-ctn {
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-section-content {
+        width: 100% !important;
+        column-gap: 1.5rem !important;
+        row-gap: 0.75rem !important;
+        align-items: start !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp {
+        min-width: 0 !important;
+    }
+
+    /* Match .ti-form-label + inputs */
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp label {
+        display: block !important;
+        font-size: 0.8rem !important;
+        font-weight: 500 !important;
+        margin-bottom: 0.5rem !important;
+        color: inherit !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-input-wrp {
+        border-radius: 0.35rem !important;
+        border: 1px solid #e5e7eb !important;
+        background: #fff !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    html.dark .hrms-ref-form-user-mgmt-layout .fi-input-wrp {
+        border-color: rgb(51 65 85 / 0.85) !important;
+        background: rgb(15 23 42 / 0.35) !important;
+    }
+
+    /* Filament non-native select (e.g. Department): same visible frame as text inputs */
+    .hrms-ref-form-user-mgmt-layout .fi-fo-select:not(.fi-fo-select-native) .fi-input-wrp-content-ctn {
+        align-items: stretch !important;
+        min-height: 2.5rem !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-fo-select:not(.fi-fo-select-native) div.fi-select-input {
+        display: flex !important;
+        align-items: center !important;
+        width: 100% !important;
+        min-height: 2.5rem !important;
+    }
+
+    /* Match .ti-form-control / UM inputs — consistent height and padding */
+    .hrms-ref-form-user-mgmt-layout .fi-input {
+        font-size: 0.875rem !important;
+        line-height: 1.6 !important;
+        padding: 0.5rem 0.85rem !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout select.fi-select-input {
+        padding: 0.5rem 2rem 0.5rem 0.85rem !important;
+        font-size: 0.875rem !important;
+        line-height: 1.6 !important;
+    }
+
+    /*
+     | Form footer: hug the right edge (column flex — align-self:end shrinks row to button width).
+     */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions,
+    .hrms-ref-form-user-mgmt-layout .fi-form-actions {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        flex-direction: row !important;
+        justify-content: flex-end !important;
+        align-items: center !important;
+        align-self: flex-end !important;
+        gap: 0.75rem !important;
+        width: auto !important;
+        max-width: 100% !important;
+        margin-top: 1rem !important;
+        margin-left: auto !important;
+        margin-right: 0 !important;
+        margin-bottom: 0 !important;
+        padding-top: 0 !important;
+        padding-inline: 0 !important;
+        border-top: none !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac.fi-align-end {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        flex-direction: row !important;
+        justify-content: flex-end !important;
+        width: auto !important;
+        margin-left: auto !important;
+        gap: 0.75rem !important;
+    }
+
+    /* Cancel (gray) → outline like UM; Filament primary → theme blue */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-btn.fi-color-gray,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions a.fi-btn:not(.fi-color-primary):not(.ti-btn-primary) {
+        background: #fff !important;
+        border: 1px solid #e2e8f0 !important;
+        color: inherit !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-btn.fi-color-primary:not(.ti-btn-primary) {
+        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+        color: #fff !important;
+        border: 0 !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-btn.fi-color-primary:not(.ti-btn-primary):hover {
+        filter: brightness(1.05);
+    }
+
+    /* User Management uses ti-btn-primary (theme --primary); ensure Filament sizing does not shrink */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .ti-btn.ti-btn-primary {
+        min-height: 2.25rem !important;
+        padding-inline: 1rem !important;
+        font-weight: 500 !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .ti-btn:not(.ti-btn-primary) {
+        min-height: 2.25rem !important;
+        padding-inline: 1rem !important;
+        font-weight: 500 !important;
+    }
+
+    /*
+     | filament-master + html.fi: restore default NVQF surface from --body-bg (footer, chrome, inputs).
+     | Previous broad rules set color/background on .fi-ta and .fi-input-wrp and broke fields & footer.
+     |
+     | Only when html.dark: Filament “dark:” utilities paint HRMS tables nearly black — lighten the
+     | table/card shells only; never set inherited color on wrappers that contain inputs.
+     */
+    html.fi body.fi-body {
+        background-color: rgb(var(--body-bg)) !important;
+    }
+
+    html.fi.dark .fi-hrms-shell .fi-ta,
+    html.fi.dark .fi-hrms-shell .fi-ta-ctn,
+    html.fi.dark .fi-hrms-shell .fi-ta-main,
+    html.fi.dark .main-content.app-content .fi-ta,
+    html.fi.dark .main-content.app-content .fi-ta-ctn,
+    html.fi.dark .main-content.app-content .fi-ta-main {
+        background-color: #ffffff !important;
+    }
+
+    html.fi.dark .fi-hrms-shell .fi-ta-empty-state,
+    html.fi.dark .main-content.app-content .fi-ta-empty-state {
+        background-color: #ffffff !important;
+    }
+
+    html.fi.dark .fi-hrms-shell .box {
+        background-color: #ffffff !important;
+    }
+
+    /*
+     | Department / HRMS form actions: match NVQF blue (not Filament panel primary, which may be Amber).
+     */
+    .hrms-form-primary-action.ti-btn,
+    .hrms-form-primary-action.ti-btn:hover {
+        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+        color: #fff !important;
+        border: 0 !important;
+    }
+
+    .hrms-form-primary-action.ti-btn .fi-icon,
+    .hrms-form-primary-action.ti-btn svg {
+        color: #fff !important;
+    }
+
+    .hrms-form-outline-action.ti-btn {
+        color: #334155 !important;
+    }
+
+    .hrms-form-outline-action.ti-btn:hover {
+        background: #f8fafc !important;
+    }
+
+    /*
+     | HRMS primary submit: Filament renders two spinners (Livewire wire:loading + Alpine isProcessing).
+     | Keep the first indicator only so one loader shows with “Saving…” / processing label.
+     */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action {
+        min-width: 9rem;
+        transition: opacity 0.15s ease;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-processing {
+        opacity: 1 !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator ~ .fi-loading-indicator {
+        display: none !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator {
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator svg,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator circle {
+        color: #fff !important;
+        stroke: #fff !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action span[x-show],
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action span[x-text] {
+        color: #fff !important;
+    }
+
 </style>
-
-<script>
-    // COMPLETE OVERRIDE - Prevent header from moving EVER
-    (function() {
-        // Override sticky.js function BEFORE it loads
-        const originalStickyFn = window.stickyFn;
-        
-        function forceHeaderFixed() {
-            const header = document.getElementById('header');
-            if (header) {
-                // Use requestAnimationFrame for smooth updates
-                requestAnimationFrame(function() {
-                    // Force all position-related styles
-                    header.style.cssText += 'position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 100 !important; transform: translateZ(0) !important; margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important;';
-                    
-                    // Remove problematic classes
-                    if (header.classList.contains('sticky-pin')) {
-                        header.classList.remove('sticky-pin');
-                    }
-                    
-                    // Force rect position
-                    const rect = header.getBoundingClientRect();
-                    if (rect.top !== 0) {
-                        header.style.top = '0px';
-                    }
-                });
-            }
-        }
-        
-        // Override sticky.js scroll handler
-        const originalAddEventListener = window.addEventListener;
-        window.addEventListener = function(type, listener, options) {
-            if (type === 'scroll' && listener && listener.toString().includes('stickyFn')) {
-                // Don't add the sticky scroll listener for header
-                const header = document.getElementById('header');
-                if (header) {
-                    // Add our own scroll handler that does nothing to header
-                    return originalAddEventListener.call(this, type, function(e) {
-                        forceHeaderFixed();
-                        // Don't call original listener
-                    }, options);
-                }
-            }
-            return originalAddEventListener.call(this, type, listener, options);
-        };
-        
-        // Apply header fix on key events only (much more performant)
-        const applyHeaderFix = () => {
-            requestAnimationFrame(forceHeaderFixed);
-        };
-        
-        // Apply on page load
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', applyHeaderFix);
-        } else {
-            applyHeaderFix();
-        }
-        
-        // Apply on window resize and scroll (throttled)
-        let resizeTimeout;
-        window.addEventListener('resize', () => {
-            clearTimeout(resizeTimeout);
-            resizeTimeout = setTimeout(applyHeaderFix, 100);
-        });
-        
-        // Livewire hooks (only when actually needed)
-        document.addEventListener('livewire:init', function() {
-            Livewire.hook('morph.updated', applyHeaderFix);
-        });
-        
-        if (window.Livewire) {
-            Livewire.hook('morph.updating', () => forceHeaderFixed());
-            Livewire.hook('morph.updated', () => {
-                requestAnimationFrame(forceHeaderFixed);
-                requestAnimationFrame(() => requestAnimationFrame(forceHeaderFixed));
-            });
-        }
-        
-        // MutationObserver - watch everything
-        const observer = new MutationObserver(function() {
-            forceHeaderFixed();
-        });
-        
-        // Observe header and all ancestors
-        function observeHeader() {
-            const header = document.getElementById('header');
-            if (header) {
-                observer.observe(header, {
-                    attributes: true,
-                    attributeFilter: ['class', 'style'],
-                    childList: true,
-                    subtree: false
-                });
-                
-                // Observe parent chain
-                let parent = header.parentElement;
-                let depth = 0;
-                while (parent && depth < 3) {
-                    observer.observe(parent, {
-                        attributes: true,
-                        childList: true,
-                        subtree: false
-                    });
-                    parent = parent.parentElement;
-                    depth++;
-                }
-            } else {
-                setTimeout(observeHeader, 50);
-            }
-        }
-        
-        observeHeader();
-        
-        // All event listeners
-        ['scroll', 'resize', 'touchmove', 'wheel'].forEach(function(event) {
-            window.addEventListener(event, forceHeaderFixed, { passive: true, capture: true });
-        });
-    })();
-
-    // NOTIFICATION DEBUGGER
-    document.addEventListener('livewire:init', () => {
-        Livewire.on('notification-sent', (event) => {
-            console.log('Notification received on frontend:', event);
-        });
-    });
-</script>

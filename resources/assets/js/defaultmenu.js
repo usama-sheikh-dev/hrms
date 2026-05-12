@@ -6,6 +6,29 @@ const ANIMATION_DURATION = 300;
 const NVQF_SIDEBAR_RAIL_KEY = "nvqf.sidebar.railCollapsed";
 let nvqfSidebarRailPreferenceReady = false;
 
+/** Throttle window resize work — avoids layout thrash / “Page unresponsive” */
+let resizeMenuRafId = null;
+
+function parseCssPx(val) {
+  const n = parseFloat(String(val ?? "").trim());
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Vertical icon/menu rail collapsed (narrow strip) — do not run horizontal main-menu scroll math */
+function isVerticalSidebarCollapsed() {
+  const html = document.documentElement;
+  if (html.getAttribute("data-nav-layout") !== "vertical") {
+    return false;
+  }
+  const t = html.getAttribute("data-toggled") || "";
+  return (
+    t === "icon-click-closed" ||
+    t === "menu-click-closed" ||
+    t === "icon-hover-closed" ||
+    t === "menu-hover-closed"
+  );
+}
+
 const sidebar = document.getElementById("sidebar");
 let mainContentDiv = document.querySelector(".main-content");
 
@@ -51,8 +74,20 @@ class PopperObject {
       false
     );
 
+    /* Coalesce Popper updates — ResizeObserver can fire many times during sidebar width transitions and freezes the tab. */
+    let popperRoRafId = null;
     const ro = new ResizeObserver(() => {
-      this.instance.update();
+      if (popperRoRafId != null) {
+        cancelAnimationFrame(popperRoRafId);
+      }
+      popperRoRafId = requestAnimationFrame(() => {
+        popperRoRafId = null;
+        try {
+          this.instance.update();
+        } catch (_) {
+          /* instance disposed */
+        }
+      });
     });
 
     ro.observe(this.popperTarget);
@@ -313,26 +348,6 @@ innerLevelItems.forEach((element) => {
  * menu styles
  */
 
-window.addEventListener("resize", () => {
-
-  let mainContent = document.querySelector(".main-content");
-
-  setTimeout(() => {
-
-    if (window.innerWidth <= 992) {
-
-      mainContent.addEventListener("click", menuClose);
-
-    } else {
-
-      mainContent.removeEventListener("click", menuClose);
-
-    }
-
-  }, 100);
-
-});
-
 let headerToggleBtn, WindowPreSize;
 (() => {
   let html = document.querySelector("html");
@@ -367,9 +382,6 @@ let headerToggleBtn, WindowPreSize;
   }
 
   window.addEventListener("resize", ResizeMenu);
-  window.addEventListener("resize", () => {
-    syncNvqfSidebarFooterToggle();
-  });
   switcherArrowFn();
 
   if (
@@ -395,13 +407,23 @@ let headerToggleBtn, WindowPreSize;
   
   toggleSidemenu();
 
-  /* Initial toggleSidemenu() flips icon/menu-click to "closed"; keep sidebar expanded on first paint for default vertical + click rails. */
+  /* Initial toggleSidemenu() flips icon/menu-click to "closed"; undo for first paint when using click rails without vertical theme branch. */
   if (
-    html.getAttribute("data-vertical-style") === "default" &&
+    (!html.getAttribute("data-vertical-style") ||
+      html.getAttribute("data-vertical-style") === "default") &&
     (html.getAttribute("data-nav-style") === "icon-click" ||
       html.getAttribute("data-nav-style") === "menu-click")
   ) {
     html.removeAttribute("data-toggled");
+  }
+
+  /* Prior sessions ran case "default" → iconOverayFn() and left overlay vertical style; strip it so rail toggle stays stable. */
+  if (
+    (html.getAttribute("data-nav-style") === "icon-click" ||
+      html.getAttribute("data-nav-style") === "menu-click") &&
+    html.getAttribute("data-vertical-style") === "overlay"
+  ) {
+    html.removeAttribute("data-vertical-style");
   }
 
   applyNvqfSidebarRailFromStorage();
@@ -421,7 +443,7 @@ let headerToggleBtn, WindowPreSize;
   nvqfSidebarRailPreferenceReady = true;
 })();
 
-export function ResizeMenu() {
+function resizeMenuImpl() {
   let html = document.querySelector("html");
   let mainContent = document.querySelector(".main-content");
 
@@ -429,7 +451,7 @@ export function ResizeMenu() {
   if (WindowPreSize.length > 2) {
     WindowPreSize.shift();
   }
-  if (WindowPreSize.length > 1) {
+  if (mainContent && WindowPreSize.length > 1) {
     if (
       WindowPreSize[WindowPreSize.length - 1] < 992 &&
       WindowPreSize[WindowPreSize.length - 2] >= 992
@@ -469,19 +491,37 @@ export function ResizeMenu() {
     }
   }
   checkHoriMenu();
-  if(WindowPreSize[WindowPreSize.length - 1] >= 992 && localStorage.xintranavstyles == 'menu-click'){
-
-    html.removeAttribute("data-toggled")
-
+  if (
+    WindowPreSize[WindowPreSize.length - 1] >= 992 &&
+    localStorage.xintranavstyles == "menu-click"
+  ) {
+    html.removeAttribute("data-toggled");
   }
+}
+
+export function ResizeMenu() {
+  if (resizeMenuRafId != null) {
+    cancelAnimationFrame(resizeMenuRafId);
+  }
+  resizeMenuRafId = requestAnimationFrame(() => {
+    resizeMenuRafId = null;
+    resizeMenuImpl();
+    syncNvqfSidebarFooterToggle();
+  });
 }
 function menuClose() {
   let html = document.querySelector("html");
   html.setAttribute("data-toggled", "close");
-  document.querySelector("#responsive-overlay").classList.remove("active");
+  const overlay = document.querySelector("#responsive-overlay");
+  if (overlay) {
+    overlay.classList.remove("active");
+  }
 }
 export function toggleSidemenu() {
   let html = document.querySelector("html");
+  if (!sidebar || !html) {
+    return;
+  }
   let sidemenuType = html.getAttribute("data-nav-layout");
 
   if (window.innerWidth >= 992) {
@@ -489,7 +529,9 @@ export function toggleSidemenu() {
       sidebar.removeEventListener("mouseenter", mouseEntered);
       sidebar.removeEventListener("mouseleave", mouseLeave);
       sidebar.removeEventListener("click", icontextOpen);
-      mainContentDiv.removeEventListener("click", icontextClose);
+      if (mainContentDiv) {
+        mainContentDiv.removeEventListener("click", icontextClose);
+      }
       let sidemenulink = document.querySelectorAll(
         ".main-menu li > .side-menu__item"
       );
@@ -498,6 +540,16 @@ export function toggleSidemenu() {
       );
 
       let verticalStyle = html.getAttribute("data-vertical-style");
+      const navStyleEarly = html.getAttribute("data-nav-style");
+      /* icon-click / menu-click rail uses only data-toggled (*-closed). Running overlay/icontext/etc.
+         vertical branches first overwrites that state and breaks expand/collapse (and can thrash layout). */
+      const skipVerticalStyleBranch =
+        (navStyleEarly === "icon-click" || navStyleEarly === "menu-click") &&
+        (!verticalStyle ||
+          verticalStyle === "default" ||
+          verticalStyle === "overlay");
+
+      if (!skipVerticalStyleBranch) {
       switch (verticalStyle) {
         // closed
         case "closed":
@@ -597,6 +649,7 @@ export function toggleSidemenu() {
           html.removeAttribute("data-toggled");
           break;
       }
+      }
       let menuclickStyle = html.getAttribute("data-nav-style");
       switch (menuclickStyle) {
         case "menu-click":
@@ -644,29 +697,38 @@ export function toggleSidemenu() {
         if (
           document.querySelector("html").getAttribute("data-toggled") == "open"
         ) {
-          document.querySelector("#responsive-overlay").classList.add("active");
-          document
-            .querySelector("#responsive-overlay")
-            .addEventListener("click", () => {
-              document
-                .querySelector("#responsive-overlay")
-                .classList.remove("active");
-              menuClose();
-            });
-        }
-        window.addEventListener("resize", () => {
-          if (window.innerWidth >= 992) {
-            document
-              .querySelector("#responsive-overlay")
-              .classList.remove("active");
+          const ov = document.querySelector("#responsive-overlay");
+          if (ov) {
+            ov.classList.add("active");
+            ov.addEventListener(
+              "click",
+              () => {
+                ov.classList.remove("active");
+                menuClose();
+              },
+              { once: true }
+            );
           }
-        });
+        }
+        if (!window.__nvqfOverlayResizeBound) {
+          window.__nvqfOverlayResizeBound = true;
+          window.addEventListener("resize", function nvqfOverlayResizeToDesktop() {
+            if (window.innerWidth >= 992) {
+              const ov = document.querySelector("#responsive-overlay");
+              if (ov) {
+                ov.classList.remove("active");
+              }
+            }
+          });
+        }
       }, 100);
     } else {
       html.setAttribute("data-toggled", "close");
     }
   }
-  syncNvqfSidebarFooterToggle();
+  requestAnimationFrame(() => {
+    syncNvqfSidebarFooterToggle();
+  });
 }
 
 function applyNvqfSidebarRailFromStorage() {
@@ -924,16 +986,25 @@ export function clearNavDropdown() {
   let sidemenus = document.querySelectorAll("ul.slide-menu");
   sidemenus.forEach((e) => {
     let parent = e.closest("ul");
-    let parentNotMain = e.closest("ul:not(.main-menu)");
     if (parent) {
       let hasParent = parent.closest("ul.main-menu");
-      while (hasParent) {
+      let guard = 0;
+      while (hasParent && parent && guard++ < 64) {
         parent.classList.add("active");
         slideUp(parent);
-        //
-        parent = parent.parentElement.closest("ul");
-        parentNotMain = parent.closest("ul:not(.main-menu)");
-        if (!parentNotMain) hasParent = false;
+        const next =
+          parent.parentElement && parent.parentElement.closest
+            ? parent.parentElement.closest("ul")
+            : null;
+        parent = next;
+        if (!parent) {
+          break;
+        }
+        const parentNotMain = parent.closest("ul:not(.main-menu)");
+        if (!parentNotMain) {
+          break;
+        }
+        hasParent = parent.closest("ul.main-menu");
       }
     }
   });
@@ -941,18 +1012,26 @@ export function clearNavDropdown() {
 function switcherArrowFn() {
   let slideLeft = document.querySelector(".slide-left");
   let slideRight = document.querySelector(".slide-right");
+  if (!slideLeft || !slideRight) {
+    return;
+  }
 
   // used to remove is-expanded class and remove class on clicking arrow buttons
   function slideClick() {
-    let slide = document.querySelectorAll(".slide");
-    let slideMenu = document.querySelectorAll(".slide-menu");
-    slide.forEach((element, index) => {
-      if (element.classList.contains("is-expanded") == true) {
+    const menuRoot =
+      document.querySelector("#sidebar .main-menu") ||
+      document.querySelector(".app-sidebar .main-menu") ||
+      document.querySelector(".main-menu");
+    if (!menuRoot) {
+      return;
+    }
+    menuRoot.querySelectorAll(".slide").forEach((element) => {
+      if (element.classList.contains("is-expanded")) {
         element.classList.remove("is-expanded");
       }
     });
-    slideMenu.forEach((element, index) => {
-      if (element.classList.contains("open") == true) {
+    menuRoot.querySelectorAll(".slide-menu").forEach((element) => {
+      if (element.classList.contains("open")) {
         element.classList.remove("open");
         element.style.display = "none";
       }
@@ -961,14 +1040,31 @@ function switcherArrowFn() {
 
   checkHoriMenu();
 
+  function verticalMenuHasNoHorizontalOverflow(menuNav, mainContainer1) {
+    const html = document.documentElement;
+    if (html.getAttribute("data-nav-layout") !== "vertical") {
+      return false;
+    }
+    return menuNav.scrollWidth <= mainContainer1.offsetWidth;
+  }
+
   slideLeft.addEventListener("click", () => {
+    if (window.innerWidth >= 992 && isVerticalSidebarCollapsed()) {
+      return;
+    }
     let menuNav = document.querySelector(".main-menu");
     let mainContainer1 = document.querySelector(".main-sidebar");
+    if (!menuNav || !mainContainer1) {
+      return;
+    }
+    if (verticalMenuHasNoHorizontalOverflow(menuNav, mainContainer1)) {
+      return;
+    }
     let marginLeftValue = Math.ceil(
-      Number(window.getComputedStyle(menuNav).marginLeft.split("px")[0])
+      parseCssPx(window.getComputedStyle(menuNav).marginLeft)
     );
     let marginRightValue = Math.ceil(
-      Number(window.getComputedStyle(menuNav).marginRight.split("px")[0])
+      parseCssPx(window.getComputedStyle(menuNav).marginRight)
     );
     let mainContainer1Width = mainContainer1.offsetWidth;
     if (menuNav.scrollWidth > mainContainer1.offsetWidth) {
@@ -977,11 +1073,10 @@ function switcherArrowFn() {
           marginLeftValue < 0 &&
           !(Math.abs(marginLeftValue) < mainContainer1Width)
         ) {
-          menuNav.style.marginRight = 0;
-          menuNav.style.marginLeft =
-            Number(menuNav.style.marginLeft.split("px")[0]) +
-            Math.abs(mainContainer1Width) +
-            "px";
+          menuNav.style.marginRight = "0px";
+          const nextLeft =
+            parseCssPx(menuNav.style.marginLeft) + Math.abs(mainContainer1Width);
+          menuNav.style.marginLeft = Number.isFinite(nextLeft) ? nextLeft + "px" : "0px";
           slideRight.classList.remove("hidden");
         } else if (marginLeftValue >= 0) {
           menuNav.style.marginLeft = "0px";
@@ -997,11 +1092,12 @@ function switcherArrowFn() {
           marginRightValue < 0 &&
           !(Math.abs(marginRightValue) < mainContainer1Width)
         ) {
-          menuNav.style.marginLeft = 0;
-          menuNav.style.marginRight =
-            Number(menuNav.style.marginRight.split("px")[0]) +
-            Math.abs(mainContainer1Width) +
-            "px";
+          menuNav.style.marginLeft = "0px";
+          const nextRight =
+            parseCssPx(menuNav.style.marginRight) + Math.abs(mainContainer1Width);
+          menuNav.style.marginRight = Number.isFinite(nextRight)
+            ? nextRight + "px"
+            : "0px";
           slideRight.classList.remove("hidden");
         } else if (marginRightValue >= 0) {
           menuNav.style.marginRight = "0px";
@@ -1014,8 +1110,8 @@ function switcherArrowFn() {
         }
       }
     } else {
-      document.querySelector(".main-menu").style.marginLeft = "0px";
-      document.querySelector(".main-menu").style.marginRight = "0px";
+      menuNav.style.marginLeft = "0px";
+      menuNav.style.marginRight = "0px";
       slideLeft.classList.add("hidden");
     }
 
@@ -1033,13 +1129,22 @@ function switcherArrowFn() {
     //
   });
   slideRight.addEventListener("click", () => {
+    if (window.innerWidth >= 992 && isVerticalSidebarCollapsed()) {
+      return;
+    }
     let menuNav = document.querySelector(".main-menu");
     let mainContainer1 = document.querySelector(".main-sidebar");
+    if (!menuNav || !mainContainer1) {
+      return;
+    }
+    if (verticalMenuHasNoHorizontalOverflow(menuNav, mainContainer1)) {
+      return;
+    }
     let marginLeftValue = Math.ceil(
-      Number(window.getComputedStyle(menuNav).marginLeft.split("px")[0])
+      parseCssPx(window.getComputedStyle(menuNav).marginLeft)
     );
     let marginRightValue = Math.ceil(
-      Number(window.getComputedStyle(menuNav).marginRight.split("px")[0])
+      parseCssPx(window.getComputedStyle(menuNav).marginRight)
     );
     let check = menuNav.scrollWidth - mainContainer1.offsetWidth;
     let mainContainer1Width = mainContainer1.offsetWidth;
@@ -1047,22 +1152,23 @@ function switcherArrowFn() {
     if (menuNav.scrollWidth > mainContainer1.offsetWidth) {
       if (!(document.querySelector("html").getAttribute("dir") === "rtl")) {
         if (Math.abs(check) > Math.abs(marginLeftValue)) {
-          menuNav.style.marginRight = 0;
+          menuNav.style.marginRight = "0px";
           if (
             !(Math.abs(check) > Math.abs(marginLeftValue) + mainContainer1Width)
           ) {
             mainContainer1Width = Math.abs(check) - Math.abs(marginLeftValue);
             slideRight.classList.add("hidden");
           }
-          menuNav.style.marginLeft =
-            Number(menuNav.style.marginLeft.split("px")[0]) -
-            Math.abs(mainContainer1Width) +
-            "px";
+          const nextLeft =
+            parseCssPx(menuNav.style.marginLeft) - Math.abs(mainContainer1Width);
+          menuNav.style.marginLeft = Number.isFinite(nextLeft)
+            ? nextLeft + "px"
+            : "0px";
           slideLeft.classList.remove("hidden");
         }
       } else {
         if (Math.abs(check) > Math.abs(marginRightValue)) {
-          menuNav.style.marginLeft = 0;
+          menuNav.style.marginLeft = "0px";
           if (
             !(
               Math.abs(check) >
@@ -1072,10 +1178,11 @@ function switcherArrowFn() {
             mainContainer1Width = Math.abs(check) - Math.abs(marginRightValue);
             slideRight.classList.add("hidden");
           }
-          menuNav.style.marginRight =
-            Number(menuNav.style.marginRight.split("px")[0]) -
-            Math.abs(mainContainer1Width) +
-            "px";
+          const nextRight =
+            parseCssPx(menuNav.style.marginRight) - Math.abs(mainContainer1Width);
+          menuNav.style.marginRight = Number.isFinite(nextRight)
+            ? nextRight + "px"
+            : "0px";
           slideLeft.classList.remove("hidden");
         }
       }
@@ -1099,11 +1206,25 @@ export function checkHoriMenu() {
   let mainContainer1 = document.querySelector(".main-sidebar");
   let slideLeft = document.querySelector(".slide-left");
   let slideRight = document.querySelector(".slide-right");
+  if (!menuNav || !mainContainer1 || !slideLeft || !slideRight) {
+    return;
+  }
+  if (
+    document.documentElement.getAttribute("data-nav-layout") === "vertical" &&
+    window.innerWidth >= 992 &&
+    isVerticalSidebarCollapsed()
+  ) {
+    menuNav.style.marginLeft = "0px";
+    menuNav.style.marginRight = "0px";
+    slideLeft.classList.add("hidden");
+    slideRight.classList.add("hidden");
+    return;
+  }
   let marginLeftValue = Math.ceil(
-    Number(window.getComputedStyle(menuNav).marginLeft.split("px")[0])
+    parseCssPx(window.getComputedStyle(menuNav).marginLeft)
   );
   let marginRightValue = Math.ceil(
-    Number(window.getComputedStyle(menuNav).marginRight.split("px")[0])
+    parseCssPx(window.getComputedStyle(menuNav).marginRight)
   );
   let check = menuNav.scrollWidth - mainContainer1.offsetWidth;
   // Show/Hide the arrows
@@ -1192,7 +1313,7 @@ export function checkHoriMenu() {
               document.documentElement.getAttribute("data-nav-style") == "icon-hover") ||
             window.innerWidth > 992
           ) {
-            e.classList.remove("force-left");
+            leftForceItem.classList.remove("force-left");
           }
         }
       } else {
@@ -1413,16 +1534,20 @@ setTimeout(() => {
 // for menu scroll to top active page
 
 // for menu click active close
-document.querySelector(".main-content").addEventListener("click", () => {
-  document.querySelectorAll(".slide-menu").forEach((ele) => {
-    if (
-      document.querySelector("html").getAttribute("data-toggled") ==
-      "menu-click-closed" ||
-      document.querySelector("html").getAttribute("data-toggled") ==
-      "icon-click-closed"
-    ) {
-      ele.style.display = "none";
+(function bindMainContentSlideMenuCloser() {
+  const main = document.querySelector(".main-content");
+  if (!main) {
+    return;
+  }
+  main.addEventListener("click", () => {
+    const html = document.documentElement;
+    const t = html.getAttribute("data-toggled");
+    if (t !== "menu-click-closed" && t !== "icon-click-closed") {
+      return;
     }
+    document.querySelectorAll(".slide-menu").forEach((ele) => {
+      ele.style.display = "none";
+    });
   });
-});
+})();
 // for menu click active close

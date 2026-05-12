@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Seed trades master list
-        //$this->call(TradesTableSeeder::class);
+        // $this->call(TradesTableSeeder::class);
 
         // Seed legal entity types (Firm, Company, Society, etc.)
         $this->call(\Database\Seeders\LegalEntityTypeSeeder::class);
@@ -27,7 +27,7 @@ class DatabaseSeeder extends Seeder
 
         // Seed application types (New Registration, Renewal)
         $this->call(\Database\Seeders\ApplicationTypeSeeder::class);
-        
+
         // Seed evaluation rubric (Proforma v2)
         $this->call(\Database\Seeders\EvaluationRubricSeeder::class);
 
@@ -37,16 +37,21 @@ class DatabaseSeeder extends Seeder
         // Seed core sys_roles for institute registration RBAC
         $this->call(\Database\Seeders\SysRolesSeeder::class);
 
-        // Seed AMS login users
+        // Seed RBAC login users (legacy AMS_* role codes)
         $this->call(\Database\Seeders\AmsLoginUsersSeeder::class);
 
-        // Seed AMS permissions
+        // Seed RBAC permissions (AMS_* codes)
         $this->call(\Database\Seeders\AmsPermissionsSeeder::class);
 
-        // Seed AMS role-permission matrix
+        // Seed RBAC role-permission matrix
         $this->call(\Database\Seeders\AmsRolePermissionsSeeder::class);
 
-        // Seed AMS user-role assignments
+        // Seed RBAC user-role assignments
         $this->call(\Database\Seeders\AmsUserRolesSeeder::class);
+
+        // HRMS (Sprint 1) — roles & permissions for sys_systems.systemId = 8
+        $this->call(\Database\Seeders\HrmsRolesSeeder::class);
+        $this->call(\Database\Seeders\HrmsPermissionsSeeder::class);
+        $this->call(\Database\Seeders\HrmsRolePermissionsSeeder::class);
     }
 }

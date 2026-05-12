@@ -2,16 +2,16 @@
 
 namespace App\Providers\Filament;
 
-use Filament\Http\Middleware\Authenticate;
-use Filament\Http\Middleware\AuthenticateSession;
+use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
+use App\Filament\Auth\Pages\Login as CustomLogin;
+use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Http\Middleware\CustomAuthenticate;
 use App\Http\Middleware\LoadUserRoles;
 use App\Http\Middleware\PreventLoginPageCaching;
+use Filament\Enums\ThemeMode;
+use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use App\Filament\Resources\Dashboard\Pages\Dashboard;
-use App\Filament\Auth\Pages\Login as CustomLogin;
-use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -36,6 +36,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(CustomLogin::class)
+            ->defaultThemeMode(ThemeMode::Light)
+            ->darkMode(false)
             ->navigation(false)
             ->profile(\App\Filament\Resources\Profiles\Pages\Profile::class)
             ->favicon(asset('images/navttcfavicon.png'))
@@ -53,6 +55,7 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Resources\Profiles\Pages\Profile::class,
                 \App\Filament\Resources\Settings\Pages\Settings::class,
                 \App\Filament\Resources\SmtpSetup\Pages\SmtpSetup::class,
+                \App\Filament\Pages\ComponentCatalog::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
@@ -86,16 +89,10 @@ class AdminPanelProvider extends PanelProvider
             CustomLoginResponse::class
         );
 
-        // Register custom theme styles
+        // Inline overrides only (no duplicate CSS/JS — those ship from filament-master / layout.base)
         FilamentView::registerRenderHook(
             PanelsRenderHook::STYLES_AFTER,
             fn (): string => view('filament.custom-styles')->render(),
-        );
-
-        // Register custom theme scripts
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::SCRIPTS_AFTER,
-            fn (): string => view('filament.custom-scripts')->render(),
         );
     }
 }

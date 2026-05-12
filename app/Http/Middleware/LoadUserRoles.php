@@ -24,15 +24,13 @@ class LoadUserRoles
         // Eager load roles for authenticated users
         if (Auth::check()) {
             $user = Auth::user();
-            
+
             // Only load if not already loaded to avoid unnecessary queries
-            if ($user && !$user->relationLoaded('roles')) {
-                $user->load('roles');
+            if ($user && ! $user->relationLoaded('roles')) {
+                $user->load(['roles.role']);
             }
         }
-        
+
         return $next($request);
     }
 }
-
-

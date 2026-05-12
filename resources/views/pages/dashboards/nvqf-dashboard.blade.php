@@ -31,7 +31,7 @@
                     <div class="grid grid-cols-12 justify-between">
                         <div class="xxl:col-span-12 col-span-12">
                             <h4 class="mb-2 font-medium text-white">Welcome to NVQS Registration and Assessment System</h4>
-                            <p class="mb-0 text-white">National TVET Integrated Database Management System</p>
+                            <p class="mb-0 text-white">{{ config('app.tagline', 'Human Resources Management System') }}</p>
                         </div>
                     </div>
                 </div>
