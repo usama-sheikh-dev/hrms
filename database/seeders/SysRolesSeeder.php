@@ -8,11 +8,11 @@ use Illuminate\Database\Seeder;
 class SysRolesSeeder extends Seeder
 {
     /**
-     * Seed core AMS roles in sys_roles.
+     * Seed core application roles in sys_roles (AMS_* codes; shared with institute workflows).
      */
     public function run(): void
     {
-        $systemId = 4; // AMS system
+        $systemId = 4; // Primary NAVTTC admin RBAC system
 
         $instituteUser = SysRole::updateOrCreate(
             [
@@ -33,7 +33,7 @@ class SysRolesSeeder extends Seeder
             [
                 'roleName' => 'TEVTA',
                 'roleCode' => 'AMS_TEVTA',
-                'description' => 'TEVTA participant for AMS workflow',
+                'description' => 'TEVTA participant for institute / accreditation workflow',
                 'displayOrder' => 3,
                 'parentRoleId' => null,
             ],

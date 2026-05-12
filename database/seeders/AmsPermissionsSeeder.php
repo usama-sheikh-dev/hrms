@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 class AmsPermissionsSeeder extends Seeder
 {
     /**
-     * Seed AMS permissions in sys_permissions.
+     * Seed application permissions in sys_permissions (AMS_* permission codes).
      */
     public function run(): void
     {
@@ -24,7 +24,7 @@ class AmsPermissionsSeeder extends Seeder
                 'resourceType' => 'page',
                 'resourcePath' => '/dashboard',
                 'parentPermissionId' => null,
-                'description' => 'Access AMS dashboard',
+                'description' => 'Access admin dashboard',
                 'displayOrder' => 1,
                 'isActive' => 1,
                 'createdAt' => now(),
@@ -37,7 +37,7 @@ class AmsPermissionsSeeder extends Seeder
                 'resourceType' => 'module',
                 'resourcePath' => '/applications',
                 'parentPermissionId' => null,
-                'description' => 'Manage AMS applications',
+                'description' => 'Manage institute applications',
                 'displayOrder' => 2,
                 'isActive' => 1,
                 'createdAt' => now(),
@@ -50,7 +50,7 @@ class AmsPermissionsSeeder extends Seeder
                 'resourceType' => 'module',
                 'resourcePath' => '/visits',
                 'parentPermissionId' => null,
-                'description' => 'Manage AMS institute visits',
+                'description' => 'Manage institute visits',
                 'displayOrder' => 3,
                 'isActive' => 1,
                 'createdAt' => now(),
@@ -63,7 +63,7 @@ class AmsPermissionsSeeder extends Seeder
                 'resourceType' => 'module',
                 'resourcePath' => '/assessments',
                 'parentPermissionId' => null,
-                'description' => 'Manage AMS assessments',
+                'description' => 'Manage assessments',
                 'displayOrder' => 4,
                 'isActive' => 1,
                 'createdAt' => now(),
@@ -76,7 +76,7 @@ class AmsPermissionsSeeder extends Seeder
                 'resourceType' => 'module',
                 'resourcePath' => '/users',
                 'parentPermissionId' => null,
-                'description' => 'Manage AMS users',
+                'description' => 'Manage users',
                 'displayOrder' => 5,
                 'isActive' => 1,
                 'createdAt' => now(),

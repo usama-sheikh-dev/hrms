@@ -13,7 +13,15 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'HRMS'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application tagline (sidebar, banners, login secondary line)
+    |--------------------------------------------------------------------------
+    */
+
+    'tagline' => env('APP_TAGLINE', 'Human Resources Management System'),
 
     /*
     |--------------------------------------------------------------------------

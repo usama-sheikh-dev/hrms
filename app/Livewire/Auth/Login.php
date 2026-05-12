@@ -2,18 +2,21 @@
 
 namespace App\Livewire\Auth;
 
-use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Livewire\Component;
 use Illuminate\Validation\ValidationException;
+use Livewire\Component;
 
 class Login extends Component
 {
     public string $login = '';
+
     public string $password = '';
+
     public bool $remember = false;
+
     public bool $showPassword = false;
 
     protected $rules = [
@@ -23,7 +26,7 @@ class Login extends Component
 
     public function togglePassword(): void
     {
-        $this->showPassword = !$this->showPassword;
+        $this->showPassword = ! $this->showPassword;
     }
 
     public function login(): void
@@ -31,8 +34,8 @@ class Login extends Component
         $this->validate();
 
         // Rate limiting check
-        $throttleKey = Str::transliterate(Str::lower($this->login) . '|' . request()->ip());
-        
+        $throttleKey = Str::transliterate(Str::lower($this->login).'|'.request()->ip());
+
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
             throw ValidationException::withMessages([
@@ -49,17 +52,17 @@ class Login extends Component
         // Check if user exists
         $user = \App\Models\User::where($loginType, $this->login)->first();
 
-        if (!$user) {
+        if (! $user) {
             RateLimiter::hit($throttleKey);
             throw ValidationException::withMessages([
-                'login' => $loginType === 'email' 
-                    ? 'The email you entered does not match our records.' 
+                'login' => $loginType === 'email'
+                    ? 'The email you entered does not match our records.'
                     : 'The username you entered does not match our records.',
             ]);
         }
 
         // Check password
-        if (!\Illuminate\Support\Facades\Hash::check($this->password, $user->password)) {
+        if (! \Illuminate\Support\Facades\Hash::check($this->password, $user->password)) {
             RateLimiter::hit($throttleKey);
             throw ValidationException::withMessages([
                 'password' => 'The password you entered is incorrect.',
@@ -67,7 +70,7 @@ class Login extends Component
         }
 
         // Attempt login
-        if (!Auth::attempt([$loginType => $this->login, 'password' => $this->password], $this->remember)) {
+        if (! Auth::attempt([$loginType => $this->login, 'password' => $this->password], $this->remember)) {
             RateLimiter::hit($throttleKey);
             throw ValidationException::withMessages([
                 'login' => trans('auth.failed'),
@@ -76,7 +79,7 @@ class Login extends Component
 
         // Clear rate limiter on success
         RateLimiter::clear($throttleKey);
-        
+
         // Regenerate session
         request()->session()->regenerate();
 
@@ -84,14 +87,17 @@ class Login extends Component
 
         // Check OTP verification and approval status
         $user = Auth::user();
-        $user->load('instituteUser');
-        
+        if (Schema::hasTable('tbl_institute_users')) {
+            $user->load('instituteUser');
+        }
+
         // Check if user has INST_REG_INST_USER role
         $isInstituteUser = $user->hasRole('INST_REG_INST_USER');
-        
+
         // Only enforce OTP verification for institute users
-        if ($isInstituteUser && !$user->otpVerified) {
+        if ($isInstituteUser && ! $user->otpVerified) {
             $this->redirect(route('otp.verify', ['email' => $user->email]), navigate: false);
+
             return;
         }
 
@@ -99,6 +105,7 @@ class Login extends Component
         if ($isInstituteUser && $user->approve != 1) {
             Auth::logout();
             session()->flash('error', 'Your account is pending approval. Please wait for administrator approval.');
+
             return;
         }
 

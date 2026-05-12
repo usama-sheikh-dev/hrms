@@ -1,7 +1,7 @@
 {
     "name": "laravel/laravel",
     "type": "project",
-    "description": "Institute Registration System - Laravel 11 with Filament admin panel",
+    "description": "NAVTTC HRMS / institute workflows — Laravel with Filament admin panel",
     "keywords": [
         "laravel",
         "filament",

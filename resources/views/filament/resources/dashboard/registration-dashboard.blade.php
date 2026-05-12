@@ -2339,7 +2339,7 @@
     (function() {
         var lines = [
             { el: 'nvqf-banner-title', text: 'Welcome to NVQS Registration and Assessment System' },
-            { el: 'nvqf-banner-subtitle', text: 'National TVET Integrated Database Management System' }
+            { el: 'nvqf-banner-subtitle', text: @json(config('app.tagline', 'Human Resources Management System')) }
         ];
         var typeSpeed = 40, eraseSpeed = 20, pauseAfterType = 2000, pauseAfterErase = 400;
 

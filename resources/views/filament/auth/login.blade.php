@@ -617,8 +617,8 @@
                     <img src="{{ asset('images/navttclogo.png') }}" alt="NAVTTC Logo" width="115" height="auto" loading="lazy" decoding="async">
                 </div>
 
-                <h2 class="nvqf-brand-welcome-title">Welcome to NAVTTC Online Accreditation Management System</h2>
-                <p class="nvqf-brand-welcome-urdu">نیوٹک آن لائن ایکریڈیشن مینجمنٹ سسٹم میں خوش آمدید</p>
+                <h2 class="nvqf-brand-welcome-title">Welcome to NAVTTC Online {{ config('app.name', 'HRMS') }}</h2>
+                <p class="nvqf-brand-welcome-urdu">نیوٹک آن لائن ہیومن ریسورسز مینجمنٹ سسٹم میں خوش آمدید</p>
                 <p class="nvqf-brand-mission">
                     Our mission is to provide direction, support, and an enabling environment to the public and
                     private sectors to implement training for skills development, enhancing social and economic progress.
@@ -655,7 +655,7 @@
                     $downloadGuideRoute = $hasDownloadGuideRoute ? route('filament.admin.pages.download-registration-pdf') : null;
                 @endphp
                 <div class="nvqf-brand-qr-block">
-                    <h3 class="nvqf-brand-qr-title">Accreditation Instructions</h3>
+                    <h3 class="nvqf-brand-qr-title">Help &amp; instructions</h3>
                     <div class="nvqf-brand-qr-box">
                         @if($hasQrInstructionRoute && class_exists('SimpleSoftwareIO\QrCode\Facades\QrCode'))
                             {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(100)->errorCorrection('H')->generate($qrCodeRoute) !!}
@@ -669,12 +669,12 @@
                             <a href="{{ $downloadGuideRoute }}" target="_blank" rel="noopener">here</a>
                             to open in a new tab.
                         @else
-                            Accreditation instructions are currently unavailable.
+                            Help content is currently unavailable.
                         @endif
                     </p>
                 </div>
 
-                <p class="nvqf-brand-footer">NAVTTC · Accreditation Management System</p>
+                <p class="nvqf-brand-footer">NAVTTC · {{ config('app.name', 'HRMS') }}</p>
             </div>
         </aside>
 

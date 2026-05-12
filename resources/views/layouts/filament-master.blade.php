@@ -1,18 +1,31 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-nav-layout="vertical" data-vertical-style="default" data-nav-style="icon-click" class="light" data-header-styles="light" data-menu-styles="color" data-width="fullwidth">
+<html lang="en" dir="ltr" data-nav-layout="vertical" data-nav-style="icon-click" class="light fi nvqf-filament-theme-blend" data-header-styles="light" data-menu-styles="color" data-width="fullwidth">
 
     <head>
 
         <!-- META DATA -->
         <meta charset="UTF-8">
+        {{-- Default light NVQF shell (switcher / Filament must not leave html.dark from a prior session) --}}
+        <script>
+            (function () {
+                try {
+                    var r = document.documentElement;
+                    r.classList.remove('dark');
+                    if (!r.classList.contains('light')) r.classList.add('light');
+                    r.style.setProperty('--body-bg', '249 250 252');
+                    r.style.setProperty('--default-body-bg-color', '249 250 252');
+                    localStorage.setItem('theme', 'light');
+                } catch (e) {}
+            })();
+        </script>
         <meta name='viewport' content='width=device-width, initial-scale=1.0'>
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="Description" content="Laravel Tailwind Responsive Admin Web Dashboard Template">
+        <meta name="Description" content="{{ config('app.name', 'HRMS') }} — {{ config('app.tagline', 'Human Resources Management System') }}">
         <meta name="Author" content="Spruko Technologies Private Limited">
         <meta name="keywords" content="template admin, dashboard, laravel template, admin panel laravel, admin dashboard template, template dashboard, laravel, laravel vite, admin, laravel framework, tailwind css, laravel dashboard, dashboard admin template, laravel tailwind, tailwind admin template, dashboard tailwind, tailwind dashboard, tailwind dashboard template">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <!-- TITLE -->
-        <title> {{ config('app.name', 'AMS') }} </title>
+        <title> {{ config('app.name', 'HRMS') }} </title>
 
         <!-- FAVICON -->
         <link rel="icon" href="{{asset('images/navttcfavicon.png')}}" type="image/png">
@@ -31,7 +44,7 @@
                 opacity: 1; 
             }
             
-            /* Keep loader visible */
+            /* Keep loader visible but never block clicks (Filament shell / sidebar must stay usable) */
             #loader {
                 position: fixed;
                 inset: 0;
@@ -40,6 +53,7 @@
                 justify-content: center;
                 background: white;
                 z-index: 99999;
+                pointer-events: none;
                 transition: opacity 0.3s ease-in-out;
             }
             body.loaded #loader {
@@ -177,13 +191,17 @@
                     opacity: 0.6 !important;
                 }
 
-                /* Shift header/content based on sidebar width (expanded vs collapsed) */
-                html[data-toggled$="-closed"] .page:has(.app-sidebar.nvqf-sidebar) .app-header {
+                /*
+                 | Avoid .page:has(.app-sidebar) here — toggling data-toggled would force Chrome to
+                 | repeatedly re-evaluate :has() over the whole .page subtree and can freeze the tab
+                 | on large Filament/Livewire trees. This layout always uses vertical nav + NVQF rail.
+                 */
+                html[data-nav-layout="vertical"][data-toggled$="-closed"] .app-header {
                     padding-inline-start: 5rem !important;
                 }
 
-                html[data-toggled$="-closed"] .page:has(.app-sidebar.nvqf-sidebar) .main-content,
-                html[data-toggled$="-closed"] .page:has(.app-sidebar.nvqf-sidebar) .app-content {
+                html[data-nav-layout="vertical"][data-toggled$="-closed"] .main-content,
+                html[data-nav-layout="vertical"][data-toggled$="-closed"] .app-content {
                     margin-inline-start: 5rem !important;
                 }
 
@@ -256,11 +274,35 @@
         @include('partials.table-hs-dropdown-styles')
         
         @filamentStyles
+
+        {{-- Same as filament-panels layout base: theme tokens + fonts so Filament Tailwind components resolve variables --}}
+        {{ filament()->getTheme()->getHtml() }}
+        {{ filament()->getFontHtml() }}
+        {{ filament()->getMonoFontHtml() }}
+        {{ filament()->getSerifFontHtml() }}
+
+        <style>
+            :root {
+                --font-family: '{!! filament()->getFontFamily() !!}';
+                --mono-font-family: '{!! filament()->getMonoFontFamily() !!}';
+                --serif-font-family: '{!! filament()->getSerifFontFamily() !!}';
+                --sidebar-width: {{ filament()->getSidebarWidth() }};
+                --collapsed-sidebar-width: {{ filament()->getCollapsedSidebarWidth() }};
+                --default-theme-mode: {{ filament()->getDefaultThemeMode()->value }};
+            }
+        </style>
+
+        {{-- Filament panel hooks (AdminPanelProvider STYLES_AFTER: filament.custom-styles, etc.) — required when not using filament-panels layout base --}}
+        {!! \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::STYLES_AFTER) !!}
+
         @livewireStyles
 
     </head>
 
-    <body>
+    <body @class([
+        'fi-body',
+        'fi-panel-' . filament()->getCurrentOrDefaultPanel()->getId(),
+    ])>
 
         <!-- SWITCHER -->
         @include('layouts.components.switcher')
@@ -316,6 +358,8 @@
 
         @filamentScripts(withCore: true)
 
+        {!! \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::SCRIPTS_AFTER) !!}
+
         <!-- STICKY JS -->
         <script src="{{ asset('build/assets/sticky.js') }}" data-navigate-track="reload"></script>
 
@@ -342,22 +386,21 @@
         <script>
             // Mark body as loaded when DOM and Alpine are ready
             document.addEventListener('DOMContentLoaded', function() {
-                // Wait for Alpine and Livewire to initialize
-                const checkReady = setInterval(function() {
+                var checkReady = setInterval(function() {
                     if (typeof Alpine !== 'undefined' && typeof Livewire !== 'undefined') {
                         clearInterval(checkReady);
-                        
-                        // Give Alpine a moment to process x-cloak
+                        checkReady = null;
                         requestAnimationFrame(function() {
                             requestAnimationFrame(function() {
                                 document.body.classList.add('loaded');
                             });
                         });
                     }
-                }, 50);
-                
-                // Fallback: Show content after 1 second regardless
+                }, 120);
                 setTimeout(function() {
+                    if (checkReady != null) {
+                        clearInterval(checkReady);
+                    }
                     document.body.classList.add('loaded');
                 }, 1000);
             });
