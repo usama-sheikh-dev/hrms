@@ -5,9 +5,11 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
-use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 
@@ -17,7 +19,6 @@ class EditHrmsEmployee extends EditRecord
 
     protected static string $resource = HrmsEmployeeResource::class;
 
-    /** Bottom-right action row (same as Departments). */
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
     protected string $view = 'filament.resources.hrms.hrms-form-page';
@@ -31,6 +32,9 @@ class EditHrmsEmployee extends EditRecord
                 ->label('Delete')
                 ->modalHeading('Delete employee')
                 ->modalSubmitActionLabel('Delete')
+                ->successNotification(
+                    fn (DeleteAction $action): Notification => HrmsEmployeeResource::deleteSuccessNotification($action->getRecord())
+                )
                 ->visible(fn (): bool => static::getResource()::canDelete($this->getRecord()))
                 ->button()
                 ->color('danger')
@@ -43,9 +47,6 @@ class EditHrmsEmployee extends EditRecord
         return 'layouts.filament-master';
     }
 
-    /**
-     * Single-column root schema so sections span full width (same as Departments).
-     */
     public function defaultForm(Schema $schema): Schema
     {
         return parent::defaultForm($schema)
@@ -61,8 +62,8 @@ class EditHrmsEmployee extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $data['status'] = $this->record->status ?? 'active';
-        $data['is_active'] = (bool) $this->record->is_active;
-        $data['user_id'] = $this->record->user_id;
+        $data['isActive'] = (bool) $this->record->isActive;
+        $data['userId'] = $this->record->userId;
 
         return $data;
     }
@@ -81,33 +82,18 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Same order as Departments: Cancel, then primary Save.
-     *
-     * @return array<Action|\Filament\Actions\ActionGroup>
+     * @return array<\Filament\Actions\Action | \Filament\Actions\ActionGroup>
      */
     protected function getFormActions(): array
     {
-        return [
-            $this->getCancelFormAction(),
-            $this->getSaveFormAction(),
-        ];
+        return [];
     }
 
-    protected function getSaveFormAction(): Action
+    public function getFormActionsContentComponent(): Component
     {
-        return parent::getSaveFormAction()
-            ->label('Save changes')
-            ->color('primary')
+        return View::make('filament.resources.hrms.employees.partials.employee-edit-form-footer')
             ->extraAttributes([
-                'class' => 'ti-btn hrms-form-primary-action !border-0 btn-wave inline-flex items-center justify-center gap-1.5',
-            ]);
-    }
-
-    protected function getCancelFormAction(): Action
-    {
-        return parent::getCancelFormAction()
-            ->extraAttributes([
-                'class' => 'ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave inline-flex items-center justify-center gap-1.5 shadow-sm',
+                'class' => 'fi-hrms-employee-form-footer w-full',
             ]);
     }
 

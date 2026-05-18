@@ -9,6 +9,12 @@ class HrmsDepartment extends Model
 {
     protected $table = 'hrms_departments';
 
+    public static $snakeAttributes = false;
+
+    const CREATED_AT = 'createdAt';
+
+    const UPDATED_AT = 'updatedAt';
+
     /**
      * New departments are active by default. Non-active is set when you retire/remove from use (not via this form).
      */
@@ -25,19 +31,19 @@ class HrmsDepartment extends Model
     protected function casts(): array
     {
         return [
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
+            'createdAt' => 'datetime',
+            'updatedAt' => 'datetime',
         ];
     }
 
     public function designations(): HasMany
     {
-        return $this->hasMany(HrmsDesignation::class, 'department_id');
+        return $this->hasMany(HrmsDesignation::class, 'departmentId');
     }
 
     public function employees(): HasMany
     {
-        return $this->hasMany(HrmsEmployee::class, 'department_id');
+        return $this->hasMany(HrmsEmployee::class, 'departmentId');
     }
 
     public function scopeActive($query)

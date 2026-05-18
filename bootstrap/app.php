@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\HandleLargeUploadErrors::class,
         ]);
+
+        $middleware->alias([
+            'hrms.ability' => \App\Http\Middleware\EnsureHrmsAbility::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

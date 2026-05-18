@@ -11,66 +11,68 @@ return new class extends Migration
         if (! Schema::hasTable('hrms_requisitions')) {
             Schema::create('hrms_requisitions', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('employee_id')
+                $table->foreignId('employeeId')
                     ->nullable()
                     ->constrained('hrms_employees')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->string('candidate_name', 255)->nullable();
-                $table->foreignId('current_pay_scale_id')
+                $table->string('candidateName', 255)->nullable();
+                $table->foreignId('currentPayScaleId')
                     ->nullable()
                     ->constrained('hrms_pay_scales')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('parent_org_id')
+                $table->foreignId('parentOrgId')
                     ->nullable()
                     ->constrained('hrms_external_depts')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('offered_post_id')
+                $table->foreignId('offeredPostId')
                     ->nullable()
                     ->constrained('hrms_posts')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->date('date_of_requisition')->nullable();
-                $table->date('date_of_joining')->nullable();
+                $table->date('dateOfRequisition')->nullable();
+                $table->date('dateOfJoining')->nullable();
                 $table->string('status', 50)->nullable();
-                $table->timestamps();
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
 
         if (! Schema::hasTable('hrms_contracts')) {
             Schema::create('hrms_contracts', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('employee_id')
+                $table->foreignId('employeeId')
                     ->constrained('hrms_employees')
                     ->cascadeOnUpdate()
                     ->cascadeOnDelete();
-                $table->foreignId('project_id')
+                $table->foreignId('projectId')
                     ->nullable()
                     ->constrained('hrms_projects')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('centre_id')
+                $table->foreignId('centreId')
                     ->nullable()
                     ->constrained('hrms_centres')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('appointment_mode_id')
+                $table->foreignId('appointmentModeId')
                     ->nullable()
                     ->constrained('hrms_appointment_modes')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('designation_id')
+                $table->foreignId('designationId')
                     ->constrained('hrms_designations')
                     ->cascadeOnUpdate()
                     ->restrictOnDelete();
-                $table->date('contract_from')->nullable();
-                $table->date('contract_to')->nullable();
-                $table->decimal('remuneration_rate', 12, 2)->nullable();
-                $table->string('remuneration_type', 50)->nullable();
-                $table->unsignedInteger('total_days')->nullable();
-                $table->timestamps();
+                $table->date('contractFrom')->nullable();
+                $table->date('contractTo')->nullable();
+                $table->decimal('remunerationRate', 12, 2)->nullable();
+                $table->string('remunerationType', 50)->nullable();
+                $table->unsignedInteger('totalDays')->nullable();
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
     }

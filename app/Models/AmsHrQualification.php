@@ -29,6 +29,6 @@ class AmsHrQualification extends Model
 
     public function employees(): HasMany
     {
-        return $this->hasMany(HrmsEmployee::class, 'qualification_id');
+        return $this->hasMany(HrmsEmployee::class, 'qualificationId');
     }
 }

@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -13,45 +11,32 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Seed trades master list
-        // $this->call(TradesTableSeeder::class);
-
-        // Seed legal entity types (Firm, Company, Society, etc.)
-        $this->call(\Database\Seeders\LegalEntityTypeSeeder::class);
-
-        // Seed ownership statuses (Owner, Leased/Rented) for Lease Agreement step
-        $this->call(\Database\Seeders\OwnershipStatusSeeder::class);
-
-        // Seed issuing authorities (SECP, Registrar of Firms, etc.) for Firm Registration
-        $this->call(\Database\Seeders\IssuingAuthoritySeeder::class);
-
-        // Seed application types (New Registration, Renewal)
-        $this->call(\Database\Seeders\ApplicationTypeSeeder::class);
-
-        // Seed evaluation rubric (Proforma v2)
-        $this->call(\Database\Seeders\EvaluationRubricSeeder::class);
-
-        // Seed employment types (tbl_ref_jobs) for Profile convenor and Administrative Staff
-        $this->call(\Database\Seeders\JobSeeder::class);
-
-        // Seed core sys_roles for institute registration RBAC
-        $this->call(\Database\Seeders\SysRolesSeeder::class);
-
-        // Seed RBAC login users (legacy AMS_* role codes)
-        $this->call(\Database\Seeders\AmsLoginUsersSeeder::class);
-
-        // Seed RBAC permissions (AMS_* codes)
-        $this->call(\Database\Seeders\AmsPermissionsSeeder::class);
-
-        // Seed RBAC role-permission matrix
-        $this->call(\Database\Seeders\AmsRolePermissionsSeeder::class);
-
-        // Seed RBAC user-role assignments
-        $this->call(\Database\Seeders\AmsUserRolesSeeder::class);
-
-        // HRMS (Sprint 1) — roles & permissions for sys_systems.systemId = 8
-        $this->call(\Database\Seeders\HrmsRolesSeeder::class);
-        $this->call(\Database\Seeders\HrmsPermissionsSeeder::class);
-        $this->call(\Database\Seeders\HrmsRolePermissionsSeeder::class);
+        foreach ([
+            \Database\Seeders\LegalEntityTypeSeeder::class,
+            \Database\Seeders\OwnershipStatusSeeder::class,
+            \Database\Seeders\IssuingAuthoritySeeder::class,
+            \Database\Seeders\ApplicationTypeSeeder::class,
+            \Database\Seeders\EvaluationRubricSeeder::class,
+            \Database\Seeders\JobSeeder::class,
+            \Database\Seeders\SysRolesSeeder::class,
+            \Database\Seeders\AmsLoginUsersSeeder::class,
+            \Database\Seeders\AmsPermissionsSeeder::class,
+            \Database\Seeders\AmsRolePermissionsSeeder::class,
+            \Database\Seeders\AmsUserRolesSeeder::class,
+            \Database\Seeders\HrmsRolesSeeder::class,
+            \Database\Seeders\HrmsPermissionsSeeder::class,
+            \Database\Seeders\HrmsRolePermissionsSeeder::class,
+            \Database\Seeders\HrmsRbacIdMigrationSeeder::class,
+            \Database\Seeders\HrmsLeaveTypesSeeder::class,
+            \Database\Seeders\HrmsLeaveBalancesBackfillSeeder::class,
+            \Database\Seeders\HrmsDemoLeaveRequestsSeeder::class,
+            \Database\Seeders\HrmsHrLoginUserSeeder::class,
+            \Database\Seeders\HrmsOnboardingTasksSeeder::class,
+            \Database\Seeders\HrmsRecruitmentDemoSeeder::class,
+        ] as $seeder) {
+            if (class_exists($seeder)) {
+                $this->call($seeder);
+            }
+        }
     }
 }

@@ -26,11 +26,11 @@ class HrmsDepartmentsTable
                     ->searchable(),
                 TextColumn::make('status')
                     ->badge(),
-                TextColumn::make('created_at')
+                TextColumn::make('createdAt')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
+                TextColumn::make('updatedAt')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

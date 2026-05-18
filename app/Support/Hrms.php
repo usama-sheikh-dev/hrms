@@ -17,7 +17,8 @@ final class Hrms
     }
 
     /**
-     * Sprint 1 admin UI: platform admin, HRMS roles, or explicit HRMS permission on system 8.
+     * HRMS authorization: platform bypass, HRMS_ADMIN all modules, HRMS_HR via sys_role_permissions only,
+     * HRMS_EMPLOYEE via seeded permissions. When $permissionCode is null, checks "may open HRMS shell" (dashboard / sidebar).
      */
     public static function can(?User $user, ?string $permissionCode = null, ?string $operation = 'read'): bool
     {
@@ -46,13 +47,20 @@ final class Hrms
             return true;
         }
 
-        if ($user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_HR'], $sid)) {
+        if ($permissionCode === null || $permissionCode === '') {
+            $shell = self::canAccessHrmsShell($user, $sid);
+            self::$canCache[$cacheKey] = $shell;
+
+            return $shell;
+        }
+
+        if ($user->hasRoleInSystem('HRMS_ADMIN', $sid)) {
             self::$canCache[$cacheKey] = true;
 
             return true;
         }
 
-        if ($permissionCode !== null && $user->hasPermissionInSystem($permissionCode, $sid, null, null, $operation)) {
+        if ($user->hasPermissionInSystem($permissionCode, $sid, null, null, $operation)) {
             self::$canCache[$cacheKey] = true;
 
             return true;
@@ -61,6 +69,54 @@ final class Hrms
         self::$canCache[$cacheKey] = false;
 
         return false;
+    }
+
+    /**
+     * module.action slug from the RBAC guide → underlying {@see self::can()} on sys_permissions.
+     *
+     * Special slugs: {@see HrmsLeaveAccess::mayCancelAnyPendingLeave()} for `leave.cancel_any`.
+     */
+    public static function ability(?User $user, string $slug): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        $slug = strtolower(trim($slug));
+
+        if ($slug === 'leave.cancel_any') {
+            return HrmsLeaveAccess::mayCancelAnyPendingLeave($user);
+        }
+
+        /** @var mixed $abilities */
+        $abilities = config('hrms_abilities');
+
+        if (! is_array($abilities)) {
+            return false;
+        }
+
+        /** @var mixed $mapping */
+        $mapping = $abilities[$slug] ?? null;
+
+        if ($slug === 'leave.approve') {
+            if (is_array($mapping) && count($mapping) >= 2 && self::can($user, (string) $mapping[0], (string) $mapping[1])) {
+                return true;
+            }
+
+            // HR managers run the approval queue when they can view leave; survives missing HRMS_LEAVE_APPROVE rows or stale config cache.
+            return HrmsLeaveAccess::isHrmsHrManager($user) && self::can($user, 'HRMS_LEAVE', 'read');
+        }
+
+        if (! is_array($mapping) || count($mapping) < 2) {
+            return false;
+        }
+
+        return self::can($user, (string) $mapping[0], (string) $mapping[1]);
+    }
+
+    private static function canAccessHrmsShell(User $user, int $sid): bool
+    {
+        return $user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_HR', 'HRMS_EMPLOYEE'], $sid);
     }
 
     /**

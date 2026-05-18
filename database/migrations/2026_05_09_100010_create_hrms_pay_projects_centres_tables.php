@@ -13,9 +13,10 @@ return new class extends Migration
                 $table->id();
                 $table->string('code', 30)->nullable();
                 $table->string('label', 150);
-                $table->unsignedTinyInteger('numeric_grade')->nullable();
-                $table->string('scale_type', 50)->nullable()->comment('BPS, SPS, etc.');
-                $table->timestamps();
+                $table->unsignedTinyInteger('numericGrade')->nullable();
+                $table->string('scaleType', 50)->nullable()->comment('BPS, SPS, etc.');
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
 
@@ -24,8 +25,9 @@ return new class extends Migration
                 $table->id();
                 $table->string('code', 50)->unique();
                 $table->string('label', 150);
-                $table->boolean('is_active')->default(true);
-                $table->timestamps();
+                $table->boolean('isActive')->default(true);
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
 
@@ -34,7 +36,8 @@ return new class extends Migration
                 $table->id();
                 $table->string('code', 50)->unique();
                 $table->string('label', 150);
-                $table->timestamps();
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
 
@@ -43,8 +46,9 @@ return new class extends Migration
                 $table->id();
                 $table->string('name', 255);
                 $table->string('abbreviation', 50)->nullable();
-                $table->string('org_type', 100)->nullable();
-                $table->timestamps();
+                $table->string('orgType', 100)->nullable();
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
 
@@ -54,11 +58,12 @@ return new class extends Migration
                 $table->string('code', 30)->nullable();
                 $table->string('name', 150);
                 $table->string('type', 50)->nullable()->comment('HQ, RO, sub-office');
-                $table->integer('province_id')->nullable();
-                $table->boolean('is_active')->default(true);
-                $table->timestamps();
+                $table->integer('provinceId')->nullable();
+                $table->boolean('isActive')->default(true);
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
 
-                $table->foreign('province_id')
+                $table->foreign('provinceId')
                     ->references('provinceId')
                     ->on('tbl_ref_province')
                     ->nullOnDelete()
@@ -69,12 +74,13 @@ return new class extends Migration
         if (! Schema::hasTable('hrms_projects')) {
             Schema::create('hrms_projects', function (Blueprint $table) {
                 $table->id();
-                $table->string('project_code', 50)->nullable();
-                $table->string('project_name', 255);
-                $table->date('start_date')->nullable();
-                $table->date('end_date')->nullable();
+                $table->string('projectCode', 50)->nullable();
+                $table->string('projectName', 255);
+                $table->date('startDate')->nullable();
+                $table->date('endDate')->nullable();
                 $table->string('status', 50)->nullable();
-                $table->timestamps();
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
     }

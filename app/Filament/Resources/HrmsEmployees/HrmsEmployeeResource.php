@@ -86,7 +86,7 @@ class HrmsEmployeeResource extends Resource
             return false;
         }
 
-        return (bool) $record->is_active;
+        return (bool) $record->isActive;
     }
 
     public static function canDeleteAny(): bool
@@ -95,7 +95,7 @@ class HrmsEmployeeResource extends Resource
     }
 
     /**
-     * Success toast after an employee is removed from the active list (soft delete via is_active).
+     * Success toast after an employee is removed from the active list (soft delete via isActive).
      */
     public static function deleteSuccessNotification(Model|array|null $record): Notification
     {
@@ -104,7 +104,7 @@ class HrmsEmployeeResource extends Resource
         if ($record instanceof HrmsEmployee) {
             $name = $record->full_name;
         } elseif (is_array($record)) {
-            $name = trim(($record['first_name'] ?? '').' '.($record['last_name'] ?? '')) ?: null;
+            $name = trim(($record['firstName'] ?? '').' '.($record['lastName'] ?? '')) ?: null;
         }
 
         $body = filled($name)

@@ -18,10 +18,10 @@ class HrmsEmployeesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->recordTitleAttribute('employee_code')
+            ->recordTitleAttribute('employeeCode')
             ->columnManager(false)
             ->modifyQueryUsing(fn ($query) => $query
-                ->where('is_active', true)
+                ->where('isActive', true)
                 ->with([
                     'department',
                     'designation',
@@ -30,15 +30,15 @@ class HrmsEmployeesTable
                     'domicileProvince',
                     'hrQualification',
                 ])
-                ->orderBy('last_name')
-                ->orderBy('first_name'))
+                ->orderBy('lastName')
+                ->orderBy('firstName'))
             ->emptyStateHeading('No employees yet')
             ->emptyStateDescription('Add an employee to see them listed here.')
             ->columns([
-                TextColumn::make('first_name')
+                TextColumn::make('firstName')
                     ->label('First name')
                     ->searchable(),
-                TextColumn::make('last_name')
+                TextColumn::make('lastName')
                     ->label('Last name')
                     ->searchable(),
                 TextColumn::make('email')
@@ -59,30 +59,30 @@ class HrmsEmployeesTable
                         default => '—',
                     })
                     ->placeholder('—'),
-                TextColumn::make('date_of_birth')
+                TextColumn::make('dateOfBirth')
                     ->label('Date of birth')
                     ->date()
                     ->placeholder('—'),
-                TextColumn::make('employee_code')
+                TextColumn::make('employeeCode')
                     ->label('Employee code')
                     ->searchable(),
-                TextColumn::make('emp_number')
+                TextColumn::make('empNumber')
                     ->label('Emp #')
                     ->searchable(),
                 TextColumn::make('department.name')
                     ->label('Department'),
                 TextColumn::make('designation.name')
                     ->label('Designation'),
-                TextColumn::make('employment_type')
+                TextColumn::make('employmentType')
                     ->badge(),
-                TextColumn::make('joining_date')
+                TextColumn::make('joiningDate')
                     ->label('Joining date')
                     ->date(),
                 TextColumn::make('specialization')
                     ->label('Specialization')
                     ->placeholder('—')
                     ->limit(40),
-                TextColumn::make('date_of_retirement')
+                TextColumn::make('dateOfRetirement')
                     ->label('Retirement')
                     ->date()
                     ->placeholder('—'),
@@ -92,7 +92,7 @@ class HrmsEmployeesTable
                 TextColumn::make('hrQualification.name')
                     ->label('Qualification')
                     ->placeholder('—'),
-                TextColumn::make('project.project_name')
+                TextColumn::make('project.projectName')
                     ->label('Project')
                     ->placeholder('—'),
                 TextColumn::make('manager.full_name')
@@ -100,7 +100,7 @@ class HrmsEmployeesTable
                     ->placeholder('—'),
             ])
             ->filters([
-                SelectFilter::make('department_id')
+                SelectFilter::make('departmentId')
                     ->relationship('department', 'name')
                     ->label('Department'),
             ])

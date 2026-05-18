@@ -11,26 +11,32 @@ class HrmsProject extends Model
 {
     protected $table = 'hrms_projects';
 
+    public static $snakeAttributes = false;
+
+    const CREATED_AT = 'createdAt';
+
+    const UPDATED_AT = 'updatedAt';
+
     protected $fillable = [
-        'project_code',
-        'project_name',
-        'start_date',
-        'end_date',
+        'projectCode',
+        'projectName',
+        'startDate',
+        'endDate',
         'status',
     ];
 
     protected function casts(): array
     {
         return [
-            'start_date' => 'date',
-            'end_date' => 'date',
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
+            'startDate' => 'date',
+            'endDate' => 'date',
+            'createdAt' => 'datetime',
+            'updatedAt' => 'datetime',
         ];
     }
 
     public function employees(): HasMany
     {
-        return $this->hasMany(HrmsEmployee::class, 'project_id');
+        return $this->hasMany(HrmsEmployee::class, 'projectId');
     }
 }

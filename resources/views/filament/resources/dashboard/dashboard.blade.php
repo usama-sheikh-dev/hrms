@@ -591,7 +591,9 @@
                                     parameters="Displays 5 most recent applications with relationships loaded"
                                     notes="Not filtered by date range" />
                             </div>
-                            <a href="{{ route('filament.admin.pages.applications') }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                            @if (\Illuminate\Support\Facades\Route::has('filament.admin.pages.applications'))
+                                <a href="{{ route('filament.admin.pages.applications') }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                            @endif
                         </div>
                         <div class="box-body p-0">
                             <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
@@ -661,7 +663,9 @@
                                     parameters="Status = 0 (Pending) OR approved for visit but no visit assigned"
                                     notes="Shows applications needing attention, not filtered by date range" />
                             </div>
-                            <a href="{{ route('filament.admin.pages.applications', ['tableSearch' => '', 'status' => 0]) }}" class="ti-btn ti-btn-light btn-wave px-2 py-[0.26rem] text-textmuted dark:text-textmuted/50 waves-effect waves-light">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                            @if (\Illuminate\Support\Facades\Route::has('filament.admin.pages.applications'))
+                                <a href="{{ route('filament.admin.pages.applications', ['tableSearch' => '', 'status' => 0]) }}" class="ti-btn ti-btn-light btn-wave px-2 py-[0.26rem] text-textmuted dark:text-textmuted/50 waves-effect waves-light">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                            @endif
                         </div>
                         <div class="box-body p-0">
                             <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
@@ -729,7 +733,9 @@
                                     parameters="Only includes applications where is_fee_submitted = 1, grouped by district"
                                     notes="Uses deposit date, not application creation date. Only shows fee-submitted applications" />
                             </div>
-                            <a href="{{ route('filament.admin.pages.dashboard-details', array_filter(['type' => 'district-wise', 'from_date' => $this->fromDate, 'to_date' => $this->toDate])) }}" class="ti-btn ti-btn-light btn-wave px-2 py-[0.26rem] text-textmuted dark:text-textmuted/50 waves-effect waves-light">View All</a>
+                            @if (\Illuminate\Support\Facades\Route::has('filament.admin.pages.dashboard-details'))
+                                <a href="{{ route('filament.admin.pages.dashboard-details', array_filter(['type' => 'district-wise', 'from_date' => $this->fromDate, 'to_date' => $this->toDate])) }}" class="ti-btn ti-btn-light btn-wave px-2 py-[0.26rem] text-textmuted dark:text-textmuted/50 waves-effect waves-light">View All</a>
+                            @endif
                         </div>
                         <div class="box-body">
                             <ul class="list-none sales-country-list">
@@ -1345,6 +1351,14 @@
                 <!-- End:: row-1 -->
 
             @elseif($userRole == 'INST_REG_CONVENOR')
+                @php
+                    $dashVisitAssignedPage = 'App\\Filament\\Resources\\VisitAssigned\\Pages\\VisitAssigned';
+                    $dashVisitsCompletedPage = 'App\\Filament\\Resources\\VisitAssigned\\Pages\\VisitsCompleted';
+                    $dashCompletedAssessmentsPage = 'App\\Filament\\Resources\\AssessorProfile\\Pages\\CompletedAssessments';
+                    $dashVisitAssignedUrl = class_exists($dashVisitAssignedPage) ? $dashVisitAssignedPage::getUrl() : null;
+                    $dashVisitsCompletedUrl = class_exists($dashVisitsCompletedPage) ? $dashVisitsCompletedPage::getUrl() : null;
+                    $dashCompletedAssessmentsUrl = class_exists($dashCompletedAssessmentsPage) ? $dashCompletedAssessmentsPage::getUrl() : null;
+                @endphp
                 <!-- Convenor Dashboard -->
                 <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
                     <div>
@@ -1362,7 +1376,7 @@
                 <div class="grid grid-cols-12 gap-x-6 mb-6">
                     <!-- Active Visits Card -->
                     <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-                        <a href="{{ \App\Filament\Resources\VisitAssigned\Pages\VisitAssigned::getUrl() }}" class="text-decoration-none">
+                        <a href="{{ $dashVisitAssignedUrl ?? '#' }}" class="text-decoration-none" @if($dashVisitAssignedUrl === null) onclick="return false;" aria-disabled="true" @endif>
                             <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
                                 <div class="box-body">
                                     <div class="flex items-start justify-between mb-2">
@@ -1394,7 +1408,7 @@
 
                     <!-- Completed Visits Card -->
                     <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-                        <a href="{{ \App\Filament\Resources\VisitAssigned\Pages\VisitsCompleted::getUrl() }}" class="text-decoration-none">
+                        <a href="{{ $dashVisitsCompletedUrl ?? '#' }}" class="text-decoration-none" @if($dashVisitsCompletedUrl === null) onclick="return false;" aria-disabled="true" @endif>
                             <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
                                 <div class="box-body">
                                     <div class="flex items-start justify-between mb-2">
@@ -1469,6 +1483,14 @@
                 <!-- End::Row-2 -->
 
             @elseif($userRole == 'INST_REG_ASSESSOR')
+                @php
+                    $dashVisitAssignedPage = 'App\\Filament\\Resources\\VisitAssigned\\Pages\\VisitAssigned';
+                    $dashVisitsCompletedPage = 'App\\Filament\\Resources\\VisitAssigned\\Pages\\VisitsCompleted';
+                    $dashCompletedAssessmentsPage = 'App\\Filament\\Resources\\AssessorProfile\\Pages\\CompletedAssessments';
+                    $dashVisitAssignedUrl = class_exists($dashVisitAssignedPage) ? $dashVisitAssignedPage::getUrl() : null;
+                    $dashVisitsCompletedUrl = class_exists($dashVisitsCompletedPage) ? $dashVisitsCompletedPage::getUrl() : null;
+                    $dashCompletedAssessmentsUrl = class_exists($dashCompletedAssessmentsPage) ? $dashCompletedAssessmentsPage::getUrl() : null;
+                @endphp
                 <!-- Assessor Dashboard -->
                 <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
                     <div>
@@ -1486,7 +1508,7 @@
                 <div class="grid grid-cols-12 gap-x-6 mb-6">
                     <!-- Active Visits Card -->
                     <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-                        <a href="{{ \App\Filament\Resources\VisitAssigned\Pages\VisitAssigned::getUrl() }}" class="text-decoration-none">
+                        <a href="{{ $dashVisitAssignedUrl ?? '#' }}" class="text-decoration-none" @if($dashVisitAssignedUrl === null) onclick="return false;" aria-disabled="true" @endif>
                             <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
                                 <div class="box-body">
                                     <div class="flex items-start justify-between mb-2">
@@ -1518,7 +1540,7 @@
 
                     <!-- Completed Visits Card -->
                     <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-                        <a href="{{ \App\Filament\Resources\AssessorProfile\Pages\CompletedAssessments::getUrl() }}" class="text-decoration-none">
+                        <a href="{{ $dashCompletedAssessmentsUrl ?? '#' }}" class="text-decoration-none" @if($dashCompletedAssessmentsUrl === null) onclick="return false;" aria-disabled="true" @endif>
                             <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
                                 <div class="box-body">
                                     <div class="flex items-start justify-between mb-2">

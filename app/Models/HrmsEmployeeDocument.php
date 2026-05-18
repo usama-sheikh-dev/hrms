@@ -9,31 +9,37 @@ class HrmsEmployeeDocument extends Model
 {
     protected $table = 'hrms_employee_documents';
 
+    public static $snakeAttributes = false;
+
+    const CREATED_AT = 'createdAt';
+
+    const UPDATED_AT = 'updatedAt';
+
     protected $fillable = [
-        'employee_id',
-        'document_type',
-        'file_name',
-        'file_path',
-        'uploaded_by',
+        'employeeId',
+        'documentType',
+        'fileName',
+        'filePath',
+        'uploadedBy',
     ];
 
     protected function casts(): array
     {
         return [
-            'employee_id' => 'integer',
-            'uploaded_by' => 'integer',
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
+            'employeeId' => 'integer',
+            'uploadedBy' => 'integer',
+            'createdAt' => 'datetime',
+            'updatedAt' => 'datetime',
         ];
     }
 
     public function employee(): BelongsTo
     {
-        return $this->belongsTo(HrmsEmployee::class, 'employee_id');
+        return $this->belongsTo(HrmsEmployee::class, 'employeeId');
     }
 
     public function uploadedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'uploaded_by', 'loginId');
+        return $this->belongsTo(User::class, 'uploadedBy', 'loginId');
     }
 }

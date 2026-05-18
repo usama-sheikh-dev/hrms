@@ -10,37 +10,38 @@ return new class extends Migration
     {
         Schema::create('hrms_employees', function (Blueprint $table) {
             $table->id();
-            $table->string('employee_code', 20)->unique();
-            $table->string('first_name', 100);
-            $table->string('last_name', 100);
+            $table->string('employeeCode', 20)->unique();
+            $table->string('firstName', 100);
+            $table->string('lastName', 100);
             $table->string('email', 150)->unique();
             $table->string('phone', 20)->nullable();
             $table->string('cnic', 20)->nullable();
-            $table->date('date_of_birth')->nullable();
+            $table->date('dateOfBirth')->nullable();
             $table->enum('gender', ['male', 'female', 'other'])->nullable();
             $table->text('address')->nullable();
-            $table->string('profile_photo', 255)->nullable();
-            $table->foreignId('department_id')
+            $table->string('profilePhoto', 255)->nullable();
+            $table->foreignId('departmentId')
                 ->constrained('hrms_departments')
                 ->cascadeOnUpdate()
                 ->restrictOnDelete();
-            $table->foreignId('designation_id')
+            $table->foreignId('designationId')
                 ->constrained('hrms_designations')
                 ->cascadeOnUpdate()
                 ->restrictOnDelete();
-            $table->foreignId('manager_id')
+            $table->foreignId('managerId')
                 ->nullable()
                 ->constrained('hrms_employees')
                 ->cascadeOnUpdate()
                 ->nullOnDelete();
-            $table->enum('employment_type', ['full_time', 'part_time', 'contract', 'intern'])->default('full_time');
-            $table->date('joining_date');
+            $table->enum('employmentType', ['full_time', 'part_time', 'contract', 'intern'])->default('full_time');
+            $table->date('joiningDate');
             $table->enum('status', ['active', 'inactive', 'suspended', 'resigned'])->default('active');
             // Signed INT to match login.loginId (int(11))
-            $table->integer('user_id')->nullable()->comment('login.loginId');
-            $table->timestamps();
+            $table->integer('userId')->nullable()->comment('login.loginId');
+            $table->timestamp('createdAt')->useCurrent();
+            $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
 
-            $table->foreign('user_id')
+            $table->foreign('userId')
                 ->references('loginId')
                 ->on('login')
                 ->cascadeOnUpdate()

@@ -11,76 +11,78 @@ return new class extends Migration
         if (! Schema::hasTable('hrms_posts')) {
             Schema::create('hrms_posts', function (Blueprint $table) {
                 $table->id();
-                $table->string('post_code', 50)->nullable();
-                $table->foreignId('designation_id')
+                $table->string('postCode', 50)->nullable();
+                $table->foreignId('designationId')
                     ->constrained('hrms_designations')
                     ->cascadeOnUpdate()
                     ->restrictOnDelete();
-                $table->foreignId('pay_scale_id')
+                $table->foreignId('payScaleId')
                     ->nullable()
                     ->constrained('hrms_pay_scales')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('centre_id')
+                $table->foreignId('centreId')
                     ->nullable()
                     ->constrained('hrms_centres')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('section_id')
+                $table->foreignId('sectionId')
                     ->nullable()
                     ->constrained('hrms_departments')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
                 $table->string('status', 50)->nullable();
-                $table->string('quota_type', 50)->nullable();
-                $table->date('sanctioned_date')->nullable();
-                $table->timestamps();
+                $table->string('quotaType', 50)->nullable();
+                $table->date('sanctionedDate')->nullable();
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
 
         if (! Schema::hasTable('hrms_employee_postings')) {
             Schema::create('hrms_employee_postings', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('employee_id')
+                $table->foreignId('employeeId')
                     ->constrained('hrms_employees')
                     ->cascadeOnUpdate()
                     ->cascadeOnDelete();
-                $table->foreignId('post_id')
+                $table->foreignId('postId')
                     ->nullable()
                     ->constrained('hrms_posts')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('centre_id')
+                $table->foreignId('centreId')
                     ->nullable()
                     ->constrained('hrms_centres')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('section_id')
+                $table->foreignId('sectionId')
                     ->nullable()
                     ->constrained('hrms_departments')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('appointment_mode_id')
+                $table->foreignId('appointmentModeId')
                     ->nullable()
                     ->constrained('hrms_appointment_modes')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('actual_pay_scale_id')
+                $table->foreignId('actualPayScaleId')
                     ->nullable()
                     ->constrained('hrms_pay_scales')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('parent_org_id')
+                $table->foreignId('parentOrgId')
                     ->nullable()
                     ->constrained('hrms_external_depts')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->string('sanctioned_designation', 255)->nullable();
-                $table->string('working_as_designation', 255)->nullable();
-                $table->date('date_from')->nullable();
-                $table->date('date_to')->nullable();
-                $table->boolean('is_current')->default(false);
-                $table->timestamps();
+                $table->string('sanctionedDesignation', 255)->nullable();
+                $table->string('workingAsDesignation', 255)->nullable();
+                $table->date('dateFrom')->nullable();
+                $table->date('dateTo')->nullable();
+                $table->boolean('isCurrent')->default(false);
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
     }

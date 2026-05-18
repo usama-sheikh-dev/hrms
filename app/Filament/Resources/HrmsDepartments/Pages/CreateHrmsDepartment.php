@@ -4,9 +4,10 @@ namespace App\Filament\Resources\HrmsDepartments\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDepartments\HrmsDepartmentResource;
-use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 
@@ -38,14 +39,26 @@ class CreateHrmsDepartment extends CreateRecord
     }
 
     /**
+     * Schema `View` fields bind to `$this->data` via Livewire; merge here so create payload is complete.
+     *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $data['name'] = $this->data['name'] ?? $data['name'] ?? '';
+        $data['code'] = $this->data['code'] ?? $data['code'] ?? null;
         $data['status'] = 'active';
 
         return $data;
+    }
+
+    protected function beforeValidate(): void
+    {
+        $this->validate([
+            'data.name' => ['required', 'string', 'max:255'],
+            'data.code' => ['nullable', 'string', 'max:50'],
+        ]);
     }
 
     protected function getRedirectUrl(): string
@@ -62,33 +75,21 @@ class CreateHrmsDepartment extends CreateRecord
     }
 
     /**
-     * Same order as User Management create: Cancel, then primary submit.
+     * Footer uses Blade partial with `<x-reusable-form-cancel-link>` and
+     * `<x-reusable-livewire-save-button>` (Filament `create` submit).
      *
-     * @return array<Action | \Filament\Actions\ActionGroup>
+     * @return array<\Filament\Actions\Action | \Filament\Actions\ActionGroup>
      */
     protected function getFormActions(): array
     {
-        return [
-            $this->getCancelFormAction(),
-            $this->getCreateFormAction(),
-        ];
+        return [];
     }
 
-    protected function getCreateFormAction(): Action
+    public function getFormActionsContentComponent(): Component
     {
-        return parent::getCreateFormAction()
-            ->label('Create')
-            ->color('primary')
+        return View::make('filament.resources.hrms.departments.partials.department-create-form-footer')
             ->extraAttributes([
-                'class' => 'ti-btn hrms-form-primary-action !border-0 btn-wave inline-flex items-center justify-center gap-1.5',
-            ]);
-    }
-
-    protected function getCancelFormAction(): Action
-    {
-        return parent::getCancelFormAction()
-            ->extraAttributes([
-                'class' => 'ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave inline-flex items-center justify-center gap-1.5 shadow-sm',
+                'class' => 'fi-hrms-department-form-footer w-full',
             ]);
     }
 

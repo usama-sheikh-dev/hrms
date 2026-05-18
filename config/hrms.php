@@ -34,4 +34,28 @@ return [
         static fn (string $v): int => (int) trim($v),
         explode(',', (string) env('HRMS_PLATFORM_SUPER_LEVELS', '1,4,6'))
     ))),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attendance (Sprint 2)
+    |--------------------------------------------------------------------------
+    |
+    | Late if check-in time is strictly after this clock time on the same date.
+    | Half-day if total worked hours is below the minimum full-day threshold.
+    |
+    */
+    'attendance_late_after' => (string) env('HRMS_ATTENDANCE_LATE_AFTER', '09:30:00'),
+
+    'attendance_minimum_full_day_hours' => (float) env('HRMS_ATTENDANCE_MIN_FULL_DAY_HOURS', 4),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Recruitment — interview overlap detection (Module 6)
+    |--------------------------------------------------------------------------
+    |
+    | Each scheduled interview occupies a fixed-length window starting at
+    | scheduledAt for conflict checks (same interviewer, overlapping time).
+    |
+    */
+    'recruitment_interview_slot_minutes' => (int) env('HRMS_RECRUITMENT_INTERVIEW_SLOT_MINUTES', 60),
 ];

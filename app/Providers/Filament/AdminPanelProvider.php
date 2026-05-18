@@ -4,7 +4,20 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
 use App\Filament\Auth\Pages\Login as CustomLogin;
+use App\Filament\Pages\HrmsConvertApplicationToEmployee;
+use App\Filament\Pages\HrmsInterviewSchedule;
+use App\Filament\Pages\HrmsOnboardingChecklist;
+use App\Filament\Pages\HrmsRecruitmentPipeline;
+use App\Filament\Pages\MyHrmsLeave;
+use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
+use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
+use App\Filament\Resources\HrmsDepartments\HrmsDepartmentResource;
+use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Filament\Resources\HrmsJobs\HrmsJobResource;
+use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
+use App\Filament\Resources\Profiles\Pages\Profile;
 use App\Http\Middleware\CustomAuthenticate;
 use App\Http\Middleware\LoadUserRoles;
 use App\Http\Middleware\PreventLoginPageCaching;
@@ -18,8 +31,6 @@ use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -39,29 +50,33 @@ class AdminPanelProvider extends PanelProvider
             ->defaultThemeMode(ThemeMode::Light)
             ->darkMode(false)
             ->navigation(false)
-            ->profile(\App\Filament\Resources\Profiles\Pages\Profile::class)
+            ->profile(Profile::class)
             ->favicon(asset('images/navttcfavicon.png'))
             ->colors([
                 'primary' => Color::Amber,
             ])
             ->maxContentWidth(Width::Full)
             ->homeUrl('/admin/dashboard')
-            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
-            ->discoverPages(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            ->resources([
+                HrmsDepartmentResource::class,
+                HrmsDesignationResource::class,
+                HrmsEmployeeResource::class,
+                HrmsAttendanceResource::class,
+                HrmsLeaveRequestResource::class,
+                HrmsJobResource::class,
+            ])
             ->discoverPages(in: app_path('Filament/Auth/Pages'), for: 'App\Filament\Auth\Pages')
             ->pages([
                 Dashboard::class,
-                \App\Filament\Resources\Dashboard\Pages\DashboardDetails::class,
-                \App\Filament\Resources\Profiles\Pages\Profile::class,
-                \App\Filament\Resources\Settings\Pages\Settings::class,
-                \App\Filament\Resources\SmtpSetup\Pages\SmtpSetup::class,
-                \App\Filament\Pages\ComponentCatalog::class,
+                Profile::class,
+                ChangePassword::class,
+                MyHrmsLeave::class,
+                HrmsRecruitmentPipeline::class,
+                HrmsInterviewSchedule::class,
+                HrmsConvertApplicationToEmployee::class,
+                HrmsOnboardingChecklist::class,
             ])
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
+            ->widgets([])
             ->middleware([
                 PreventLoginPageCaching::class,
                 EncryptCookies::class,

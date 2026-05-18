@@ -33,11 +33,11 @@ class HrmsEmployeeForm
                         ? 'Enter name and contact details first. This step only creates the employee record.'
                         : null)
                     ->schema([
-                        TextInput::make('first_name')
+                        TextInput::make('firstName')
                             ->placeholder('First name')
                             ->required()
                             ->maxLength(100),
-                        TextInput::make('last_name')
+                        TextInput::make('lastName')
                             ->placeholder('Last name')
                             ->required()
                             ->maxLength(100),
@@ -56,7 +56,7 @@ class HrmsEmployeeForm
                             ->placeholder('Optional')
                             ->maxLength(20)
                             ->nullable(),
-                        DatePicker::make('date_of_birth')
+                        DatePicker::make('dateOfBirth')
                             ->native(false),
                         Select::make('gender')
                             ->options([
@@ -69,7 +69,7 @@ class HrmsEmployeeForm
                         Textarea::make('address')
                             ->rows(3)
                             ->columnSpanFull(),
-                        FileUpload::make('profile_photo')
+                        FileUpload::make('profilePhoto')
                             ->label('Profile photo')
                             ->image()
                             ->disk('public')
@@ -86,12 +86,12 @@ class HrmsEmployeeForm
                         ? 'Department, role, and employment type. Further service details can be set after the employee is saved.'
                         : null)
                     ->schema([
-                        TextInput::make('employee_code')
+                        TextInput::make('employeeCode')
                             ->label('Employee code')
                             ->disabled()
                             ->dehydrated()
                             ->visible(fn ($livewire) => ! $isCreate($livewire)),
-                        Select::make('department_id')
+                        Select::make('departmentId')
                             ->label('Department')
                             ->options(fn () => HrmsDepartment::query()
                                 ->where('status', 'active')
@@ -100,32 +100,32 @@ class HrmsEmployeeForm
                             ->native(true)
                             ->required()
                             ->live()
-                            ->afterStateUpdated(fn (callable $set, $state) => $set('designation_id', null)),
-                        Select::make('designation_id')
+                            ->afterStateUpdated(fn (callable $set, $state) => $set('designationId', null)),
+                        Select::make('designationId')
                             ->label('Designation')
                             ->options(function (callable $get) {
-                                $deptId = $get('department_id');
+                                $deptId = $get('departmentId');
                                 if (! $deptId) {
                                     return [];
                                 }
 
                                 return HrmsDesignation::query()
-                                    ->where('department_id', $deptId)
+                                    ->where('departmentId', $deptId)
                                     ->where('status', 'active')
                                     ->orderBy('name')
                                     ->pluck('name', 'id');
                             })
                             ->native(true)
                             ->required()
-                            ->disabled(fn (callable $get) => ! $get('department_id')),
-                        Select::make('manager_id')
+                            ->disabled(fn (callable $get) => ! $get('departmentId')),
+                        Select::make('managerId')
                             ->label('Manager')
                             ->options(function ($livewire): array {
                                 $query = HrmsEmployee::query()
                                     ->where('status', 'active')
-                                    ->where('is_active', true)
-                                    ->orderBy('first_name')
-                                    ->orderBy('last_name');
+                                    ->where('isActive', true)
+                                    ->orderBy('firstName')
+                                    ->orderBy('lastName');
 
                                 if (property_exists($livewire, 'record')
                                     && $livewire->record instanceof HrmsEmployee
@@ -134,12 +134,12 @@ class HrmsEmployeeForm
                                 }
 
                                 return $query->get()->mapWithKeys(fn (HrmsEmployee $e): array => [
-                                    $e->id => $e->full_name.' ('.$e->employee_code.')',
+                                    $e->id => $e->full_name.' ('.$e->employeeCode.')',
                                 ])->all();
                             })
                             ->native(true)
                             ->nullable(),
-                        Select::make('employment_type')
+                        Select::make('employmentType')
                             ->options([
                                 'full_time' => 'Full time',
                                 'part_time' => 'Part time',
@@ -149,13 +149,13 @@ class HrmsEmployeeForm
                             ->default('full_time')
                             ->native(true)
                             ->required(),
-                        DatePicker::make('joining_date')
+                        DatePicker::make('joiningDate')
                             ->required()
                             ->native(false),
-                        Select::make('project_id')
+                        Select::make('projectId')
                             ->label('Project')
-                            ->options(fn () => HrmsProject::query()->orderBy('project_name')->get()->mapWithKeys(fn (HrmsProject $p) => [
-                                $p->id => trim(($p->project_code ? $p->project_code.' — ' : '').$p->project_name),
+                            ->options(fn () => HrmsProject::query()->orderBy('projectName')->get()->mapWithKeys(fn (HrmsProject $p) => [
+                                $p->id => trim(($p->projectCode ? $p->projectCode.' — ' : '').$p->projectName),
                             ]))
                             ->native(true)
                             ->nullable(),
@@ -165,7 +165,7 @@ class HrmsEmployeeForm
                 Section::make('Official service and qualifications')
                     ->description('Official employee number, area of specialization, expected retirement, domicile for service rules, and highest recorded qualification.')
                     ->schema([
-                        TextInput::make('emp_number')
+                        TextInput::make('empNumber')
                             ->label('Official employee number')
                             ->placeholder('Optional')
                             ->maxLength(50)
@@ -176,16 +176,16 @@ class HrmsEmployeeForm
                             ->placeholder('Optional')
                             ->maxLength(255)
                             ->nullable(),
-                        DatePicker::make('date_of_retirement')
+                        DatePicker::make('dateOfRetirement')
                             ->label('Date of retirement')
                             ->native(false)
                             ->nullable(),
-                        Select::make('domicile_province_id')
+                        Select::make('domicileProvinceId')
                             ->label('Domicile (province)')
                             ->options(fn () => Province::query()->orderBy('provinceName')->pluck('provinceName', 'provinceId'))
                             ->native(true)
                             ->nullable(),
-                        Select::make('qualification_id')
+                        Select::make('qualificationId')
                             ->label('Qualification')
                             ->options(fn () => AmsHrQualification::query()
                                 ->where('active', 1)

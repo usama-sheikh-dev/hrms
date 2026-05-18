@@ -78,7 +78,7 @@ class DocumentsRelationManager extends RelationManager
 
     public function isReadOnly(): bool
     {
-        if (! (bool) $this->ownerRecord->getAttribute('is_active')) {
+        if (! (bool) $this->ownerRecord->getAttribute('isActive')) {
             return true;
         }
 
@@ -94,7 +94,7 @@ class DocumentsRelationManager extends RelationManager
     {
         return $schema
             ->components([
-                TextInput::make('document_type')
+                TextInput::make('documentType')
                     ->required()
                     ->maxLength(100)
                     ->placeholder('e.g. CNIC, Contract, Certificate'),
@@ -112,13 +112,13 @@ class DocumentsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->recordTitleAttribute('document_type')
+            ->recordTitleAttribute('documentType')
             ->columns([
-                TextColumn::make('document_type')
+                TextColumn::make('documentType')
                     ->searchable(),
-                TextColumn::make('file_name')
+                TextColumn::make('fileName')
                     ->searchable(),
-                TextColumn::make('created_at')
+                TextColumn::make('createdAt')
                     ->dateTime()
                     ->sortable(),
             ])
@@ -150,11 +150,11 @@ class DocumentsRelationManager extends RelationManager
                         if ($upload instanceof TemporaryUploadedFile || $upload instanceof UploadedFile) {
                             $this->validateDocumentUpload($upload);
                             $dir = 'hrms/employees/'.$this->ownerRecord->getKey().'/documents';
-                            $data['file_path'] = $upload->store($dir, 'public');
-                            $data['file_name'] = $upload->getClientOriginalName();
+                            $data['filePath'] = $upload->store($dir, 'public');
+                            $data['fileName'] = $upload->getClientOriginalName();
                         }
 
-                        $data['uploaded_by'] = Auth::user()?->getAttribute('loginId');
+                        $data['uploadedBy'] = Auth::user()?->getAttribute('loginId');
 
                         return $data;
                     }),
@@ -187,20 +187,20 @@ class DocumentsRelationManager extends RelationManager
 
                         if ($upload instanceof TemporaryUploadedFile || $upload instanceof UploadedFile) {
                             $this->validateDocumentUpload($upload);
-                            if ($record->file_path && Storage::disk('public')->exists($record->file_path)) {
-                                Storage::disk('public')->delete($record->file_path);
+                            if ($record->filePath && Storage::disk('public')->exists($record->filePath)) {
+                                Storage::disk('public')->delete($record->filePath);
                             }
                             $dir = 'hrms/employees/'.$this->ownerRecord->getKey().'/documents';
-                            $data['file_path'] = $upload->store($dir, 'public');
-                            $data['file_name'] = $upload->getClientOriginalName();
+                            $data['filePath'] = $upload->store($dir, 'public');
+                            $data['fileName'] = $upload->getClientOriginalName();
                         }
 
                         return $data;
                     }),
                 HrmsDeleteAction::make()
                     ->after(function (HrmsEmployeeDocument $record): void {
-                        if ($record->file_path && Storage::disk('public')->exists($record->file_path)) {
-                            Storage::disk('public')->delete($record->file_path);
+                        if ($record->filePath && Storage::disk('public')->exists($record->filePath)) {
+                            Storage::disk('public')->delete($record->filePath);
                         }
                     }),
             ])

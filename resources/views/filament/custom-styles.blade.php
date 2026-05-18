@@ -197,6 +197,17 @@
         html[data-nav-layout="vertical"] .page .fi-layout main.fi-main > * {
             pointer-events: auto !important;
         }
+
+        /*
+         | Filament searchable selects / table filters render .fi-dropdown-panel (Alpine float)
+         | as a sibling of the Livewire root or outside the direct-child chain above. Those nodes
+         | still sit under fi-main/fi-layout pointer-events:none and cannot receive clicks until
+         | explicitly re-enabled (same pattern as .fi-modal z-index fix).
+         */
+        html[data-nav-layout="vertical"] .fi-dropdown-panel {
+            pointer-events: auto !important;
+            z-index: 10200 !important;
+        }
     }
 
     /* Theme mobile overlay must never block the desktop rail if JS leaves .active on */
@@ -709,6 +720,43 @@
         filter: brightness(1.05);
     }
 
+    /* Convert-to-employee: native date inputs ignore select padding — match select row height */
+    .hrms-ui-ref .hrms-convert-employee-form select.ti-form-select,
+    .hrms-ui-ref .hrms-convert-employee-form input[type="date"].ti-form-select {
+        box-sizing: border-box !important;
+        min-height: 3rem !important;
+        height: 3rem !important;
+        line-height: 1.5rem !important;
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+        padding-inline-start: 1rem !important;
+        padding-inline-end: 2.25rem !important;
+    }
+
+    .hrms-ui-ref .hrms-convert-employee-form input[type="date"].ti-form-select::-webkit-calendar-picker-indicator {
+        margin-inline-end: 0.15rem;
+    }
+
+    /*
+     | Custom HRMS tables (e.g. departments list): theme ti-btn-primary is purple — reuse the
+     | same navy gradient as hrms-ref-btn-primary for pagination when the pagination wrapper uses
+     | the hrms-ref-table-pagination class (see departments list view).
+     */
+    .hrms-ui-ref .hrms-ref-table-pagination .ti-btn.ti-btn-sm.ti-btn-primary {
+        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+        color: #fff !important;
+        border-color: transparent !important;
+    }
+
+    .hrms-ui-ref .hrms-ref-table-pagination .ti-btn.ti-btn-sm.ti-btn-primary:hover:not(:disabled) {
+        filter: brightness(1.05);
+    }
+
+    .hrms-ui-ref .hrms-ref-table-pagination .ti-btn.ti-btn-sm.ti-btn-primary:disabled {
+        opacity: 1;
+        cursor: default;
+    }
+
     .hrms-ui-ref .hrms-ref-panel {
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
     }
@@ -721,7 +769,7 @@
     .hrms-ui-ref .fi-ta-ctn {
         border: 1px solid #e5e7eb !important;
         border-radius: 0.5rem !important;
-        overflow: hidden;
+        overflow: visible;
         background: #fff !important;
     }
 

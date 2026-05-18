@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsLeaveRequests\Pages;
+
+use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsLeaveRequests\Concerns\NormalizesLeavePayload;
+use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
+use App\Models\HrmsLeaveType;
+use App\Services\Hrms\HrmsLeaveWorkflowService;
+use App\Support\HrmsLeaveAccess;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\CreateRecord;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+
+class CreateHrmsLeaveRequest extends CreateRecord
+{
+    use InteractsWithHrmsFilamentTheme;
+    use NormalizesLeavePayload;
+
+    protected static string $resource = HrmsLeaveRequestResource::class;
+
+    protected static bool $canCreateAnother = false;
+
+    public static string|Alignment $formActionsAlignment = Alignment::End;
+
+    protected string $view = 'filament.resources.hrms.hrms-form-page';
+
+    public function getLayout(): string
+    {
+        return 'layouts.filament-master';
+    }
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        $this->data['startDate'] = $this->data['startDate'] ?? now()->format('d-m-Y');
+        $this->data['endDate'] = $this->data['endDate'] ?? now()->format('d-m-Y');
+        $first = HrmsLeaveType::query()->active()->orderBy('name')->first();
+        $this->data['leaveTypeId'] = $this->data['leaveTypeId'] ?? ($first?->id);
+        $this->data['reason'] = $this->data['reason'] ?? '';
+
+        if (! HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())) {
+            $this->data['employeeId'] = HrmsLeaveAccess::authEmployeeId(auth()->user());
+        }
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return parent::defaultForm($schema)->columns(1);
+    }
+
+    protected function beforeValidate(): void
+    {
+        $rules = [
+            'data.leaveTypeId' => ['required', 'integer', 'exists:hrms_leave_types,id'],
+            'data.startDate' => ['required', 'string'],
+            'data.endDate' => ['required', 'string'],
+            'data.reason' => ['nullable', 'string', 'max:65535'],
+        ];
+
+        $rules['data.employeeId'] = ['required', 'integer', 'exists:hrms_employees,id'];
+
+        $this->validate($rules);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function handleRecordCreation(array $data): Model
+    {
+        $merged = $this->mergeLivewireLeaveData($data);
+
+        if (! HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())) {
+            $merged['employeeId'] = HrmsLeaveAccess::authEmployeeId(auth()->user());
+        }
+
+        if (empty($merged['employeeId'])) {
+            throw ValidationException::withMessages([
+                'data.employeeId' => ['Your account is not linked to an employee profile, or select an employee.'],
+            ]);
+        }
+
+        try {
+            return app(HrmsLeaveWorkflowService::class)->submitRequest($merged, (int) auth()->id());
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages([
+                'data.startDate' => [$e->getMessage()],
+            ]);
+        }
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('index');
+    }
+
+    protected function getCreatedNotification(): ?Notification
+    {
+        return Notification::make()
+            ->success()
+            ->title(__('Leave request submitted (pending approval).'))
+            ->seconds(6);
+    }
+
+    /**
+     * @return array<\Filament\Actions\Action | \Filament\Actions\ActionGroup>
+     */
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
+    public function getFormActionsContentComponent(): Component
+    {
+        return View::make('filament.resources.hrms.leave-requests.partials.leave-request-create-form-footer')
+            ->extraAttributes([
+                'class' => 'fi-hrms-leave-request-form-footer w-full',
+            ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $resource = static::getResource();
+        $plural = $resource::getPluralModelLabel() ?? 'Leave requests';
+        $singular = $resource::getModelLabel() ?? 'Leave request';
+
+        return [
+            'sectionLabel' => $plural,
+            'pageLabel' => 'New '.$singular,
+            'listUrl' => $resource::getUrl('index'),
+            'boxTitle' => 'New '.$singular,
+            'backLabel' => 'Back to '.$plural,
+        ];
+    }
+}

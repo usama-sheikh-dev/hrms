@@ -25,6 +25,7 @@ use App\Models\RegInstituteTeacher;
 use App\Models\Region;
 use App\Models\User;
 use App\Services\ApplicationRequirementsPdfService;
+use App\Support\Hrms;
 use Filament\Pages\Page;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +41,26 @@ class Dashboard extends Page
     protected static ?string $navigationLabel = 'Dashboard';
 
     protected static ?int $navigationSort = 1;
+
+    /**
+     * Institute / AMS roles that use registration analytics dashboards (not the HRMS home).
+     *
+     * @return list<string>
+     */
+    public static function instituteRegistrationDashboardRoleCodes(): array
+    {
+        return [
+            RegistrationRoleCode::INST_REG_INST_USER->value,
+            RegistrationRoleCode::INST_REG_ADMIN->value,
+            RegistrationRoleCode::INST_REG_CONVENOR->value,
+            RegistrationRoleCode::INST_REG_ASSESSOR->value,
+            'AMS_INST_USER',
+            'AMS_TEVTA',
+            'AMS_CONVENOR',
+            'AMS_ASSESSOR',
+            'AMS_LEAD_ASSESSOR',
+        ];
+    }
 
     // Dashboard switcher: shows NVQS for admin and approved users, old dashboard for others
     protected string $view = 'filament.resources.dashboard.dashboard-switcher';
@@ -61,19 +82,17 @@ class Dashboard extends Page
         }
 
         // Allow both legacy institute-registration roles and AMS_* RBAC roles.
-        $dashboardRoleCodes = [
-            RegistrationRoleCode::INST_REG_INST_USER->value,
-            RegistrationRoleCode::INST_REG_ADMIN->value,
-            RegistrationRoleCode::INST_REG_CONVENOR->value,
-            RegistrationRoleCode::INST_REG_ASSESSOR->value,
-            'AMS_INST_USER',
-            'AMS_TEVTA',
-            'AMS_CONVENOR',
-            'AMS_ASSESSOR',
-            'AMS_LEAD_ASSESSOR',
-        ];
+        $dashboardRoleCodes = self::instituteRegistrationDashboardRoleCodes();
 
-        return $user->hasAnyRole($dashboardRoleCodes);
+        if ($user->hasAnyRole($dashboardRoleCodes)) {
+            return true;
+        }
+
+        if ($user->hasRole('admin')) {
+            return true;
+        }
+
+        return Hrms::can($user);
     }
 
     public function mount(Request $request): void
