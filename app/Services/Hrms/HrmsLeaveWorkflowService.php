@@ -68,6 +68,86 @@ final class HrmsLeaveWorkflowService
     }
 
     /**
+     * HR records leave directly (wireframe): approved immediately, balance deducted, attendance updated.
+     *
+     * @param  array<string, mixed>  $data  employeeId, leaveTypeId, startDate, endDate, reason, attachmentFileName?, recordedByName?
+     */
+    public function recordManualLeave(array $data, int $actorLoginId): HrmsLeaveRequest
+    {
+        $employeeId = (int) ($data['employeeId'] ?? 0);
+        $leaveTypeId = (int) ($data['leaveTypeId'] ?? 0);
+        $reason = trim((string) ($data['reason'] ?? ''));
+
+        if ($reason === '') {
+            throw new InvalidArgumentException('Reason / details are required.');
+        }
+
+        if (! HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())) {
+            throw new InvalidArgumentException('You are not allowed to record leave for other employees.');
+        }
+
+        $start = $this->parseDate($data['startDate'] ?? '');
+        $end = $this->parseDate($data['endDate'] ?? '');
+
+        if ($leaveTypeId < 1 || $employeeId < 1) {
+            throw new InvalidArgumentException('Select an employee and leave type.');
+        }
+
+        if ($end->lt($start)) {
+            throw new InvalidArgumentException('End date must be on or after the start date.');
+        }
+
+        $totalDays = $this->inclusiveCalendarDays($start, $end);
+        $year = (int) $start->format('Y');
+        $attachment = isset($data['attachmentFileName']) ? trim((string) $data['attachmentFileName']) : null;
+        $recordedBy = isset($data['recordedByName']) ? trim((string) $data['recordedByName']) : null;
+
+        return DB::transaction(function () use (
+            $employeeId,
+            $leaveTypeId,
+            $start,
+            $end,
+            $totalDays,
+            $year,
+            $reason,
+            $actorLoginId,
+            $attachment,
+            $recordedBy
+        ): HrmsLeaveRequest {
+            $this->assertNoOverlap($employeeId, $start, $end, null);
+
+            $this->balances->ensureBalancesForEmployeeYear($employeeId, $year);
+            $this->balances->assertEnoughRemaining($employeeId, $leaveTypeId, $year, $totalDays);
+            $this->balances->deductForApproval($employeeId, $leaveTypeId, $year, $totalDays);
+
+            $req = new HrmsLeaveRequest;
+            $req->employeeId = $employeeId;
+            $req->leaveTypeId = $leaveTypeId;
+            $req->startDate = $start->format('Y-m-d');
+            $req->endDate = $end->format('Y-m-d');
+            $req->totalDays = $totalDays;
+            $req->reason = $reason;
+            $req->status = 'approved';
+            $req->approvedBy = $actorLoginId;
+            $req->approvalNote = null;
+            $req->approvedAt = now();
+            $req->attachmentFileName = $attachment !== '' ? $attachment : null;
+            $req->recordedByName = $recordedBy !== '' ? $recordedBy : null;
+            $req->entrySource = 'manual';
+            $req->save();
+
+            $this->attendance->markOnLeaveForDateRange(
+                $employeeId,
+                $start->format('Y-m-d'),
+                $end->format('Y-m-d'),
+                $actorLoginId
+            );
+
+            return $req->fresh(['employee', 'leaveType']);
+        });
+    }
+
+    /**
      * @param  array<string, mixed>  $data  startDate, endDate, leaveTypeId, reason (employee fixed)
      */
     public function updatePendingRequest(HrmsLeaveRequest $request, array $data, int $actorLoginId): HrmsLeaveRequest

@@ -70,13 +70,12 @@
                                             </div>
                                             <div class="col-span-12 md:col-span-6">
                                                 <label class="ti-form-label mb-2 block">Employment type <span class="text-danger">*</span></label>
-                                                <select wire:model="employmentType" class="ti-form-select w-full @error('employmentType') border-danger @enderror" required>
-                                                    <option value="full_time">Full time</option>
-                                                    <option value="part_time">Part time</option>
-                                                    <option value="contract">Contract</option>
-                                                    <option value="intern">Intern</option>
+                                                <select wire:model="employeeTypeId" class="ti-form-select w-full @error('employeeTypeId') border-danger @enderror" required>
+                                                    @foreach($employeeTypes ?? [] as $type)
+                                                        <option value="{{ $type->id }}">{{ $type->name }}</option>
+                                                    @endforeach
                                                 </select>
-                                                @error('employmentType')
+                                                @error('employeeTypeId')
                                                     <p class="text-danger text-sm mt-1">{{ $message }}</p>
                                                 @enderror
                                             </div>

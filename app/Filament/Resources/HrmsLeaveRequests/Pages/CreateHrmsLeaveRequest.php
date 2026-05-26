@@ -47,6 +47,7 @@ class CreateHrmsLeaveRequest extends CreateRecord
         $first = HrmsLeaveType::query()->active()->orderBy('name')->first();
         $this->data['leaveTypeId'] = $this->data['leaveTypeId'] ?? ($first?->id);
         $this->data['reason'] = $this->data['reason'] ?? '';
+        $this->data['attachmentFileName'] = $this->data['attachmentFileName'] ?? '';
 
         if (! HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())) {
             $this->data['employeeId'] = HrmsLeaveAccess::authEmployeeId(auth()->user());
@@ -64,7 +65,8 @@ class CreateHrmsLeaveRequest extends CreateRecord
             'data.leaveTypeId' => ['required', 'integer', 'exists:hrms_leave_types,id'],
             'data.startDate' => ['required', 'string'],
             'data.endDate' => ['required', 'string'],
-            'data.reason' => ['nullable', 'string', 'max:65535'],
+            'data.reason' => ['required', 'string', 'max:65535'],
+            'data.attachmentFileName' => ['nullable', 'string', 'max:255'],
         ];
 
         $rules['data.employeeId'] = ['required', 'integer', 'exists:hrms_employees,id'];
@@ -89,7 +91,15 @@ class CreateHrmsLeaveRequest extends CreateRecord
             ]);
         }
 
+        $user = auth()->user();
+        $displayName = $user?->name ?? $user?->email ?? 'HR';
+        $merged['recordedByName'] = $displayName;
+
         try {
+            if (HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers($user)) {
+                return app(HrmsLeaveWorkflowService::class)->recordManualLeave($merged, (int) auth()->id());
+            }
+
             return app(HrmsLeaveWorkflowService::class)->submitRequest($merged, (int) auth()->id());
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages([
@@ -107,7 +117,11 @@ class CreateHrmsLeaveRequest extends CreateRecord
     {
         return Notification::make()
             ->success()
-            ->title(__('Leave request submitted (pending approval).'))
+            ->title(
+                HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())
+                    ? __('Leave recorded in the system.')
+                    : __('Leave request submitted (pending approval).')
+            )
             ->seconds(6);
     }
 
@@ -138,9 +152,13 @@ class CreateHrmsLeaveRequest extends CreateRecord
 
         return [
             'sectionLabel' => $plural,
-            'pageLabel' => 'New '.$singular,
+            'pageLabel' => HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())
+                ? 'Record leave'
+                : 'New '.$singular,
             'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => 'New '.$singular,
+            'boxTitle' => HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())
+                ? 'Record leave'
+                : 'New '.$singular,
             'backLabel' => 'Back to '.$plural,
         ];
     }

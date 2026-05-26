@@ -80,7 +80,9 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            <th class="text-start">Code</th>
                                             <th class="text-start">Department</th>
+                                            <th class="text-start">Applicants</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>Status</span>
@@ -123,15 +125,26 @@
                                     <tbody>
                                         @forelse($jobsPaginator as $row)
                                             <tr wire:key="hrms-job-{{ $row->id }}">
-                                                <td class="text-start font-medium text-slate-800">{{ $row->title }}</td>
+                                                <td class="text-start font-medium text-slate-800">
+                                                    <a href="{{ \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('view', ['record' => $row]) }}" class="text-primary hover:underline">{{ $row->title }}</a>
+                                                </td>
+                                                <td class="text-start"><code class="text-xs">{{ $row->jobCode ?? '—' }}</code></td>
                                                 <td class="text-start">{{ $row->department?->name ?? '—' }}</td>
                                                 <td class="text-start">
-                                                    <span class="badge bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">{{ ucfirst(str_replace('_', ' ', $row->status)) }}</span>
+                                                    <a href="{{ \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('view', ['record' => $row]) }}">{{ $row->applications_count ?? 0 }}</a>
+                                                </td>
+                                                <td class="text-start">
+                                                    <span class="badge bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">{{ \App\Support\HrmsJobPosting::statusLabel($row->status) }}</span>
                                                 </td>
                                                 <td class="text-start">{{ $row->positionsCount }}</td>
                                                 <td class="text-start text-sm text-slate-600">{{ $row->updatedAt?->format('Y-m-d H:i') }}</td>
                                                 <td class="text-start">
                                                     <x-hrms.table-row-actions :dropdown-id="'dropdownJob'.$row->id">
+                                                        <li>
+                                                            <a href="{{ \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('view', ['record' => $row]) }}" class="ti-dropdown-item">
+                                                                <i class="ri-eye-line me-2"></i>View
+                                                            </a>
+                                                        </li>
                                                         @if(\App\Filament\Resources\HrmsJobs\HrmsJobResource::canEdit($row))
                                                             <li>
                                                                 <a href="{{ \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('edit', ['record' => $row]) }}" class="ti-dropdown-item">
@@ -179,7 +192,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="text-center py-8 text-slate-500">No job postings found.</td>
+                                                <td colspan="8" class="text-center py-8 text-slate-500">No job postings found.</td>
                                             </tr>
                                         @endforelse
                                     </tbody>

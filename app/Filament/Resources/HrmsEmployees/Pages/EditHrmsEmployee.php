@@ -5,6 +5,10 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Support\HrmsEmployeeDesignationOptions;
+use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsOrganogram;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -59,13 +63,49 @@ class EditHrmsEmployee extends EditRecord
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['designationPick'] = HrmsEmployeeDesignationOptions::pickValueForRecord(
+            $data['roleLevelCode'] ?? null,
+            isset($data['designationId']) ? (int) $data['designationId'] : null,
+            [
+                'orgHeadId' => $data['orgHeadId'] ?? HrmsOrganogram::headUnitId(),
+                'orgWingId' => $data['orgWingId'] ?? null,
+                'orgSectionId' => $data['orgSectionId'] ?? null,
+                'orgSubSection1Id' => $data['orgSubSection1Id'] ?? null,
+                'orgSubSection2Id' => $data['orgSubSection2Id'] ?? null,
+            ],
+        );
+
+        return $data;
+    }
+
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $data['status'] = $this->record->status ?? 'active';
         $data['isActive'] = (bool) $this->record->isActive;
         $data['userId'] = $this->record->userId;
+        HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
 
-        return $data;
+        return HrmsEmployeeOrgPlacement::normalizeForSave($data);
+    }
+
+    protected function beforeValidate(): void
+    {
+        $placement = [
+            'orgHeadId' => $this->data['orgHeadId'] ?? null,
+            'orgWingId' => $this->data['orgWingId'] ?? null,
+            'orgSectionId' => $this->data['orgSectionId'] ?? null,
+            'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
+            'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+        ];
+        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement(
+            $placement,
+            $this->data['roleLevelCode'] ?? null,
+        );
+        if ($message) {
+            $this->addError('orgWingId', $message);
+        }
     }
 
     protected function getRedirectUrl(): ?string

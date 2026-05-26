@@ -28,6 +28,9 @@ class HrmsLeaveRequest extends Model
         'approvedBy',
         'approvalNote',
         'approvedAt',
+        'attachmentFileName',
+        'recordedByName',
+        'entrySource',
     ];
 
     protected function casts(): array

@@ -36,10 +36,16 @@ class HrmsEmployee extends Model
         'address',
         'profilePhoto',
         'departmentId',
+        'roleLevelCode',
+        'orgHeadId',
+        'orgWingId',
+        'orgSectionId',
+        'orgSubSection1Id',
+        'orgSubSection2Id',
         'designationId',
         'projectId',
         'managerId',
-        'employmentType',
+        'employeeTypeId',
         'joiningDate',
         'status',
         'isActive',
@@ -54,9 +60,15 @@ class HrmsEmployee extends Model
     {
         return [
             'departmentId' => 'integer',
+            'orgHeadId' => 'integer',
+            'orgWingId' => 'integer',
+            'orgSectionId' => 'integer',
+            'orgSubSection1Id' => 'integer',
+            'orgSubSection2Id' => 'integer',
             'designationId' => 'integer',
             'projectId' => 'integer',
             'managerId' => 'integer',
+            'employeeTypeId' => 'integer',
             'domicileProvinceId' => 'integer',
             'qualificationId' => 'integer',
             'userId' => 'integer',
@@ -74,9 +86,39 @@ class HrmsEmployee extends Model
         return $this->belongsTo(HrmsDepartment::class, 'departmentId');
     }
 
+    public function orgHead(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgHead::class, 'orgHeadId');
+    }
+
+    public function orgWing(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
+    }
+
+    public function orgSection(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSection::class, 'orgSectionId');
+    }
+
+    public function orgSubSection1(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSection1::class, 'orgSubSection1Id');
+    }
+
+    public function orgSubSection2(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSection2::class, 'orgSubSection2Id');
+    }
+
     public function designation(): BelongsTo
     {
         return $this->belongsTo(HrmsDesignation::class, 'designationId');
+    }
+
+    public function employeeType(): BelongsTo
+    {
+        return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
     }
 
     public function manager(): BelongsTo

@@ -81,7 +81,7 @@ class ListHrmsJobs extends ListRecords
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $query = HrmsJob::query()->with(['department']);
+        $query = HrmsJob::query()->with(['department'])->withCount('applications');
 
         if ($this->statusFilter !== '') {
             $query->where('status', $this->statusFilter);
@@ -91,7 +91,9 @@ class ListHrmsJobs extends ListRecords
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
                 $q->where('title', 'LIKE', $search)
+                    ->orWhere('jobCode', 'LIKE', $search)
                     ->orWhere('description', 'LIKE', $search)
+                    ->orWhere('summary', 'LIKE', $search)
                     ->orWhere('requirements', 'LIKE', $search)
                     ->orWhere('experienceLevel', 'LIKE', $search);
             });

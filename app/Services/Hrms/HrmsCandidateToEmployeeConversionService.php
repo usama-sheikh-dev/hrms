@@ -6,6 +6,7 @@ namespace App\Services\Hrms;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeType;
 use App\Models\HrmsJobApplication;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,8 @@ final class HrmsCandidateToEmployeeConversionService
      *   designation_id:int,
      *   manager_id?:int|null,
      *   joining_date:string,
-     *   employment_type:string,
+     *   employee_type_id?:int,
+     *   employment_type?:string,
      *   password?:string|null,
      *   first_name?:string|null,
      *   last_name?:string|null
@@ -85,10 +87,7 @@ final class HrmsCandidateToEmployeeConversionService
                 throw new InvalidArgumentException('Invalid manager selected.');
             }
 
-            $employmentType = (string) $payload['employment_type'];
-            if (! in_array($employmentType, ['full_time', 'part_time', 'contract', 'intern'], true)) {
-                throw new InvalidArgumentException('Invalid employment type.');
-            }
+            $employeeTypeId = $this->resolveEmployeeTypeId($payload);
 
             $joiningDate = (string) $payload['joining_date'];
 
@@ -130,7 +129,7 @@ final class HrmsCandidateToEmployeeConversionService
             $employee->departmentId = $departmentId;
             $employee->designationId = $designationId;
             $employee->managerId = $managerId;
-            $employee->employmentType = $employmentType;
+            $employee->employeeTypeId = $employeeTypeId;
             $employee->joiningDate = $joiningDate;
             $employee->status = 'active';
             $employee->isActive = true;
@@ -148,6 +147,33 @@ final class HrmsCandidateToEmployeeConversionService
                 'temporary_password' => $temporaryPassword,
             ];
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function resolveEmployeeTypeId(array $payload): int
+    {
+        if (isset($payload['employee_type_id']) && $payload['employee_type_id'] !== null && $payload['employee_type_id'] !== '') {
+            $id = (int) $payload['employee_type_id'];
+            if (! HrmsEmployeeType::query()->active()->whereKey($id)->exists()) {
+                throw new InvalidArgumentException('Invalid employment type selected.');
+            }
+
+            return $id;
+        }
+
+        $code = isset($payload['employment_type']) ? (string) $payload['employment_type'] : '';
+        if ($code === '') {
+            throw new InvalidArgumentException('Employment type is required.');
+        }
+
+        $type = HrmsEmployeeType::query()->active()->where('code', $code)->first();
+        if ($type === null) {
+            throw new InvalidArgumentException('Invalid employment type.');
+        }
+
+        return (int) $type->getKey();
     }
 
     private function assertEmailAvailable(string $email): void

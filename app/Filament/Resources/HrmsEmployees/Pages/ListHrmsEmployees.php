@@ -86,6 +86,7 @@ class ListHrmsEmployees extends ListRecords
             ->with([
                 'department',
                 'designation',
+                'employeeType',
                 'manager',
                 'project',
                 'domicileProvince',
@@ -117,7 +118,11 @@ class ListHrmsEmployees extends ListRecords
             $query->leftJoin('hrms_designations as emp_list_desig', 'emp_list_desig.id', '=', 'hrms_employees.designationId')
                 ->orderBy('emp_list_desig.name', $dir)
                 ->select('hrms_employees.*');
-        } elseif ($this->sortColumn && in_array($this->sortColumn, ['employeeCode', 'email', 'employmentType', 'joiningDate', 'lastName'], true)) {
+        } elseif ($this->sortColumn === 'employeeType') {
+            $query->leftJoin('hrms_employee_types as emp_list_etype', 'emp_list_etype.id', '=', 'hrms_employees.employeeTypeId')
+                ->orderBy('emp_list_etype.name', $dir)
+                ->select('hrms_employees.*');
+        } elseif ($this->sortColumn && in_array($this->sortColumn, ['employeeCode', 'email', 'joiningDate', 'lastName'], true)) {
             $query->orderBy('hrms_employees.'.$this->sortColumn, $dir);
             if ($this->sortColumn === 'lastName') {
                 $query->orderBy('hrms_employees.firstName', $dir);

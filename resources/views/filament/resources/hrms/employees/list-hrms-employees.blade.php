@@ -63,13 +63,6 @@
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
                                 $employeesPaginator = $this->getTableRecords();
-                                $employmentLabel = fn (?string $t): string => match ($t) {
-                                    'full_time' => 'Full time',
-                                    'part_time' => 'Part time',
-                                    'contract' => 'Contract',
-                                    'intern' => 'Intern',
-                                    default => $t ? str_replace('_', ' ', $t) : '—',
-                                };
                             @endphp
                             <div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
@@ -135,12 +128,12 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employmentType')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employeeType')">
                                                 <div class="flex items-center gap-2">
                                                     <span>Type</span>
-                                                    @if($this->getSortDirection('employmentType') === 'asc')
+                                                    @if($this->getSortDirection('employeeType') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('employmentType') === 'desc')
+                                                    @elseif($this->getSortDirection('employeeType') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -175,7 +168,7 @@
                                                 <td>{{ $employee->department?->name ?? '—' }}</td>
                                                 <td>{{ $employee->designation?->name ?? '—' }}</td>
                                                 <td>
-                                                    <span class="badge bg-primary/10 text-primary">{{ $employmentLabel($employee->employmentType) }}</span>
+                                                    <span class="badge bg-primary/10 text-primary">{{ $employee->employeeType?->name ?? '—' }}</span>
                                                 </td>
                                                 <td class="text-sm text-textmuted">{{ $employee->joiningDate?->format('M j, Y') ?? '—' }}</td>
                                                 <td>

@@ -24,11 +24,11 @@ class HrmsLeaveRequestResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
-    protected static ?string $navigationLabel = 'Leave';
+    protected static ?string $navigationLabel = 'Leave Management';
 
-    protected static ?string $modelLabel = 'Leave request';
+    protected static ?string $modelLabel = 'Leave record';
 
-    protected static ?string $pluralModelLabel = 'Leave requests';
+    protected static ?string $pluralModelLabel = 'Leave records';
 
     protected static ?int $navigationSort = 14;
 
@@ -67,11 +67,7 @@ class HrmsLeaveRequestResource extends Resource
             return false;
         }
 
-        if (HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())) {
-            return true;
-        }
-
-        return HrmsLeaveAccess::authEmployeeId(auth()->user()) !== null;
+        return HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user());
     }
 
     public static function canEdit($record): bool

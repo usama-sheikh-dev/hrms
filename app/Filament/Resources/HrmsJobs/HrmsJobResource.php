@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsJobs;
 use App\Filament\Resources\HrmsJobs\Pages\CreateHrmsJob;
 use App\Filament\Resources\HrmsJobs\Pages\EditHrmsJob;
 use App\Filament\Resources\HrmsJobs\Pages\ListHrmsJobs;
+use App\Filament\Resources\HrmsJobs\Pages\ViewHrmsJob;
 use App\Filament\Resources\HrmsJobs\Schemas\HrmsJobForm;
 use App\Models\HrmsJob;
 use App\Support\Hrms;
@@ -50,6 +51,7 @@ class HrmsJobResource extends Resource
         return [
             'index' => ListHrmsJobs::route('/'),
             'create' => CreateHrmsJob::route('/create'),
+            'view' => ViewHrmsJob::route('/{record}'),
             'edit' => EditHrmsJob::route('/{record}/edit'),
         ];
     }
@@ -62,6 +64,11 @@ class HrmsJobResource extends Resource
     public static function canCreate(): bool
     {
         return Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'create');
+    }
+
+    public static function canView($record): bool
+    {
+        return Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'read');
     }
 
     public static function canEdit($record): bool

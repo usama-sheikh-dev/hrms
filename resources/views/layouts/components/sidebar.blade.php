@@ -44,14 +44,25 @@
                         $canHrms = auth()->check() && \App\Support\Hrms::can(auth()->user());
                     @endphp
                     @if($canHrms)
-                        <li class="slide__category slide__category--accent-administration"><span class="category-name">{{ __('Human Resources') }}</span></li>
-
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.hrms-departments.*') ? 'active' : '' }}">
-                            <a href="{{ \App\Filament\Resources\HrmsDepartments\HrmsDepartmentResource::getUrl('index') }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.hrms-departments.*') ? 'active' : '' }}">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" /></svg>
-                                <span class="side-menu__label">{{ __('Departments') }}</span>
-                            </a>
-                        </li>
+                        @foreach([
+                            \App\Support\HrmsOrganogram::LEVEL_HEAD,
+                            \App\Support\HrmsOrganogram::LEVEL_WING,
+                            \App\Support\HrmsOrganogram::LEVEL_SECTION,
+                            \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1,
+                            \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2,
+                        ] as $orgLevel)
+                            @php
+                                $orgActive = request()->routeIs('filament.admin.resources.hrms-org-units.*')
+                                    && request()->query('level', \App\Support\HrmsOrganogram::LEVEL_WING) === $orgLevel;
+                                $orgUrl = \App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::listUrlForLevel($orgLevel);
+                            @endphp
+                            <li class="slide {{ $orgActive ? 'active' : '' }}">
+                                <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+                                    <span class="side-menu__label">{{ __( \App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel) }}</span>
+                                </a>
+                            </li>
+                        @endforeach
 
                         <li class="slide {{ request()->routeIs('filament.admin.resources.hrms-designations.*') ? 'active' : '' }}">
                             <a href="{{ \App\Filament\Resources\HrmsDesignations\HrmsDesignationResource::getUrl('index') }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.hrms-designations.*') ? 'active' : '' }}">

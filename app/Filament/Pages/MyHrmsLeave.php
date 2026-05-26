@@ -36,6 +36,9 @@ class MyHrmsLeave extends Page
     /** @var list<array<string, mixed>> */
     public array $recentRequests = [];
 
+    /** @var list<array{label: string, remaining: int, icon: string}> */
+    public array $balanceCards = [];
+
     public ?string $createLeaveUrl = null;
 
     public ?string $fullHistoryUrl = null;
@@ -85,6 +88,30 @@ class MyHrmsLeave extends Page
             })
             ->all();
 
+        $iconByType = [
+            'casual' => 'ri-sun-line',
+            'sick' => 'ri-heart-pulse-line',
+            'annual' => 'ri-flight-takeoff-line',
+            'emergency' => 'ri-alarm-warning-line',
+        ];
+
+        $this->balanceCards = collect($this->balanceRows)->map(function (array $row) use ($iconByType): array {
+            $key = strtolower((string) $row['typeName']);
+            $icon = 'ri-calendar-line';
+            foreach ($iconByType as $needle => $cls) {
+                if (str_contains($key, $needle)) {
+                    $icon = $cls;
+                    break;
+                }
+            }
+
+            return [
+                'label' => $row['typeName'],
+                'remaining' => $row['remainingDays'],
+                'icon' => $icon,
+            ];
+        })->all();
+
         $this->recentRequests = HrmsLeaveRequest::query()
             ->where('employeeId', $empId)
             ->with('leaveType')
@@ -96,18 +123,19 @@ class MyHrmsLeave extends Page
                 return [
                     'id' => $r->id,
                     'typeName' => (string) ($r->leaveType?->name ?? '—'),
-                    'startDate' => $r->startDate?->format('M j, Y'),
-                    'endDate' => $r->endDate?->format('M j, Y'),
+                    'startDate' => $r->startDate?->format('Y-m-d'),
+                    'endDate' => $r->endDate?->format('Y-m-d'),
                     'totalDays' => (int) $r->totalDays,
+                    'reason' => (string) ($r->reason ?? ''),
+                    'attachmentFileName' => $r->attachmentFileName,
+                    'recordedAt' => $r->createdAt?->format('Y-m-d'),
+                    'recordedByName' => $r->recordedByName,
                     'status' => (string) $r->status,
-                    'createdAt' => $r->createdAt?->format('M j, Y g:i A'),
                 ];
             })
             ->all();
 
-        if (HrmsLeaveRequestResource::canCreate()) {
-            $this->createLeaveUrl = HrmsLeaveRequestResource::getUrl('create');
-        }
+        $this->createLeaveUrl = null;
 
         $this->fullHistoryUrl = HrmsLeaveRequestResource::getUrl('index');
     }

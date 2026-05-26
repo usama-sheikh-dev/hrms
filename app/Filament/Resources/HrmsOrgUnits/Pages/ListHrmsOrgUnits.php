@@ -1,0 +1,268 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsOrgUnits\Pages;
+
+use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
+use App\Models\HrmsOrgUnit;
+use App\Support\HrmsOrganogram;
+use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Schema;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Url;
+
+class ListHrmsOrgUnits extends ListRecords
+{
+    use InteractsWithHrmsFilamentTheme;
+
+    protected static string $resource = HrmsOrgUnitResource::class;
+
+    protected string $view = 'filament.resources.hrms.orgunits.list-hrms-org-units';
+
+    #[Url(as: 'level')]
+    public string $orgLevel = HrmsOrganogram::LEVEL_WING;
+
+    public string $listSearch = '';
+
+    public ?string $sortColumn = null;
+
+    public ?string $sortDirection = null;
+
+    public int $page = 1;
+
+    public string $statusFilter = 'active';
+
+    public string $alertType = '';
+
+    public string $alertMessage = '';
+
+    public function mount(): void
+    {
+        if (! array_key_exists($this->orgLevel, HrmsOrganogram::LEVEL_LABELS)) {
+            $this->orgLevel = HrmsOrganogram::LEVEL_WING;
+        }
+
+        parent::mount();
+
+        $this->tableSearch = '';
+        $this->tableSort = null;
+        $this->tableFilters = null;
+        $this->tableGrouping = null;
+        $this->activeTab = null;
+        $this->isTableReordering = false;
+
+        if (session()->has('alertType') && session()->has('alertMessage')) {
+            $this->alertType = (string) session('alertType');
+            $this->alertMessage = (string) session('alertMessage');
+            session()->forget(['alertType', 'alertMessage']);
+        }
+
+        if (session()->has('success')) {
+            $this->alertType = 'success';
+            $this->alertMessage = (string) session('success');
+            session()->forget('success');
+        }
+        if (session()->has('error')) {
+            $this->alertType = 'error';
+            $this->alertMessage = (string) session('error');
+            session()->forget('error');
+        }
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return HrmsOrganogram::LEVEL_LABELS[$this->orgLevel] ?? 'Organogram';
+    }
+
+    public function getLayout(): string
+    {
+        return 'layouts.filament-master';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema;
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema;
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [];
+    }
+
+    public function closeAlert(): void
+    {
+        $this->alertMessage = '';
+        $this->alertType = '';
+    }
+
+    public function getTableRecords(): LengthAwarePaginator
+    {
+        $query = HrmsOrgUnit::query()
+            ->where('level', $this->orgLevel)
+            ->with(['parent.parent.parent']);
+
+        if ($this->statusFilter === 'active') {
+            $query->where('status', 'active');
+        } elseif ($this->statusFilter === 'inactive') {
+            $query->where('status', 'inactive');
+        }
+
+        if ($this->listSearch !== '') {
+            $search = '%'.$this->listSearch.'%';
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'LIKE', $search)
+                    ->orWhere('code', 'LIKE', $search);
+            });
+        }
+
+        $sortable = ['name', 'code', 'status', 'createdAt'];
+        if ($this->sortColumn && in_array($this->sortColumn, $sortable, true)) {
+            $query->orderBy($this->sortColumn, $this->sortDirection === 'desc' ? 'desc' : 'asc');
+        } else {
+            $query->orderBy('name', 'asc');
+        }
+
+        return $query->paginate(
+            $this->tableRecordsPerPage,
+            ['*'],
+            'page',
+            $this->page
+        );
+    }
+
+    public function sortTableColumn(string $column): void
+    {
+        if ($this->sortColumn === $column) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortColumn = $column;
+            $this->sortDirection = 'asc';
+        }
+        $this->page = 1;
+    }
+
+    public function getSortDirection(string $column): ?string
+    {
+        if ($this->sortColumn === $column) {
+            return $this->sortDirection;
+        }
+
+        return null;
+    }
+
+    public function gotoPage($page, $pageName = 'page'): void
+    {
+        $this->page = (int) $page;
+    }
+
+    public function nextPage($pageName = 'page'): void
+    {
+        $this->page++;
+    }
+
+    public function previousPage($pageName = 'page'): void
+    {
+        if ($this->page > 1) {
+            $this->page--;
+        }
+    }
+
+    public function updatedListSearch(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedStatusFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedTableRecordsPerPage(): void
+    {
+        $this->page = 1;
+    }
+
+    public function resetFilters(): void
+    {
+        $this->listSearch = '';
+        $this->tableSearch = '';
+        $this->sortColumn = null;
+        $this->sortDirection = null;
+        $this->statusFilter = 'active';
+        $this->page = 1;
+    }
+
+    public function deleteOrgUnit(int $orgUnitId): void
+    {
+        $unit = HrmsOrgUnit::query()->find($orgUnitId);
+
+        if (! $unit) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'Organogram unit not found.';
+
+            return;
+        }
+
+        if (! HrmsOrgUnitResource::canDelete($unit)) {
+            $this->alertType = 'error';
+            if (\App\Support\HrmsOrganogram::isCanonicalWing($unit)) {
+                $this->alertMessage = 'The four HQ directorate wings cannot be removed.';
+            } elseif ($unit->hasActiveChildren()) {
+                $this->alertMessage = 'Remove or deactivate child sections before removing this wing.';
+            } else {
+                $this->alertMessage = 'You do not have permission to remove this unit.';
+            }
+
+            return;
+        }
+
+        $name = $unit->name;
+        $unit->delete();
+
+        $this->alertType = 'success';
+        $this->alertMessage = filled($name)
+            ? "\"{$name}\" was marked inactive."
+            : 'Organogram unit was marked inactive.';
+        $this->page = 1;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $levelLabel = HrmsOrganogram::LEVEL_LABELS[$this->orgLevel] ?? 'Organogram';
+        $singular = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$this->orgLevel] ?? 'Unit';
+        $canCreate = HrmsOrganogram::canCreateAtLevel($this->orgLevel)
+            && HrmsOrgUnitResource::canCreate();
+
+        return [
+            'orgLevel' => $this->orgLevel,
+            'breadcrumbLabel' => $levelLabel,
+            'boxTitle' => $levelLabel.' list',
+            'createLabel' => 'New '.$singular,
+            'createUrl' => $canCreate
+                ? HrmsOrgUnitResource::getUrl('create', ['level' => $this->orgLevel])
+                : null,
+            'tableColspan' => $this->tableColumnCount(),
+        ];
+    }
+
+    public function tableColumnCount(): int
+    {
+        return match ($this->orgLevel) {
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 9,
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 8,
+            HrmsOrganogram::LEVEL_SECTION, HrmsOrganogram::LEVEL_WING => 7,
+            default => 6,
+        };
+    }
+}

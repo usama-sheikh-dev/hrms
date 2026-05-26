@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeType;
 use App\Models\HrmsJobApplication;
 use App\Services\Hrms\HrmsCandidateToEmployeeConversionService;
 use App\Support\Hrms;
@@ -38,7 +39,7 @@ class HrmsConvertApplicationToEmployee extends Page
 
     public string $joiningDate = '';
 
-    public string $employmentType = 'full_time';
+    public ?int $employeeTypeId = null;
 
     public string $password = '';
 
@@ -79,6 +80,10 @@ class HrmsConvertApplicationToEmployee extends Page
         }
 
         $this->joiningDate = now()->format('Y-m-d');
+        $this->employeeTypeId = HrmsEmployeeType::query()
+            ->active()
+            ->where('code', 'full_time')
+            ->value('id');
     }
 
     public function submitConversion(HrmsCandidateToEmployeeConversionService $conversion): void
@@ -90,7 +95,7 @@ class HrmsConvertApplicationToEmployee extends Page
             'designationId' => ['required', 'integer', 'exists:hrms_designations,id'],
             'managerId' => ['nullable', 'integer', 'exists:hrms_employees,id'],
             'joiningDate' => ['required', 'date'],
-            'employmentType' => ['required', 'in:full_time,part_time,contract,intern'],
+            'employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'password' => ['nullable', 'string', 'min:8', 'max:255'],
         ]);
 
@@ -99,7 +104,7 @@ class HrmsConvertApplicationToEmployee extends Page
                 'designation_id' => (int) $this->designationId,
                 'manager_id' => $this->managerId ? (int) $this->managerId : null,
                 'joining_date' => $this->joiningDate,
-                'employment_type' => $this->employmentType,
+                'employee_type_id' => (int) $this->employeeTypeId,
                 'password' => $this->password !== '' ? $this->password : null,
             ], (int) auth()->id());
         } catch (\InvalidArgumentException $e) {
@@ -158,6 +163,7 @@ class HrmsConvertApplicationToEmployee extends Page
             'designations' => $designations,
             'managers' => $managers,
             'departmentId' => $departmentId,
+            'employeeTypes' => HrmsEmployeeType::query()->active()->orderBy('sortOrder')->orderBy('name')->get(['id', 'name']),
             'onboardingUrl' => \App\Filament\Pages\HrmsOnboardingChecklist::getUrl(),
         ];
     }

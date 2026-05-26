@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\HrmsDepartment;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeType;
 use Illuminate\Database\Seeder;
 
 /**
@@ -48,10 +49,12 @@ class HrmsSampleEmployeesSeeder extends Seeder
             ['level' => 'L1', 'status' => 'active']
         );
 
+        $fullTimeTypeId = HrmsEmployeeType::query()->where('code', 'full_time')->value('id');
+
         $base = [
             'phone' => '0300-0000000',
             'joiningDate' => now()->subMonths(8)->toDateString(),
-            'employmentType' => 'full_time',
+            'employeeTypeId' => $fullTimeTypeId,
             'status' => 'active',
             'gender' => 'male',
         ];

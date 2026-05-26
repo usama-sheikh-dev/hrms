@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsJobs\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsJobs\Concerns\ManagesHrmsJobForm;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsDepartment;
 use App\Models\HrmsJob;
@@ -18,12 +19,44 @@ use Filament\Support\Enums\Alignment;
 class EditHrmsJob extends EditRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsJobForm;
 
     protected static string $resource = HrmsJobResource::class;
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
     protected string $view = 'filament.resources.hrms.hrms-form-page';
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        /** @var HrmsJob $job */
+        $job = $this->record;
+        $this->data = array_merge($this->data ?? [], [
+            'jobCode' => $job->jobCode,
+            'title' => $job->title,
+            'bps' => $job->bps,
+            'departmentId' => $job->departmentId,
+            'positionsCount' => $job->positionsCount,
+            'closesAt' => $job->closesAt?->format('Y-m-d'),
+            'location' => $job->location,
+            'employmentType' => $job->employmentType,
+            'experienceLevel' => $job->experienceLevel,
+            'minimumExperienceYears' => $job->minimumExperienceYears,
+            'summary' => $job->summary ?? $job->description,
+            'responsibilities' => $job->responsibilities,
+            'requirements' => $job->requirements,
+            'qualifications' => $job->qualifications,
+            'preferredSkills' => $job->preferredSkills,
+            'benefits' => $job->benefits,
+            'applicationInstructions' => $job->applicationInstructions,
+            'applicationEmail' => $job->applicationEmail,
+            'publishChannelJobPortal' => $job->publishChannelJobPortal,
+            'publishChannelNavttc' => $job->publishChannelNavttc,
+            'publishChannelMedia' => $job->publishChannelMedia,
+        ]);
+    }
 
     public function getLayout(): string
     {
@@ -32,38 +65,33 @@ class EditHrmsJob extends EditRecord
 
     public function defaultForm(Schema $schema): Schema
     {
-        return parent::defaultForm($schema)
-            ->columns(1);
+        return parent::defaultForm($schema)->columns(1);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    protected function mutateFormDataBeforeSave(array $data): array
+    public function saveDraft(): void
     {
-        $data['title'] = $this->data['title'] ?? $data['title'] ?? '';
-        $data['departmentId'] = isset($this->data['departmentId']) ? (int) $this->data['departmentId'] : (int) ($data['departmentId'] ?? 0);
-        $data['description'] = $this->data['description'] ?? $data['description'] ?? null;
-        $data['requirements'] = $this->data['requirements'] ?? $data['requirements'] ?? null;
-        $data['experienceLevel'] = $this->data['experienceLevel'] ?? $data['experienceLevel'] ?? null;
-        $data['positionsCount'] = isset($this->data['positionsCount']) ? (int) $this->data['positionsCount'] : (int) ($data['positionsCount'] ?? 1);
-        $data['status'] = $this->data['status'] ?? $data['status'] ?? 'draft';
+        $this->validateJobForm(false);
+        $data = $this->finalizeJobAttributes($this->collectJobFormData('draft'), false);
+        /** @var HrmsJob $job */
+        $job = $this->record;
+        $job->update($data);
 
-        return $data;
+        session()->flash('success', 'Job posting saved as draft.');
+
+        $this->redirect(static::getResource()::getUrl('view', ['record' => $job]));
     }
 
-    protected function beforeValidate(): void
+    public function publishJob(): void
     {
-        $this->validate([
-            'data.title' => ['required', 'string', 'max:150'],
-            'data.departmentId' => ['required', 'integer', 'exists:hrms_departments,id'],
-            'data.description' => ['nullable', 'string'],
-            'data.requirements' => ['nullable', 'string'],
-            'data.experienceLevel' => ['nullable', 'string', 'max:50'],
-            'data.positionsCount' => ['nullable', 'integer', 'min:1', 'max:9999'],
-            'data.status' => ['nullable', 'in:'.implode(',', HrmsJob::STATUSES)],
-        ]);
+        $this->validateJobForm(true);
+        $data = $this->finalizeJobAttributes($this->collectJobFormData('open'), true);
+        /** @var HrmsJob $job */
+        $job = $this->record;
+        $job->update($data);
+
+        session()->flash('success', 'Job posting published successfully.');
+
+        $this->redirect(static::getResource()::getUrl('view', ['record' => $job]));
     }
 
     protected function getRedirectUrl(): ?string
@@ -73,10 +101,7 @@ class EditHrmsJob extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Job posting updated successfully.'))
-            ->seconds(6);
+        return null;
     }
 
     protected function getFormActions(): array
@@ -102,9 +127,9 @@ class EditHrmsJob extends EditRecord
         return [
             'sectionLabel' => $plural,
             'pageLabel' => 'Edit '.$singular,
-            'listUrl' => $resource::getUrl('index'),
+            'listUrl' => $resource::getUrl('view', ['record' => $this->record]),
             'boxTitle' => 'Edit '.$singular,
-            'backLabel' => 'Back to '.$plural,
+            'backLabel' => 'Back to posting',
             'departments' => HrmsDepartment::query()->orderBy('name')->get(['id', 'name']),
             'jobStatuses' => HrmsJob::STATUSES,
         ];

@@ -91,32 +91,11 @@ final class HrmsLeaveAccess
     }
 
     /**
-     * HRMS admin / platform admins may create leave for another employee (support); HR managers may not.
+     * HR / admin may record leave on behalf of employees (wireframe: manual entry, auto-approved).
      */
     public static function maySubmitLeaveOnBehalfOfOthers(?User $user): bool
     {
-        if (! $user) {
-            return false;
-        }
-
-        if (self::isHrmsHrManager($user)) {
-            return false;
-        }
-
-        $sid = Hrms::systemId();
-
-        if ($user->hasRoleInSystem('HRMS_ADMIN', $sid)) {
-            return true;
-        }
-
-        if ($user->hasRole(['admin', 'INST_REG_ADMIN'])) {
-            return true;
-        }
-
-        $levels = config('hrms.platform_super_levels_full_access', [1, 4, 6]);
-        $super = (int) ($user->getAttribute('super') ?? 0);
-
-        return $super > 0 && is_array($levels) && in_array($super, $levels, true);
+        return self::isHrOrAdmin($user);
     }
 
     /**

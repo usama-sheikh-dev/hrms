@@ -25,6 +25,7 @@ class HrmsEmployeesTable
                 ->with([
                     'department',
                     'designation',
+                    'employeeType',
                     'manager',
                     'project',
                     'domicileProvince',
@@ -73,7 +74,8 @@ class HrmsEmployeesTable
                     ->label('Department'),
                 TextColumn::make('designation.name')
                     ->label('Designation'),
-                TextColumn::make('employmentType')
+                TextColumn::make('employeeType.name')
+                    ->label('Employment type')
                     ->badge(),
                 TextColumn::make('joiningDate')
                     ->label('Joining date')

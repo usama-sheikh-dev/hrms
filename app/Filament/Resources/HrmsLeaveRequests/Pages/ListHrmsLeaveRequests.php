@@ -6,11 +6,14 @@ namespace App\Filament\Resources\HrmsLeaveRequests\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
+use App\Models\HrmsDepartment;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsLeaveRequest;
+use App\Models\HrmsLeaveType;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
+use App\Support\HrmsLeaveStats;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use InvalidArgumentException;
@@ -36,6 +39,12 @@ class ListHrmsLeaveRequests extends ListRecords
 
     /** '' = all statuses. */
     public string $statusFilter = '';
+
+    /** '' = all departments (HR). */
+    public string $departmentFilter = '';
+
+    /** '' = all leave types. */
+    public string $leaveTypeFilter = '';
 
     public string $alertType = '';
 
@@ -199,7 +208,7 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->page = 1;
     }
 
-    public function getTableRecords(): LengthAwarePaginator
+    protected function scopedLeaveQuery()
     {
         $query = HrmsLeaveRequest::query()->with(['employee.department', 'leaveType']);
 
@@ -218,6 +227,15 @@ class ListHrmsLeaveRequests extends ListRecords
             $query->where('status', $this->statusFilter);
         }
 
+        if ($this->departmentFilter !== '' && HrmsLeaveAccess::canViewAllLeaveRequests(auth()->user())) {
+            $deptId = (int) $this->departmentFilter;
+            $query->whereHas('employee', fn ($q) => $q->where('departmentId', $deptId));
+        }
+
+        if ($this->leaveTypeFilter !== '') {
+            $query->where('leaveTypeId', (int) $this->leaveTypeFilter);
+        }
+
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
@@ -228,9 +246,18 @@ class ListHrmsLeaveRequests extends ListRecords
                         ->orWhere('email', 'LIKE', $search);
                 })->orWhereHas('leaveType', function ($tq) use ($search): void {
                     $tq->where('name', 'LIKE', $search);
-                });
+                })->orWhere('reason', 'LIKE', $search)
+                    ->orWhere('attachmentFileName', 'LIKE', $search)
+                    ->orWhere('recordedByName', 'LIKE', $search);
             });
         }
+
+        return $query;
+    }
+
+    public function getTableRecords(): LengthAwarePaginator
+    {
+        $query = $this->scopedLeaveQuery();
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
         $table = (new HrmsLeaveRequest)->getTable();
@@ -312,6 +339,16 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedDepartmentFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedLeaveTypeFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -325,7 +362,22 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->sortDirection = null;
         $this->employeeFilter = '';
         $this->statusFilter = '';
+        $this->departmentFilter = '';
+        $this->leaveTypeFilter = '';
         $this->page = 1;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function getLeaveKpis(): array
+    {
+        $headcount = HrmsEmployee::query()
+            ->where('isActive', true)
+            ->where('status', 'active')
+            ->count();
+
+        return HrmsLeaveStats::summarize($this->scopedLeaveQuery(), $headcount);
     }
 
     /**
@@ -338,14 +390,15 @@ class ListHrmsLeaveRequests extends ListRecords
         $canViewAll = HrmsLeaveAccess::canViewAllLeaveRequests($user);
         $authEmp = HrmsLeaveAccess::authEmployeeId($user);
         $showCreate = $resource::canCreate() && ($canViewAll || $authEmp !== null);
-
         return [
-            'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Leave',
-            'boxTitle' => ($resource::getPluralModelLabel() ?? 'Leave requests').' list',
-            'createLabel' => 'New '.($resource::getModelLabel() ?? 'Leave request'),
+            'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
+            'boxTitle' => 'Leave records',
+            'createLabel' => 'Add leave',
             'createUrl' => $showCreate ? $resource::getUrl('create') : null,
             'showEmployeeFilter' => $canViewAll,
+            'showHrFilters' => $canViewAll,
             'authEmployeeId' => $authEmp,
+            'leaveKpis' => $canViewAll ? $this->getLeaveKpis() : null,
             'employeeFilterOptions' => $canViewAll
                 ? HrmsEmployee::query()
                     ->where('isActive', true)
@@ -353,6 +406,16 @@ class ListHrmsLeaveRequests extends ListRecords
                     ->orderBy('firstName')
                     ->get(['id', 'firstName', 'lastName', 'employeeCode'])
                 : collect(),
+            'departmentFilterOptions' => $canViewAll
+                ? HrmsDepartment::query()
+                    ->where('status', 'active')
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                : collect(),
+            'leaveTypeFilterOptions' => HrmsLeaveType::query()
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ];
     }
 }

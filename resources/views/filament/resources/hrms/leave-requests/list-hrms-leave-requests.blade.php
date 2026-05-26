@@ -18,6 +18,39 @@
                 :autoDismiss="true"
             />
 
+            @if(!empty($leaveKpis))
+                <div class="grid grid-cols-12 gap-4 mb-6">
+                    <div class="col-span-12 sm:col-span-6 xl:col-span-3">
+                        <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
+                            <p class="text-xs font-semibold uppercase text-slate-500 mb-1">Recorded (30 days)</p>
+                            <p class="text-2xl font-bold text-slate-900">{{ $leaveKpis['recorded30'] }}</p>
+                            <p class="text-sm text-slate-500 mb-0">{{ $leaveKpis['manual30'] }} entered manually</p>
+                        </div>
+                    </div>
+                    <div class="col-span-12 sm:col-span-6 xl:col-span-3">
+                        <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
+                            <p class="text-xs font-semibold uppercase text-slate-500 mb-1">Approved (30 days)</p>
+                            <p class="text-2xl font-bold text-emerald-700">{{ $leaveKpis['approved30'] }}</p>
+                            <p class="text-sm text-slate-500 mb-0">Active leave records</p>
+                        </div>
+                    </div>
+                    <div class="col-span-12 sm:col-span-6 xl:col-span-3">
+                        <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
+                            <p class="text-xs font-semibold uppercase text-slate-500 mb-1">On leave today</p>
+                            <p class="text-2xl font-bold text-amber-700">{{ $leaveKpis['onLeaveToday'] }}</p>
+                            <p class="text-sm text-slate-500 mb-0">Approved leave covering today</p>
+                        </div>
+                    </div>
+                    <div class="col-span-12 sm:col-span-6 xl:col-span-3">
+                        <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
+                            <p class="text-xs font-semibold uppercase text-slate-500 mb-1">Employees</p>
+                            <p class="text-2xl font-bold text-slate-900">{{ $leaveKpis['headcount'] }}</p>
+                            <p class="text-sm text-slate-500 mb-0">Active roster</p>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
@@ -49,22 +82,52 @@
                                         style="min-width: 9rem; height: 2rem; padding: 0.25rem 2rem 0.25rem 0.5rem;"
                                     >
                                         <option value="">All statuses</option>
-                                        <option value="pending">Pending</option>
                                         <option value="approved">Approved</option>
-                                        <option value="rejected">Rejected</option>
                                         <option value="cancelled">Cancelled</option>
+                                        <option value="pending">Pending</option>
+                                        <option value="rejected">Rejected</option>
                                     </select>
                                 </div>
+                                @if($showHrFilters ?? false)
+                                    <div class="shrink-0">
+                                        <label class="sr-only" for="hrms-leave-dept-filter">Department</label>
+                                        <select
+                                            id="hrms-leave-dept-filter"
+                                            wire:model.live="departmentFilter"
+                                            class="ti-form-select text-sm"
+                                            style="min-width: 11rem; height: 2rem; padding: 0.25rem 2rem 0.25rem 0.5rem;"
+                                        >
+                                            <option value="">All departments</option>
+                                            @foreach(($departmentFilterOptions ?? collect()) as $dept)
+                                                <option value="{{ $dept->id }}">{{ $dept->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="shrink-0">
+                                        <label class="sr-only" for="hrms-leave-type-filter">Leave type</label>
+                                        <select
+                                            id="hrms-leave-type-filter"
+                                            wire:model.live="leaveTypeFilter"
+                                            class="ti-form-select text-sm"
+                                            style="min-width: 10rem; height: 2rem; padding: 0.25rem 2rem 0.25rem 0.5rem;"
+                                        >
+                                            <option value="">All types</option>
+                                            @foreach(($leaveTypeFilterOptions ?? collect()) as $lt)
+                                                <option value="{{ $lt->id }}">{{ $lt->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
                                 <div class="relative w-full max-w-[300px] sm:w-1/2 sm:min-w-[240px] shrink-0">
                                     <input
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="Search employee or leave type..."
+                                        placeholder="Search employee, type, reason..."
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
-                                @if(filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter))
+                                @if(filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->departmentFilter) || filled($this->leaveTypeFilter))
                                     <button
                                         type="button"
                                         wire:click="resetFilters"
@@ -145,21 +208,11 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>Status</span>
-                                                    @if($this->getSortDirection('status') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('status') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Reason / details</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Attachment</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('createdAt')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Created</span>
+                                                    <span>Recorded</span>
                                                     @if($this->getSortDirection('createdAt') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('createdAt') === 'desc')
@@ -197,10 +250,20 @@
                                                 <td>{{ $row->startDate?->format('M j, Y') ?? '—' }}</td>
                                                 <td>{{ $row->endDate?->format('M j, Y') ?? '—' }}</td>
                                                 <td class="text-end">{{ $row->totalDays ?? '—' }}</td>
-                                                <td>
-                                                    <span class="badge {{ $badgeClass }}">{{ ucfirst($st) }}</span>
+                                                <td class="text-sm max-w-[14rem]">{{ $row->reason ?? '—' }}</td>
+                                                <td class="text-sm">
+                                                    @if(filled($row->attachmentFileName))
+                                                        <i class="ri-attachment-2"></i> {{ $row->attachmentFileName }}
+                                                    @else
+                                                        —
+                                                    @endif
                                                 </td>
-                                                <td class="text-sm text-textmuted">{{ $row->createdAt?->format('M j, Y g:i A') ?? '—' }}</td>
+                                                <td class="text-sm text-textmuted">
+                                                    {{ $row->createdAt?->format('M j, Y') ?? '—' }}
+                                                    @if(filled($row->recordedByName))
+                                                        <div class="text-xs text-slate-500 mt-0.5">by {{ $row->recordedByName }}</div>
+                                                    @endif
+                                                </td>
                                                 <td class="align-middle">
                                                     @php
                                                         $lrCanEdit = \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canEdit($row);
@@ -267,7 +330,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="9" class="text-center py-4">
+                                                <td colspan="10" class="text-center py-4">
                                                     <p class="text-muted mb-0">No leave requests found.</p>
                                                 </td>
                                             </tr>

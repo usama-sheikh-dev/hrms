@@ -4,6 +4,9 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Support\HrmsEmployeeDesignationOptions;
+use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsEmployeeRoleOrgPlacement;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -41,8 +44,27 @@ class CreateHrmsEmployee extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['status'] = 'active';
+        HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
 
-        return $data;
+        return HrmsEmployeeOrgPlacement::normalizeForSave($data);
+    }
+
+    protected function beforeValidate(): void
+    {
+        $placement = [
+            'orgHeadId' => $this->data['orgHeadId'] ?? null,
+            'orgWingId' => $this->data['orgWingId'] ?? null,
+            'orgSectionId' => $this->data['orgSectionId'] ?? null,
+            'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
+            'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+        ];
+        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement(
+            $placement,
+            $this->data['roleLevelCode'] ?? null,
+        );
+        if ($message) {
+            $this->addError('orgWingId', $message);
+        }
     }
 
     protected function getRedirectUrl(): string

@@ -13,6 +13,7 @@ use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Filament\Resources\HrmsDepartments\HrmsDepartmentResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
@@ -59,6 +60,7 @@ class AdminPanelProvider extends PanelProvider
             ->homeUrl('/admin/dashboard')
             ->resources([
                 HrmsDepartmentResource::class,
+                HrmsOrgUnitResource::class,
                 HrmsDesignationResource::class,
                 HrmsEmployeeResource::class,
                 HrmsAttendanceResource::class,
