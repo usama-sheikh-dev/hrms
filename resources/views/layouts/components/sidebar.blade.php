@@ -86,6 +86,8 @@
                             </a>
                         </li>
                         @endif
+                        {{-- Leave Management + My leave — hidden per current scope (pages remain registered). --}}
+                        {{--
                         @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_LEAVE', 'read'))
                         <li class="slide {{ request()->routeIs('filament.admin.resources.hrms-leave-requests.*') ? 'active' : '' }}">
                             <a href="{{ \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::getUrl('index') }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.hrms-leave-requests.*') ? 'active' : '' }}">
@@ -102,6 +104,7 @@
                         </li>
                         @endif
                         @endif
+                        --}}
                         @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'read'))
                         <li class="slide {{ request()->routeIs('filament.admin.resources.hrms-jobs.*') ? 'active' : '' }}">
                             <a href="{{ \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('index') }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.hrms-jobs.*') ? 'active' : '' }}">
@@ -109,6 +112,8 @@
                                 <span class="side-menu__label">{{ __('Job postings') }}</span>
                             </a>
                         </li>
+                        {{-- Hiring pipeline, schedule interview, onboarding — hidden per wireframe scope (keep Job postings). --}}
+                        {{--
                         <li class="slide {{ request()->routeIs('filament.admin.pages.hrms.recruitment.pipeline') ? 'active' : '' }}">
                             <a href="{{ \App\Filament\Pages\HrmsRecruitmentPipeline::getUrl() }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.hrms.recruitment.pipeline') ? 'active' : '' }}">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5M9 11.25v1.5M12 9v3.75m3-6v6" /></svg>
@@ -123,14 +128,42 @@
                             </a>
                         </li>
                         @endif
+                        --}}
                         @endif
                         @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_EMPLOYEES', 'read'))
+                        <li class="slide {{ request()->routeIs('filament.admin.pages.hrms.training') ? 'active' : '' }}">
+                            <a href="{{ \App\Filament\Pages\HrmsTraining::getUrl() }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.hrms.training') ? 'active' : '' }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <span class="side-menu__label">{{ __('Training') }}</span>
+                            </a>
+                        </li>
+                        {{-- My training — hidden per current scope (page remains registered). --}}
+                        {{--
+                        @if(\App\Support\HrmsLeaveAccess::authEmployeeId(auth()->user()))
+                        <li class="slide {{ request()->routeIs('filament.admin.pages.hrms.my-training') ? 'active' : '' }}">
+                            <a href="{{ \App\Filament\Pages\MyHrmsTraining::getUrl() }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.hrms.my-training') ? 'active' : '' }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" /></svg>
+                                <span class="side-menu__label">{{ __('My training') }}</span>
+                            </a>
+                        </li>
+                        @endif
+                        --}}
+                        @endif
+                        @if(\App\Support\HrmsPerformanceAccess::canAccessTeamPerformance(auth()->user()))
+                        <li class="slide {{ request()->routeIs('filament.admin.pages.hrms.performance') ? 'active' : '' }}">
+                            <a href="{{ \App\Filament\Pages\HrmsPerformance::getUrl() }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.hrms.performance') ? 'active' : '' }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+                                <span class="side-menu__label">{{ __('Performance') }}</span>
+                            </a>
+                        </li>
+                        {{--
                         <li class="slide {{ request()->routeIs('filament.admin.pages.hrms.onboarding-checklist') ? 'active' : '' }}">
                             <a href="{{ \App\Filament\Pages\HrmsOnboardingChecklist::getUrl() }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.hrms.onboarding-checklist') ? 'active' : '' }}">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 <span class="side-menu__label">{{ __('Onboarding') }}</span>
                             </a>
                         </li>
+                        --}}
                         @endif
                     @endif
                 </ul>

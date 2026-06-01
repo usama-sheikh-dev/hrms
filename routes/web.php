@@ -10,6 +10,7 @@ use App\Http\Controllers\ErrorController;
 use App\Http\Controllers\FormsController;
 use App\Http\Controllers\Hrms\AttendanceApiController;
 use App\Http\Controllers\Hrms\HrmsAttendanceImportTemplateController;
+use App\Http\Controllers\Api\HrmsPerformanceController;
 use App\Http\Controllers\Hrms\LeaveApiController;
 use App\Http\Controllers\Hrms\RecruitmentApiController;
 use App\Http\Controllers\IconsController;
@@ -128,6 +129,20 @@ Route::middleware([
         Route::middleware(['hrms.ability:leave.submit'])->post('/request', [LeaveApiController::class, 'store'])->name('hrms.api.leave.request');
         /** Cancel: employee (leave.update), HR manager (leave.approve), or support (handled in controller + workflow). */
         Route::patch('/requests/{id}/cancel', [LeaveApiController::class, 'cancel'])->name('hrms.api.leave.requests.cancel');
+    });
+
+    Route::middleware(['hrms.ability:employee.view'])->prefix('performance')->group(function (): void {
+        Route::get('/goals', [HrmsPerformanceController::class, 'listGoals'])->name('hrms.api.performance.goals.index');
+        Route::post('/goals', [HrmsPerformanceController::class, 'storeGoal'])->name('hrms.api.performance.goals.store');
+        Route::patch('/goals/{id}/status', [HrmsPerformanceController::class, 'updateGoalStatus'])
+            ->whereNumber('id')
+            ->name('hrms.api.performance.goals.status');
+        Route::get('/reviews', [HrmsPerformanceController::class, 'listReviews'])->name('hrms.api.performance.reviews.index');
+        Route::post('/reviews', [HrmsPerformanceController::class, 'storeReview'])->name('hrms.api.performance.reviews.store');
+        Route::post('/reviews/{id}/submit', [HrmsPerformanceController::class, 'submitReview'])
+            ->whereNumber('id')
+            ->name('hrms.api.performance.reviews.submit');
+        Route::post('/feedback', [HrmsPerformanceController::class, 'storeFeedback'])->name('hrms.api.performance.feedback.store');
     });
 
     Route::prefix('jobs')->group(function (): void {

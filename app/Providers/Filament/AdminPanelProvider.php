@@ -8,6 +8,10 @@ use App\Filament\Pages\HrmsConvertApplicationToEmployee;
 use App\Filament\Pages\HrmsInterviewSchedule;
 use App\Filament\Pages\HrmsOnboardingChecklist;
 use App\Filament\Pages\HrmsRecruitmentPipeline;
+use App\Filament\Pages\HrmsPerformance;
+use App\Filament\Pages\HrmsTraining;
+use App\Filament\Pages\MyHrmsPerformance;
+use App\Filament\Pages\MyHrmsTraining;
 use App\Filament\Pages\MyHrmsLeave;
 use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
@@ -77,6 +81,10 @@ class AdminPanelProvider extends PanelProvider
                 HrmsInterviewSchedule::class,
                 HrmsConvertApplicationToEmployee::class,
                 HrmsOnboardingChecklist::class,
+                HrmsTraining::class,
+                MyHrmsTraining::class,
+                HrmsPerformance::class,
+                MyHrmsPerformance::class,
             ])
             ->widgets([])
             ->middleware([
