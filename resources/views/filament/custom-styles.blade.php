@@ -197,6 +197,17 @@
         html[data-nav-layout="vertical"] .page .fi-layout main.fi-main > * {
             pointer-events: auto !important;
         }
+
+        /*
+         | Filament searchable selects / table filters render .fi-dropdown-panel (Alpine float)
+         | as a sibling of the Livewire root or outside the direct-child chain above. Those nodes
+         | still sit under fi-main/fi-layout pointer-events:none and cannot receive clicks until
+         | explicitly re-enabled (same pattern as .fi-modal z-index fix).
+         */
+        html[data-nav-layout="vertical"] .fi-dropdown-panel {
+            pointer-events: auto !important;
+            z-index: 10200 !important;
+        }
     }
 
     /* Theme mobile overlay must never block the desktop rail if JS leaves .active on */
@@ -709,6 +720,43 @@
         filter: brightness(1.05);
     }
 
+    /* Convert-to-employee: native date inputs ignore select padding — match select row height */
+    .hrms-ui-ref .hrms-convert-employee-form select.ti-form-select,
+    .hrms-ui-ref .hrms-convert-employee-form input[type="date"].ti-form-select {
+        box-sizing: border-box !important;
+        min-height: 3rem !important;
+        height: 3rem !important;
+        line-height: 1.5rem !important;
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+        padding-inline-start: 1rem !important;
+        padding-inline-end: 2.25rem !important;
+    }
+
+    .hrms-ui-ref .hrms-convert-employee-form input[type="date"].ti-form-select::-webkit-calendar-picker-indicator {
+        margin-inline-end: 0.15rem;
+    }
+
+    /*
+     | Custom HRMS tables (e.g. departments list): theme ti-btn-primary is purple — reuse the
+     | same navy gradient as hrms-ref-btn-primary for pagination when the pagination wrapper uses
+     | the hrms-ref-table-pagination class (see departments list view).
+     */
+    .hrms-ui-ref .hrms-ref-table-pagination .ti-btn.ti-btn-sm.ti-btn-primary {
+        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+        color: #fff !important;
+        border-color: transparent !important;
+    }
+
+    .hrms-ui-ref .hrms-ref-table-pagination .ti-btn.ti-btn-sm.ti-btn-primary:hover:not(:disabled) {
+        filter: brightness(1.05);
+    }
+
+    .hrms-ui-ref .hrms-ref-table-pagination .ti-btn.ti-btn-sm.ti-btn-primary:disabled {
+        opacity: 1;
+        cursor: default;
+    }
+
     .hrms-ui-ref .hrms-ref-panel {
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
     }
@@ -721,7 +769,7 @@
     .hrms-ui-ref .fi-ta-ctn {
         border: 1px solid #e5e7eb !important;
         border-radius: 0.5rem !important;
-        overflow: hidden;
+        overflow: visible;
         background: #fff !important;
     }
 
@@ -1097,6 +1145,100 @@
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action span[x-show],
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action span[x-text] {
         color: #fff !important;
+    }
+
+    /*
+     | Theme ti-btn-primary / ti-btn-secondary use legacy purple — use NVQF HRMS navy instead.
+     */
+    /*
+     | HRMS native selects: hide browser default arrow, use clean chevron + padding (matches list filters).
+     */
+    .hrms-ui-ref select.ti-form-select,
+    .hrms-ui-ref select.hrms-form-select {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        background-color: #fff !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 0.75rem center !important;
+        background-size: 1rem 1rem !important;
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+        padding-inline-start: 0.85rem !important;
+        padding-inline-end: 2.5rem !important;
+        min-height: 2.75rem !important;
+        border: 1px solid #e5e7eb !important;
+        border-radius: 0.375rem !important;
+        font-size: 0.875rem !important;
+        line-height: 1.5 !important;
+        color: #1e293b !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+        text-overflow: ellipsis !important;
+        overflow: hidden !important;
+        white-space: nowrap !important;
+        cursor: pointer !important;
+    }
+
+    .hrms-ui-ref select.ti-form-select.text-sm,
+    .hrms-ui-ref select.hrms-form-select.text-sm {
+        min-height: 2rem !important;
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
+        padding-inline-end: 2rem !important;
+        font-size: 0.875rem !important;
+        line-height: 1.5rem !important;
+    }
+
+    .hrms-ui-ref select.ti-form-select:focus,
+    .hrms-ui-ref select.hrms-form-select:focus {
+        border-color: #4b62be !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(75, 98, 190, 0.15) !important;
+    }
+
+    .hrms-ui-ref select.ti-form-select:disabled,
+    .hrms-ui-ref select.hrms-form-select:disabled {
+        opacity: 0.55 !important;
+        cursor: not-allowed !important;
+        background-color: #f8fafc !important;
+    }
+
+    html.fi .ti-btn.ti-btn-primary:not(.hrms-form-outline-action):not(.hrms-modal-btn-cancel):not(.hrms-modal-btn-danger) {
+        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+        color: #fff !important;
+        border: 0 !important;
+    }
+
+    html.fi .ti-btn.ti-btn-primary:not(.hrms-form-outline-action):not(.hrms-modal-btn-cancel):not(.hrms-modal-btn-danger):hover:not(:disabled) {
+        filter: brightness(1.05);
+    }
+
+    html.fi .ti-btn.ti-btn-secondary:not(.bg-light):not(.text-textmuted) {
+        background: #ffffff !important;
+        color: #334155 !important;
+        border: 1px solid #e2e8f0 !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+    }
+
+    html.fi .ti-btn.ti-btn-secondary:not(.bg-light):not(.text-textmuted):hover:not(:disabled) {
+        background: #f8fafc !important;
+        border-color: #cbd5e1 !important;
+        color: #1e293b !important;
+    }
+
+    .hrms-ref-btn-primary.ti-btn,
+    .hrms-ui-ref .hrms-ref-btn-primary {
+        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+        color: #fff !important;
+        border-radius: 0.5rem !important;
+        font-weight: 600;
+        border: 0 !important;
+    }
+
+    .hrms-ref-btn-primary.ti-btn:hover,
+    .hrms-ui-ref .hrms-ref-btn-primary:hover {
+        filter: brightness(1.05);
     }
 
 </style>

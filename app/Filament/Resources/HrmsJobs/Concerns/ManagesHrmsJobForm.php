@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsJobs\Concerns;
+
+use App\Models\HrmsJob;
+use App\Support\HrmsJobPosting;
+use Illuminate\Validation\ValidationException;
+
+trait ManagesHrmsJobForm
+{
+    protected function initializeJobFormDefaults(): void
+    {
+        $this->data['positionsCount'] = $this->data['positionsCount'] ?? 1;
+        $this->data['status'] = $this->data['status'] ?? 'draft';
+        $this->data['title'] = $this->data['title'] ?? '';
+        $this->data['departmentId'] = $this->data['departmentId'] ?? '';
+        $this->data['jobCode'] = $this->data['jobCode'] ?? '';
+        $this->data['bps'] = $this->data['bps'] ?? '';
+        $this->data['location'] = $this->data['location'] ?? 'Islamabad (HQ)';
+        $this->data['employmentType'] = $this->data['employmentType'] ?? 'Regular';
+        $this->data['experienceLevel'] = $this->data['experienceLevel'] ?? 'Mid level';
+        $this->data['closesAt'] = $this->data['closesAt'] ?? now()->addDays(30)->format('Y-m-d');
+        $this->data['summary'] = $this->data['summary'] ?? '';
+        $this->data['description'] = $this->data['description'] ?? '';
+        $this->data['responsibilities'] = $this->data['responsibilities'] ?? '';
+        $this->data['requirements'] = $this->data['requirements'] ?? '';
+        $this->data['qualifications'] = $this->data['qualifications'] ?? '';
+        $this->data['preferredSkills'] = $this->data['preferredSkills'] ?? '';
+        $this->data['benefits'] = $this->data['benefits'] ?? '';
+        $this->data['applicationInstructions'] = $this->data['applicationInstructions'] ?? 'Apply through the NAVTTC careers portal before the closing date. Only shortlisted candidates will be contacted.';
+        $this->data['applicationEmail'] = $this->data['applicationEmail'] ?? '';
+        $this->data['publishChannelJobPortal'] = (bool) ($this->data['publishChannelJobPortal'] ?? false);
+        $this->data['publishChannelNavttc'] = (bool) ($this->data['publishChannelNavttc'] ?? false);
+        $this->data['publishChannelMedia'] = (bool) ($this->data['publishChannelMedia'] ?? false);
+        $this->data['minimumExperienceYears'] = $this->data['minimumExperienceYears'] ?? '';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function collectJobFormData(string $status): array
+    {
+        $summary = trim((string) ($this->data['summary'] ?? ''));
+
+        return [
+            'jobCode' => filled($this->data['jobCode'] ?? null)
+                ? trim((string) $this->data['jobCode'])
+                : null,
+            'title' => trim((string) ($this->data['title'] ?? '')),
+            'bps' => trim((string) ($this->data['bps'] ?? '')),
+            'departmentId' => (int) ($this->data['departmentId'] ?? 0),
+            'summary' => $summary,
+            'description' => $summary !== '' ? $summary : ($this->data['description'] ?? null),
+            'responsibilities' => $this->data['responsibilities'] ?? null,
+            'requirements' => $this->data['requirements'] ?? null,
+            'qualifications' => $this->data['qualifications'] ?? null,
+            'preferredSkills' => $this->data['preferredSkills'] ?? null,
+            'benefits' => $this->data['benefits'] ?? null,
+            'applicationInstructions' => $this->data['applicationInstructions'] ?? null,
+            'applicationEmail' => trim((string) ($this->data['applicationEmail'] ?? '')),
+            'experienceLevel' => $this->data['experienceLevel'] ?? null,
+            'location' => $this->data['location'] ?? null,
+            'employmentType' => $this->data['employmentType'] ?? null,
+            'minimumExperienceYears' => filled($this->data['minimumExperienceYears'] ?? null)
+                ? (int) $this->data['minimumExperienceYears']
+                : null,
+            'closesAt' => $this->data['closesAt'] ?? null,
+            'positionsCount' => max(1, (int) ($this->data['positionsCount'] ?? 1)),
+            'status' => $status,
+            'publishChannelJobPortal' => (bool) ($this->data['publishChannelJobPortal'] ?? false),
+            'publishChannelNavttc' => (bool) ($this->data['publishChannelNavttc'] ?? false),
+            'publishChannelMedia' => (bool) ($this->data['publishChannelMedia'] ?? false),
+        ];
+    }
+
+    protected function validateJobForm(bool $publishing): void
+    {
+        $rules = [
+            'data.title' => ['required', 'string', 'max:150'],
+            'data.departmentId' => ['required', 'integer', 'exists:hrms_departments,id'],
+            'data.bps' => ['required', 'string', 'max:20'],
+            'data.closesAt' => ['required', 'date'],
+            'data.summary' => ['nullable', 'string'],
+            'data.responsibilities' => ['nullable', 'string'],
+            'data.requirements' => ['nullable', 'string'],
+            'data.qualifications' => ['nullable', 'string'],
+            'data.preferredSkills' => ['nullable', 'string'],
+            'data.benefits' => ['nullable', 'string'],
+            'data.applicationInstructions' => ['nullable', 'string'],
+            'data.applicationEmail' => ['nullable', 'email', 'max:150'],
+            'data.experienceLevel' => ['nullable', 'string', 'max:50'],
+            'data.location' => ['nullable', 'string', 'max:150'],
+            'data.employmentType' => ['nullable', 'string', 'max:50'],
+            'data.minimumExperienceYears' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'data.positionsCount' => ['nullable', 'integer', 'min:1', 'max:9999'],
+            'data.jobCode' => ['nullable', 'string', 'max:40'],
+        ];
+
+        $this->validate($rules);
+
+        if (! $publishing) {
+            return;
+        }
+
+        $data = $this->data;
+        $errors = [];
+
+        if (! HrmsJobPosting::hasActivePublishChannel($data)) {
+            $errors['data.publishChannelJobPortal'] = 'Select at least one channel where this job should be published.';
+        }
+
+        if (! filled($data['applicationEmail'] ?? null)) {
+            $errors['data.applicationEmail'] = 'Enter the email address where candidates should send applications.';
+        }
+
+        $summary = trim((string) ($data['summary'] ?? ''));
+        $resp = trim((string) ($data['responsibilities'] ?? ''));
+        $req = trim((string) ($data['requirements'] ?? ''));
+        if ($summary === '' && $resp === '' && $req === '') {
+            $errors['data.summary'] = 'Add a summary or key responsibilities / requirements before publishing.';
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function finalizeJobAttributes(array $data, bool $publishing): array
+    {
+        if ($publishing) {
+            $data['status'] = 'open';
+            $data['publishedAt'] = now();
+        } else {
+            $data['status'] = 'draft';
+        }
+
+        if (! filled($data['jobCode'] ?? null)) {
+            $data['jobCode'] = HrmsJob::generateJobCode();
+        }
+
+        $data['applicationEmail'] = filled($data['applicationEmail'] ?? null)
+            ? $data['applicationEmail']
+            : null;
+
+        return $data;
+    }
+}

@@ -1,0 +1,306 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hrms;
+
+use App\Models\HrmsAttendance;
+use App\Models\HrmsEmployee;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use LogicException;
+
+final class HrmsAttendanceService
+{
+    public function checkIn(
+        int $employeeId,
+        ?string $note = null,
+        ?Carbon $at = null,
+        ?int $markedByLoginId = null,
+    ): HrmsAttendance {
+        $this->assertActiveEmployee($employeeId);
+        $at = $at ?? Carbon::now();
+        $date = $at->format('Y-m-d');
+
+        return DB::transaction(function () use ($employeeId, $date, $at, $note, $markedByLoginId): HrmsAttendance {
+            /** @var HrmsAttendance|null $record */
+            $record = HrmsAttendance::query()
+                ->where('employeeId', $employeeId)
+                ->whereDate('attendanceDate', $date)
+                ->lockForUpdate()
+                ->first();
+
+            if ($record && $record->checkInTime !== null) {
+                throw new LogicException('This employee has already checked in for '.$date.'.');
+            }
+
+            if (! $record) {
+                $record = new HrmsAttendance([
+                    'employeeId' => $employeeId,
+                    'attendanceDate' => $date,
+                ]);
+            }
+
+            $record->checkInTime = $at->format('H:i:s');
+            $record->checkInNote = $note;
+            $record->markedBy = $markedByLoginId;
+            $record->status = $this->statusAfterCheckIn($at);
+            $record->save();
+
+            return $record->fresh();
+        });
+    }
+
+    public function checkOut(
+        int $employeeId,
+        ?string $note = null,
+        ?Carbon $at = null,
+        ?int $markedByLoginId = null,
+    ): HrmsAttendance {
+        $this->assertActiveEmployee($employeeId);
+        $at = $at ?? Carbon::now();
+        $date = $at->format('Y-m-d');
+
+        return DB::transaction(function () use ($employeeId, $date, $at, $note, $markedByLoginId): HrmsAttendance {
+            /** @var HrmsAttendance|null $record */
+            $record = HrmsAttendance::query()
+                ->where('employeeId', $employeeId)
+                ->whereDate('attendanceDate', $date)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $record || $record->checkInTime === null) {
+                throw new LogicException('Check-in is required before check-out for '.$date.'.');
+            }
+
+            if ($record->checkOutTime !== null) {
+                throw new LogicException('This employee has already checked out for '.$date.'.');
+            }
+
+            $record->checkOutTime = $at->format('H:i:s');
+            $record->checkOutNote = $note;
+            if ($markedByLoginId !== null) {
+                $record->markedBy = $markedByLoginId;
+            }
+
+            $dateStr = $record->attendanceDate instanceof Carbon
+                ? $record->attendanceDate->format('Y-m-d')
+                : (string) $record->attendanceDate;
+
+            $hours = $this->diffHoursDecimal((string) $record->checkInTime, $record->checkOutTime, $dateStr);
+            $record->totalHours = $hours;
+            $record->status = $this->statusAfterCheckOut($hours, (string) $record->checkInTime, $dateStr);
+            $record->save();
+
+            return $record->fresh();
+        });
+    }
+
+    /**
+     * Manual create/update for HR (full row).
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function saveManual(array $attributes, ?int $markedByLoginId = null): HrmsAttendance
+    {
+        $employeeId = (int) ($attributes['employeeId'] ?? 0);
+        $this->assertActiveEmployee($employeeId);
+
+        return DB::transaction(function () use ($attributes, $markedByLoginId, $employeeId): HrmsAttendance {
+            foreach (['checkInTime', 'checkOutTime'] as $key) {
+                if (
+                    isset($attributes[$key])
+                    && is_string($attributes[$key])
+                    && $attributes[$key] !== ''
+                    && preg_match('/^\d{2}:\d{2}$/', $attributes[$key])
+                ) {
+                    $attributes[$key] .= ':00';
+                }
+            }
+
+            $date = Carbon::parse((string) ($attributes['attendanceDate'] ?? ''))->format('Y-m-d');
+
+            /** @var HrmsAttendance $record */
+            $record = HrmsAttendance::query()
+                ->where('employeeId', $employeeId)
+                ->whereDate('attendanceDate', $date)
+                ->lockForUpdate()
+                ->first() ?? new HrmsAttendance;
+
+            $record->fill([
+                'employeeId' => $employeeId,
+                'attendanceDate' => $date,
+                'checkInTime' => $attributes['checkInTime'] ?? null,
+                'checkOutTime' => $attributes['checkOutTime'] ?? null,
+                'status' => (string) ($attributes['status'] ?? 'present'),
+                'checkInNote' => $attributes['checkInNote'] ?? null,
+                'checkOutNote' => $attributes['checkOutNote'] ?? null,
+            ]);
+
+            if ($markedByLoginId !== null) {
+                $record->markedBy = $markedByLoginId;
+            }
+
+            if ($record->checkInTime && $record->checkOutTime) {
+                $record->totalHours = $this->diffHoursDecimal(
+                    (string) $record->checkInTime,
+                    (string) $record->checkOutTime,
+                    $date
+                );
+                $record->status = $this->statusAfterCheckOut(
+                    (float) $record->totalHours,
+                    (string) $record->checkInTime,
+                    $date
+                );
+            } elseif ($record->checkInTime) {
+                $record->totalHours = null;
+                $record->status = $this->statusAfterCheckIn(
+                    Carbon::parse($date.' '.(string) $record->checkInTime)
+                );
+            } else {
+                $record->totalHours = null;
+            }
+
+            $record->save();
+
+            return $record->fresh();
+        });
+    }
+
+    public function diffHoursDecimal(string $checkInHms, string $checkOutHms, string $attendanceDate): float
+    {
+        $start = Carbon::parse($attendanceDate.' '.$checkInHms);
+        $end = Carbon::parse($attendanceDate.' '.$checkOutHms);
+        if ($end->lessThanOrEqualTo($start)) {
+            $end = $end->copy()->addDay();
+        }
+
+        return round($start->floatDiffInHours($end), 2);
+    }
+
+    /**
+     * Mark each calendar day in the inclusive range as on leave (used after leave approval).
+     * Clears check-in/out so the row reflects full-day leave.
+     */
+    public function markOnLeaveForDateRange(int $employeeId, string $startYmd, string $endYmd, ?int $markedByLoginId = null): void
+    {
+        $this->assertActiveEmployee($employeeId);
+
+        $from = Carbon::parse($startYmd)->startOfDay();
+        $to = Carbon::parse($endYmd)->startOfDay();
+
+        if ($to->lt($from)) {
+            throw new InvalidArgumentException('Invalid leave date range for attendance.');
+        }
+
+        DB::transaction(function () use ($employeeId, $from, $to, $markedByLoginId): void {
+            for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
+                $date = $d->format('Y-m-d');
+
+                /** @var HrmsAttendance $record */
+                $record = HrmsAttendance::query()
+                    ->where('employeeId', $employeeId)
+                    ->whereDate('attendanceDate', $date)
+                    ->lockForUpdate()
+                    ->first() ?? new HrmsAttendance;
+
+                $record->fill([
+                    'employeeId' => $employeeId,
+                    'attendanceDate' => $date,
+                    'checkInTime' => null,
+                    'checkOutTime' => null,
+                    'totalHours' => null,
+                    'status' => 'on_leave',
+                ]);
+
+                if ($markedByLoginId !== null) {
+                    $record->markedBy = $markedByLoginId;
+                }
+
+                $record->save();
+            }
+        });
+    }
+
+    /**
+     * @return array{present: int, absent: int, late: int, half_day: int, on_leave: int, missing_check_out: int}
+     */
+    public function todaySummary(?Carbon $on = null): array
+    {
+        $on = $on ?? Carbon::today();
+        $date = $on->format('Y-m-d');
+
+        $base = HrmsAttendance::query()->whereDate('attendanceDate', $date);
+
+        return [
+            'present' => (clone $base)->where('status', 'present')->count(),
+            'absent' => (clone $base)->where('status', 'absent')->count(),
+            'late' => (clone $base)->where('status', 'late')->count(),
+            'half_day' => (clone $base)->where('status', 'half_day')->count(),
+            'on_leave' => (clone $base)->where('status', 'on_leave')->count(),
+            'missing_check_out' => (clone $base)
+                ->whereNotNull('checkInTime')
+                ->whereNull('checkOutTime')
+                ->count(),
+        ];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function monthlyStatusCounts(int $employeeId, int $year, int $month): array
+    {
+        $base = HrmsAttendance::query()
+            ->where('employeeId', $employeeId)
+            ->whereYear('attendanceDate', $year)
+            ->whereMonth('attendanceDate', $month);
+
+        return [
+            'present' => (clone $base)->where('status', 'present')->count(),
+            'absent' => (clone $base)->where('status', 'absent')->count(),
+            'late' => (clone $base)->where('status', 'late')->count(),
+            'half_day' => (clone $base)->where('status', 'half_day')->count(),
+            'on_leave' => (clone $base)->where('status', 'on_leave')->count(),
+        ];
+    }
+
+    private function assertActiveEmployee(int $employeeId): void
+    {
+        $exists = HrmsEmployee::query()
+            ->whereKey($employeeId)
+            ->where('isActive', true)
+            ->exists();
+
+        if (! $exists) {
+            throw new InvalidArgumentException('Employee not found or inactive.');
+        }
+    }
+
+    private function lateThresholdForDate(string $dateYmd): Carbon
+    {
+        $time = (string) config('hrms.attendance_late_after', '09:30:00');
+
+        return Carbon::parse($dateYmd.' '.$time);
+    }
+
+    private function statusAfterCheckIn(Carbon $checkInAt): string
+    {
+        $date = $checkInAt->format('Y-m-d');
+        $threshold = $this->lateThresholdForDate($date);
+
+        return $checkInAt->greaterThan($threshold) ? 'late' : 'present';
+    }
+
+    private function statusAfterCheckOut(float $totalHours, string $checkInHms, string $dateYmd): string
+    {
+        $minFull = (float) config('hrms.attendance_minimum_full_day_hours', 4);
+        if ($totalHours < $minFull) {
+            return 'half_day';
+        }
+
+        $checkInAt = Carbon::parse($dateYmd.' '.$checkInHms);
+
+        return $checkInAt->greaterThan($this->lateThresholdForDate($dateYmd)) ? 'late' : 'present';
+    }
+}

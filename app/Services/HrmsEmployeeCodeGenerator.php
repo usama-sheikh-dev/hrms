@@ -12,8 +12,8 @@ final class HrmsEmployeeCodeGenerator
     {
         return DB::transaction(function (): string {
             $max = (int) DB::table('hrms_employees')
-                ->where('employee_code', 'like', 'EMP-%')
-                ->selectRaw('MAX(CAST(SUBSTRING(employee_code, 5) AS UNSIGNED)) as max_num')
+                ->where('employeeCode', 'like', 'EMP-%')
+                ->selectRaw('MAX(CAST(SUBSTRING(employeeCode, 5) AS UNSIGNED)) as max_num')
                 ->value('max_num');
 
             $next = $max + 1;

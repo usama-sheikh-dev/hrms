@@ -892,7 +892,9 @@
                                         Recent Applications
                                         <x-info-tooltip dataSource="institute_applications table" dateFilter="None (shows latest 5)" parameters="Displays 5 most recent applications with relationships loaded" notes="Not filtered by date range" />
                                     </div>
-                                    <a href="{{ route('filament.admin.pages.applications') }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                                    @if (\Illuminate\Support\Facades\Route::has('filament.admin.pages.applications'))
+                                        <a href="{{ route('filament.admin.pages.applications') }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                                    @endif
                                 </div>
                                 <div class="box-body p-0">
                                     <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
@@ -933,7 +935,9 @@
                                         Pending Applications
                                         <x-info-tooltip dataSource="institute_applications table" dateFilter="None" parameters="Status = 0 (Pending) OR approved for visit but no visit assigned" notes="Shows applications needing attention, not filtered by date range" />
                                     </div>
-                                    <a href="{{ route('filament.admin.pages.applications', ['tableSearch' => '', 'status' => 0]) }}" class="ti-btn ti-btn-light btn-wave px-2 py-[0.26rem] text-textmuted dark:text-textmuted/50 waves-effect waves-light">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                                    @if (\Illuminate\Support\Facades\Route::has('filament.admin.pages.applications'))
+                                        <a href="{{ route('filament.admin.pages.applications', ['tableSearch' => '', 'status' => 0]) }}" class="ti-btn ti-btn-light btn-wave px-2 py-[0.26rem] text-textmuted dark:text-textmuted/50 waves-effect waves-light">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                                    @endif
                                 </div>
                                 <div class="box-body p-0">
                                     <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
@@ -977,7 +981,9 @@
                                         Applications By District
                                         <x-info-tooltip dataSource="institute_applications + deposit_slips + districts tables" dateFilter="deposit_slips.date_of_deposit (NOT created_at)" parameters="Only includes applications where is_fee_submitted = 1, grouped by district" notes="Uses deposit date, not application creation date. Only shows fee-submitted applications" />
                                     </div>
-                                    <a href="{{ route('filament.admin.pages.dashboard-details', array_filter(['type' => 'district-wise', 'from_date' => $this->fromDate, 'to_date' => $this->toDate])) }}" class="ti-btn ti-btn-light btn-wave px-2 py-[0.26rem] text-textmuted dark:text-textmuted/50 waves-effect waves-light">View All</a>
+                                    @if (\Illuminate\Support\Facades\Route::has('filament.admin.pages.dashboard-details'))
+                                        <a href="{{ route('filament.admin.pages.dashboard-details', array_filter(['type' => 'district-wise', 'from_date' => $this->fromDate, 'to_date' => $this->toDate])) }}" class="ti-btn ti-btn-light btn-wave px-2 py-[0.26rem] text-textmuted dark:text-textmuted/50 waves-effect waves-light">View All</a>
+                                    @endif
                                 </div>
                                 <div class="box-body">
                                     <ul class="list-none sales-country-list">

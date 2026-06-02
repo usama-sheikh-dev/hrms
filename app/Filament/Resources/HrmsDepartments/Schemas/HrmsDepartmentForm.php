@@ -2,9 +2,8 @@
 
 namespace App\Filament\Resources\HrmsDepartments\Schemas;
 
-use App\Filament\Resources\Concerns\HrmsFormLayout;
-use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 class HrmsDepartmentForm
@@ -15,18 +14,9 @@ class HrmsDepartmentForm
             ->components([
                 Section::make('Department details')
                     ->schema([
-                        TextInput::make('name')
-                            ->label('Department name')
-                            ->placeholder('Department name')
-                            ->required()
-                            ->maxLength(255),
-                        TextInput::make('code')
-                            ->label('Code')
-                            ->placeholder('Optional')
-                            ->maxLength(50)
-                            ->default(null),
+                        View::make('filament.resources.hrms.departments.department-form-fields'),
                     ])
-                    ->columns(HrmsFormLayout::sectionColumns()),
+                    ->columns(1),
             ]);
     }
 }

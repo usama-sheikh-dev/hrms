@@ -1,19 +1,26 @@
 {{-- Single root element wrapper for Livewire compliance --}}
-{{-- /admin/dashboard and /admin/dashboard?v2 both use the same view selection (legacy ?v2 no longer switches to NVQS-only layout). --}}
-{{-- registration/dashboard redirects to /admin/dashboard so both URLs show the same registration dashboard. --}}
 <div>
     @php
-        $userRole = $this->getUserRole();
-        // Institute user: show legacy progress dashboard only when institute is NOT recommended/certificate_printed
-        $myCertStatus = $this->getMyCertificateStatusForNvqf();
-        $instituteIsRecommended = $myCertStatus && in_array($myCertStatus['status'] ?? '', ['recommended', 'certificate_printed'], true);
-        $showOldDashboardForInstituteUser = ($userRole === 'INST_REG_INST_USER' && !$instituteIsRecommended);
+        $user = auth()->user();
+        $instituteRoles = \App\Filament\Resources\Dashboard\Pages\Dashboard::instituteRegistrationDashboardRoleCodes();
+        $isInstituteRegistrationUser = $user && $user->hasAnyRole($instituteRoles);
     @endphp
-    
-    @if($showOldDashboardForInstituteUser)
-        @include('filament.resources.dashboard.dashboard')
+
+    @if ($isInstituteRegistrationUser)
+        @php
+            $userRole = $this->getUserRole();
+            $myCertStatus = $this->getMyCertificateStatusForNvqf();
+            $instituteIsRecommended = $myCertStatus && in_array($myCertStatus['status'] ?? '', ['recommended', 'certificate_printed'], true);
+            $showOldDashboardForInstituteUser = ($userRole === \App\Enums\RegistrationRoleCode::INST_REG_INST_USER->value && ! $instituteIsRecommended);
+        @endphp
+        @if ($showOldDashboardForInstituteUser)
+            @include('filament.resources.dashboard.dashboard')
+        @else
+            @include('filament.resources.dashboard.registration-dashboard')
+        @endif
+    @elseif ($user && \App\Support\Hrms::can($user))
+        @include('filament.resources.dashboard.hrms-home')
     @else
-        @include('filament.resources.dashboard.registration-dashboard')
+        @include('filament.resources.dashboard.admin-home')
     @endif
 </div>
-

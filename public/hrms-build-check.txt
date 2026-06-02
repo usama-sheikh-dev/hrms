@@ -1,0 +1,3 @@
+HRMS build: job-postings-v2 + leave-wireframe-v2
+Updated: 2026-05-26
+If you do not see new job form (Publish channels, Save draft), you are on the wrong app URL or cached views.

@@ -10,107 +10,175 @@ class HrmsEmployee extends Model
 {
     protected $table = 'hrms_employees';
 
+    public static $snakeAttributes = false;
+
+    const CREATED_AT = 'createdAt';
+
+    const UPDATED_AT = 'updatedAt';
+
     /**
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'is_active' => true,
+        'isActive' => true,
     ];
 
     protected $fillable = [
-        'employee_code',
-        'emp_number',
-        'first_name',
-        'last_name',
+        'employeeCode',
+        'empNumber',
+        'firstName',
+        'lastName',
         'email',
         'phone',
         'cnic',
-        'date_of_birth',
+        'dateOfBirth',
         'gender',
         'address',
-        'profile_photo',
-        'department_id',
-        'designation_id',
-        'project_id',
-        'manager_id',
-        'employment_type',
-        'joining_date',
+        'profilePhoto',
+        'departmentId',
+        'roleLevelCode',
+        'orgHeadId',
+        'orgWingId',
+        'orgSectionId',
+        'orgSubSection1Id',
+        'orgSubSection2Id',
+        'designationId',
+        'projectId',
+        'managerId',
+        'employeeTypeId',
+        'joiningDate',
         'status',
-        'is_active',
+        'isActive',
         'specialization',
-        'date_of_retirement',
-        'domicile_province_id',
-        'qualification_id',
-        'user_id',
+        'dateOfRetirement',
+        'domicileProvinceId',
+        'qualificationId',
+        'userId',
     ];
 
     protected function casts(): array
     {
         return [
-            'department_id' => 'integer',
-            'designation_id' => 'integer',
-            'project_id' => 'integer',
-            'manager_id' => 'integer',
-            'domicile_province_id' => 'integer',
-            'qualification_id' => 'integer',
-            'user_id' => 'integer',
-            'is_active' => 'boolean',
-            'date_of_birth' => 'date',
-            'joining_date' => 'date',
-            'date_of_retirement' => 'date',
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
+            'departmentId' => 'integer',
+            'orgHeadId' => 'integer',
+            'orgWingId' => 'integer',
+            'orgSectionId' => 'integer',
+            'orgSubSection1Id' => 'integer',
+            'orgSubSection2Id' => 'integer',
+            'designationId' => 'integer',
+            'projectId' => 'integer',
+            'managerId' => 'integer',
+            'employeeTypeId' => 'integer',
+            'domicileProvinceId' => 'integer',
+            'qualificationId' => 'integer',
+            'userId' => 'integer',
+            'isActive' => 'boolean',
+            'dateOfBirth' => 'date',
+            'joiningDate' => 'date',
+            'dateOfRetirement' => 'date',
+            'createdAt' => 'datetime',
+            'updatedAt' => 'datetime',
         ];
     }
 
     public function department(): BelongsTo
     {
-        return $this->belongsTo(HrmsDepartment::class, 'department_id');
+        return $this->belongsTo(HrmsDepartment::class, 'departmentId');
+    }
+
+    public function orgHead(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgHead::class, 'orgHeadId');
+    }
+
+    public function orgWing(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
+    }
+
+    public function orgSection(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSection::class, 'orgSectionId');
+    }
+
+    public function orgSubSection1(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSection1::class, 'orgSubSection1Id');
+    }
+
+    public function orgSubSection2(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSection2::class, 'orgSubSection2Id');
     }
 
     public function designation(): BelongsTo
     {
-        return $this->belongsTo(HrmsDesignation::class, 'designation_id');
+        return $this->belongsTo(HrmsDesignation::class, 'designationId');
+    }
+
+    public function employeeType(): BelongsTo
+    {
+        return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
     }
 
     public function manager(): BelongsTo
     {
-        return $this->belongsTo(self::class, 'manager_id');
+        return $this->belongsTo(self::class, 'managerId');
     }
 
     public function directReports(): HasMany
     {
-        return $this->hasMany(self::class, 'manager_id');
+        return $this->hasMany(self::class, 'managerId');
     }
 
     public function documents(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeDocument::class, 'employee_id');
+        return $this->hasMany(HrmsEmployeeDocument::class, 'employeeId');
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(HrmsAttendance::class, 'employeeId')->orderByDesc('attendanceDate');
+    }
+
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(HrmsLeaveRequest::class, 'employeeId')->orderByDesc('startDate');
+    }
+
+    public function leaveBalances(): HasMany
+    {
+        return $this->hasMany(HrmsLeaveBalance::class, 'employeeId');
+    }
+
+    public function onboardingChecklist(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeOnboarding::class, 'employeeId')->orderBy('taskId');
     }
 
     public function project(): BelongsTo
     {
-        return $this->belongsTo(HrmsProject::class, 'project_id');
+        return $this->belongsTo(HrmsProject::class, 'projectId');
     }
 
     public function domicileProvince(): BelongsTo
     {
-        return $this->belongsTo(Province::class, 'domicile_province_id', 'provinceId');
+        return $this->belongsTo(Province::class, 'domicileProvinceId', 'provinceId');
     }
 
     public function hrQualification(): BelongsTo
     {
-        return $this->belongsTo(AmsHrQualification::class, 'qualification_id');
+        return $this->belongsTo(AmsHrQualification::class, 'qualificationId');
     }
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id', 'loginId');
+        return $this->belongsTo(User::class, 'userId', 'loginId');
     }
 
     public function getFullNameAttribute(): string
     {
-        return trim($this->first_name.' '.$this->last_name);
+        return trim($this->firstName.' '.$this->lastName);
     }
 
     /**
@@ -122,17 +190,17 @@ class HrmsEmployee extends Model
             return false;
         }
 
-        if (! $this->is_active) {
+        if (! $this->isActive) {
             return true;
         }
 
-        $this->is_active = false;
+        $this->isActive = false;
 
         return $this->save();
     }
 
     public function scopeActive($query)
     {
-        return $query->where('is_active', true)->where('status', 'active');
+        return $query->where('isActive', true)->where('status', 'active');
     }
 }

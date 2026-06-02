@@ -9,30 +9,30 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('hrms_employees', function (Blueprint $table) {
-            if (! Schema::hasColumn('hrms_employees', 'emp_number')) {
-                $table->string('emp_number', 50)->nullable()->unique('hrms_employees_emp_number_unique')->after('id')
-                    ->comment('Official emp # if different from employee_code');
+            if (! Schema::hasColumn('hrms_employees', 'empNumber')) {
+                $table->string('empNumber', 50)->nullable()->unique('hrms_employees_empNumber_unique')->after('id')
+                    ->comment('Official emp # if different from employeeCode');
             }
-            if (! Schema::hasColumn('hrms_employees', 'project_id')) {
-                $table->unsignedBigInteger('project_id')->nullable()->after('designation_id')
+            if (! Schema::hasColumn('hrms_employees', 'projectId')) {
+                $table->unsignedBigInteger('projectId')->nullable()->after('designationId')
                     ->comment('ERD: optional project assignment');
             }
             if (! Schema::hasColumn('hrms_employees', 'specialization')) {
                 $table->string('specialization', 255)->nullable()->after('status');
             }
-            if (! Schema::hasColumn('hrms_employees', 'date_of_retirement')) {
-                $table->date('date_of_retirement')->nullable()->after('specialization');
+            if (! Schema::hasColumn('hrms_employees', 'dateOfRetirement')) {
+                $table->date('dateOfRetirement')->nullable()->after('specialization');
             }
-            if (! Schema::hasColumn('hrms_employees', 'domicile_province_id')) {
-                $table->integer('domicile_province_id')->nullable()->after('date_of_retirement');
+            if (! Schema::hasColumn('hrms_employees', 'domicileProvinceId')) {
+                $table->integer('domicileProvinceId')->nullable()->after('dateOfRetirement');
             }
-            if (! Schema::hasColumn('hrms_employees', 'qualification_id')) {
-                $table->integer('qualification_id')->nullable()->after('domicile_province_id');
+            if (! Schema::hasColumn('hrms_employees', 'qualificationId')) {
+                $table->integer('qualificationId')->nullable()->after('domicileProvinceId');
             }
         });
 
         $this->tryAddForeign(function (Blueprint $table) {
-            $table->foreign('project_id')
+            $table->foreign('projectId')
                 ->references('id')
                 ->on('hrms_projects')
                 ->nullOnDelete()
@@ -40,7 +40,7 @@ return new class extends Migration
         });
 
         $this->tryAddForeign(function (Blueprint $table) {
-            $table->foreign('domicile_province_id')
+            $table->foreign('domicileProvinceId')
                 ->references('provinceId')
                 ->on('tbl_ref_province')
                 ->nullOnDelete()
@@ -48,7 +48,7 @@ return new class extends Migration
         });
 
         $this->tryAddForeign(function (Blueprint $table) {
-            $table->foreign('qualification_id')
+            $table->foreign('qualificationId')
                 ->references('id')
                 ->on('ams_hr_qualifications')
                 ->nullOnDelete()
@@ -68,7 +68,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('hrms_employees', function (Blueprint $table) {
-            foreach (['project_id', 'domicile_province_id', 'qualification_id'] as $col) {
+            foreach (['projectId', 'domicileProvinceId', 'qualificationId'] as $col) {
                 try {
                     $table->dropForeign([$col]);
                 } catch (\Throwable) {
@@ -78,13 +78,13 @@ return new class extends Migration
 
         Schema::table('hrms_employees', function (Blueprint $table) {
             try {
-                $table->dropUnique('hrms_employees_emp_number_unique');
+                $table->dropUnique('hrms_employees_empNumber_unique');
             } catch (\Throwable) {
             }
         });
 
         $drops = [];
-        foreach (['emp_number', 'project_id', 'specialization', 'date_of_retirement', 'domicile_province_id', 'qualification_id'] as $col) {
+        foreach (['empNumber', 'projectId', 'specialization', 'dateOfRetirement', 'domicileProvinceId', 'qualificationId'] as $col) {
             if (Schema::hasColumn('hrms_employees', $col)) {
                 $drops[] = $col;
             }

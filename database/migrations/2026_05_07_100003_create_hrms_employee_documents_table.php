@@ -10,17 +10,18 @@ return new class extends Migration
     {
         Schema::create('hrms_employee_documents', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('employee_id')
+            $table->foreignId('employeeId')
                 ->constrained('hrms_employees')
                 ->cascadeOnUpdate()
                 ->cascadeOnDelete();
-            $table->string('document_type', 100);
-            $table->string('file_name', 255);
-            $table->string('file_path', 500);
-            $table->integer('uploaded_by')->nullable()->comment('login.loginId');
-            $table->timestamps();
+            $table->string('documentType', 100);
+            $table->string('fileName', 255);
+            $table->string('filePath', 500);
+            $table->integer('uploadedBy')->nullable()->comment('login.loginId');
+            $table->timestamp('createdAt')->useCurrent();
+            $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
 
-            $table->foreign('uploaded_by')
+            $table->foreign('uploadedBy')
                 ->references('loginId')
                 ->on('login')
                 ->cascadeOnUpdate()

@@ -9,22 +9,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasColumn('hrms_employees', 'is_active')) {
+        if (! Schema::hasColumn('hrms_employees', 'isActive')) {
             Schema::table('hrms_employees', function (Blueprint $table) {
-                $table->boolean('is_active')->default(true)->after('status');
+                $table->boolean('isActive')->default(true)->after('status');
             });
         }
 
-        if (Schema::hasColumn('hrms_employees', 'is_active')) {
-            DB::table('hrms_employees')->update(['is_active' => true]);
+        if (Schema::hasColumn('hrms_employees', 'isActive')) {
+            DB::table('hrms_employees')->update(['isActive' => true]);
         }
     }
 
     public function down(): void
     {
-        if (Schema::hasColumn('hrms_employees', 'is_active')) {
+        if (Schema::hasColumn('hrms_employees', 'isActive')) {
             Schema::table('hrms_employees', function (Blueprint $table) {
-                $table->dropColumn('is_active');
+                $table->dropColumn('isActive');
             });
         }
     }

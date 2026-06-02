@@ -12,48 +12,58 @@ class HrmsEmployeeObserver
 {
     public function creating(HrmsEmployee $employee): void
     {
-        if ($employee->employee_code === null || $employee->employee_code === '') {
-            $employee->employee_code = HrmsEmployeeCodeGenerator::next();
+        if ($employee->employeeCode === null || $employee->employeeCode === '') {
+            $employee->employeeCode = HrmsEmployeeCodeGenerator::next();
         }
 
-        $employee->is_active = true;
+        $employee->isActive = true;
     }
 
     public function saving(HrmsEmployee $employee): void
     {
-        if ($employee->designation_id && $employee->department_id) {
+        if ($employee->designationId && $employee->departmentId) {
             $valid = \App\Models\HrmsDesignation::query()
-                ->where('id', $employee->designation_id)
-                ->where('department_id', $employee->department_id)
+                ->where('id', $employee->designationId)
+                ->where('departmentId', $employee->departmentId)
                 ->exists();
             if (! $valid) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'designation_id' => __('The selected designation does not belong to the selected department.'),
+                    'designationId' => __('The selected designation does not belong to the selected department.'),
                 ]);
             }
         }
 
-        if ($employee->manager_id && (int) $employee->manager_id === (int) $employee->getKey()) {
+        if ($employee->managerId && (int) $employee->managerId === (int) $employee->getKey()) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'manager_id' => __('An employee cannot be their own manager.'),
+                'managerId' => __('An employee cannot be their own manager.'),
             ]);
         }
     }
 
     public function saved(HrmsEmployee $employee): void
     {
-        if (! $employee->user_id) {
+        if (! $employee->userId) {
             return;
         }
 
-        if (! $employee->wasChanged('status') && ! $employee->wasChanged('is_active')) {
+        if (! $employee->wasChanged('status') && ! $employee->wasChanged('isActive')) {
             return;
         }
 
-        $shouldDisable = ! $employee->is_active || ! in_array((string) $employee->status, ['active'], true);
+        $shouldDisable = ! $employee->isActive || ! in_array((string) $employee->status, ['active'], true);
 
-        User::query()->where('loginId', $employee->user_id)->update([
+        User::query()->where('loginId', $employee->userId)->update([
             'status' => $shouldDisable ? 0 : 1,
         ]);
+    }
+
+    public function created(HrmsEmployee $employee): void
+    {
+        try {
+            app(\App\Services\Hrms\HrmsLeaveBalanceService::class)
+                ->ensureBalancesForEmployeeYear((int) $employee->getKey(), (int) now()->year);
+        } catch (\Throwable) {
+            // Leave tables may not exist yet during early migrations.
+        }
     }
 }

@@ -122,7 +122,7 @@
                                                     <button class="nav-link w-full text-start rounded-md" data-hs-tab="#edit-institute-basic-info-tab-pane" type="button" role="tab">Edit Principal Info</button>
                                                 </li>
                                             @endif
-                                            @if($allStepsComplete)
+                                            @if($allStepsComplete && class_exists(\App\Filament\Resources\InstituteRegistration\Pages\ApplicationDetails::class))
                                                 <li class="nav-item" role="presentation">
                                                     <a href="{{ \App\Filament\Resources\InstituteRegistration\Pages\ApplicationDetails::getUrl() }}" class="nav-link w-full text-start rounded-md">
                                                         <i class="ti ti-file-text me-2"></i>View Application

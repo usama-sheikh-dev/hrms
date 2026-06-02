@@ -11,35 +11,37 @@ return new class extends Migration
         if (! Schema::hasTable('hrms_leave_requests')) {
             Schema::create('hrms_leave_requests', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('employee_id')
+                $table->foreignId('employeeId')
                     ->constrained('hrms_employees')
                     ->cascadeOnUpdate()
                     ->cascadeOnDelete();
-                $table->date('leave_from');
-                $table->date('leave_to');
-                $table->integer('total_days')->nullable();
+                $table->date('leaveFrom');
+                $table->date('leaveTo');
+                $table->integer('totalDays')->nullable();
                 $table->string('status', 50)->nullable();
-                $table->integer('approved_by')->nullable()->comment('login.loginId or internal user id');
-                $table->timestamps();
+                $table->integer('approvedBy')->nullable()->comment('login.loginId or internal user id');
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
 
         if (! Schema::hasTable('hrms_leave_segments')) {
             Schema::create('hrms_leave_segments', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('leave_request_id')
+                $table->foreignId('leaveRequestId')
                     ->constrained('hrms_leave_requests')
                     ->cascadeOnUpdate()
                     ->cascadeOnDelete();
-                $table->foreignId('pay_type_id')
+                $table->foreignId('payTypeId')
                     ->constrained('hrms_leave_paytypes')
                     ->cascadeOnUpdate()
                     ->restrictOnDelete();
-                $table->date('segment_from')->nullable();
-                $table->date('segment_to')->nullable();
-                $table->integer('days_count')->nullable();
-                $table->unsignedTinyInteger('segment_order')->nullable();
-                $table->timestamps();
+                $table->date('segmentFrom')->nullable();
+                $table->date('segmentTo')->nullable();
+                $table->integer('daysCount')->nullable();
+                $table->unsignedTinyInteger('segmentOrder')->nullable();
+                $table->timestamp('createdAt')->useCurrent();
+                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
         }
     }

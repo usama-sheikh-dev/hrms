@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 class HrmsRolePermissionsSeeder extends Seeder
 {
     /**
-     * Maps HRMS roles to permissions with CRUD flags (aligned with sprint guide matrices).
+     * Maps HRMS roles to sys_permissions with CRUD flags (Module 2 RBAC + HRMS modules).
      */
     public function run(): void
     {
@@ -18,25 +18,48 @@ class HrmsRolePermissionsSeeder extends Seeder
 
         $full = ['create' => 1, 'read' => 1, 'update' => 1, 'delete' => 1];
         $readOnly = ['create' => 0, 'read' => 1, 'update' => 0, 'delete' => 0];
+        $payrollRun = ['create' => 1, 'read' => 1, 'update' => 0, 'delete' => 0];
+        $employeeAttendanceMark = ['create' => 0, 'read' => 0, 'update' => 1, 'delete' => 0];
 
         $matrix = [
             'HRMS_ADMIN' => [
                 'HRMS_DASHBOARD' => $full,
                 'HRMS_DEPARTMENTS' => $full,
+                'HRMS_ORG_UNITS' => $full,
                 'HRMS_DESIGNATIONS' => $full,
                 'HRMS_EMPLOYEES' => $full,
                 'HRMS_EMPLOYEE_DOCUMENTS' => $full,
+                'HRMS_ATTENDANCE' => $full,
+                'HRMS_LEAVE' => $full,
+                'HRMS_LEAVE_APPROVE' => $full,
+                'HRMS_PAYROLL' => $full,
+                'HRMS_PAYROLL_EXECUTE' => $full,
+                'HRMS_RECRUITMENT' => $full,
+                'HRMS_REPORTS' => $full,
+                'HRMS_SELF_PROFILE' => $full,
+                'HRMS_SELF_PAYSLIP' => $full,
             ],
             'HRMS_HR' => [
                 'HRMS_DASHBOARD' => $full,
                 'HRMS_DEPARTMENTS' => $full,
+                'HRMS_ORG_UNITS' => $full,
                 'HRMS_DESIGNATIONS' => $full,
                 'HRMS_EMPLOYEES' => $full,
                 'HRMS_EMPLOYEE_DOCUMENTS' => $full,
+                'HRMS_ATTENDANCE' => $full,
+                'HRMS_LEAVE' => $readOnly,
+                'HRMS_LEAVE_APPROVE' => $readOnly,
+                'HRMS_PAYROLL' => $readOnly,
+                'HRMS_PAYROLL_EXECUTE' => $payrollRun,
+                'HRMS_RECRUITMENT' => $full,
+                'HRMS_REPORTS' => $readOnly,
             ],
             'HRMS_EMPLOYEE' => [
                 'HRMS_DASHBOARD' => $readOnly,
-                // ESS permissions arrive in later sprints; placeholder read-only dashboard
+                'HRMS_SELF_PROFILE' => $readOnly,
+                'HRMS_SELF_PAYSLIP' => $readOnly,
+                'HRMS_LEAVE' => ['create' => 1, 'read' => 1, 'update' => 1, 'delete' => 0],
+                'HRMS_ATTENDANCE' => $employeeAttendanceMark,
             ],
         ];
 

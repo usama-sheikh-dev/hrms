@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsAttendances\Pages;
+
+use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsAttendances\Concerns\NormalizesAttendancePayload;
+use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
+use App\Services\Hrms\HrmsAttendanceService;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rule;
+
+class EditHrmsAttendance extends EditRecord
+{
+    use InteractsWithHrmsFilamentTheme;
+    use NormalizesAttendancePayload;
+
+    protected static string $resource = HrmsAttendanceResource::class;
+
+    public static string|Alignment $formActionsAlignment = Alignment::End;
+
+    protected string $view = 'filament.resources.hrms.hrms-form-page';
+
+    public function getLayout(): string
+    {
+        return 'layouts.filament-master';
+    }
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        $this->data['employeeId'] = (int) $this->record->employeeId;
+        $this->data['attendanceDate'] = $this->record->attendanceDate?->format('d-m-Y') ?? '';
+        $this->data['checkInTime'] = $this->record->checkInTime
+            ? substr((string) $this->record->checkInTime, 0, 5)
+            : '';
+        $this->data['checkOutTime'] = $this->record->checkOutTime
+            ? substr((string) $this->record->checkOutTime, 0, 5)
+            : '';
+        $this->data['status'] = (string) ($this->record->status ?? 'present');
+        $this->data['checkInNote'] = (string) ($this->record->checkInNote ?? '');
+        $this->data['checkOutNote'] = (string) ($this->record->checkOutNote ?? '');
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return parent::defaultForm($schema)->columns(1);
+    }
+
+    protected function beforeValidate(): void
+    {
+        $this->validate([
+            'data.employeeId' => ['required', 'integer', 'exists:hrms_employees,id'],
+            'data.checkInTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
+            'data.checkOutTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
+            'data.status' => ['required', 'string', Rule::in(['present', 'absent', 'late', 'half_day', 'on_leave'])],
+            'data.checkInNote' => ['nullable', 'string', 'max:65535'],
+            'data.checkOutNote' => ['nullable', 'string', 'max:65535'],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        $merged = $this->mergeLivewireAttendanceData($data);
+        $merged['employeeId'] = (int) $record->employeeId;
+        $merged['attendanceDate'] = $record->attendanceDate?->format('Y-m-d')
+            ?? $this->parseAttendanceDateToYmd($merged['attendanceDate'] ?? '');
+
+        $merged = $this->normalizeAttendanceTimesAndDate($merged);
+
+        app(HrmsAttendanceService::class)->saveManual($merged, (int) auth()->id());
+        $record->refresh();
+
+        return $record;
+    }
+
+    protected function getRedirectUrl(): ?string
+    {
+        return static::getResource()::getUrl('index');
+    }
+
+    protected function getSavedNotification(): ?Notification
+    {
+        return Notification::make()
+            ->success()
+            ->title(__('Attendance updated.'))
+            ->seconds(6);
+    }
+
+    /**
+     * @return array<\Filament\Actions\Action | \Filament\Actions\ActionGroup>
+     */
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
+    public function getFormActionsContentComponent(): Component
+    {
+        return View::make('filament.resources.hrms.attendances.partials.attendance-edit-form-footer')
+            ->extraAttributes([
+                'class' => 'fi-hrms-attendance-form-footer w-full',
+            ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $resource = static::getResource();
+        $plural = $resource::getPluralModelLabel() ?? 'Attendance';
+
+        return [
+            'sectionLabel' => $plural,
+            'pageLabel' => 'Edit attendance',
+            'listUrl' => $resource::getUrl('index'),
+            'boxTitle' => 'Edit attendance record',
+            'backLabel' => 'Back to '.$plural,
+        ];
+    }
+}

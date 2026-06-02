@@ -1,8 +1,16 @@
 {{-- KPI + summary for Convenor/Assessor on registration NVQF shell (header + banner come from parent). --}}
+@php
+    $visitAssignedPage = 'App\\Filament\\Resources\\VisitAssigned\\Pages\\VisitAssigned';
+    $visitsCompletedPage = 'App\\Filament\\Resources\\VisitAssigned\\Pages\\VisitsCompleted';
+    $completedAssessmentsPage = 'App\\Filament\\Resources\\AssessorProfile\\Pages\\CompletedAssessments';
+    $visitAssignedUrl = class_exists($visitAssignedPage) ? $visitAssignedPage::getUrl() : null;
+    $visitsCompletedUrl = class_exists($visitsCompletedPage) ? $visitsCompletedPage::getUrl() : null;
+    $completedAssessmentsUrl = class_exists($completedAssessmentsPage) ? $completedAssessmentsPage::getUrl() : null;
+@endphp
 @if($userRole === 'INST_REG_CONVENOR')
     <div class="grid grid-cols-12 gap-x-6 mb-6">
         <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-            <a href="{{ \App\Filament\Resources\VisitAssigned\Pages\VisitAssigned::getUrl() }}" class="text-decoration-none">
+            <a href="{{ $visitAssignedUrl ?? '#' }}" class="text-decoration-none" @if($visitAssignedUrl === null) onclick="return false;" aria-disabled="true" @endif>
                 <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
                     <div class="box-body">
                         <div class="flex items-start justify-between mb-2">
@@ -33,7 +41,7 @@
         </div>
 
         <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-            <a href="{{ \App\Filament\Resources\VisitAssigned\Pages\VisitsCompleted::getUrl() }}" class="text-decoration-none">
+            <a href="{{ $visitsCompletedUrl ?? '#' }}" class="text-decoration-none" @if($visitsCompletedUrl === null) onclick="return false;" aria-disabled="true" @endif>
                 <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
                     <div class="box-body">
                         <div class="flex items-start justify-between mb-2">
@@ -106,7 +114,7 @@
 @elseif($userRole === 'INST_REG_ASSESSOR')
     <div class="grid grid-cols-12 gap-x-6 mb-6">
         <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-            <a href="{{ \App\Filament\Resources\VisitAssigned\Pages\VisitAssigned::getUrl() }}" class="text-decoration-none">
+            <a href="{{ $visitAssignedUrl ?? '#' }}" class="text-decoration-none" @if($visitAssignedUrl === null) onclick="return false;" aria-disabled="true" @endif>
                 <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
                     <div class="box-body">
                         <div class="flex items-start justify-between mb-2">
@@ -137,7 +145,7 @@
         </div>
 
         <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-            <a href="{{ \App\Filament\Resources\AssessorProfile\Pages\CompletedAssessments::getUrl() }}" class="text-decoration-none">
+            <a href="{{ $completedAssessmentsUrl ?? '#' }}" class="text-decoration-none" @if($completedAssessmentsUrl === null) onclick="return false;" aria-disabled="true" @endif>
                 <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
                     <div class="box-body">
                         <div class="flex items-start justify-between mb-2">

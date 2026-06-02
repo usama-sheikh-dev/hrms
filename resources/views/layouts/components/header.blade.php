@@ -42,24 +42,6 @@
         </div>
         <!-- End::header-element -->
 
-        @auth
-            @if (request()->routeIs('filament.admin.pages.dashboard'))
-                <div class="header-element nvqf-header-overview min-w-0 flex-1 items-center" aria-label="{{ __('Welcome to Institute Management, Registration and Affiliation System') }}">
-                    <div class="nvqf-header-overview__inner flex min-w-0 flex-col justify-center gap-0 ps-0 lg:ps-2">
-                        <div class="topbar-title">{{ __('Welcome to Institute Management, Registration and Affiliation System') }}</div>
-                        <div class="topbar-sub" role="status">
-                            <span class="topbar-sub__dot" aria-hidden="true"></span>
-                            <span class="topbar-sub__text">{{ __('Live') }}</span>
-                            <span class="topbar-sub__sep" aria-hidden="true">·</span>
-                            <span class="topbar-sub__text">{{ __('Updated just now') }}</span>
-                            <span class="topbar-sub__sep" aria-hidden="true">·</span>
-                            <time class="topbar-sub__text whitespace-nowrap" datetime="{{ now()->format('Y-m') }}">{{ now()->format('F Y') }}</time>
-                        </div>
-                    </div>
-                </div>
-            @endif
-        @endauth
-
     </div>
     <!-- End::header-content-left -->
 

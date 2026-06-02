@@ -11,13 +11,14 @@ return new class extends Migration
         Schema::create('hrms_designations', function (Blueprint $table) {
             $table->id();
             $table->string('name', 100);
-            $table->foreignId('department_id')
+            $table->foreignId('departmentId')
                 ->constrained('hrms_departments')
                 ->cascadeOnUpdate()
                 ->restrictOnDelete();
             $table->string('level', 50)->nullable();
             $table->enum('status', ['active', 'inactive'])->default('active');
-            $table->timestamps();
+            $table->timestamp('createdAt')->useCurrent();
+            $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
         });
     }
 

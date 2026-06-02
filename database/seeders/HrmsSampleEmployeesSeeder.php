@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\HrmsDepartment;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeType;
 use Illuminate\Database\Seeder;
 
 /**
@@ -27,7 +28,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
         $desigEngineer = HrmsDesignation::firstOrCreate(
             [
                 'name' => 'Software Engineer',
-                'department_id' => $deptIt->id,
+                'departmentId' => $deptIt->id,
             ],
             ['level' => 'L2', 'status' => 'active']
         );
@@ -35,7 +36,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
         $desigLead = HrmsDesignation::firstOrCreate(
             [
                 'name' => 'Team Lead',
-                'department_id' => $deptIt->id,
+                'departmentId' => $deptIt->id,
             ],
             ['level' => 'L3', 'status' => 'active']
         );
@@ -43,67 +44,69 @@ class HrmsSampleEmployeesSeeder extends Seeder
         $desigHrOfficer = HrmsDesignation::firstOrCreate(
             [
                 'name' => 'HR Officer',
-                'department_id' => $deptHr->id,
+                'departmentId' => $deptHr->id,
             ],
             ['level' => 'L1', 'status' => 'active']
         );
 
+        $fullTimeTypeId = HrmsEmployeeType::query()->where('code', 'full_time')->value('id');
+
         $base = [
             'phone' => '0300-0000000',
-            'joining_date' => now()->subMonths(8)->toDateString(),
-            'employment_type' => 'full_time',
+            'joiningDate' => now()->subMonths(8)->toDateString(),
+            'employeeTypeId' => $fullTimeTypeId,
             'status' => 'active',
             'gender' => 'male',
         ];
 
         $definitions = [
             [
-                'first_name' => 'Sara',
-                'last_name' => 'Malik',
+                'firstName' => 'Sara',
+                'lastName' => 'Malik',
                 'email' => 'sara.malik@hrms-sample.local',
-                'emp_number' => 'OFF-1001',
-                'department_id' => $deptIt->id,
-                'designation_id' => $desigEngineer->id,
+                'empNumber' => 'OFF-1001',
+                'departmentId' => $deptIt->id,
+                'designationId' => $desigEngineer->id,
             ],
             [
-                'first_name' => 'Omar',
-                'last_name' => 'Hassan',
+                'firstName' => 'Omar',
+                'lastName' => 'Hassan',
                 'email' => 'omar.hassan@hrms-sample.local',
-                'emp_number' => 'OFF-1002',
-                'department_id' => $deptIt->id,
-                'designation_id' => $desigEngineer->id,
+                'empNumber' => 'OFF-1002',
+                'departmentId' => $deptIt->id,
+                'designationId' => $desigEngineer->id,
             ],
             [
-                'first_name' => 'Fatima',
-                'last_name' => 'Raza',
+                'firstName' => 'Fatima',
+                'lastName' => 'Raza',
                 'email' => 'fatima.raza@hrms-sample.local',
-                'emp_number' => 'OFF-1003',
-                'department_id' => $deptIt->id,
-                'designation_id' => $desigLead->id,
+                'empNumber' => 'OFF-1003',
+                'departmentId' => $deptIt->id,
+                'designationId' => $desigLead->id,
             ],
             [
-                'first_name' => 'Bilal',
-                'last_name' => 'Ahmed',
+                'firstName' => 'Bilal',
+                'lastName' => 'Ahmed',
                 'email' => 'bilal.ahmed@hrms-sample.local',
-                'emp_number' => 'OFF-1004',
-                'department_id' => $deptHr->id,
-                'designation_id' => $desigHrOfficer->id,
+                'empNumber' => 'OFF-1004',
+                'departmentId' => $deptHr->id,
+                'designationId' => $desigHrOfficer->id,
             ],
             [
-                'first_name' => 'Ayesha',
-                'last_name' => 'Khan',
+                'firstName' => 'Ayesha',
+                'lastName' => 'Khan',
                 'email' => 'ayesha.khan@hrms-sample.local',
-                'emp_number' => 'OFF-1005',
-                'department_id' => $deptHr->id,
-                'designation_id' => $desigHrOfficer->id,
+                'empNumber' => 'OFF-1005',
+                'departmentId' => $deptHr->id,
+                'designationId' => $desigHrOfficer->id,
             ],
             [
-                'first_name' => 'Hassan',
-                'last_name' => 'Siddiqui',
+                'firstName' => 'Hassan',
+                'lastName' => 'Siddiqui',
                 'email' => 'hassan.siddiqui@hrms-sample.local',
-                'emp_number' => 'OFF-1006',
-                'department_id' => $deptIt->id,
-                'designation_id' => $desigEngineer->id,
+                'empNumber' => 'OFF-1006',
+                'departmentId' => $deptIt->id,
+                'designationId' => $desigEngineer->id,
             ],
         ];
 
@@ -123,7 +126,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                     'hassan.siddiqui@hrms-sample.local',
                 ])
                 ->whereKeyNot($lead->getKey())
-                ->update(['manager_id' => $lead->getKey()]);
+                ->update(['managerId' => $lead->getKey()]);
         }
     }
 }

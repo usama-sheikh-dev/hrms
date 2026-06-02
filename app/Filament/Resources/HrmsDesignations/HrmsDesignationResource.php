@@ -10,10 +10,12 @@ use App\Filament\Resources\HrmsDesignations\Tables\HrmsDesignationsTable;
 use App\Models\HrmsDesignation;
 use App\Support\Hrms;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class HrmsDesignationResource extends Resource
 {
@@ -80,5 +82,28 @@ class HrmsDesignationResource extends Resource
     public static function canDeleteAny(): bool
     {
         return Hrms::can(auth()->user(), 'HRMS_DESIGNATIONS', 'delete');
+    }
+
+    /**
+     * Success toast after a designation is marked inactive from the edit screen.
+     */
+    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    {
+        $name = null;
+
+        if ($record instanceof HrmsDesignation) {
+            $name = $record->name;
+        } elseif (is_array($record)) {
+            $name = $record['name'] ?? null;
+        }
+
+        $body = filled($name)
+            ? 'You marked "'.$name.'" as inactive.'
+            : 'This designation was marked as inactive.';
+
+        return Notification::make()
+            ->success()
+            ->title('Designation removed')
+            ->body($body);
     }
 }

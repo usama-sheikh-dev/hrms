@@ -9,6 +9,8 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 
@@ -57,16 +59,26 @@ class EditHrmsDepartment extends EditRecord
     }
 
     /**
-     * Status is not on the form; keep the stored value when saving.
+     * Schema `View` fields bind to `$this->data` via Livewire; merge before persisting.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $data['name'] = $this->data['name'] ?? $data['name'] ?? '';
+        $data['code'] = $this->data['code'] ?? $data['code'] ?? null;
         $data['status'] = $this->record->status ?? 'active';
 
         return $data;
+    }
+
+    protected function beforeValidate(): void
+    {
+        $this->validate([
+            'data.name' => ['required', 'string', 'max:255'],
+            'data.code' => ['nullable', 'string', 'max:50'],
+        ]);
     }
 
     protected function getRedirectUrl(): ?string
@@ -83,33 +95,21 @@ class EditHrmsDepartment extends EditRecord
     }
 
     /**
-     * Same order as User Management: Cancel, then primary Save.
+     * Footer uses Blade partial with `<x-reusable-form-cancel-link>` and
+     * `<x-reusable-livewire-save-button>` (Filament `save` submit).
      *
      * @return array<Action | \Filament\Actions\ActionGroup>
      */
     protected function getFormActions(): array
     {
-        return [
-            $this->getCancelFormAction(),
-            $this->getSaveFormAction(),
-        ];
+        return [];
     }
 
-    protected function getSaveFormAction(): Action
+    public function getFormActionsContentComponent(): Component
     {
-        return parent::getSaveFormAction()
-            ->label('Save changes')
-            ->color('primary')
+        return View::make('filament.resources.hrms.departments.partials.department-edit-form-footer')
             ->extraAttributes([
-                'class' => 'ti-btn hrms-form-primary-action !border-0 btn-wave inline-flex items-center justify-center gap-1.5',
-            ]);
-    }
-
-    protected function getCancelFormAction(): Action
-    {
-        return parent::getCancelFormAction()
-            ->extraAttributes([
-                'class' => 'ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave inline-flex items-center justify-center gap-1.5 shadow-sm',
+                'class' => 'fi-hrms-department-form-footer w-full',
             ]);
     }
 

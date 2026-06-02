@@ -9,7 +9,7 @@
 @endphp
 
 @if($hasPages || $total > 0)
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-4 border-t border-defaultborder dark:border-defaultborder/10">
+    <div {{ $attributes->class(['flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-4 border-t border-defaultborder dark:border-defaultborder/10', 'hrms-ref-table-pagination']) }}>
         {{-- Left Side: Showing X-Y of Z rows --}}
         <div class="text-sm text-textmuted shrink-0">
             @php

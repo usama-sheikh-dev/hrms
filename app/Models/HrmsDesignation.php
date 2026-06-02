@@ -10,9 +10,15 @@ class HrmsDesignation extends Model
 {
     protected $table = 'hrms_designations';
 
+    public static $snakeAttributes = false;
+
+    const CREATED_AT = 'createdAt';
+
+    const UPDATED_AT = 'updatedAt';
+
     protected $fillable = [
         'name',
-        'department_id',
+        'departmentId',
         'level',
         'status',
     ];
@@ -20,20 +26,20 @@ class HrmsDesignation extends Model
     protected function casts(): array
     {
         return [
-            'department_id' => 'integer',
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
+            'departmentId' => 'integer',
+            'createdAt' => 'datetime',
+            'updatedAt' => 'datetime',
         ];
     }
 
     public function department(): BelongsTo
     {
-        return $this->belongsTo(HrmsDepartment::class, 'department_id');
+        return $this->belongsTo(HrmsDepartment::class, 'departmentId');
     }
 
     public function employees(): HasMany
     {
-        return $this->hasMany(HrmsEmployee::class, 'designation_id');
+        return $this->hasMany(HrmsEmployee::class, 'designationId');
     }
 
     public function scopeActive($query)

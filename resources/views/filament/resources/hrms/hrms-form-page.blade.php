@@ -3,27 +3,19 @@
     <div class="main-content app-content">
         <div class="container-fluid">
 
-            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 min-w-0">
-                <div class="min-w-0">
-                    <nav aria-label="Breadcrumb">
-                        <ol class="breadcrumb mb-1">
-                            <li class="breadcrumb-item">
-                                <a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a>
-                            </li>
-                            <li class="breadcrumb-item">
-                                <a href="{{ $listUrl }}">{{ $sectionLabel }}</a>
-                            </li>
-                            <li class="breadcrumb-item active" aria-current="page">{{ $pageLabel }}</li>
-                        </ol>
-                    </nav>
-                </div>
-                <div class="btn-list flex gap-2 shrink-0">
+            <x-reusable-page-breadcrumb
+                :current="$pageLabel"
+                :section-label="$sectionLabel"
+                :section-url="$listUrl"
+                class="min-w-0 mb-2"
+            >
+                <x-slot name="actions">
                     <a href="{{ $listUrl }}"
                        class="ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave shadow-sm inline-flex items-center justify-center gap-1.5">
                         <i class="ri-arrow-left-line"></i>{{ $backLabel }}
                     </a>
-                </div>
-            </div>
+                </x-slot>
+            </x-reusable-page-breadcrumb>
 
             <div class="grid grid-cols-12 gap-x-6 min-w-0">
                 @php
