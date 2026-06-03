@@ -16,6 +16,10 @@ class HrmsEmployeeTypesSeeder extends Seeder
             ['code' => 'part_time', 'name' => 'Part time', 'sortOrder' => 2],
             ['code' => 'contract', 'name' => 'Contract', 'sortOrder' => 3],
             ['code' => 'intern', 'name' => 'Intern', 'sortOrder' => 4],
+            ['code' => 'project_based', 'name' => 'Project based', 'sortOrder' => 5],
+            ['code' => 'adp', 'name' => 'ADP project', 'sortOrder' => 6],
+            ['code' => 'nvqf', 'name' => 'NVQF project', 'sortOrder' => 7],
+            ['code' => 'skills', 'name' => 'Skills development project', 'sortOrder' => 8],
         ];
 
         foreach ($rows as $row) {

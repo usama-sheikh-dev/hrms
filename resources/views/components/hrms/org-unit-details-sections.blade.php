@@ -25,7 +25,7 @@
                 <h5 class="box-title mb-0 font-semibold">{{ __('Basic Information') }}</h5>
             </div>
             <div class="box-body px-4 py-4 md:px-5">
-                <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5 text-sm">
+                <dl class="hrms-detail-dl grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
                     <div class="md:col-span-2">
                         <dt class="text-xs font-semibold text-slate-500">{{ __('Name') }}</dt>
                         <dd class="mt-1">
@@ -128,7 +128,7 @@
                 <h5 class="box-title mb-0 font-semibold">{{ __('Stats') }}</h5>
             </div>
             <div class="box-body px-4 py-4 md:px-5">
-                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 text-sm mb-0">
+                <dl class="hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 mb-0">
                     <div>
                         <dt class="text-xs font-semibold text-slate-500">{{ __('Staff') }}</dt>
                         <dd class="mt-1 font-medium text-slate-800 dark:text-white">{{ $unit->employeePlacementCount() }}</dd>

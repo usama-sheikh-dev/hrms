@@ -29,13 +29,15 @@
                     </div>
                 @endif
 
-                <div class="col-span-12 space-y-3 hrms-ref-form-wrap hrms-ref-form-user-mgmt-layout">
+                <div class="col-span-12 hrms-ref-form-wrap hrms-ref-form-user-mgmt-layout">
                     {{ $this->content }}
                 </div>
             </div>
 
         </div>
     </div>
+
+    <x-hrms.flatpickr-date-init />
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

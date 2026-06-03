@@ -50,36 +50,6 @@
             />
 
             <div class="grid grid-cols-12 gap-6">
-                @php
-                    $hasTodayKpi = ! empty($attendanceSummary) && is_array($attendanceSummary) && array_key_exists('present', $attendanceSummary);
-                    $kpiCards = [
-                        ['key' => 'present', 'label' => 'Present', 'icon' => 'ri-user-follow-line'],
-                        ['key' => 'late', 'label' => 'Late', 'icon' => 'ri-time-line'],
-                        ['key' => 'absent', 'label' => 'Absent', 'icon' => 'ri-user-unfollow-line'],
-                        ['key' => 'half_day', 'label' => 'Half day', 'icon' => 'ri-calendar-todo-line'],
-                        ['key' => 'on_leave', 'label' => 'On leave', 'icon' => 'ri-suitcase-line'],
-                        ['key' => 'missing_check_out', 'label' => 'Missing check-out', 'icon' => 'ri-logout-box-r-line'],
-                    ];
-                @endphp
-                @if($hasTodayKpi)
-                    <x-hrms.kpi-grid
-                        eyebrow="Today"
-                        title="Attendance summary"
-                        :subtitle="now()->format('l, M j, Y')"
-                        class="col-span-12 mb-0"
-                    >
-                        @foreach($kpiCards as $index => $card)
-                            <x-hrms.kpi-card
-                                :label="$card['label']"
-                                :value="(int) ($attendanceSummary[$card['key']] ?? 0)"
-                                :icon="$card['icon']"
-                                :palette="($index % 4) + 1"
-                                col-class="col-span-12 sm:col-span-6 lg:col-span-4 xl:col-span-2"
-                            />
-                        @endforeach
-                    </x-hrms.kpi-grid>
-                @endif
-
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
                         @php
@@ -94,16 +64,27 @@
                                     'name' => $emp->employeeCode.' — '.trim($emp->firstName.' '.$emp->lastName),
                                 ];
                             }
+                            $attTodayOptions = [
+                                ['id' => '', 'name' => 'All dates'],
+                                ['id' => 'today', 'name' => 'Today only'],
+                            ];
                             $attStatusOptions = [
                                 ['id' => '', 'name' => 'All statuses'],
                                 ['id' => 'present', 'name' => 'Present'],
-                                ['id' => 'absent', 'name' => 'Absent'],
                                 ['id' => 'late', 'name' => 'Late'],
+                                ['id' => 'absent', 'name' => 'Absent'],
                                 ['id' => 'half_day', 'name' => 'Half day'],
                                 ['id' => 'on_leave', 'name' => 'On leave'],
+                                ['id' => 'missing_check_out', 'name' => 'Missing check-out'],
                             ];
                         @endphp
                         <x-hrms.list-box-header :title="$boxTitle">
+                            <x-hrms.list-filter-dropdown
+                                :options="$attTodayOptions"
+                                wireModel="todayFilter"
+                                placeholder="All dates"
+                                searchPlaceholder="Search..."
+                            />
                             <x-hrms.list-filter-dropdown
                                 :options="$attMonthOptions"
                                 wireModel="calendarMonth"
@@ -123,7 +104,7 @@
                                 searchPlaceholder="Search statuses..."
                             />
                             <x-hrms.list-filter-search placeholder="Search employee name, code, email..." />
-                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->calendarMonth)" />
+                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->calendarMonth) || filled($this->todayFilter)" />
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
@@ -211,7 +192,7 @@
                                     <tbody
                                         wire:key="hrms-attendance-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,employeeFilter,statusFilter,calendarMonth,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,checkInRow,checkOutRow,importAttendance,importFile"
+                                        wire:target="listSearch,tableRecordsPerPage,employeeFilter,statusFilter,calendarMonth,todayFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,checkInRow,checkOutRow,importAttendance,importFile"
                                     >
                                         @forelse($rows as $row)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
@@ -309,7 +290,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,employeeFilter,statusFilter,calendarMonth,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,checkInRow,checkOutRow,importAttendance,importFile"
+                                    wire:target="listSearch,tableRecordsPerPage,employeeFilter,statusFilter,calendarMonth,todayFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,checkInRow,checkOutRow,importAttendance,importFile"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

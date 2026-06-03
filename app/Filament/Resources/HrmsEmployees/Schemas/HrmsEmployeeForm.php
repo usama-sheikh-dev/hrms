@@ -5,19 +5,19 @@ namespace App\Filament\Resources\HrmsEmployees\Schemas;
 use App\Filament\Resources\Concerns\HrmsFormLayout;
 use App\Filament\Resources\HrmsEmployees\Pages\CreateHrmsEmployee;
 use App\Models\AmsHrQualification;
-use App\Models\HrmsDepartment;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
-use App\Models\HrmsProject;
 use App\Models\Province;
 use App\Support\HrmsEmployeeDesignationOptions;
+use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsEmployeeReportingManager;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
+use Carbon\Carbon;
+use Filament\Forms\Components\Repeater;
 use App\Support\HrmsOrganogram;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -35,44 +35,55 @@ class HrmsEmployeeForm
         return $schema
             ->components([
                 Section::make('Personal information')
-                    ->description(fn ($livewire): ?string => $isCreate($livewire)
-                        ? 'Enter name and contact details first. This step only creates the employee record.'
-                        : null)
+                    ->description('Identity, contact details, photo, and supporting documents.')
                     ->schema([
                         TextInput::make('firstName')
-                            ->placeholder('First name')
+                            ->label('First name')
+                            ->placeholder('e.g. Ali')
                             ->required()
                             ->maxLength(100),
                         TextInput::make('lastName')
-                            ->placeholder('Last name')
+                            ->label('Last name')
+                            ->placeholder('e.g. Khan')
                             ->required()
                             ->maxLength(100),
                         TextInput::make('email')
-                            ->label('Email')
+                            ->label('Email address')
                             ->email()
+                            ->placeholder('name@navttc.gov.pk')
                             ->required()
                             ->maxLength(150)
                             ->unique(ignoreRecord: true),
                         TextInput::make('phone')
+                            ->label('Mobile number')
                             ->tel()
-                            ->placeholder('Optional')
+                            ->placeholder('03xx-xxxxxxx')
                             ->maxLength(20)
                             ->nullable(),
                         TextInput::make('cnic')
-                            ->placeholder('Optional')
+                            ->label('CNIC')
+                            ->placeholder('xxxxx-xxxxxxx-x')
                             ->maxLength(20)
                             ->nullable(),
-                        DatePicker::make('dateOfBirth')
-                            ->native(false),
+                        self::hrmsDateField('dateOfBirth', 'Date of birth', maxDate: 'today'),
                         Select::make('gender')
+                            ->label('Gender')
                             ->options([
                                 'male' => 'Male',
                                 'female' => 'Female',
                                 'other' => 'Other',
                             ])
                             ->native(true)
+                            ->placeholder('Select gender')
+                            ->nullable(),
+                        TextInput::make('duration')
+                            ->label('Duration')
+                            ->placeholder('e.g. 6 months, 1 year')
+                            ->maxLength(100)
                             ->nullable(),
                         Textarea::make('address')
+                            ->label('Residential address')
+                            ->placeholder('Street, city, province')
                             ->rows(3)
                             ->columnSpanFull(),
                         FileUpload::make('profilePhoto')
@@ -84,11 +95,38 @@ class HrmsEmployeeForm
                             ->maxSize(2048)
                             ->nullable()
                             ->columnSpanFull(),
+                        Repeater::make('pendingDocuments')
+                            ->label('Supporting documents')
+                            ->schema([
+                                TextInput::make('documentType')
+                                    ->label('Document type')
+                                    ->placeholder('e.g. CNIC, degree, appointment letter')
+                                    ->required()
+                                    ->maxLength(100)
+                                    ->columnSpan(['default' => 12, 'lg' => 5])
+                                    ->extraFieldWrapperAttributes(['class' => 'hrms-employee-doc-type-field']),
+                                FileUpload::make('file')
+                                    ->label('File')
+                                    ->required()
+                                    ->acceptedFileTypes(HrmsEmployeeDocumentStorage::ALLOWED_MIMES)
+                                    ->maxSize(5120)
+                                    ->disk('public')
+                                    ->storeFiles(false)
+                                    ->columnSpan(['default' => 12, 'lg' => 7])
+                                    ->extraFieldWrapperAttributes(['class' => 'hrms-employee-doc-file-field']),
+                            ])
+                            ->columns(12)
+                            ->reorderable(false)
+                            ->defaultItems(0)
+                            ->addActionLabel('Add documents')
+                            ->extraAttributes(['class' => 'hrms-employee-documents-repeater'])
+                            ->visible(fn ($livewire): bool => $isCreate($livewire))
+                            ->columnSpanFull(),
                     ])
                     ->columns($cols),
 
-                Section::make('NAVTTC role & HQ organogram')
-                    ->description('Select role and organogram placement.')
+                Section::make('NAVTTC Role & HQ Organogram')
+                    ->description('Assign NAVTTC role and map the employee to the HQ organogram.')
                     ->schema(array_merge(
                         self::roleAndOrgSchema(),
                         self::designationPickSchema(),
@@ -96,27 +134,31 @@ class HrmsEmployeeForm
                     ->columns($cols),
 
                 Section::make('Job information')
-                    ->description('Department, manager, and employment details.')
+                    ->description('Employment details.')
                     ->schema([
                         TextInput::make('employeeCode')
                             ->label('Employee code')
                             ->disabled()
                             ->dehydrated()
                             ->visible(fn ($livewire) => ! $isCreate($livewire)),
-                        Select::make('departmentId')
-                            ->label('Department')
-                            ->options(fn () => HrmsDepartment::query()
-                                ->where('status', 'active')
+                        Select::make('employeeTypeId')
+                            ->label('Job type')
+                            ->options(fn (): array => HrmsEmployeeType::query()
+                                ->active()
+                                ->orderBy('sortOrder')
                                 ->orderBy('name')
-                                ->pluck('name', 'id'))
+                                ->get()
+                                ->mapWithKeys(fn (HrmsEmployeeType $type): array => [
+                                    $type->id => $type->name,
+                                ])
+                                ->all())
+                            ->default(fn () => HrmsEmployeeType::query()->where('code', 'full_time')->value('id'))
                             ->native(true)
                             ->required()
-                            ->live()
-                            ->afterStateUpdated(function (callable $set): void {
-                                $set('designationPick', null);
-                            }),
+                            ->placeholder('Select job type'),
+                        self::hrmsDateField('joiningDate', 'Joining date', required: true),
                         Select::make('managerId')
-                            ->label('Manager')
+                            ->label('Reporting manager')
                             ->options(function ($livewire): array {
                                 $query = HrmsEmployee::query()
                                     ->where('status', 'active')
@@ -136,26 +178,6 @@ class HrmsEmployeeForm
                             })
                             ->native(true)
                             ->nullable(),
-                        Select::make('employeeTypeId')
-                            ->label('Employment type')
-                            ->options(fn () => HrmsEmployeeType::query()
-                                ->active()
-                                ->orderBy('sortOrder', 'asc')
-                                ->orderBy('name', 'asc')
-                                ->pluck('name', 'id'))
-                            ->default(fn () => HrmsEmployeeType::query()->where('code', 'full_time')->value('id'))
-                            ->native(true)
-                            ->required(),
-                        DatePicker::make('joiningDate')
-                            ->required()
-                            ->native(false),
-                        Select::make('projectId')
-                            ->label('Project')
-                            ->options(fn () => HrmsProject::query()->orderBy('projectName', 'asc')->get()->mapWithKeys(fn (HrmsProject $p) => [
-                                $p->id => trim(($p->projectCode ? $p->projectCode.' — ' : '').$p->projectName),
-                            ]))
-                            ->native(true)
-                            ->nullable(),
                     ])
                     ->columns($cols),
 
@@ -173,10 +195,7 @@ class HrmsEmployeeForm
                             ->placeholder('Optional')
                             ->maxLength(255)
                             ->nullable(),
-                        DatePicker::make('dateOfRetirement')
-                            ->label('Date of retirement')
-                            ->native(false)
-                            ->nullable(),
+                        self::hrmsDateField('dateOfRetirement', 'Date of retirement'),
                         Select::make('domicileProvinceId')
                             ->label('Domicile (province)')
                             ->options(fn () => Province::query()->orderBy('provinceName', 'asc')->pluck('provinceName', 'provinceId'))
@@ -222,7 +241,7 @@ class HrmsEmployeeForm
                 ->native(true)
                 ->required()
                 ->live()
-                ->afterStateUpdated(function (callable $set, callable $get, $state): void {
+                ->afterStateUpdated(function (callable $set, callable $get, $state, $livewire): void {
                     $placement = HrmsEmployeeRoleOrgPlacement::resetPlacementForRoleChange(
                         [
                             'orgHeadId' => HrmsOrganogram::headUnitId(),
@@ -237,6 +256,7 @@ class HrmsEmployeeForm
                         $set($field, $value);
                     }
                     $set('designationPick', null);
+                    self::syncReportingManager($set, $get, $livewire);
                 })
                 ->helperText('Select role to continue.'),
             Select::make('orgHeadId')
@@ -272,15 +292,10 @@ class HrmsEmployeeForm
                     $get('roleLevelCode'),
                     HrmsOrganogram::LEVEL_WING,
                 ))
-                ->afterStateUpdated(function (callable $set, $state): void {
+                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
                     HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_WING);
-                    $legacyDeptId = HrmsEmployeeOrgPlacement::legacyDepartmentIdForWing(
-                        filled($state) ? (int) $state : null,
-                    );
-                    if ($legacyDeptId) {
-                        $set('departmentId', $legacyDeptId);
-                    }
                     $set('designationPick', null);
+                    self::syncReportingManager($set, $get, $livewire);
                 }),
             Select::make('orgSectionId')
                 ->label('Director (section)')
@@ -301,9 +316,10 @@ class HrmsEmployeeForm
                     HrmsOrganogram::LEVEL_SECTION,
                 ))
                 ->disabled(fn (callable $get): bool => ! $get('orgWingId'))
-                ->afterStateUpdated(function (callable $set): void {
+                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
                     HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_SECTION);
                     $set('designationPick', null);
+                    self::syncReportingManager($set, $get, $livewire);
                 }),
             Select::make('orgSubSection1Id')
                 ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1])
@@ -324,9 +340,10 @@ class HrmsEmployeeForm
                     HrmsOrganogram::LEVEL_SUB_SECTION_1,
                 ))
                 ->disabled(fn (callable $get): bool => ! $get('orgSectionId'))
-                ->afterStateUpdated(function (callable $set): void {
+                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
                     HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_SUB_SECTION_1);
                     $set('designationPick', null);
+                    self::syncReportingManager($set, $get, $livewire);
                 }),
             Select::make('orgSubSection2Id')
                 ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_2])
@@ -346,7 +363,10 @@ class HrmsEmployeeForm
                     HrmsOrganogram::LEVEL_SUB_SECTION_2,
                 ))
                 ->disabled(fn (callable $get): bool => ! $get('orgSubSection1Id'))
-                ->afterStateUpdated(fn (callable $set) => $set('designationPick', null)),
+                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
+                    $set('designationPick', null);
+                    self::syncReportingManager($set, $get, $livewire);
+                }),
         ];
     }
 
@@ -363,7 +383,7 @@ class HrmsEmployeeForm
 
                     return HrmsEmployeeDesignationOptions::optionsForForm(
                         $get('roleLevelCode'),
-                        filled($get('departmentId')) ? (int) $get('departmentId') : null,
+                        HrmsEmployeeOrgPlacement::departmentIdForPlacement($placement),
                         $placement,
                     );
                 })
@@ -379,7 +399,11 @@ class HrmsEmployeeForm
                         $get('roleLevelCode'),
                     );
                 })
-                ->dehydrated(true),
+                ->dehydrated(true)
+                ->live()
+                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
+                    self::syncReportingManager($set, $get, $livewire);
+                }),
         ];
     }
 
@@ -395,5 +419,81 @@ class HrmsEmployeeForm
             'orgSubSection1Id' => $get('orgSubSection1Id'),
             'orgSubSection2Id' => $get('orgSubSection2Id'),
         ];
+    }
+
+    private static function hrmsDateField(
+        string $name,
+        string $label,
+        bool $required = false,
+        ?string $maxDate = null,
+        ?string $minDate = null,
+    ): TextInput {
+        $attributes = ['class' => 'hrms-flatpickr-date-input'];
+        if ($maxDate === 'today') {
+            $attributes['data-max-date'] = 'today';
+        }
+        if ($minDate === 'today') {
+            $attributes['data-min-date'] = 'today';
+        }
+
+        $field = TextInput::make($name)
+            ->label($label)
+            ->placeholder('dd-mm-yyyy')
+            ->autocomplete('off')
+            ->extraInputAttributes($attributes)
+            ->dehydrateStateUsing(function (mixed $state): ?string {
+                if (! filled($state)) {
+                    return null;
+                }
+
+                $value = trim((string) $state);
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                    return $value;
+                }
+
+                try {
+                    return Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
+                } catch (\Throwable) {
+                    return $value;
+                }
+            })
+            ->formatStateUsing(function (mixed $state): ?string {
+                if (! filled($state)) {
+                    return null;
+                }
+
+                try {
+                    return Carbon::parse((string) $state)->format('d-m-Y');
+                } catch (\Throwable) {
+                    return (string) $state;
+                }
+            });
+
+        if ($required) {
+            $field->required();
+        }
+
+        return $field;
+    }
+
+    private static function syncReportingManager(callable $set, callable $get, mixed $livewire): void
+    {
+        $excludeId = null;
+        if (is_object($livewire)
+            && property_exists($livewire, 'record')
+            && $livewire->record instanceof HrmsEmployee
+            && $livewire->record->exists) {
+            $excludeId = (int) $livewire->record->getKey();
+        }
+
+        $managerId = HrmsEmployeeReportingManager::suggestId(
+            self::placementFromGet($get),
+            $get('roleLevelCode'),
+            $excludeId,
+        );
+
+        if ($managerId) {
+            $set('managerId', $managerId);
+        }
     }
 }

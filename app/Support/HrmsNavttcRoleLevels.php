@@ -74,10 +74,6 @@ final class HrmsNavttcRoleLevels
             return 'Role';
         }
 
-        if ($code === self::ROLE_EMPLOYEE) {
-            return $role['title'];
-        }
-
         return sprintf('Role %d · %s (BPS %d)', $role['order'], $role['title'], $role['bps']);
     }
 

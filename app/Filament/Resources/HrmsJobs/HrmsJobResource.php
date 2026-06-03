@@ -80,11 +80,7 @@ class HrmsJobResource extends Resource
 
     public static function canDelete($record): bool
     {
-        if (! Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'delete')) {
-            return false;
-        }
-
-        return ! $record->applications()->exists();
+        return Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'delete');
     }
 
     public static function canDeleteAny(): bool

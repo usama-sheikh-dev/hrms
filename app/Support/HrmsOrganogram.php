@@ -63,6 +63,11 @@ final class HrmsOrganogram
         self::LEVEL_SECTION => 'sections',
     ];
 
+    /** Nested URI segments: /admin/sections/section-1, /admin/sections/section-2 */
+    public const URL_SEGMENT_SUB_SECTION_1 = 'section-1';
+
+    public const URL_SEGMENT_SUB_SECTION_2 = 'section-2';
+
     /** @var array<string, string> Legacy singular / indexed slugs → level (301 redirects). */
     public const LEGACY_URL_SLUG_ALIASES = [
         'head' => self::LEVEL_HEAD,
@@ -74,6 +79,8 @@ final class HrmsOrganogram
         'sub-section-1' => self::LEVEL_SUB_SECTION_1,
         'sub-section-2' => self::LEVEL_SUB_SECTION_2,
         'sub-sections' => self::LEVEL_SUB_SECTION_1,
+        'section-1' => self::LEVEL_SUB_SECTION_1,
+        'section-2' => self::LEVEL_SUB_SECTION_2,
     ];
 
     public static function urlSlugForLevel(string $level): string
@@ -111,17 +118,14 @@ final class HrmsOrganogram
 
     public static function levelFromRequestRoute(): ?string
     {
-        $path = '/'.ltrim(request()->path(), '/');
+        $ss1 = self::URL_SEGMENT_SUB_SECTION_1;
+        $ss2 = self::URL_SEGMENT_SUB_SECTION_2;
 
-        if (preg_match('#/admin/sections/\d+/sub-sections/details/#', $path) === 1) {
-            return self::LEVEL_SUB_SECTION_1;
-        }
-
-        if (preg_match('#/admin/sections/\d+/sub-sections/\d+#', $path) === 1) {
+        if (request()->routeIs('filament.admin.resources.sections.'.$ss2.'.*')) {
             return self::LEVEL_SUB_SECTION_2;
         }
 
-        if (preg_match('#/admin/sections/\d+/sub-sections(?:/|$)#', $path) === 1) {
+        if (request()->routeIs('filament.admin.resources.sections.'.$ss1.'.*')) {
             return self::LEVEL_SUB_SECTION_1;
         }
 
@@ -135,72 +139,76 @@ final class HrmsOrganogram
         return null;
     }
 
-    /**
-     * @return array<string, int|string>
-     */
-    public static function routeParametersFromRequest(): array
+    public static function resolveOrgUnitFromRouteKey(string $key, string $expectedLevel): ?HrmsOrgUnit
     {
-        $params = [];
-        $section = request()->route('section');
-        $subSection = request()->route('sub_section');
-
-        if ($section !== null && $section !== '') {
-            $params['section'] = (int) $section;
+        if ($key === '') {
+            return null;
         }
 
-        if ($subSection !== null && $subSection !== '') {
-            $params['sub_section'] = (int) $subSection;
+        if (ctype_digit($key)) {
+            $unit = HrmsOrgUnit::query()->find((int) $key);
+        } else {
+            $unit = HrmsOrgUnit::query()->where('externalId', $key)->first();
+
+            if (! $unit) {
+                $unit = HrmsOrgUnit::query()
+                    ->where('code', $key)
+                    ->orWhere('code', strtoupper($key))
+                    ->first();
+            }
         }
 
-        return $params;
+        if (! $unit || $unit->level !== $expectedLevel) {
+            return null;
+        }
+
+        return $unit;
+    }
+
+    public static function routeKeyForUnit(HrmsOrgUnit|int|null $unitOrId): string
+    {
+        if ($unitOrId === null) {
+            return '';
+        }
+
+        if ($unitOrId instanceof HrmsOrgUnit) {
+            return (string) $unitOrId->externalId;
+        }
+
+        $unit = HrmsOrgUnit::query()->find((int) $unitOrId);
+
+        return $unit ? (string) $unit->externalId : (string) $unitOrId;
+    }
+
+    public static function canonicalRouteKeyForOrgUnit(string $key, string $expectedLevel): string
+    {
+        $unit = self::resolveOrgUnitFromRouteKey($key, $expectedLevel);
+
+        return $unit ? (string) $unit->externalId : $key;
     }
 
     /**
-     * @param  array<string, int>  $parents
-     * @return array<string, int>
+     * @return array<string, string>
      */
-    public static function routeParametersForLevel(string $level, array $parents = []): array
+    public static function routeParametersFromRequest(): array
     {
-        if ($level === self::LEVEL_SUB_SECTION_1) {
-            return isset($parents['section']) ? ['section' => (int) $parents['section']] : [];
-        }
-
-        if ($level === self::LEVEL_SUB_SECTION_2) {
-            $params = [];
-            if (isset($parents['section'])) {
-                $params['section'] = (int) $parents['section'];
-            }
-            if (isset($parents['sub_section'])) {
-                $params['sub_section'] = (int) $parents['sub_section'];
-            }
-
-            return $params;
-        }
-
         return [];
     }
 
     /**
-     * @return array<string, int>
+     * @param  array<string, int|string>  $parents
+     * @return array<string, string>
+     */
+    public static function routeParametersForLevel(string $level, array $parents = []): array
+    {
+        return [];
+    }
+
+    /**
+     * @return array<string, string>
      */
     public static function routeParametersForRecord(HrmsOrgUnit $unit): array
     {
-        if ($unit->level === self::LEVEL_SUB_SECTION_1 && $unit->parentId) {
-            return ['section' => (int) $unit->parentId];
-        }
-
-        if ($unit->level === self::LEVEL_SUB_SECTION_2 && $unit->parentId) {
-            $parent = $unit->relationLoaded('parent') ? $unit->parent : $unit->parent()->first();
-            if (! $parent?->parentId) {
-                return ['sub_section' => (int) $unit->parentId];
-            }
-
-            return [
-                'section' => (int) $parent->parentId,
-                'sub_section' => (int) $unit->parentId,
-            ];
-        }
-
         return [];
     }
 
@@ -211,39 +219,9 @@ final class HrmsOrganogram
         return self::resourceClassForLevel($level)::getUrl('index', $params);
     }
 
-    /** Sidebar entry when nested parents are not in the current URL. */
+    /** Sidebar entry for organogram levels. */
     public static function sidebarUrlForLevel(string $level): string
     {
-        if ($level === self::LEVEL_SUB_SECTION_1) {
-            $section = HrmsOrgUnit::query()
-                ->where('level', self::LEVEL_SECTION)
-                ->where('status', 'active')
-                ->orderBy('name')
-                ->first();
-
-            return $section
-                ? self::listUrlForLevel($level, ['section' => (int) $section->id])
-                : self::listUrlForLevel(self::LEVEL_SECTION);
-        }
-
-        if ($level === self::LEVEL_SUB_SECTION_2) {
-            $subSection = HrmsOrgUnit::query()
-                ->where('level', self::LEVEL_SUB_SECTION_1)
-                ->where('status', 'active')
-                ->with('parent')
-                ->orderBy('name')
-                ->first();
-
-            if ($subSection?->parentId) {
-                return self::listUrlForLevel($level, [
-                    'section' => (int) $subSection->parentId,
-                    'sub_section' => (int) $subSection->id,
-                ]);
-            }
-
-            return self::listUrlForLevel(self::LEVEL_SECTION);
-        }
-
         return self::listUrlForLevel($level);
     }
 
@@ -254,56 +232,23 @@ final class HrmsOrganogram
 
     public static function assertRecordMatchesNestedRoute(HrmsOrgUnit $unit): void
     {
-        $section = request()->route('section');
-        $subSection = request()->route('sub_section');
-
-        if ($unit->level === self::LEVEL_SUB_SECTION_1) {
-            if ($section === null || (int) $section !== (int) $unit->parentId) {
-                abort(404);
-            }
+        if (! self::isNestedLevel($unit->level)) {
+            return;
         }
 
-        if ($unit->level === self::LEVEL_SUB_SECTION_2) {
-            if ($subSection === null || (int) $subSection !== (int) $unit->parentId) {
-                abort(404);
-            }
-
-            $parent = $unit->relationLoaded('parent') ? $unit->parent : $unit->parent()->first();
-            if ($section === null || ! $parent || (int) $section !== (int) $parent->parentId) {
-                abort(404);
-            }
+        if (self::levelFromRequestRoute() !== $unit->level) {
+            abort(404);
         }
     }
 
     public static function assertNestedParentScope(string $level): void
     {
-        if ($level === self::LEVEL_SUB_SECTION_1) {
-            $sectionId = request()->route('section');
-            if ($sectionId === null) {
-                abort(404);
-            }
-
-            $section = HrmsOrgUnit::query()->find($sectionId);
-            if (! $section || $section->level !== self::LEVEL_SECTION) {
-                abort(404);
-            }
+        if (! self::isNestedLevel($level)) {
+            return;
         }
 
-        if ($level === self::LEVEL_SUB_SECTION_2) {
-            self::assertNestedParentScope(self::LEVEL_SUB_SECTION_1);
-
-            $subSectionId = request()->route('sub_section');
-            if ($subSectionId === null) {
-                abort(404);
-            }
-
-            $subSection = HrmsOrgUnit::query()->find($subSectionId);
-            $sectionId = (int) request()->route('section');
-            if (! $subSection
-                || $subSection->level !== self::LEVEL_SUB_SECTION_1
-                || (int) $subSection->parentId !== $sectionId) {
-                abort(404);
-            }
+        if (self::levelFromRequestRoute() !== $level) {
+            abort(404);
         }
     }
 

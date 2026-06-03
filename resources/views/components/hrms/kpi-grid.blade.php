@@ -21,7 +21,7 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-12 gap-x-6 gap-y-4">
+    <div class="hrms-kpi-grid__cards grid grid-cols-12 gap-x-6 gap-y-4 items-stretch">
         {{ $slot }}
     </div>
 </div>

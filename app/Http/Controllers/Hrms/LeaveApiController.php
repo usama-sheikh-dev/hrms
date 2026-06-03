@@ -64,7 +64,7 @@ class LeaveApiController extends BaseController
     /** GET /hrms-api/leave/requests */
     public function index(Request $request): JsonResponse
     {
-        $query = HrmsLeaveRequest::query()->with(['employee.department', 'leaveType'])->orderByDesc('createdAt');
+        $query = HrmsLeaveRequest::query()->with(['employee', 'leaveType'])->orderByDesc('createdAt');
 
         if (! HrmsLeaveAccess::canViewAllLeaveRequests($request->user())) {
             $empId = HrmsLeaveAccess::authEmployeeId($request->user());
@@ -97,7 +97,7 @@ class LeaveApiController extends BaseController
     public function pending(Request $request): JsonResponse
     {
         $rows = HrmsLeaveRequest::query()
-            ->with(['employee.department', 'leaveType'])
+            ->with(['employee', 'leaveType'])
             ->where('status', 'pending')
             ->orderBy('createdAt')
             ->paginate(min(max((int) $request->query('per_page', 50), 1), 100));

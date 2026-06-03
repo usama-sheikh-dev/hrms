@@ -916,18 +916,73 @@
         --hrms-kpi-palette-4: #0ca3e7;
     }
 
-    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi {
-        border-radius: 16px !important;
+    .hrms-ui-ref .hrms-kpi-grid__cards > .flex,
+    .hrms-ui-ref .hrms-metric-grid__cards > .flex {
+        min-height: 100%;
+    }
+
+    /* Metric cards — registration KEY METRICS (white main-content-card) */
+    .hrms-ui-ref .hrms-metric-card {
+        border-radius: 12px !important;
         border: 1px solid var(--hrms-kpi-border) !important;
-        background: var(--hrms-kpi-surface) !important;
+        background: #fff !important;
         box-shadow: var(--hrms-kpi-shadow) !important;
     }
 
-    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body {
-        padding: 1.125rem 1.25rem;
+    .hrms-ui-ref .hrms-metric-card .box-body {
+        padding: 1rem 1.125rem;
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     }
 
+    .hrms-ui-ref .hrms-metric-card .hrms-metric-card__label {
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        line-height: 1.35;
+        color: var(--hrms-kpi-text2) !important;
+    }
+
+    .hrms-ui-ref .hrms-metric-card .hrms-metric-card__value {
+        font-family: 'Outfit', system-ui, sans-serif !important;
+        font-weight: 800 !important;
+        font-size: 1.625rem !important;
+        line-height: 1 !important;
+        letter-spacing: -0.02em;
+        color: var(--hrms-kpi-text) !important;
+        margin-top: 0.25rem !important;
+    }
+
+    .hrms-ui-ref .hrms-metric-card .hrms-metric-card__subline {
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        color: var(--hrms-kpi-text2) !important;
+    }
+
+    .hrms-ui-ref .hrms-metric-card .hrms-metric-card__footer {
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        line-height: 1.45;
+        color: var(--hrms-kpi-text2) !important;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi {
+        border-radius: 14px !important;
+        border: 1px solid var(--hrms-kpi-border) !important;
+        background: var(--hrms-kpi-surface) !important;
+        box-shadow: var(--hrms-kpi-shadow) !important;
+        min-height: 6.5rem;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body {
+        padding: 0.875rem 1rem;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        min-height: 6.5rem;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card .hrms-kpi-card__label {
+        min-height: 1.75rem;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body .hrms-kpi-card__label,
     .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body .flex.items-start span.block.text-textmuted {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
         font-size: 0.6875rem !important;
@@ -941,13 +996,14 @@
     .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body h4 {
         font-family: 'Outfit', system-ui, sans-serif !important;
         font-weight: 800 !important;
-        font-size: 1.75rem !important;
+        font-size: 1.5rem !important;
         line-height: 1 !important;
         letter-spacing: -0.02em;
         color: var(--hrms-kpi-text) !important;
         margin-top: 0.125rem;
     }
 
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body .hrms-kpi-card__subline,
     .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body h4 + div.text-xs {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
         font-size: 0.6875rem !important;
@@ -956,6 +1012,7 @@
         margin-top: 0.25rem !important;
     }
 
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body .hrms-kpi-card__footer,
     .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body > div.text-\[13px\] {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
         font-size: 0.6875rem !important;
@@ -969,6 +1026,289 @@
     .hrms-ui-ref .hrms-kpi-palette-bg-2 { background-color: var(--hrms-kpi-palette-2) !important; color: #fff; }
     .hrms-ui-ref .hrms-kpi-palette-bg-3 { background-color: var(--hrms-kpi-palette-3) !important; color: #fff; }
     .hrms-ui-ref .hrms-kpi-palette-bg-4 { background-color: var(--hrms-kpi-palette-4) !important; color: #fff; }
+
+    /* List panel header — title + search on row 1; filter dropdowns on row 2 */
+    .hrms-ui-ref .hrms-list-box-header--stacked .hrms-list-box-header__filters {
+        border-top: 1px solid #f1f5f9;
+        padding-top: 0.75rem;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header .box-title {
+        line-height: 1.35;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header .form-control {
+        border-radius: 0.375rem;
+        border-color: #e2e8f0;
+        box-shadow: none;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header__tools {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+    }
+
+    /* Module tabs (visit-details pattern — training, etc.) */
+    .hrms-ui-ref #hrms-training-box .box-header,
+    .hrms-ui-ref #hrms-training-box .hrms-ref-panel-head {
+        position: relative;
+        overflow: visible;
+    }
+
+    .hrms-ui-ref #hrms-training-content-block {
+        overflow: visible;
+    }
+
+    .hrms-ui-ref #hrms-training-box .hrms-training-tab-action-btn {
+        border-radius: 0 !important;
+    }
+
+    .hrms-ui-ref .hrms-module-tabs-nav .border-primary {
+        border-color: var(--primary-color, rgb(var(--primary))) !important;
+        color: var(--primary-color, rgb(var(--primary))) !important;
+    }
+
+    .hrms-ui-ref .hrms-detail-dl dt,
+    .hrms-ui-ref .hrms-detail-field__label {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.35;
+        color: #64748b;
+        margin-bottom: 0;
+    }
+
+    .hrms-ui-ref .hrms-detail-dl dd,
+    .hrms-ui-ref .hrms-detail-field__value {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 0.875rem;
+        font-weight: 500;
+        line-height: 1.45;
+        color: #0f172a;
+        margin-top: 0.25rem;
+        margin-bottom: 0;
+    }
+
+    .hrms-ui-ref .hrms-employee-view-summary__photo {
+        width: 6.5rem;
+        height: 6.5rem;
+        border-radius: 0.75rem;
+        object-fit: cover;
+        border: 1px solid #e2e8f0;
+    }
+
+    .hrms-ui-ref .hrms-employee-view-summary__photo--placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f5f9;
+        color: #94a3b8;
+        font-size: 2rem;
+    }
+
+    .hrms-ui-ref .hrms-employee-view-summary__name {
+        font-family: 'Outfit', system-ui, sans-serif;
+        font-size: 1.375rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #0f172a;
+        margin-bottom: 0.25rem;
+    }
+
+    .hrms-ui-ref .hrms-employee-view-summary__code code {
+        font-size: 0.8125rem;
+        color: #2f4798;
+        background: rgba(47, 71, 152, 0.08);
+        padding: 0.125rem 0.375rem;
+        border-radius: 0.25rem;
+    }
+
+    .hrms-ui-ref .hrms-employee-org-steps__item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.5rem 1rem;
+        padding: 0.625rem 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .hrms-ui-ref .hrms-employee-org-steps__item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .hrms-ui-ref .hrms-employee-org-steps__label {
+        flex: 0 0 auto;
+        min-width: 7rem;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+    }
+
+    .hrms-ui-ref .hrms-employee-org-steps__value {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #0f172a;
+        word-break: break-word;
+    }
+
+    .hrms-ui-ref .hrms-employee-view-sections .box-title,
+    .hrms-ui-ref .hrms-ref-panel .box-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .hrms-ui-ref .fi-fo-section-header-heading,
+    .hrms-ui-ref .fi-section-header-heading {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 1rem !important;
+        font-weight: 600 !important;
+        color: #0f172a !important;
+    }
+
+    .hrms-ui-ref .fi-fo-section-header-description,
+    .hrms-ui-ref .fi-section-header-description {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.8125rem !important;
+        font-weight: 500 !important;
+        color: #64748b !important;
+    }
+
+    /* Job posting form — two-column rubric-style layout */
+    .hrms-job-form-page .hrms-job-form-fields .box-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .ti-form-label {
+        font-weight: 600;
+        font-size: 0.875rem;
+        color: #334155;
+        margin-bottom: 0.375rem;
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .form-control,
+    .hrms-job-form-page .hrms-job-form-fields .ti-form-select {
+        border-radius: 0.5rem;
+        border-color: #e2e8f0;
+        min-height: 2.5rem;
+        padding: 0.6rem 0.75rem !important;
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .form-control::placeholder,
+    .hrms-job-form-page .hrms-job-form-fields textarea.form-control::placeholder {
+        color: #94a3b8;
+        opacity: 1;
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .form-control:focus,
+    .hrms-job-form-page .hrms-job-form-fields .ti-form-select:focus {
+        border-color: #4b62be;
+        box-shadow: 0 0 0 2px rgba(75, 98, 190, 0.15);
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .text-textmuted {
+        color: #64748b !important;
+    }
+
+    .hrms-job-form-page .fi-hrms-job-form-footer {
+        display: none !important;
+    }
+
+    .hrms-job-form-page .hrms-ref-form-wrap {
+        max-width: 100%;
+    }
+
+    .hrms-job-form-page .fi-sc-form {
+        gap: 0;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile {
+        position: relative;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.625rem;
+        padding: 0.625rem 0.75rem;
+        min-height: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        background: #fff;
+        cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile:hover {
+        border-color: #c7d2e8;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+
+    .hrms-job-form-page .hrms-channel-tile:has(input:checked) {
+        border-color: #4b62be;
+        background: rgba(75, 98, 190, 0.06);
+        box-shadow: 0 0 0 1px rgba(75, 98, 190, 0.1);
+    }
+
+    .hrms-job-form-page .hrms-channel-tile-indicator {
+        flex-shrink: 0;
+        width: 1.125rem;
+        height: 1.125rem;
+        border-radius: 9999px;
+        border: 1.5px solid #cbd5e1;
+        background: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: transparent;
+        font-size: 0.6875rem;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile:has(input:checked) .hrms-channel-tile-indicator {
+        border-color: #2f4798;
+        background: #2f4798;
+        color: #fff;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile:has(input:focus-visible) {
+        outline: 2px solid rgba(75, 98, 190, 0.45);
+        outline-offset: 2px;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile-icon {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.375rem;
+        background: rgba(75, 98, 190, 0.08);
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile-title {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.3;
+    }
 
     /* Profile / change-password — match registration_sys-1 primary banner card */
     .profile-card {
@@ -1428,7 +1768,7 @@
         border-radius: 0.9rem !important;
         background: #ffffff !important;
         box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.35) !important;
-        overflow: hidden !important;
+        overflow: visible !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header {
@@ -1470,14 +1810,156 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(15, 23, 42, 0.03) !important;
     }
 
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-input-wrp:focus-within {
+    /*
+     | Employee create/edit — same focus ring as HRMS list filters / Region dropdown.
+     */
+    html.fi .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp,
+    html.fi .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp,
+    html.fi.dark .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp,
+    html.fi.dark .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp {
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
+    }
+
+    html.fi .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp:focus-within,
+    html.fi .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp:has([aria-expanded="true"]),
+    html.fi .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp:focus-within,
+    html.fi .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp:has([aria-expanded="true"]),
+    html.fi.dark .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp:focus-within,
+    html.fi.dark .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp:has([aria-expanded="true"]),
+    html.fi.dark .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp:focus-within,
+    html.fi.dark .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp:has([aria-expanded="true"]) {
         border-color: #4b62be !important;
-        box-shadow: 0 0 0 3px rgba(75, 98, 190, 0.12) !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(75, 98, 190, 0.15) !important;
+    }
+
+    html.fi .hrms-employee-form .fi-input:focus,
+    html.fi .hrms-employee-form .fi-input:focus-visible,
+    html.fi .hrms-employee-form select.fi-select-input:focus,
+    html.fi .hrms-employee-form .fi-select-input:focus,
+    html.fi .hrms-employee-form .fi-select-input:focus-visible,
+    html.fi.dark .hrms-employee-form .fi-input:focus,
+    html.fi.dark .hrms-employee-form .fi-select-input:focus {
+        outline: none !important;
+        box-shadow: none !important;
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-input,
     .hrms-employee-create-premium .hrms-employee-create-form-wrap select.fi-select-input {
         min-height: 2.65rem !important;
+    }
+
+    /* Supporting documents repeater — align type + file upload row */
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-item {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.65rem !important;
+        padding: 0.85rem 1rem !important;
+        margin-bottom: 0.75rem !important;
+        background: #f8fafc !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-item-header {
+        margin-bottom: 0.5rem !important;
+        padding-bottom: 0 !important;
+        border: none !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-item-content {
+        display: grid !important;
+        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+        column-gap: 1rem !important;
+        row-gap: 0.75rem !important;
+        align-items: stretch !important;
+    }
+
+    @media (min-width: 1024px) {
+        .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-type-field {
+            grid-column: span 5 / span 5 !important;
+        }
+
+        .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field {
+            grid-column: span 7 / span 7 !important;
+        }
+    }
+
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-type-field,
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field {
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 100% !important;
+        margin-bottom: 0 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-type-field .fi-fo-field-content-col {
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-type-field .fi-input-wrp {
+        flex: 1 1 auto !important;
+        min-height: 7.5rem !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field .fi-fo-field-content-col {
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field .fi-fo-file-upload,
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field .filepond--root {
+        flex: 1 1 auto !important;
+        min-height: 7.5rem !important;
+        height: 100% !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-add-action {
+        margin-top: 0.25rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-add-action .fi-btn {
+        font-weight: 600 !important;
+        color: #2f4798 !important;
+    }
+
+    /* Flatpickr date fields (employee create/edit) */
+    .hrms-ui-ref .hrms-flatpickr-date-input {
+        cursor: pointer;
+    }
+
+    .hrms-ui-ref .flatpickr-calendar {
+        border-radius: 0.5rem !important;
+        border: 1px solid #d8e0ee !important;
+        box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.35) !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+    }
+
+    .hrms-ui-ref .flatpickr-months .flatpickr-monthDropdown-months,
+    .hrms-ui-ref .flatpickr-months input.cur-year {
+        font-weight: 600 !important;
+        color: #0f172a !important;
+    }
+
+    .hrms-ui-ref .flatpickr-months input.cur-year {
+        min-width: 4.5rem !important;
+        width: auto !important;
+    }
+
+    .hrms-ui-ref .flatpickr-day.selected,
+    .hrms-ui-ref .flatpickr-day.startRange,
+    .hrms-ui-ref .flatpickr-day.endRange {
+        background: #2f4798 !important;
+        border-color: #2f4798 !important;
+    }
+
+    .hrms-ui-ref .flatpickr-day.today {
+        border-color: #4b62be !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,
@@ -1685,27 +2167,70 @@
         color: #0f1729 !important;
     }
 
-    html.fi .nvqf-login-page .fi-input-wrp-suffix,
-    html.fi.dark .nvqf-login-page .fi-input-wrp-suffix {
-        display: none !important;
-    }
-
-    html.fi .nvqf-login-page .fi-input-wrp .nvqf-password-toggle,
-    html.fi.dark .nvqf-login-page .fi-input-wrp .nvqf-password-toggle {
-        color: rgb(28, 30, 33) !important;
-    }
-
-    html.fi .nvqf-login-page .fi-input-wrp.nvqf-password-has-value .nvqf-password-toggle,
-    html.fi.dark .nvqf-login-page .fi-input-wrp.nvqf-password-has-value .nvqf-password-toggle {
-        display: inline-flex !important;
-    }
-
-    html.fi .nvqf-login-page .nvqf-password-toggle-icon,
-    html.fi.dark .nvqf-login-page .nvqf-password-toggle-icon {
-        width: 1.25rem !important;
-        height: 1.25rem !important;
+    html.fi .nvqf-login-page .fi-input-wrp:has(input[type="password"]),
+    html.fi .nvqf-login-page .fi-input-wrp:has(input.fi-revealable),
+    html.fi.dark .nvqf-login-page .fi-input-wrp:has(input[type="password"]),
+    html.fi.dark .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) {
         display: block !important;
-        color: rgb(28, 30, 33) !important;
+    }
+
+    html.fi .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-content-ctn,
+    html.fi .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-content-ctn,
+    html.fi.dark .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-content-ctn,
+    html.fi.dark .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-content-ctn {
+        border: none !important;
+        border-right: none !important;
+        box-shadow: none !important;
+        width: 100% !important;
+    }
+
+    html.fi .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-inline,
+    html.fi .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-inline,
+    html.fi.dark .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-inline,
+    html.fi.dark .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-inline {
+        border: none !important;
+        border-inline-start: none !important;
+    }
+
+    html.fi .nvqf-login-page .fi-input-wrp-suffix,
+    html.fi .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-suffix,
+    html.fi .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-suffix,
+    html.fi.dark .nvqf-login-page .fi-input-wrp-suffix,
+    html.fi.dark .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-suffix,
+    html.fi.dark .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-suffix {
+        border: none !important;
+        border-inline-start: none !important;
+        border-left: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+        display: flex !important;
+    }
+
+    html.fi .nvqf-login-page .fi-input-wrp-suffix::before,
+    html.fi .nvqf-login-page .fi-input-wrp-suffix::after,
+    html.fi.dark .nvqf-login-page .fi-input-wrp-suffix::before,
+    html.fi.dark .nvqf-login-page .fi-input-wrp-suffix::after {
+        display: none !important;
+        content: none !important;
+    }
+
+    html.fi .nvqf-login-page .fi-input-wrp-actions,
+    html.fi .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-actions,
+    html.fi.dark .nvqf-login-page .fi-input-wrp-actions,
+    html.fi.dark .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-actions {
+        border: none !important;
+        border-inline-start: none !important;
+        box-shadow: none !important;
+    }
+
+    html.fi .nvqf-login-page .fi-input-wrp-suffix .fi-icon-btn,
+    html.fi .nvqf-login-page .fi-input-wrp-suffix button,
+    html.fi.dark .nvqf-login-page .fi-input-wrp-suffix .fi-icon-btn,
+    html.fi.dark .nvqf-login-page .fi-input-wrp-suffix button {
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+        --tw-ring-shadow: 0 0 #0000 !important;
     }
 
     html.fi .nvqf-login-page input#data\.remember[type="checkbox"],

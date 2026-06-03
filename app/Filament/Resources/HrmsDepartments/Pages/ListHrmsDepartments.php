@@ -29,8 +29,8 @@ class ListHrmsDepartments extends ListRecords
 
     public int $page = 1;
 
-    /** Matches previous Filament filter default: `active` | `inactive` | `all`. */
-    public string $statusFilter = 'active';
+    /** `all` | `active` | `inactive` — default shows all records. */
+    public string $statusFilter = 'all';
 
     public string $alertType = '';
 
@@ -171,7 +171,7 @@ class ListHrmsDepartments extends ListRecords
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
-        $this->statusFilter = 'active';
+        $this->statusFilter = 'all';
         $this->page = 1;
         $this->dispatchFiltersReset();
     }

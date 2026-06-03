@@ -11,15 +11,12 @@ final class HrmsJobAnnouncementTemplate
 {
     public static function build(HrmsJob $job): string
     {
-        $job->loadMissing('department');
-
         $lines = [
             'NAVTTC — JOB ANNOUNCEMENT',
             str_repeat('═', 40),
             '',
             'Post: '.$job->title,
             'Reference: '.($job->jobCode ?? '—'),
-            'Centre / wing: '.($job->department?->name ?? '—'),
             'BPS scale: '.($job->bps ?? '—'),
             'Vacancies: '.$job->positionsCount,
             'Location: '.($job->location ?: 'As per NAVTTC policy'),
@@ -59,10 +56,6 @@ final class HrmsJobAnnouncementTemplate
         $lines[] = $email !== ''
             ? 'Send your application with CV and required documents to: '.$email
             : 'Contact HR for application instructions.';
-        if (filled($job->applicationInstructions)) {
-            $lines[] = '';
-            $lines[] = trim((string) $job->applicationInstructions);
-        }
         $lines[] = '';
         $lines[] = 'Published on:';
         foreach (HrmsJobPosting::publishChannelOptions() as $ch) {

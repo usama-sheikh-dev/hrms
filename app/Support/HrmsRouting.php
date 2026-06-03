@@ -7,7 +7,7 @@ namespace App\Support;
 /**
  * HRMS URI conventions (aligned with Laravel Route::resource style):
  * - Plural, kebab-case path segments (/admin/employees, /admin/wings)
- * - Nested child resources with parent binding (/admin/sections/{section}/sub-sections)
+ * - Nested organogram tiers: /admin/sections/section-1, /admin/sections/section-2
  * - snake_case route parameter names ({section}, {sub_section}, {application})
  * - Filament named routes: filament.admin.resources.{slug}.* / filament.admin.pages.{slug-with-dots}.*
  */
@@ -31,12 +31,6 @@ final class HrmsRouting
     public const RESOURCE_JOBS = 'jobs';
 
     /** Filament custom page slugs (plural / nested). */
-    public const PAGE_RECRUITMENTS_PIPELINES = 'recruitments/pipelines';
-
-    public const PAGE_RECRUITMENTS_INTERVIEW_SCHEDULES = 'recruitments/interview-schedules';
-
-    public const PAGE_RECRUITMENTS_APPLICATION_EMPLOYEE_CONVERSIONS = 'recruitments/applications/{application}/employee-conversions';
-
     public const PAGE_TRAININGS = 'trainings';
 
     public const PAGE_MY_LEAVE_REQUESTS = 'my-leave-requests';
@@ -55,19 +49,21 @@ final class HrmsRouting
             'hrms/my-training' => self::PAGE_MY_TRAININGS,
             'hrms/my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
             'hrms/onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
-            'hrms/recruitment/pipeline' => self::PAGE_RECRUITMENTS_PIPELINES,
-            'hrms/recruitment/schedule-interview' => self::PAGE_RECRUITMENTS_INTERVIEW_SCHEDULES,
             'training' => self::PAGE_TRAININGS,
             'my-training' => self::PAGE_MY_TRAININGS,
             'my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
             'onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
-            'recruitment/pipeline' => self::PAGE_RECRUITMENTS_PIPELINES,
-            'recruitment/schedule-interview' => self::PAGE_RECRUITMENTS_INTERVIEW_SCHEDULES,
-            'recruitment' => self::PAGE_RECRUITMENTS_PIPELINES,
+            'recruitment/pipeline' => self::RESOURCE_JOBS,
+            'recruitment/schedule-interview' => self::RESOURCE_JOBS,
+            'recruitment' => self::RESOURCE_JOBS,
+            'recruitments/pipelines' => self::RESOURCE_JOBS,
+            'recruitments/interview-schedules' => self::RESOURCE_JOBS,
+            'hrms/recruitment/pipeline' => self::RESOURCE_JOBS,
+            'hrms/recruitment/schedule-interview' => self::RESOURCE_JOBS,
+            'hrms/recruitment' => self::RESOURCE_JOBS,
             'hrms/attendance/import-template' => self::RESOURCE_ATTENDANCES.'/import-template',
             'hrms/payroll' => 'payroll',
             'hrms/payroll/run' => 'payroll/run',
-            'hrms/recruitment' => self::PAGE_RECRUITMENTS_PIPELINES,
             'hrms/reports' => 'reports',
             'hrms/ess/payslips' => 'ess/payslips',
         ];

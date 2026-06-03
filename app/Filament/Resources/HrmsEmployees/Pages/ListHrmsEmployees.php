@@ -191,7 +191,7 @@ class ListHrmsEmployees extends ListRecords
         $this->dispatchFiltersReset();
     }
 
-    public function deleteEmployee(int $employeeId): void
+    public function disableEmployee(int $employeeId): void
     {
         $employee = HrmsEmployee::query()->find($employeeId);
 
@@ -204,7 +204,7 @@ class ListHrmsEmployees extends ListRecords
 
         if (! HrmsEmployeeResource::canDelete($employee)) {
             $this->alertType = 'error';
-            $this->alertMessage = 'You do not have permission to remove this employee from the active list.';
+            $this->alertMessage = 'You do not have permission to disable this employee.';
 
             return;
         }
@@ -215,9 +215,15 @@ class ListHrmsEmployees extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? 'You removed "'.$name.'" from the active employee list.'
-            : 'Employee was removed from the active list.';
+            ? '"'.$name.'" has been disabled and removed from the active employee list.'
+            : 'Employee has been disabled and removed from the active list.';
         $this->page = 1;
+    }
+
+    /** @deprecated Use disableEmployee() */
+    public function deleteEmployee(int $employeeId): void
+    {
+        $this->disableEmployee($employeeId);
     }
 
     /**

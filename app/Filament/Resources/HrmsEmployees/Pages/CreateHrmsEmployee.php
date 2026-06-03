@@ -4,7 +4,9 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Models\HrmsDesignation;
 use App\Support\HrmsEmployeeDesignationOptions;
+use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use Filament\Notifications\Notification;
@@ -22,6 +24,9 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected static bool $canCreateAnother = false;
 
+    /** @var list<array<string, mixed>> */
+    protected array $pendingDocuments = [];
+
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
     protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
@@ -38,15 +43,45 @@ class CreateHrmsEmployee extends CreateRecord
     }
 
     /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-employee-form']);
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $this->pendingDocuments = is_array($data['pendingDocuments'] ?? null)
+            ? $data['pendingDocuments']
+            : [];
+        unset($data['pendingDocuments'], $data['projectId']);
+
         $data['status'] = 'active';
+        $data['projectId'] = null;
         HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
 
-        return HrmsEmployeeOrgPlacement::normalizeForSave($data);
+        $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+
+        if (blank($data['departmentId'] ?? null) && filled($data['designationId'] ?? null)) {
+            $data['departmentId'] = HrmsDesignation::query()
+                ->whereKey($data['designationId'])
+                ->value('departmentId');
+        }
+
+        return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        HrmsEmployeeDocumentStorage::storePendingForEmployee($this->record, $this->pendingDocuments);
+        $this->pendingDocuments = [];
+
+        parent::afterCreate();
     }
 
     protected function beforeValidate(): void

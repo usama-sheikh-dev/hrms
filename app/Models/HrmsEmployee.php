@@ -33,6 +33,7 @@ class HrmsEmployee extends Model
         'cnic',
         'dateOfBirth',
         'gender',
+        'duration',
         'address',
         'profilePhoto',
         'departmentId',

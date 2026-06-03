@@ -179,7 +179,26 @@ final class HrmsEmployeeOrgPlacement
             }
         }
 
+        if (blank($data['departmentId'] ?? null)) {
+            $wingDept = self::legacyDepartmentIdForWing(
+                filled($data['orgWingId'] ?? null) ? (int) $data['orgWingId'] : null,
+            );
+            if ($wingDept) {
+                $data['departmentId'] = $wingDept;
+            }
+        }
+
         return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $placement
+     */
+    public static function departmentIdForPlacement(array $placement): ?int
+    {
+        return self::legacyDepartmentIdForWing(
+            filled($placement['orgWingId'] ?? null) ? (int) $placement['orgWingId'] : null,
+        );
     }
 
     /**

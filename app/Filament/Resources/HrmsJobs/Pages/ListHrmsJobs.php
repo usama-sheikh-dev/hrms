@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsJobs\Pages;
 
-use App\Filament\Pages\HrmsRecruitmentPipeline;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
@@ -83,7 +82,7 @@ class ListHrmsJobs extends ListRecords
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $query = HrmsJob::query()->with(['department'])->withCount('applications');
+        $query = HrmsJob::query();
 
         if ($this->statusFilter !== '') {
             $query->where('status', $this->statusFilter);
@@ -178,11 +177,6 @@ class ListHrmsJobs extends ListRecords
         $this->dispatchFiltersReset();
     }
 
-    public function pipelineUrlForJob(int $jobId): string
-    {
-        return HrmsRecruitmentPipeline::getUrl().'?job='.$jobId;
-    }
-
     public function deleteJob(int $jobId): void
     {
         $job = HrmsJob::query()->find($jobId);
@@ -196,13 +190,14 @@ class ListHrmsJobs extends ListRecords
 
         if (! HrmsJobResource::canDelete($job)) {
             $this->alertType = 'error';
-            $this->alertMessage = 'You do not have permission to delete this job posting, or it still has applications.';
+            $this->alertMessage = 'You do not have permission to delete this job posting.';
 
             return;
         }
 
         $title = $job->title;
 
+        $job->applications()->delete();
         $job->delete();
 
         $this->alertType = 'success';

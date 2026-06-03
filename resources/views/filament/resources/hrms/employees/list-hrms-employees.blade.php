@@ -86,7 +86,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteEmployee"
+                                        wire:target="listSearch,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee"
                                     >
                                         @forelse($employeesPaginator as $employee)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
@@ -128,20 +128,20 @@
                                                                         const handler = (e) => {
                                                                             if (e?.detail?.id !== rid) return;
                                                                             window.removeEventListener('confirmation-modal:result', handler);
-                                                                            if (e?.detail?.accepted) { $wire.deleteEmployee(eid); }
+                                                                            if (e?.detail?.accepted) { $wire.disableEmployee(eid); }
                                                                         };
                                                                         window.addEventListener('confirmation-modal:result', handler);
                                                                         window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                             id: rid,
-                                                                            title: 'Remove employee from active list',
-                                                                            message: 'This keeps the record but hides the employee from the active list, same as delete in the standard table.',
-                                                                            acceptText: 'Remove',
+                                                                            title: 'Disable employee',
+                                                                            message: 'The employee will be removed from the active list. Their record is kept and linked login access is turned off.',
+                                                                            acceptText: 'Disable',
                                                                             cancelText: 'Cancel',
                                                                             variant: 'danger',
                                                                         }}));
                                                                     "
                                                                 >
-                                                                    <i class="ri-delete-bin-line me-2"></i>Delete
+                                                                    <i class="ri-user-unfollow-line me-2"></i>Disable
                                                                 </a>
                                                             </li>
                                                         @endif
@@ -160,7 +160,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteEmployee"
+                                    wire:target="listSearch,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

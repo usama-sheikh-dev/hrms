@@ -1,4 +1,4 @@
-{{-- Job posting detail — wireframe-aligned view + applicants --}}
+{{-- Job posting detail --}}
 @php
     /** @var \App\Models\HrmsJob $job */
 @endphp
@@ -18,6 +18,27 @@
                     <button type="button" wire:click="downloadAnnouncement" class="ti-btn ti-btn-secondary btn-wave">
                         <i class="ri-download-line me-1"></i>Download announcement
                     </button>
+                    @if($canEdit ?? false)
+                        @if($job->status === 'open')
+                            <button type="button" wire:click="updatePostingStatus('on_hold')" wire:loading.attr="disabled" class="ti-btn ti-btn-secondary btn-wave">
+                                Put on hold
+                            </button>
+                            <button type="button" wire:click="updatePostingStatus('closed')" wire:loading.attr="disabled" class="ti-btn ti-btn-secondary btn-wave">
+                                Close posting
+                            </button>
+                        @elseif($job->status === 'on_hold')
+                            <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-secondary btn-wave">
+                                Resume posting
+                            </button>
+                            <button type="button" wire:click="updatePostingStatus('closed')" wire:loading.attr="disabled" class="ti-btn ti-btn-secondary btn-wave">
+                                Close posting
+                            </button>
+                        @elseif(in_array($job->status, ['closed', 'draft'], true))
+                            <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave shadow-sm">
+                                <i class="ri-send-plane-line me-1"></i>Publish
+                            </button>
+                        @endif
+                    @endif
                     @if($editUrl ?? null)
                         <a href="{{ $editUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
                             <i class="ri-edit-line me-1"></i>Edit posting
@@ -25,6 +46,13 @@
                     @endif
                 </x-slot>
             </x-reusable-page-breadcrumb>
+
+            <x-alert
+                type="{{ $this->alertType ?? '' }}"
+                message="{{ $this->alertMessage ?? '' }}"
+                :dismissible="true"
+                :autoDismiss="true"
+            />
 
             <div class="grid grid-cols-12 gap-6 mb-6">
                 <div class="col-span-12">
@@ -40,7 +68,6 @@
                         </div>
                         <div class="grid grid-cols-12 gap-4 text-sm">
                             @foreach([
-                                'Centre / department' => $job->department?->name ?? '—',
                                 'BPS scale' => $job->bps ?? '—',
                                 'Vacancies' => $job->positionsCount,
                                 'Location' => $job->location ?? '—',
@@ -94,7 +121,6 @@
                             'Qualifications' => $job->qualifications,
                             'Preferred skills' => $job->preferredSkills,
                             'Benefits' => $job->benefits,
-                            'How to apply' => $job->applicationInstructions,
                         ] as $heading => $text)
                             @if(filled($text))
                                 <div class="mb-3">
@@ -103,50 +129,10 @@
                                 </div>
                             @endif
                         @endforeach
+                        @if(! filled($job->summary) && ! filled($job->responsibilities) && ! filled($job->requirements) && ! filled($job->qualifications) && ! filled($job->preferredSkills) && ! filled($job->benefits))
+                            <p class="text-sm text-slate-500 mb-0">No description content added yet.</p>
+                        @endif
                     </div>
-                </div>
-            </div>
-
-            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5 flex flex-wrap items-center justify-between gap-3">
-                    <h5 class="box-title mb-0 font-semibold">Applicants</h5>
-                    <div class="flex gap-2 items-center">
-                        <input type="search" wire:model.live.debounce.300ms="applicantSearch" class="form-control text-sm" placeholder="Search applicants…" style="max-width: 240px;" />
-                        <a href="{{ $pipelineUrl }}" class="ti-btn ti-btn-sm ti-btn-secondary btn-wave">Open pipeline</a>
-                    </div>
-                </div>
-                <div class="box-body px-4 py-4 md:px-5">
-                    <div class="table-responsive">
-                        <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Name</th>
-                                    <th>Email</th>
-                                    <th>Phone</th>
-                                    <th>Stage</th>
-                                    <th>Applied</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($applicants as $app)
-                                    <tr wire:key="app-{{ $app->id }}">
-                                        <td>{{ $app->candidate?->name ?? '—' }}</td>
-                                        <td>{{ $app->candidate?->email ?? '—' }}</td>
-                                        <td>{{ $app->candidate?->phone ?? '—' }}</td>
-                                        <td><span class="badge bg-slate-100 text-slate-700">{{ $this->applicantStageLabel($app->stage) }}</span></td>
-                                        <td class="text-sm">{{ $app->appliedAt?->format('Y-m-d') }}</td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="text-center py-6 text-slate-500">No applicants yet.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                    @if($applicants->hasPages())
-                        <div class="mt-3">{{ $applicants->links() }}</div>
-                    @endif
                 </div>
             </div>
         </div>

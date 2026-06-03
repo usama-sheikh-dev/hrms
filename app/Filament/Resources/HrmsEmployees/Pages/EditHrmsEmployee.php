@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\HrmsEmployees\Pages;
 
-use App\Filament\Actions\HrmsDeleteAction;
+use App\Filament\Actions\HrmsDisableAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Support\HrmsEmployeeDesignationOptions;
@@ -32,12 +32,9 @@ class EditHrmsEmployee extends EditRecord
         $btnOutline = 'ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light inline-flex items-center justify-center';
 
         return [
-            HrmsDeleteAction::make()
-                ->label('Delete')
-                ->modalHeading('Delete employee')
-                ->modalSubmitActionLabel('Delete')
+            HrmsDisableAction::make()
                 ->successNotification(
-                    fn (DeleteAction $action): Notification => HrmsEmployeeResource::deleteSuccessNotification($action->getRecord())
+                    fn (DeleteAction $action): Notification => HrmsEmployeeResource::disableSuccessNotification($action->getRecord())
                 )
                 ->visible(fn (): bool => static::getResource()::canDelete($this->getRecord()))
                 ->button()
@@ -55,6 +52,14 @@ class EditHrmsEmployee extends EditRecord
     {
         return parent::defaultForm($schema)
             ->columns(1);
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-employee-form']);
     }
 
     /**
@@ -85,9 +90,20 @@ class EditHrmsEmployee extends EditRecord
         $data['status'] = $this->record->status ?? 'active';
         $data['isActive'] = (bool) $this->record->isActive;
         $data['userId'] = $this->record->userId;
+        unset($data['pendingDocuments'], $data['projectId']);
+        $data['projectId'] = null;
+
         HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
 
-        return HrmsEmployeeOrgPlacement::normalizeForSave($data);
+        $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+
+        if (blank($data['departmentId'] ?? null) && filled($data['designationId'] ?? null)) {
+            $data['departmentId'] = \App\Models\HrmsDesignation::query()
+                ->whereKey($data['designationId'])
+                ->value('departmentId');
+        }
+
+        return $data;
     }
 
     protected function beforeValidate(): void

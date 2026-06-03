@@ -31,7 +31,7 @@ class ListHrmsDesignations extends ListRecords
 
     public int $page = 1;
 
-    public string $statusFilter = 'active';
+    public string $statusFilter = 'all';
 
     public string $alertType = '';
 
@@ -180,7 +180,7 @@ class ListHrmsDesignations extends ListRecords
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
-        $this->statusFilter = 'active';
+        $this->statusFilter = 'all';
         $this->page = 1;
         $this->dispatchFiltersReset();
     }
