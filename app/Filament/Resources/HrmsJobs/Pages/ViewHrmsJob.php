@@ -89,6 +89,7 @@ class ViewHrmsJob extends ViewRecord
         return [
             'job' => $job,
             'breadcrumbLabel' => $job->title,
+            'sectionLabel' => $resource::getNavigationLabel() ?? 'Job postings',
             'listUrl' => $resource::getUrl('index'),
             'editUrl' => $resource::canEdit($job) ? $resource::getUrl('edit', ['record' => $job]) : null,
             'pipelineUrl' => \App\Filament\Pages\HrmsRecruitmentPipeline::getUrl().'?job='.$job->id,

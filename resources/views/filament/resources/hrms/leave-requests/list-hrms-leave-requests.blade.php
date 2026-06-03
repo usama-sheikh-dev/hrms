@@ -5,8 +5,7 @@
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
                 <x-slot name="actions">
                     @if(filled($createUrl ?? null))
-                        <a href="{{ $createUrl }}" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
-                            <i class="ri-add-line me-1"></i>{{ $createLabel }}</a>
+                        <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
                     @endif
                 </x-slot>
             </x-reusable-page-breadcrumb>
@@ -54,91 +53,66 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                        <div class="box-header hrms-ref-panel-head border-b border-slate-100 bg-white px-4 py-3 md:px-5 flex flex-wrap items-center justify-between gap-3">
-                            <h5 class="box-title mb-0 text-slate-800 font-semibold text-base">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-2 flex-wrap justify-end">
-                                @if($showEmployeeFilter ?? false)
-                                    <div class="shrink-0">
-                                        <label class="sr-only" for="hrms-leave-employee-filter">Employee</label>
-                                        <select
-                                            id="hrms-leave-employee-filter"
-                                            wire:model.live="employeeFilter"
-                                            class="ti-form-select text-sm"
-                                            style="min-width: 12rem; height: 2rem; padding: 0.25rem 2rem 0.25rem 0.5rem;"
-                                        >
-                                            <option value="">All employees</option>
-                                            @foreach(($employeeFilterOptions ?? collect()) as $emp)
-                                                <option value="{{ $emp->id }}">{{ ($emp->employeeCode ? $emp->employeeCode.' — ' : '').trim($emp->firstName.' '.$emp->lastName) }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                @endif
-                                <div class="shrink-0">
-                                    <label class="sr-only" for="hrms-leave-status-filter">Status</label>
-                                    <select
-                                        id="hrms-leave-status-filter"
-                                        wire:model.live="statusFilter"
-                                        class="ti-form-select text-sm"
-                                        style="min-width: 9rem; height: 2rem; padding: 0.25rem 2rem 0.25rem 0.5rem;"
-                                    >
-                                        <option value="">All statuses</option>
-                                        <option value="approved">Approved</option>
-                                        <option value="cancelled">Cancelled</option>
-                                        <option value="pending">Pending</option>
-                                        <option value="rejected">Rejected</option>
-                                    </select>
-                                </div>
-                                @if($showHrFilters ?? false)
-                                    <div class="shrink-0">
-                                        <label class="sr-only" for="hrms-leave-dept-filter">Department</label>
-                                        <select
-                                            id="hrms-leave-dept-filter"
-                                            wire:model.live="departmentFilter"
-                                            class="ti-form-select text-sm"
-                                            style="min-width: 11rem; height: 2rem; padding: 0.25rem 2rem 0.25rem 0.5rem;"
-                                        >
-                                            <option value="">All departments</option>
-                                            @foreach(($departmentFilterOptions ?? collect()) as $dept)
-                                                <option value="{{ $dept->id }}">{{ $dept->name }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <div class="shrink-0">
-                                        <label class="sr-only" for="hrms-leave-type-filter">Leave type</label>
-                                        <select
-                                            id="hrms-leave-type-filter"
-                                            wire:model.live="leaveTypeFilter"
-                                            class="ti-form-select text-sm"
-                                            style="min-width: 10rem; height: 2rem; padding: 0.25rem 2rem 0.25rem 0.5rem;"
-                                        >
-                                            <option value="">All types</option>
-                                            @foreach(($leaveTypeFilterOptions ?? collect()) as $lt)
-                                                <option value="{{ $lt->id }}">{{ $lt->name }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                @endif
-                                <div class="relative w-full max-w-[300px] sm:w-1/2 sm:min-w-[240px] shrink-0">
-                                    <input
-                                        type="search"
-                                        wire:model.live.debounce.300ms="listSearch"
-                                        class="form-control pr-12 w-full"
-                                        placeholder="Search employee, type, reason..."
-                                        style="padding: 0.6rem 0.75rem !important;"
-                                    >
-                                </div>
-                                @if(filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->departmentFilter) || filled($this->leaveTypeFilter))
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave shrink-0"
-                                        title="Reset filters"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>Reset filters
-                                    </button>
-                                @endif
-                            </div>
-                        </div>
+                        @php
+                            $leaveStatusOptions = [
+                                ['id' => '', 'name' => 'All statuses'],
+                                ['id' => 'approved', 'name' => 'Approved'],
+                                ['id' => 'cancelled', 'name' => 'Cancelled'],
+                                ['id' => 'pending', 'name' => 'Pending'],
+                                ['id' => 'rejected', 'name' => 'Rejected'],
+                            ];
+                            $leaveEmployeeOptions = [['id' => '', 'name' => 'All employees']];
+                            if ($showEmployeeFilter ?? false) {
+                                foreach ($employeeFilterOptions ?? collect() as $emp) {
+                                    $leaveEmployeeOptions[] = [
+                                        'id' => (string) $emp->id,
+                                        'name' => ($emp->employeeCode ? $emp->employeeCode.' — ' : '').trim($emp->firstName.' '.$emp->lastName),
+                                    ];
+                                }
+                            }
+                            $leaveDepartmentOptions = [['id' => '', 'name' => 'All departments']];
+                            $leaveTypeOptions = [['id' => '', 'name' => 'All types']];
+                            if ($showHrFilters ?? false) {
+                                foreach ($departmentFilterOptions ?? collect() as $dept) {
+                                    $leaveDepartmentOptions[] = ['id' => (string) $dept->id, 'name' => $dept->name];
+                                }
+                                foreach ($leaveTypeFilterOptions ?? collect() as $lt) {
+                                    $leaveTypeOptions[] = ['id' => (string) $lt->id, 'name' => $lt->name];
+                                }
+                            }
+                        @endphp
+                        <x-hrms.list-box-header :title="$boxTitle">
+                            @if($showEmployeeFilter ?? false)
+                                <x-hrms.list-filter-dropdown
+                                    :options="$leaveEmployeeOptions"
+                                    wireModel="employeeFilter"
+                                    placeholder="All employees"
+                                    searchPlaceholder="Search employees..."
+                                />
+                            @endif
+                            <x-hrms.list-filter-dropdown
+                                :options="$leaveStatusOptions"
+                                wireModel="statusFilter"
+                                placeholder="All statuses"
+                                searchPlaceholder="Search statuses..."
+                            />
+                            @if($showHrFilters ?? false)
+                                <x-hrms.list-filter-dropdown
+                                    :options="$leaveDepartmentOptions"
+                                    wireModel="departmentFilter"
+                                    placeholder="All departments"
+                                    searchPlaceholder="Search departments..."
+                                />
+                                <x-hrms.list-filter-dropdown
+                                    :options="$leaveTypeOptions"
+                                    wireModel="leaveTypeFilter"
+                                    placeholder="All types"
+                                    searchPlaceholder="Search leave types..."
+                                />
+                            @endif
+                            <x-hrms.list-filter-search placeholder="Search employee, type, reason..." />
+                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->departmentFilter) || filled($this->leaveTypeFilter)" />
+                        </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
                                 $leavePaginator = $this->getTableRecords();
@@ -228,7 +202,7 @@
                                     <tbody
                                         wire:key="hrms-leave-requests-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,departmentFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     >
                                         @forelse($leavePaginator as $row)
                                             @php
@@ -340,7 +314,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,departmentFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
@@ -383,7 +357,7 @@
                 ></textarea>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeReview">Close</button>
-                    <button type="button" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave" wire:click="confirmReview">
+                    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="confirmReview">
                         Confirm
                     </button>
                 </div>

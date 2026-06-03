@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsEmployees\Pages;
 
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
-use App\Models\HrmsDepartment;
 use App\Models\HrmsEmployee;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListHrmsEmployees extends ListRecords
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
     protected static string $resource = HrmsEmployeeResource::class;
@@ -26,9 +27,6 @@ class ListHrmsEmployees extends ListRecords
     public ?string $sortDirection = null;
 
     public int $page = 1;
-
-    /** Empty string = all departments (same as Filament filter). */
-    public string $departmentFilter = '';
 
     public string $alertType = '';
 
@@ -92,10 +90,6 @@ class ListHrmsEmployees extends ListRecords
                 'domicileProvince',
                 'hrQualification',
             ]);
-
-        if ($this->departmentFilter !== '') {
-            $query->where('hrms_employees.departmentId', (int) $this->departmentFilter);
-        }
 
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
@@ -182,11 +176,6 @@ class ListHrmsEmployees extends ListRecords
         $this->page = 1;
     }
 
-    public function updatedDepartmentFilter(): void
-    {
-        $this->page = 1;
-    }
-
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -198,8 +187,8 @@ class ListHrmsEmployees extends ListRecords
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
-        $this->departmentFilter = '';
         $this->page = 1;
+        $this->dispatchFiltersReset();
     }
 
     public function deleteEmployee(int $employeeId): void
@@ -241,12 +230,8 @@ class ListHrmsEmployees extends ListRecords
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Employees',
             'boxTitle' => ($resource::getPluralModelLabel() ?? 'Employees').' list',
-            'createLabel' => 'New '.($resource::getModelLabel() ?? 'Employee'),
+            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Employee'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
-            'departmentOptions' => HrmsDepartment::query()
-                ->where('status', 'active')
-                ->orderBy('name')
-                ->get(['id', 'name']),
         ];
     }
 }

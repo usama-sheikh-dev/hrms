@@ -1,7 +1,12 @@
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1" />
+            <x-reusable-page-breadcrumb
+                :current="$breadcrumbLabel"
+                :section-label="$sectionLabel"
+                :section-url="$listUrl"
+                class="mb-4 pt-1"
+            />
 
             <x-alert type="{{ $this->alertType }}" message="{{ $this->alertMessage }}" :dismissible="true" :autoDismiss="false" />
 
@@ -90,11 +95,11 @@
                                         </div>
 
                                         <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-                                            <button type="submit" wire:loading.attr="disabled" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
+                                            <button type="submit" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
                                                 <span wire:loading.remove wire:target="submitConversion">Convert to employee</span>
                                                 <span wire:loading wire:target="submitConversion">Working…</span>
                                             </button>
-                                            <a href="{{ \App\Filament\Pages\HrmsRecruitmentPipeline::getUrl() }}" class="ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave inline-flex items-center justify-center gap-1.5 shadow-sm shrink-0">
+                                            <a href="{{ \App\Filament\Pages\HrmsRecruitmentPipeline::getUrl() }}" class="ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light inline-flex items-center justify-center shrink-0">
                                                 <i class="ri-arrow-left-line me-1"></i>Back to pipeline
                                             </a>
                                         </div>

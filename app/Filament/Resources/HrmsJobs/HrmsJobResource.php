@@ -21,6 +21,8 @@ class HrmsJobResource extends Resource
 {
     protected static ?string $model = HrmsJob::class;
 
+    protected static ?string $slug = 'jobs';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBriefcase;
 
     protected static ?string $navigationLabel = 'Job postings';

@@ -21,6 +21,8 @@ class HrmsDepartmentResource extends Resource
 {
     protected static ?string $model = HrmsDepartment::class;
 
+    protected static ?string $slug = 'departments';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 
     protected static ?string $navigationLabel = 'Departments';

@@ -5,13 +5,21 @@
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
+            <x-reusable-page-breadcrumb
+                :current="$breadcrumbLabel"
+                :section-label="$sectionLabel"
+                :section-url="$listUrl"
+                class="mb-4 pt-1"
+            >
                 <x-slot name="actions">
+                    <a href="{{ $listUrl }}" class="ti-btn ti-btn-secondary btn-wave">
+                        <i class="ri-arrow-left-line me-1"></i>{{ __('Back to list') }}
+                    </a>
                     <button type="button" wire:click="downloadAnnouncement" class="ti-btn ti-btn-secondary btn-wave">
                         <i class="ri-download-line me-1"></i>Download announcement
                     </button>
                     @if($editUrl ?? null)
-                        <a href="{{ $editUrl }}" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
+                        <a href="{{ $editUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
                             <i class="ri-edit-line me-1"></i>Edit posting
                         </a>
                     @endif

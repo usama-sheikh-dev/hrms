@@ -127,9 +127,9 @@ class EditHrmsJob extends EditRecord
         return [
             'sectionLabel' => $plural,
             'pageLabel' => 'Edit '.$singular,
-            'listUrl' => $resource::getUrl('view', ['record' => $this->record]),
+            'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit '.$singular,
-            'backLabel' => 'Back to posting',
+            'backLabel' => 'Back to list',
             'departments' => HrmsDepartment::query()->orderBy('name')->get(['id', 'name']),
             'jobStatuses' => HrmsJob::STATUSES,
         ];

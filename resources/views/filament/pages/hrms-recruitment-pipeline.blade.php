@@ -4,7 +4,7 @@
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
                 <x-slot name="actions">
                     @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'create') && filled($scheduleInterviewUrl ?? null))
-                        <a href="{{ $scheduleInterviewUrl }}" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
+                        <a href="{{ $scheduleInterviewUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave">
                             <i class="ri-calendar-event-line me-1"></i>Schedule interview
                         </a>
                     @endif
@@ -16,18 +16,24 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                        <div class="box-header hrms-ref-panel-head border-b border-slate-100 bg-white px-4 py-3 md:px-5 flex flex-wrap items-center justify-between gap-3">
-                            <h5 class="box-title mb-0 text-slate-800 font-semibold text-base">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <label class="text-sm text-slate-600 me-1" for="pipeline-job-select">Job</label>
-                                <select id="pipeline-job-select" wire:model.live="job" class="ti-form-select text-sm min-w-[14rem]">
-                                    <option value="">— Select job —</option>
-                                    @foreach(($jobs ?? collect()) as $j)
-                                        <option value="{{ $j->id }}">{{ $j->title }} ({{ $j->status }})</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
+                        @php
+                            $pipelineJobOptions = [['id' => '', 'name' => 'Select job']];
+                            foreach ($jobs ?? collect() as $j) {
+                                $pipelineJobOptions[] = [
+                                    'id' => (string) $j->id,
+                                    'name' => $j->title.' ('.$j->status.')',
+                                ];
+                            }
+                        @endphp
+                        <x-hrms.list-box-header :title="$boxTitle">
+                            <x-hrms.list-filter-dropdown
+                                :options="$pipelineJobOptions"
+                                wireModel="job"
+                                placeholder="Select job"
+                                searchPlaceholder="Search jobs..."
+                            />
+                            <x-hrms.list-filter-reset :show="filled($this->job)" />
+                        </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @if($currentJob)
                                 <p class="text-sm text-slate-600 mb-4">
@@ -63,11 +69,11 @@
                                                         @if($stage === 'selected' && ($canConvertToEmployee ?? false))
                                                             <div class="mt-2 pt-2 border-t border-slate-100 space-y-2">
                                                                 @if($app->convertedEmployeeId)
-                                                                    <a href="{{ \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('edit', ['record' => $app->convertedEmployeeId]) }}" class="ti-btn ti-btn-sm hrms-ref-btn-primary !border-0 w-full justify-center btn-wave shadow-sm">
+                                                                    <a href="{{ \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('edit', ['record' => $app->convertedEmployeeId]) }}" class="ti-btn ti-btn-sm ti-btn-primary !border-0 w-full justify-center btn-wave shadow-sm">
                                                                         <i class="ri-user-line me-1"></i>View employee
                                                                     </a>
                                                                 @else
-                                                                    <a href="{{ \App\Filament\Pages\HrmsConvertApplicationToEmployee::getUrl().'?application='.$app->id }}" class="ti-btn ti-btn-sm hrms-ref-btn-primary !border-0 w-full justify-center btn-wave shadow-sm">
+                                                                    <a href="{{ \App\Filament\Pages\HrmsConvertApplicationToEmployee::getUrl(['application' => $app->id]) }}" class="ti-btn ti-btn-sm ti-btn-primary !border-0 w-full justify-center btn-wave shadow-sm">
                                                                         <i class="ri-user-add-line me-1"></i>Convert to employee
                                                                     </a>
                                                                 @endif
@@ -83,7 +89,7 @@
                                                                             wire:click="moveToStage({{ (int) $app->id }}, @js($st))"
                                                                             @class([
                                                                                 'text-xs px-2 py-1 rounded border transition font-semibold',
-                                                                                'hrms-ref-btn-primary !border-0 shadow-sm' => $app->stage === $st,
+                                                                                'ti-btn-primary !border-0 shadow-sm' => $app->stage === $st,
                                                                                 'bg-white text-slate-700 border-slate-200 hover:border-[#4b62be]/50 hover:text-[#2f4798]' => $app->stage !== $st,
                                                                             ])
                                                                         >{{ str_replace('_', ' ', $st) }}</button>

@@ -12,6 +12,7 @@ use App\Models\HrmsTrainingSession;
 use App\Services\Hrms\HrmsTrainingService;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
+use App\Support\HrmsRouting;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
@@ -24,9 +25,9 @@ class HrmsTraining extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static string $routePath = 'hrms/training';
+    protected static string $routePath = HrmsRouting::PAGE_TRAININGS;
 
-    protected static ?string $slug = 'hrms/training';
+    protected static ?string $slug = HrmsRouting::PAGE_TRAININGS;
 
     protected string $view = 'filament.pages.hrms-training';
 
@@ -312,7 +313,6 @@ class HrmsTraining extends Page
             'enrollments' => $enrollments,
             'employeeOptions' => $employeeOptions,
             'activePrograms' => $programs->where('status', 'active')->count(),
-            'myTrainingUrl' => HrmsLeaveAccess::authEmployeeId(auth()->user()) ? MyHrmsTraining::getUrl() : null,
         ];
     }
 }

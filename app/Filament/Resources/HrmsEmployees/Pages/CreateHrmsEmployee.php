@@ -24,7 +24,7 @@ class CreateHrmsEmployee extends CreateRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
 
     public function getLayout(): string
     {

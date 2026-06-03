@@ -29,9 +29,9 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class DocumentsRelationManager extends RelationManager
 {
-    private const MODAL_SUBMIT_BTN = 'ti-btn hrms-form-primary-action !border-0 btn-wave inline-flex items-center justify-center gap-1.5';
+    private const MODAL_SUBMIT_BTN = 'ti-btn ti-btn-primary !border-0 btn-wave waves-effect waves-light inline-flex items-center justify-center';
 
-    private const MODAL_CANCEL_BTN = 'ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave inline-flex items-center justify-center gap-1.5 shadow-sm';
+    private const MODAL_CANCEL_BTN = 'ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light inline-flex items-center justify-center';
 
     protected static string $relationship = 'documents';
 

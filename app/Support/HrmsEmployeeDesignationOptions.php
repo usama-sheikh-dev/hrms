@@ -19,6 +19,10 @@ final class HrmsEmployeeDesignationOptions
         ?int $departmentId,
         array $placement,
     ): array {
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
+            return self::catalogOptionsAll();
+        }
+
         if (! $roleCode || ! HrmsNavttcRoleLevels::isHqHierarchy($roleCode)) {
             return self::catalogOptionsByDepartment($departmentId);
         }
@@ -134,7 +138,7 @@ final class HrmsEmployeeDesignationOptions
         if ($unit) {
             $byName = HrmsDesignation::query()
                 ->active()
-                ->whereRaw('LOWER(name) = ?', [strtolower($unit->name)])
+                ->whereRaw('LOWER(name) = ?', [strtolower($unit->name)], 'and')
                 ->value('id');
             if ($byName) {
                 return (int) $byName;
@@ -157,7 +161,7 @@ final class HrmsEmployeeDesignationOptions
             return collect();
         }
 
-        $query = HrmsDesignation::query()->active()->orderBy('name');
+        $query = HrmsDesignation::query()->active()->orderBy('name', 'asc');
 
         $isHq = HrmsNavttcRoleLevels::isHqHierarchy($roleCode);
         if (! $isHq && $departmentId) {
@@ -274,7 +278,7 @@ final class HrmsEmployeeDesignationOptions
 
         $ddIds = HrmsOrgUnit::query()
             ->active()
-            ->whereIn('parentId', $sectionIds)
+            ->whereIn('parentId', $sectionIds, 'and', false)
             ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
             ->pluck('id');
 
@@ -284,11 +288,11 @@ final class HrmsEmployeeDesignationOptions
 
         return HrmsOrgUnit::query()
             ->active()
-            ->whereIn('parentId', $ddIds)
+            ->whereIn('parentId', $ddIds, 'and', false)
             ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_2)
             ->with('parent')
-            ->orderBy('sortOrder')
-            ->orderBy('name')
+            ->orderBy('sortOrder', 'asc')
+            ->orderBy('name', 'asc')
             ->get()
             ->filter(fn (HrmsOrgUnit $u) => HrmsEmployeeRoleOrgPlacement::nodeMatchesRole(
                 $u,
@@ -315,11 +319,11 @@ final class HrmsEmployeeDesignationOptions
 
         return HrmsOrgUnit::query()
             ->active()
-            ->whereIn('parentId', $sectionIds)
+            ->whereIn('parentId', $sectionIds, 'and', false)
             ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
             ->with('parent')
-            ->orderBy('sortOrder')
-            ->orderBy('name')
+            ->orderBy('sortOrder', 'asc')
+            ->orderBy('name', 'asc')
             ->get()
             ->filter(fn (HrmsOrgUnit $u) => HrmsEmployeeRoleOrgPlacement::nodeMatchesRole(
                 $u,
@@ -337,8 +341,8 @@ final class HrmsEmployeeDesignationOptions
             ->where('parentId', $parentId)
             ->where('level', $level)
             ->with('parent')
-            ->orderBy('sortOrder')
-            ->orderBy('name')
+            ->orderBy('sortOrder', 'asc')
+            ->orderBy('name', 'asc')
             ->get()
             ->filter(fn (HrmsOrgUnit $u) => HrmsEmployeeRoleOrgPlacement::nodeMatchesRole($u, $filterRoleCode));
     }
@@ -355,7 +359,20 @@ final class HrmsEmployeeDesignationOptions
         return HrmsDesignation::query()
             ->active()
             ->where('departmentId', $departmentId)
-            ->orderBy('name')
+            ->orderBy('name', 'asc')
+            ->pluck('name', 'id')
+            ->mapWithKeys(fn ($name, $id) => ['d:'.$id => $name])
+            ->all();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function catalogOptionsAll(): array
+    {
+        return HrmsDesignation::query()
+            ->active()
+            ->orderBy('name', 'asc')
             ->pluck('name', 'id')
             ->mapWithKeys(fn ($name, $id) => ['d:'.$id => $name])
             ->all();

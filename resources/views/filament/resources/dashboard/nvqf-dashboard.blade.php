@@ -94,9 +94,7 @@
                 <div>
                     <ol class="breadcrumb mb-0">
                         <li class="breadcrumb-item">
-                            <a href="javascript:void(0);">
-                                Dashboards
-                            </a>
+                            <a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a>
                         </li>
                         <li class="breadcrumb-item active" aria-current="page">NVQS Registry</li>
                     </ol>

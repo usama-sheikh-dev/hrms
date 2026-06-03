@@ -4,25 +4,27 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsOrgUnits\Pages;
 
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Models\HrmsOrgUnit;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Livewire\Attributes\Url;
-
 class ListHrmsOrgUnits extends ListRecords
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
+    use ResolvesHrmsOrgUnitLevelResource;
 
-    protected static string $resource = HrmsOrgUnitResource::class;
+    protected static string $resource = HrmsOrgWingResource::class;
 
     protected string $view = 'filament.resources.hrms.orgunits.list-hrms-org-units';
 
-    #[Url(as: 'level')]
     public string $orgLevel = HrmsOrganogram::LEVEL_WING;
 
     public string $listSearch = '';
@@ -41,8 +43,12 @@ class ListHrmsOrgUnits extends ListRecords
 
     public function mount(): void
     {
-        if (! array_key_exists($this->orgLevel, HrmsOrganogram::LEVEL_LABELS)) {
-            $this->orgLevel = HrmsOrganogram::LEVEL_WING;
+        /** @var class-string<HrmsOrgUnitResource> $resourceClass */
+        $resourceClass = static::getResource();
+        $this->orgLevel = $resourceClass::organogramLevel();
+
+        if (HrmsOrganogram::isNestedLevel($this->orgLevel)) {
+            HrmsOrganogram::assertNestedParentScope($this->orgLevel);
         }
 
         parent::mount();
@@ -108,6 +114,14 @@ class ListHrmsOrgUnits extends ListRecords
         $query = HrmsOrgUnit::query()
             ->where('level', $this->orgLevel)
             ->with(['parent.parent.parent']);
+
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
+            $query->where('parentId', (int) request()->route('section'));
+        }
+
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
+            $query->where('parentId', (int) request()->route('sub_section'));
+        }
 
         if ($this->statusFilter === 'active') {
             $query->where('status', 'active');
@@ -198,6 +212,7 @@ class ListHrmsOrgUnits extends ListRecords
         $this->sortDirection = null;
         $this->statusFilter = 'active';
         $this->page = 1;
+        $this->dispatchFiltersReset();
     }
 
     public function deleteOrgUnit(int $orgUnitId): void
@@ -248,9 +263,12 @@ class ListHrmsOrgUnits extends ListRecords
             'orgLevel' => $this->orgLevel,
             'breadcrumbLabel' => $levelLabel,
             'boxTitle' => $levelLabel.' list',
-            'createLabel' => 'New '.$singular,
+            'createLabel' => 'Create '.$singular,
             'createUrl' => $canCreate
-                ? HrmsOrgUnitResource::getUrl('create', ['level' => $this->orgLevel])
+                ? HrmsOrganogram::resourceClassForLevel($this->orgLevel)::getUrl(
+                    'create',
+                    HrmsOrganogram::routeParametersFromRequest()
+                )
                 : null,
             'tableColspan' => $this->tableColumnCount(),
         ];
@@ -259,10 +277,12 @@ class ListHrmsOrgUnits extends ListRecords
     public function tableColumnCount(): int
     {
         return match ($this->orgLevel) {
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 9,
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 8,
-            HrmsOrganogram::LEVEL_SECTION, HrmsOrganogram::LEVEL_WING => 7,
-            default => 6,
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 3,
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 3,
+            HrmsOrganogram::LEVEL_SECTION => 3,
+            HrmsOrganogram::LEVEL_WING => 3,
+            HrmsOrganogram::LEVEL_HEAD => 3,
+            default => 3,
         };
     }
 }

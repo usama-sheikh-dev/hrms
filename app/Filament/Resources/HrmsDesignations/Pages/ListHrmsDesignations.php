@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsDesignations\Pages;
 
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDepartment;
 use App\Models\HrmsDesignation;
+use App\Models\HrmsOrgUnit;
+use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListHrmsDesignations extends ListRecords
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
     protected static string $resource = HrmsDesignationResource::class;
@@ -29,12 +33,12 @@ class ListHrmsDesignations extends ListRecords
 
     public string $statusFilter = 'active';
 
-    /** Empty string = all departments. */
-    public string $departmentFilter = '';
-
     public string $alertType = '';
 
     public string $alertMessage = '';
+
+    /** @var array<int, string> */
+    private array $treeByDepartmentId = [];
 
     protected function getHeaderActions(): array
     {
@@ -91,10 +95,6 @@ class ListHrmsDesignations extends ListRecords
             $query->where('hrms_designations.status', 'inactive');
         }
 
-        if ($this->departmentFilter !== '') {
-            $query->where('hrms_designations.departmentId', (int) $this->departmentFilter);
-        }
-
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
@@ -108,11 +108,7 @@ class ListHrmsDesignations extends ListRecords
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
-        if ($this->sortColumn === 'department') {
-            $query->leftJoin('hrms_departments as desig_dept_sort', 'desig_dept_sort.id', '=', 'hrms_designations.departmentId')
-                ->orderBy('desig_dept_sort.name', $dir)
-                ->select('hrms_designations.*');
-        } elseif ($this->sortColumn && in_array($this->sortColumn, ['name', 'level', 'status', 'createdAt'], true)) {
+        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'level', 'status', 'createdAt'], true)) {
             $query->orderBy('hrms_designations.'.$this->sortColumn, $dir);
         } else {
             $query->orderBy('hrms_designations.name', 'asc');
@@ -173,11 +169,6 @@ class ListHrmsDesignations extends ListRecords
         $this->page = 1;
     }
 
-    public function updatedDepartmentFilter(): void
-    {
-        $this->page = 1;
-    }
-
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -190,8 +181,8 @@ class ListHrmsDesignations extends ListRecords
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->statusFilter = 'active';
-        $this->departmentFilter = '';
         $this->page = 1;
+        $this->dispatchFiltersReset();
     }
 
     public function deleteDesignation(int $designationId): void
@@ -223,6 +214,71 @@ class ListHrmsDesignations extends ListRecords
         $this->page = 1;
     }
 
+    public function designationTreeLabel(HrmsDesignation $designation): string
+    {
+        $departmentId = (int) ($designation->departmentId ?? 0);
+        if ($departmentId <= 0) {
+            return '—';
+        }
+
+        if ($this->treeByDepartmentId === []) {
+            $this->treeByDepartmentId = $this->buildDepartmentTreeMap();
+        }
+
+        return $this->treeByDepartmentId[$departmentId] ?? '—';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function buildDepartmentTreeMap(): array
+    {
+        $map = [];
+        $departments = HrmsDepartment::query()->get(['id', 'name', 'code']);
+        $wings = HrmsOrgUnit::query()
+            ->where('level', HrmsOrganogram::LEVEL_WING)
+            ->with('parent')
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get();
+
+        foreach ($departments as $department) {
+            $wing = $wings->first(function (HrmsOrgUnit $w) use ($department): bool {
+                $depName = strtolower((string) $department->name);
+                $depCode = strtolower((string) ($department->code ?? ''));
+                $wingName = strtolower((string) $w->name);
+                $wingCode = strtolower((string) ($w->code ?? ''));
+
+                return $wingName === $depName
+                    || ($depName !== '' && str_contains($wingName, $depName))
+                    || ($depCode !== '' && $wingCode === $depCode)
+                    || ($depCode !== '' && str_contains($wingName, $depCode));
+            });
+
+            if (! $wing) {
+                $map[(int) $department->id] = '—';
+                continue;
+            }
+
+            $section = HrmsOrgUnit::query()
+                ->where('level', HrmsOrganogram::LEVEL_SECTION)
+                ->where('parentId', (int) $wing->id)
+                ->orderBy('sortOrder')
+                ->orderBy('name')
+                ->first();
+
+            $parts = array_filter([
+                $wing->parent?->name,
+                $wing->name,
+                $section?->name,
+            ]);
+
+            $map[(int) $department->id] = $parts !== [] ? implode(' / ', $parts) : '—';
+        }
+
+        return $map;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -233,12 +289,8 @@ class ListHrmsDesignations extends ListRecords
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Designations',
             'boxTitle' => ($resource::getPluralModelLabel() ?? 'Designations').' list',
-            'createLabel' => 'New '.($resource::getModelLabel() ?? 'Designation'),
+            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Designation'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
-            'departmentOptions' => HrmsDepartment::query()
-                ->where('status', 'active')
-                ->orderBy('name')
-                ->get(['id', 'name']),
         ];
     }
 }

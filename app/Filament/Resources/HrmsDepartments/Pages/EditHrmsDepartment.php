@@ -27,7 +27,7 @@ class EditHrmsDepartment extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        $btnOutline = 'ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave inline-flex items-center justify-center gap-1.5 shadow-sm';
+        $btnOutline = 'ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light inline-flex items-center justify-center';
 
         return [
             HrmsDeleteAction::make()

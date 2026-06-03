@@ -4,16 +4,7 @@
         <div class="container-fluid">
 
             <!-- Page Header -->
-            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
-                <div>
-                    <nav>
-                        <ol class="breadcrumb mb-0">
-                            <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
-                            <li class="breadcrumb-item active" aria-current="page">Application Requirements</li>
-                        </ol>
-                    </nav>
-                </div>
-            </div>
+            <x-reusable-page-breadcrumb :current="'Application Requirements'" class="mb-2" />
             <!-- Page Header Close -->
 
             <div class="grid grid-cols-12 gap-x-6 -mt-2">

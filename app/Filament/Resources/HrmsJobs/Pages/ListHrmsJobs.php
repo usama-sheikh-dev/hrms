@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsJobs\Pages;
 
 use App\Filament\Pages\HrmsRecruitmentPipeline;
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsJob;
@@ -13,6 +14,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListHrmsJobs extends ListRecords
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
     protected static string $resource = HrmsJobResource::class;
@@ -173,6 +175,7 @@ class ListHrmsJobs extends ListRecords
         $this->sortDirection = null;
         $this->statusFilter = '';
         $this->page = 1;
+        $this->dispatchFiltersReset();
     }
 
     public function pipelineUrlForJob(int $jobId): string
@@ -219,7 +222,7 @@ class ListHrmsJobs extends ListRecords
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Job postings',
             'boxTitle' => ($resource::getPluralModelLabel() ?? 'Job postings').' list',
-            'createLabel' => 'New '.($resource::getModelLabel() ?? 'Job posting'),
+            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Job posting'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'jobStatuses' => HrmsJob::STATUSES,
         ];

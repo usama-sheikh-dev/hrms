@@ -4,22 +4,14 @@
         <div class="container-fluid px-3 px-md-4 pb-8">
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
                 <x-slot name="actions">
-                    {{-- My training — hidden per current scope. --}}
-                    {{--
-                    @if(filled($myTrainingUrl ?? null))
-                        <a href="{{ $myTrainingUrl }}" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
-                            <i class="ri-user-line me-1"></i>{{ __('My training') }}
-                        </a>
-                    @endif
-                    --}}
                     @if($canManage ?? false)
-                        <button type="button" wire:click="toggleAssign" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
+                        <button type="button" wire:click="toggleAssign" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
                             <i class="ri-user-add-line me-1"></i>{{ __('Assign employee') }}
                         </button>
-                        <button type="button" wire:click="toggleAddSession" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
+                        <button type="button" wire:click="toggleAddSession" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
                             <i class="ri-calendar-event-line me-1"></i>{{ __('Schedule session') }}
                         </button>
-                        <button type="button" wire:click="toggleAddProgram" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
+                        <button type="button" wire:click="toggleAddProgram" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
                             <i class="ri-add-line me-1"></i>{{ __('Add program') }}
                         </button>
                     @endif
@@ -86,7 +78,7 @@
                         </div>
                         <div class="col-span-12 flex justify-end gap-2">
                             <button type="button" wire:click="toggleAddProgram" class="ti-btn ti-btn-secondary btn-wave">{{ __('Cancel') }}</button>
-                            <button type="button" wire:click="saveProgram" wire:loading.attr="disabled" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave">{{ __('Save program') }}</button>
+                            <button type="button" wire:click="saveProgram" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave">{{ __('Save program') }}</button>
                         </div>
                     </div>
                 </div>
@@ -132,7 +124,7 @@
                         </div>
                         <div class="col-span-12 flex justify-end gap-2">
                             <button type="button" wire:click="toggleAddSession" class="ti-btn ti-btn-secondary btn-wave">{{ __('Cancel') }}</button>
-                            <button type="button" wire:click="saveSession" wire:loading.attr="disabled" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave">{{ __('Save session') }}</button>
+                            <button type="button" wire:click="saveSession" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave">{{ __('Save session') }}</button>
                         </div>
                     </div>
                 </div>
@@ -162,7 +154,7 @@
                         </div>
                         <div class="col-span-12 flex justify-end gap-2">
                             <button type="button" wire:click="toggleAssign" class="ti-btn ti-btn-secondary btn-wave">{{ __('Cancel') }}</button>
-                            <button type="button" wire:click="assignEmployee" wire:loading.attr="disabled" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave">{{ __('Assign') }}</button>
+                            <button type="button" wire:click="assignEmployee" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave">{{ __('Assign') }}</button>
                         </div>
                     </div>
                 </div>

@@ -318,7 +318,6 @@
         @livewire('notifications')
         <x-reusable-confirmation-modal />
         <x-reusable-loading-modal />
-        <x-score-preview-submission-modal />
 
         <div class="page">
             

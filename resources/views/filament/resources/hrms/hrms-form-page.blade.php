@@ -10,10 +10,7 @@
                 class="min-w-0 mb-2"
             >
                 <x-slot name="actions">
-                    <a href="{{ $listUrl }}"
-                       class="ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave shadow-sm inline-flex items-center justify-center gap-1.5">
-                        <i class="ri-arrow-left-line"></i>{{ $backLabel }}
-                    </a>
+                    <x-reusable-back-link :href="$listUrl" :text="$backLabel" />
                 </x-slot>
             </x-reusable-page-breadcrumb>
 

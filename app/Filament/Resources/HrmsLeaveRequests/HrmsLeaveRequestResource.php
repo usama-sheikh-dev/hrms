@@ -22,6 +22,8 @@ class HrmsLeaveRequestResource extends Resource
 {
     protected static ?string $model = HrmsLeaveRequest::class;
 
+    protected static ?string $slug = 'leave-requests';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
     protected static ?string $navigationLabel = 'Leave Management';

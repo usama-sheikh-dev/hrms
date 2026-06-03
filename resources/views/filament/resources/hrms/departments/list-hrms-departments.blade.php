@@ -5,9 +5,7 @@
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
                 <x-slot name="actions">
                     @if(filled($createUrl ?? null))
-                        <a href="{{ $createUrl }}" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
-                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
-                        </a>
+                        <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
                     @endif
                 </x-slot>
             </x-reusable-page-breadcrumb>
@@ -22,43 +20,20 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                        <div class="box-header hrms-ref-panel-head border-b border-slate-100 bg-white px-4 py-3 md:px-5 flex flex-wrap items-center justify-between gap-3">
-                            <h5 class="box-title mb-0 text-slate-800 font-semibold text-base">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-2 flex-wrap justify-end">
-                                <div class="shrink-0">
-                                    <label class="sr-only" for="hrms-dept-status-filter">Status</label>
-                                    <select
-                                        id="hrms-dept-status-filter"
-                                        wire:model.live="statusFilter"
-                                        class="ti-form-select text-sm"
-                                        style="min-width: 8.5rem; height: 2rem; padding: 0.25rem 2rem 0.25rem 0.5rem;"
-                                    >
-                                        <option value="active">Active</option>
-                                        <option value="inactive">Inactive</option>
-                                        <option value="all">All</option>
-                                    </select>
-                                </div>
-                                <div class="relative w-full max-w-[300px] sm:w-1/2 sm:min-w-[240px] shrink-0">
-                                    <input
-                                        type="search"
-                                        wire:model.live.debounce.300ms="listSearch"
-                                        class="form-control pr-12 w-full"
-                                        placeholder="Search by name or code..."
-                                        style="padding: 0.6rem 0.75rem !important;"
-                                    >
-                                </div>
-                                @if(filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'active') !== 'active')
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave shrink-0"
-                                        title="Reset search, sort, and status filter"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>Reset filters
-                                    </button>
-                                @endif
-                            </div>
-                        </div>
+                        <x-hrms.list-box-header :title="$boxTitle">
+                            <x-hrms.list-filter-dropdown
+                                :options="[
+                                    ['id' => 'active', 'name' => 'Active'],
+                                    ['id' => 'inactive', 'name' => 'Inactive'],
+                                    ['id' => 'all', 'name' => 'All'],
+                                ]"
+                                wireModel="statusFilter"
+                                placeholder="Active"
+                                searchPlaceholder="Search status..."
+                            />
+                            <x-hrms.list-filter-search placeholder="Search by name or code..." />
+                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'active') !== 'active'" />
+                        </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
                                 $departmentsPaginator = $this->getTableRecords();

@@ -67,7 +67,6 @@ class Login extends BaseLogin
             ->label('Password')
             ->placeholder('Enter your password')
             ->password()
-            ->revealable()
             ->autocomplete('current-password')
             ->required()
             ->extraInputAttributes(['tabindex' => 2]);
@@ -77,6 +76,7 @@ class Login extends BaseLogin
     {
         return Checkbox::make('remember')
             ->label('Remember me')
+            ->inline()
             ->extraInputAttributes(['tabindex' => 3]);
     }
 

@@ -1,9 +1,8 @@
-<div class="flex flex-wrap items-center justify-end gap-3 w-full">
+<x-reusable-form-actions>
     <x-reusable-form-cancel-link :href="\App\Filament\Resources\HrmsDepartments\HrmsDepartmentResource::getUrl('index')" />
     <x-reusable-livewire-save-button
         wireTarget="save"
         text="Save changes"
         loadingText="Saving..."
-        class="ti-btn hrms-form-primary-action !border-0 btn-wave inline-flex items-center justify-center gap-1.5 shrink-0"
     />
-</div>
+</x-reusable-form-actions>

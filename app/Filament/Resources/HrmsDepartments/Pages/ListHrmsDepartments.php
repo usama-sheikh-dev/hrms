@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsDepartments\Pages;
 
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDepartments\HrmsDepartmentResource;
 use App\Models\HrmsDepartment;
@@ -12,6 +13,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListHrmsDepartments extends ListRecords
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
     protected static string $resource = HrmsDepartmentResource::class;
@@ -171,6 +173,7 @@ class ListHrmsDepartments extends ListRecords
         $this->sortDirection = null;
         $this->statusFilter = 'active';
         $this->page = 1;
+        $this->dispatchFiltersReset();
     }
 
     public function deleteDepartment(int $departmentId): void
@@ -212,7 +215,7 @@ class ListHrmsDepartments extends ListRecords
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Departments',
             'boxTitle' => ($resource::getPluralModelLabel() ?? 'Departments').' list',
-            'createLabel' => 'New '.($resource::getModelLabel() ?? 'Department'),
+            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Department'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
         ];
     }

@@ -21,6 +21,8 @@ class HrmsAttendanceResource extends Resource
 {
     protected static ?string $model = HrmsAttendance::class;
 
+    protected static ?string $slug = 'attendances';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
     protected static ?string $navigationLabel = 'Attendance';

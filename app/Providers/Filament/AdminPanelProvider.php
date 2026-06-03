@@ -6,18 +6,17 @@ use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
 use App\Filament\Auth\Pages\Login as CustomLogin;
 use App\Filament\Pages\HrmsConvertApplicationToEmployee;
 use App\Filament\Pages\HrmsInterviewSchedule;
-use App\Filament\Pages\HrmsOnboardingChecklist;
 use App\Filament\Pages\HrmsRecruitmentPipeline;
-use App\Filament\Pages\HrmsPerformance;
 use App\Filament\Pages\HrmsTraining;
-use App\Filament\Pages\MyHrmsPerformance;
-use App\Filament\Pages\MyHrmsTraining;
-use App\Filament\Pages\MyHrmsLeave;
 use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Filament\Resources\HrmsDepartments\HrmsDepartmentResource;
-use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgHeadResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSectionResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
@@ -52,6 +51,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(CustomLogin::class)
+            ->brandName(fn (): string => (string) config('app.name', 'HRMS'))
             ->defaultThemeMode(ThemeMode::Light)
             ->darkMode(false)
             ->navigation(false)
@@ -64,27 +64,25 @@ class AdminPanelProvider extends PanelProvider
             ->homeUrl('/admin/dashboard')
             ->resources([
                 HrmsDepartmentResource::class,
-                HrmsOrgUnitResource::class,
+                HrmsOrgHeadResource::class,
+                HrmsOrgWingResource::class,
+                HrmsOrgSectionResource::class,
+                HrmsOrgSubSection1Resource::class,
+                HrmsOrgSubSection2Resource::class,
                 HrmsDesignationResource::class,
                 HrmsEmployeeResource::class,
                 HrmsAttendanceResource::class,
                 HrmsLeaveRequestResource::class,
                 HrmsJobResource::class,
             ])
-            ->discoverPages(in: app_path('Filament/Auth/Pages'), for: 'App\Filament\Auth\Pages')
             ->pages([
                 Dashboard::class,
                 Profile::class,
                 ChangePassword::class,
-                MyHrmsLeave::class,
                 HrmsRecruitmentPipeline::class,
                 HrmsInterviewSchedule::class,
                 HrmsConvertApplicationToEmployee::class,
-                HrmsOnboardingChecklist::class,
                 HrmsTraining::class,
-                MyHrmsTraining::class,
-                HrmsPerformance::class,
-                MyHrmsPerformance::class,
             ])
             ->widgets([])
             ->middleware([

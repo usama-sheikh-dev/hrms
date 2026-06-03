@@ -5,6 +5,7 @@ namespace App\Filament\Resources\HrmsDesignations;
 use App\Filament\Resources\HrmsDesignations\Pages\CreateHrmsDesignation;
 use App\Filament\Resources\HrmsDesignations\Pages\EditHrmsDesignation;
 use App\Filament\Resources\HrmsDesignations\Pages\ListHrmsDesignations;
+use App\Filament\Resources\HrmsDesignations\Pages\ViewHrmsDesignation;
 use App\Filament\Resources\HrmsDesignations\Schemas\HrmsDesignationForm;
 use App\Filament\Resources\HrmsDesignations\Tables\HrmsDesignationsTable;
 use App\Models\HrmsDesignation;
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
 class HrmsDesignationResource extends Resource
 {
     protected static ?string $model = HrmsDesignation::class;
+
+    protected static ?string $slug = 'designations';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBriefcase;
 
@@ -52,6 +55,7 @@ class HrmsDesignationResource extends Resource
             'index' => ListHrmsDesignations::route('/'),
             'create' => CreateHrmsDesignation::route('/create'),
             'edit' => EditHrmsDesignation::route('/{record}/edit'),
+            'view' => ViewHrmsDesignation::route('/{record}'),
         ];
     }
 
@@ -68,6 +72,11 @@ class HrmsDesignationResource extends Resource
     public static function canEdit($record): bool
     {
         return Hrms::can(auth()->user(), 'HRMS_DESIGNATIONS', 'update');
+    }
+
+    public static function canView($record): bool
+    {
+        return Hrms::can(auth()->user(), 'HRMS_DESIGNATIONS', 'read');
     }
 
     public static function canDelete($record): bool
