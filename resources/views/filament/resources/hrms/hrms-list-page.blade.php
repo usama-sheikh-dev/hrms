@@ -5,9 +5,7 @@
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
                 <x-slot name="actions">
                     @if(filled($createUrl ?? null))
-                        <a href="{{ $createUrl }}" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
-                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
-                        </a>
+                        <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
                     @endif
                 </x-slot>
             </x-reusable-page-breadcrumb>

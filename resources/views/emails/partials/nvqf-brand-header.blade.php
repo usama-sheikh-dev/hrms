@@ -7,6 +7,6 @@
 <tr>
     <td style="padding:28px 24px;text-align:center;">
         <img src="{{ $nvqfLogoUrl }}" alt="{{ config('app.name') }}" width="115" height="auto" style="display:block;max-width:200px;width:115px;height:auto;margin:0 auto 14px;border:0;outline:none;text-decoration:none;">
-        <p style="margin:0;color:#33905b;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;opacity:0.95;">{{ config('app.name', 'Institute Registration System') }}</p>
+        <p style="margin:0;color:#33905b;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;opacity:0.95;">{{ config('app.name', 'HRMS') }}</p>
     </td>
 </tr>

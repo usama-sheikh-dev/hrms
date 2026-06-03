@@ -473,7 +473,7 @@ class RecruitmentApiController extends BaseController
         return response()->json($row);
     }
 
-    /** POST /hrms-api/recruitment/applications/{id}/convert */
+    /** POST /hrms-api/job-applications/{job_application}/convert (legacy: recruitment/applications/{id}/convert) */
     public function convertApplicationToEmployee(Request $request, int $id): JsonResponse
     {
         $user = $request->user();

@@ -12,9 +12,9 @@ use App\Models\HrmsEmployeeType;
 use App\Models\HrmsJobApplication;
 use App\Services\Hrms\HrmsCandidateToEmployeeConversionService;
 use App\Support\Hrms;
+use App\Support\HrmsRouting;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Url;
 
 class HrmsConvertApplicationToEmployee extends Page
 {
@@ -22,15 +22,14 @@ class HrmsConvertApplicationToEmployee extends Page
 
     protected static ?string $title = 'Convert to employee';
 
-    protected static string $routePath = 'hrms/recruitment/convert-application';
+    protected static string $routePath = HrmsRouting::PAGE_RECRUITMENTS_APPLICATION_EMPLOYEE_CONVERSIONS;
 
-    protected static ?string $slug = 'hrms/recruitment/convert-application';
+    protected static ?string $slug = HrmsRouting::PAGE_RECRUITMENTS_APPLICATION_EMPLOYEE_CONVERSIONS;
 
     protected static bool $shouldRegisterNavigation = false;
 
     protected string $view = 'filament.pages.hrms-convert-application-to-employee';
 
-    #[Url(as: 'application')]
     public ?int $application = null;
 
     public ?int $designationId = null;
@@ -64,6 +63,9 @@ class HrmsConvertApplicationToEmployee extends Page
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
+        $routeApplication = request()->route('application');
+        $this->application = $routeApplication !== null ? (int) $routeApplication : null;
+
         if ($this->application === null) {
             abort(404, 'Application is required.');
         }
@@ -158,13 +160,14 @@ class HrmsConvertApplicationToEmployee extends Page
 
         return [
             'breadcrumbLabel' => 'Convert to employee',
+            'sectionLabel' => 'Hiring pipeline',
+            'listUrl' => \App\Filament\Pages\HrmsRecruitmentPipeline::getUrl(),
             'boxTitle' => 'Convert selected candidate to employee',
             'applicationModel' => $app,
             'designations' => $designations,
             'managers' => $managers,
             'departmentId' => $departmentId,
             'employeeTypes' => HrmsEmployeeType::query()->active()->orderBy('sortOrder')->orderBy('name')->get(['id', 'name']),
-            'onboardingUrl' => \App\Filament\Pages\HrmsOnboardingChecklist::getUrl(),
         ];
     }
 }

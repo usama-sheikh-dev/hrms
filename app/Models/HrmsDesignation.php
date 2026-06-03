@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\HrmsOrganogram;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class HrmsDesignation extends Model
 {
@@ -35,6 +37,12 @@ class HrmsDesignation extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(HrmsDepartment::class, 'departmentId');
+    }
+
+    public function orgSection(): HasOne
+    {
+        return $this->hasOne(HrmsOrgUnit::class, 'legacyDepartmentId', 'departmentId')
+            ->where('level', HrmsOrganogram::LEVEL_SECTION);
     }
 
     public function employees(): HasMany

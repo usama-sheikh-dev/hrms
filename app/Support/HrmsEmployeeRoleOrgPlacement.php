@@ -74,18 +74,9 @@ final class HrmsEmployeeRoleOrgPlacement
             'hint' => 'Assistant — Wing and Section required; DD/AD units optional.',
         ],
         HrmsNavttcRoleLevels::ROLE_EMPLOYEE => [
-            'visible' => [
-                HrmsOrganogram::LEVEL_HEAD,
-                HrmsOrganogram::LEVEL_WING,
-                HrmsOrganogram::LEVEL_SECTION,
-                HrmsOrganogram::LEVEL_SUB_SECTION_1,
-            ],
-            'required' => [
-                HrmsOrganogram::LEVEL_HEAD,
-                HrmsOrganogram::LEVEL_WING,
-                HrmsOrganogram::LEVEL_SECTION,
-            ],
-            'hint' => 'Employee — place under Wing and Section; DD unit optional.',
+            'visible' => [],
+            'required' => [],
+            'hint' => 'Employee role does not require organogram mapping.',
         ],
     ];
 
@@ -100,11 +91,11 @@ final class HrmsEmployeeRoleOrgPlacement
 
     public static function config(?string $roleCode): ?array
     {
-        if (! $roleCode || ! HrmsNavttcRoleLevels::isHqHierarchy($roleCode)) {
+        if (! $roleCode) {
             return null;
         }
 
-        return self::ROLE_CONFIG[$roleCode] ?? self::ROLE_CONFIG[HrmsNavttcRoleLevels::ROLE_ASSISTANT];
+        return self::ROLE_CONFIG[$roleCode] ?? null;
     }
 
     public static function formHint(?string $roleCode): ?string

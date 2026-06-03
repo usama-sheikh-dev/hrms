@@ -87,7 +87,7 @@ final class HrmsNavttcRoleLevels
     public static function selectOptions(): array
     {
         $options = [];
-        foreach (self::HQ_HIERARCHY_CODES as $code) {
+        foreach (array_keys(self::all()) as $code) {
             $options[$code] = self::label($code);
         }
 

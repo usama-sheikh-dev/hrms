@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsLeaveRequests\Pages;
 
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Models\HrmsDepartment;
@@ -20,6 +21,7 @@ use InvalidArgumentException;
 
 class ListHrmsLeaveRequests extends ListRecords
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
     protected static string $resource = HrmsLeaveRequestResource::class;
@@ -365,6 +367,7 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->departmentFilter = '';
         $this->leaveTypeFilter = '';
         $this->page = 1;
+        $this->dispatchFiltersReset();
     }
 
     /**
@@ -393,7 +396,7 @@ class ListHrmsLeaveRequests extends ListRecords
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
             'boxTitle' => 'Leave records',
-            'createLabel' => 'Add leave',
+            'createLabel' => 'Create leave',
             'createUrl' => $showCreate ? $resource::getUrl('create') : null,
             'showEmployeeFilter' => $canViewAll,
             'showHrFilters' => $canViewAll,

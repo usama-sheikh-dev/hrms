@@ -1,8 +1,10 @@
 @push('styles')
+<link href="{{ asset('build/assets/icon-fonts/icons.css') }}" rel="stylesheet" data-navigate-track="reload">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito:wght@500;600&display=swap" rel="stylesheet">
 <style>
+    /* Layout + brand panel: palette nvqf-login.html v3 — login/password borders match .input-email / .input-pass; checkbox matches .remember. */
     :root {
         --nvqf-login-blue: #4B62BE;
         --nvqf-login-blue2: #2F4798;
@@ -13,8 +15,10 @@
         --nvqf-login-surface: #FFFFFF;
         --nvqf-login-border: #E2E8F5;
         --nvqf-login-amber: #F59E0B;
+        /* Form header — match sample / screenshot (Sign In + subline) */
         --nvqf-login-form-title: #001a33;
         --nvqf-login-form-subtitle: #4a6fa5;
+        /* Match global _forms.scss: Tailwind inputborder + primary focus ring */
         --nvqf-field-border-idle: rgb(222, 231, 241);
         --nvqf-field-border-focus: rgb(92, 103, 247);
         --nvqf-field-ring: rgba(92, 103, 247, 0.2);
@@ -33,6 +37,23 @@
     .fi-simple-layout {
         height: 100vh !important;
         max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    html.fi .fi-simple-page:has(.nvqf-login-page),
+    html.fi .fi-simple-page-content:has(.nvqf-login-page) {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    html.fi main.fi-simple-main:has(.nvqf-login-page),
+    html.fi main.fi-simple-main.fi-width-large:has(.nvqf-login-page),
+    html.fi main.fi-simple-main.fi-width-full:has(.nvqf-login-page) {
+        width: 100% !important;
+        max-width: none !important;
         padding: 0 !important;
         margin: 0 !important;
     }
@@ -245,8 +266,10 @@
         display: flex;
         flex-direction: column;
         justify-content: center;
+        color-scheme: light;
     }
 
+    /* Same as palette nvqf-login.html .form-header / .form-header h1 / .form-header p */
     .nvqf-form-header {
         text-align: center;
         margin-bottom: 32px;
@@ -274,6 +297,10 @@
         display: none !important;
     }
 
+    .nvqf-login-page .nvqf-panel-form .fi-fo-field-label {
+        color: var(--nvqf-login-text2) !important;
+    }
+
     .nvqf-form-footer {
         text-align: center;
         margin-top: 28px;
@@ -297,15 +324,57 @@
         color: var(--nvqf-login-text2);
     }
 
+    /* Filament form: consistent vertical rhythm (do not rely on Tailwind utilities on auth layout). */
+    .nvqf-login-page form .fi-sc-form,
+    .nvqf-login-page form .fi-fo,
+    .nvqf-login-page form .fi-fo-schema {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 20px !important;
+        width: 100% !important;
+    }
+
+    .nvqf-login-page form .fi-sc {
+        gap: 20px !important;
+    }
+
+    .nvqf-login-page form .fi-sc-component,
+    .nvqf-login-page form .fi-sc-component-fi-fo-field {
+        margin-bottom: 0 !important;
+    }
+
     .nvqf-login-page .fi-fo-field-wrp {
         width: 100% !important;
         max-width: 100% !important;
-        margin-bottom: 20px;
+        margin-bottom: 0 !important;
+    }
+
+    .nvqf-login-page .fi-fo-field-wrp .fi-fo-field-label-col {
+        margin-bottom: 8px !important;
+    }
+
+    .nvqf-login-page .nvqf-login-submit-wrap {
+        display: block !important;
+        width: 100% !important;
+        margin-top: 28px !important;
+        padding-top: 0 !important;
     }
 
     .nvqf-login-page .fi-input-wrp {
         position: relative !important;
         width: 100% !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
+        outline: none !important;
+    }
+
+    .nvqf-login-page .fi-input-wrp:focus-within {
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
     }
 
     .nvqf-login-page .fi-input-wrp-content-ctn {
@@ -317,62 +386,77 @@
         width: 100% !important;
     }
 
-    .nvqf-login-page #form\.login.fi-input {
+    /* Filament v4: data.* wire ids; v3: form.* — generic panel wrapper beats html.dark Filament utilities */
+    .nvqf-login-page #form\.login.fi-input,
+    .nvqf-login-page #data\.login.fi-input,
+    .nvqf-login-page .nvqf-panel-form .fi-input-wrp input.fi-input:not([type="checkbox"]) {
         height: 46px !important;
         min-height: 46px !important;
         padding: 0 14px !important;
         border: 1px solid var(--nvqf-field-border-idle) !important;
         border-radius: var(--nvqf-field-radius) !important;
-        background: #fff !important;
+        background-color: #fff !important;
+        color: var(--nvqf-login-text) !important;
         box-shadow: none !important;
         transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
     }
 
-    .nvqf-login-page #form\.login.fi-input:focus {
+    .nvqf-login-page #form\.login.fi-input:focus,
+    .nvqf-login-page #data\.login.fi-input:focus,
+    .nvqf-login-page .nvqf-panel-form .fi-input-wrp input.fi-input:not([type="checkbox"]):focus {
         outline: none !important;
         border-color: var(--nvqf-field-border-focus) !important;
         box-shadow: 0 0 0 2px var(--nvqf-field-ring) !important;
+        background-color: #fff !important;
+        color: var(--nvqf-login-text) !important;
     }
 
-    .nvqf-login-page #form\.password.fi-input {
-        height: 46px !important;
-        min-height: 46px !important;
-        padding: 0 2.75rem 0 14px !important;
-        border: 1px solid var(--nvqf-field-border-idle) !important;
-        border-radius: var(--nvqf-field-radius) !important;
-        background: #fff !important;
-        box-shadow: none !important;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+    .nvqf-login-page #form\.password.fi-input,
+    .nvqf-login-page #data\.password.fi-input,
+    .nvqf-login-page .nvqf-panel-form .fi-input-wrp:has(input[type="password"]) input.fi-input {
+        padding: 0 14px !important;
     }
 
-    .nvqf-login-page #form\.password.fi-input:focus {
+    .nvqf-login-page #form\.password.fi-input:focus,
+    .nvqf-login-page #data\.password.fi-input:focus,
+    .nvqf-login-page .nvqf-panel-form .fi-input-wrp:has(input.fi-revealable) input.fi-input:focus {
         outline: none !important;
-        background: #fff !important;
+        background-color: #fff !important;
+        color: var(--nvqf-login-text) !important;
         border-color: var(--nvqf-field-border-focus) !important;
         box-shadow: 0 0 0 2px var(--nvqf-field-ring) !important;
     }
 
     .nvqf-login-page .fi-fo-field-wrp:has(#form\.login) .fi-fo-field-label,
-    .nvqf-login-page .fi-fo-field-wrp:has(#form\.login) .fi-fo-field-label * {
+    .nvqf-login-page .fi-fo-field-wrp:has(#form\.login) .fi-fo-field-label *,
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.login) .fi-fo-field-label,
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.login) .fi-fo-field-label * {
         color: var(--nvqf-login-blue) !important;
     }
 
     .nvqf-login-page .fi-fo-field-wrp:has(#form\.password) .fi-fo-field-label,
-    .nvqf-login-page .fi-fo-field-wrp:has(#form\.password) .fi-fo-field-label * {
+    .nvqf-login-page .fi-fo-field-wrp:has(#form\.password) .fi-fo-field-label *,
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.password) .fi-fo-field-label,
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.password) .fi-fo-field-label * {
         color: var(--nvqf-login-text3) !important;
     }
 
-    .nvqf-login-page .fi-fo-field-wrp:has(#form\.remember) {
+    /* Palette .remember — visible 16×16 checkbox + row layout */
+    .nvqf-login-page .fi-fo-field-wrp:has(#form\.remember),
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.remember) {
         margin-bottom: 24px !important;
         grid-column: 1 / -1 !important;
     }
 
-    .nvqf-login-page .fi-fo-field-wrp:has(#form\.remember) .fi-fo-field-label-col {
+    .nvqf-login-page .fi-fo-field-wrp:has(#form\.remember) .fi-fo-field-label-col,
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.remember) .fi-fo-field-label-col {
         width: 100% !important;
         max-width: 100% !important;
     }
 
-    .nvqf-login-page label.fi-fo-field-label:has(#form\.remember) {
+    .nvqf-login-page label.fi-fo-field-label:has(#form\.remember),
+    .nvqf-login-page label.fi-fo-field-label:has(#data\.remember),
+    .nvqf-login-page label.fi-fo-field-label:has(input[id*="remember"]) {
         display: flex !important;
         flex-direction: row !important;
         align-items: center !important;
@@ -381,10 +465,15 @@
         font-weight: 500 !important;
         color: var(--nvqf-login-text2) !important;
         cursor: pointer !important;
+        margin: 0 !important;
+        line-height: 1.25 !important;
     }
 
     .nvqf-login-page #form\.remember.fi-checkbox-input,
-    .nvqf-login-page input#form\.remember[type="checkbox"] {
+    .nvqf-login-page #data\.remember.fi-checkbox-input,
+    .nvqf-login-page input#form\.remember[type="checkbox"],
+    .nvqf-login-page input#data\.remember[type="checkbox"],
+    .nvqf-login-page .nvqf-panel-form input[type="checkbox"].fi-checkbox-input {
         appearance: auto !important;
         -webkit-appearance: checkbox !important;
         width: 16px !important;
@@ -396,16 +485,23 @@
         position: static !important;
         flex-shrink: 0 !important;
         accent-color: var(--nvqf-login-blue2) !important;
+        border: 1px solid var(--nvqf-field-border-idle) !important;
         border-radius: 4px !important;
         cursor: pointer !important;
         clip: auto !important;
         clip-path: none !important;
         overflow: visible !important;
         transform: none !important;
+        background-color: #fff !important;
+        color: var(--nvqf-login-text) !important;
+        box-shadow: none !important;
+        vertical-align: middle !important;
     }
 
     .nvqf-login-page input#form\.remember.fi-sr-only,
-    .nvqf-login-page input#form\.remember.sr-only {
+    .nvqf-login-page input#data\.remember.fi-sr-only,
+    .nvqf-login-page input#form\.remember.sr-only,
+    .nvqf-login-page input#data\.remember.sr-only {
         position: static !important;
         width: 16px !important;
         height: 16px !important;
@@ -415,91 +511,69 @@
         clip: auto !important;
         clip-path: none !important;
         white-space: normal !important;
-        border: 0 !important;
+        border: 1px solid var(--nvqf-field-border-idle) !important;
     }
 
-    .nvqf-login-page .fi-fo-field-wrp:has(#form\.remember) .fi-fo-field-content-col {
+    .nvqf-login-page .fi-fo-field-wrp:has(#form\.remember) .fi-fo-field-content-col,
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.remember) .fi-fo-field-content-col {
         display: none !important;
     }
 
-    .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-suffix,
-    .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-suffix,
-    .nvqf-login-page .fi-input-wrp:has(.fi-revealable) .fi-input-wrp-suffix {
+    .nvqf-login-page .fi-fo-field-wrp:has(#form\.remember) .fi-fo-field-label-col,
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.remember) .fi-fo-field-label-col {
+        margin-bottom: 0 !important;
+    }
+
+    /* Password toggle — hidden until user types (Facebook-style). */
+    .nvqf-login-page .fi-input-wrp-suffix {
+        display: none !important;
+    }
+
+    .nvqf-login-page .fi-input-wrp .nvqf-password-toggle {
         position: absolute !important;
         right: 0.75rem !important;
         top: 50% !important;
         transform: translateY(-50%) !important;
         z-index: 10 !important;
-        background: transparent !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        cursor: pointer !important;
-        display: flex !important;
+        display: none !important;
         align-items: center !important;
         justify-content: center !important;
-        height: auto !important;
-        width: auto !important;
-        pointer-events: auto !important;
-    }
-
-    .nvqf-login-page [wire\:key*="password"] .fi-input-wrp-suffix,
-    .nvqf-login-page .fi-fo-field-wrp:has(input[type="password"]) .fi-input-wrp-suffix {
-        position: absolute !important;
-        right: 0.75rem !important;
-        top: 50% !important;
-        transform: translateY(-50%) !important;
-        z-index: 10 !important;
-        background: transparent !important;
+        width: 2rem !important;
+        height: 2rem !important;
         padding: 0 !important;
         margin: 0 !important;
+        border: none !important;
+        background: transparent !important;
+        color: rgb(28, 30, 33) !important;
         cursor: pointer !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        height: auto !important;
-        width: auto !important;
-        pointer-events: auto !important;
+        line-height: 0 !important;
     }
 
-    .nvqf-login-page input[type="password"],
-    .nvqf-login-page input.fi-revealable,
-    .nvqf-login-page .fi-input.fi-revealable {
+    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value .nvqf-password-toggle {
+        display: inline-flex !important;
+    }
+
+    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value input#form\.password,
+    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value input#data\.password,
+    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value input[type="password"],
+    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value input[type="text"].fi-input {
         padding-right: 2.75rem !important;
     }
 
-    .nvqf-login-page .fi-input-wrp-suffix button,
-    .nvqf-login-page .fi-input-wrp-suffix [type="button"],
-    .nvqf-login-page .fi-input-wrp-suffix svg,
-    .nvqf-login-page .fi-input-wrp-suffix .fi-icon-btn,
-    .nvqf-login-page .fi-input-wrp-suffix > * {
-        background: transparent !important;
-        border: none !important;
-        padding: 0.25rem !important;
-        margin: 0 !important;
-        color: rgb(110, 130, 159) !important;
-        cursor: pointer !important;
+    .nvqf-login-page .nvqf-password-toggle-icon {
+        width: 1.25rem !important;
+        height: 1.25rem !important;
+        display: block !important;
+        flex-shrink: 0 !important;
+        pointer-events: none !important;
     }
 
-    .dark .nvqf-login-page .fi-input-wrp-suffix button,
-    .dark .nvqf-login-page .fi-input-wrp-suffix [type="button"],
-    .dark .nvqf-login-page .fi-input-wrp-suffix .fi-icon-btn,
-    .dark .nvqf-login-page .fi-input-wrp-suffix > * {
-        color: rgba(255, 255, 255, 0.7) !important;
+    .nvqf-login-page .nvqf-password-toggle:hover {
+        color: rgb(75, 98, 190) !important;
     }
 
-    .nvqf-login-page .fi-input-wrp-suffix svg {
-        display: none !important;
-    }
-
-    .nvqf-login-page .fi-input-wrp-suffix .ri-eye-off-line,
-    .nvqf-login-page .fi-input-wrp-suffix .ri-eye-line {
-        display: inline-block !important;
-        font-size: 1.25rem !important;
-    }
-
-    .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-suffix,
-    .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-suffix {
-        position: absolute !important;
+    .dark .nvqf-login-page .nvqf-password-toggle {
+        color: rgba(255, 255, 255, 0.85) !important;
     }
 
     .nvqf-login-page form .fi-fo {
@@ -514,6 +588,7 @@
         min-height: 0 !important;
     }
 
+    /* Palette primary button (submit) — not an input field */
     .nvqf-login-page .nvqf-btn-login {
         width: 100%;
         height: 48px;
@@ -550,6 +625,7 @@
         margin-bottom: 1rem;
     }
 
+    /* Mobile: brand panel + form must both scroll into view (no clipping from 100vh + center flex). */
     @media (max-width: 768px) {
         html:has(.nvqf-login-page),
         body:has(.nvqf-login-page),
@@ -617,7 +693,7 @@
                     <img src="{{ asset('images/navttclogo.png') }}" alt="NAVTTC Logo" width="115" height="auto" loading="lazy" decoding="async">
                 </div>
 
-                <h2 class="nvqf-brand-welcome-title">Welcome to NAVTTC Online {{ config('app.name', 'HRMS') }}</h2>
+                <h2 class="nvqf-brand-welcome-title">Welcome to NAVTTC Online Human Resource Management System</h2>
                 <p class="nvqf-brand-welcome-urdu">نیوٹک آن لائن ہیومن ریسورسز مینجمنٹ سسٹم میں خوش آمدید</p>
                 <p class="nvqf-brand-mission">
                     Our mission is to provide direction, support, and an enabling environment to the public and
@@ -644,7 +720,7 @@
                                 <polyline points="22,6 12,13 2,6" />
                             </svg>
                         </span>
-                        Email us at <strong>info.reg@navttc.gov.pk</strong>
+                        Email us at <strong>hr@navttc.gov.pk</strong>
                     </p>
                 </div>
 
@@ -654,27 +730,27 @@
                     $qrCodeRoute = $hasQrInstructionRoute ? route('filament.admin.pages.QR-instruction') : null;
                     $downloadGuideRoute = $hasDownloadGuideRoute ? route('filament.admin.pages.download-registration-pdf') : null;
                 @endphp
-                <div class="nvqf-brand-qr-block">
-                    <h3 class="nvqf-brand-qr-title">Help &amp; instructions</h3>
-                    <div class="nvqf-brand-qr-box">
-                        @if($hasQrInstructionRoute && class_exists('SimpleSoftwareIO\QrCode\Facades\QrCode'))
-                            {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(100)->errorCorrection('H')->generate($qrCodeRoute) !!}
-                        @else
-                            <div class="nvqf-brand-qr-placeholder">QR Code<br>Placeholder</div>
-                        @endif
+                @if($hasQrInstructionRoute || $hasDownloadGuideRoute)
+                    <div class="nvqf-brand-qr-block">
+                        <h3 class="nvqf-brand-qr-title">HRMS help &amp; resources</h3>
+                        <div class="nvqf-brand-qr-box">
+                            @if($hasQrInstructionRoute && class_exists('SimpleSoftwareIO\QrCode\Facades\QrCode'))
+                                {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(100)->errorCorrection('H')->generate($qrCodeRoute) !!}
+                            @else
+                                <div class="nvqf-brand-qr-placeholder">QR Code<br>Placeholder</div>
+                            @endif
+                        </div>
+                        <p class="nvqf-brand-qr-note">
+                            @if($downloadGuideRoute)
+                                Or click
+                                <a href="{{ $downloadGuideRoute }}" target="_blank" rel="noopener">here</a>
+                                to open in a new tab.
+                            @endif
+                        </p>
                     </div>
-                    <p class="nvqf-brand-qr-note">
-                        @if($downloadGuideRoute)
-                            Or click
-                            <a href="{{ $downloadGuideRoute }}" target="_blank" rel="noopener">here</a>
-                            to open in a new tab.
-                        @else
-                            Help content is currently unavailable.
-                        @endif
-                    </p>
-                </div>
+                @endif
 
-                <p class="nvqf-brand-footer">NAVTTC · {{ config('app.name', 'HRMS') }}</p>
+                <p class="nvqf-brand-footer">NAVTTC · Human Resource Management System</p>
             </div>
         </aside>
 
@@ -697,11 +773,11 @@
 
             <form wire:submit="authenticate">
                 {{ $this->form }}
-                <div class="grid mt-4">
+                <div class="nvqf-login-submit-wrap">
                     <button
                         type="submit"
                         wire:loading.attr="disabled"
-                        class="nvqf-btn-login opacity-100 disabled:opacity-60 disabled:cursor-not-allowed disabled:pointer-events-none"
+                        class="nvqf-btn-login disabled:opacity-60 disabled:cursor-not-allowed disabled:pointer-events-none"
                     >
                         <span wire:loading.remove wire:target="authenticate" class="inline-flex items-center">
                             Login
@@ -715,6 +791,7 @@
                     </button>
                 </div>
             </form>
+
         </main>
     </div>
 </div>
@@ -722,87 +799,90 @@
 @push('scripts')
 <script>
     (function() {
-        function replacePasswordIcon() {
-            const passwordRevealButtons = document.querySelectorAll('.nvqf-login-page .fi-input-wrp-suffix button, .nvqf-login-page .fi-input-wrp-suffix [type="button"]');
+        /* Facebook-style: slashed eye when password hidden, open eye when visible. */
+        var eyeOpenIcon = '<svg class="nvqf-password-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+        var eyeOffIcon = '<svg class="nvqf-password-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
 
-            passwordRevealButtons.forEach(button => {
-                const svg = button.querySelector('svg');
-                if (!svg) return;
-                if (button.querySelector('.ri-eye-off-line, .ri-eye-line')) return;
+        function initPasswordToggle() {
+            document.querySelectorAll('.nvqf-login-page input[id$=".password"], .nvqf-login-page input[type="password"]').forEach(function(input) {
+                if (!input.classList.contains('fi-input')) {
+                    return;
+                }
 
-                const inputWrapper = button.closest('.fi-input-wrp');
-                if (!inputWrapper) return;
+                var inputWrapper = input.closest('.fi-input-wrp');
+                if (!inputWrapper) {
+                    return;
+                }
 
-                const passwordInput = inputWrapper.querySelector('input[type="password"], input.fi-revealable');
-                if (!passwordInput) return;
+                if (inputWrapper.dataset.nvqfPasswordToggle === '1') {
+                    return;
+                }
 
-                svg.style.display = 'none';
+                inputWrapper.dataset.nvqfPasswordToggle = '1';
+                inputWrapper.style.position = 'relative';
 
-                const icon = document.createElement('i');
-                icon.className = 'ri-eye-off-line align-middle';
-                icon.style.display = 'inline-block';
+                var toggle = inputWrapper.querySelector('.nvqf-password-toggle');
+                if (!toggle) {
+                    toggle = document.createElement('button');
+                    toggle.type = 'button';
+                    toggle.className = 'nvqf-password-toggle';
+                    toggle.setAttribute('aria-label', 'Show password');
+                    toggle.innerHTML = eyeOffIcon;
+                    inputWrapper.appendChild(toggle);
+                }
 
-                button.appendChild(icon);
+                function syncToggle() {
+                    var hasValue = input.value.length > 0;
+                    inputWrapper.classList.toggle('nvqf-password-has-value', hasValue);
 
-                function updateIcon() {
-                    const isRevealed = passwordInput.type === 'text';
-                    if (isRevealed) {
-                        icon.classList.remove('ri-eye-off-line');
-                        icon.classList.add('ri-eye-line');
+                    if (!hasValue && input.type === 'text') {
+                        input.type = 'password';
+                    }
+
+                    if (input.type === 'password') {
+                        toggle.innerHTML = eyeOffIcon;
+                        toggle.setAttribute('aria-label', 'Show password');
                     } else {
-                        icon.classList.remove('ri-eye-line');
-                        icon.classList.add('ri-eye-off-line');
+                        toggle.innerHTML = eyeOpenIcon;
+                        toggle.setAttribute('aria-label', 'Hide password');
                     }
                 }
 
-                const observer = new MutationObserver(function(mutations) {
-                    mutations.forEach(function(mutation) {
-                        if (mutation.type === 'attributes' && mutation.attributeName === 'type') {
-                            updateIcon();
-                        }
-                    });
+                toggle.addEventListener('click', function(event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    input.type = input.type === 'password' ? 'text' : 'password';
+                    syncToggle();
+                    input.focus();
                 });
 
-                observer.observe(passwordInput, {
-                    attributes: true,
-                    attributeFilter: ['type'],
-                });
+                input.addEventListener('input', syncToggle);
+                input.addEventListener('change', syncToggle);
 
-                button.addEventListener('click', function() {
-                    setTimeout(updateIcon, 50);
-                });
+                if (input.type !== 'password') {
+                    input.type = 'password';
+                }
 
-                updateIcon();
+                syncToggle();
             });
+        }
+
+        function scheduleInit() {
+            window.requestAnimationFrame(initPasswordToggle);
         }
 
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', replacePasswordIcon);
+            document.addEventListener('DOMContentLoaded', scheduleInit);
         } else {
-            replacePasswordIcon();
+            scheduleInit();
         }
+
+        document.addEventListener('livewire:initialized', scheduleInit);
+        document.addEventListener('livewire:navigated', scheduleInit);
 
         if (typeof Livewire !== 'undefined') {
-            Livewire.hook('morph.updated', () => {
-                setTimeout(replacePasswordIcon, 100);
-            });
+            Livewire.hook('morph.updated', scheduleInit);
         }
-
-        if (typeof Alpine !== 'undefined') {
-            document.addEventListener('alpine:init', () => {
-                setTimeout(replacePasswordIcon, 100);
-            });
-        }
-
-        let attempts = 0;
-        const maxAttempts = 15;
-        const interval = setInterval(() => {
-            replacePasswordIcon();
-            attempts++;
-            if (attempts >= maxAttempts) {
-                clearInterval(interval);
-            }
-        }, 300);
     })();
 </script>
 @endpush

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsOrgUnits\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Filament\Resources\HrmsOrgUnits\Schemas\HrmsOrgUnitForm;
 use App\Models\HrmsOrgUnit;
 use App\Support\HrmsOrganogram;
@@ -16,13 +18,12 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Validation\Rule;
-use Livewire\Attributes\Url;
-
 class CreateHrmsOrgUnit extends CreateRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use ResolvesHrmsOrgUnitLevelResource;
 
-    protected static string $resource = HrmsOrgUnitResource::class;
+    protected static string $resource = HrmsOrgWingResource::class;
 
     protected static bool $canCreateAnother = false;
 
@@ -30,22 +31,36 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     protected string $view = 'filament.resources.hrms.hrms-form-page';
 
-    #[Url(as: 'level')]
     public string $orgLevel = HrmsOrganogram::LEVEL_WING;
 
     public function mount(): void
     {
-        if (! array_key_exists($this->orgLevel, HrmsOrganogram::LEVEL_LABELS)) {
-            $this->orgLevel = HrmsOrganogram::LEVEL_WING;
+        /** @var class-string<HrmsOrgUnitResource> $resourceClass */
+        $resourceClass = static::getResource();
+        $this->orgLevel = $resourceClass::organogramLevel();
+
+        if (HrmsOrganogram::isNestedLevel($this->orgLevel)) {
+            HrmsOrganogram::assertNestedParentScope($this->orgLevel);
         }
 
         if (! HrmsOrganogram::canCreateAtLevel($this->orgLevel)) {
-            $this->redirect(HrmsOrgUnitResource::listUrlForLevel($this->orgLevel));
+            $this->redirect(HrmsOrgUnitResource::listUrlForLevel(
+                $this->orgLevel,
+                HrmsOrganogram::routeParametersFromRequest()
+            ));
 
             return;
         }
 
         parent::mount();
+
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
+            $this->data['parentId'] = (int) request()->route('section');
+        }
+
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
+            $this->data['parentId'] = (int) request()->route('sub_section');
+        }
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
             $this->redirectIfMissingHead();
@@ -134,7 +149,10 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return HrmsOrgUnitResource::listUrlForLevel($this->orgLevel);
+        return HrmsOrgUnitResource::listUrlForLevel(
+            $this->orgLevel,
+            HrmsOrganogram::routeParametersFromRequest()
+        );
     }
 
     protected function getCreatedNotification(): ?Notification
@@ -165,7 +183,10 @@ class CreateHrmsOrgUnit extends CreateRecord
     {
         $levelLabel = HrmsOrganogram::LEVEL_LABELS[$this->orgLevel] ?? 'Organogram';
         $singular = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$this->orgLevel] ?? 'Unit';
-        $listUrl = HrmsOrgUnitResource::listUrlForLevel($this->orgLevel);
+        $listUrl = HrmsOrgUnitResource::listUrlForLevel(
+            $this->orgLevel,
+            HrmsOrganogram::routeParametersFromRequest()
+        );
 
         return [
             'sectionLabel' => $levelLabel,

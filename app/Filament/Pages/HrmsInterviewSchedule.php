@@ -11,6 +11,7 @@ use App\Models\HrmsJob;
 use App\Models\HrmsJobApplication;
 use App\Services\Hrms\HrmsRecruitmentInterviewService;
 use App\Support\Hrms;
+use App\Support\HrmsRouting;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Validation\Rule;
@@ -22,9 +23,9 @@ class HrmsInterviewSchedule extends Page
 
     protected static ?string $title = 'Schedule interview';
 
-    protected static string $routePath = 'hrms/recruitment/schedule-interview';
+    protected static string $routePath = HrmsRouting::PAGE_RECRUITMENTS_INTERVIEW_SCHEDULES;
 
-    protected static ?string $slug = 'hrms/recruitment/schedule-interview';
+    protected static ?string $slug = HrmsRouting::PAGE_RECRUITMENTS_INTERVIEW_SCHEDULES;
 
     protected static bool $shouldRegisterNavigation = false;
 

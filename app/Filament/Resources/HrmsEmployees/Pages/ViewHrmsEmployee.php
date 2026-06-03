@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Support\HrmsNavttcRoleLevels;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Schema;
@@ -20,7 +21,7 @@ class ViewHrmsEmployee extends ViewRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.employees.view-hrms-employee';
 
     public function getLayout(): string
     {
@@ -33,6 +34,12 @@ class ViewHrmsEmployee extends ViewRecord
         $this->record->load([
             'department',
             'designation',
+            'employeeType',
+            'orgHead',
+            'orgWing',
+            'orgSection',
+            'orgSubSection1',
+            'orgSubSection2',
             'manager',
             'project',
             'domicileProvince',
@@ -48,8 +55,8 @@ class ViewHrmsEmployee extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        $btnPrimary = 'ti-btn hrms-form-primary-action !border-0 btn-wave inline-flex items-center justify-center gap-1.5';
-        $btnOutline = 'ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave inline-flex items-center justify-center gap-1.5 shadow-sm';
+        $btnPrimary = 'ti-btn ti-btn-primary !border-0 btn-wave waves-effect waves-light inline-flex items-center justify-center';
+        $btnOutline = 'ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light inline-flex items-center justify-center';
 
         return [
             EditAction::make()
@@ -72,16 +79,19 @@ class ViewHrmsEmployee extends ViewRecord
      */
     protected function getViewData(): array
     {
+        /** @var \App\Models\HrmsEmployee $employee */
+        $employee = $this->record;
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Employees';
-        $recordTitle = $this->getRecord()->full_name;
+        $recordTitle = $employee->full_name;
 
         return [
-            'sectionLabel' => $plural,
-            'pageLabel' => 'View: '.$recordTitle,
+            'employee' => $employee,
+            'breadcrumbLabel' => $recordTitle,
+            'sectionLabel' => $resource::getNavigationLabel() ?? 'Employees',
             'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => 'View '.($resource::getModelLabel() ?? 'Employee'),
-            'backLabel' => 'Back to '.$plural,
+            'roleLabel' => filled($employee->roleLevelCode)
+                ? HrmsNavttcRoleLevels::label($employee->roleLevelCode)
+                : '—',
         ];
     }
 }

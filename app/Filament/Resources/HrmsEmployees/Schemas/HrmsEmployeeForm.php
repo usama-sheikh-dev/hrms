@@ -88,7 +88,7 @@ class HrmsEmployeeForm
                     ->columns($cols),
 
                 Section::make('NAVTTC role & HQ organogram')
-                    ->description('Choose the hierarchy role first. Only the organogram levels above that role are shown (e.g. Executive Director does not select a wing).')
+                    ->description('Select role and organogram placement.')
                     ->schema(array_merge(
                         self::roleAndOrgSchema(),
                         self::designationPickSchema(),
@@ -96,7 +96,7 @@ class HrmsEmployeeForm
                     ->columns($cols),
 
                 Section::make('Job information')
-                    ->description('Department, manager, and employment details. Legacy department remains available alongside organogram placement.')
+                    ->description('Department, manager, and employment details.')
                     ->schema([
                         TextInput::make('employeeCode')
                             ->label('Employee code')
@@ -140,8 +140,8 @@ class HrmsEmployeeForm
                             ->label('Employment type')
                             ->options(fn () => HrmsEmployeeType::query()
                                 ->active()
-                                ->orderBy('sortOrder')
-                                ->orderBy('name')
+                                ->orderBy('sortOrder', 'asc')
+                                ->orderBy('name', 'asc')
                                 ->pluck('name', 'id'))
                             ->default(fn () => HrmsEmployeeType::query()->where('code', 'full_time')->value('id'))
                             ->native(true)
@@ -151,7 +151,7 @@ class HrmsEmployeeForm
                             ->native(false),
                         Select::make('projectId')
                             ->label('Project')
-                            ->options(fn () => HrmsProject::query()->orderBy('projectName')->get()->mapWithKeys(fn (HrmsProject $p) => [
+                            ->options(fn () => HrmsProject::query()->orderBy('projectName', 'asc')->get()->mapWithKeys(fn (HrmsProject $p) => [
                                 $p->id => trim(($p->projectCode ? $p->projectCode.' — ' : '').$p->projectName),
                             ]))
                             ->native(true)
@@ -160,7 +160,7 @@ class HrmsEmployeeForm
                     ->columns($cols),
 
                 Section::make('Official service and qualifications')
-                    ->description('Official employee number, area of specialization, expected retirement, domicile for service rules, and highest recorded qualification.')
+                    ->description('Service and qualification details.')
                     ->schema([
                         TextInput::make('empNumber')
                             ->label('Official employee number')
@@ -179,14 +179,14 @@ class HrmsEmployeeForm
                             ->nullable(),
                         Select::make('domicileProvinceId')
                             ->label('Domicile (province)')
-                            ->options(fn () => Province::query()->orderBy('provinceName')->pluck('provinceName', 'provinceId'))
+                            ->options(fn () => Province::query()->orderBy('provinceName', 'asc')->pluck('provinceName', 'provinceId'))
                             ->native(true)
                             ->nullable(),
                         Select::make('qualificationId')
                             ->label('Qualification')
                             ->options(fn () => AmsHrQualification::query()
                                 ->where('active', 1)
-                                ->orderBy('index_no')
+                                ->orderBy('index_no', 'asc')
                                 ->pluck('name', 'id'))
                             ->native(true)
                             ->nullable(),
@@ -238,13 +238,7 @@ class HrmsEmployeeForm
                     }
                     $set('designationPick', null);
                 })
-                ->helperText('Role controls which organogram levels you must fill in.'),
-            Placeholder::make('orgRoleHint')
-                ->label('Placement guidance')
-                ->content(fn (callable $get): string => HrmsEmployeeRoleOrgPlacement::formHint($get('roleLevelCode'))
-                    ?? 'Select a NAVTTC role to see organogram steps.')
-                ->visible(fn (callable $get): bool => filled($get('roleLevelCode')))
-                ->columnSpanFull(),
+                ->helperText('Select role to continue.'),
             Select::make('orgHeadId')
                 ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_HEAD])
                 ->options(fn (): array => HrmsEmployeeOrgPlacement::optionsForLevel(
@@ -259,7 +253,7 @@ class HrmsEmployeeForm
                     $get('roleLevelCode'),
                     HrmsOrganogram::LEVEL_HEAD,
                 ))
-                ->helperText('Executive Director node — wings report under this head.'),
+                ->helperText('Head office root node.'),
             Select::make('orgWingId')
                 ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING])
                 ->options(fn (callable $get): array => HrmsEmployeeOrgPlacement::optionsForLevel(
@@ -353,41 +347,6 @@ class HrmsEmployeeForm
                 ))
                 ->disabled(fn (callable $get): bool => ! $get('orgSubSection1Id'))
                 ->afterStateUpdated(fn (callable $set) => $set('designationPick', null)),
-            Placeholder::make('orgPlacementPath')
-                ->label('Placement path')
-                ->content(fn (callable $get): string => HrmsEmployeeOrgPlacement::formatPlacementPath(
-                    filled($get('orgHeadId')) ? (int) $get('orgHeadId') : $headDefault(),
-                    filled($get('orgWingId')) ? (int) $get('orgWingId') : null,
-                    filled($get('orgSectionId')) ? (int) $get('orgSectionId') : null,
-                    filled($get('orgSubSection1Id')) ? (int) $get('orgSubSection1Id') : null,
-                    filled($get('orgSubSection2Id')) ? (int) $get('orgSubSection2Id') : null,
-                ) ?: '—')
-                ->visible(fn (callable $get): bool => filled($get('roleLevelCode')))
-                ->columnSpanFull(),
-            Placeholder::make('orgPlacementValidation')
-                ->label('')
-                ->content(fn (callable $get): string => HrmsEmployeeRoleOrgPlacement::validatePlacement(
-                    [
-                        'orgHeadId' => $get('orgHeadId') ?: $headDefault(),
-                        'orgWingId' => $get('orgWingId'),
-                        'orgSectionId' => $get('orgSectionId'),
-                        'orgSubSection1Id' => $get('orgSubSection1Id'),
-                        'orgSubSection2Id' => $get('orgSubSection2Id'),
-                    ],
-                    $get('roleLevelCode'),
-                ) ?? '')
-                ->visible(fn (callable $get): bool => filled($get('roleLevelCode'))
-                    && HrmsEmployeeRoleOrgPlacement::validatePlacement(
-                        [
-                            'orgHeadId' => $get('orgHeadId') ?: $headDefault(),
-                            'orgWingId' => $get('orgWingId'),
-                            'orgSectionId' => $get('orgSectionId'),
-                            'orgSubSection1Id' => $get('orgSubSection1Id'),
-                            'orgSubSection2Id' => $get('orgSubSection2Id'),
-                        ],
-                        $get('roleLevelCode'),
-                    ) !== null)
-                ->columnSpanFull(),
         ];
     }
 
@@ -419,19 +378,6 @@ class HrmsEmployeeForm
                         self::placementFromGet($get),
                         $get('roleLevelCode'),
                     );
-                })
-                ->helperText(function (callable $get): ?string {
-                    if (! filled($get('roleLevelCode'))) {
-                        return 'Select a role first.';
-                    }
-                    if (HrmsEmployeeRoleOrgPlacement::isPlacementComplete(
-                        self::placementFromGet($get),
-                        $get('roleLevelCode'),
-                    )) {
-                        return 'Posts matching the selected role and organogram branch.';
-                    }
-
-                    return 'Complete the organogram steps above to unlock designations.';
                 })
                 ->dehydrated(true),
         ];

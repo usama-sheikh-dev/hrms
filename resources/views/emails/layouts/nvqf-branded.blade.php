@@ -27,7 +27,7 @@
                     <tr>
                         <td style="padding:28px 24px;text-align:center;">
                             <img src="{{ url('images/navttclogo.png') }}" alt="{{ config('app.name') }}" width="115" height="auto" style="display:block;max-width:200px;width:115px;height:auto;margin:0 auto 14px;border:0;outline:none;text-decoration:none;">
-                            <p style="margin:0;color:#33905b;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;opacity:0.95;">{{ config('app.name', 'Institute Registration System') }}</p>
+                            <p style="margin:0;color:#33905b;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;opacity:0.95;">{{ config('app.name', 'HRMS') }}</p>
                         </td>
                     </tr>
                     {{-- Body --}}
@@ -40,7 +40,7 @@
                     <tr>
                         <td style="padding:20px 28px 28px;border-top:1px solid #e2e8f0;background-color:#f8faf9;">
                             <p style="margin:0 0 8px;color:#64748b;font-size:12px;line-height:1.55;text-align:center;">
-                                {{ config('app.name', 'Institute Registration System') }} · NVQS
+                                {{ config('app.name', 'HRMS') }} · NVQS
                             </p>
                             <p style="margin:0;color:#94a3b8;font-size:11px;line-height:1.5;text-align:center;">
                                 @yield('footer_note', 'This is an automated message. Please do not reply to this email.')

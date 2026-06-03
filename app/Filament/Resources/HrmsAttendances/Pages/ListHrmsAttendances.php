@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsAttendances\Pages;
 
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Imports\HrmsAttendanceImport;
@@ -22,6 +23,7 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ListHrmsAttendances extends ListRecords
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
     use WithFileUploads;
 
@@ -312,6 +314,7 @@ class ListHrmsAttendances extends ListRecords
         $this->statusFilter = '';
         $this->calendarMonth = '';
         $this->page = 1;
+        $this->dispatchFiltersReset();
     }
 
     public function updatedImportFile(): void
@@ -393,7 +396,7 @@ class ListHrmsAttendances extends ListRecords
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Attendance',
             'boxTitle' => $resource::getPluralModelLabel() ?? 'Attendance records',
-            'createLabel' => 'Manual entry',
+            'createLabel' => 'Create manual entry',
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'canImportAttendance' => $canImport,
             'attendanceSummary' => $summary,

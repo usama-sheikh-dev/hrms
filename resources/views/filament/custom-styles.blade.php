@@ -279,6 +279,8 @@
     /*
      | Document upload / form modals: keep Cancel + Save in one row (same issue as delete dialogs).
      */
+    html.fi .fi-modal-footer:has(.ti-btn-primary),
+    html.fi .fi-modal-footer:has(.ti-btn-outline-primary),
     html.fi .fi-modal-footer:has(.hrms-form-primary-action),
     html.fi .fi-modal-footer:has(.hrms-form-outline-action) {
         display: flex !important;
@@ -289,12 +291,14 @@
         gap: 0.75rem !important;
     }
 
+    html.fi .fi-modal-footer-actions:has(.ti-btn-primary),
+    html.fi .fi-modal-footer-actions:has(.ti-btn-outline-primary),
     html.fi .fi-modal-footer-actions:has(.hrms-form-primary-action),
     html.fi .fi-modal-footer-actions:has(.hrms-form-outline-action) {
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: wrap !important;
-        gap: 0.75rem !important;
+        gap: 0.5rem !important;
         align-items: center !important;
         justify-content: flex-end !important;
         width: auto !important;
@@ -690,6 +694,164 @@
     }
 
     /*
+     | Breadcrumbs — match registration_sys-1 (page-header-breadcrumb + Tabler chevron)
+     */
+    html.fi .page-header-breadcrumb .breadcrumb {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        margin-bottom: 0 !important;
+        padding: 0 !important;
+        list-style: none !important;
+    }
+
+    html.fi .page-header-breadcrumb .breadcrumb-item {
+        display: flex !important;
+        align-items: center !important;
+        font-size: 0.875rem !important;
+    }
+
+    html.fi .page-header-breadcrumb .breadcrumb-item a {
+        color: #4b62be !important;
+        font-weight: 500 !important;
+        text-decoration: none !important;
+    }
+
+    html.fi .page-header-breadcrumb .breadcrumb-item a:hover {
+        color: #2f4798 !important;
+        text-decoration: underline !important;
+    }
+
+    html.fi .page-header-breadcrumb .breadcrumb-item.active {
+        color: #213345 !important;
+        font-weight: 500 !important;
+    }
+
+    html.fi .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item {
+        padding-inline-start: 0.5rem !important;
+    }
+
+    html.fi .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+        content: "\ea1c" !important;
+        font-family: tabler-icons !important;
+        speak: never;
+        font-style: normal;
+        font-weight: normal;
+        font-variant: normal;
+        text-transform: none;
+        line-height: 1;
+        -webkit-font-smoothing: antialiased;
+        color: #94a3b8 !important;
+        margin-inline-end: 0.5rem !important;
+        float: none !important;
+        padding-right: 0 !important;
+    }
+
+    /*
+     | Table pagination — match registration_sys-1 (compact select + navy primary buttons)
+     */
+    html.fi .table-pagination .table-pagination-controls .ti-btn.ti-btn-sm {
+        margin: 0 !important;
+        min-width: 2rem !important;
+        min-height: 2rem !important;
+        padding: 0.26rem 0.5rem !important;
+        border-radius: 0.25rem !important;
+        font-size: 0.75rem !important;
+        line-height: 1 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    html.fi .table-pagination .table-pagination-controls .ti-btn.ti-btn-sm.bg-light:not(:disabled) {
+        background: #f3f4f6 !important;
+        color: #334155 !important;
+        border: 1px solid #e5e7eb !important;
+    }
+
+    html.fi .table-pagination .table-pagination-controls .ti-btn.ti-btn-sm.bg-light:not(:disabled):hover {
+        background: #e5e7eb !important;
+        color: #1e293b !important;
+    }
+
+    html.fi .table-pagination .table-pagination-controls .ti-btn.ti-btn-sm.ti-btn-primary:not(:disabled),
+    html.fi .table-pagination .table-pagination-controls .ti-btn.ti-btn-sm.ti-btn-primary:disabled {
+        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+        color: #fff !important;
+        border: 0 !important;
+        opacity: 1 !important;
+    }
+
+    html.fi .table-pagination select.ti-form-select--table-page-size {
+        min-width: 3.5rem !important;
+        width: auto !important;
+        max-width: 8rem !important;
+        min-height: 2rem !important;
+        height: 2rem !important;
+        padding: 0.25rem 2.75rem 0.25rem 0.625rem !important;
+        font-size: 0.875rem !important;
+        line-height: 1.25rem !important;
+        border: 1px solid #e5e7eb !important;
+        border-radius: 0.375rem !important;
+        background-color: #fff !important;
+        color: #1e293b !important;
+        box-shadow: none !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 0.625rem center !important;
+        background-size: 1rem 1rem !important;
+    }
+
+    /*
+     | Organogram list tables — laptop-friendly layout + horizontal scroll on tablet/mobile.
+     */
+    .hrms-ui-ref .hrms-org-units-table-wrap.data-table-wrapper {
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table-wrap.data-table-wrapper::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table-wrap.data-table-wrapper::-webkit-scrollbar-thumb {
+        background-color: rgba(148, 163, 184, 0.55);
+        border-radius: 4px;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table {
+        table-layout: auto;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table td,
+    .hrms-ui-ref .hrms-org-units-table th {
+        padding-top: 0.65rem !important;
+        padding-bottom: 0.65rem !important;
+        vertical-align: middle;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table-wrap .hs-dropdown-menu {
+        z-index: 1050;
+    }
+
+    @media (max-width: 1279px) {
+        .hrms-ui-ref .hrms-org-units-table {
+            min-width: 36rem;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .hrms-ui-ref .hrms-org-units-table {
+            min-width: 32rem;
+        }
+    }
+
+    /*
      |----------------------------------------------------------------------
      | HRMS (Departments / Designations / Employees) — reference light UI
      | Light gray canvas, white card, table header row, primary blue actions
@@ -709,14 +871,14 @@
         text-decoration: underline;
     }
 
-    .hrms-ui-ref .hrms-ref-btn-primary {
+    .hrms-ui-ref .ti-btn-primary {
         background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
         color: #fff !important;
         border-radius: 0.5rem !important;
         font-weight: 600;
     }
 
-    .hrms-ui-ref .hrms-ref-btn-primary:hover {
+    .hrms-ui-ref .ti-btn-primary:hover {
         filter: brightness(1.05);
     }
 
@@ -737,28 +899,130 @@
         margin-inline-end: 0.15rem;
     }
 
-    /*
-     | Custom HRMS tables (e.g. departments list): theme ti-btn-primary is purple — reuse the
-     | same navy gradient as hrms-ref-btn-primary for pagination when the pagination wrapper uses
-     | the hrms-ref-table-pagination class (see departments list view).
-     */
-    .hrms-ui-ref .hrms-ref-table-pagination .ti-btn.ti-btn-sm.ti-btn-primary {
-        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
-        color: #fff !important;
-        border-color: transparent !important;
-    }
-
-    .hrms-ui-ref .hrms-ref-table-pagination .ti-btn.ti-btn-sm.ti-btn-primary:hover:not(:disabled) {
-        filter: brightness(1.05);
-    }
-
-    .hrms-ui-ref .hrms-ref-table-pagination .ti-btn.ti-btn-sm.ti-btn-primary:disabled {
-        opacity: 1;
-        cursor: default;
-    }
-
     .hrms-ui-ref .hrms-ref-panel {
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+    }
+
+    /* KPI cards — match registration_sys-1 nvqf-ref-main-kpi pattern */
+    .hrms-ui-ref {
+        --hrms-kpi-text: #0f172a;
+        --hrms-kpi-text2: #64748b;
+        --hrms-kpi-border: #e8ecf4;
+        --hrms-kpi-surface: #fff;
+        --hrms-kpi-shadow: 0 1px 4px rgba(15, 23, 41, 0.06);
+        --hrms-kpi-palette-1: #2f4798;
+        --hrms-kpi-palette-2: #4b62be;
+        --hrms-kpi-palette-3: #6366f1;
+        --hrms-kpi-palette-4: #0ca3e7;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi {
+        border-radius: 16px !important;
+        border: 1px solid var(--hrms-kpi-border) !important;
+        background: var(--hrms-kpi-surface) !important;
+        box-shadow: var(--hrms-kpi-shadow) !important;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body {
+        padding: 1.125rem 1.25rem;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body .flex.items-start span.block.text-textmuted {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        line-height: 1.35;
+        color: var(--hrms-kpi-text2) !important;
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body h4 {
+        font-family: 'Outfit', system-ui, sans-serif !important;
+        font-weight: 800 !important;
+        font-size: 1.75rem !important;
+        line-height: 1 !important;
+        letter-spacing: -0.02em;
+        color: var(--hrms-kpi-text) !important;
+        margin-top: 0.125rem;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body h4 + div.text-xs {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        color: var(--hrms-kpi-text2) !important;
+        margin-top: 0.25rem !important;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body > div.text-\[13px\] {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        line-height: 1.45;
+        color: var(--hrms-kpi-text2) !important;
+        margin-top: 0.5rem;
+    }
+
+    .hrms-ui-ref .hrms-kpi-palette-bg-1 { background-color: var(--hrms-kpi-palette-1) !important; color: #fff; }
+    .hrms-ui-ref .hrms-kpi-palette-bg-2 { background-color: var(--hrms-kpi-palette-2) !important; color: #fff; }
+    .hrms-ui-ref .hrms-kpi-palette-bg-3 { background-color: var(--hrms-kpi-palette-3) !important; color: #fff; }
+    .hrms-ui-ref .hrms-kpi-palette-bg-4 { background-color: var(--hrms-kpi-palette-4) !important; color: #fff; }
+
+    /* Profile / change-password — match registration_sys-1 primary banner card */
+    .profile-card {
+        overflow: hidden;
+    }
+
+    .profile-card .profile-banner-img {
+        position: relative;
+        min-height: 226px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .profile-card .profile-banner-img::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #4b62be, #2f4798);
+        z-index: 0;
+    }
+
+    .profile-card .profile-banner-logo-badge {
+        border-radius: 0.75rem;
+        background: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+        padding: 0.5rem 0.75rem;
+        z-index: 1;
+    }
+
+    .profile-card .profile-content {
+        margin-top: -5rem;
+    }
+
+    @media (max-width: 576px) {
+        .profile-card .profile-content {
+            margin-top: -3rem;
+        }
+    }
+
+    .profile-card .avatar.avatar-xxl img {
+        border: 4px solid rgba(75, 98, 190, 0.3);
+    }
+
+    .hrms-ui-ref.hrms-account-page .hrms-account-banner {
+        min-height: 7.5rem;
+    }
+
+    .hrms-ui-ref.hrms-account-page .form-control:focus {
+        border-color: rgb(var(--primary-rgb) / 0.45);
+        box-shadow: 0 0 0 0.15rem rgb(var(--primary-rgb) / 0.12);
     }
 
     /* Filament table: card-like table, light header row, grid lines */
@@ -1092,59 +1356,148 @@
     }
 
     /*
-     | Department / HRMS form actions: match NVQF blue (not Filament panel primary, which may be Amber).
+     | Form / modal actions — registration_sys parity (gap-2, ti-btn-outline-primary + ti-btn-primary).
      */
-    .hrms-form-primary-action.ti-btn,
-    .hrms-form-primary-action.ti-btn:hover {
-        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
-        color: #fff !important;
-        border: 0 !important;
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions,
+    .hrms-ref-form-user-mgmt-layout .fi-form-actions,
+    .hrms-ui-ref .fi-sc-actions:has(.ti-btn),
+    .hrms-ui-ref .fi-form-actions:has(.ti-btn) {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 0.5rem !important;
+        width: 100% !important;
     }
 
-    .hrms-form-primary-action.ti-btn .fi-icon,
-    .hrms-form-primary-action.ti-btn svg {
-        color: #fff !important;
-    }
-
-    .hrms-form-outline-action.ti-btn {
-        color: #334155 !important;
-    }
-
-    .hrms-form-outline-action.ti-btn:hover {
-        background: #f8fafc !important;
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .ti-btn,
+    .hrms-ui-ref .btn-list .ti-btn {
+        min-height: 2.375rem;
+        padding-inline: 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        border-radius: 0.375rem;
     }
 
     /*
      | HRMS primary submit: Filament renders two spinners (Livewire wire:loading + Alpine isProcessing).
      | Keep the first indicator only so one loader shows with “Saving…” / processing label.
      */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary,
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action {
         min-width: 9rem;
         transition: opacity 0.15s ease;
     }
 
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-processing,
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-processing {
         opacity: 1 !important;
     }
 
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-btn .fi-loading-indicator ~ .fi-loading-indicator,
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator ~ .fi-loading-indicator {
         display: none !important;
     }
 
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-btn .fi-loading-indicator,
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator {
         align-items: center;
         justify-content: center;
     }
 
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-btn .fi-loading-indicator svg,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-btn .fi-loading-indicator circle,
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator svg,
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator circle {
         color: #fff !important;
         stroke: #fff !important;
     }
 
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary span[x-show],
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary span[x-text],
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action span[x-show],
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action span[x-text] {
         color: #fff !important;
+    }
+
+    /*
+     | Premium skin for Create Employee form only.
+     */
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.9rem !important;
+        background: #ffffff !important;
+        box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.35) !important;
+        overflow: hidden !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header {
+        padding: 0.95rem 1.1rem 0.65rem 1.1rem !important;
+        border-bottom: 1px solid #eef2f7 !important;
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%) !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-heading {
+        font-size: 1rem !important;
+        font-weight: 600 !important;
+        color: #0f172a !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-description {
+        font-size: 0.82rem !important;
+        color: #64748b !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content-ctn {
+        padding: 1.1rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content {
+        row-gap: 0.95rem !important;
+        column-gap: 1.1rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-fo-field-wrp label {
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        letter-spacing: 0.01em;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-input-wrp {
+        border: 1px solid #d8e0ee !important;
+        border-radius: 0.65rem !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-input-wrp:focus-within {
+        border-color: #4b62be !important;
+        box-shadow: 0 0 0 3px rgba(75, 98, 190, 0.12) !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-input,
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap select.fi-select-input {
+        min-height: 2.65rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions {
+        position: sticky !important;
+        bottom: 0.5rem !important;
+        z-index: 4 !important;
+        background: rgba(255, 255, 255, 0.92) !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.9rem !important;
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        padding: 0.75rem !important;
+        box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.35) !important;
+    }
+
+    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,
+    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions {
+        background: rgba(15, 23, 42, 0.85) !important;
+        border-color: rgba(71, 85, 105, 0.6) !important;
     }
 
     /*
@@ -1153,7 +1506,7 @@
     /*
      | HRMS native selects: hide browser default arrow, use clean chevron + padding (matches list filters).
      */
-    .hrms-ui-ref select.ti-form-select,
+    .hrms-ui-ref select.ti-form-select:not(.ti-form-select--table-page-size),
     .hrms-ui-ref select.hrms-form-select {
         appearance: none !important;
         -webkit-appearance: none !important;
@@ -1180,7 +1533,7 @@
         cursor: pointer !important;
     }
 
-    .hrms-ui-ref select.ti-form-select.text-sm,
+    .hrms-ui-ref select.ti-form-select.text-sm:not(.ti-form-select--table-page-size),
     .hrms-ui-ref select.hrms-form-select.text-sm {
         min-height: 2rem !important;
         padding-top: 0.25rem !important;
@@ -1214,21 +1567,74 @@
         filter: brightness(1.05);
     }
 
-    html.fi .ti-btn.ti-btn-secondary:not(.bg-light):not(.text-textmuted) {
+    html.fi .ti-btn.ti-btn-secondary:not(.bg-light):not(.text-textmuted):not(.ti-dropdown-toggle) {
         background: #ffffff !important;
         color: #334155 !important;
         border: 1px solid #e2e8f0 !important;
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
     }
 
-    html.fi .ti-btn.ti-btn-secondary:not(.bg-light):not(.text-textmuted):hover:not(:disabled) {
+    html.fi .ti-btn.ti-btn-secondary:not(.bg-light):not(.text-textmuted):not(.ti-dropdown-toggle):hover:not(:disabled) {
         background: #f8fafc !important;
         border-color: #cbd5e1 !important;
         color: #1e293b !important;
     }
 
-    .hrms-ref-btn-primary.ti-btn,
-    .hrms-ui-ref .hrms-ref-btn-primary {
+    /*
+     | Table row Actions dropdown — registration_sys-1 parity (solid NAVTTC navy, white label + chevron).
+     */
+    html.fi .hs-dropdown.ti-dropdown > .ti-btn.ti-btn-sm.ti-btn-secondary.ti-dropdown-toggle,
+    .hrms-ui-ref .hs-dropdown.ti-dropdown > .ti-btn.ti-btn-sm.ti-btn-secondary.ti-dropdown-toggle {
+        background: rgb(47, 71, 152) !important;
+        background-image: none !important;
+        color: #fff !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0.25rem !important;
+        font-weight: 500;
+        margin: 0 !important;
+    }
+
+    html.fi .hs-dropdown.ti-dropdown > .ti-btn.ti-btn-sm.ti-btn-secondary.ti-dropdown-toggle:hover:not(:disabled),
+    .hrms-ui-ref .hs-dropdown.ti-dropdown > .ti-btn.ti-btn-sm.ti-btn-secondary.ti-dropdown-toggle:hover:not(:disabled) {
+        background: rgb(40, 61, 130) !important;
+        color: #fff !important;
+        filter: none !important;
+    }
+
+    html.fi .hs-dropdown.ti-dropdown > .ti-btn.ti-btn-sm.ti-btn-secondary.ti-dropdown-toggle:focus,
+    .hrms-ui-ref .hs-dropdown.ti-dropdown > .ti-btn.ti-btn-sm.ti-btn-secondary.ti-dropdown-toggle:focus {
+        outline: none !important;
+        box-shadow: 0 0 0 2px rgba(47, 71, 152, 0.35) !important;
+    }
+
+    /*
+     | Page-header create buttons — registration_sys-1 parity (solid navy, subtle radius, no gradient/shadow).
+     */
+    html.fi .page-header-breadcrumb .btn-list .ti-btn-primary,
+    html.fi .page-header-breadcrumb .btn-list a.ti-btn-primary,
+    .hrms-ui-ref .page-header-breadcrumb .btn-list .ti-btn-primary {
+        background: rgb(47, 71, 152) !important;
+        background-image: none !important;
+        color: #fff !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0.25rem !important;
+        font-weight: 500;
+        filter: none !important;
+        margin: 0 !important;
+    }
+
+    html.fi .page-header-breadcrumb .btn-list .ti-btn-primary:hover:not(:disabled),
+    html.fi .page-header-breadcrumb .btn-list a.ti-btn-primary:hover,
+    .hrms-ui-ref .page-header-breadcrumb .btn-list .ti-btn-primary:hover:not(:disabled) {
+        background: rgb(40, 61, 130) !important;
+        color: #fff !important;
+        filter: none !important;
+    }
+
+    .ti-btn-primary.ti-btn,
+    .hrms-ui-ref .ti-btn-primary {
         background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
         color: #fff !important;
         border-radius: 0.5rem !important;
@@ -1236,9 +1642,106 @@
         border: 0 !important;
     }
 
-    .hrms-ref-btn-primary.ti-btn:hover,
-    .hrms-ui-ref .hrms-ref-btn-primary:hover {
+    .ti-btn-primary.ti-btn:hover,
+    .hrms-ui-ref .ti-btn-primary:hover {
         filter: brightness(1.05);
+    }
+
+    /*
+     | NVQF login page — registration_sys-1 field parity (loads last to beat Filament utilities).
+     */
+    html.fi .nvqf-login-page .nvqf-panel-form .fi-input-wrp,
+    html.fi.dark .nvqf-login-page .nvqf-panel-form .fi-input-wrp {
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
+        outline: none !important;
+    }
+
+    html.fi .nvqf-login-page .nvqf-panel-form .fi-input-wrp:focus-within,
+    html.fi.dark .nvqf-login-page .nvqf-panel-form .fi-input-wrp:focus-within {
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+    }
+
+    html.fi .nvqf-login-page .nvqf-panel-form .fi-input-wrp input.fi-input:not([type="checkbox"]),
+    html.fi.dark .nvqf-login-page .nvqf-panel-form .fi-input-wrp input.fi-input:not([type="checkbox"]) {
+        border: 1px solid rgb(222, 231, 241) !important;
+        border-radius: 8px !important;
+        background-color: #fff !important;
+        color: #0f1729 !important;
+        box-shadow: none !important;
+    }
+
+    html.fi .nvqf-login-page .nvqf-panel-form .fi-input-wrp input.fi-input:not([type="checkbox"]):focus,
+    html.fi.dark .nvqf-login-page .nvqf-panel-form .fi-input-wrp input.fi-input:not([type="checkbox"]):focus {
+        border-color: rgb(92, 103, 247) !important;
+        box-shadow: 0 0 0 2px rgba(92, 103, 247, 0.2) !important;
+        outline: none !important;
+        background-color: #fff !important;
+        color: #0f1729 !important;
+    }
+
+    html.fi .nvqf-login-page .fi-input-wrp-suffix,
+    html.fi.dark .nvqf-login-page .fi-input-wrp-suffix {
+        display: none !important;
+    }
+
+    html.fi .nvqf-login-page .fi-input-wrp .nvqf-password-toggle,
+    html.fi.dark .nvqf-login-page .fi-input-wrp .nvqf-password-toggle {
+        color: rgb(28, 30, 33) !important;
+    }
+
+    html.fi .nvqf-login-page .fi-input-wrp.nvqf-password-has-value .nvqf-password-toggle,
+    html.fi.dark .nvqf-login-page .fi-input-wrp.nvqf-password-has-value .nvqf-password-toggle {
+        display: inline-flex !important;
+    }
+
+    html.fi .nvqf-login-page .nvqf-password-toggle-icon,
+    html.fi.dark .nvqf-login-page .nvqf-password-toggle-icon {
+        width: 1.25rem !important;
+        height: 1.25rem !important;
+        display: block !important;
+        color: rgb(28, 30, 33) !important;
+    }
+
+    html.fi .nvqf-login-page input#data\.remember[type="checkbox"],
+    html.fi .nvqf-login-page input#form\.remember[type="checkbox"],
+    html.fi .nvqf-login-page .nvqf-panel-form input[type="checkbox"].fi-checkbox-input,
+    html.fi.dark .nvqf-login-page input#data\.remember[type="checkbox"],
+    html.fi.dark .nvqf-login-page input#form\.remember[type="checkbox"],
+    html.fi.dark .nvqf-login-page .nvqf-panel-form input[type="checkbox"].fi-checkbox-input {
+        appearance: auto !important;
+        -webkit-appearance: checkbox !important;
+        width: 16px !important;
+        height: 16px !important;
+        min-width: 16px !important;
+        min-height: 16px !important;
+        margin: 0 !important;
+        opacity: 1 !important;
+        position: static !important;
+        flex-shrink: 0 !important;
+        border: 1px solid rgb(222, 231, 241) !important;
+        border-radius: 4px !important;
+        background-color: #fff !important;
+        accent-color: #2f4798 !important;
+        box-shadow: none !important;
+        clip: auto !important;
+        clip-path: none !important;
+        overflow: visible !important;
+    }
+
+    html.fi .nvqf-login-page label.fi-fo-field-label:has(#data\.remember),
+    html.fi .nvqf-login-page label.fi-fo-field-label:has(#form\.remember),
+    html.fi.dark .nvqf-login-page label.fi-fo-field-label:has(#data\.remember),
+    html.fi.dark .nvqf-login-page label.fi-fo-field-label:has(#form\.remember) {
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        color: #526080 !important;
     }
 
 </style>

@@ -4,22 +4,25 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Models\HrmsJob;
 use App\Models\HrmsJobApplication;
 use App\Support\Hrms;
+use App\Support\HrmsRouting;
 use Filament\Pages\Page;
 use Livewire\Attributes\Url;
 
 class HrmsRecruitmentPipeline extends Page
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
     protected static ?string $title = 'Hiring pipeline';
 
-    protected static string $routePath = 'hrms/recruitment/pipeline';
+    protected static string $routePath = HrmsRouting::PAGE_RECRUITMENTS_PIPELINES;
 
-    protected static ?string $slug = 'hrms/recruitment/pipeline';
+    protected static ?string $slug = HrmsRouting::PAGE_RECRUITMENTS_PIPELINES;
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -67,6 +70,12 @@ class HrmsRecruitmentPipeline extends Page
         if ($value !== null && ! HrmsJob::query()->whereKey($value)->exists()) {
             $this->job = null;
         }
+    }
+
+    public function resetFilters(): void
+    {
+        $this->job = null;
+        $this->dispatchFiltersReset();
     }
 
     public function moveToStage(int $applicationId, string $stage): void

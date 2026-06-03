@@ -60,6 +60,7 @@ class User extends Authenticatable
         'username',
         'email',
         'password',
+        'profilePicture',
         'rememberToken',     // Maps from 'remember_token'
         'emailVerifiedAt',   // Maps from 'email_verified_at'
         'systemId',          // Maps from 'system_id'
@@ -183,15 +184,36 @@ class User extends Authenticatable
     }
 
     /**
-     * Get the 'profilePicture' from tbl_institute_users.
+     * Profile picture path (institute user, login.profilePicture, or linked HRMS employee).
      */
-    public function getProfilePictureAttribute()
+    public function getProfilePictureAttribute(): ?string
     {
-        if (! Schema::hasTable('tbl_institute_users')) {
-            return null;
+        if (Schema::hasTable('tbl_institute_users')) {
+            $this->loadMissing('instituteUser');
+            $fromInstitute = $this->instituteUser?->profilePicture;
+            if (filled($fromInstitute)) {
+                return $fromInstitute;
+            }
         }
 
-        return $this->instituteUser?->profilePicture ?? null;
+        if (Schema::hasColumn($this->getTable(), 'profilePicture')) {
+            $fromLogin = $this->attributes['profilePicture'] ?? null;
+            if (filled($fromLogin)) {
+                return $fromLogin;
+            }
+        }
+
+        if (Schema::hasTable('hrms_employees')) {
+            $fromEmployee = HrmsEmployee::query()
+                ->where('userId', (int) $this->getAuthIdentifier())
+                ->value('profilePhoto');
+
+            if (filled($fromEmployee)) {
+                return $fromEmployee;
+            }
+        }
+
+        return null;
     }
 
     /**

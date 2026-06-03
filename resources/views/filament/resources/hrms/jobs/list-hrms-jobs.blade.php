@@ -5,9 +5,7 @@
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
                 <x-slot name="actions">
                     @if(filled($createUrl ?? null))
-                        <a href="{{ $createUrl }}" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
-                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
-                        </a>
+                        <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
                     @endif
                 </x-slot>
             </x-reusable-page-breadcrumb>
@@ -22,44 +20,25 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                        <div class="box-header hrms-ref-panel-head border-b border-slate-100 bg-white px-4 py-3 md:px-5 flex flex-wrap items-center justify-between gap-3">
-                            <h5 class="box-title mb-0 text-slate-800 font-semibold text-base">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-2 flex-wrap justify-end">
-                                <div class="shrink-0">
-                                    <label class="sr-only" for="hrms-job-status-filter">Status</label>
-                                    <select
-                                        id="hrms-job-status-filter"
-                                        wire:model.live="statusFilter"
-                                        class="ti-form-select text-sm"
-                                        style="min-width: 9rem; height: 2rem; padding: 0.25rem 2rem 0.25rem 0.5rem;"
-                                    >
-                                        <option value="">All statuses</option>
-                                        @foreach(($jobStatuses ?? []) as $st)
-                                            <option value="{{ $st }}">{{ ucfirst(str_replace('_', ' ', $st)) }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="relative w-full max-w-[300px] sm:w-1/2 sm:min-w-[240px] shrink-0">
-                                    <input
-                                        type="search"
-                                        wire:model.live.debounce.300ms="listSearch"
-                                        class="form-control pr-12 w-full"
-                                        placeholder="Search title or description…"
-                                        style="padding: 0.6rem 0.75rem !important;"
-                                    >
-                                </div>
-                                @if(filled($this->listSearch) || filled($this->sortColumn) || filled($this->statusFilter))
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave shrink-0"
-                                        title="Reset search, sort, and status filter"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>Reset filters
-                                    </button>
-                                @endif
-                            </div>
-                        </div>
+                        @php
+                            $jobStatusOptions = [['id' => '', 'name' => 'All statuses']];
+                            foreach ($jobStatuses ?? [] as $st) {
+                                $jobStatusOptions[] = [
+                                    'id' => $st,
+                                    'name' => ucfirst(str_replace('_', ' ', (string) $st)),
+                                ];
+                            }
+                        @endphp
+                        <x-hrms.list-box-header :title="$boxTitle">
+                            <x-hrms.list-filter-dropdown
+                                :options="$jobStatusOptions"
+                                wireModel="statusFilter"
+                                placeholder="All statuses"
+                                searchPlaceholder="Search statuses..."
+                            />
+                            <x-hrms.list-filter-search placeholder="Search title or description…" />
+                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->statusFilter)" />
+                        </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
                                 $jobsPaginator = $this->getTableRecords();
@@ -122,7 +101,11 @@
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody
+                                        wire:key="hrms-jobs-table-body"
+                                        wire:loading.class="opacity-50"
+                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteJob"
+                                    >
                                         @forelse($jobsPaginator as $row)
                                             <tr wire:key="hrms-job-{{ $row->id }}">
                                                 <td class="text-start font-medium text-slate-800">
@@ -197,6 +180,17 @@
                                         @endforelse
                                     </tbody>
                                 </table>
+
+                                <div
+                                    wire:loading.flex
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteJob"
+                                    class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
+                                >
+                                    <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+                                        <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
+                                        <span class="text-sm font-semibold">Loading table...</span>
+                                    </div>
+                                </div>
                             </div>
                             <x-table-pagination
                                 class="hrms-ref-table-pagination"

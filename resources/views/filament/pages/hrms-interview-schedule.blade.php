@@ -11,7 +11,7 @@
             >
                 <x-slot name="actions">
                     <a href="{{ $listUrl ?? \App\Filament\Pages\HrmsRecruitmentPipeline::getUrl() }}"
-                       class="ti-btn hrms-form-outline-action bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 text-defaulttextcolor btn-wave shadow-sm inline-flex items-center justify-center gap-1.5">
+                       class="ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light inline-flex items-center justify-center">
                         <i class="ri-arrow-left-line"></i>{{ $backLabel ?? 'Back' }}
                     </a>
                 </x-slot>

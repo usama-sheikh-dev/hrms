@@ -1,14 +1,20 @@
 {{--
-    HRMS custom lists: same Actions control as departments / designations / employees / attendances.
+    Table row Actions dropdown — matches registration_sys-1 list tables (institutes, user-management, etc.).
     Pass a unique dropdownId per row (e.g. 'dropdownDept'.$department->id). Slot = <li>...</li> items.
 --}}
 @props([
     'dropdownId',
+    'wireKey' => null,
 ])
-<div {{ $attributes->class(['hs-dropdown', 'ti-dropdown']) }}>
+
+<div
+    {{ $attributes->class(['hs-dropdown', 'ti-dropdown']) }}
+    @if(filled($wireKey)) wire:key="{{ $wireKey }}" @endif
+    data-hs-dropdown-strategy="fixed"
+>
     <button
         type="button"
-        class="ti-btn ti-btn-sm hrms-ref-btn-primary !border-0 ti-dropdown-toggle hs-dropdown-toggle"
+        class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
         id="{{ $dropdownId }}"
         aria-expanded="false"
     >

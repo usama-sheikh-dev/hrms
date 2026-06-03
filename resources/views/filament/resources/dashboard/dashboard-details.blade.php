@@ -14,22 +14,14 @@
         <div class="container-fluid">
 
             <!-- Page Header -->
-            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2">
-                <div>
-                    <nav>
-                        <ol class="breadcrumb mb-1">
-                            <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
-                            <li class="breadcrumb-item active" aria-current="page">{{ $pageTitle }}</li>
-                        </ol>
-                    </nav>
-                    <h1 class="page-title font-medium text-lg mb-0">{{ $pageTitle }}</h1>
-                </div>
-                <div>
+            <x-reusable-page-breadcrumb :current="$pageTitle" class="mb-2">
+                <x-slot name="actions">
                     <a href="{{ route('filament.admin.pages.dashboard') }}" class="ti-btn ti-btn-secondary btn-wave">
                         <i class="ti ti-arrow-left me-1"></i> Back to Dashboard
                     </a>
-                </div>
-            </div>
+                </x-slot>
+            </x-reusable-page-breadcrumb>
+            <h1 class="page-title font-medium text-lg mb-0">{{ $pageTitle }}</h1>
             <!-- Page Header Close -->
 
             <!-- Start::row-1 - Table Section -->

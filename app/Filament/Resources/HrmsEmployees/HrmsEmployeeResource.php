@@ -23,6 +23,8 @@ class HrmsEmployeeResource extends Resource
 {
     protected static ?string $model = HrmsEmployee::class;
 
+    protected static ?string $slug = 'employees';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
     protected static ?string $navigationLabel = 'Employees';

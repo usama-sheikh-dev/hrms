@@ -4,22 +4,14 @@
         <div class="container-fluid px-3 px-md-4 pb-8">
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
                 <x-slot name="actions">
-                    {{-- My training — hidden per current scope. --}}
-                    {{--
-                    @if(filled($myTrainingUrl ?? null))
-                        <a href="{{ $myTrainingUrl }}" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
-                            <i class="ri-user-line me-1"></i>{{ __('My training') }}
-                        </a>
-                    @endif
-                    --}}
                     @if($canManage ?? false)
-                        <button type="button" wire:click="toggleAssign" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
+                        <button type="button" wire:click="toggleAssign" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
                             <i class="ri-user-add-line me-1"></i>{{ __('Assign employee') }}
                         </button>
-                        <button type="button" wire:click="toggleAddSession" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
+                        <button type="button" wire:click="toggleAddSession" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
                             <i class="ri-calendar-event-line me-1"></i>{{ __('Schedule session') }}
                         </button>
-                        <button type="button" wire:click="toggleAddProgram" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave shadow-sm">
+                        <button type="button" wire:click="toggleAddProgram" class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center shadow-sm">
                             <i class="ri-add-line me-1"></i>{{ __('Add program') }}
                         </button>
                     @endif
@@ -37,26 +29,32 @@
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-4 mb-6">
-                <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                    <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase text-slate-500 mb-1">{{ __('Active programs') }}</p>
-                        <p class="text-2xl font-bold text-slate-900 mb-0">{{ $activePrograms }}</p>
-                    </div>
-                </div>
-                <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                    <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase text-slate-500 mb-1">{{ __('Programs') }}</p>
-                        <p class="text-2xl font-bold text-slate-900 mb-0">{{ $programs->count() }}</p>
-                    </div>
-                </div>
-                <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                    <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase text-slate-500 mb-1">{{ __('Enrollments') }}</p>
-                        <p class="text-2xl font-bold text-slate-900 mb-0">{{ $enrollments->count() }}</p>
-                    </div>
-                </div>
-            </div>
+            <x-hrms.kpi-grid class="mb-6">
+                <x-hrms.kpi-card
+                    :label="__('Active programs')"
+                    :value="$activePrograms"
+                    icon="ri-play-circle-line"
+                    :palette="1"
+                    :footer="__('Currently running')"
+                    col-class="xxl:col-span-4 xl:col-span-4 lg:col-span-6 col-span-12"
+                />
+                <x-hrms.kpi-card
+                    :label="__('Programs')"
+                    :value="$programs->count()"
+                    icon="ri-book-open-line"
+                    :palette="2"
+                    :footer="__('Total catalog')"
+                    col-class="xxl:col-span-4 xl:col-span-4 lg:col-span-6 col-span-12"
+                />
+                <x-hrms.kpi-card
+                    :label="__('Enrollments')"
+                    :value="$enrollments->count()"
+                    icon="ri-user-add-line"
+                    :palette="3"
+                    :footer="__('All assignments')"
+                    col-class="xxl:col-span-4 xl:col-span-4 lg:col-span-6 col-span-12"
+                />
+            </x-hrms.kpi-grid>
 
             @if(($canManage ?? false) && $this->showAddProgram)
                 <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4 md:p-5 mb-6">
@@ -86,7 +84,7 @@
                         </div>
                         <div class="col-span-12 flex justify-end gap-2">
                             <button type="button" wire:click="toggleAddProgram" class="ti-btn ti-btn-secondary btn-wave">{{ __('Cancel') }}</button>
-                            <button type="button" wire:click="saveProgram" wire:loading.attr="disabled" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave">{{ __('Save program') }}</button>
+                            <button type="button" wire:click="saveProgram" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave">{{ __('Save program') }}</button>
                         </div>
                     </div>
                 </div>
@@ -132,7 +130,7 @@
                         </div>
                         <div class="col-span-12 flex justify-end gap-2">
                             <button type="button" wire:click="toggleAddSession" class="ti-btn ti-btn-secondary btn-wave">{{ __('Cancel') }}</button>
-                            <button type="button" wire:click="saveSession" wire:loading.attr="disabled" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave">{{ __('Save session') }}</button>
+                            <button type="button" wire:click="saveSession" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave">{{ __('Save session') }}</button>
                         </div>
                     </div>
                 </div>
@@ -162,7 +160,7 @@
                         </div>
                         <div class="col-span-12 flex justify-end gap-2">
                             <button type="button" wire:click="toggleAssign" class="ti-btn ti-btn-secondary btn-wave">{{ __('Cancel') }}</button>
-                            <button type="button" wire:click="assignEmployee" wire:loading.attr="disabled" class="ti-btn hrms-ref-btn-primary !border-0 btn-wave">{{ __('Assign') }}</button>
+                            <button type="button" wire:click="assignEmployee" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave">{{ __('Assign') }}</button>
                         </div>
                     </div>
                 </div>
