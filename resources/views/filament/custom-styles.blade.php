@@ -805,6 +805,53 @@
     }
 
     /*
+     | Organogram list tables — laptop-friendly layout + horizontal scroll on tablet/mobile.
+     */
+    .hrms-ui-ref .hrms-org-units-table-wrap.data-table-wrapper {
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table-wrap.data-table-wrapper::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table-wrap.data-table-wrapper::-webkit-scrollbar-thumb {
+        background-color: rgba(148, 163, 184, 0.55);
+        border-radius: 4px;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table {
+        table-layout: auto;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table td,
+    .hrms-ui-ref .hrms-org-units-table th {
+        padding-top: 0.65rem !important;
+        padding-bottom: 0.65rem !important;
+        vertical-align: middle;
+    }
+
+    .hrms-ui-ref .hrms-org-units-table-wrap .hs-dropdown-menu {
+        z-index: 1050;
+    }
+
+    @media (max-width: 1279px) {
+        .hrms-ui-ref .hrms-org-units-table {
+            min-width: 36rem;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .hrms-ui-ref .hrms-org-units-table {
+            min-width: 32rem;
+        }
+    }
+
+    /*
      |----------------------------------------------------------------------
      | HRMS (Departments / Designations / Employees) — reference light UI
      | Light gray canvas, white card, table header row, primary blue actions
@@ -855,6 +902,73 @@
     .hrms-ui-ref .hrms-ref-panel {
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
     }
+
+    /* KPI cards — match registration_sys-1 nvqf-ref-main-kpi pattern */
+    .hrms-ui-ref {
+        --hrms-kpi-text: #0f172a;
+        --hrms-kpi-text2: #64748b;
+        --hrms-kpi-border: #e8ecf4;
+        --hrms-kpi-surface: #fff;
+        --hrms-kpi-shadow: 0 1px 4px rgba(15, 23, 41, 0.06);
+        --hrms-kpi-palette-1: #2f4798;
+        --hrms-kpi-palette-2: #4b62be;
+        --hrms-kpi-palette-3: #6366f1;
+        --hrms-kpi-palette-4: #0ca3e7;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi {
+        border-radius: 16px !important;
+        border: 1px solid var(--hrms-kpi-border) !important;
+        background: var(--hrms-kpi-surface) !important;
+        box-shadow: var(--hrms-kpi-shadow) !important;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body {
+        padding: 1.125rem 1.25rem;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body .flex.items-start span.block.text-textmuted {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        line-height: 1.35;
+        color: var(--hrms-kpi-text2) !important;
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body h4 {
+        font-family: 'Outfit', system-ui, sans-serif !important;
+        font-weight: 800 !important;
+        font-size: 1.75rem !important;
+        line-height: 1 !important;
+        letter-spacing: -0.02em;
+        color: var(--hrms-kpi-text) !important;
+        margin-top: 0.125rem;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body h4 + div.text-xs {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        color: var(--hrms-kpi-text2) !important;
+        margin-top: 0.25rem !important;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi .box-body > div.text-\[13px\] {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        line-height: 1.45;
+        color: var(--hrms-kpi-text2) !important;
+        margin-top: 0.5rem;
+    }
+
+    .hrms-ui-ref .hrms-kpi-palette-bg-1 { background-color: var(--hrms-kpi-palette-1) !important; color: #fff; }
+    .hrms-ui-ref .hrms-kpi-palette-bg-2 { background-color: var(--hrms-kpi-palette-2) !important; color: #fff; }
+    .hrms-ui-ref .hrms-kpi-palette-bg-3 { background-color: var(--hrms-kpi-palette-3) !important; color: #fff; }
+    .hrms-ui-ref .hrms-kpi-palette-bg-4 { background-color: var(--hrms-kpi-palette-4) !important; color: #fff; }
 
     /* Profile / change-password — match registration_sys-1 primary banner card */
     .profile-card {

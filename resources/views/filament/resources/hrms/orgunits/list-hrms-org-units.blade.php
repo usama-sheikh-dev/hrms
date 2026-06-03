@@ -1,4 +1,4 @@
-{{-- Organogram units list (Head, Wings, Sections, …): same HRMS shell as Departments --}}
+{{-- Organogram units list (Head, Wings, Sections, …) — immediate parent only; full hierarchy on View --}}
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
@@ -37,27 +37,19 @@
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
                                 $unitsPaginator = $this->getTableRecords();
-                                $inlineCodeInName = true;
-                                $isWingLevel = $orgLevel === \App\Support\HrmsOrganogram::LEVEL_WING;
-                                $isHeadLevel = $orgLevel === \App\Support\HrmsOrganogram::LEVEL_HEAD;
-                                $isSectionLevel = $orgLevel === \App\Support\HrmsOrganogram::LEVEL_SECTION;
-                                $isSubSection1Level = $orgLevel === \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1;
-                                $isSubSection2Level = $orgLevel === \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2;
-                                $hideStaffColumn = $isWingLevel
-                                    || $isHeadLevel
-                                    || $isSectionLevel
-                                    || $isSubSection1Level
-                                    || $isSubSection2Level;
-                                $canViewUnit = $hideStaffColumn;
-                                $showPlacementColumns = ! $canViewUnit;
+                                $resourceClass = \App\Support\HrmsOrganogram::resourceClassForLevel($orgLevel);
+                                $unitViewUrl = static fn (\App\Models\HrmsOrgUnit $row): string => $resourceClass::getUrl(
+                                    'view',
+                                    array_merge(['record' => $row], \App\Support\HrmsOrganogram::routeParametersForRecord($row))
+                                );
                             @endphp
-                            <div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
-                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
+                            <div class="data-table-wrapper hrms-org-units-table-wrap table-bordered overflow-x-auto overflow-y-visible relative min-h-[120px]">
+                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-org-units-table w-full">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 min-w-[12rem]" wire:click="sortTableColumn('name')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Name</span>
+                                                    <span>{{ __('Name') }}</span>
                                                     @if($this->getSortDirection('name') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('name') === 'desc')
@@ -67,35 +59,12 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            @unless($inlineCodeInName)
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('code')">
-                                                    <div class="flex items-center gap-2">
-                                                        <span>Code</span>
-                                                        @if($this->getSortDirection('code') === 'asc')
-                                                            <i class="ri-arrow-up-s-line text-primary"></i>
-                                                        @elseif($this->getSortDirection('code') === 'desc')
-                                                            <i class="ri-arrow-down-s-line text-primary"></i>
-                                                        @else
-                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                        @endif
-                                                    </div>
-                                                </th>
-                                            @endunless
-                                            @if($showPlacementColumns && $orgLevel === \App\Support\HrmsOrganogram::LEVEL_SECTION)
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Wing</th>
+                                            @if(filled($parentColumnLabel ?? null))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 min-w-[10rem]">{{ $parentColumnLabel }}</th>
                                             @endif
-                                            @if($showPlacementColumns && $orgLevel === \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Section</th>
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Wing</th>
-                                            @endif
-                                            @if($showPlacementColumns && $orgLevel === \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Section 1 (DD)</th>
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Section</th>
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Wing</th>
-                                            @endif
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 w-[7rem]" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Status</span>
+                                                    <span>{{ __('Status') }}</span>
                                                     @if($this->getSortDirection('status') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('status') === 'desc')
@@ -105,10 +74,7 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            @unless($hideStaffColumn)
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Staff</th>
-                                            @endunless
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Actions</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 w-[7.5rem]">{{ __('Actions') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody
@@ -117,55 +83,47 @@
                                         wire:target="listSearch,tableRecordsPerPage,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
                                     >
                                         @forelse($unitsPaginator as $unit)
-                                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                                <td class="font-medium">
-                                                    @if($inlineCodeInName)
-                                                        {{ $unit->name }}@if(filled($unit->code)) ({{ __('Code') }}: {{ $unit->code }})@endif
-                                                    @else
-                                                        {{ $unit->name }}
-                                                    @endif
-                                                </td>
-                                                @unless($inlineCodeInName)
-                                                    <td>{{ $unit->code }}</td>
-                                                @endunless
-                                                @if($showPlacementColumns && $orgLevel === \App\Support\HrmsOrganogram::LEVEL_SECTION)
-                                                    <td>{{ $unit->parent?->name ?? '—' }}</td>
-                                                @endif
-                                                @if($showPlacementColumns && $orgLevel === \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)
-                                                    <td>{{ $unit->parent?->name ?? '—' }}</td>
-                                                    <td>{{ $unit->parent?->parent?->name ?? '—' }}</td>
-                                                @endif
-                                                @if($showPlacementColumns && $orgLevel === \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)
-                                                    <td>{{ $unit->parent?->name ?? '—' }}</td>
-                                                    <td>{{ $unit->parent?->parent?->name ?? '—' }}</td>
-                                                    <td>{{ $unit->parent?->parent?->parent?->name ?? '—' }}</td>
-                                                @endif
-                                                <td>
-                                                    @if($unit->status === 'active')
-                                                        <span class="badge bg-success/10 text-success">Active</span>
-                                                    @else
-                                                        <span class="badge bg-secondary/10 text-secondary">Inactive</span>
-                                                    @endif
-                                                </td>
-                                                @unless($hideStaffColumn)
-                                                    <td class="text-sm text-textmuted">{{ $unit->employeePlacementCount() }}</td>
-                                                @endunless
-                                                <td>
-                                                    <x-hrms.table-row-actions :dropdown-id="'dropdownOrg'.$unit->id">
-                                                        @if($canViewUnit)
-                                                            <li>
-                                                                <a
-                                                                    href="{{ \App\Support\HrmsOrganogram::resourceClassForLevel($orgLevel)::getUrl('view', array_merge(['record' => $unit], \App\Support\HrmsOrganogram::routeParametersForRecord($unit))) }}"
-                                                                    class="ti-dropdown-item"
-                                                                >
-                                                                    <i class="ri-eye-line me-2"></i>View
-                                                                </a>
-                                                            </li>
+                                            <tr wire:key="hrms-org-unit-row-{{ $unit->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                                <td class="align-middle">
+                                                    <a href="{{ $unitViewUrl($unit) }}" class="block min-w-0 text-inherit no-underline hover:text-primary group">
+                                                        <div class="font-medium text-slate-800 group-hover:text-primary truncate">{{ $unit->name }}</div>
+                                                        @if(filled($unit->code))
+                                                            <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->code }}</div>
                                                         @endif
+                                                    </a>
+                                                </td>
+                                                @if(filled($parentColumnLabel ?? null))
+                                                    <td class="align-middle text-sm">
+                                                        @if($unit->parent)
+                                                            <div class="min-w-0">
+                                                                <div class="text-slate-800 truncate">{{ $unit->parent->name }}</div>
+                                                                @if(filled($unit->parent->code))
+                                                                    <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->parent->code }}</div>
+                                                                @endif
+                                                            </div>
+                                                        @else
+                                                            <span class="text-textmuted">—</span>
+                                                        @endif
+                                                    </td>
+                                                @endif
+                                                <td class="align-middle">
+                                                    @if($unit->status === 'active')
+                                                        <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
+                                                    @else
+                                                        <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
+                                                    @endif
+                                                </td>
+                                                <td class="align-middle">
+                                                    <x-hrms.table-row-actions :dropdown-id="'dropdownOrg'.$unit->id">
+                                                        <li>
+                                                            <a href="{{ $unitViewUrl($unit) }}" class="ti-dropdown-item">
+                                                                <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                            </a>
+                                                        </li>
                                                         @if(\App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canEdit($unit))
                                                             <li>
-                                                                <a href="{{ \App\Support\HrmsOrganogram::resourceClassForLevel($orgLevel)::getUrl('edit', array_merge(['record' => $unit], \App\Support\HrmsOrganogram::routeParametersForRecord($unit))) }}" class="ti-dropdown-item">
-                                                                    <i class="ri-pencil-line me-2"></i>Edit
+                                                                <a href="{{ $resourceClass::getUrl('edit', array_merge(['record' => $unit], \App\Support\HrmsOrganogram::routeParametersForRecord($unit))) }}" class="ti-dropdown-item">
+                                                                    <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
                                                                 </a>
                                                             </li>
                                                         @endif
@@ -195,7 +153,7 @@
                                                                         }}));
                                                                     "
                                                                 >
-                                                                    <i class="ri-delete-bin-line me-2"></i>Remove
+                                                                    <i class="ri-delete-bin-line me-2"></i>{{ __('Remove') }}
                                                                 </a>
                                                             </li>
                                                         @endif
@@ -204,8 +162,8 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="{{ $tableColspan }}" class="text-center py-4">
-                                                    <p class="text-muted mb-0">No units found at this level.</p>
+                                                <td colspan="{{ $tableColspan }}" class="text-center py-8">
+                                                    <p class="text-muted mb-0">{{ __('No units found at this level.') }}</p>
                                                 </td>
                                             </tr>
                                         @endforelse
@@ -219,7 +177,7 @@
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
                                         <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
-                                        <span class="text-sm font-semibold">Loading table...</span>
+                                        <span class="text-sm font-semibold">{{ __('Loading table...') }}</span>
                                     </div>
                                 </div>
                             </div>

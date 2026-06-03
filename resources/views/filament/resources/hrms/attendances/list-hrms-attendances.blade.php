@@ -53,35 +53,31 @@
                 @php
                     $hasTodayKpi = ! empty($attendanceSummary) && is_array($attendanceSummary) && array_key_exists('present', $attendanceSummary);
                     $kpiCards = [
-                        ['key' => 'present', 'label' => 'Present', 'icon' => 'ri-user-follow-line', 'bar' => 'border-l-emerald-500'],
-                        ['key' => 'late', 'label' => 'Late', 'icon' => 'ri-time-line', 'bar' => 'border-l-amber-500'],
-                        ['key' => 'absent', 'label' => 'Absent', 'icon' => 'ri-user-unfollow-line', 'bar' => 'border-l-red-500'],
-                        ['key' => 'half_day', 'label' => 'Half day', 'icon' => 'ri-calendar-todo-line', 'bar' => 'border-l-slate-400'],
-                        ['key' => 'on_leave', 'label' => 'On leave', 'icon' => 'ri-suitcase-line', 'bar' => 'border-l-sky-500'],
-                        ['key' => 'missing_check_out', 'label' => 'Missing check-out', 'icon' => 'ri-logout-box-r-line', 'bar' => 'border-l-orange-500'],
+                        ['key' => 'present', 'label' => 'Present', 'icon' => 'ri-user-follow-line'],
+                        ['key' => 'late', 'label' => 'Late', 'icon' => 'ri-time-line'],
+                        ['key' => 'absent', 'label' => 'Absent', 'icon' => 'ri-user-unfollow-line'],
+                        ['key' => 'half_day', 'label' => 'Half day', 'icon' => 'ri-calendar-todo-line'],
+                        ['key' => 'on_leave', 'label' => 'On leave', 'icon' => 'ri-suitcase-line'],
+                        ['key' => 'missing_check_out', 'label' => 'Missing check-out', 'icon' => 'ri-logout-box-r-line'],
                     ];
                 @endphp
                 @if($hasTodayKpi)
-                    <div class="col-span-12">
-                        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-3">
-                            <div>
-                                <h2 class="text-sm font-semibold uppercase tracking-wide text-textmuted mb-0.5">Today</h2>
-                                <p class="text-base font-semibold text-slate-800 mb-0">Attendance summary</p>
-                            </div>
-                            <p class="text-xs text-textmuted mb-0 sm:text-end">{{ now()->format('l, M j, Y') }}</p>
-                        </div>
-                        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                            @foreach($kpiCards as $card)
-                                <div class="rounded-xl border border-slate-200/90 bg-white shadow-sm px-4 py-3 border-l-4 {{ $card['bar'] }} flex flex-col gap-1 min-w-0">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <i class="{{ $card['icon'] }} text-lg shrink-0 text-slate-600"></i>
-                                        <span class="text-xs font-medium text-textmuted uppercase tracking-wide truncate">{{ $card['label'] }}</span>
-                                    </div>
-                                    <p class="text-2xl font-bold text-slate-800 tabular-nums leading-tight mb-0">{{ (int) ($attendanceSummary[$card['key']] ?? 0) }}</p>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
+                    <x-hrms.kpi-grid
+                        eyebrow="Today"
+                        title="Attendance summary"
+                        :subtitle="now()->format('l, M j, Y')"
+                        class="col-span-12 mb-0"
+                    >
+                        @foreach($kpiCards as $index => $card)
+                            <x-hrms.kpi-card
+                                :label="$card['label']"
+                                :value="(int) ($attendanceSummary[$card['key']] ?? 0)"
+                                :icon="$card['icon']"
+                                :palette="($index % 4) + 1"
+                                col-class="col-span-12 sm:col-span-6 lg:col-span-4 xl:col-span-2"
+                            />
+                        @endforeach
+                    </x-hrms.kpi-grid>
                 @endif
 
                 <div class="col-span-12">

@@ -12,13 +12,25 @@
                 class="mb-4 pt-1"
             >
                 <x-slot name="actions">
-                    <a href="{{ $listUrl }}" class="ti-btn ti-btn-secondary btn-wave">
-                        <i class="ri-arrow-left-line me-1"></i>{{ __('Back to list') }}
-                    </a>
+                    <div class="btn-list flex flex-wrap items-center justify-end gap-2">
+                        <a href="{{ $listUrl }}" class="ti-btn ti-btn-secondary btn-wave">
+                            <i class="ri-arrow-left-line me-1"></i>{{ __('Back to list') }}
+                        </a>
+                        @if($editUrl ?? null)
+                            <a href="{{ $editUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave hrms-page-create-btn">
+                                <i class="ri-edit-line me-1"></i>{{ __('Edit') }}
+                            </a>
+                        @endif
+                    </div>
                 </x-slot>
             </x-reusable-page-breadcrumb>
 
-            <x-hrms.org-unit-details-sections :unit="$unit" />
+            <x-hrms.org-unit-details-sections
+                :unit="$unit"
+                :ancestor-chain="$ancestorChain ?? []"
+                :child-level-label="$childLevelLabel ?? null"
+                :child-level-plural-label="$childLevelPluralLabel ?? null"
+            />
         </div>
     </div>
 

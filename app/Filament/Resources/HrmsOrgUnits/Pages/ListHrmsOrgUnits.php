@@ -113,7 +113,7 @@ class ListHrmsOrgUnits extends ListRecords
     {
         $query = HrmsOrgUnit::query()
             ->where('level', $this->orgLevel)
-            ->with(['parent.parent.parent']);
+            ->with('parent');
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
             $query->where('parentId', (int) request()->route('section'));
@@ -259,6 +259,8 @@ class ListHrmsOrgUnits extends ListRecords
         $canCreate = HrmsOrganogram::canCreateAtLevel($this->orgLevel)
             && HrmsOrgUnitResource::canCreate();
 
+        $parentLevel = HrmsOrganogram::parentLevelFor($this->orgLevel);
+
         return [
             'orgLevel' => $this->orgLevel,
             'breadcrumbLabel' => $levelLabel,
@@ -270,19 +272,21 @@ class ListHrmsOrgUnits extends ListRecords
                     HrmsOrganogram::routeParametersFromRequest()
                 )
                 : null,
+            'parentColumnLabel' => $parentLevel
+                ? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$parentLevel] ?? __('Parent'))
+                : null,
             'tableColspan' => $this->tableColumnCount(),
         ];
     }
 
     public function tableColumnCount(): int
     {
-        return match ($this->orgLevel) {
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 3,
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 3,
-            HrmsOrganogram::LEVEL_SECTION => 3,
-            HrmsOrganogram::LEVEL_WING => 3,
-            HrmsOrganogram::LEVEL_HEAD => 3,
-            default => 3,
-        };
+        $columns = 3;
+
+        if (HrmsOrganogram::parentLevelFor($this->orgLevel) !== null) {
+            $columns++;
+        }
+
+        return $columns;
     }
 }

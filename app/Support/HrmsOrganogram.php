@@ -325,6 +325,41 @@ final class HrmsOrganogram
         return self::PARENT_LEVEL[$level] ?? null;
     }
 
+    public static function childLevelFor(string $level): ?string
+    {
+        return match ($level) {
+            self::LEVEL_HEAD => self::LEVEL_WING,
+            self::LEVEL_WING => self::LEVEL_SECTION,
+            self::LEVEL_SECTION => self::LEVEL_SUB_SECTION_1,
+            self::LEVEL_SUB_SECTION_1 => self::LEVEL_SUB_SECTION_2,
+            default => null,
+        };
+    }
+
+    /**
+     * @return list<HrmsOrgUnit>
+     */
+    public static function ancestorChain(HrmsOrgUnit $unit): array
+    {
+        $chain = [];
+        $current = $unit->relationLoaded('parent') ? $unit->parent : $unit->parent()->first();
+
+        while ($current instanceof HrmsOrgUnit) {
+            array_unshift($chain, $current);
+            $current = $current->relationLoaded('parent') ? $current->parent : $current->parent()->first();
+        }
+
+        return $chain;
+    }
+
+    public static function viewUrlForUnit(HrmsOrgUnit $unit): string
+    {
+        return self::resourceClassForLevel($unit->level)::getUrl(
+            'view',
+            array_merge(['record' => $unit], self::routeParametersForRecord($unit))
+        );
+    }
+
     public static function canCreateAtLevel(string $level): bool
     {
         return $level !== self::LEVEL_HEAD;

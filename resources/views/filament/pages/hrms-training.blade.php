@@ -29,26 +29,32 @@
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-4 mb-6">
-                <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                    <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase text-slate-500 mb-1">{{ __('Active programs') }}</p>
-                        <p class="text-2xl font-bold text-slate-900 mb-0">{{ $activePrograms }}</p>
-                    </div>
-                </div>
-                <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                    <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase text-slate-500 mb-1">{{ __('Programs') }}</p>
-                        <p class="text-2xl font-bold text-slate-900 mb-0">{{ $programs->count() }}</p>
-                    </div>
-                </div>
-                <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                    <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                        <p class="text-xs font-semibold uppercase text-slate-500 mb-1">{{ __('Enrollments') }}</p>
-                        <p class="text-2xl font-bold text-slate-900 mb-0">{{ $enrollments->count() }}</p>
-                    </div>
-                </div>
-            </div>
+            <x-hrms.kpi-grid class="mb-6">
+                <x-hrms.kpi-card
+                    :label="__('Active programs')"
+                    :value="$activePrograms"
+                    icon="ri-play-circle-line"
+                    :palette="1"
+                    :footer="__('Currently running')"
+                    col-class="xxl:col-span-4 xl:col-span-4 lg:col-span-6 col-span-12"
+                />
+                <x-hrms.kpi-card
+                    :label="__('Programs')"
+                    :value="$programs->count()"
+                    icon="ri-book-open-line"
+                    :palette="2"
+                    :footer="__('Total catalog')"
+                    col-class="xxl:col-span-4 xl:col-span-4 lg:col-span-6 col-span-12"
+                />
+                <x-hrms.kpi-card
+                    :label="__('Enrollments')"
+                    :value="$enrollments->count()"
+                    icon="ri-user-add-line"
+                    :palette="3"
+                    :footer="__('All assignments')"
+                    col-class="xxl:col-span-4 xl:col-span-4 lg:col-span-6 col-span-12"
+                />
+            </x-hrms.kpi-grid>
 
             @if(($canManage ?? false) && $this->showAddProgram)
                 <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4 md:p-5 mb-6">

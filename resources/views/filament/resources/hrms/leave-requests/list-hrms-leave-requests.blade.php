@@ -18,36 +18,37 @@
             />
 
             @if(!empty($leaveKpis))
-                <div class="grid grid-cols-12 gap-4 mb-6">
-                    <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                        <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                            <p class="text-xs font-semibold uppercase text-slate-500 mb-1">Recorded (30 days)</p>
-                            <p class="text-2xl font-bold text-slate-900">{{ $leaveKpis['recorded30'] }}</p>
-                            <p class="text-sm text-slate-500 mb-0">{{ $leaveKpis['manual30'] }} entered manually</p>
-                        </div>
-                    </div>
-                    <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                        <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                            <p class="text-xs font-semibold uppercase text-slate-500 mb-1">Approved (30 days)</p>
-                            <p class="text-2xl font-bold text-emerald-700">{{ $leaveKpis['approved30'] }}</p>
-                            <p class="text-sm text-slate-500 mb-0">Active leave records</p>
-                        </div>
-                    </div>
-                    <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                        <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                            <p class="text-xs font-semibold uppercase text-slate-500 mb-1">On leave today</p>
-                            <p class="text-2xl font-bold text-amber-700">{{ $leaveKpis['onLeaveToday'] }}</p>
-                            <p class="text-sm text-slate-500 mb-0">Approved leave covering today</p>
-                        </div>
-                    </div>
-                    <div class="col-span-12 sm:col-span-6 xl:col-span-3">
-                        <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl p-4">
-                            <p class="text-xs font-semibold uppercase text-slate-500 mb-1">Employees</p>
-                            <p class="text-2xl font-bold text-slate-900">{{ $leaveKpis['headcount'] }}</p>
-                            <p class="text-sm text-slate-500 mb-0">Active roster</p>
-                        </div>
-                    </div>
-                </div>
+                <x-hrms.kpi-grid class="mb-6">
+                    <x-hrms.kpi-card
+                        label="Recorded (30 days)"
+                        :value="$leaveKpis['recorded30']"
+                        :subline="$leaveKpis['manual30'].' entered manually'"
+                        icon="ri-calendar-check-line"
+                        :palette="1"
+                        footer="Last 30 days"
+                    />
+                    <x-hrms.kpi-card
+                        label="Approved (30 days)"
+                        :value="$leaveKpis['approved30']"
+                        icon="ri-checkbox-circle-line"
+                        :palette="2"
+                        footer="Active leave records"
+                    />
+                    <x-hrms.kpi-card
+                        label="On leave today"
+                        :value="$leaveKpis['onLeaveToday']"
+                        icon="ri-suitcase-line"
+                        :palette="3"
+                        footer="Approved leave covering today"
+                    />
+                    <x-hrms.kpi-card
+                        label="Employees"
+                        :value="$leaveKpis['headcount']"
+                        icon="ri-team-line"
+                        :palette="4"
+                        footer="Active roster"
+                    />
+                </x-hrms.kpi-grid>
             @endif
 
             <div class="grid grid-cols-12 gap-6">
