@@ -1,0 +1,293 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Seeders\Concerns;
+
+use App\Models\HrmsDepartment;
+use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployee;
+use App\Models\HrmsOrgHead;
+use App\Models\HrmsOrgSection;
+use App\Models\HrmsOrgSection1;
+use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgWing;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+
+trait SeedsHrmsWireframeDemoAccounts
+{
+    /**
+     * @param  list<array<string, mixed>>  $accounts
+     */
+    protected function seedWireframeDemoAccounts(
+        array $accounts,
+        string $password,
+        string $seederNotes,
+        int $employeeTypeId,
+    ): void {
+        $systemId = (int) config('hrms.system_id', 8);
+        $head = HrmsOrgHead::query()->where('externalId', 'org-head')->first();
+        if (! $head) {
+            if ($this->command) {
+                $this->command->warn($seederNotes.': run HrmsOrgUnitsSeeder first (org-head missing).');
+            }
+
+            return;
+        }
+
+        $departments = [
+            'HQ' => (int) (HrmsDepartment::query()->where('code', 'HQ')->value('id') ?? 1),
+            'PD' => (int) (HrmsDepartment::query()->where('code', 'PD')->value('id') ?? 1),
+            'AF' => (int) (HrmsDepartment::query()->where('code', 'AF')->value('id') ?? 1),
+        ];
+
+        $managerIds = [];
+        $assistantDirectorEmployeeId = HrmsEmployee::query()
+            ->whereHas('user', fn ($q) => $q->where('username', 'assistant.director'))
+            ->value('id');
+
+        if (! $assistantDirectorEmployeeId) {
+            $assistantDirectorEmployeeId = HrmsEmployee::query()
+                ->where('email', 'assistant.director@hrms.demo')
+                ->value('id');
+        }
+
+        if ($assistantDirectorEmployeeId) {
+            $managerIds['assistant.director'] = (int) $assistantDirectorEmployeeId;
+        }
+
+        foreach ($accounts as $row) {
+            $loginId = $this->upsertDemoLogin(
+                (string) $row['username'],
+                $row['firstName'].' '.$row['lastName'],
+                $password,
+                $systemId,
+            );
+            if ($loginId < 1) {
+                continue;
+            }
+
+            $this->assignDemoUserRole($loginId, (string) $row['hrmsRole'], $systemId, $seederNotes);
+            if (filled($row['orgRole'] ?? null)) {
+                $this->assignDemoUserRole($loginId, (string) $row['orgRole'], $systemId, $seederNotes);
+            }
+
+            $deptKey = (string) ($row['departmentKey'] ?? 'PD');
+            $fallbackDeptId = $departments[$deptKey] ?? $departments['PD'];
+            ['designationId' => $designationId, 'departmentId' => $departmentId] = $this->resolveDemoDesignation(
+                (string) $row['designationTitle'],
+                $fallbackDeptId,
+            );
+            $managerId = isset($row['managerKey']) ? ($managerIds[$row['managerKey']] ?? null) : null;
+
+            $employeeId = $this->upsertDemoEmployee(
+                $row,
+                $loginId,
+                $designationId,
+                $departmentId,
+                $employeeTypeId,
+                $managerId,
+            );
+
+            if ($employeeId > 0) {
+                $managerIds[$row['username']] = $employeeId;
+            }
+        }
+
+        if ($this->command) {
+            $this->command->newLine();
+            $this->command->info($seederNotes.' (password for all: '.$password.')');
+            foreach ($accounts as $row) {
+                $this->command->line(sprintf(
+                    '  • %-28s  %s',
+                    $row['username'],
+                    $row['designationTitle'],
+                ));
+            }
+        }
+    }
+
+    /**
+     * @return array{wingPd: ?int, wingAf: ?int, secNsis: ?int, ddNsis: ?int, adNsis: ?int, secAfFin: ?int}
+     */
+    protected function resolveWireframeOrgIds(): array
+    {
+        return [
+            'wingPd' => HrmsOrgWing::query()->where('externalId', 'org-wing-pd')->value('id'),
+            'wingAf' => HrmsOrgWing::query()->where('externalId', 'org-wing-af')->value('id'),
+            'secNsis' => HrmsOrgSection::query()->where('externalId', 'org-sec-pd-nsis')->value('id'),
+            'ddNsis' => HrmsOrgSection1::query()->where('externalId', 'org-ss1-pd-nsis-dd')->value('id'),
+            'adNsis' => HrmsOrgSection2::query()->where('externalId', 'org-ss2-pd-nsis-ad')->value('id'),
+            'secAfFin' => HrmsOrgSection::query()->where('externalId', 'org-sec-af-finance')->value('id'),
+        ];
+    }
+
+    /**
+     * @return array{orgHeadId: int, orgWingId: mixed, orgSectionId: mixed, orgSubSection1Id: mixed, orgSubSection2Id: mixed}
+     */
+    protected function defaultEmployeeOrgPlacement(int $headId, array $org): array
+    {
+        return [
+            'orgHeadId' => $headId,
+            'orgWingId' => $org['wingPd'],
+            'orgSectionId' => $org['secNsis'],
+            'orgSubSection1Id' => $org['ddNsis'],
+            'orgSubSection2Id' => $org['adNsis'],
+        ];
+    }
+
+    private function upsertDemoLogin(string $username, string $displayName, string $password, int $systemId): int
+    {
+        $email = strtolower($username).'@hrms.demo';
+        $columns = collect(Schema::getColumnListing('login'));
+
+        $payload = [
+            'Name' => $displayName,
+            'email' => $email,
+            'username' => $username,
+            'password' => Hash::make($password),
+            'systemId' => $systemId,
+            'status' => 1,
+            'isDeleted' => 0,
+            'updatedAt' => now(),
+        ];
+
+        if ($columns->contains('emailVerifiedAt')) {
+            $payload['emailVerifiedAt'] = now();
+        }
+        if ($columns->contains('super')) {
+            $payload['super'] = 0;
+        }
+
+        $existing = DB::table('login')->where('username', $username)->value('loginId');
+        if ($existing) {
+            DB::table('login')->where('loginId', $existing)->update(
+                collect($payload)->filter(fn ($v, $k) => $columns->contains($k) && $k !== 'password')->all()
+            );
+            DB::table('login')->where('loginId', $existing)->update(['password' => Hash::make($password)]);
+
+            return (int) $existing;
+        }
+
+        $payload['createdAt'] = now();
+        $filtered = collect($payload)->filter(fn ($v, $k) => $columns->contains($k))->all();
+        DB::table('login')->insert($filtered);
+
+        return (int) DB::table('login')->where('username', $username)->value('loginId');
+    }
+
+    private function assignDemoUserRole(int $loginId, string $roleCode, int $systemId, string $seederNotes): void
+    {
+        if (! Schema::hasTable('sys_user_roles') || ! Schema::hasTable('sys_roles')) {
+            return;
+        }
+
+        $roleId = DB::table('sys_roles')
+            ->where('systemId', $systemId)
+            ->where('roleCode', $roleCode)
+            ->value('roleId');
+
+        if (! $roleId) {
+            return;
+        }
+
+        $columns = collect(Schema::getColumnListing('sys_user_roles'));
+        $payload = [
+            'uid' => $loginId,
+            'roleId' => (int) $roleId,
+            'systemId' => $systemId,
+            'scopeId' => null,
+            'scopeType' => 'global',
+            'assignedBy' => $loginId,
+            'assignedAt' => now(),
+            'expiresAt' => null,
+            'isActive' => 1,
+            'notes' => $seederNotes,
+            'createdAt' => now(),
+            'updatedAt' => now(),
+        ];
+
+        DB::table('sys_user_roles')->updateOrInsert(
+            [
+                'uid' => $loginId,
+                'roleId' => (int) $roleId,
+                'systemId' => $systemId,
+                'scopeType' => 'global',
+            ],
+            collect($payload)->filter(fn ($v, $k) => $columns->contains($k))->all(),
+        );
+    }
+
+    /**
+     * @return array{designationId: int, departmentId: int}
+     */
+    private function resolveDemoDesignation(string $title, int $fallbackDepartmentId): array
+    {
+        $des = HrmsDesignation::query()->where('name', $title)->first();
+
+        if (! $des) {
+            $des = HrmsDesignation::query()
+                ->where('name', 'like', '%'.explode(' ', $title)[0].'%')
+                ->first();
+        }
+
+        if (! $des) {
+            $des = HrmsDesignation::query()->create([
+                'name' => $title,
+                'departmentId' => $fallbackDepartmentId,
+                'level' => 'HQ',
+                'status' => 'active',
+            ]);
+        }
+
+        return [
+            'designationId' => (int) $des->id,
+            'departmentId' => (int) $des->departmentId,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function upsertDemoEmployee(
+        array $row,
+        int $loginId,
+        int $designationId,
+        int $departmentId,
+        int $employeeTypeId,
+        ?int $managerId,
+    ): int {
+        $email = strtolower($row['username']).'@hrms.demo';
+        $code = (string) ($row['employeeCode'] ?? 'DEMO-'.substr(strtoupper(preg_replace('/[^A-Z]/', '', $row['lastName'])), 0, 6));
+
+        $attributes = [
+            'employeeCode' => $code,
+            'firstName' => $row['firstName'],
+            'lastName' => $row['lastName'],
+            'email' => $email,
+            'phone' => '03001234567',
+            'departmentId' => $departmentId,
+            'designationId' => $designationId,
+            'roleLevelCode' => $row['roleLevelCode'],
+            'employeeTypeId' => $employeeTypeId,
+            'managerId' => $managerId,
+            'joiningDate' => now()->subYears(2)->toDateString(),
+            'status' => 'active',
+            'isActive' => true,
+            'userId' => $loginId,
+            ...($row['placement'] ?? []),
+        ];
+
+        $existing = HrmsEmployee::query()->where('email', $email)->first();
+        if ($existing) {
+            $existing->fill($attributes);
+            $existing->save();
+
+            return (int) $existing->id;
+        }
+
+        return (int) HrmsEmployee::query()->create($attributes)->id;
+    }
+}

@@ -7,9 +7,7 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 use App\Filament\Actions\HrmsDisableAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
-use App\Support\HrmsEmployeeOrgPlacement;
-use App\Support\HrmsNavttcRoleLevels;
-use App\Support\HrmsOrganogram;
+use App\Support\HrmsEmployeeViewData;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
@@ -32,20 +30,7 @@ class ViewHrmsEmployee extends ViewRecord
     public function mount(int|string $record): void
     {
         parent::mount($record);
-        $this->record->load([
-            'department',
-            'designation',
-            'employeeType',
-            'orgHead',
-            'orgWing',
-            'orgSection',
-            'orgSubSection1',
-            'orgSubSection2',
-            'manager',
-            'documents',
-            'domicileProvince',
-            'hrQualification',
-        ]);
+        $this->record->load(HrmsEmployeeViewData::relations());
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -88,49 +73,8 @@ class ViewHrmsEmployee extends ViewRecord
             'editUrl' => $resource::canEdit($employee)
                 ? $resource::getUrl('edit', ['record' => $employee])
                 : null,
-            'roleLabel' => filled($employee->roleLevelCode)
-                ? HrmsNavttcRoleLevels::label($employee->roleLevelCode)
-                : '—',
-            'placementSteps' => self::placementStepsFor($employee),
+            'roleLabel' => HrmsEmployeeViewData::roleLabel($employee),
+            'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
         ];
-    }
-
-    /**
-     * @return list<array{label: string, name: string}>
-     */
-    private static function placementStepsFor(\App\Models\HrmsEmployee $employee): array
-    {
-        $steps = [];
-        $levels = [
-            HrmsOrganogram::LEVEL_HEAD => $employee->orgHead,
-            HrmsOrganogram::LEVEL_WING => $employee->orgWing,
-            HrmsOrganogram::LEVEL_SECTION => $employee->orgSection,
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => $employee->orgSubSection1,
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => $employee->orgSubSection2,
-        ];
-
-        foreach (HrmsEmployeeOrgPlacement::LEVEL_ORDER as $level) {
-            $unit = $levels[$level] ?? null;
-            if (! $unit) {
-                continue;
-            }
-
-            $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$level] ?? ucfirst($level);
-            if ($level === HrmsOrganogram::LEVEL_SECTION) {
-                $label = __('Director (section)');
-            }
-
-            $name = $unit->name;
-            if (filled($unit->code)) {
-                $name .= ' · '.$unit->code;
-            }
-
-            $steps[] = [
-                'label' => $label,
-                'name' => $name,
-            ];
-        }
-
-        return $steps;
     }
 }

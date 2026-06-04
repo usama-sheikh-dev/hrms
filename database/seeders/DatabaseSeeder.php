@@ -38,6 +38,9 @@ class DatabaseSeeder extends Seeder
             \Database\Seeders\HrmsRecruitmentDemoSeeder::class,
             \Database\Seeders\HrmsTrainingDemoSeeder::class,
             \Database\Seeders\HrmsHierarchyDemoLoginSeeder::class,
+            \Database\Seeders\HrmsEmployeeDemoLoginSeeder::class,
+            \Database\Seeders\HrmsEssDemoDataSeeder::class,
+            \Database\Seeders\HrmsEssTrainingCatalogueSeeder::class,
         ] as $seeder) {
             if (class_exists($seeder)) {
                 $this->call($seeder);

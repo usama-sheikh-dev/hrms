@@ -1043,9 +1043,86 @@
         box-shadow: none;
     }
 
+    .hrms-ui-ref .hrms-list-box-header,
+    .hrms-ui-ref .hrms-list-box-header__tools,
+    .hrms-ui-ref .hrms-list-box-header__filters,
+    .hrms-ui-ref .hrms-ref-panel-head.hrms-list-box-header {
+        overflow: visible !important;
+    }
+
     .hrms-ui-ref .hrms-list-box-header__tools {
         -webkit-overflow-scrolling: touch;
         scrollbar-width: thin;
+    }
+
+    .hrms-ui-ref .hrms-list-filter-dropdown .relative {
+        overflow: visible !important;
+    }
+
+    /* ESS employee dashboard */
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-ess-welcome {
+        background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
+    }
+
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-ess-quick-link {
+        display: flex;
+        align-items: center;
+        gap: 0.875rem;
+        padding: 1rem 1.125rem;
+        border-radius: 0.75rem;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        text-decoration: none;
+        color: inherit;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-ess-quick-link:hover {
+        border-color: rgb(var(--primary-rgb) / 0.35);
+        box-shadow: 0 4px 12px rgba(47, 71, 152, 0.1);
+    }
+
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-ess-quick-link__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 0.5rem;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-ess-quick-link__body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+    }
+
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-ess-quick-link__title {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.3;
+    }
+
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-ess-quick-link__hint {
+        font-size: 0.75rem;
+        color: #64748b;
+        line-height: 1.3;
+    }
+
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-ess-quick-link__arrow {
+        font-size: 1.25rem;
+        flex-shrink: 0;
+        transition: color 0.15s ease;
+    }
+
+    .hrms-ui-ref.hrms-ess-dashboard .dashboard-section-title {
+        color: #0f172a;
     }
 
     /* Module tabs (visit-details pattern — training, etc.) */

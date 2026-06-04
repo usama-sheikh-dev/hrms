@@ -8,6 +8,7 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsTrainingEnrollment;
 use App\Models\HrmsTrainingProgram;
 use App\Models\HrmsTrainingSession;
+use App\Support\HrmsEss;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
 
@@ -19,7 +20,9 @@ class HrmsTrainingDemoSeeder extends Seeder
             return;
         }
 
-        if (HrmsTrainingProgram::query()->exists()) {
+        HrmsEss::syncWireframeTrainingCatalogue();
+
+        if (HrmsTrainingEnrollment::query()->exists()) {
             return;
         }
 
@@ -28,34 +31,10 @@ class HrmsTrainingDemoSeeder extends Seeder
             ->orderBy('id')
             ->first();
 
-        $programs = [
-            [
-                'title' => 'Leadership for Public Sector',
-                'description' => 'Management skills for government officers.',
-                'durationHours' => 40,
-                'status' => 'active',
-            ],
-            [
-                'title' => 'Excel for HR Analytics',
-                'description' => 'Spreadsheets, pivots, and HR dashboards.',
-                'durationHours' => 16,
-                'status' => 'active',
-            ],
-            [
-                'title' => 'Occupational Safety',
-                'description' => 'Workplace safety standards and incident reporting.',
-                'durationHours' => 8,
-                'status' => 'active',
-            ],
-        ];
-
-        $programIds = [];
-        foreach ($programs as $row) {
-            $programIds[] = HrmsTrainingProgram::query()->create([
-                ...$row,
-                'trainerId' => $trainer?->id,
-            ])->id;
-        }
+        $programIds = HrmsTrainingProgram::query()
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
 
         $sessionDate = now()->addWeeks(2)->toDateString();
         foreach (array_slice($programIds, 0, 2) as $trainingId) {

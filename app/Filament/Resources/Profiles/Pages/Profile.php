@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Profiles\Pages;
 use App\Models\HrmsEmployee;
 use App\Models\InstituteUser;
 use App\Models\User;
+use App\Support\HrmsEmployeeViewData;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -47,6 +48,15 @@ class Profile extends Page
 
     public ?string $linkedEmployeeUrl = null;
 
+    public ?HrmsEmployee $hrmsEmployee = null;
+
+    public string $hrmsRoleLabel = '—';
+
+    /** @var list<array{label: string, name: string}> */
+    public array $hrmsPlacementSteps = [];
+
+    public bool $showHrmsEmployeeDetails = false;
+
     public int $profilePictureVersion = 0;
 
     public function getLayout(): string
@@ -79,15 +89,35 @@ class Profile extends Page
             ? $roles->implode(', ')
             : 'User';
 
-        $employee = HrmsEmployee::query()
-            ->where('userId', (int) $user->getAuthIdentifier())
-            ->where('isActive', true)
-            ->first(['id', 'firstName', 'lastName', 'employeeCode']);
+        $employee = HrmsEmployeeViewData::forLoginUser((int) $user->getAuthIdentifier());
 
         if ($employee) {
+            $this->hrmsEmployee = $employee;
+            $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
+            $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
+            $this->showHrmsEmployeeDetails = true;
             $this->linkedEmployeeLabel = trim($employee->full_name ?: $employee->employeeCode ?: 'Employee #'.$employee->id);
-            $this->linkedEmployeeUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('view', ['record' => $employee->id]);
+
+            if (HrmsEmployeeViewData::canOpenAdminEmployeeView($user)) {
+                $this->linkedEmployeeUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('view', ['record' => $employee->id]);
+            } else {
+                $this->linkedEmployeeUrl = null;
+            }
+
+            if (filled($employee->firstName) || filled($employee->lastName)) {
+                $this->name = $employee->full_name;
+            }
+            if (filled($employee->email)) {
+                $this->email = (string) $employee->email;
+            }
+            if (filled($employee->profilePhoto)) {
+                $this->existingProfilePicture = $employee->profilePhoto;
+            }
         } else {
+            $this->hrmsEmployee = null;
+            $this->hrmsRoleLabel = '—';
+            $this->hrmsPlacementSteps = [];
+            $this->showHrmsEmployeeDetails = false;
             $this->linkedEmployeeLabel = null;
             $this->linkedEmployeeUrl = null;
         }

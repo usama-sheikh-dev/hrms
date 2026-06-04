@@ -61,6 +61,14 @@
                 pointer-events: none;
             }
 
+            /* Theme switcher offcanvas — must stay hidden until opened (Tailwind .hidden) */
+            #hs-overlay-switcher.hidden,
+            #hs-overlay-switcher.hs-overlay.hidden {
+                display: none !important;
+                visibility: hidden !important;
+                pointer-events: none !important;
+            }
+
             /* Collapsed sidebar applied only when data-toggled indicates closed state
                so the footer toggle button cycles between collapsed/expanded correctly. */
             @media (min-width: 992px) {
@@ -250,19 +258,8 @@
         <!-- ICONS CSS -->
         <link href="{{asset('build/assets/icon-fonts/icons.css')}}" rel="stylesheet">
         
-        <!-- APP SCSS -->
-        <link
-            rel="stylesheet"
-            href="{{ Vite::asset('resources/sass/app.scss') }}"
-            data-navigate-track="reload"
-        />
-
-        <!-- APP CSS -->
-        <link
-            rel="stylesheet"
-            href="{{ Vite::asset('resources/css/app.css') }}"
-            data-navigate-track="reload"
-        />
+        {{-- Theme CSS via Vite (same entries as layouts/master.blade.php) --}}
+        @vite(['resources/sass/app.scss', 'resources/css/app.css'])
 
         @include('layouts.components.styles')
         
@@ -362,11 +359,7 @@
         <!-- STICKY JS -->
         <script src="{{ asset('build/assets/sticky.js') }}" data-navigate-track="reload"></script>
 
-        <!-- APP JS -->
-        <script type="module" src="{{ Vite::asset('resources/js/app.js') }}" data-navigate-track="reload"></script>
-
-        <!-- CUSTOM-SWITCHER JS -->
-        <script type="module" src="{{ Vite::asset('resources/assets/js/custom-switcher.js') }}" data-navigate-track="reload"></script>
+        @vite(['resources/js/app.js', 'resources/assets/js/custom-switcher.js'])
 
         @auth
             @if (request()->routeIs('filament.admin.pages.dashboard'))

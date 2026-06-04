@@ -211,13 +211,39 @@ function reusableDropdown(config) {
             const buttonRect = button.getBoundingClientRect();
             const viewportHeight = window.innerHeight;
             const spaceBelow = viewportHeight - buttonRect.bottom;
-            this.showAbove = spaceBelow < 250 && buttonRect.top > spaceBelow;
+            const menuHeight = 280;
+            this.showAbove = spaceBelow < menuHeight && buttonRect.top > spaceBelow;
+
+            // Fixed positioning escapes overflow:hidden/auto on list headers and table wrappers.
+            dropdown.style.position = 'fixed';
+            dropdown.style.left = `${buttonRect.left}px`;
+            dropdown.style.width = `${buttonRect.width}px`;
+            dropdown.style.right = 'auto';
+            dropdown.style.marginTop = '0';
+            dropdown.style.marginBottom = '0';
+            if (this.showAbove) {
+                dropdown.style.top = 'auto';
+                dropdown.style.bottom = `${viewportHeight - buttonRect.top + 4}px`;
+            } else {
+                dropdown.style.top = `${buttonRect.bottom + 4}px`;
+                dropdown.style.bottom = 'auto';
+            }
         },
 
         closeDropdown() {
             this.isOpen = false;
             this.searchQuery = '';
             this.filteredOptions = [...this.options];
+
+            const dropdown = document.getElementById('dropdownMenu-' + this.domId);
+            if (dropdown) {
+                dropdown.style.position = '';
+                dropdown.style.left = '';
+                dropdown.style.top = '';
+                dropdown.style.bottom = '';
+                dropdown.style.width = '';
+                dropdown.style.right = '';
+            }
         },
 
         filterOptions() {
@@ -241,6 +267,13 @@ function reusableDropdown(config) {
             const value = option[this.valueField];
             this.selectedValue = value;
             this.selectedTitle = option[this.displayField];
+
+            const wire = this.$wire || resolveWireFromElement(this.$el);
+            if (this.wireModel && wire) {
+                try {
+                    wire.set(this.wireModel, value);
+                } catch (_) {}
+            }
 
             if (this.$refs.hiddenInput) {
                 this.$refs.hiddenInput.value = value;

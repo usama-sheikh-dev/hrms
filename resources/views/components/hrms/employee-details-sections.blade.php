@@ -21,11 +21,6 @@
         $employee->orgSubSection1Id,
         $employee->orgSubSection2Id,
     );
-    $hasServiceSection = filled($employee->empNumber)
-        || filled($employee->specialization)
-        || $employee->dateOfRetirement
-        || $employee->domicileProvince
-        || $employee->hrQualification;
 @endphp
 
 <div class="grid grid-cols-12 gap-5 hrms-employee-view-sections">
@@ -101,6 +96,8 @@
                     {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                 </x-hrms.detail-field>
                 <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
+                <x-hrms.detail-field :label="__('Department')" :value="$employee->department?->name" />
+                <x-hrms.detail-field :label="__('Project')" :value="$employee->project?->name" />
                 @if(filled($employee->empNumber))
                     <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
                 @endif
@@ -135,19 +132,15 @@
 
     <div class="col-span-12 lg:col-span-6">
         <x-hrms.detail-panel :title="__('Official service and qualifications')">
-            @if($hasServiceSection)
-                <dl class="hrms-detail-dl grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
-                    <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
-                    <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-                    <x-hrms.detail-field :label="__('Date of retirement')">
-                        {{ $employee->dateOfRetirement?->format('M j, Y') ?? '—' }}
-                    </x-hrms.detail-field>
-                    <x-hrms.detail-field :label="__('Domicile (province)')" :value="$employee->domicileProvince?->provinceName" />
-                    <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" col-span="2" />
-                </dl>
-            @else
-                <p class="text-sm text-slate-500 mb-0">{{ __('No official service or qualification details recorded.') }}</p>
-            @endif
+            <dl class="hrms-detail-dl grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
+                <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
+                <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
+                <x-hrms.detail-field :label="__('Date of retirement')">
+                    {{ $employee->dateOfRetirement?->format('M j, Y') ?? '—' }}
+                </x-hrms.detail-field>
+                <x-hrms.detail-field :label="__('Domicile (province)')" :value="$employee->domicileProvince?->provinceName" />
+                <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" col-span="2" />
+            </dl>
         </x-hrms.detail-panel>
     </div>
 

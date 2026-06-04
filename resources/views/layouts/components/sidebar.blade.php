@@ -25,7 +25,55 @@
                 </div>
 
                 <ul class="main-menu">
-                    <li class="slide__category slide__category--accent-overview"><span class="category-name">Overview</span></li>
+                    @php
+                        $sidebarUser = auth()->user();
+                        $canHrms = $sidebarUser && \App\Support\Hrms::can($sidebarUser);
+                        $isEssOnly = $sidebarUser && \App\Support\Hrms::isEssOnlyUser($sidebarUser);
+                    @endphp
+
+                    @if($isEssOnly)
+                        <li class="slide__category slide__category--ess"><span class="category-name">{{ __('Self-service') }}</span></li>
+
+                        <li class="slide {{ request()->routeIs('filament.admin.pages.dashboard') ? 'active' : '' }}">
+                            <a href="{{ route('filament.admin.pages.dashboard') }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.dashboard') ? 'active' : '' }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                                    <rect x="14" y="14" width="7" height="7" rx="1" />
+                                </svg>
+                                <span class="side-menu__label">{{ __('Dashboard') }}</span>
+                            </a>
+                        </li>
+
+                        @if(\App\Filament\Pages\MyHrmsLeave::canAccess())
+                            <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_LEAVE_REQUESTS) ? 'active' : '' }}">
+                                <a href="{{ \App\Filament\Pages\MyHrmsLeave::getUrl() }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_LEAVE_REQUESTS) ? 'active' : '' }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
+                                    <span class="side-menu__label">{{ __('Leave') }}</span>
+                                </a>
+                            </li>
+                        @endif
+
+                        @if(\App\Filament\Pages\MyHrmsAttendance::canAccess())
+                            <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_ATTENDANCE) ? 'active' : '' }}">
+                                <a href="{{ \App\Filament\Pages\MyHrmsAttendance::getUrl() }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_ATTENDANCE) ? 'active' : '' }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    <span class="side-menu__label">{{ __('Attendance') }}</span>
+                                </a>
+                            </li>
+                        @endif
+
+                        @if(\App\Filament\Pages\MyHrmsTraining::canAccess())
+                            <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
+                                <a href="{{ \App\Filament\Pages\MyHrmsTraining::getUrl() }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 side-menu__icon" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    <span class="side-menu__label">{{ __('Training') }}</span>
+                                </a>
+                            </li>
+                        @endif
+                    @else
+                    <li class="slide__category slide__category--accent-overview"><span class="category-name">{{ __('Overview') }}</span></li>
 
                     <li class="slide {{ request()->routeIs('filament.admin.pages.dashboard') ? 'active' : '' }}">
                         <a href="{{ route('filament.admin.pages.dashboard') }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.dashboard') ? 'active' : '' }}">
@@ -36,13 +84,9 @@
                                 <rect x="14" y="14" width="7" height="7" rx="1" />
                             </svg>
                             <span class="side-menu__label">{{ __('Dashboard') }}</span>
-                            {{-- Future: HR metrics / charts on this page (route stays stable for sidebar + homeUrl). --}}
                         </a>
                     </li>
 
-                    @php
-                        $canHrms = auth()->check() && \App\Support\Hrms::can(auth()->user());
-                    @endphp
                     @if($canHrms)
                         @foreach([
                             \App\Support\HrmsOrganogram::LEVEL_HEAD,
@@ -109,6 +153,7 @@
                             </a>
                         </li>
                         @endif
+                    @endif
                     @endif
                 </ul>
 
