@@ -168,8 +168,12 @@ final class HrmsEmployeeDesignationOptions
             $query->where('departmentId', $departmentId);
         }
 
-        $matched = $query->get()->filter(function (HrmsDesignation $des) use ($role, $roleCode) {
+        $matched = $query->get()->filter(function (HrmsDesignation $des) use ($role, $roleCode, $placement) {
             if (! HrmsNavttcRoleLevels::designationTitleMatchesRole($des->name, $roleCode)) {
+                return false;
+            }
+
+            if ($placement !== null && ! HrmsDesignationPlacement::matchesEmployeePlacement($des, $placement, $roleCode)) {
                 return false;
             }
 

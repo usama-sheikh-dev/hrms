@@ -7,10 +7,8 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
-use App\Models\HrmsDepartment;
 use App\Models\HrmsDesignation;
-use App\Models\HrmsOrgUnit;
-use App\Support\HrmsOrganogram;
+use App\Support\HrmsDesignationPlacement;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -36,9 +34,6 @@ class ListHrmsDesignations extends ListRecords
     public string $alertType = '';
 
     public string $alertMessage = '';
-
-    /** @var array<int, string> */
-    private array $treeByDepartmentId = [];
 
     protected function getHeaderActions(): array
     {
@@ -216,67 +211,12 @@ class ListHrmsDesignations extends ListRecords
 
     public function designationTreeLabel(HrmsDesignation $designation): string
     {
-        $departmentId = (int) ($designation->departmentId ?? 0);
-        if ($departmentId <= 0) {
-            return '—';
+        $stored = HrmsDesignationPlacement::treeLabel($designation);
+        if ($stored !== '') {
+            return $stored;
         }
 
-        if ($this->treeByDepartmentId === []) {
-            $this->treeByDepartmentId = $this->buildDepartmentTreeMap();
-        }
-
-        return $this->treeByDepartmentId[$departmentId] ?? '—';
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function buildDepartmentTreeMap(): array
-    {
-        $map = [];
-        $departments = HrmsDepartment::query()->get(['id', 'name', 'code']);
-        $wings = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_WING)
-            ->with('parent')
-            ->orderBy('sortOrder')
-            ->orderBy('name')
-            ->get();
-
-        foreach ($departments as $department) {
-            $wing = $wings->first(function (HrmsOrgUnit $w) use ($department): bool {
-                $depName = strtolower((string) $department->name);
-                $depCode = strtolower((string) ($department->code ?? ''));
-                $wingName = strtolower((string) $w->name);
-                $wingCode = strtolower((string) ($w->code ?? ''));
-
-                return $wingName === $depName
-                    || ($depName !== '' && str_contains($wingName, $depName))
-                    || ($depCode !== '' && $wingCode === $depCode)
-                    || ($depCode !== '' && str_contains($wingName, $depCode));
-            });
-
-            if (! $wing) {
-                $map[(int) $department->id] = '—';
-                continue;
-            }
-
-            $section = HrmsOrgUnit::query()
-                ->where('level', HrmsOrganogram::LEVEL_SECTION)
-                ->where('parentId', (int) $wing->id)
-                ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->first();
-
-            $parts = array_filter([
-                $wing->parent?->name,
-                $wing->name,
-                $section?->name,
-            ]);
-
-            $map[(int) $department->id] = $parts !== [] ? implode(' / ', $parts) : '—';
-        }
-
-        return $map;
+        return $designation->department?->name ?? '—';
     }
 
     /**
