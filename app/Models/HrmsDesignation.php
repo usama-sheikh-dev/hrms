@@ -20,15 +20,26 @@ class HrmsDesignation extends Model
 
     protected $fillable = [
         'name',
+        'roleLevelCode',
         'departmentId',
         'level',
         'status',
+        'orgHeadId',
+        'orgWingId',
+        'orgSectionId',
+        'orgSubSection1Id',
+        'orgSubSection2Id',
     ];
 
     protected function casts(): array
     {
         return [
             'departmentId' => 'integer',
+            'orgHeadId' => 'integer',
+            'orgWingId' => 'integer',
+            'orgSectionId' => 'integer',
+            'orgSubSection1Id' => 'integer',
+            'orgSubSection2Id' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];

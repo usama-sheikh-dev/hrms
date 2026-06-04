@@ -4,7 +4,10 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
-use App\Models\HrmsDepartment;
+use App\Support\HrmsDesignationPlacement;
+use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsNavttcRoleLevels;
+use App\Support\HrmsOrganogram;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -24,6 +27,13 @@ class CreateHrmsDesignation extends CreateRecord
 
     protected string $view = 'filament.resources.hrms.hrms-form-page';
 
+    public function mount(): void
+    {
+        parent::mount();
+
+        $this->data['orgHeadId'] = HrmsOrganogram::headUnitId();
+    }
+
     public function getLayout(): string
     {
         return 'layouts.filament-master';
@@ -41,12 +51,12 @@ class CreateHrmsDesignation extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $name = trim((string) ($this->data['name'] ?? $data['name'] ?? ''));
-        $data['name'] = $name;
-        $data['departmentId'] = $this->resolveDepartmentIdFromDesignation($name);
+        $data['name'] = trim((string) ($this->data['name'] ?? $data['name'] ?? ''));
         $level = $this->data['level'] ?? $data['level'] ?? null;
         $data['level'] = $level !== null && $level !== '' ? (string) $level : null;
         $data['status'] = 'active';
+
+        $data = HrmsDesignationPlacement::normalizeForSave($data);
 
         return $data;
     }
@@ -56,38 +66,33 @@ class CreateHrmsDesignation extends CreateRecord
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.level' => ['nullable', 'string', 'max:50'],
+            'data.roleLevelCode' => ['required', 'string', 'max:20'],
         ]);
-    }
 
-    private function resolveDepartmentIdFromDesignation(string $designationTitle): int
-    {
-        $hqId = (int) HrmsDepartment::query()->where('code', 'HQ')->value('id');
-        $pdId = (int) HrmsDepartment::query()->where('code', 'PD')->value('id');
-        $afId = (int) HrmsDepartment::query()->where('code', 'AF')->value('id');
-        $acId = (int) HrmsDepartment::query()->where('code', 'AC')->value('id');
-        $scId = (int) HrmsDepartment::query()->where('code', 'SC')->value('id');
+        $placement = [
+            'orgHeadId' => $this->data['orgHeadId'] ?? null,
+            'orgWingId' => $this->data['orgWingId'] ?? null,
+            'orgSectionId' => $this->data['orgSectionId'] ?? null,
+            'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
+            'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+        ];
+        $roleCode = $this->data['roleLevelCode'] ?? null;
 
-        if (! $hqId) {
-            $hqId = (int) HrmsDepartment::query()->oldest('id')->value('id');
+        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement($placement, $roleCode);
+        if ($message) {
+            $this->addError('data.orgWingId', $message);
+
+            return;
         }
 
-        $t = strtolower($designationTitle);
-        if ($t !== '') {
-            if ($pdId && preg_match('/\b(pd&a|p&bd|planning|nsis|m&e|innovation|project appraisal)\b/', $t)) {
-                return $pdId;
-            }
-            if ($afId && preg_match('/\b(finance|accounts|admin|hr|estate|a&f|procurement|audit)\b/', $t)) {
-                return $afId;
-            }
-            if ($acId && preg_match('/\b(accreditation|certification|affiliation|registration|quality)\b/', $t)) {
-                return $acId;
-            }
-            if ($scId && preg_match('/\b(curricula|standards|s&c|assessment|trade|ttb|training)\b/', $t)) {
-                return $scId;
-            }
+        $name = trim((string) ($this->data['name'] ?? ''));
+        if ($name !== '' && is_string($roleCode)
+            && ! HrmsNavttcRoleLevels::designationTitleMatchesRole($name, $roleCode)) {
+            $this->addError(
+                'data.name',
+                'Designation name should match the selected NAVTTC role (e.g. Assistant Director for AD).',
+            );
         }
-
-        return $hqId;
     }
 
     protected function getRedirectUrl(): string
