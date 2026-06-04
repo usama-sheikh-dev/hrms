@@ -92,11 +92,6 @@ class HrmsTraining extends Page
         return HrmsLeaveAccess::isHrOrAdmin(Auth::user());
     }
 
-    public function getLayout(): string
-    {
-        return 'layouts.filament-master';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);

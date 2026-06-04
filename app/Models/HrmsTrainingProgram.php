@@ -23,8 +23,10 @@ class HrmsTrainingProgram extends Model
 
     protected $fillable = [
         'title',
+        'provider',
         'description',
         'durationHours',
+        'capacity',
         'trainerId',
         'status',
     ];
@@ -33,6 +35,7 @@ class HrmsTrainingProgram extends Model
     {
         return [
             'durationHours' => 'integer',
+            'capacity' => 'integer',
             'trainerId' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',

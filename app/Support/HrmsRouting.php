@@ -35,6 +35,8 @@ final class HrmsRouting
 
     public const PAGE_MY_LEAVE_REQUESTS = 'my-leave-requests';
 
+    public const PAGE_MY_ATTENDANCE = 'my-attendance';
+
     public const PAGE_MY_TRAININGS = 'my-trainings';
 
     public const PAGE_ONBOARDING_CHECKLISTS = 'onboarding-checklists';
@@ -48,6 +50,7 @@ final class HrmsRouting
             'hrms/training' => self::PAGE_TRAININGS,
             'hrms/my-training' => self::PAGE_MY_TRAININGS,
             'hrms/my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
+            'hrms/my-attendance' => self::PAGE_MY_ATTENDANCE,
             'hrms/onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
             'training' => self::PAGE_TRAININGS,
             'my-training' => self::PAGE_MY_TRAININGS,

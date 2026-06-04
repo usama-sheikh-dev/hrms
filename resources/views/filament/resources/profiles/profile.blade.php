@@ -77,11 +77,26 @@
                                                 <li class="ti-list-group-item pt-2 border-0">
                                                     <div><span class="font-medium me-2">User Type :</span><span class="text-textmuted dark:text-textmuted/50">{{ $roleLabels ?: 'N/A' }}</span></div>
                                                 </li>
-                                                @if($linkedEmployeeLabel && $linkedEmployeeUrl)
+                                                @if($showHrmsEmployeeDetails && $hrmsEmployee)
+                                                    <li class="ti-list-group-item pt-2 border-0">
+                                                        <div><span class="font-medium me-2">{{ __('Employee code') }} :</span><span class="text-textmuted dark:text-textmuted/50">{{ $hrmsEmployee->employeeCode ?: 'N/A' }}</span></div>
+                                                    </li>
+                                                    <li class="ti-list-group-item pt-2 border-0">
+                                                        <div><span class="font-medium me-2">{{ __('Designation') }} :</span><span class="text-textmuted dark:text-textmuted/50">{{ $hrmsEmployee->designation?->name ?? 'N/A' }}</span></div>
+                                                    </li>
+                                                    <li class="ti-list-group-item pt-2 border-0">
+                                                        <div><span class="font-medium me-2">{{ __('NAVTTC role') }} :</span><span class="text-textmuted dark:text-textmuted/50">{{ $hrmsRoleLabel }}</span></div>
+                                                    </li>
+                                                @endif
+                                                @if($linkedEmployeeLabel)
                                                     <li class="ti-list-group-item pt-2 border-0">
                                                         <div>
-                                                            <span class="font-medium me-2">Linked Employee :</span>
-                                                            <a href="{{ $linkedEmployeeUrl }}" class="text-primary hover:underline">{{ $linkedEmployeeLabel }}</a>
+                                                            <span class="font-medium me-2">{{ __('HR record') }} :</span>
+                                                            @if($linkedEmployeeUrl)
+                                                                <a href="{{ $linkedEmployeeUrl }}" class="text-primary hover:underline">{{ $linkedEmployeeLabel }}</a>
+                                                            @else
+                                                                <span class="text-textmuted dark:text-textmuted/50">{{ $linkedEmployeeLabel }}</span>
+                                                            @endif
                                                         </div>
                                                     </li>
                                                 @endif
@@ -101,8 +116,13 @@
                                         <div class="box-body">
                                             <ul class="nav nav-tabs tab-style-6 mb-3 p-0 flex bg-white dark:bg-bodybg flex-wrap" id="profileTab" role="tablist">
                                                 <li class="nav-item" role="presentation">
-                                                    <button class="nav-link w-full text-start rounded-md active" data-hs-tab="#profile-about-tab-pane" type="button" role="tab">About</button>
+                                                    <button class="nav-link w-full text-start rounded-md active" data-hs-tab="#profile-about-tab-pane" type="button" role="tab">{{ __('Account') }}</button>
                                                 </li>
+                                                @if($showHrmsEmployeeDetails && $hrmsEmployee)
+                                                    <li class="nav-item" role="presentation">
+                                                        <button class="nav-link w-full text-start rounded-md" data-hs-tab="#profile-employee-tab-pane" type="button" role="tab">{{ __('Employee information') }}</button>
+                                                    </li>
+                                                @endif
                                             </ul>
                                             <div class="tab-content" id="profile-tabs">
                                                 <div class="tab-pane show active p-0 border-0" id="profile-about-tab-pane" role="tabpanel">
@@ -110,7 +130,7 @@
                                                         <li class="ti-list-group-item p-4">
                                                             <span class="font-medium text-[15px] block mb-3"><span class="me-1">&#10024;</span>About Info</span>
                                                             <p class="text-textmuted dark:text-textmuted/50 mb-0">
-                                                                Welcome to your profile page. Here you can view and manage your account information.
+                                                                {{ __('Your login account details. Open the Employee information tab to view your full HR record.') }}
                                                             </p>
                                                         </li>
                                                         <li class="ti-list-group-item p-4">
@@ -164,6 +184,22 @@
                                                         </li>
                                                     </ul>
                                                 </div>
+                                                @if($showHrmsEmployeeDetails && $hrmsEmployee)
+                                                    <div class="tab-pane p-0 border-0 hidden" id="profile-employee-tab-pane" role="tabpanel">
+                                                        <div class="p-4 border rounded-3 bg-slate-50/50">
+                                                            <p class="text-sm text-textmuted mb-4">
+                                                                {{ __('Personal details, qualifications, organogram placement (head, wing, section, sub-sections), and documents on file.') }}
+                                                            </p>
+                                                            <div class="hrms-ui-ref fi-hrms-shell profile-employee-details">
+                                                                <x-hrms.employee-details-sections
+                                                                    :employee="$hrmsEmployee"
+                                                                    :role-label="$hrmsRoleLabel"
+                                                                    :placement-steps="$hrmsPlacementSteps"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                @endif
                                             </div>
                                         </div>
                                     </div>
@@ -176,6 +212,15 @@
         </div>
     </div>
 </div>
+
+<style>
+    .profile-employee-details .hrms-employee-view-summary {
+        margin-top: 0;
+    }
+    .profile-employee-details .hrms-detail-dl {
+        margin-bottom: 0;
+    }
+</style>
 
 @push('scripts')
 <script>

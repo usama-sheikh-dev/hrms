@@ -6,9 +6,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
-use App\Models\HrmsLeaveBalance;
 use App\Models\HrmsLeaveRequest;
-use App\Services\Hrms\HrmsLeaveBalanceService;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsRouting;
@@ -29,16 +27,8 @@ class MyHrmsLeave extends Page
 
     protected string $view = 'filament.pages.my-hrms-leave';
 
-    public int $balanceYear;
-
-    /** @var list<array<string, mixed>> */
-    public array $balanceRows = [];
-
     /** @var list<array<string, mixed>> */
     public array $recentRequests = [];
-
-    /** @var list<array{label: string, remaining: int, icon: string}> */
-    public array $balanceCards = [];
 
     public ?string $createLeaveUrl = null;
 
@@ -53,66 +43,11 @@ class MyHrmsLeave extends Page
             && HrmsLeaveAccess::authEmployeeId($user) !== null;
     }
 
-    public function getLayout(): string
-    {
-        return 'layouts.filament-master';
-    }
-
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
 
         $empId = (int) HrmsLeaveAccess::authEmployeeId(auth()->user());
-        $year = (int) now()->year;
-
-        app(HrmsLeaveBalanceService::class)->ensureBalancesForEmployeeYear($empId, $year);
-
-        $this->balanceYear = $year;
-
-        $this->balanceRows = HrmsLeaveBalance::query()
-            ->where('employeeId', $empId)
-            ->where('year', $year)
-            ->with('leaveType')
-            ->orderBy('leaveTypeId')
-            ->get()
-            ->map(function (HrmsLeaveBalance $b): array {
-                $total = (int) $b->totalDays;
-                $used = (int) $b->usedDays;
-                $remaining = $b->remainingDays !== null ? (int) $b->remainingDays : max(0, $total - $used);
-
-                return [
-                    'typeName' => (string) ($b->leaveType?->name ?? '—'),
-                    'totalDays' => $total,
-                    'usedDays' => $used,
-                    'remainingDays' => $remaining,
-                ];
-            })
-            ->all();
-
-        $iconByType = [
-            'casual' => 'ri-sun-line',
-            'sick' => 'ri-heart-pulse-line',
-            'annual' => 'ri-flight-takeoff-line',
-            'emergency' => 'ri-alarm-warning-line',
-        ];
-
-        $this->balanceCards = collect($this->balanceRows)->map(function (array $row) use ($iconByType): array {
-            $key = strtolower((string) $row['typeName']);
-            $icon = 'ri-calendar-line';
-            foreach ($iconByType as $needle => $cls) {
-                if (str_contains($key, $needle)) {
-                    $icon = $cls;
-                    break;
-                }
-            }
-
-            return [
-                'label' => $row['typeName'],
-                'remaining' => $row['remainingDays'],
-                'icon' => $icon,
-            ];
-        })->all();
-
         $this->recentRequests = HrmsLeaveRequest::query()
             ->where('employeeId', $empId)
             ->with('leaveType')
@@ -138,6 +73,9 @@ class MyHrmsLeave extends Page
 
         $this->createLeaveUrl = null;
 
-        $this->fullHistoryUrl = HrmsLeaveRequestResource::getUrl('index');
+        $user = auth()->user();
+        $this->fullHistoryUrl = ($user && Hrms::isEssOnlyUser($user))
+            ? null
+            : HrmsLeaveRequestResource::getUrl('index');
     }
 }

@@ -17,7 +17,7 @@
                 {{ $slot }}
             </div>
         </div>
-        <div class="hrms-list-box-header__filters flex items-center gap-3 flex-nowrap justify-end w-full min-w-0 overflow-x-auto">
+        <div class="hrms-list-box-header__filters flex flex-wrap items-center gap-3 justify-end w-full min-w-0 overflow-visible">
             {{ $filters }}
         </div>
     </div>
@@ -27,7 +27,7 @@
         'hrms-list-box-header flex items-center justify-between gap-3',
     ]) }}>
         <h5 class="box-title mb-0 shrink-0 text-slate-800 font-semibold text-base">{{ $title }}</h5>
-        <div class="hrms-list-box-header__tools flex items-center gap-3 flex-nowrap justify-end ms-auto min-w-0 overflow-x-auto">
+        <div class="hrms-list-box-header__tools flex flex-wrap items-center gap-3 justify-end ms-auto min-w-0 overflow-visible">
             {{ $slot }}
         </div>
     </div>

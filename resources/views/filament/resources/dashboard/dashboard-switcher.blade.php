@@ -18,6 +18,8 @@
         @else
             @include('filament.resources.dashboard.registration-dashboard')
         @endif
+    @elseif ($user && \App\Support\Hrms::isEssOnlyUser($user))
+        @include('filament.resources.dashboard.hrms-ess-dashboard')
     @elseif ($user && \App\Support\Hrms::can($user))
         @include('filament.resources.dashboard.hrms-home')
     @else

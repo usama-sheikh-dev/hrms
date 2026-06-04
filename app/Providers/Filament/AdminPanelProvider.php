@@ -5,7 +5,9 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
 use App\Filament\Auth\Pages\Login as CustomLogin;
 use App\Filament\Pages\HrmsTraining;
+use App\Filament\Pages\MyHrmsAttendance;
 use App\Filament\Pages\MyHrmsLeave;
+use App\Filament\Pages\MyHrmsTraining;
 use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
@@ -79,6 +81,8 @@ class AdminPanelProvider extends PanelProvider
                 ChangePassword::class,
                 HrmsTraining::class,
                 MyHrmsLeave::class,
+                MyHrmsAttendance::class,
+                MyHrmsTraining::class,
             ])
             ->widgets([])
             ->middleware([

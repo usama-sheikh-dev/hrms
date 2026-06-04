@@ -120,6 +120,36 @@ final class Hrms
     }
 
     /**
+     * ESS-only login (wireframe employee accounts) — no HR admin / manager HRMS roles.
+     */
+    public static function isEssOnlyUser(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        $sid = self::systemId();
+
+        if (! $user->hasRoleInSystem('HRMS_EMPLOYEE', $sid)) {
+            return false;
+        }
+
+        if (self::hasLoginSuperHrmsBypass($user)) {
+            return false;
+        }
+
+        if ($user->hasRole(['admin', 'INST_REG_ADMIN'])) {
+            return false;
+        }
+
+        if ($user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_HR'], $sid)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Legacy login.super tiers (1 super admin, 4 admin, 6 admin alt in seed data) that mirror full panel access.
      */
     private static function hasLoginSuperHrmsBypass(User $user): bool

@@ -67,6 +67,15 @@ final class HrmsTrainingService
                 throw new InvalidArgumentException('This employee is already enrolled in this program.');
             }
 
+            $capacity = max(1, (int) ($program->capacity ?? 25));
+            $enrolled = HrmsTrainingEnrollment::query()
+                ->where('trainingId', $trainingId)
+                ->where('status', '!=', 'dropped')
+                ->count();
+            if ($enrolled >= $capacity) {
+                throw new InvalidArgumentException('This training program is full.');
+            }
+
             $dropped = HrmsTrainingEnrollment::query()
                 ->where('trainingId', $trainingId)
                 ->where('employeeId', $employeeId)
