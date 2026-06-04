@@ -1,9 +1,13 @@
 @props([
     'placeholder' => 'Search...',
     'wireModel' => 'listSearch',
+    'compact' => false,
 ])
 
-<div class="relative w-full max-w-[300px] sm:w-[300px] shrink-0">
+<div @class([
+    'relative shrink-0',
+    $compact ? 'w-[14rem] min-w-[12rem] max-w-[14rem]' : 'w-full max-w-[300px] sm:w-[300px]',
+])>
     <input
         type="search"
         wire:model.live.debounce.300ms="{{ $wireModel }}"

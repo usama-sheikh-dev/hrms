@@ -4,7 +4,7 @@
  * HRMS routing conventions (see App\Support\HrmsRouting).
  *
  * - Plural kebab-case URI segments for resource collections
- * - Nested parents: /sections/{section}/sub-sections, /recruitments/applications/{application}/employee-conversions
+ * - Nested organogram: /sections/section-1, /sections/section-2
  * - snake_case route parameter names
  * - Legacy URLs: routes/hrms-legacy-url-redirects.php (301)
  */

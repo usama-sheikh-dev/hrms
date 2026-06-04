@@ -54,14 +54,6 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         parent::mount();
 
-        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
-            $this->data['parentId'] = (int) request()->route('section');
-        }
-
-        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
-            $this->data['parentId'] = (int) request()->route('sub_section');
-        }
-
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
             $this->redirectIfMissingHead();
         }

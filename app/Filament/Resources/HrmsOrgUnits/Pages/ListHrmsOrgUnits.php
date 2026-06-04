@@ -35,7 +35,7 @@ class ListHrmsOrgUnits extends ListRecords
 
     public int $page = 1;
 
-    public string $statusFilter = 'active';
+    public string $statusFilter = 'all';
 
     public string $alertType = '';
 
@@ -114,14 +114,6 @@ class ListHrmsOrgUnits extends ListRecords
         $query = HrmsOrgUnit::query()
             ->where('level', $this->orgLevel)
             ->with('parent');
-
-        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
-            $query->where('parentId', (int) request()->route('section'));
-        }
-
-        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
-            $query->where('parentId', (int) request()->route('sub_section'));
-        }
 
         if ($this->statusFilter === 'active') {
             $query->where('status', 'active');
@@ -210,7 +202,7 @@ class ListHrmsOrgUnits extends ListRecords
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
-        $this->statusFilter = 'active';
+        $this->statusFilter = 'all';
         $this->page = 1;
         $this->dispatchFiltersReset();
     }

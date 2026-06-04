@@ -7,11 +7,9 @@ namespace App\Filament\Resources\HrmsJobs\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsJob;
-use App\Models\HrmsJobApplication;
 use App\Support\HrmsJobAnnouncementTemplate;
 use App\Support\HrmsJobPosting;
 use Filament\Resources\Pages\ViewRecord;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ViewHrmsJob extends ViewRecord
@@ -22,15 +20,30 @@ class ViewHrmsJob extends ViewRecord
 
     protected string $view = 'filament.resources.hrms.jobs.view-hrms-job';
 
-    public string $applicantSearch = '';
+    public string $alertType = '';
 
-    public int $applicantPage = 1;
-
-    public int $applicantPerPage = 10;
+    public string $alertMessage = '';
 
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        if (session()->has('success')) {
+            $this->alertType = 'success';
+            $this->alertMessage = (string) session('success');
+            session()->forget('success');
+        }
+    }
+
+    public function closeAlert(): void
+    {
+        $this->alertMessage = '';
+        $this->alertType = '';
     }
 
     public function downloadAnnouncement(): StreamedResponse
@@ -49,32 +62,66 @@ class ViewHrmsJob extends ViewRecord
         );
     }
 
-    public function getApplicantsPaginator(): LengthAwarePaginator
+    public function updatePostingStatus(string $status): void
     {
+        if (! in_array($status, HrmsJob::STATUSES, true)) {
+            return;
+        }
+
         /** @var HrmsJob $job */
         $job = $this->record;
 
-        $query = HrmsJobApplication::query()
-            ->with('candidate')
-            ->where('jobId', $job->id);
+        if (! HrmsJobResource::canEdit($job)) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'You do not have permission to update this job posting.';
 
-        if ($this->applicantSearch !== '') {
-            $search = '%'.$this->applicantSearch.'%';
-            $query->whereHas('candidate', function ($q) use ($search): void {
-                $q->where('name', 'LIKE', $search)
-                    ->orWhere('email', 'LIKE', $search)
-                    ->orWhere('phone', 'LIKE', $search);
-            });
+            return;
         }
 
-        return $query
-            ->orderByDesc('appliedAt')
-            ->paginate($this->applicantPerPage, ['*'], 'applicantPage', $this->applicantPage);
-    }
+        if ($status === 'open') {
+            $channelData = [
+                'publishChannelJobPortal' => $job->publishChannelJobPortal,
+                'publishChannelNavttc' => $job->publishChannelNavttc,
+                'publishChannelMedia' => $job->publishChannelMedia,
+            ];
 
-    public function applicantStageLabel(string $stage): string
-    {
-        return ucfirst(str_replace('_', ' ', $stage));
+            if (! HrmsJobPosting::hasActivePublishChannel($channelData)) {
+                $this->alertType = 'error';
+                $this->alertMessage = 'Select at least one publish channel before publishing. Edit the posting to configure channels.';
+
+                return;
+            }
+
+            if (! filled($job->applicationEmail)) {
+                $this->alertType = 'error';
+                $this->alertMessage = 'Add an application email before publishing. Edit the posting to add one.';
+
+                return;
+            }
+
+            $summary = trim((string) ($job->summary ?? ''));
+            $resp = trim((string) ($job->responsibilities ?? ''));
+            $req = trim((string) ($job->requirements ?? ''));
+
+            if ($summary === '' && $resp === '' && $req === '') {
+                $this->alertType = 'error';
+                $this->alertMessage = 'Add a summary or key responsibilities / requirements before publishing.';
+
+                return;
+            }
+        }
+
+        $job->status = $status;
+
+        if ($status === 'open' && $job->publishedAt === null) {
+            $job->publishedAt = now();
+        }
+
+        $job->save();
+        $this->record->refresh();
+
+        $this->alertType = 'success';
+        $this->alertMessage = 'Status updated to '.HrmsJobPosting::statusLabel($status).'.';
     }
 
     /**
@@ -83,7 +130,7 @@ class ViewHrmsJob extends ViewRecord
     protected function getViewData(): array
     {
         /** @var HrmsJob $job */
-        $job = $this->record->load(['department']);
+        $job = $this->record;
         $resource = static::getResource();
 
         return [
@@ -92,11 +139,10 @@ class ViewHrmsJob extends ViewRecord
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Job postings',
             'listUrl' => $resource::getUrl('index'),
             'editUrl' => $resource::canEdit($job) ? $resource::getUrl('edit', ['record' => $job]) : null,
-            'pipelineUrl' => \App\Filament\Pages\HrmsRecruitmentPipeline::getUrl().'?job='.$job->id,
+            'canEdit' => $resource::canEdit($job),
             'statusLabel' => HrmsJobPosting::statusLabel((string) $job->status),
             'publishSummary' => HrmsJobPosting::formatPublishChannelsSummary($job),
             'publishChannels' => HrmsJobPosting::publishChannelOptions(),
-            'applicants' => $this->getApplicantsPaginator(),
         ];
     }
 }

@@ -92,9 +92,6 @@ Route::middleware([
             Route::get('/{id}', [RecruitmentApiController::class, 'jobsShow'])
                 ->whereNumber('id')
                 ->name('hrms.api.jobs.show');
-            Route::get('/{id}/applications', [RecruitmentApiController::class, 'jobApplicationsPipeline'])
-                ->whereNumber('id')
-                ->name('hrms.api.jobs.applications');
         });
         Route::middleware(['hrms.ability:recruitment.create'])->post('/', [RecruitmentApiController::class, 'jobsStore'])->name('hrms.api.jobs.store');
         Route::middleware(['hrms.ability:recruitment.manage'])->group(function (): void {
@@ -109,54 +106,6 @@ Route::middleware([
             ->whereNumber('id')
             ->name('hrms.api.jobs.destroy');
     });
-
-    Route::prefix('candidates')->group(function (): void {
-        Route::middleware(['hrms.ability:recruitment.view'])->group(function (): void {
-            Route::get('/', [RecruitmentApiController::class, 'candidatesIndex'])->name('hrms.api.candidates.index');
-            Route::get('/{id}', [RecruitmentApiController::class, 'candidatesShow'])
-                ->whereNumber('id')
-                ->name('hrms.api.candidates.show');
-        });
-        Route::middleware(['hrms.ability:recruitment.create'])->group(function (): void {
-            Route::post('/', [RecruitmentApiController::class, 'candidatesStore'])->name('hrms.api.candidates.store');
-            Route::post('/{id}/resume', [RecruitmentApiController::class, 'candidatesUploadResume'])
-                ->whereNumber('id')
-                ->name('hrms.api.candidates.resume');
-        });
-        Route::middleware(['hrms.ability:recruitment.manage'])->patch('/{id}', [RecruitmentApiController::class, 'candidatesUpdate'])
-            ->whereNumber('id')
-            ->name('hrms.api.candidates.update');
-        Route::middleware(['hrms.ability:recruitment.delete'])->delete('/{id}', [RecruitmentApiController::class, 'candidatesDestroy'])
-            ->whereNumber('id')
-            ->name('hrms.api.candidates.destroy');
-    });
-
-    Route::prefix('job-applications')->group(function (): void {
-        Route::middleware(['hrms.ability:recruitment.create'])->post('/', [RecruitmentApiController::class, 'applicationsStore'])->name('hrms.api.job-applications.store');
-        Route::middleware(['hrms.ability:recruitment.manage'])->patch('/{id}/stage', [RecruitmentApiController::class, 'applicationsUpdateStage'])
-            ->whereNumber('id')
-            ->name('hrms.api.job-applications.stage');
-    });
-
-    Route::prefix('interviews')->group(function (): void {
-        Route::middleware(['hrms.ability:recruitment.view'])->get('/', [RecruitmentApiController::class, 'interviewsIndex'])->name('hrms.api.interviews.index');
-        Route::middleware(['hrms.ability:recruitment.create'])->post('/', [RecruitmentApiController::class, 'interviewsStore'])->name('hrms.api.interviews.store');
-        Route::middleware(['hrms.ability:recruitment.manage'])->patch('/{id}', [RecruitmentApiController::class, 'interviewsUpdate'])
-            ->whereNumber('id')
-            ->name('hrms.api.interviews.update');
-    });
-
-    Route::post('job-applications/{job_application}/convert', [RecruitmentApiController::class, 'convertApplicationToEmployee'])
-        ->whereNumber('job_application')
-        ->name('hrms.api.job-applications.convert');
-
-    Route::middleware(['hrms.ability:employee.view'])->get('employees/{employeeId}/onboarding', [RecruitmentApiController::class, 'employeeOnboardingIndex'])
-        ->whereNumber('employeeId')
-        ->name('hrms.api.employees.onboarding');
-
-    Route::middleware(['hrms.ability:employee.update'])->patch('onboarding-items/{id}/complete', [RecruitmentApiController::class, 'employeeOnboardingComplete'])
-        ->whereNumber('id')
-        ->name('hrms.api.onboarding-items.complete');
 });
 
 require __DIR__.'/hrms-legacy-url-redirects.php';

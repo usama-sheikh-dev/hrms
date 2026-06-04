@@ -7,7 +7,6 @@ namespace App\Filament\Resources\HrmsJobs\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\Concerns\ManagesHrmsJobForm;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
-use App\Models\HrmsDepartment;
 use App\Models\HrmsJob;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -38,6 +37,14 @@ class CreateHrmsJob extends CreateRecord
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-job-form-page']);
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -88,8 +95,8 @@ class CreateHrmsJob extends CreateRecord
 
     public function getFormActionsContentComponent(): Component
     {
-        return View::make('filament.resources.hrms.jobs.partials.job-create-form-footer')
-            ->extraAttributes(['class' => 'fi-hrms-job-form-footer w-full']);
+        return View::make('filament.resources.hrms.jobs.partials.job-form-actions-spacer')
+            ->extraAttributes(['class' => 'fi-hrms-job-form-footer hidden']);
     }
 
     /**
@@ -107,7 +114,6 @@ class CreateHrmsJob extends CreateRecord
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'New '.$singular,
             'backLabel' => 'Back to '.$plural,
-            'departments' => HrmsDepartment::query()->orderBy('name')->get(['id', 'name']),
             'jobStatuses' => HrmsJob::STATUSES,
         ];
     }

@@ -17,41 +17,45 @@
                 :autoDismiss="true"
             />
 
-            @if(!empty($leaveKpis))
-                <x-hrms.kpi-grid class="mb-6">
-                    <x-hrms.kpi-card
-                        label="Recorded (30 days)"
-                        :value="$leaveKpis['recorded30']"
-                        :subline="$leaveKpis['manual30'].' entered manually'"
-                        icon="ri-calendar-check-line"
-                        :palette="1"
-                        footer="Last 30 days"
-                    />
-                    <x-hrms.kpi-card
-                        label="Approved (30 days)"
-                        :value="$leaveKpis['approved30']"
-                        icon="ri-checkbox-circle-line"
-                        :palette="2"
-                        footer="Active leave records"
-                    />
-                    <x-hrms.kpi-card
-                        label="On leave today"
-                        :value="$leaveKpis['onLeaveToday']"
-                        icon="ri-suitcase-line"
-                        :palette="3"
-                        footer="Approved leave covering today"
-                    />
-                    <x-hrms.kpi-card
-                        label="Employees"
-                        :value="$leaveKpis['headcount']"
-                        icon="ri-team-line"
-                        :palette="4"
-                        footer="Active roster"
-                    />
-                </x-hrms.kpi-grid>
-            @endif
-
             <div class="grid grid-cols-12 gap-6">
+                @if(!empty($leaveKpis))
+                    <x-hrms.metric-grid
+                        :title="__('Leave summary')"
+                        :subtitle="now()->format('l, M j, Y')"
+                        class="col-span-12 mb-0"
+                    >
+                        <x-hrms.metric-card
+                            :label="__('Recorded (30 days)')"
+                            :value="$leaveKpis['recorded30']"
+                            :subline="$leaveKpis['manual30'].' '.__('entered manually')"
+                            icon="ri-calendar-check-line"
+                            :palette="1"
+                            col-class="col-span-12 sm:col-span-6 xl:col-span-3"
+                        />
+                        <x-hrms.metric-card
+                            :label="__('Approved (30 days)')"
+                            :value="$leaveKpis['approved30']"
+                            icon="ri-checkbox-circle-line"
+                            :palette="2"
+                            col-class="col-span-12 sm:col-span-6 xl:col-span-3"
+                        />
+                        <x-hrms.metric-card
+                            :label="__('On leave today')"
+                            :value="$leaveKpis['onLeaveToday']"
+                            icon="ri-suitcase-line"
+                            :palette="3"
+                            col-class="col-span-12 sm:col-span-6 xl:col-span-3"
+                        />
+                        <x-hrms.metric-card
+                            :label="__('Employees')"
+                            :value="$leaveKpis['headcount']"
+                            icon="ri-team-line"
+                            :palette="4"
+                            col-class="col-span-12 sm:col-span-6 xl:col-span-3"
+                        />
+                    </x-hrms.metric-grid>
+                @endif
+
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
                         @php
@@ -71,12 +75,8 @@
                                     ];
                                 }
                             }
-                            $leaveDepartmentOptions = [['id' => '', 'name' => 'All departments']];
                             $leaveTypeOptions = [['id' => '', 'name' => 'All types']];
                             if ($showHrFilters ?? false) {
-                                foreach ($departmentFilterOptions ?? collect() as $dept) {
-                                    $leaveDepartmentOptions[] = ['id' => (string) $dept->id, 'name' => $dept->name];
-                                }
                                 foreach ($leaveTypeFilterOptions ?? collect() as $lt) {
                                     $leaveTypeOptions[] = ['id' => (string) $lt->id, 'name' => $lt->name];
                                 }
@@ -99,12 +99,6 @@
                             />
                             @if($showHrFilters ?? false)
                                 <x-hrms.list-filter-dropdown
-                                    :options="$leaveDepartmentOptions"
-                                    wireModel="departmentFilter"
-                                    placeholder="All departments"
-                                    searchPlaceholder="Search departments..."
-                                />
-                                <x-hrms.list-filter-dropdown
                                     :options="$leaveTypeOptions"
                                     wireModel="leaveTypeFilter"
                                     placeholder="All types"
@@ -112,13 +106,13 @@
                                 />
                             @endif
                             <x-hrms.list-filter-search placeholder="Search employee, type, reason..." />
-                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->departmentFilter) || filled($this->leaveTypeFilter)" />
+                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->leaveTypeFilter)" />
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
                                 $leavePaginator = $this->getTableRecords();
                             @endphp
-                            <div class="data-table-wrapper table-bordered overflow-x-auto relative min-h-[120px]">
+                            <div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
@@ -134,19 +128,19 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('department')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Type</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Department</span>
-                                                    @if($this->getSortDirection('department') === 'asc')
+                                                    <span>Status</span>
+                                                    @if($this->getSortDirection('status') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('department') === 'desc')
+                                                    @elseif($this->getSortDirection('status') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Type</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('startDate')">
                                                 <div class="flex items-center gap-2">
                                                     <span>From</span>
@@ -203,7 +197,7 @@
                                     <tbody
                                         wire:key="hrms-leave-requests-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,departmentFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     >
                                         @forelse($leavePaginator as $row)
                                             @php
@@ -217,15 +211,23 @@
                                                 };
                                             @endphp
                                             <tr wire:key="hrms-leave-row-{{ $row->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                                <td class="font-medium">
-                                                    {{ ($row->employee?->employeeCode ? $row->employee->employeeCode.' — ' : '').trim(($row->employee?->firstName ?? '').' '.($row->employee?->lastName ?? '')) ?: '—' }}
+                                                <td class="font-medium align-middle">
+                                                    @php
+                                                        $lrEmpName = trim(($row->employee?->firstName ?? '').' '.($row->employee?->lastName ?? ''));
+                                                    @endphp
+                                                    <div>{{ $lrEmpName !== '' ? $lrEmpName : '—' }}</div>
+                                                    @if(filled($row->employee?->employeeCode))
+                                                        <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $row->employee->employeeCode }}</div>
+                                                    @endif
                                                 </td>
-                                                <td>{{ $row->employee?->department?->name ?? '—' }}</td>
-                                                <td>{{ $row->leaveType?->name ?? '—' }}</td>
-                                                <td>{{ $row->startDate?->format('M j, Y') ?? '—' }}</td>
-                                                <td>{{ $row->endDate?->format('M j, Y') ?? '—' }}</td>
-                                                <td class="text-end">{{ $row->totalDays ?? '—' }}</td>
-                                                <td class="text-sm max-w-[14rem]">{{ $row->reason ?? '—' }}</td>
+                                                <td class="align-middle">{{ $row->leaveType?->name ?? '—' }}</td>
+                                                <td class="align-middle whitespace-nowrap">
+                                                    <span class="badge {{ $badgeClass }}">{{ ucfirst($st ?: '—') }}</span>
+                                                </td>
+                                                <td class="align-middle whitespace-nowrap">{{ $row->startDate?->format('M j, Y') ?? '—' }}</td>
+                                                <td class="align-middle whitespace-nowrap">{{ $row->endDate?->format('M j, Y') ?? '—' }}</td>
+                                                <td class="text-end align-middle tabular-nums">{{ $row->totalDays ?? '—' }}</td>
+                                                <td class="text-sm align-middle max-w-[12rem] truncate" title="{{ $row->reason ?? '' }}">{{ $row->reason ?? '—' }}</td>
                                                 <td class="text-sm">
                                                     @if(filled($row->attachmentFileName))
                                                         <i class="ri-attachment-2"></i> {{ $row->attachmentFileName }}
@@ -315,7 +317,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,departmentFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

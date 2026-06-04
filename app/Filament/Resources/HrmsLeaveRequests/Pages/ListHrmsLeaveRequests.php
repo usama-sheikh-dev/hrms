@@ -7,7 +7,6 @@ namespace App\Filament\Resources\HrmsLeaveRequests\Pages;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
-use App\Models\HrmsDepartment;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsLeaveRequest;
 use App\Models\HrmsLeaveType;
@@ -41,9 +40,6 @@ class ListHrmsLeaveRequests extends ListRecords
 
     /** '' = all statuses. */
     public string $statusFilter = '';
-
-    /** '' = all departments (HR). */
-    public string $departmentFilter = '';
 
     /** '' = all leave types. */
     public string $leaveTypeFilter = '';
@@ -212,7 +208,7 @@ class ListHrmsLeaveRequests extends ListRecords
 
     protected function scopedLeaveQuery()
     {
-        $query = HrmsLeaveRequest::query()->with(['employee.department', 'leaveType']);
+        $query = HrmsLeaveRequest::query()->with(['employee', 'leaveType']);
 
         if (! HrmsLeaveAccess::canViewAllLeaveRequests(auth()->user())) {
             $empId = HrmsLeaveAccess::authEmployeeId(auth()->user());
@@ -227,11 +223,6 @@ class ListHrmsLeaveRequests extends ListRecords
 
         if ($this->statusFilter !== '') {
             $query->where('status', $this->statusFilter);
-        }
-
-        if ($this->departmentFilter !== '' && HrmsLeaveAccess::canViewAllLeaveRequests(auth()->user())) {
-            $deptId = (int) $this->departmentFilter;
-            $query->whereHas('employee', fn ($q) => $q->where('departmentId', $deptId));
         }
 
         if ($this->leaveTypeFilter !== '') {
@@ -268,11 +259,6 @@ class ListHrmsLeaveRequests extends ListRecords
             $query->leftJoin('hrms_employees as lr_emp_sort', 'lr_emp_sort.id', '=', $table.'.employeeId')
                 ->orderBy('lr_emp_sort.lastName', $dir)
                 ->orderBy('lr_emp_sort.firstName', $dir)
-                ->select($table.'.*');
-        } elseif ($this->sortColumn === 'department') {
-            $query->leftJoin('hrms_employees as lr_emp_d', 'lr_emp_d.id', '=', $table.'.employeeId')
-                ->leftJoin('hrms_departments as lr_dept_sort', 'lr_dept_sort.id', '=', 'lr_emp_d.departmentId')
-                ->orderBy('lr_dept_sort.name', $dir)
                 ->select($table.'.*');
         } elseif ($this->sortColumn && in_array($this->sortColumn, ['startDate', 'endDate', 'totalDays', 'status', 'createdAt', 'id'], true)) {
             $query->orderBy($table.'.'.$this->sortColumn, $dir);
@@ -341,11 +327,6 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->page = 1;
     }
 
-    public function updatedDepartmentFilter(): void
-    {
-        $this->page = 1;
-    }
-
     public function updatedLeaveTypeFilter(): void
     {
         $this->page = 1;
@@ -364,7 +345,6 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->sortDirection = null;
         $this->employeeFilter = '';
         $this->statusFilter = '';
-        $this->departmentFilter = '';
         $this->leaveTypeFilter = '';
         $this->page = 1;
         $this->dispatchFiltersReset();
@@ -408,12 +388,6 @@ class ListHrmsLeaveRequests extends ListRecords
                     ->orderBy('lastName')
                     ->orderBy('firstName')
                     ->get(['id', 'firstName', 'lastName', 'employeeCode'])
-                : collect(),
-            'departmentFilterOptions' => $canViewAll
-                ? HrmsDepartment::query()
-                    ->where('status', 'active')
-                    ->orderBy('name')
-                    ->get(['id', 'name'])
                 : collect(),
             'leaveTypeFilterOptions' => HrmsLeaveType::query()
                 ->where('status', 'active')

@@ -1,0 +1,62 @@
+@once
+    @push('scripts')
+        <script data-navigate-track="reload">
+            (function () {
+                function initHrmsFlatpickrDates(root) {
+                    if (typeof flatpickr === 'undefined') {
+                        return;
+                    }
+
+                    const scope = root && root.querySelectorAll ? root : document;
+                    scope.querySelectorAll('input.hrms-flatpickr-date-input').forEach(function (input) {
+                        if (input._flatpickr) {
+                            return;
+                        }
+
+                        const config = {
+                            dateFormat: 'd-m-Y',
+                            altInput: false,
+                            allowInput: true,
+                            disableMobile: true,
+                            monthSelectorType: 'dropdown',
+                        };
+
+                        if (input.dataset.maxDate === 'today') {
+                            config.maxDate = 'today';
+                        }
+
+                        if (input.dataset.minDate === 'today') {
+                            config.minDate = 'today';
+                        }
+
+                        try {
+                            flatpickr(input, config);
+                        } catch (e) {
+                            console.warn('HRMS flatpickr init failed', e);
+                        }
+                    });
+                }
+
+                window.initHrmsFlatpickrDates = initHrmsFlatpickrDates;
+
+                document.addEventListener('DOMContentLoaded', function () {
+                    initHrmsFlatpickrDates(document);
+                });
+
+                document.addEventListener('livewire:navigated', function () {
+                    setTimeout(function () {
+                        initHrmsFlatpickrDates(document);
+                    }, 50);
+                });
+
+                if (typeof Livewire !== 'undefined') {
+                    Livewire.hook('morph.updated', function () {
+                        setTimeout(function () {
+                            initHrmsFlatpickrDates(document);
+                        }, 50);
+                    });
+                }
+            })();
+        </script>
+    @endpush
+@endonce

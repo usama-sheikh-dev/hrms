@@ -67,6 +67,7 @@ class Login extends BaseLogin
             ->label('Password')
             ->placeholder('Enter your password')
             ->password()
+            ->revealable()
             ->autocomplete('current-password')
             ->required()
             ->extraInputAttributes(['tabindex' => 2]);

@@ -127,8 +127,8 @@ abstract class HrmsOrgUnitResource extends Resource
             return [
                 'index' => ListHrmsOrgUnits::route('/'),
                 'create' => CreateHrmsOrgUnit::route('/create'),
-                'view' => ViewHrmsOrgUnit::route('/{record}'),
-                'edit' => EditHrmsOrgUnit::route('/{record}/edit'),
+                'view' => ViewHrmsOrgUnit::route('/details/{record}'),
+                'edit' => EditHrmsOrgUnit::route('/details/{record}/edit'),
             ];
         }
 

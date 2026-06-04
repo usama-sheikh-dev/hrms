@@ -31,6 +31,14 @@ class HrmsTraining extends Page
 
     protected string $view = 'filament.pages.hrms-training';
 
+    public const TAB_PROGRAMS = 'programs';
+
+    public const TAB_SESSIONS = 'sessions';
+
+    public const TAB_ENROLLMENTS = 'enrollments';
+
+    public string $activeTab = self::TAB_PROGRAMS;
+
     public string $alertType = '';
 
     public string $alertMessage = '';
@@ -65,6 +73,13 @@ class HrmsTraining extends Page
 
     public ?int $assignEmployeeId = null;
 
+    public string $tableSearch = '';
+
+    public string $statusFilter = 'all';
+
+    /** all | program id (sessions & enrollments tabs). */
+    public string $programFilter = 'all';
+
     public static function canAccess(): bool
     {
         $user = Auth::user();
@@ -86,6 +101,41 @@ class HrmsTraining extends Page
     {
         abort_unless(static::canAccess(), 403);
         $this->sessionDate = now()->addWeek()->format('Y-m-d');
+
+        $tab = request()->query('tab');
+        if (is_string($tab) && $tab !== '') {
+            $this->setActiveTab($tab);
+        }
+    }
+
+    public function setActiveTab(string $tab): void
+    {
+        if (! in_array($tab, [self::TAB_PROGRAMS, self::TAB_SESSIONS, self::TAB_ENROLLMENTS], true)) {
+            return;
+        }
+
+        $this->activeTab = $tab;
+        $this->showAddProgram = false;
+        $this->showAddSession = false;
+        $this->showAssign = false;
+        $this->resetFilters();
+    }
+
+    public function resetFilters(): void
+    {
+        $this->tableSearch = '';
+        $this->statusFilter = 'all';
+        $this->programFilter = 'all';
+    }
+
+    public function getPanelTitle(): string
+    {
+        return match ($this->activeTab) {
+            self::TAB_PROGRAMS => __('Training programs'),
+            self::TAB_SESSIONS => __('Scheduled sessions'),
+            self::TAB_ENROLLMENTS => __('Employee enrollments'),
+            default => __('Training'),
+        };
     }
 
     public function closeAlert(): void
@@ -96,23 +146,38 @@ class HrmsTraining extends Page
 
     public function toggleAddProgram(): void
     {
-        if (static::canManage()) {
-            $this->showAddProgram = ! $this->showAddProgram;
+        if (! static::canManage()) {
+            return;
         }
+
+        $this->activeTab = self::TAB_PROGRAMS;
+        $this->showAddSession = false;
+        $this->showAssign = false;
+        $this->showAddProgram = ! $this->showAddProgram;
     }
 
     public function toggleAddSession(): void
     {
-        if (static::canManage()) {
-            $this->showAddSession = ! $this->showAddSession;
+        if (! static::canManage()) {
+            return;
         }
+
+        $this->activeTab = self::TAB_SESSIONS;
+        $this->showAddProgram = false;
+        $this->showAssign = false;
+        $this->showAddSession = ! $this->showAddSession;
     }
 
     public function toggleAssign(): void
     {
-        if (static::canManage()) {
-            $this->showAssign = ! $this->showAssign;
+        if (! static::canManage()) {
+            return;
         }
+
+        $this->activeTab = self::TAB_ENROLLMENTS;
+        $this->showAddProgram = false;
+        $this->showAddSession = false;
+        $this->showAssign = ! $this->showAssign;
     }
 
     public function saveProgram(): void
@@ -138,6 +203,7 @@ class HrmsTraining extends Page
 
             $this->resetProgramForm();
             $this->showAddProgram = false;
+            $this->activeTab = self::TAB_PROGRAMS;
             $this->alertType = 'success';
             $this->alertMessage = 'Training program created.';
         } catch (InvalidArgumentException $e) {
@@ -172,6 +238,7 @@ class HrmsTraining extends Page
             ]);
 
             $this->showAddSession = false;
+            $this->activeTab = self::TAB_SESSIONS;
             $this->alertType = 'success';
             $this->alertMessage = 'Session scheduled.';
         } catch (InvalidArgumentException $e) {
@@ -199,6 +266,7 @@ class HrmsTraining extends Page
 
             $this->assignEmployeeId = null;
             $this->showAssign = false;
+            $this->activeTab = self::TAB_ENROLLMENTS;
             $this->alertType = 'success';
             $this->alertMessage = 'Employee assigned to program.';
         } catch (InvalidArgumentException $e) {
@@ -259,60 +327,211 @@ class HrmsTraining extends Page
             ->orderBy('firstName')
             ->get(['id', 'firstName', 'lastName', 'employeeCode']);
 
-        $programs = HrmsTrainingProgram::query()
-            ->with('trainer')
-            ->withCount(['enrollments', 'sessions'])
-            ->orderByDesc('createdAt')
-            ->get()
-            ->map(fn (HrmsTrainingProgram $p): array => [
-                'id' => $p->id,
-                'title' => $p->title,
-                'description' => $p->description,
-                'durationHours' => $p->durationHours,
-                'trainerName' => $p->trainer ? trim($p->trainer->firstName.' '.$p->trainer->lastName) : '—',
-                'status' => $p->status,
-                'enrollments_count' => $p->enrollments_count,
-                'sessions_count' => $p->sessions_count,
-            ]);
+        $programs = $this->filterPrograms(
+            HrmsTrainingProgram::query()
+                ->with('trainer')
+                ->withCount(['enrollments', 'sessions'])
+                ->orderByDesc('createdAt')
+                ->get()
+                ->map(fn (HrmsTrainingProgram $p): array => [
+                    'id' => $p->id,
+                    'title' => $p->title,
+                    'description' => $p->description,
+                    'durationHours' => $p->durationHours,
+                    'trainerName' => $p->trainer ? trim($p->trainer->firstName.' '.$p->trainer->lastName) : '—',
+                    'status' => $p->status,
+                    'enrollments_count' => $p->enrollments_count,
+                    'sessions_count' => $p->sessions_count,
+                ])
+        );
 
-        $sessions = HrmsTrainingSession::query()
-            ->with(['program', 'trainer'])
-            ->orderByDesc('sessionDate')
-            ->orderBy('startTime')
-            ->limit(50)
-            ->get()
-            ->map(fn (HrmsTrainingSession $s): array => [
-                'id' => $s->id,
-                'programTitle' => $s->program?->title ?? '—',
-                'sessionDate' => $s->sessionDate?->format('Y-m-d'),
-                'timeRange' => $s->formattedTimeRange(),
-                'location' => $s->location ?? '—',
-                'trainerName' => $s->trainer ? trim($s->trainer->firstName.' '.$s->trainer->lastName) : '—',
-                'status' => $s->status,
-            ]);
+        $sessions = $this->filterSessions(
+            HrmsTrainingSession::query()
+                ->with(['program', 'trainer'])
+                ->orderByDesc('sessionDate')
+                ->orderBy('startTime')
+                ->get()
+                ->map(fn (HrmsTrainingSession $s): array => [
+                    'id' => $s->id,
+                    'programTitle' => $s->program?->title ?? '—',
+                    'sessionDate' => $s->sessionDate?->format('Y-m-d'),
+                    'timeRange' => $s->formattedTimeRange(),
+                    'location' => $s->location ?? '—',
+                    'trainerName' => $s->trainer ? trim($s->trainer->firstName.' '.$s->trainer->lastName) : '—',
+                    'status' => $s->status,
+                    'trainingId' => $s->trainingId,
+                ])
+        );
 
-        $enrollments = HrmsTrainingEnrollment::query()
-            ->with(['employee', 'program'])
-            ->orderByDesc('createdAt')
-            ->limit(100)
-            ->get()
-            ->map(fn (HrmsTrainingEnrollment $e): array => [
-                'id' => $e->id,
-                'employeeName' => trim(($e->employee?->firstName ?? '').' '.($e->employee?->lastName ?? '')),
-                'programTitle' => $e->program?->title ?? '—',
-                'status' => $e->status,
-                'completedAt' => $e->completedAt?->format('Y-m-d H:i'),
-                'assignedAt' => $e->createdAt?->format('Y-m-d'),
-            ]);
+        $enrollments = $this->filterEnrollments(
+            HrmsTrainingEnrollment::query()
+                ->with(['employee', 'program'])
+                ->orderByDesc('createdAt')
+                ->get()
+                ->map(fn (HrmsTrainingEnrollment $e): array => [
+                    'id' => $e->id,
+                    'employeeName' => trim(($e->employee?->firstName ?? '').' '.($e->employee?->lastName ?? '')),
+                    'programTitle' => $e->program?->title ?? '—',
+                    'status' => $e->status,
+                    'completedAt' => $e->completedAt?->format('Y-m-d H:i'),
+                    'assignedAt' => $e->createdAt?->format('Y-m-d'),
+                    'trainingId' => $e->trainingId,
+                ])
+        );
+
+        $allPrograms = HrmsTrainingProgram::query()
+            ->orderBy('title')
+            ->get(['id', 'title', 'status']);
 
         return [
             'breadcrumbLabel' => 'Training',
             'canManage' => static::canManage(),
+            'activeTab' => $this->activeTab,
+            'panelTitle' => $this->getPanelTitle(),
             'programs' => $programs,
             'sessions' => $sessions,
             'enrollments' => $enrollments,
             'employeeOptions' => $employeeOptions,
-            'activePrograms' => $programs->where('status', 'active')->count(),
+            'allPrograms' => $allPrograms,
+            'statusFilterOptions' => $this->statusFilterOptionsForActiveTab(),
+            'programFilterOptions' => $this->programFilterOptionsForActiveTab(),
+            'searchPlaceholder' => $this->searchPlaceholderForActiveTab(),
+            'showFiltersReset' => filled(trim($this->tableSearch))
+                || $this->statusFilter !== 'all'
+                || $this->programFilter !== 'all',
         ];
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    private function programFilterOptionsForActiveTab(): array
+    {
+        if ($this->activeTab === self::TAB_PROGRAMS) {
+            return [];
+        }
+
+        $options = [['id' => 'all', 'name' => __('All programs')]];
+
+        foreach (HrmsTrainingProgram::query()->orderBy('title')->get(['id', 'title']) as $program) {
+            $options[] = ['id' => (string) $program->id, 'name' => $program->title];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    private function statusFilterOptionsForActiveTab(): array
+    {
+        return match ($this->activeTab) {
+            self::TAB_PROGRAMS => [
+                ['id' => 'all', 'name' => __('All statuses')],
+                ['id' => 'active', 'name' => __('Active')],
+                ['id' => 'inactive', 'name' => __('Inactive')],
+            ],
+            self::TAB_SESSIONS => [
+                ['id' => 'all', 'name' => __('All statuses')],
+                ['id' => 'scheduled', 'name' => __('Scheduled')],
+                ['id' => 'completed', 'name' => __('Completed')],
+                ['id' => 'cancelled', 'name' => __('Cancelled')],
+            ],
+            self::TAB_ENROLLMENTS => [
+                ['id' => 'all', 'name' => __('All statuses')],
+                ['id' => 'assigned', 'name' => __('Assigned')],
+                ['id' => 'in_progress', 'name' => __('In progress')],
+                ['id' => 'completed', 'name' => __('Completed')],
+                ['id' => 'dropped', 'name' => __('Dropped')],
+            ],
+            default => [['id' => 'all', 'name' => __('All statuses')]],
+        };
+    }
+
+    private function searchPlaceholderForActiveTab(): string
+    {
+        return match ($this->activeTab) {
+            self::TAB_PROGRAMS => __('Search by title or trainer'),
+            self::TAB_SESSIONS => __('Search by program, location, trainer'),
+            self::TAB_ENROLLMENTS => __('Search by employee or program'),
+            default => __('Search...'),
+        };
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $programs
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function filterPrograms(\Illuminate\Support\Collection $programs): \Illuminate\Support\Collection
+    {
+        $search = mb_strtolower(trim($this->tableSearch));
+
+        return $programs->filter(function (array $p) use ($search): bool {
+            if ($this->statusFilter !== 'all' && ($p['status'] ?? '') !== $this->statusFilter) {
+                return false;
+            }
+
+            if ($search === '') {
+                return true;
+            }
+
+            return str_contains(mb_strtolower((string) ($p['title'] ?? '')), $search)
+                || str_contains(mb_strtolower((string) ($p['trainerName'] ?? '')), $search)
+                || str_contains(mb_strtolower((string) ($p['description'] ?? '')), $search);
+        })->values();
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $sessions
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function filterSessions(\Illuminate\Support\Collection $sessions): \Illuminate\Support\Collection
+    {
+        $search = mb_strtolower(trim($this->tableSearch));
+
+        return $sessions->filter(function (array $s) use ($search): bool {
+            if ($this->programFilter !== 'all' && (string) ($s['trainingId'] ?? '') !== $this->programFilter) {
+                return false;
+            }
+
+            if ($this->statusFilter !== 'all' && ($s['status'] ?? '') !== $this->statusFilter) {
+                return false;
+            }
+
+            if ($search === '') {
+                return true;
+            }
+
+            return str_contains(mb_strtolower((string) ($s['programTitle'] ?? '')), $search)
+                || str_contains(mb_strtolower((string) ($s['location'] ?? '')), $search)
+                || str_contains(mb_strtolower((string) ($s['trainerName'] ?? '')), $search)
+                || str_contains(mb_strtolower((string) ($s['sessionDate'] ?? '')), $search);
+        })->values();
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $enrollments
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function filterEnrollments(\Illuminate\Support\Collection $enrollments): \Illuminate\Support\Collection
+    {
+        $search = mb_strtolower(trim($this->tableSearch));
+
+        return $enrollments->filter(function (array $e) use ($search): bool {
+            if ($this->programFilter !== 'all' && (string) ($e['trainingId'] ?? '') !== $this->programFilter) {
+                return false;
+            }
+
+            if ($this->statusFilter !== 'all' && ($e['status'] ?? '') !== $this->statusFilter) {
+                return false;
+            }
+
+            if ($search === '') {
+                return true;
+            }
+
+            return str_contains(mb_strtolower((string) ($e['employeeName'] ?? '')), $search)
+                || str_contains(mb_strtolower((string) ($e['programTitle'] ?? '')), $search);
+        })->values();
     }
 }

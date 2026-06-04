@@ -16,6 +16,6 @@ class HrmsOrgSubSection2Resource extends HrmsOrgUnitResource
 
     public static function getSlug(?Panel $panel = null): string
     {
-        return 'sections/{section}/sub-sections/{sub_section}';
+        return 'sections/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_2;
     }
 }

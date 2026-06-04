@@ -7,7 +7,6 @@ namespace App\Filament\Resources\HrmsJobs\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\Concerns\ManagesHrmsJobForm;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
-use App\Models\HrmsDepartment;
 use App\Models\HrmsJob;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -37,7 +36,6 @@ class EditHrmsJob extends EditRecord
             'jobCode' => $job->jobCode,
             'title' => $job->title,
             'bps' => $job->bps,
-            'departmentId' => $job->departmentId,
             'positionsCount' => $job->positionsCount,
             'closesAt' => $job->closesAt?->format('Y-m-d'),
             'location' => $job->location,
@@ -50,7 +48,6 @@ class EditHrmsJob extends EditRecord
             'qualifications' => $job->qualifications,
             'preferredSkills' => $job->preferredSkills,
             'benefits' => $job->benefits,
-            'applicationInstructions' => $job->applicationInstructions,
             'applicationEmail' => $job->applicationEmail,
             'publishChannelJobPortal' => $job->publishChannelJobPortal,
             'publishChannelNavttc' => $job->publishChannelNavttc,
@@ -61,6 +58,14 @@ class EditHrmsJob extends EditRecord
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-job-form-page']);
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -111,8 +116,8 @@ class EditHrmsJob extends EditRecord
 
     public function getFormActionsContentComponent(): Component
     {
-        return View::make('filament.resources.hrms.jobs.partials.job-edit-form-footer')
-            ->extraAttributes(['class' => 'fi-hrms-job-form-footer w-full']);
+        return View::make('filament.resources.hrms.jobs.partials.job-form-actions-spacer')
+            ->extraAttributes(['class' => 'fi-hrms-job-form-footer hidden']);
     }
 
     /**
@@ -130,7 +135,6 @@ class EditHrmsJob extends EditRecord
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit '.$singular,
             'backLabel' => 'Back to list',
-            'departments' => HrmsDepartment::query()->orderBy('name')->get(['id', 'name']),
             'jobStatuses' => HrmsJob::STATUSES,
         ];
     }

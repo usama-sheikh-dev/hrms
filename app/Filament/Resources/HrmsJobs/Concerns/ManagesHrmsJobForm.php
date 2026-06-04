@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsJobs\Concerns;
 
+use App\Models\HrmsDepartment;
 use App\Models\HrmsJob;
 use App\Support\HrmsJobPosting;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +16,6 @@ trait ManagesHrmsJobForm
         $this->data['positionsCount'] = $this->data['positionsCount'] ?? 1;
         $this->data['status'] = $this->data['status'] ?? 'draft';
         $this->data['title'] = $this->data['title'] ?? '';
-        $this->data['departmentId'] = $this->data['departmentId'] ?? '';
         $this->data['jobCode'] = $this->data['jobCode'] ?? '';
         $this->data['bps'] = $this->data['bps'] ?? '';
         $this->data['location'] = $this->data['location'] ?? 'Islamabad (HQ)';
@@ -29,7 +29,6 @@ trait ManagesHrmsJobForm
         $this->data['qualifications'] = $this->data['qualifications'] ?? '';
         $this->data['preferredSkills'] = $this->data['preferredSkills'] ?? '';
         $this->data['benefits'] = $this->data['benefits'] ?? '';
-        $this->data['applicationInstructions'] = $this->data['applicationInstructions'] ?? 'Apply through the NAVTTC careers portal before the closing date. Only shortlisted candidates will be contacted.';
         $this->data['applicationEmail'] = $this->data['applicationEmail'] ?? '';
         $this->data['publishChannelJobPortal'] = (bool) ($this->data['publishChannelJobPortal'] ?? false);
         $this->data['publishChannelNavttc'] = (bool) ($this->data['publishChannelNavttc'] ?? false);
@@ -50,7 +49,7 @@ trait ManagesHrmsJobForm
                 : null,
             'title' => trim((string) ($this->data['title'] ?? '')),
             'bps' => trim((string) ($this->data['bps'] ?? '')),
-            'departmentId' => (int) ($this->data['departmentId'] ?? 0),
+            'departmentId' => $this->resolveDepartmentId(),
             'summary' => $summary,
             'description' => $summary !== '' ? $summary : ($this->data['description'] ?? null),
             'responsibilities' => $this->data['responsibilities'] ?? null,
@@ -58,7 +57,6 @@ trait ManagesHrmsJobForm
             'qualifications' => $this->data['qualifications'] ?? null,
             'preferredSkills' => $this->data['preferredSkills'] ?? null,
             'benefits' => $this->data['benefits'] ?? null,
-            'applicationInstructions' => $this->data['applicationInstructions'] ?? null,
             'applicationEmail' => trim((string) ($this->data['applicationEmail'] ?? '')),
             'experienceLevel' => $this->data['experienceLevel'] ?? null,
             'location' => $this->data['location'] ?? null,
@@ -79,7 +77,6 @@ trait ManagesHrmsJobForm
     {
         $rules = [
             'data.title' => ['required', 'string', 'max:150'],
-            'data.departmentId' => ['required', 'integer', 'exists:hrms_departments,id'],
             'data.bps' => ['required', 'string', 'max:20'],
             'data.closesAt' => ['required', 'date'],
             'data.summary' => ['nullable', 'string'],
@@ -88,7 +85,6 @@ trait ManagesHrmsJobForm
             'data.qualifications' => ['nullable', 'string'],
             'data.preferredSkills' => ['nullable', 'string'],
             'data.benefits' => ['nullable', 'string'],
-            'data.applicationInstructions' => ['nullable', 'string'],
             'data.applicationEmail' => ['nullable', 'email', 'max:150'],
             'data.experienceLevel' => ['nullable', 'string', 'max:50'],
             'data.location' => ['nullable', 'string', 'max:150'],
@@ -149,5 +145,26 @@ trait ManagesHrmsJobForm
             : null;
 
         return $data;
+    }
+
+    protected function resolveDepartmentId(): int
+    {
+        if (isset($this->record) && $this->record instanceof HrmsJob && $this->record->departmentId) {
+            return (int) $this->record->departmentId;
+        }
+
+        $departmentId = HrmsDepartment::query()
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->value('id')
+            ?? HrmsDepartment::query()->orderBy('name')->value('id');
+
+        if ($departmentId === null) {
+            throw ValidationException::withMessages([
+                'data.title' => 'No department exists in the system. Create a department before saving job postings.',
+            ]);
+        }
+
+        return (int) $departmentId;
     }
 }

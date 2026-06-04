@@ -48,6 +48,9 @@ class ListHrmsAttendances extends ListRecords
     /** '' = all months (Y-m key when set). */
     public string $calendarMonth = '';
 
+    /** '' = all dates; today = today only. */
+    public string $todayFilter = '';
+
     public string $alertType = '';
 
     public string $alertMessage = '';
@@ -197,7 +200,14 @@ class ListHrmsAttendances extends ListRecords
             $query->where('employeeId', (int) $this->employeeFilter);
         }
 
-        if ($this->statusFilter !== '') {
+        if ($this->todayFilter === 'today') {
+            $query->whereDate('attendanceDate', Carbon::today());
+        }
+
+        if ($this->statusFilter === 'missing_check_out') {
+            $query->whereNotNull('checkInTime')
+                ->whereNull('checkOutTime');
+        } elseif ($this->statusFilter !== '') {
             $query->where('status', $this->statusFilter);
         }
 
@@ -299,6 +309,11 @@ class ListHrmsAttendances extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedTodayFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -313,6 +328,7 @@ class ListHrmsAttendances extends ListRecords
         $this->employeeFilter = '';
         $this->statusFilter = '';
         $this->calendarMonth = '';
+        $this->todayFilter = '';
         $this->page = 1;
         $this->dispatchFiltersReset();
     }
@@ -387,10 +403,6 @@ class ListHrmsAttendances extends ListRecords
             $monthOptions[$d->format('Y-m')] = $d->format('M Y');
         }
 
-        $summary = Hrms::can(auth()->user(), 'HRMS_ATTENDANCE', 'read')
-            ? app(HrmsAttendanceService::class)->todaySummary()
-            : [];
-
         $canImport = $resource::canCreate();
 
         return [
@@ -399,7 +411,6 @@ class ListHrmsAttendances extends ListRecords
             'createLabel' => 'Create manual entry',
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'canImportAttendance' => $canImport,
-            'attendanceSummary' => $summary,
             'calendarMonthOptions' => $monthOptions,
             'employeeFilterOptions' => HrmsEmployee::query()
                 ->where('isActive', true)

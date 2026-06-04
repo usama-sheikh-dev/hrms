@@ -1,5 +1,6 @@
 @push('styles')
 <link href="{{ asset('build/assets/icon-fonts/icons.css') }}" rel="stylesheet" data-navigate-track="reload">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito:wght@500;600&display=swap" rel="stylesheet">
@@ -413,8 +414,9 @@
 
     .nvqf-login-page #form\.password.fi-input,
     .nvqf-login-page #data\.password.fi-input,
+    .nvqf-login-page .nvqf-panel-form .fi-input-wrp:has(input.fi-revealable) input.fi-input,
     .nvqf-login-page .nvqf-panel-form .fi-input-wrp:has(input[type="password"]) input.fi-input {
-        padding: 0 14px !important;
+        padding: 0 2.75rem 0 14px !important;
     }
 
     .nvqf-login-page #form\.password.fi-input:focus,
@@ -524,56 +526,126 @@
         margin-bottom: 0 !important;
     }
 
-    /* Password toggle — hidden until user types (Facebook-style). */
-    .nvqf-login-page .fi-input-wrp-suffix {
-        display: none !important;
-    }
-
-    .nvqf-login-page .fi-input-wrp .nvqf-password-toggle {
+    .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-suffix,
+    .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-suffix,
+    .nvqf-login-page .fi-input-wrp:has(.fi-revealable) .fi-input-wrp-suffix {
         position: absolute !important;
         right: 0.75rem !important;
         top: 50% !important;
         transform: translateY(-50%) !important;
         z-index: 10 !important;
-        display: none !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 2rem !important;
-        height: 2rem !important;
+        background: transparent !important;
         padding: 0 !important;
         margin: 0 !important;
-        border: none !important;
-        background: transparent !important;
-        color: rgb(28, 30, 33) !important;
         cursor: pointer !important;
-        line-height: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: auto !important;
+        width: auto !important;
+        pointer-events: auto !important;
     }
 
-    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value .nvqf-password-toggle {
-        display: inline-flex !important;
+    .nvqf-login-page [wire\:key*="password"] .fi-input-wrp-suffix,
+    .nvqf-login-page .fi-fo-field-wrp:has(input[type="password"]) .fi-input-wrp-suffix {
+        position: absolute !important;
+        right: 0.75rem !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        z-index: 10 !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        cursor: pointer !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: auto !important;
+        width: auto !important;
+        pointer-events: auto !important;
     }
 
-    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value input#form\.password,
-    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value input#data\.password,
-    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value input[type="password"],
-    .nvqf-login-page .fi-input-wrp.nvqf-password-has-value input[type="text"].fi-input {
+    .nvqf-login-page input[type="password"],
+    .nvqf-login-page input.fi-revealable,
+    .nvqf-login-page .fi-input.fi-revealable {
         padding-right: 2.75rem !important;
     }
 
-    .nvqf-login-page .nvqf-password-toggle-icon {
-        width: 1.25rem !important;
-        height: 1.25rem !important;
+    .nvqf-login-page .fi-input-wrp-suffix button,
+    .nvqf-login-page .fi-input-wrp-suffix [type="button"],
+    .nvqf-login-page .fi-input-wrp-suffix svg,
+    .nvqf-login-page .fi-input-wrp-suffix .fi-icon-btn,
+    .nvqf-login-page .fi-input-wrp-suffix > * {
+        background: transparent !important;
+        border: none !important;
+        padding: 0.25rem !important;
+        margin: 0 !important;
+        color: rgb(110, 130, 159) !important;
+        cursor: pointer !important;
+    }
+
+    .dark .nvqf-login-page .fi-input-wrp-suffix button,
+    .dark .nvqf-login-page .fi-input-wrp-suffix [type="button"],
+    .dark .nvqf-login-page .fi-input-wrp-suffix .fi-icon-btn,
+    .dark .nvqf-login-page .fi-input-wrp-suffix > * {
+        color: rgba(255, 255, 255, 0.7) !important;
+    }
+
+    .nvqf-login-page .fi-input-wrp-suffix svg {
+        display: none !important;
+    }
+
+    .nvqf-login-page .fi-input-wrp-suffix .ri-eye-off-line,
+    .nvqf-login-page .fi-input-wrp-suffix .ri-eye-line {
+        display: inline-block !important;
+        font-size: 1.25rem !important;
+    }
+
+    .nvqf-login-page .fi-input-wrp:has(input[type="password"]),
+    .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) {
         display: block !important;
-        flex-shrink: 0 !important;
-        pointer-events: none !important;
     }
 
-    .nvqf-login-page .nvqf-password-toggle:hover {
-        color: rgb(75, 98, 190) !important;
+    .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-content-ctn,
+    .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-content-ctn {
+        border: none !important;
+        border-right: none !important;
+        box-shadow: none !important;
+        width: 100% !important;
     }
 
-    .dark .nvqf-login-page .nvqf-password-toggle {
-        color: rgba(255, 255, 255, 0.85) !important;
+    .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-inline,
+    .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-inline {
+        border: none !important;
+        border-inline-start: none !important;
+    }
+
+    .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-suffix,
+    .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-suffix {
+        border: none !important;
+        border-inline-start: none !important;
+        border-left: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+    }
+
+    .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-input-wrp-actions,
+    .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-input-wrp-actions {
+        border: none !important;
+        border-inline-start: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+    }
+
+    .nvqf-login-page .fi-input-wrp:has(input[type="password"]) .fi-icon-btn,
+    .nvqf-login-page .fi-input-wrp:has(input.fi-revealable) .fi-icon-btn {
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
     }
 
     .nvqf-login-page form .fi-fo {
@@ -799,90 +871,90 @@
 @push('scripts')
 <script>
     (function() {
-        /* Facebook-style: slashed eye when password hidden, open eye when visible. */
-        var eyeOpenIcon = '<svg class="nvqf-password-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
-        var eyeOffIcon = '<svg class="nvqf-password-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+        function replacePasswordIcon() {
+            const passwordRevealButtons = document.querySelectorAll('.nvqf-login-page .fi-input-wrp-suffix button, .nvqf-login-page .fi-input-wrp-suffix [type="button"]');
 
-        function initPasswordToggle() {
-            document.querySelectorAll('.nvqf-login-page input[id$=".password"], .nvqf-login-page input[type="password"]').forEach(function(input) {
-                if (!input.classList.contains('fi-input')) {
-                    return;
-                }
+            passwordRevealButtons.forEach(button => {
+                const svg = button.querySelector('svg');
+                if (!svg) return;
+                if (button.querySelector('.ri-eye-off-line, .ri-eye-line')) return;
 
-                var inputWrapper = input.closest('.fi-input-wrp');
-                if (!inputWrapper) {
-                    return;
-                }
+                const inputWrapper = button.closest('.fi-input-wrp');
+                if (!inputWrapper) return;
 
-                if (inputWrapper.dataset.nvqfPasswordToggle === '1') {
-                    return;
-                }
+                const passwordInput = inputWrapper.querySelector('input[type="password"], input.fi-revealable');
+                if (!passwordInput) return;
 
-                inputWrapper.dataset.nvqfPasswordToggle = '1';
-                inputWrapper.style.position = 'relative';
+                svg.style.display = 'none';
 
-                var toggle = inputWrapper.querySelector('.nvqf-password-toggle');
-                if (!toggle) {
-                    toggle = document.createElement('button');
-                    toggle.type = 'button';
-                    toggle.className = 'nvqf-password-toggle';
-                    toggle.setAttribute('aria-label', 'Show password');
-                    toggle.innerHTML = eyeOffIcon;
-                    inputWrapper.appendChild(toggle);
-                }
+                const icon = document.createElement('i');
+                icon.className = 'ri-eye-off-line align-middle';
+                icon.style.display = 'inline-block';
 
-                function syncToggle() {
-                    var hasValue = input.value.length > 0;
-                    inputWrapper.classList.toggle('nvqf-password-has-value', hasValue);
+                button.appendChild(icon);
 
-                    if (!hasValue && input.type === 'text') {
-                        input.type = 'password';
-                    }
-
-                    if (input.type === 'password') {
-                        toggle.innerHTML = eyeOffIcon;
-                        toggle.setAttribute('aria-label', 'Show password');
+                function updateIcon() {
+                    const isRevealed = passwordInput.type === 'text';
+                    if (isRevealed) {
+                        icon.classList.remove('ri-eye-off-line');
+                        icon.classList.add('ri-eye-line');
                     } else {
-                        toggle.innerHTML = eyeOpenIcon;
-                        toggle.setAttribute('aria-label', 'Hide password');
+                        icon.classList.remove('ri-eye-line');
+                        icon.classList.add('ri-eye-off-line');
                     }
                 }
 
-                toggle.addEventListener('click', function(event) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    input.type = input.type === 'password' ? 'text' : 'password';
-                    syncToggle();
-                    input.focus();
+                const observer = new MutationObserver(function(mutations) {
+                    mutations.forEach(function(mutation) {
+                        if (mutation.type === 'attributes' && mutation.attributeName === 'type') {
+                            updateIcon();
+                        }
+                    });
                 });
 
-                input.addEventListener('input', syncToggle);
-                input.addEventListener('change', syncToggle);
+                observer.observe(passwordInput, {
+                    attributes: true,
+                    attributeFilter: ['type']
+                });
 
-                if (input.type !== 'password') {
-                    input.type = 'password';
-                }
+                button.addEventListener('click', function() {
+                    setTimeout(updateIcon, 50);
+                });
 
-                syncToggle();
+                updateIcon();
             });
         }
 
-        function scheduleInit() {
-            window.requestAnimationFrame(initPasswordToggle);
-        }
-
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', scheduleInit);
+            document.addEventListener('DOMContentLoaded', replacePasswordIcon);
         } else {
-            scheduleInit();
+            replacePasswordIcon();
         }
-
-        document.addEventListener('livewire:initialized', scheduleInit);
-        document.addEventListener('livewire:navigated', scheduleInit);
 
         if (typeof Livewire !== 'undefined') {
-            Livewire.hook('morph.updated', scheduleInit);
+            Livewire.hook('morph.updated', () => {
+                setTimeout(replacePasswordIcon, 100);
+            });
         }
+
+        document.addEventListener('livewire:initialized', () => setTimeout(replacePasswordIcon, 100));
+        document.addEventListener('livewire:navigated', () => setTimeout(replacePasswordIcon, 100));
+
+        if (typeof Alpine !== 'undefined') {
+            document.addEventListener('alpine:init', () => {
+                setTimeout(replacePasswordIcon, 100);
+            });
+        }
+
+        let attempts = 0;
+        const maxAttempts = 15;
+        const interval = setInterval(() => {
+            replacePasswordIcon();
+            attempts++;
+            if (attempts >= maxAttempts) {
+                clearInterval(interval);
+            }
+        }, 300);
     })();
 </script>
 @endpush

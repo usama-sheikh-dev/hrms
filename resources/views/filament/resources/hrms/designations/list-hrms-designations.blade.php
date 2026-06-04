@@ -23,16 +23,16 @@
                         <x-hrms.list-box-header :title="$boxTitle">
                             <x-hrms.list-filter-dropdown
                                 :options="[
+                                    ['id' => 'all', 'name' => 'All'],
                                     ['id' => 'active', 'name' => 'Active'],
                                     ['id' => 'inactive', 'name' => 'Inactive'],
-                                    ['id' => 'all', 'name' => 'All'],
                                 ]"
                                 wireModel="statusFilter"
-                                placeholder="Active"
+                                placeholder="All"
                                 searchPlaceholder="Search status..."
                             />
                             <x-hrms.list-filter-search placeholder="Search name, level, or tree..." />
-                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'active') !== 'active'" />
+                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all'" />
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php

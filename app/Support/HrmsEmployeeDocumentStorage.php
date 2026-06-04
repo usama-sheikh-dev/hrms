@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeDocument;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+
+final class HrmsEmployeeDocumentStorage
+{
+    /** @var list<string> */
+    public const ALLOWED_MIMES = [
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+    ];
+
+    /**
+     * @param  list<array{documentType?: string, file?: mixed}>|null  $rows
+     */
+    public static function storePendingForEmployee(HrmsEmployee $employee, ?array $rows): void
+    {
+        if (! is_array($rows) || $rows === []) {
+            return;
+        }
+
+        $employeeId = (int) $employee->getKey();
+        $uploadedBy = Auth::user()?->getAttribute('loginId');
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $type = trim((string) ($row['documentType'] ?? ''));
+            $file = self::resolveUploadedFile($row['file'] ?? null);
+
+            if ($type === '' || $file === null) {
+                continue;
+            }
+
+            self::validateUpload($file);
+
+            $dir = 'hrms/employees/'.$employeeId.'/documents';
+            $path = $file->store($dir, 'public');
+
+            HrmsEmployeeDocument::query()->create([
+                'employeeId' => $employeeId,
+                'documentType' => $type,
+                'fileName' => $file->getClientOriginalName(),
+                'filePath' => $path,
+                'uploadedBy' => $uploadedBy,
+            ]);
+        }
+    }
+
+    public static function resolveUploadedFile(mixed $raw): TemporaryUploadedFile|UploadedFile|null
+    {
+        if ($raw instanceof TemporaryUploadedFile || $raw instanceof UploadedFile) {
+            return $raw;
+        }
+
+        if (! is_array($raw)) {
+            return null;
+        }
+
+        foreach ($raw as $item) {
+            $resolved = self::resolveUploadedFile($item);
+            if ($resolved !== null) {
+                return $resolved;
+            }
+        }
+
+        return null;
+    }
+
+    public static function validateUpload(TemporaryUploadedFile|UploadedFile $file): void
+    {
+        Validator::make(
+            ['document_file' => $file],
+            [
+                'document_file' => [
+                    'required',
+                    'file',
+                    'max:5120',
+                    'mimetypes:'.implode(',', self::ALLOWED_MIMES),
+                    'mimes:pdf,jpg,jpeg,png',
+                ],
+            ],
+            [
+                'document_file.max' => __('Each document must not be larger than 5 MB.'),
+                'document_file.mimetypes' => __('Documents must be PDF, JPG, or PNG files.'),
+            ],
+        )->validate();
+    }
+}

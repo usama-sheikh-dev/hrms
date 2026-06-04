@@ -99,7 +99,7 @@ class HrmsEmployeeResource extends Resource
     /**
      * Success toast after an employee is removed from the active list (soft delete via isActive).
      */
-    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    public static function disableSuccessNotification(Model|array|null $record): Notification
     {
         $name = null;
 
@@ -110,12 +110,18 @@ class HrmsEmployeeResource extends Resource
         }
 
         $body = filled($name)
-            ? 'You removed "'.$name.'" from the active employee list.'
-            : 'You removed this employee from the active list.';
+            ? '"'.$name.'" has been disabled and removed from the active employee list.'
+            : 'This employee has been disabled and removed from the active list.';
 
         return Notification::make()
             ->success()
-            ->title('Employee removed')
+            ->title(__('Employee disabled'))
             ->body($body);
+    }
+
+    /** @deprecated Use disableSuccessNotification() */
+    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    {
+        return static::disableSuccessNotification($record);
     }
 }
