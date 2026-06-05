@@ -1,33 +1,47 @@
 @props([
     'title',
+    /** inline: title + controls on one row (simple lists). toolbar: title row + full-width filter toolbar. */
+    'layout' => 'inline',
 ])
 
 @php
     $hasFiltersRow = isset($filters);
 @endphp
 
-@if($hasFiltersRow)
+@if($layout === 'toolbar')
     <div {{ $attributes->class([
         'box-header hrms-ref-panel-head border-b border-slate-100 bg-white px-4 py-3 md:px-5 overflow-visible',
-        'hrms-list-box-header hrms-list-box-header--stacked flex flex-col gap-3',
+        'hrms-list-box-header hrms-list-box-header--toolbar',
     ]) }}>
-        <div class="flex items-center justify-between flex-wrap gap-3 w-full min-w-0">
-            <h5 class="box-title mb-0 shrink-0 text-slate-800 font-semibold text-base">{{ $title }}</h5>
-            <div class="flex items-center gap-3 flex-nowrap justify-end ms-auto min-w-0">
-                {{ $slot }}
-            </div>
+        <h5 class="box-title hrms-list-box-header__title mb-0 text-slate-800 font-semibold text-[0.9375rem] leading-tight">{{ $title }}</h5>
+        <div class="hrms-list-box-header__toolbar w-full min-w-0 mt-2.5">
+            {{ $slot }}
         </div>
-        <div class="hrms-list-box-header__filters flex flex-wrap items-center gap-3 justify-end w-full min-w-0 overflow-visible">
-            {{ $filters }}
+    </div>
+@elseif($hasFiltersRow)
+    <div {{ $attributes->class([
+        'box-header hrms-ref-panel-head border-b border-slate-100 bg-white px-4 py-3 md:px-5 overflow-visible',
+        'hrms-list-box-header hrms-list-box-header--stacked flex flex-col gap-2.5',
+    ]) }}>
+        <h5 class="box-title mb-0 text-slate-800 font-semibold text-[0.9375rem]">{{ $title }}</h5>
+        <div class="hrms-list-box-header__toolbar w-full min-w-0">
+            @if(isset($filters) && trim((string) $filters) !== '')
+                <x-hrms.list-filter-toolbar>
+                    <x-slot:fields>{{ $filters }}</x-slot:fields>
+                </x-hrms.list-filter-toolbar>
+            @endif
+            @if(trim((string) $slot) !== '')
+                <div class="mt-2">{{ $slot }}</div>
+            @endif
         </div>
     </div>
 @else
     <div {{ $attributes->class([
         'box-header hrms-ref-panel-head border-b border-slate-100 bg-white px-4 py-3 md:px-5 overflow-visible',
-        'hrms-list-box-header flex items-center justify-between gap-3',
+        'hrms-list-box-header hrms-list-box-header--inline flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0',
     ]) }}>
-        <h5 class="box-title mb-0 shrink-0 text-slate-800 font-semibold text-base">{{ $title }}</h5>
-        <div class="hrms-list-box-header__tools flex flex-wrap items-center gap-3 justify-end ms-auto min-w-0 overflow-visible">
+        <h5 class="box-title mb-0 shrink-0 text-slate-800 font-semibold text-[0.9375rem]">{{ $title }}</h5>
+        <div class="hrms-list-box-header__tools flex flex-wrap items-center gap-2 justify-end flex-1 min-w-0 ms-auto">
             {{ $slot }}
         </div>
     </div>

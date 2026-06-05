@@ -101,8 +101,6 @@ class CreateHrmsOrgUnit extends CreateRecord
         $data['isFixed'] = false;
         $data['name'] = $this->data['name'] ?? $data['name'] ?? '';
         $data['code'] = $this->data['code'] ?? $data['code'] ?? '';
-        $data['legacyDepartmentId'] = null;
-
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
             $data['parentId'] = HrmsOrganogram::headUnit()?->id;
             $data['externalId'] = HrmsOrganogram::uniqueWingExternalId((string) $data['code']);

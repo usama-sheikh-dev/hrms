@@ -24,7 +24,7 @@ class AttendanceApiController extends BaseController
     public function index(Request $request): JsonResponse
     {
         $query = HrmsAttendance::query()
-            ->with(['employee.department'])
+            ->with(['employee.orgWing'])
             ->orderByDesc('attendanceDate')
             ->orderByDesc('id');
 
@@ -65,7 +65,7 @@ class AttendanceApiController extends BaseController
     {
         $date = Carbon::today()->format('Y-m-d');
         $rows = HrmsAttendance::query()
-            ->with(['employee.department'])
+            ->with(['employee.orgWing'])
             ->whereDate('attendanceDate', $date)
             ->orderBy('employeeId')
             ->get();
@@ -116,27 +116,27 @@ class AttendanceApiController extends BaseController
         ]);
     }
 
-    public function departmentDay(Request $request): JsonResponse
+    public function wingDay(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'department_id' => ['required', 'integer', 'exists:hrms_departments,id'],
+            'org_wing_id' => ['required', 'integer', 'exists:hrms_org_wings,id'],
             'date' => ['required', 'date'],
         ]);
 
         $employeeIds = HrmsEmployee::query()
-            ->where('departmentId', $validated['department_id'])
+            ->where('orgWingId', $validated['org_wing_id'])
             ->where('isActive', true)
             ->pluck('id');
 
         $rows = HrmsAttendance::query()
-            ->with('employee')
+            ->with(['employee.orgWing'])
             ->whereIn('employeeId', $employeeIds)
             ->whereDate('attendanceDate', $validated['date'])
             ->orderBy('employeeId')
             ->get();
 
         return response()->json([
-            'departmentId' => (int) $validated['department_id'],
+            'orgWingId' => (int) $validated['org_wing_id'],
             'date' => $validated['date'],
             'data' => $rows,
         ]);
@@ -150,7 +150,7 @@ class AttendanceApiController extends BaseController
         ]);
 
         $rows = HrmsAttendance::query()
-            ->with(['employee.department'])
+            ->with(['employee.orgWing'])
             ->where('status', 'late')
             ->whereDate('attendanceDate', '>=', $validated['date_from'])
             ->whereDate('attendanceDate', '<=', $validated['date_to'])
@@ -167,7 +167,7 @@ class AttendanceApiController extends BaseController
         ]);
 
         $q = HrmsAttendance::query()
-            ->with(['employee.department'])
+            ->with(['employee.orgWing'])
             ->whereNotNull('checkInTime')
             ->whereNull('checkOutTime');
 

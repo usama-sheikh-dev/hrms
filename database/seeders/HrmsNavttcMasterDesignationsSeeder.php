@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\HrmsDepartment;
 use App\Models\HrmsDesignation;
+use App\Models\HrmsOrgWing;
 use Illuminate\Database\Seeder;
 
 class HrmsNavttcMasterDesignationsSeeder extends Seeder
@@ -20,8 +20,8 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
         /** @var list<array{title: string, bps: ?int, level: ?string}> $rows */
         $rows = require $path;
 
-        $departments = $this->ensureNavttcDepartments();
-        $hqDeptId = $departments['HQ']->id;
+        $wings = $this->resolveWingsByCode();
+        $hqWingId = $wings['HQ'] ?? HrmsOrgWing::query()->orderBy('id')->value('id');
 
         $created = 0;
         $updated = 0;
@@ -34,10 +34,10 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
 
             $title = mb_substr($title, 0, 100);
             $level = $row['level'] ?? (isset($row['bps']) ? 'BPS '.$row['bps'] : null);
-            $departmentId = $this->resolveDepartmentId($title, $level, $departments, $hqDeptId);
+            $orgWingId = $this->resolveOrgWingId($title, $level, $wings, $hqWingId);
 
             $designation = HrmsDesignation::query()
-                ->where('departmentId', $departmentId)
+                ->where('orgWingId', $orgWingId)
                 ->where('name', $title)
                 ->first();
 
@@ -52,7 +52,7 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
 
             HrmsDesignation::query()->create([
                 'name' => $title,
-                'departmentId' => $departmentId,
+                'orgWingId' => $orgWingId,
                 'level' => $level,
                 'status' => 'active',
             ]);
@@ -68,53 +68,60 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
     }
 
     /**
-     * @return array<string, HrmsDepartment>
+     * @return array<string, int>
      */
-    private function ensureNavttcDepartments(): array
+    private function resolveWingsByCode(): array
     {
-        $defs = [
-            'HQ' => ['name' => 'NAVTTC HQs', 'code' => 'HQ'],
-            'PD' => ['name' => 'Planning & Development', 'code' => 'PD'],
-            'AF' => ['name' => 'Administration & Finance', 'code' => 'AF'],
-            'AC' => ['name' => 'Accreditation & Certification', 'code' => 'AC'],
-            'SC' => ['name' => 'Standards & Curriculum', 'code' => 'SC'],
+        $map = [
+            'HQ' => ['WING-HQ', 'HEAD-ED'],
+            'PD' => ['WING-PD', 'org-wing-pd'],
+            'AF' => ['WING-AF', 'org-wing-af'],
+            'AC' => ['WING-AC', 'org-wing-ac'],
+            'SC' => ['WING-SC', 'org-wing-sc'],
         ];
 
         $out = [];
-        foreach ($defs as $key => $def) {
-            $out[$key] = HrmsDepartment::query()->firstOrCreate(
-                ['code' => $def['code']],
-                ['name' => $def['name'], 'status' => 'active'],
-            );
+        foreach ($map as $key => $codes) {
+            $wingId = HrmsOrgWing::query()
+                ->where(function ($q) use ($codes, $key): void {
+                    $q->whereIn('code', $codes)
+                        ->orWhereIn('externalId', $codes)
+                        ->orWhere('code', 'LIKE', '%'.$key.'%');
+                })
+                ->value('id');
+
+            if ($wingId) {
+                $out[$key] = (int) $wingId;
+            }
         }
 
         return $out;
     }
 
     /**
-     * @param  array<string, HrmsDepartment>  $departments
+     * @param  array<string, int>  $wings
      */
-    private function resolveDepartmentId(
+    private function resolveOrgWingId(
         string $title,
         ?string $level,
-        array $departments,
-        int $hqDeptId,
-    ): int {
+        array $wings,
+        ?int $hqWingId,
+    ): ?int {
         $t = strtolower($title);
 
         if (preg_match('/\b(pd&a|p&bd|planning|nsis|m&e|innovation|project appraisal)\b/', $t)) {
-            return $departments['PD']->id;
+            return $wings['PD'] ?? $hqWingId;
         }
         if (preg_match('/\b(finance|accounts|admin|hr|estate|a&f|procurement|audit)\b/', $t)) {
-            return $departments['AF']->id;
+            return $wings['AF'] ?? $hqWingId;
         }
         if (preg_match('/\b(accreditation|certification|affiliation|registration|quality)\b/', $t)) {
-            return $departments['AC']->id;
+            return $wings['AC'] ?? $hqWingId;
         }
         if (preg_match('/\b(curricula|standards|s&c|assessment|trade|ttb|training)\b/', $t)) {
-            return $departments['SC']->id;
+            return $wings['SC'] ?? $hqWingId;
         }
 
-        return $hqDeptId;
+        return $hqWingId;
     }
 }

@@ -4,6 +4,9 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
 use App\Filament\Auth\Pages\Login as CustomLogin;
+use App\Filament\Pages\HrmsReports;
+use App\Filament\Pages\Reports\HrmsReportAttendance;
+use App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics;
 use App\Filament\Pages\HrmsTraining;
 use App\Filament\Pages\MyHrmsAttendance;
 use App\Filament\Pages\MyHrmsLeave;
@@ -11,7 +14,6 @@ use App\Filament\Pages\MyHrmsTraining;
 use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
-use App\Filament\Resources\HrmsDepartments\HrmsDepartmentResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgHeadResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSectionResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource;
@@ -63,7 +65,6 @@ class AdminPanelProvider extends PanelProvider
             ->maxContentWidth(Width::Full)
             ->homeUrl('/admin/dashboard')
             ->resources([
-                HrmsDepartmentResource::class,
                 HrmsOrgHeadResource::class,
                 HrmsOrgWingResource::class,
                 HrmsOrgSectionResource::class,
@@ -80,6 +81,9 @@ class AdminPanelProvider extends PanelProvider
                 Profile::class,
                 ChangePassword::class,
                 HrmsTraining::class,
+                HrmsReports::class,
+                HrmsReportAttendance::class,
+                HrmsReportWorkforceAnalytics::class,
                 MyHrmsLeave::class,
                 MyHrmsAttendance::class,
                 MyHrmsTraining::class,

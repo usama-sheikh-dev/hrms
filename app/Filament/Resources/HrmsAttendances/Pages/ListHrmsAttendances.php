@@ -11,11 +11,13 @@ use App\Imports\HrmsAttendanceImport;
 use App\Imports\HrmsAttendanceImportResult;
 use App\Models\HrmsAttendance;
 use App\Models\HrmsEmployee;
+use App\Services\Hrms\HrmsAttendanceReportService;
 use App\Services\Hrms\HrmsAttendanceService;
 use App\Support\Hrms;
 use Carbon\Carbon;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use Livewire\WithFileUploads;
 use LogicException;
@@ -45,11 +47,9 @@ class ListHrmsAttendances extends ListRecords
     /** '' = all statuses. */
     public string $statusFilter = '';
 
-    /** '' = all months (Y-m key when set). */
-    public string $calendarMonth = '';
+    public string $dateFrom = '';
 
-    /** '' = all dates; today = today only. */
-    public string $todayFilter = '';
+    public string $dateTo = '';
 
     public string $alertType = '';
 
@@ -57,6 +57,8 @@ class ListHrmsAttendances extends ListRecords
 
     /** @var mixed */
     public $importFile = null;
+
+    public ?int $detailEmployeeId = null;
 
     protected function getHeaderActions(): array
     {
@@ -157,6 +159,102 @@ class ListHrmsAttendances extends ListRecords
         }
     }
 
+    public function openEmployeeDetail(int $employeeId): void
+    {
+        abort_unless(HrmsAttendanceResource::canViewAny(), 403);
+
+        $this->detailEmployeeId = $employeeId;
+    }
+
+    public function closeEmployeeDetail(): void
+    {
+        $this->detailEmployeeId = null;
+    }
+
+    public function getDetailEmployee(): ?HrmsEmployee
+    {
+        if ($this->detailEmployeeId === null) {
+            return null;
+        }
+
+        return HrmsEmployee::query()->find($this->detailEmployeeId);
+    }
+
+    /**
+     * @return Collection<int, HrmsAttendance>
+     */
+    public function getEmployeeDetailRecords(): Collection
+    {
+        if ($this->detailEmployeeId === null) {
+            return collect();
+        }
+
+        $period = $this->resolvedDetailPeriod();
+
+        return app(HrmsAttendanceReportService::class)->dayRecordsForEmployee(
+            $this->detailEmployeeId,
+            $period['from'],
+            $period['to'],
+        );
+    }
+
+    /**
+     * @return array{from: string, to: string}
+     */
+    public function resolvedDetailPeriod(): array
+    {
+        $today = now()->format('Y-m-d');
+
+        if ($this->dateFrom !== '' && $this->dateTo !== '') {
+            $from = $this->dateFrom;
+            $to = $this->dateTo;
+        } elseif ($this->dateFrom !== '') {
+            $from = $this->dateFrom;
+            $to = $today;
+        } elseif ($this->dateTo !== '') {
+            $from = '2000-01-01';
+            $to = $this->dateTo;
+        } else {
+            $from = now()->startOfMonth()->format('Y-m-d');
+            $to = $today;
+        }
+
+        if ($to > $today) {
+            $to = $today;
+        }
+
+        if ($from > $to) {
+            $from = $to;
+        }
+
+        return [
+            'from' => $from,
+            'to' => $to,
+        ];
+    }
+
+    public function detailPeriodSubtitle(): string
+    {
+        $period = $this->resolvedDetailPeriod();
+
+        try {
+            $from = Carbon::parse($period['from'])->format('M j, Y');
+            $to = Carbon::parse($period['to'])->format('M j, Y');
+
+            if ($from === $to) {
+                return $from;
+            }
+
+            if ($this->dateFrom === '' && $this->dateTo !== '') {
+                return __('Through').' '.$to;
+            }
+
+            return "{$from} — {$to}";
+        } catch (\Throwable) {
+            return $period['from'].' — '.$period['to'];
+        }
+    }
+
     public function checkOutRow(int $attendanceId): void
     {
         $record = HrmsAttendance::query()->with('employee')->find($attendanceId);
@@ -188,20 +286,17 @@ class ListHrmsAttendances extends ListRecords
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $query = HrmsAttendance::query()->with(['employee.department']);
-
-        if ($this->calendarMonth !== '' && preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth)) {
-            [$y, $m] = explode('-', $this->calendarMonth);
-            $query->whereYear('attendanceDate', (int) $y)
-                ->whereMonth('attendanceDate', (int) $m);
-        }
+        $query = HrmsAttendance::query()->with(['employee.orgWing']);
 
         if ($this->employeeFilter !== '') {
             $query->where('employeeId', (int) $this->employeeFilter);
         }
 
-        if ($this->todayFilter === 'today') {
-            $query->whereDate('attendanceDate', Carbon::today());
+        if ($this->dateFrom !== '') {
+            $query->whereDate('attendanceDate', '>=', $this->dateFrom);
+        }
+        if ($this->dateTo !== '') {
+            $query->whereDate('attendanceDate', '<=', $this->dateTo);
         }
 
         if ($this->statusFilter === 'missing_check_out') {
@@ -232,10 +327,10 @@ class ListHrmsAttendances extends ListRecords
                 ->orderBy('att_emp_sort.lastName', $dir)
                 ->orderBy('att_emp_sort.firstName', $dir)
                 ->select($table.'.*');
-        } elseif ($this->sortColumn === 'department') {
+        } elseif ($this->sortColumn === 'wing') {
             $query->leftJoin('hrms_employees as att_emp_d', 'att_emp_d.id', '=', $table.'.employeeId')
-                ->leftJoin('hrms_departments as att_dept_sort', 'att_dept_sort.id', '=', 'att_emp_d.departmentId')
-                ->orderBy('att_dept_sort.name', $dir)
+                ->leftJoin('hrms_org_wings as att_wing_sort', 'att_wing_sort.id', '=', 'att_emp_d.orgWingId')
+                ->orderBy('att_wing_sort.name', $dir)
                 ->select($table.'.*');
         } elseif ($this->sortColumn && in_array($this->sortColumn, ['attendanceDate', 'status', 'totalHours', 'id'], true)) {
             $query->orderBy($table.'.'.$this->sortColumn, $dir);
@@ -292,26 +387,37 @@ class ListHrmsAttendances extends ListRecords
     public function updatedListSearch(): void
     {
         $this->page = 1;
+        $this->closeEmployeeDetail();
     }
 
     public function updatedEmployeeFilter(): void
     {
         $this->page = 1;
+        $this->closeEmployeeDetail();
     }
 
     public function updatedStatusFilter(): void
     {
         $this->page = 1;
+        $this->closeEmployeeDetail();
     }
 
-    public function updatedCalendarMonth(): void
+    public function updatedDateFrom(): void
     {
         $this->page = 1;
+        $this->closeEmployeeDetail();
+        if ($this->dateFrom !== '' && $this->dateTo !== '' && $this->dateTo < $this->dateFrom) {
+            $this->dateTo = $this->dateFrom;
+        }
     }
 
-    public function updatedTodayFilter(): void
+    public function updatedDateTo(): void
     {
         $this->page = 1;
+        $this->closeEmployeeDetail();
+        if ($this->dateFrom !== '' && $this->dateTo !== '' && $this->dateTo < $this->dateFrom) {
+            $this->dateFrom = $this->dateTo;
+        }
     }
 
     public function updatedTableRecordsPerPage(): void
@@ -321,14 +427,15 @@ class ListHrmsAttendances extends ListRecords
 
     public function resetFilters(): void
     {
+        $this->closeEmployeeDetail();
         $this->listSearch = '';
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->employeeFilter = '';
         $this->statusFilter = '';
-        $this->calendarMonth = '';
-        $this->todayFilter = '';
+        $this->dateFrom = '';
+        $this->dateTo = '';
         $this->page = 1;
         $this->dispatchFiltersReset();
     }
@@ -397,12 +504,6 @@ class ListHrmsAttendances extends ListRecords
     {
         $resource = static::getResource();
 
-        $monthOptions = [];
-        for ($i = 0; $i < 18; $i++) {
-            $d = now()->subMonths($i);
-            $monthOptions[$d->format('Y-m')] = $d->format('M Y');
-        }
-
         $canImport = $resource::canCreate();
 
         return [
@@ -411,7 +512,6 @@ class ListHrmsAttendances extends ListRecords
             'createLabel' => 'Create manual entry',
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'canImportAttendance' => $canImport,
-            'calendarMonthOptions' => $monthOptions,
             'employeeFilterOptions' => HrmsEmployee::query()
                 ->where('isActive', true)
                 ->orderBy('lastName')

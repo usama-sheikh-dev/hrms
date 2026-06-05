@@ -29,7 +29,6 @@ class HrmsOrgUnit extends Model
         'name',
         'code',
         'parentId',
-        'legacyDepartmentId',
         'sortOrder',
         'isFixed',
         'status',
@@ -39,7 +38,6 @@ class HrmsOrgUnit extends Model
     {
         return [
             'parentId' => 'integer',
-            'legacyDepartmentId' => 'integer',
             'sortOrder' => 'integer',
             'isFixed' => 'boolean',
             'createdAt' => 'datetime',
@@ -55,11 +53,6 @@ class HrmsOrgUnit extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parentId');
-    }
-
-    public function legacyDepartment(): BelongsTo
-    {
-        return $this->belongsTo(HrmsDepartment::class, 'legacyDepartmentId');
     }
 
     public function scopeActive($query)

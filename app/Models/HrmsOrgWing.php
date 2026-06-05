@@ -23,7 +23,6 @@ class HrmsOrgWing extends Model
         'headId',
         'code',
         'name',
-        'legacyDepartmentId',
         'sortOrder',
         'isFixed',
         'status',
@@ -33,7 +32,6 @@ class HrmsOrgWing extends Model
     {
         return [
             'headId' => 'integer',
-            'legacyDepartmentId' => 'integer',
             'sortOrder' => 'integer',
             'isFixed' => 'boolean',
             'createdAt' => 'datetime',
@@ -44,11 +42,6 @@ class HrmsOrgWing extends Model
     public function head(): BelongsTo
     {
         return $this->belongsTo(HrmsOrgHead::class, 'headId');
-    }
-
-    public function legacyDepartment(): BelongsTo
-    {
-        return $this->belongsTo(HrmsDepartment::class, 'legacyDepartmentId');
     }
 
     public function sections(): HasMany

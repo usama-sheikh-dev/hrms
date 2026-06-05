@@ -14,14 +14,14 @@ class RecruitmentApiController extends BaseController
 {
     public function jobsIndex(Request $request): JsonResponse
     {
-        $query = HrmsJob::query()->with(['department', 'postedByUser']);
+        $query = HrmsJob::query()->with(['orgWing', 'postedByUser']);
 
         if ($request->filled('status')) {
             $query->where('status', (string) $request->query('status'));
         }
 
-        if ($request->filled('department_id')) {
-            $query->where('departmentId', (int) $request->query('department_id'));
+        if ($request->filled('org_wing_id')) {
+            $query->where('orgWingId', (int) $request->query('org_wing_id'));
         }
 
         if ($request->filled('q')) {
@@ -42,7 +42,7 @@ class RecruitmentApiController extends BaseController
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:150'],
-            'department_id' => ['required', 'integer', 'exists:hrms_departments,id'],
+            'org_wing_id' => ['required', 'integer', 'exists:hrms_org_wings,id'],
             'description' => ['nullable', 'string'],
             'requirements' => ['nullable', 'string'],
             'experience_level' => ['nullable', 'string', 'max:50'],
@@ -52,7 +52,7 @@ class RecruitmentApiController extends BaseController
 
         $job = new HrmsJob;
         $job->title = $validated['title'];
-        $job->departmentId = (int) $validated['department_id'];
+        $job->orgWingId = (int) $validated['org_wing_id'];
         $job->description = $validated['description'] ?? null;
         $job->requirements = $validated['requirements'] ?? null;
         $job->experienceLevel = $validated['experience_level'] ?? null;
@@ -61,14 +61,14 @@ class RecruitmentApiController extends BaseController
         $job->postedBy = (int) $request->user()->getAuthIdentifier();
         $job->save();
 
-        $job->load(['department', 'postedByUser']);
+        $job->load(['orgWing', 'postedByUser']);
 
         return response()->json($job, 201);
     }
 
     public function jobsShow(int $id): JsonResponse
     {
-        $job = HrmsJob::query()->with(['department', 'postedByUser'])->findOrFail($id);
+        $job = HrmsJob::query()->with(['orgWing', 'postedByUser'])->findOrFail($id);
 
         return response()->json($job);
     }
@@ -79,7 +79,7 @@ class RecruitmentApiController extends BaseController
 
         $validated = $request->validate([
             'title' => ['sometimes', 'string', 'max:150'],
-            'department_id' => ['sometimes', 'integer', 'exists:hrms_departments,id'],
+            'org_wing_id' => ['sometimes', 'integer', 'exists:hrms_org_wings,id'],
             'description' => ['nullable', 'string'],
             'requirements' => ['nullable', 'string'],
             'experience_level' => ['nullable', 'string', 'max:50'],
@@ -90,8 +90,8 @@ class RecruitmentApiController extends BaseController
         if (array_key_exists('title', $validated)) {
             $job->title = $validated['title'];
         }
-        if (array_key_exists('department_id', $validated)) {
-            $job->departmentId = (int) $validated['department_id'];
+        if (array_key_exists('org_wing_id', $validated)) {
+            $job->orgWingId = (int) $validated['org_wing_id'];
         }
         if (array_key_exists('description', $validated)) {
             $job->description = $validated['description'];
@@ -110,7 +110,7 @@ class RecruitmentApiController extends BaseController
         }
 
         $job->save();
-        $job->load(['department', 'postedByUser']);
+        $job->load(['orgWing', 'postedByUser']);
 
         return response()->json($job);
     }
@@ -125,7 +125,7 @@ class RecruitmentApiController extends BaseController
 
         $job->status = $validated['status'];
         $job->save();
-        $job->load(['department', 'postedByUser']);
+        $job->load(['orgWing', 'postedByUser']);
 
         return response()->json($job);
     }

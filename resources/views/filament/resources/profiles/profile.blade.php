@@ -186,17 +186,13 @@
                                                 </div>
                                                 @if($showHrmsEmployeeDetails && $hrmsEmployee)
                                                     <div class="tab-pane p-0 border-0 hidden" id="profile-employee-tab-pane" role="tabpanel">
-                                                        <div class="p-4 border rounded-3 bg-slate-50/50">
-                                                            <p class="text-sm text-textmuted mb-4">
-                                                                {{ __('Personal details, qualifications, organogram placement (head, wing, section, sub-sections), and documents on file.') }}
-                                                            </p>
-                                                            <div class="hrms-ui-ref fi-hrms-shell profile-employee-details">
-                                                                <x-hrms.employee-details-sections
-                                                                    :employee="$hrmsEmployee"
-                                                                    :role-label="$hrmsRoleLabel"
-                                                                    :placement-steps="$hrmsPlacementSteps"
-                                                                />
-                                                            </div>
+                                                        <div class="hrms-ui-ref profile-employee-details">
+                                                            <x-hrms.employee-details-sections
+                                                                layout="unified"
+                                                                :employee="$hrmsEmployee"
+                                                                :role-label="$hrmsRoleLabel"
+                                                                :placement-steps="$hrmsPlacementSteps"
+                                                            />
                                                         </div>
                                                     </div>
                                                 @endif
@@ -213,14 +209,6 @@
     </div>
 </div>
 
-<style>
-    .profile-employee-details .hrms-employee-view-summary {
-        margin-top: 0;
-    }
-    .profile-employee-details .hrms-detail-dl {
-        margin-bottom: 0;
-    }
-</style>
 
 @push('scripts')
 <script>

@@ -7,13 +7,11 @@ namespace App\Filament\Resources\HrmsLeaveRequests\Pages;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
-use App\Models\HrmsEmployee;
 use App\Models\HrmsLeaveRequest;
 use App\Models\HrmsLeaveType;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
-use App\Support\HrmsLeaveStats;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use InvalidArgumentException;
@@ -34,9 +32,6 @@ class ListHrmsLeaveRequests extends ListRecords
     public ?string $sortDirection = null;
 
     public int $page = 1;
-
-    /** '' = all employees (HR only). */
-    public string $employeeFilter = '';
 
     /** '' = all statuses. */
     public string $statusFilter = '';
@@ -217,8 +212,6 @@ class ListHrmsLeaveRequests extends ListRecords
             } else {
                 $query->whereRaw('1 = 0');
             }
-        } elseif ($this->employeeFilter !== '') {
-            $query->where('employeeId', (int) $this->employeeFilter);
         }
 
         if ($this->statusFilter !== '') {
@@ -317,11 +310,6 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->page = 1;
     }
 
-    public function updatedEmployeeFilter(): void
-    {
-        $this->page = 1;
-    }
-
     public function updatedStatusFilter(): void
     {
         $this->page = 1;
@@ -343,24 +331,10 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
-        $this->employeeFilter = '';
         $this->statusFilter = '';
         $this->leaveTypeFilter = '';
         $this->page = 1;
         $this->dispatchFiltersReset();
-    }
-
-    /**
-     * @return array<string, int>
-     */
-    public function getLeaveKpis(): array
-    {
-        $headcount = HrmsEmployee::query()
-            ->where('isActive', true)
-            ->where('status', 'active')
-            ->count();
-
-        return HrmsLeaveStats::summarize($this->scopedLeaveQuery(), $headcount);
     }
 
     /**
@@ -378,17 +352,8 @@ class ListHrmsLeaveRequests extends ListRecords
             'boxTitle' => 'Leave records',
             'createLabel' => 'Create leave',
             'createUrl' => $showCreate ? $resource::getUrl('create') : null,
-            'showEmployeeFilter' => $canViewAll,
             'showHrFilters' => $canViewAll,
             'authEmployeeId' => $authEmp,
-            'leaveKpis' => $canViewAll ? $this->getLeaveKpis() : null,
-            'employeeFilterOptions' => $canViewAll
-                ? HrmsEmployee::query()
-                    ->where('isActive', true)
-                    ->orderBy('lastName')
-                    ->orderBy('firstName')
-                    ->get(['id', 'firstName', 'lastName', 'employeeCode'])
-                : collect(),
             'leaveTypeFilterOptions' => HrmsLeaveType::query()
                 ->where('status', 'active')
                 ->orderBy('name')

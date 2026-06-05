@@ -7,6 +7,7 @@ namespace App\Observers;
 use App\Models\HrmsEmployee;
 use App\Models\User;
 use App\Services\HrmsEmployeeCodeGenerator;
+use App\Support\HrmsDesignationPlacement;
 
 class HrmsEmployeeObserver
 {
@@ -21,14 +22,21 @@ class HrmsEmployeeObserver
 
     public function saving(HrmsEmployee $employee): void
     {
-        if ($employee->designationId && $employee->departmentId) {
-            $valid = \App\Models\HrmsDesignation::query()
-                ->where('id', $employee->designationId)
-                ->where('departmentId', $employee->departmentId)
-                ->exists();
-            if (! $valid) {
+        if ($employee->designationId) {
+            $designation = \App\Models\HrmsDesignation::query()->find($employee->designationId);
+            if ($designation && ! HrmsDesignationPlacement::matchesEmployeePlacement(
+                $designation,
+                [
+                    'orgHeadId' => $employee->orgHeadId,
+                    'orgWingId' => $employee->orgWingId,
+                    'orgSectionId' => $employee->orgSectionId,
+                    'orgSubSection1Id' => $employee->orgSubSection1Id,
+                    'orgSubSection2Id' => $employee->orgSubSection2Id,
+                ],
+                $employee->roleLevelCode,
+            )) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'designationId' => __('The selected designation does not belong to the selected department.'),
+                    'designationId' => __('The selected designation does not match the employee organogram placement.'),
                 ]);
             }
         }

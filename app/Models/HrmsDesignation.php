@@ -2,11 +2,9 @@
 
 namespace App\Models;
 
-use App\Support\HrmsOrganogram;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class HrmsDesignation extends Model
 {
@@ -21,7 +19,6 @@ class HrmsDesignation extends Model
     protected $fillable = [
         'name',
         'roleLevelCode',
-        'departmentId',
         'level',
         'status',
         'orgHeadId',
@@ -34,7 +31,6 @@ class HrmsDesignation extends Model
     protected function casts(): array
     {
         return [
-            'departmentId' => 'integer',
             'orgHeadId' => 'integer',
             'orgWingId' => 'integer',
             'orgSectionId' => 'integer',
@@ -45,15 +41,9 @@ class HrmsDesignation extends Model
         ];
     }
 
-    public function department(): BelongsTo
+    public function orgWing(): BelongsTo
     {
-        return $this->belongsTo(HrmsDepartment::class, 'departmentId');
-    }
-
-    public function orgSection(): HasOne
-    {
-        return $this->hasOne(HrmsOrgUnit::class, 'legacyDepartmentId', 'departmentId')
-            ->where('level', HrmsOrganogram::LEVEL_SECTION);
+        return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
     }
 
     public function employees(): HasMany

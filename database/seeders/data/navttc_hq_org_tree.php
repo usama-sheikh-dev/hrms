@@ -16,7 +16,6 @@ return [
             'code' => 'WING-PD',
             'name' => 'Director General (Planning & Development)',
             'level' => 'wing',
-            'legacyDepartmentCode' => 'PD',
             'children' => [
                 [
                     'id' => 'org-sec-pd-nsis',
@@ -97,7 +96,6 @@ return [
             'code' => 'WING-AF',
             'name' => 'Director General (Administration & Finance)',
             'level' => 'wing',
-            'legacyDepartmentCode' => 'AF',
             'children' => [
                 ['id' => 'org-sec-af-admin', 'code' => 'SEC-ADMIN', 'name' => 'Director (Administration)', 'level' => 'section', 'children' => [[
                     'id' => 'org-ss1-af-admin-dd', 'code' => 'SS1-DD-ADMIN', 'name' => 'Deputy Director (Administration)', 'level' => 'sub_section_1',
@@ -122,7 +120,6 @@ return [
             'code' => 'WING-AC',
             'name' => 'Director General (Accreditation & Certification)',
             'level' => 'wing',
-            'legacyDepartmentCode' => 'AC',
             'children' => [
                 ['id' => 'org-sec-ac-accred', 'code' => 'SEC-ACCRED', 'name' => 'Director (Accreditation)', 'level' => 'section', 'children' => [[
                     'id' => 'org-ss1-ac-accred-dd', 'code' => 'SS1-DD-ACCRED', 'name' => 'Deputy Director (Accreditation)', 'level' => 'sub_section_1',
@@ -143,7 +140,6 @@ return [
             'code' => 'WING-SC',
             'name' => 'Director General (Sector Coordination)',
             'level' => 'wing',
-            'legacyDepartmentCode' => 'SC',
             'children' => [
                 ['id' => 'org-sec-sc-curr', 'code' => 'SEC-CURR', 'name' => 'Director (Curricula)', 'level' => 'section', 'children' => [[
                     'id' => 'org-ss1-sc-curr-dd', 'code' => 'SS1-DD-CURR', 'name' => 'Deputy Director (Curricula)', 'level' => 'sub_section_1',

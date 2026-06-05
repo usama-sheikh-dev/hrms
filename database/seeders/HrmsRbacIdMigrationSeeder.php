@@ -26,7 +26,6 @@ final class HrmsRbacIdMigrationSeeder extends Seeder
     /** Same order as {@see HrmsPermissionsSeeder} displayOrder 1–14. */
     private const HRMS_PERMISSION_CODES_ORDERED = [
         'HRMS_DASHBOARD',
-        'HRMS_DEPARTMENTS',
         'HRMS_DESIGNATIONS',
         'HRMS_EMPLOYEES',
         'HRMS_EMPLOYEE_DOCUMENTS',

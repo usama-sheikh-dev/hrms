@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Models\HrmsDepartment;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsOrgWing;
 use Illuminate\Database\Seeder;
 
 /**
@@ -15,20 +15,20 @@ class HrmsSampleEmployeesSeeder extends Seeder
 {
     public function run(): void
     {
-        $deptIt = HrmsDepartment::firstOrCreate(
-            ['code' => 'IT-SEED'],
-            ['name' => 'Information Technology', 'status' => 'active']
+        $wingIt = HrmsOrgWing::query()->firstOrCreate(
+            ['code' => 'WING-IT-SEED'],
+            ['externalId' => 'org-wing-it-seed', 'name' => 'Information Technology', 'status' => 'active', 'sortOrder' => 0, 'isFixed' => false]
         );
 
-        $deptHr = HrmsDepartment::firstOrCreate(
-            ['code' => 'HR-SEED'],
-            ['name' => 'Human Resources', 'status' => 'active']
+        $wingHr = HrmsOrgWing::query()->firstOrCreate(
+            ['code' => 'WING-HR-SEED'],
+            ['externalId' => 'org-wing-hr-seed', 'name' => 'Human Resources', 'status' => 'active', 'sortOrder' => 1, 'isFixed' => false]
         );
 
         $desigEngineer = HrmsDesignation::firstOrCreate(
             [
                 'name' => 'Software Engineer',
-                'departmentId' => $deptIt->id,
+                'orgWingId' => $wingIt->id,
             ],
             ['level' => 'L2', 'status' => 'active']
         );
@@ -36,7 +36,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
         $desigLead = HrmsDesignation::firstOrCreate(
             [
                 'name' => 'Team Lead',
-                'departmentId' => $deptIt->id,
+                'orgWingId' => $wingIt->id,
             ],
             ['level' => 'L3', 'status' => 'active']
         );
@@ -44,7 +44,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
         $desigHrOfficer = HrmsDesignation::firstOrCreate(
             [
                 'name' => 'HR Officer',
-                'departmentId' => $deptHr->id,
+                'orgWingId' => $wingHr->id,
             ],
             ['level' => 'L1', 'status' => 'active']
         );
@@ -65,7 +65,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                 'lastName' => 'Malik',
                 'email' => 'sara.malik@hrms-sample.local',
                 'empNumber' => 'OFF-1001',
-                'departmentId' => $deptIt->id,
+                'orgWingId' => $wingIt->id,
                 'designationId' => $desigEngineer->id,
             ],
             [
@@ -73,7 +73,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                 'lastName' => 'Hassan',
                 'email' => 'omar.hassan@hrms-sample.local',
                 'empNumber' => 'OFF-1002',
-                'departmentId' => $deptIt->id,
+                'orgWingId' => $wingIt->id,
                 'designationId' => $desigEngineer->id,
             ],
             [
@@ -81,7 +81,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                 'lastName' => 'Raza',
                 'email' => 'fatima.raza@hrms-sample.local',
                 'empNumber' => 'OFF-1003',
-                'departmentId' => $deptIt->id,
+                'orgWingId' => $wingIt->id,
                 'designationId' => $desigLead->id,
             ],
             [
@@ -89,7 +89,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                 'lastName' => 'Ahmed',
                 'email' => 'bilal.ahmed@hrms-sample.local',
                 'empNumber' => 'OFF-1004',
-                'departmentId' => $deptHr->id,
+                'orgWingId' => $wingHr->id,
                 'designationId' => $desigHrOfficer->id,
             ],
             [
@@ -97,7 +97,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                 'lastName' => 'Khan',
                 'email' => 'ayesha.khan@hrms-sample.local',
                 'empNumber' => 'OFF-1005',
-                'departmentId' => $deptHr->id,
+                'orgWingId' => $wingHr->id,
                 'designationId' => $desigHrOfficer->id,
             ],
             [
@@ -105,7 +105,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                 'lastName' => 'Siddiqui',
                 'email' => 'hassan.siddiqui@hrms-sample.local',
                 'empNumber' => 'OFF-1006',
-                'departmentId' => $deptIt->id,
+                'orgWingId' => $wingIt->id,
                 'designationId' => $desigEngineer->id,
             ],
         ];

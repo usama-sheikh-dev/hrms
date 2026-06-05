@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Concerns;
 
 /**
- * Shared Filament section column layout for HRMS reference screens (Departments baseline).
+ * Shared Filament section column layout for HRMS reference screens.
  */
 final class HrmsFormLayout
 {
     /**
-     * Single column on small viewports, two columns from md up — matches Departments UI.
+     * Single column on small viewports, two columns from md up.
      *
      * @return array<string, int>
      */

@@ -24,7 +24,6 @@ class HrmsRolePermissionsSeeder extends Seeder
         $matrix = [
             'HRMS_ADMIN' => [
                 'HRMS_DASHBOARD' => $full,
-                'HRMS_DEPARTMENTS' => $full,
                 'HRMS_ORG_UNITS' => $full,
                 'HRMS_DESIGNATIONS' => $full,
                 'HRMS_EMPLOYEES' => $full,
@@ -41,7 +40,6 @@ class HrmsRolePermissionsSeeder extends Seeder
             ],
             'HRMS_HR' => [
                 'HRMS_DASHBOARD' => $full,
-                'HRMS_DEPARTMENTS' => $full,
                 'HRMS_ORG_UNITS' => $full,
                 'HRMS_DESIGNATIONS' => $full,
                 'HRMS_EMPLOYEES' => $full,
