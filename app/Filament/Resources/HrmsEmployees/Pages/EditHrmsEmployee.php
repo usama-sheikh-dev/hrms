@@ -97,12 +97,6 @@ class EditHrmsEmployee extends EditRecord
 
         $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
 
-        if (blank($data['departmentId'] ?? null) && filled($data['designationId'] ?? null)) {
-            $data['departmentId'] = \App\Models\HrmsDesignation::query()
-                ->whereKey($data['designationId'])
-                ->value('departmentId');
-        }
-
         return $data;
     }
 

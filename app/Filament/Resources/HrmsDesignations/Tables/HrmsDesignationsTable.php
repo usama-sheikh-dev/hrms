@@ -16,11 +16,12 @@ class HrmsDesignationsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['department']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['orgWing']))
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
-                TextColumn::make('department.name')
+                TextColumn::make('orgWing.name')
+                    ->label('Wing')
                     ->searchable(),
                 TextColumn::make('level')
                     ->searchable(),

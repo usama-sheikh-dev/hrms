@@ -23,7 +23,7 @@ class HrmsEmployeesTable
             ->modifyQueryUsing(fn ($query) => $query
                 ->where('isActive', true)
                 ->with([
-                    'department',
+                    'orgWing',
                     'designation',
                     'employeeType',
                     'manager',
@@ -70,8 +70,8 @@ class HrmsEmployeesTable
                 TextColumn::make('empNumber')
                     ->label('Emp #')
                     ->searchable(),
-                TextColumn::make('department.name')
-                    ->label('Department'),
+                TextColumn::make('orgWing.name')
+                    ->label('Wing'),
                 TextColumn::make('designation.name')
                     ->label('Designation'),
                 TextColumn::make('employeeType.name')
@@ -102,9 +102,9 @@ class HrmsEmployeesTable
                     ->placeholder('—'),
             ])
             ->filters([
-                SelectFilter::make('departmentId')
-                    ->relationship('department', 'name')
-                    ->label('Department'),
+                SelectFilter::make('orgWingId')
+                    ->relationship('orgWing', 'name')
+                    ->label('Wing'),
             ])
             ->recordActions([
                 EditAction::make(),

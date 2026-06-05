@@ -82,7 +82,7 @@ class ListHrmsEmployees extends ListRecords
         $query = HrmsEmployee::query()
             ->where('hrms_employees.isActive', true)
             ->with([
-                'department',
+                'orgWing',
                 'designation',
                 'employeeType',
                 'manager',
@@ -104,9 +104,9 @@ class ListHrmsEmployees extends ListRecords
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
-        if ($this->sortColumn === 'department') {
-            $query->leftJoin('hrms_departments as emp_list_dept', 'emp_list_dept.id', '=', 'hrms_employees.departmentId')
-                ->orderBy('emp_list_dept.name', $dir)
+        if ($this->sortColumn === 'wing') {
+            $query->leftJoin('hrms_org_wings as emp_list_wing', 'emp_list_wing.id', '=', 'hrms_employees.orgWingId')
+                ->orderBy('emp_list_wing.name', $dir)
                 ->select('hrms_employees.*');
         } elseif ($this->sortColumn === 'designation') {
             $query->leftJoin('hrms_designations as emp_list_desig', 'emp_list_desig.id', '=', 'hrms_employees.designationId')

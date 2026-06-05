@@ -2,8 +2,9 @@
 
 
 
+use App\Filament\Pages\Reports\HrmsReportAttendance;
 use App\Support\HrmsOrganogram;
-
+use App\Support\HrmsReportCatalog;
 use App\Support\HrmsRouting;
 
 use Illuminate\Support\Facades\Route;
@@ -24,7 +25,8 @@ $legacyResourceRedirects = [
 
     'hrms-designations' => HrmsRouting::RESOURCE_DESIGNATIONS,
 
-    'hrms-departments' => HrmsRouting::RESOURCE_DEPARTMENTS,
+    'hrms-departments' => HrmsRouting::RESOURCE_WINGS,
+    'departments' => HrmsRouting::RESOURCE_WINGS,
 
     'hrms-jobs' => HrmsRouting::RESOURCE_JOBS,
 
@@ -382,4 +384,20 @@ Route::get('/admin/recruitment/convert-application', function () {
 
 Route::permanentRedirect('/admin/hrms', '/admin/dashboard');
 
+$legacyAttendanceReportTabs = [
+    'reports/daily-attendance' => HrmsReportAttendance::TAB_DAILY,
+    'reports/late-arrivals' => HrmsReportAttendance::TAB_DAILY,
+    'reports/absentees' => HrmsReportAttendance::TAB_DAILY,
+    'reports/missing-checkout' => HrmsReportAttendance::TAB_DAILY,
+];
+
+foreach ($legacyAttendanceReportTabs as $path => $tab) {
+    Route::get('/admin/'.$path, function () use ($tab) {
+        return redirect()->to(HrmsReportAttendance::getUrl().'?tab='.$tab, 301);
+    });
+}
+
+Route::permanentRedirect('/admin/reports/workforce-analytics', '/admin/'.HrmsReportCatalog::SLUG_EMPLOYEE_ANALYTICS);
+Route::permanentRedirect('/admin/reports/workforce-analytics/{path}', '/admin/'.HrmsReportCatalog::SLUG_EMPLOYEE_ANALYTICS.'/{path}')
+    ->where('path', '.*');
 

@@ -1,4 +1,4 @@
-{{-- Attendance list: same shell + custom table + x-table-pagination as Departments / Designations --}}
+{{-- Attendance list: same shell + custom table + x-table-pagination as Designations / Employees --}}
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
@@ -53,10 +53,6 @@
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
                         @php
-                            $attMonthOptions = [['id' => '', 'name' => 'All months']];
-                            foreach ($calendarMonthOptions ?? [] as $ym => $label) {
-                                $attMonthOptions[] = ['id' => (string) $ym, 'name' => $label];
-                            }
                             $attEmployeeOptions = [['id' => '', 'name' => 'All employees']];
                             foreach ($employeeFilterOptions ?? [] as $emp) {
                                 $attEmployeeOptions[] = [
@@ -64,10 +60,6 @@
                                     'name' => $emp->employeeCode.' — '.trim($emp->firstName.' '.$emp->lastName),
                                 ];
                             }
-                            $attTodayOptions = [
-                                ['id' => '', 'name' => 'All dates'],
-                                ['id' => 'today', 'name' => 'Today only'],
-                            ];
                             $attStatusOptions = [
                                 ['id' => '', 'name' => 'All statuses'],
                                 ['id' => 'present', 'name' => 'Present'],
@@ -78,33 +70,30 @@
                                 ['id' => 'missing_check_out', 'name' => 'Missing check-out'],
                             ];
                         @endphp
-                        <x-hrms.list-box-header :title="$boxTitle">
-                            <x-hrms.list-filter-dropdown
-                                :options="$attTodayOptions"
-                                wireModel="todayFilter"
-                                placeholder="All dates"
-                                searchPlaceholder="Search..."
-                            />
-                            <x-hrms.list-filter-dropdown
-                                :options="$attMonthOptions"
-                                wireModel="calendarMonth"
-                                placeholder="All months"
-                                searchPlaceholder="Search months..."
-                            />
+                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar">
+                            <x-hrms.list-filter-toolbar>
+                                <x-slot:fields>
+                            <x-hrms.list-filter-date-range />
                             <x-hrms.list-filter-dropdown
                                 :options="$attEmployeeOptions"
                                 wireModel="employeeFilter"
                                 placeholder="All employees"
                                 searchPlaceholder="Search employees..."
+                                :compact="true"
                             />
                             <x-hrms.list-filter-dropdown
                                 :options="$attStatusOptions"
                                 wireModel="statusFilter"
                                 placeholder="All statuses"
                                 searchPlaceholder="Search statuses..."
+                                :compact="true"
                             />
-                            <x-hrms.list-filter-search placeholder="Search employee name, code, email..." />
-                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->calendarMonth) || filled($this->todayFilter)" />
+                            <x-hrms.list-filter-search placeholder="Search employee name, code, email..." :compact="true" />
+                                </x-slot:fields>
+                                <x-slot:actions>
+                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->dateFrom) || filled($this->dateTo)" />
+                                </x-slot:actions>
+                            </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
@@ -148,12 +137,12 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Code</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('department')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('wing')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Department</span>
-                                                    @if($this->getSortDirection('department') === 'asc')
+                                                    <span>Wing</span>
+                                                    @if($this->getSortDirection('wing') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('department') === 'desc')
+                                                    @elseif($this->getSortDirection('wing') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -192,14 +181,14 @@
                                     <tbody
                                         wire:key="hrms-attendance-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,employeeFilter,statusFilter,calendarMonth,todayFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,checkInRow,checkOutRow,importAttendance,importFile"
+                                        wire:target="listSearch,tableRecordsPerPage,employeeFilter,statusFilter,dateFrom,dateTo,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,checkInRow,checkOutRow,importAttendance,importFile,openEmployeeDetail,closeEmployeeDetail"
                                     >
                                         @forelse($rows as $row)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                                 <td class="text-sm">{{ $row->attendanceDate?->format('M j, Y') ?? '—' }}</td>
                                                 <td class="font-medium">{{ $row->employee?->full_name ?? '—' }}</td>
                                                 <td class="font-mono text-sm">{{ $row->employee?->employeeCode ?? '—' }}</td>
-                                                <td>{{ $row->employee?->department?->name ?? '—' }}</td>
+                                                <td>{{ $row->employee?->orgWing?->name ?? '—' }}</td>
                                                 <td class="text-sm">{{ $fmtTime($row->checkInTime) }}</td>
                                                 <td class="text-sm">{{ $fmtTime($row->checkOutTime) }}</td>
                                                 <td class="text-end text-sm">{{ $row->totalHours !== null ? number_format((float) $row->totalHours, 2) : '—' }}</td>
@@ -268,11 +257,15 @@
                                                                 </a>
                                                             </li>
                                                         @endif
-                                                        @if(\App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource::canEdit($row))
+                                                        @if($row->employeeId && \App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource::canViewAny())
                                                             <li>
-                                                                <a href="{{ \App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource::getUrl('edit', ['record' => $row]) }}" class="ti-dropdown-item">
-                                                                    <i class="ri-pencil-line me-2"></i>Edit
-                                                                </a>
+                                                                <button
+                                                                    type="button"
+                                                                    class="ti-dropdown-item w-full text-start"
+                                                                    wire:click.stop="openEmployeeDetail({{ $row->employeeId }})"
+                                                                >
+                                                                    <i class="ri-eye-line me-2"></i>View
+                                                                </button>
                                                             </li>
                                                         @endif
                                                     </x-hrms.table-row-actions>
@@ -290,7 +283,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,employeeFilter,statusFilter,calendarMonth,todayFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,checkInRow,checkOutRow,importAttendance,importFile"
+                                    wire:target="listSearch,tableRecordsPerPage,employeeFilter,statusFilter,dateFrom,dateTo,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,checkInRow,checkOutRow,importAttendance,importFile,openEmployeeDetail,closeEmployeeDetail"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
@@ -311,6 +304,14 @@
             </div>
         </div>
     </div>
+
+    @if($this->detailEmployeeId)
+        <x-hrms.attendance-detail-modal
+            :employee="$this->getDetailEmployee()"
+            :records="$this->getEmployeeDetailRecords()"
+            :period-subtitle="$this->detailPeriodSubtitle()"
+        />
+    @endif
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

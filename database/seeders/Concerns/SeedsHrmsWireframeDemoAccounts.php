@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders\Concerns;
 
-use App\Models\HrmsDepartment;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsOrgHead;
@@ -37,10 +36,12 @@ trait SeedsHrmsWireframeDemoAccounts
             return;
         }
 
-        $departments = [
-            'HQ' => (int) (HrmsDepartment::query()->where('code', 'HQ')->value('id') ?? 1),
-            'PD' => (int) (HrmsDepartment::query()->where('code', 'PD')->value('id') ?? 1),
-            'AF' => (int) (HrmsDepartment::query()->where('code', 'AF')->value('id') ?? 1),
+        $wings = [
+            'HQ' => (int) (HrmsOrgWing::query()->where('externalId', 'org-head')->value('id')
+                ?? HrmsOrgWing::query()->orderBy('id')->value('id')
+                ?? 0),
+            'PD' => (int) (HrmsOrgWing::query()->where('externalId', 'org-wing-pd')->value('id') ?? 0),
+            'AF' => (int) (HrmsOrgWing::query()->where('externalId', 'org-wing-af')->value('id') ?? 0),
         ];
 
         $managerIds = [];
@@ -74,11 +75,11 @@ trait SeedsHrmsWireframeDemoAccounts
                 $this->assignDemoUserRole($loginId, (string) $row['orgRole'], $systemId, $seederNotes);
             }
 
-            $deptKey = (string) ($row['departmentKey'] ?? 'PD');
-            $fallbackDeptId = $departments[$deptKey] ?? $departments['PD'];
-            ['designationId' => $designationId, 'departmentId' => $departmentId] = $this->resolveDemoDesignation(
+            $wingKey = (string) ($row['wingKey'] ?? 'PD');
+            $fallbackWingId = $wings[$wingKey] ?? $wings['PD'];
+            ['designationId' => $designationId, 'orgWingId' => $orgWingId] = $this->resolveDemoDesignation(
                 (string) $row['designationTitle'],
-                $fallbackDeptId,
+                $fallbackWingId,
             );
             $managerId = isset($row['managerKey']) ? ($managerIds[$row['managerKey']] ?? null) : null;
 
@@ -86,7 +87,7 @@ trait SeedsHrmsWireframeDemoAccounts
                 $row,
                 $loginId,
                 $designationId,
-                $departmentId,
+                $orgWingId,
                 $employeeTypeId,
                 $managerId,
             );
@@ -221,9 +222,9 @@ trait SeedsHrmsWireframeDemoAccounts
     }
 
     /**
-     * @return array{designationId: int, departmentId: int}
+     * @return array{designationId: int, orgWingId: int}
      */
-    private function resolveDemoDesignation(string $title, int $fallbackDepartmentId): array
+    private function resolveDemoDesignation(string $title, int $fallbackOrgWingId): array
     {
         $des = HrmsDesignation::query()->where('name', $title)->first();
 
@@ -236,7 +237,7 @@ trait SeedsHrmsWireframeDemoAccounts
         if (! $des) {
             $des = HrmsDesignation::query()->create([
                 'name' => $title,
-                'departmentId' => $fallbackDepartmentId,
+                'orgWingId' => $fallbackOrgWingId > 0 ? $fallbackOrgWingId : null,
                 'level' => 'HQ',
                 'status' => 'active',
             ]);
@@ -244,7 +245,7 @@ trait SeedsHrmsWireframeDemoAccounts
 
         return [
             'designationId' => (int) $des->id,
-            'departmentId' => (int) $des->departmentId,
+            'orgWingId' => (int) ($des->orgWingId ?? $fallbackOrgWingId),
         ];
     }
 
@@ -255,7 +256,7 @@ trait SeedsHrmsWireframeDemoAccounts
         array $row,
         int $loginId,
         int $designationId,
-        int $departmentId,
+        int $orgWingId,
         int $employeeTypeId,
         ?int $managerId,
     ): int {
@@ -268,7 +269,7 @@ trait SeedsHrmsWireframeDemoAccounts
             'lastName' => $row['lastName'],
             'email' => $email,
             'phone' => '03001234567',
-            'departmentId' => $departmentId,
+            'orgWingId' => $orgWingId > 0 ? $orgWingId : null,
             'designationId' => $designationId,
             'roleLevelCode' => $row['roleLevelCode'],
             'employeeTypeId' => $employeeTypeId,

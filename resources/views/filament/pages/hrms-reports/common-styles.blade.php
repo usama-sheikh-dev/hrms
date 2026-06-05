@@ -1,0 +1,133 @@
+@push('styles')
+<style>
+    .hrms-reports-index-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 11.5rem;
+        border-radius: 0.875rem;
+        box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+        transition: border-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s ease;
+        overflow: hidden;
+    }
+
+    .hrms-report-card-link {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        height: 100%;
+    }
+
+    .hrms-report-card-link:focus-visible .hrms-reports-index-card {
+        outline: 2px solid rgb(var(--primary-rgb, 59 130 246) / 0.55);
+        outline-offset: 2px;
+    }
+
+    .hrms-report-card-link:hover .hrms-reports-index-card {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 28px -8px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06);
+    }
+
+    .hrms-reports-index-card__body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        padding: 1.25rem 1.35rem 1.15rem;
+    }
+
+    .hrms-reports-index-card__icon {
+        width: 2.75rem;
+        height: 2.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.65rem;
+        flex-shrink: 0;
+        font-size: 1.35rem;
+        line-height: 1;
+    }
+
+    .hrms-reports-index-card__cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin-top: auto;
+        padding-top: 1.1rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        transition: gap 0.2s ease;
+    }
+
+    .hrms-report-card-link:hover .hrms-reports-index-card__cta { gap: 0.5rem; }
+    .hrms-reports-index-card__cta i { font-size: 1rem; transition: transform 0.2s ease; }
+    .hrms-report-card-link:hover .hrms-reports-index-card__cta i { transform: translateX(3px); }
+
+    .hrms-reports-index-card--attendance .hrms-reports-index-card__icon { background: rgb(14 165 233 / 0.1); color: rgb(2 132 199); }
+    .hrms-reports-index-card--attendance .hrms-reports-index-card__cta { color: rgb(2 132 199); }
+    .hrms-reports-index-card--late .hrms-reports-index-card__icon { background: rgb(245 158 11 / 0.12); color: rgb(180 83 9); }
+    .hrms-reports-index-card--late .hrms-reports-index-card__cta { color: rgb(180 83 9); }
+    .hrms-reports-index-card--absent .hrms-reports-index-card__icon { background: rgb(239 68 68 / 0.1); color: rgb(220 38 38); }
+    .hrms-reports-index-card--absent .hrms-reports-index-card__cta { color: rgb(220 38 38); }
+    .hrms-reports-index-card--checkout .hrms-reports-index-card__icon { background: rgb(168 85 247 / 0.12); color: rgb(126 34 206); }
+    .hrms-reports-index-card--checkout .hrms-reports-index-card__cta { color: rgb(126 34 206); }
+    .hrms-reports-index-card--analytics .hrms-reports-index-card__icon { background: rgb(16 185 129 / 0.12); color: rgb(5 150 105); }
+    .hrms-reports-index-card--analytics .hrms-reports-index-card__cta { color: rgb(5 150 105); }
+
+    .hrms-report-page .box-header { position: relative; overflow: visible; }
+    .hrms-report-page [id^="dropdownMenu-"] { z-index: 9999 !important; }
+    .hrms-report-page .data-table-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+    }
+    .hrms-report-page .data-table-component { min-width: 100%; width: 100%; }
+    .hrms-report-page .data-table-component thead th {
+        padding: 0.5rem 0.75rem !important;
+        font-size: 0.875rem !important;
+    }
+
+    /* Filter toolbar on report pages */
+    .hrms-report-page .hrms-list-box-header--toolbar .hrms-list-filter-toolbar {
+        gap: 0.625rem 0.875rem;
+    }
+    .hrms-report-filters__field {
+        width: 100%;
+        max-width: 12rem;
+    }
+    @media (min-width: 640px) {
+        .hrms-report-filters__field {
+            width: 12rem;
+            max-width: none;
+        }
+    }
+    .hrms-report-filters__field--date > div {
+        width: 100%;
+        max-width: none;
+    }
+    .hrms-report-filters__field .reusable-dropdown-trigger,
+    .hrms-report-filters__field .form-control {
+        min-height: 2.625rem;
+        border-radius: 0.375rem;
+    }
+    .hrms-report-filters__actions {
+        margin-left: 0;
+    }
+    @media (min-width: 1024px) {
+        .hrms-report-filters__actions {
+            margin-left: auto;
+        }
+    }
+    .hrms-report-page .box.hrms-report-panel > .box-header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid rgb(226 232 240 / 0.9);
+        overflow: visible;
+    }
+    @media (min-width: 768px) {
+        .hrms-report-page .box.hrms-report-panel > .box-header {
+            padding: 1.25rem 1.5rem;
+        }
+    }
+</style>
+@endpush

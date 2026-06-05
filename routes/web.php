@@ -5,6 +5,7 @@ use App\Http\Controllers\Hrms\AttendanceApiController;
 use App\Http\Controllers\Hrms\HrmsAttendanceImportTemplateController;
 use App\Http\Controllers\Hrms\LeaveApiController;
 use App\Http\Controllers\Hrms\RecruitmentApiController;
+use App\Http\Controllers\Hrms\ReportsApiController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -56,7 +57,7 @@ Route::middleware([
         Route::get('/employee/{employeeId}', [AttendanceApiController::class, 'employeeHistory'])
             ->whereNumber('employeeId')
             ->name('hrms.api.attendance.employee');
-        Route::get('/reports/department-day', [AttendanceApiController::class, 'departmentDay'])->name('hrms.api.attendance.reports.department-day');
+        Route::get('/reports/wing-day', [AttendanceApiController::class, 'wingDay'])->name('hrms.api.attendance.reports.wing-day');
         Route::get('/reports/late', [AttendanceApiController::class, 'lateList'])->name('hrms.api.attendance.reports.late');
         Route::get('/reports/missing-check-out', [AttendanceApiController::class, 'missingCheckOut'])->name('hrms.api.attendance.reports.missing-checkout');
     });
@@ -105,6 +106,17 @@ Route::middleware([
         Route::middleware(['hrms.ability:recruitment.delete'])->delete('/{id}', [RecruitmentApiController::class, 'jobsDestroy'])
             ->whereNumber('id')
             ->name('hrms.api.jobs.destroy');
+    });
+
+    Route::middleware(['hrms.ability:reports.view'])->prefix('reports')->group(function (): void {
+        Route::get('/dashboard', [ReportsApiController::class, 'dashboard'])->name('hrms.api.reports.dashboard');
+        Route::get('/attendance/daily', [ReportsApiController::class, 'attendanceDaily'])->name('hrms.api.reports.attendance.daily');
+        Route::get('/attendance/monthly', [ReportsApiController::class, 'attendanceMonthly'])->name('hrms.api.reports.attendance.monthly');
+        Route::get('/attendance/late', [ReportsApiController::class, 'attendanceLate'])->name('hrms.api.reports.attendance.late');
+        Route::get('/attendance/absent', [ReportsApiController::class, 'attendanceAbsent'])->name('hrms.api.reports.attendance.absent');
+        Route::get('/attendance/missing-check-out', [ReportsApiController::class, 'attendanceMissingCheckOut'])->name('hrms.api.reports.attendance.missing-checkout');
+        Route::get('/employees/employment-types', [ReportsApiController::class, 'employeesEmploymentTypes'])->name('hrms.api.reports.employees.types');
+        Route::get('/employees/status-summary', [ReportsApiController::class, 'employeesStatusSummary'])->name('hrms.api.reports.employees.status');
     });
 });
 

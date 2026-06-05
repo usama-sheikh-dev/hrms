@@ -16,7 +16,7 @@ final class HrmsEmployeeDesignationOptions
      */
     public static function optionsForForm(
         ?string $roleCode,
-        ?int $departmentId,
+        ?int $orgWingId,
         array $placement,
     ): array {
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
@@ -24,7 +24,7 @@ final class HrmsEmployeeDesignationOptions
         }
 
         if (! $roleCode || ! HrmsNavttcRoleLevels::isHqHierarchy($roleCode)) {
-            return self::catalogOptionsByDepartment($departmentId);
+            return self::catalogOptionsByWing($orgWingId);
         }
 
         if (! HrmsEmployeeRoleOrgPlacement::isPlacementComplete($placement, $roleCode)) {
@@ -39,7 +39,7 @@ final class HrmsEmployeeDesignationOptions
         $options = [];
         $labelsSeen = [];
 
-        foreach (self::catalogRows($roleCode, $departmentId, $placement) as $des) {
+        foreach (self::catalogRows($roleCode, $orgWingId, $placement) as $des) {
             $label = $des->name.($des->level ? ' ('.$des->level.')' : '');
             $norm = strtolower($des->name);
             $labelsSeen[$norm] = true;
@@ -58,16 +58,16 @@ final class HrmsEmployeeDesignationOptions
             $options['u:'.$unitId] = $label;
         }
 
-        return self::sortOptions($options, $departmentId);
+        return self::sortOptions($options, $orgWingId);
     }
 
     /**
      * @param  array<string, string>  $options
      * @return array<string, string>
      */
-    private static function sortOptions(array $options, ?int $preferredDepartmentId): array
+    private static function sortOptions(array $options, ?int $preferredOrgWingId): array
     {
-        if (! $preferredDepartmentId) {
+        if (! $preferredOrgWingId) {
             asort($options);
 
             return $options;
@@ -96,7 +96,7 @@ final class HrmsEmployeeDesignationOptions
             $data['designationId'] = self::resolveCatalogIdForUnit(
                 $data['roleLevelCode'] ?? null,
                 $unit,
-                isset($data['departmentId']) ? (int) $data['departmentId'] : null,
+                isset($data['orgWingId']) ? (int) $data['orgWingId'] : null,
             );
         } elseif (str_starts_with($pick, 'd:')) {
             $data['designationId'] = (int) substr($pick, 2);
@@ -123,13 +123,9 @@ final class HrmsEmployeeDesignationOptions
             }
             $current = HrmsOrgUnit::query()->find($current->parentId);
         }
-
-        if ($unit->legacyDepartmentId) {
-            $data['departmentId'] = $unit->legacyDepartmentId;
-        }
     }
 
-    private static function resolveCatalogIdForUnit(?string $roleCode, ?HrmsOrgUnit $unit, ?int $departmentId): ?int
+    private static function resolveCatalogIdForUnit(?string $roleCode, ?HrmsOrgUnit $unit, ?int $orgWingId): ?int
     {
         if (! $roleCode) {
             return null;
@@ -145,7 +141,7 @@ final class HrmsEmployeeDesignationOptions
             }
         }
 
-        $rows = self::catalogRows($roleCode, $departmentId, null);
+        $rows = self::catalogRows($roleCode, $orgWingId, null);
 
         return $rows->first()?->id;
     }
@@ -154,7 +150,7 @@ final class HrmsEmployeeDesignationOptions
      * @param  array<string, mixed>|null  $placement
      * @return Collection<int, HrmsDesignation>
      */
-    private static function catalogRows(?string $roleCode, ?int $departmentId, ?array $placement): Collection
+    private static function catalogRows(?string $roleCode, ?int $orgWingId, ?array $placement): Collection
     {
         $role = HrmsNavttcRoleLevels::get($roleCode);
         if (! $role) {
@@ -164,8 +160,8 @@ final class HrmsEmployeeDesignationOptions
         $query = HrmsDesignation::query()->active()->orderBy('name', 'asc');
 
         $isHq = HrmsNavttcRoleLevels::isHqHierarchy($roleCode);
-        if (! $isHq && $departmentId) {
-            $query->where('departmentId', $departmentId);
+        if (! $isHq && $orgWingId) {
+            $query->where('orgWingId', $orgWingId);
         }
 
         $matched = $query->get()->filter(function (HrmsDesignation $des) use ($role, $roleCode, $placement) {
@@ -185,11 +181,11 @@ final class HrmsEmployeeDesignationOptions
             return $bps === $role['bps'];
         });
 
-        if (! $isHq || ! $departmentId) {
+        if (! $isHq || ! $orgWingId) {
             return $matched->values();
         }
 
-        $preferred = $matched->filter(fn (HrmsDesignation $d) => (int) $d->departmentId === $departmentId);
+        $preferred = $matched->filter(fn (HrmsDesignation $d) => (int) $d->orgWingId === $orgWingId);
         if ($preferred->isNotEmpty() && $preferred->count() === $matched->count()) {
             return $preferred->values();
         }
@@ -354,15 +350,15 @@ final class HrmsEmployeeDesignationOptions
     /**
      * @return array<string, string>
      */
-    private static function catalogOptionsByDepartment(?int $departmentId): array
+    private static function catalogOptionsByWing(?int $orgWingId): array
     {
-        if (! $departmentId) {
+        if (! $orgWingId) {
             return [];
         }
 
         return HrmsDesignation::query()
             ->active()
-            ->where('departmentId', $departmentId)
+            ->where('orgWingId', $orgWingId)
             ->orderBy('name', 'asc')
             ->pluck('name', 'id')
             ->mapWithKeys(fn ($name, $id) => ['d:'.$id => $name])

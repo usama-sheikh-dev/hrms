@@ -36,7 +36,7 @@ class HrmsJob extends Model
         'jobCode',
         'title',
         'bps',
-        'departmentId',
+        'orgWingId',
         'description',
         'summary',
         'responsibilities',
@@ -63,7 +63,7 @@ class HrmsJob extends Model
     protected function casts(): array
     {
         return [
-            'departmentId' => 'integer',
+            'orgWingId' => 'integer',
             'positionsCount' => 'integer',
             'minimumExperienceYears' => 'integer',
             'postedBy' => 'integer',
@@ -77,9 +77,9 @@ class HrmsJob extends Model
         ];
     }
 
-    public function department(): BelongsTo
+    public function orgWing(): BelongsTo
     {
-        return $this->belongsTo(HrmsDepartment::class, 'departmentId');
+        return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
     }
 
     public function postedByUser(): BelongsTo

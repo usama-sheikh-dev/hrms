@@ -18,7 +18,7 @@ final class HrmsRouting
     public const API_PREFIX = 'hrms-api';
 
     /** Filament resource slugs (plural). */
-    public const RESOURCE_DEPARTMENTS = 'departments';
+    public const RESOURCE_WINGS = 'wings';
 
     public const RESOURCE_DESIGNATIONS = 'designations';
 
@@ -32,6 +32,8 @@ final class HrmsRouting
 
     /** Filament custom page slugs (plural / nested). */
     public const PAGE_TRAININGS = 'trainings';
+
+    public const PAGE_REPORTS = 'reports';
 
     public const PAGE_MY_LEAVE_REQUESTS = 'my-leave-requests';
 

@@ -56,7 +56,7 @@ class HrmsEmployeeDemoLoginSeeder extends Seeder
                 'lastName' => $title,
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_EMPLOYEE,
                 'designationTitle' => $title,
-                'departmentKey' => 'PD',
+                'wingKey' => 'PD',
                 'hrmsRole' => 'HRMS_EMPLOYEE',
                 'orgRole' => null,
                 'placement' => $placement,

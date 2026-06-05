@@ -26,6 +26,7 @@
             </x-reusable-page-breadcrumb>
 
             <x-hrms.employee-details-sections
+                layout="unified"
                 :employee="$employee"
                 :role-label="$roleLabel"
                 :placement-steps="$placementSteps"

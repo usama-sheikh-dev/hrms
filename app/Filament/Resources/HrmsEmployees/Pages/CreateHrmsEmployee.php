@@ -15,10 +15,14 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
+use Illuminate\Support\Str;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 class CreateHrmsEmployee extends CreateRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
 
@@ -26,6 +30,12 @@ class CreateHrmsEmployee extends CreateRecord
 
     /** @var list<array<string, mixed>> */
     protected array $pendingDocuments = [];
+
+    /** @var array<string, string> */
+    public array $pendingDocumentTypes = [];
+
+    /** @var array<string, TemporaryUploadedFile|null> */
+    public array $pendingDocumentFiles = [];
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
@@ -56,9 +66,7 @@ class CreateHrmsEmployee extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $this->pendingDocuments = is_array($data['pendingDocuments'] ?? null)
-            ? $data['pendingDocuments']
-            : [];
+        $this->pendingDocuments = $this->buildPendingDocumentsFromUploads();
         unset($data['pendingDocuments'], $data['projectId']);
 
         $data['status'] = 'active';
@@ -67,12 +75,6 @@ class CreateHrmsEmployee extends CreateRecord
 
         $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
 
-        if (blank($data['departmentId'] ?? null) && filled($data['designationId'] ?? null)) {
-            $data['departmentId'] = HrmsDesignation::query()
-                ->whereKey($data['designationId'])
-                ->value('departmentId');
-        }
-
         return $data;
     }
 
@@ -80,12 +82,16 @@ class CreateHrmsEmployee extends CreateRecord
     {
         HrmsEmployeeDocumentStorage::storePendingForEmployee($this->record, $this->pendingDocuments);
         $this->pendingDocuments = [];
+        $this->pendingDocumentTypes = [];
+        $this->pendingDocumentFiles = [];
 
         parent::afterCreate();
     }
 
     protected function beforeValidate(): void
     {
+        $this->validatePendingDocuments();
+
         $placement = [
             'orgHeadId' => $this->data['orgHeadId'] ?? null,
             'orgWingId' => $this->data['orgWingId'] ?? null,
@@ -113,6 +119,69 @@ class CreateHrmsEmployee extends CreateRecord
             ->success()
             ->title(__('Employee created successfully.'))
             ->seconds(6);
+    }
+
+    public function addPendingDocument(): void
+    {
+        $key = 'doc_'.Str::lower(Str::random(8));
+        $this->pendingDocumentTypes[$key] = '';
+    }
+
+    public function removePendingDocument(string $key): void
+    {
+        unset($this->pendingDocumentTypes[$key], $this->pendingDocumentFiles[$key]);
+    }
+
+    protected function validatePendingDocuments(): void
+    {
+        foreach ($this->pendingDocumentTypes as $key => $type) {
+            $type = trim((string) $type);
+            $file = $this->pendingDocumentFiles[$key] ?? null;
+
+            if ($type === '' && $file === null) {
+                continue;
+            }
+
+            if ($type === '') {
+                $this->addError('pendingDocumentTypes.'.$key, __('Document type is required when a file is uploaded.'));
+
+                continue;
+            }
+
+            if ($file === null) {
+                $this->addError('pendingDocumentFiles.'.$key, __('Please choose a file for this document type.'));
+
+                continue;
+            }
+
+            if (strlen($type) > 100) {
+                $this->addError('pendingDocumentTypes.'.$key, __('Document type must not exceed 100 characters.'));
+            }
+        }
+    }
+
+    /**
+     * @return list<array{documentType: string, file: TemporaryUploadedFile|null}>
+     */
+    protected function buildPendingDocumentsFromUploads(): array
+    {
+        $rows = [];
+
+        foreach ($this->pendingDocumentTypes as $key => $type) {
+            $type = trim((string) $type);
+            $file = $this->pendingDocumentFiles[$key] ?? null;
+
+            if ($type === '' && $file === null) {
+                continue;
+            }
+
+            $rows[] = [
+                'documentType' => $type,
+                'file' => $file,
+            ];
+        }
+
+        return $rows;
     }
 
     /**

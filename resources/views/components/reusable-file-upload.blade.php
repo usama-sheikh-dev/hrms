@@ -8,6 +8,8 @@
     'colSpan' => 'xl:col-span-12 col-span-12', // Default to full width
     'helpText' => null, // Custom help text
     'name' => null, // Optional name attribute (auto-generated if not provided)
+    'hideLabel' => false,
+    'compact' => false,
 ])
 
 @php
@@ -36,13 +38,15 @@
     }
 @endphp
 
-<div class="{{ $colSpan }}" wire:key="container_{{ $fieldId }}">
-    <label for="{{ $fieldId }}" class="ti-form-label">
-        {{ $label }}
-        @if($required)
-            <span class="text-danger">*</span>
-        @endif
-    </label>
+<div @class([$colSpan, 'hrms-file-upload-field' => true, 'hrms-file-upload-field--compact' => $compact]) wire:key="container_{{ $fieldId }}">
+    @if(! $hideLabel && ($label !== '' || $required))
+        <label for="{{ $fieldId }}" class="ti-form-label">
+            {{ $label }}
+            @if($required)
+                <span class="text-danger">*</span>
+            @endif
+        </label>
+    @endif
     
     <div class="relative" x-data="{ uploading: false, progress: 0 }" 
          x-on:livewire-upload-start="uploading = true" 
@@ -55,15 +59,12 @@
             id="{{ $fieldId }}"
             wire:model="{{ $wireModel }}"
             accept="{{ $accept }}"
-            class="form-control block w-full border border-gray-200 
-               !p-0
-               file:h-full file:rounded-none file:border-0 
-               file:px-4 file:py-3
-               file:mr-0
-               focus:shadow-sm dark:focus:shadow-white/10 rounded-sm text-sm 
-               focus:z-10 focus:outline-0 focus:border-gray-200 
-               dark:focus:border-white/10 dark:border-white/10 dark:text-white/50
-               @error($errorKey ?? $wireModel) is-invalid border-danger ring-2 ring-red-500 @enderror"
+            @class([
+                'form-control block w-full border border-gray-200 !p-0 file:rounded-none file:border-0 file:mr-0 focus:shadow-sm dark:focus:shadow-white/10 rounded-sm text-sm focus:z-10 focus:outline-0 focus:border-gray-200 dark:focus:border-white/10 dark:border-white/10 dark:text-white/50',
+                'file:h-full file:px-4 file:py-0' => $compact,
+                'file:h-full file:px-4 file:py-3' => ! $compact,
+                'is-invalid border-danger ring-2 ring-red-500' => $errors->has($errorKey ?? $wireModel),
+            ])
             @if($required && !$fileName) required @endif
             x-data="{ isViewOnly: false }"
             x-init="

@@ -474,7 +474,9 @@
     html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page).fi-resource-relation-manager,
     html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page):has(.fi-resource-relation-manager),
     html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page):has(.fi-ta),
-    html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page):has([wire\:partial^='action-modals']) {
+    html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page):has([wire\:partial^='action-modals']),
+    html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page).fi-hrms-shell,
+    html.nvqf-filament-theme-blend .page [wire\:id]:not(.fi-page):has(.fi-hrms-shell) {
         contain: none !important;
     }
 
@@ -839,6 +841,29 @@
         z-index: 1050;
     }
 
+    .hrms-ui-ref .hrms-leave-table-wrap.data-table-wrapper {
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+    }
+
+    .hrms-ui-ref .hrms-leave-table-wrap.data-table-wrapper::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .hrms-ui-ref .hrms-leave-table-wrap.data-table-wrapper::-webkit-scrollbar-thumb {
+        background-color: rgba(148, 163, 184, 0.55);
+        border-radius: 4px;
+    }
+
+    @media (max-width: 1279px) {
+        .hrms-ui-ref .hrms-leave-table {
+            min-width: 72rem;
+        }
+    }
+
     @media (max-width: 1279px) {
         .hrms-ui-ref .hrms-org-units-table {
             min-width: 36rem;
@@ -853,7 +878,7 @@
 
     /*
      |----------------------------------------------------------------------
-     | HRMS (Departments / Designations / Employees) — reference light UI
+     | HRMS (Designations / Employees / Wings) — reference light UI
      | Light gray canvas, white card, table header row, primary blue actions
      |----------------------------------------------------------------------
      */
@@ -1027,32 +1052,132 @@
     .hrms-ui-ref .hrms-kpi-palette-bg-3 { background-color: var(--hrms-kpi-palette-3) !important; color: #fff; }
     .hrms-ui-ref .hrms-kpi-palette-bg-4 { background-color: var(--hrms-kpi-palette-4) !important; color: #fff; }
 
-    /* List panel header — title + search on row 1; filter dropdowns on row 2 */
-    .hrms-ui-ref .hrms-list-box-header--stacked .hrms-list-box-header__filters {
-        border-top: 1px solid #f1f5f9;
-        padding-top: 0.75rem;
+    /* List panel header + filter toolbar */
+    .hrms-ui-ref .hrms-list-box-header--toolbar {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
     }
 
-    .hrms-ui-ref .hrms-list-box-header .box-title {
-        line-height: 1.35;
+    .hrms-ui-ref .hrms-list-box-header--toolbar .hrms-list-box-header__title {
+        padding-bottom: 0;
+        border-bottom: none;
     }
 
-    .hrms-ui-ref .hrms-list-box-header .form-control {
+    .hrms-ui-ref .hrms-list-filter-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1rem;
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-list-filter-toolbar__fields {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        align-content: center;
+        gap: 0.5rem 0.625rem;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .hrms-ui-ref .hrms-list-filter-toolbar__actions {
+        display: inline-flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        align-self: center;
+        gap: 0.5rem;
+        flex: 0 0 auto;
+        padding-left: 0.875rem;
+        margin-left: auto;
+        border-left: 1px solid #e2e8f0;
+    }
+
+    @media (max-width: 767px) {
+        .hrms-ui-ref .hrms-list-filter-toolbar__actions {
+            width: 100%;
+            margin-left: 0;
+            padding-left: 0;
+            padding-top: 0.625rem;
+            border-left: none;
+            border-top: 1px solid #e2e8f0;
+            justify-content: flex-start;
+        }
+    }
+
+    .hrms-ui-ref .hrms-list-box-header--inline .hrms-list-box-header__tools {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header .box-title,
+    .hrms-ui-ref .hrms-list-box-header__title {
+        line-height: 1.3;
+        flex: 0 0 auto;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header .hrms-list-filter-control,
+    .hrms-ui-ref .hrms-list-box-header .form-control,
+    .hrms-ui-ref .hrms-list-filter-toolbar .form-control {
         border-radius: 0.375rem;
         border-color: #e2e8f0;
         box-shadow: none;
+        height: 2rem !important;
+        min-height: 2rem !important;
+        max-height: 2rem !important;
+        padding: 0 0.5rem !important;
+        font-size: 0.8125rem !important;
+        line-height: 1.25;
+    }
+
+    .hrms-ui-ref .hrms-list-filter-date-range .hrms-list-filter-control {
+        height: 1.875rem !important;
+        min-height: 1.875rem !important;
+        max-height: 1.875rem !important;
+    }
+
+    .hrms-ui-ref .hrms-list-filter-dropdown button[type="button"] {
+        height: 2rem !important;
+        min-height: 2rem !important;
+        max-height: 2rem !important;
+        padding: 0 0.5rem !important;
+        font-size: 0.8125rem !important;
+    }
+
+    .hrms-ui-ref .hrms-list-filter-dropdown button[type="button"] span {
+        font-size: 0.8125rem !important;
+    }
+
+    .hrms-ui-ref .hrms-list-filter-date-range input[type="date"],
+    .hrms-ui-ref .hrms-list-filter-single-date input[type="date"],
+    .hrms-ui-ref .hrms-list-filter-month input[type="month"] {
+        color-scheme: light;
+    }
+
+    .hrms-ui-ref .hrms-list-filter-action-btn {
+        height: 2rem !important;
+        min-height: 2rem !important;
+        padding: 0 0.75rem !important;
+        font-size: 0.8125rem !important;
+        line-height: 1.25;
+        display: inline-flex !important;
+        align-items: center !important;
     }
 
     .hrms-ui-ref .hrms-list-box-header,
     .hrms-ui-ref .hrms-list-box-header__tools,
-    .hrms-ui-ref .hrms-list-box-header__filters,
+    .hrms-ui-ref .hrms-list-box-header__toolbar,
+    .hrms-ui-ref .hrms-list-filter-toolbar,
     .hrms-ui-ref .hrms-ref-panel-head.hrms-list-box-header {
         overflow: visible !important;
     }
 
-    .hrms-ui-ref .hrms-list-box-header__tools {
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: thin;
+    .hrms-ui-ref .hrms-list-filter-toolbar__fields > *,
+    .hrms-ui-ref .hrms-list-box-header__tools > * {
+        flex-shrink: 0;
     }
 
     .hrms-ui-ref .hrms-list-filter-dropdown .relative {
@@ -1239,6 +1364,30 @@
         font-size: 1rem;
         font-weight: 600;
         color: #0f172a;
+    }
+
+    .hrms-ui-ref .hrms-employee-details-unified__heading {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: #0f172a;
+        margin: 0 0 1rem;
+        padding-bottom: 0.625rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .hrms-ui-ref .hrms-employee-details-unified__section:last-child {
+        border-bottom: none !important;
+    }
+
+    .profile-employee-details .hrms-employee-details-unified {
+        border: none;
+        box-shadow: none;
+        border-radius: 0.5rem;
+    }
+
+    .profile-employee-details .hrms-employee-details-unified__hero {
+        background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
     }
 
     .hrms-ui-ref .fi-fo-section-header-heading,
@@ -1651,7 +1800,7 @@
         background: rgb(15 23 42 / 0.35) !important;
     }
 
-    /* Filament non-native select (e.g. Department): same visible frame as text inputs */
+    /* Filament non-native select (e.g. Wing): same visible frame as text inputs */
     .hrms-ref-form-user-mgmt-layout .fi-fo-select:not(.fi-fo-select-native) .fi-input-wrp-content-ctn {
         align-items: stretch !important;
         min-height: 2.5rem !important;
@@ -1929,80 +2078,70 @@
         min-height: 2.65rem !important;
     }
 
-    /* Supporting documents repeater — align type + file upload row */
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-item {
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 0.65rem !important;
-        padding: 0.85rem 1rem !important;
-        margin-bottom: 0.75rem !important;
-        background: #f8fafc !important;
+    /* Pending documents table (employee create) */
+    .hrms-employee-create-premium .hrms-pending-documents-field {
+        margin-top: 0.25rem;
     }
 
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-item-header {
-        margin-bottom: 0.5rem !important;
-        padding-bottom: 0 !important;
-        border: none !important;
+    .hrms-employee-create-premium .hrms-pending-documents-field > .mb-3 .ti-form-label {
+        font-weight: 600;
+        color: #334155;
     }
 
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-item-content {
-        display: grid !important;
-        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-        column-gap: 1rem !important;
-        row-gap: 0.75rem !important;
-        align-items: stretch !important;
+    .hrms-employee-create-premium .hrms-pending-documents-field table tbody td {
+        vertical-align: middle !important;
     }
 
-    @media (min-width: 1024px) {
-        .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-type-field {
-            grid-column: span 5 / span 5 !important;
-        }
-
-        .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field {
-            grid-column: span 7 / span 7 !important;
-        }
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-input-cell,
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-action-cell {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 2.65rem;
     }
 
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-type-field,
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field {
-        display: flex !important;
-        flex-direction: column !important;
-        min-height: 100% !important;
-        margin-bottom: 0 !important;
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-action-cell {
+        align-items: flex-end;
     }
 
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-type-field .fi-fo-field-content-col {
-        flex: 1 1 auto !important;
-        display: flex !important;
-        flex-direction: column !important;
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-text-input,
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
+        height: 2.65rem !important;
+        min-height: 2.65rem !important;
+        margin: 0 !important;
     }
 
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-type-field .fi-input-wrp {
-        flex: 1 1 auto !important;
-        min-height: 7.5rem !important;
-        display: flex !important;
-        align-items: center !important;
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field {
+        width: 100%;
+        max-width: none;
+        padding: 0;
+        margin: 0;
     }
 
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field .fi-fo-field-content-col {
-        flex: 1 1 auto !important;
-        display: flex !important;
-        flex-direction: column !important;
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact > .relative {
+        margin: 0;
     }
 
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field .fi-fo-file-upload,
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .hrms-employee-doc-file-field .filepond--root {
-        flex: 1 1 auto !important;
-        min-height: 7.5rem !important;
-        height: 100% !important;
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
+        padding: 0 !important;
+        font-size: 0.8125rem;
+        line-height: 2.65rem;
     }
 
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-add-action {
-        margin-top: 0.25rem !important;
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button {
+        height: 2.65rem !important;
+        min-height: 2.65rem !important;
+        padding: 0 1rem !important;
+        margin: 0 0.75rem 0 0 !important;
+        border: 0;
+        background: #f1f5f9;
+        color: #334155;
+        font-weight: 500;
+        vertical-align: middle;
     }
 
-    .hrms-employee-create-premium .hrms-employee-documents-repeater .fi-fo-repeater-add-action .fi-btn {
-        font-weight: 600 !important;
-        color: #2f4798 !important;
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1 {
+        margin-top: 0.35rem !important;
     }
 
     /* Flatpickr date fields (employee create/edit) */
@@ -2028,11 +2167,18 @@
         width: auto !important;
     }
 
-    .hrms-ui-ref .flatpickr-day.selected,
-    .hrms-ui-ref .flatpickr-day.startRange,
-    .hrms-ui-ref .flatpickr-day.endRange {
+    .hrms-ui-ref .flatpickr-day.selected {
         background: #2f4798 !important;
         border-color: #2f4798 !important;
+    }
+
+    .hrms-ui-ref .flatpickr-calendar:not(.rangeMode) .flatpickr-day.startRange,
+    .hrms-ui-ref .flatpickr-calendar:not(.rangeMode) .flatpickr-day.endRange,
+    .hrms-ui-ref .flatpickr-calendar:not(.rangeMode) .flatpickr-day.inRange {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        color: inherit !important;
     }
 
     .hrms-ui-ref .flatpickr-day.today {

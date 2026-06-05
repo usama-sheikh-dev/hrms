@@ -20,11 +20,11 @@ final class HrmsOrganogramTierSync
      *
      * @param  array<string, mixed>  $tree
      */
-    public function seedTree(array $tree, \Illuminate\Support\Collection $departmentByCode): void
+    public function seedTree(array $tree): void
     {
-        DB::transaction(function () use ($tree, $departmentByCode): void {
+        DB::transaction(function () use ($tree): void {
             $this->clearTiers();
-            $this->seedNode($tree, null, $departmentByCode);
+            $this->seedNode($tree, null);
             $this->rebuildUnifiedOrgUnits();
         });
     }
@@ -42,7 +42,6 @@ final class HrmsOrganogramTierSync
                     $head->code,
                     $head->name,
                     null,
-                    null,
                     $head->sortOrder,
                     $head->isFixed,
                     $head->status,
@@ -56,7 +55,6 @@ final class HrmsOrganogramTierSync
                         $wing->code,
                         $wing->name,
                         $orgId,
-                        $wing->legacyDepartmentId,
                         $wing->sortOrder,
                         $wing->isFixed,
                         $wing->status,
@@ -70,7 +68,6 @@ final class HrmsOrganogramTierSync
                             $section->code,
                             $section->name,
                             $wingOrgId,
-                            null,
                             $section->sortOrder,
                             $section->isFixed,
                             $section->status,
@@ -84,7 +81,6 @@ final class HrmsOrganogramTierSync
                                 $ss1->code,
                                 $ss1->name,
                                 $secOrgId,
-                                null,
                                 $ss1->sortOrder,
                                 $ss1->isFixed,
                                 $ss1->status,
@@ -98,7 +94,6 @@ final class HrmsOrganogramTierSync
                                     $ss2->code,
                                     $ss2->name,
                                     $ss1OrgId,
-                                    null,
                                     $ss2->sortOrder,
                                     $ss2->isFixed,
                                     $ss2->status,
@@ -127,15 +122,9 @@ final class HrmsOrganogramTierSync
     private function seedNode(
         array $node,
         ?int $parentTierId,
-        \Illuminate\Support\Collection $departmentByCode,
         int $sort = 0,
     ): void {
         $level = (string) ($node['level'] ?? '');
-        $legacyDepartmentId = null;
-        if ($level === HrmsOrganogram::LEVEL_WING && ! empty($node['legacyDepartmentCode'])) {
-            $dept = $departmentByCode->get(strtoupper((string) $node['legacyDepartmentCode']));
-            $legacyDepartmentId = $dept?->id;
-        }
 
         $payload = [
             'externalId' => $node['id'],
@@ -151,7 +140,6 @@ final class HrmsOrganogramTierSync
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->create([
                 ...$payload,
                 'headId' => $parentTierId,
-                'legacyDepartmentId' => $legacyDepartmentId,
             ]),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->create([
                 ...$payload,
@@ -178,7 +166,7 @@ final class HrmsOrganogramTierSync
         };
 
         foreach ($node['children'] ?? [] as $i => $child) {
-            $this->seedNode($child, $tierId ? (int) $tierId : null, $departmentByCode, $i);
+            $this->seedNode($child, $tierId ? (int) $tierId : null, $i);
         }
     }
 
@@ -188,7 +176,6 @@ final class HrmsOrganogramTierSync
         string $code,
         string $name,
         ?int $parentId,
-        ?int $legacyDepartmentId,
         int $sortOrder,
         bool $isFixed,
         string $status,
@@ -199,7 +186,6 @@ final class HrmsOrganogramTierSync
             'code' => $code,
             'name' => $name,
             'parentId' => $parentId,
-            'legacyDepartmentId' => $legacyDepartmentId,
             'sortOrder' => $sortOrder,
             'isFixed' => $isFixed,
             'status' => $status,

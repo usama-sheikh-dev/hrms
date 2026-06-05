@@ -9,19 +9,18 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
 use App\Models\Province;
 use App\Support\HrmsEmployeeDesignationOptions;
-use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeReportingManager;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use Carbon\Carbon;
-use Filament\Forms\Components\Repeater;
 use App\Support\HrmsOrganogram;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 class HrmsEmployeeForm
@@ -95,31 +94,7 @@ class HrmsEmployeeForm
                             ->maxSize(2048)
                             ->nullable()
                             ->columnSpanFull(),
-                        Repeater::make('pendingDocuments')
-                            ->label('Supporting documents')
-                            ->schema([
-                                TextInput::make('documentType')
-                                    ->label('Document type')
-                                    ->placeholder('e.g. CNIC, degree, appointment letter')
-                                    ->required()
-                                    ->maxLength(100)
-                                    ->columnSpan(['default' => 12, 'lg' => 5])
-                                    ->extraFieldWrapperAttributes(['class' => 'hrms-employee-doc-type-field']),
-                                FileUpload::make('file')
-                                    ->label('File')
-                                    ->required()
-                                    ->acceptedFileTypes(HrmsEmployeeDocumentStorage::ALLOWED_MIMES)
-                                    ->maxSize(5120)
-                                    ->disk('public')
-                                    ->storeFiles(false)
-                                    ->columnSpan(['default' => 12, 'lg' => 7])
-                                    ->extraFieldWrapperAttributes(['class' => 'hrms-employee-doc-file-field']),
-                            ])
-                            ->columns(12)
-                            ->reorderable(false)
-                            ->defaultItems(0)
-                            ->addActionLabel('Add documents')
-                            ->extraAttributes(['class' => 'hrms-employee-documents-repeater'])
+                        View::make('filament.resources.hrms.employees.partials.pending-documents-upload')
                             ->visible(fn ($livewire): bool => $isCreate($livewire))
                             ->columnSpanFull(),
                     ])
@@ -383,7 +358,7 @@ class HrmsEmployeeForm
 
                     return HrmsEmployeeDesignationOptions::optionsForForm(
                         $get('roleLevelCode'),
-                        HrmsEmployeeOrgPlacement::departmentIdForPlacement($placement),
+                        filled($placement['orgWingId'] ?? null) ? (int) $placement['orgWingId'] : null,
                         $placement,
                     );
                 })

@@ -1,16 +1,21 @@
 {{--
     Table row Actions dropdown — matches registration_sys-1 list tables (institutes, user-management, etc.).
-    Pass a unique dropdownId per row (e.g. 'dropdownDept'.$department->id). Slot = <li>...</li> items.
+    Pass a unique dropdownId per row (e.g. 'dropdownRow'.$record->id). Slot = <li>...</li> items.
 --}}
 @props([
     'dropdownId',
     'wireKey' => null,
 ])
 
+@php
+    $resolvedWireKey = filled($wireKey) ? $wireKey : 'hrms-row-dd-'.$dropdownId;
+@endphp
+
 <div
-    {{ $attributes->class(['hs-dropdown', 'ti-dropdown']) }}
-    @if(filled($wireKey)) wire:key="{{ $wireKey }}" @endif
-    data-hs-dropdown-strategy="fixed"
+    {{ $attributes->class(['hs-dropdown', 'ti-dropdown', 'relative']) }}
+    wire:key="{{ $resolvedWireKey }}"
+    data-hs-dropdown-strategy="absolute"
+    data-hs-dropdown-placement="bottom-end"
 >
     <button
         type="button"

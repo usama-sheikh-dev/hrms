@@ -82,7 +82,7 @@ class ListHrmsDesignations extends ListRecords
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $query = HrmsDesignation::query()->with(['department']);
+        $query = HrmsDesignation::query()->with(['orgWing']);
 
         if ($this->statusFilter === 'active') {
             $query->where('hrms_designations.status', 'active');
@@ -95,8 +95,8 @@ class ListHrmsDesignations extends ListRecords
             $query->where(function ($q) use ($search): void {
                 $q->where('hrms_designations.name', 'LIKE', $search)
                     ->orWhere('hrms_designations.level', 'LIKE', $search)
-                    ->orWhereHas('department', function ($dq) use ($search): void {
-                        $dq->where('name', 'LIKE', $search);
+                    ->orWhereHas('orgWing', function ($wq) use ($search): void {
+                        $wq->where('name', 'LIKE', $search);
                     });
             });
         }
@@ -216,7 +216,7 @@ class ListHrmsDesignations extends ListRecords
             return $stored;
         }
 
-        return $designation->department?->name ?? '—';
+        return $designation->orgWing?->name ?? '—';
     }
 
     /**

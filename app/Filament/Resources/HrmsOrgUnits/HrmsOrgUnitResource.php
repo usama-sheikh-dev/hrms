@@ -160,9 +160,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
 
-        return Hrms::can($user, 'HRMS_ORG_UNITS', 'read')
-
-            || Hrms::can($user, 'HRMS_DEPARTMENTS', 'read');
+        return Hrms::can($user, 'HRMS_ORG_UNITS', 'read');
 
     }
 
@@ -176,9 +174,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
 
-        return Hrms::can($user, 'HRMS_ORG_UNITS', 'create')
-
-            || Hrms::can($user, 'HRMS_DEPARTMENTS', 'create');
+        return Hrms::can($user, 'HRMS_ORG_UNITS', 'create');
 
     }
 
@@ -192,9 +188,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
 
-        return Hrms::can($user, 'HRMS_ORG_UNITS', 'update')
-
-            || Hrms::can($user, 'HRMS_DEPARTMENTS', 'update');
+        return Hrms::can($user, 'HRMS_ORG_UNITS', 'update');
 
     }
 
@@ -206,7 +200,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
         $user = auth()->user();
 
-        if (! Hrms::can($user, 'HRMS_ORG_UNITS', 'delete') && ! Hrms::can($user, 'HRMS_DEPARTMENTS', 'delete')) {
+        if (! Hrms::can($user, 'HRMS_ORG_UNITS', 'delete')) {
 
             return false;
 
@@ -236,9 +230,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
 
-        return Hrms::can($user, 'HRMS_ORG_UNITS', 'delete')
-
-            || Hrms::can($user, 'HRMS_DEPARTMENTS', 'delete');
+        return Hrms::can($user, 'HRMS_ORG_UNITS', 'delete');
 
     }
 

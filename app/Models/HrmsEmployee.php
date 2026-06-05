@@ -36,7 +36,6 @@ class HrmsEmployee extends Model
         'duration',
         'address',
         'profilePhoto',
-        'departmentId',
         'roleLevelCode',
         'orgHeadId',
         'orgWingId',
@@ -60,7 +59,6 @@ class HrmsEmployee extends Model
     protected function casts(): array
     {
         return [
-            'departmentId' => 'integer',
             'orgHeadId' => 'integer',
             'orgWingId' => 'integer',
             'orgSectionId' => 'integer',
@@ -80,11 +78,6 @@ class HrmsEmployee extends Model
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
-    }
-
-    public function department(): BelongsTo
-    {
-        return $this->belongsTo(HrmsDepartment::class, 'departmentId');
     }
 
     public function orgHead(): BelongsTo

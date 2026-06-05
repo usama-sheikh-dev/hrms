@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\HrmsDepartment;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsOrgUnit;
+use App\Models\HrmsOrgWing;
 use App\Support\HrmsOrganogram;
 use Illuminate\Console\Command;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -48,7 +48,6 @@ class ImportHrmsDesignationsFromXls extends Command
         {
             public function readCell($columnAddress, $row, $worksheetName = ''): bool
             {
-                // We only need first columns of staff sheets.
                 return $row <= 5000 && in_array($columnAddress, range('A', 'H'), true);
             }
         });
@@ -72,17 +71,13 @@ class ImportHrmsDesignationsFromXls extends Command
             return self::FAILURE;
         }
 
-        $hqDepartmentId = (int) HrmsDepartment::query()->where('code', 'HQ')->value('id');
-        if (! $hqDepartmentId) {
-            $hqDepartmentId = (int) HrmsDepartment::query()->oldest('id')->value('id');
-        }
-        if (! $hqDepartmentId) {
-            $this->error('No department found for fallback mapping. Create departments first.');
+        $hqWingId = (int) (HrmsOrgWing::query()->orderBy('sortOrder')->orderBy('id')->value('id') ?? 0);
+        if (! $hqWingId) {
+            $this->error('No organogram wing found for fallback mapping. Seed wings first.');
 
             return self::FAILURE;
         }
 
-        // Optional: exact name mapping for when Excel value matches org-unit section name.
         $sections = HrmsOrgUnit::query()
             ->where('level', HrmsOrganogram::LEVEL_SECTION)
             ->with(['parent.parent'])
@@ -93,54 +88,7 @@ class ImportHrmsDesignationsFromXls extends Command
             $sectionIndex[$this->normalize((string) $section->name)] = $section;
         }
 
-        // Ensure NAVTTC departments exist so regex resolution always returns a valid departmentId.
-        $departments = $this->ensureNavttcDepartments();
-
-        // Debug: check whether org tree section units store legacyDepartmentId at all.
-        $totalSectionUnits = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->count();
-        $nonNullLegacyDeptIdsCount = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->whereNotNull('legacyDepartmentId')
-            ->count();
-
-        $distinctLegacyDeptIds = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->whereNotNull('legacyDepartmentId')
-            ->distinct()
-            ->limit(20)
-            ->pluck('legacyDepartmentId')
-            ->all();
-
-        $this->info(sprintf(
-            'Org section units: total=%d, legacyDepartmentId!=NULL=%d, sample legacyDepartmentIds=[%s]',
-            $totalSectionUnits,
-            $nonNullLegacyDeptIdsCount,
-            implode(',', $distinctLegacyDeptIds)
-        ));
-
-        $totalWingUnits = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_WING)
-            ->count();
-        $nonNullWingLegacyDeptIdsCount = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_WING)
-            ->whereNotNull('legacyDepartmentId')
-            ->count();
-        $distinctWingLegacyDeptIds = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_WING)
-            ->whereNotNull('legacyDepartmentId')
-            ->distinct()
-            ->limit(20)
-            ->pluck('legacyDepartmentId')
-            ->all();
-
-        $this->info(sprintf(
-            'Org wing units: total=%d, legacyDepartmentId!=NULL=%d, sample legacyDepartmentIds=[%s]',
-            $totalWingUnits,
-            $nonNullWingLegacyDeptIdsCount,
-            implode(',', $distinctWingLegacyDeptIds)
-        ));
+        $wings = $this->resolveWingsByCode();
 
         $highest = $ws->getHighestDataRow();
         $seen = [];
@@ -162,38 +110,35 @@ class ImportHrmsDesignationsFromXls extends Command
             $level = $bpsRaw !== '' ? ('BPS '.$bpsRaw) : null;
 
             $mappedSection = $sectionIndex[$this->normalize($sectionName)] ?? null;
-            $departmentId = $mappedSection?->legacyDepartmentId ?: $this->resolveDepartmentId($sectionName, $level, $departments, $hqDepartmentId);
-            $uniq = strtolower($designationName).'|'.$departmentId;
+            $orgWingId = $mappedSection?->parent?->id
+                ? (int) $mappedSection->parent->id
+                : $this->resolveOrgWingId($sectionName, $level, $wings, $hqWingId);
+            $uniq = strtolower($designationName).'|'.$orgWingId;
             if (isset($seen[$uniq])) {
                 continue;
             }
             $seen[$uniq] = true;
 
-            // Derive placement from org tree.
-            // In your unified org units table, `legacyDepartmentId` is currently NULL
-            // for both wings and sections (tier sync doesn't persist it for unified units).
-            // So we map wing by wing.name/code matching the resolved department.
-            $wing = null;
-            $department = HrmsDepartment::query()->find((int) $departmentId);
-            $wingQuery = HrmsOrgUnit::query()
+            $wing = HrmsOrgUnit::query()
                 ->where('level', HrmsOrganogram::LEVEL_WING)
-                ->with('parent');
+                ->whereKey($orgWingId)
+                ->with('parent')
+                ->first();
 
-            if ($department) {
-                $wingQuery->where(function ($q) use ($department): void {
-                    $q->where('name', $department->name)
-                        ->orWhere('name', 'LIKE', '%'.$department->name.'%')
-                        ->orWhere('code', $department->code)
-                        ->orWhere('name', 'LIKE', '%'.($department->code ?? '').'%');
-                });
+            if (! $wing) {
+                $wing = HrmsOrgUnit::query()
+                    ->where('level', HrmsOrganogram::LEVEL_WING)
+                    ->where(function ($q) use ($orgWingId): void {
+                        $q->whereKey($orgWingId);
+                    })
+                    ->with('parent')
+                    ->first();
             }
-
-            $wing = $wingQuery->orderBy('sortOrder')->orderBy('name')->first();
 
             $headUnit = $wing?->parent;
 
-            $sectionUnit = null;
-            if ($wing) {
+            $sectionUnit = $mappedSection;
+            if (! $sectionUnit && $wing) {
                 $sectionUnit = HrmsOrgUnit::query()
                     ->where('level', HrmsOrganogram::LEVEL_SECTION)
                     ->where('parentId', (int) $wing->id)
@@ -206,7 +151,7 @@ class ImportHrmsDesignationsFromXls extends Command
                 'designation' => mb_substr($designationName, 0, 100),
                 'level' => $level,
                 'source_section' => $sectionName !== '' ? $sectionName : '—',
-                'department_id' => $departmentId,
+                'org_wing_id' => $orgWingId,
                 'head' => $headUnit?->name ?? '—',
                 'wing' => $wing?->name ?? '—',
                 'section' => $sectionUnit?->name ?? '—',
@@ -231,12 +176,12 @@ class ImportHrmsDesignationsFromXls extends Command
         ));
 
         $this->table(
-            ['Designation', 'Level', 'Source Section', 'DeptId', 'Head', 'Wing', 'Section', 'Mapped'],
+            ['Designation', 'Level', 'Source Section', 'WingId', 'Head', 'Wing', 'Section', 'Mapped'],
             array_map(static fn (array $x): array => [
                 $x['designation'],
                 $x['level'] ?? '—',
                 $x['source_section'],
-                (string) ($x['department_id'] ?? '—'),
+                (string) ($x['org_wing_id'] ?? '—'),
                 $x['head'],
                 $x['wing'],
                 $x['section'],
@@ -254,7 +199,7 @@ class ImportHrmsDesignationsFromXls extends Command
         $updated = 0;
         foreach ($rows as $row) {
             $existing = HrmsDesignation::query()
-                ->where('departmentId', $row['department_id'])
+                ->where('orgWingId', $row['org_wing_id'])
                 ->where('name', $row['designation'])
                 ->first();
 
@@ -266,7 +211,7 @@ class ImportHrmsDesignationsFromXls extends Command
             } else {
                 HrmsDesignation::query()->create([
                     'name' => $row['designation'],
-                    'departmentId' => $row['department_id'],
+                    'orgWingId' => $row['org_wing_id'],
                     'level' => $row['level'],
                     'status' => 'active',
                 ]);
@@ -307,55 +252,57 @@ class ImportHrmsDesignationsFromXls extends Command
     }
 
     /**
-     * @return array<string, HrmsDepartment>
+     * @return array<string, int>
      */
-    private function ensureNavttcDepartments(): array
+    private function resolveWingsByCode(): array
     {
-        $defs = [
-            'HQ' => ['name' => 'NAVTTC HQs', 'code' => 'HQ'],
-            'PD' => ['name' => 'Planning & Development', 'code' => 'PD'],
-            'AF' => ['name' => 'Administration & Finance', 'code' => 'AF'],
-            'AC' => ['name' => 'Accreditation & Certification', 'code' => 'AC'],
-            'SC' => ['name' => 'Standards & Curriculum', 'code' => 'SC'],
+        $map = [
+            'PD' => ['WING-PD', 'org-wing-pd'],
+            'AF' => ['WING-AF', 'org-wing-af'],
+            'AC' => ['WING-AC', 'org-wing-ac'],
+            'SC' => ['WING-SC', 'org-wing-sc'],
         ];
 
         $out = [];
-        foreach ($defs as $key => $def) {
-            $out[$key] = HrmsDepartment::query()->firstOrCreate(
-                ['code' => $def['code']],
-                ['name' => $def['name'], 'status' => 'active'],
-            );
+        foreach ($map as $key => $codes) {
+            $wingId = HrmsOrgWing::query()
+                ->where(function ($q) use ($codes): void {
+                    $q->whereIn('code', $codes)->orWhereIn('externalId', $codes);
+                })
+                ->value('id');
+
+            if ($wingId) {
+                $out[$key] = (int) $wingId;
+            }
         }
 
         return $out;
     }
 
     /**
-     * Decide legacy departmentId from Excel "Section/Field" using regex.
-     *
-     * This matches the rules used by `HrmsNavttcMasterDesignationsSeeder`.
+     * @param  array<string, int>  $wings
      */
-    private function resolveDepartmentId(
+    private function resolveOrgWingId(
         string $sectionField,
         ?string $level,
-        array $departments,
-        int $hqDeptId,
+        array $wings,
+        int $hqWingId,
     ): int {
         $t = strtolower($sectionField);
 
         if (preg_match('/\b(pd&a|p&bd|planning|nsis|m&e|innovation|project appraisal)\b/', $t)) {
-            return (int) $departments['PD']->id;
+            return $wings['PD'] ?? $hqWingId;
         }
         if (preg_match('/\b(finance|accounts|admin|hr|estate|a&f|procurement|audit)\b/', $t)) {
-            return (int) $departments['AF']->id;
+            return $wings['AF'] ?? $hqWingId;
         }
         if (preg_match('/\b(accreditation|certification|affiliation|registration|quality)\b/', $t)) {
-            return (int) $departments['AC']->id;
+            return $wings['AC'] ?? $hqWingId;
         }
         if (preg_match('/\b(curricula|standards|s&c|assessment|trade|ttb|training)\b/', $t)) {
-            return (int) $departments['SC']->id;
+            return $wings['SC'] ?? $hqWingId;
         }
 
-        return $hqDeptId;
+        return $hqWingId;
     }
 }

@@ -179,26 +179,7 @@ final class HrmsEmployeeOrgPlacement
             }
         }
 
-        if (blank($data['departmentId'] ?? null)) {
-            $wingDept = self::legacyDepartmentIdForWing(
-                filled($data['orgWingId'] ?? null) ? (int) $data['orgWingId'] : null,
-            );
-            if ($wingDept) {
-                $data['departmentId'] = $wingDept;
-            }
-        }
-
         return $data;
-    }
-
-    /**
-     * @param  array<string, mixed>  $placement
-     */
-    public static function departmentIdForPlacement(array $placement): ?int
-    {
-        return self::legacyDepartmentIdForWing(
-            filled($placement['orgWingId'] ?? null) ? (int) $placement['orgWingId'] : null,
-        );
     }
 
     /**
@@ -271,18 +252,4 @@ final class HrmsEmployeeOrgPlacement
         return implode(' › ', $parts);
     }
 
-    public static function legacyDepartmentIdForWing(?int $wingId): ?int
-    {
-        if (! $wingId) {
-            return null;
-        }
-
-        if (HrmsOrganogram::usesTierTables()) {
-            return HrmsOrgWing::query()->whereKey($wingId)->value('legacyDepartmentId');
-        }
-
-        $wing = HrmsOrgUnit::query()->find($wingId);
-
-        return $wing?->legacyDepartmentId;
-    }
 }

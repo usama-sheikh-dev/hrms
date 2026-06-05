@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsJobs\Concerns;
 
-use App\Models\HrmsDepartment;
 use App\Models\HrmsJob;
+use App\Models\HrmsOrgWing;
 use App\Support\HrmsJobPosting;
 use Illuminate\Validation\ValidationException;
 
@@ -49,7 +49,7 @@ trait ManagesHrmsJobForm
                 : null,
             'title' => trim((string) ($this->data['title'] ?? '')),
             'bps' => trim((string) ($this->data['bps'] ?? '')),
-            'departmentId' => $this->resolveDepartmentId(),
+            'orgWingId' => $this->resolveOrgWingId(),
             'summary' => $summary,
             'description' => $summary !== '' ? $summary : ($this->data['description'] ?? null),
             'responsibilities' => $this->data['responsibilities'] ?? null,
@@ -147,24 +147,25 @@ trait ManagesHrmsJobForm
         return $data;
     }
 
-    protected function resolveDepartmentId(): int
+    protected function resolveOrgWingId(): int
     {
-        if (isset($this->record) && $this->record instanceof HrmsJob && $this->record->departmentId) {
-            return (int) $this->record->departmentId;
+        if (isset($this->record) && $this->record instanceof HrmsJob && $this->record->orgWingId) {
+            return (int) $this->record->orgWingId;
         }
 
-        $departmentId = HrmsDepartment::query()
+        $orgWingId = HrmsOrgWing::query()
             ->where('status', 'active')
+            ->orderBy('sortOrder')
             ->orderBy('name')
             ->value('id')
-            ?? HrmsDepartment::query()->orderBy('name')->value('id');
+            ?? HrmsOrgWing::query()->orderBy('name')->value('id');
 
-        if ($departmentId === null) {
+        if ($orgWingId === null) {
             throw ValidationException::withMessages([
-                'data.title' => 'No department exists in the system. Create a department before saving job postings.',
+                'data.title' => 'No organogram wing exists in the system. Create a wing before saving job postings.',
             ]);
         }
 
-        return (int) $departmentId;
+        return (int) $orgWingId;
     }
 }

@@ -18,44 +18,6 @@
             />
 
             <div class="grid grid-cols-12 gap-6">
-                @if(!empty($leaveKpis))
-                    <x-hrms.metric-grid
-                        :title="__('Leave summary')"
-                        :subtitle="now()->format('l, M j, Y')"
-                        class="col-span-12 mb-0"
-                    >
-                        <x-hrms.metric-card
-                            :label="__('Recorded (30 days)')"
-                            :value="$leaveKpis['recorded30']"
-                            :subline="$leaveKpis['manual30'].' '.__('entered manually')"
-                            icon="ri-calendar-check-line"
-                            :palette="1"
-                            col-class="col-span-12 sm:col-span-6 xl:col-span-3"
-                        />
-                        <x-hrms.metric-card
-                            :label="__('Approved (30 days)')"
-                            :value="$leaveKpis['approved30']"
-                            icon="ri-checkbox-circle-line"
-                            :palette="2"
-                            col-class="col-span-12 sm:col-span-6 xl:col-span-3"
-                        />
-                        <x-hrms.metric-card
-                            :label="__('On leave today')"
-                            :value="$leaveKpis['onLeaveToday']"
-                            icon="ri-suitcase-line"
-                            :palette="3"
-                            col-class="col-span-12 sm:col-span-6 xl:col-span-3"
-                        />
-                        <x-hrms.metric-card
-                            :label="__('Employees')"
-                            :value="$leaveKpis['headcount']"
-                            icon="ri-team-line"
-                            :palette="4"
-                            col-class="col-span-12 sm:col-span-6 xl:col-span-3"
-                        />
-                    </x-hrms.metric-grid>
-                @endif
-
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
                         @php
@@ -66,15 +28,6 @@
                                 ['id' => 'pending', 'name' => 'Pending'],
                                 ['id' => 'rejected', 'name' => 'Rejected'],
                             ];
-                            $leaveEmployeeOptions = [['id' => '', 'name' => 'All employees']];
-                            if ($showEmployeeFilter ?? false) {
-                                foreach ($employeeFilterOptions ?? collect() as $emp) {
-                                    $leaveEmployeeOptions[] = [
-                                        'id' => (string) $emp->id,
-                                        'name' => ($emp->employeeCode ? $emp->employeeCode.' — ' : '').trim($emp->firstName.' '.$emp->lastName),
-                                    ];
-                                }
-                            }
                             $leaveTypeOptions = [['id' => '', 'name' => 'All types']];
                             if ($showHrFilters ?? false) {
                                 foreach ($leaveTypeFilterOptions ?? collect() as $lt) {
@@ -82,38 +35,41 @@
                                 }
                             }
                         @endphp
-                        <x-hrms.list-box-header :title="$boxTitle">
-                            @if($showEmployeeFilter ?? false)
-                                <x-hrms.list-filter-dropdown
-                                    :options="$leaveEmployeeOptions"
-                                    wireModel="employeeFilter"
-                                    placeholder="All employees"
-                                    searchPlaceholder="Search employees..."
-                                />
-                            @endif
-                            <x-hrms.list-filter-dropdown
-                                :options="$leaveStatusOptions"
-                                wireModel="statusFilter"
-                                placeholder="All statuses"
-                                searchPlaceholder="Search statuses..."
-                            />
-                            @if($showHrFilters ?? false)
-                                <x-hrms.list-filter-dropdown
-                                    :options="$leaveTypeOptions"
-                                    wireModel="leaveTypeFilter"
-                                    placeholder="All types"
-                                    searchPlaceholder="Search leave types..."
-                                />
-                            @endif
-                            <x-hrms.list-filter-search placeholder="Search employee, type, reason..." />
-                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->leaveTypeFilter)" />
+                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
+                            <x-hrms.list-filter-toolbar>
+                                <x-slot:fields>
+                                    <x-hrms.list-filter-dropdown
+                                        :options="$leaveStatusOptions"
+                                        wireModel="statusFilter"
+                                        placeholder="All statuses"
+                                        searchPlaceholder="Search statuses..."
+                                        :compact="true"
+                                    />
+                                    @if($showHrFilters ?? false)
+                                        <x-hrms.list-filter-dropdown
+                                            :options="$leaveTypeOptions"
+                                            wireModel="leaveTypeFilter"
+                                            placeholder="All types"
+                                            searchPlaceholder="Search leave types..."
+                                            :compact="true"
+                                        />
+                                    @endif
+                                </x-slot:fields>
+                                <x-slot:actions>
+                                    <x-hrms.list-filter-search
+                                        placeholder="Search employee, type, reason..."
+                                        :compact="true"
+                                    />
+                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->statusFilter) || filled($this->leaveTypeFilter)" />
+                                </x-slot:actions>
+                            </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
                                 $leavePaginator = $this->getTableRecords();
                             @endphp
-                            <div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
-                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
+                            <div class="data-table-wrapper hrms-leave-table-wrap table-bordered overflow-x-auto overflow-y-visible relative min-h-[120px]">
+                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-leave-table">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employee')">
@@ -197,7 +153,7 @@
                                     <tbody
                                         wire:key="hrms-leave-requests-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     >
                                         @forelse($leavePaginator as $row)
                                             @php
@@ -317,7 +273,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
