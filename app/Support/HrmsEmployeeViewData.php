@@ -39,11 +39,61 @@ final class HrmsEmployeeViewData
             ->first();
     }
 
-    public static function roleLabel(HrmsEmployee $employee): string
+    public static function roleLabel(HrmsEmployee $employee, bool $includeOrderPrefix = true): string
     {
-        return filled($employee->roleLevelCode)
-            ? HrmsNavttcRoleLevels::label($employee->roleLevelCode)
-            : '—';
+        if (! filled($employee->roleLevelCode)) {
+            return '—';
+        }
+
+        $role = HrmsNavttcRoleLevels::get($employee->roleLevelCode);
+        if (! $role) {
+            return '—';
+        }
+
+        if ($includeOrderPrefix) {
+            return sprintf('Role %d · %s (BPS %d)', $role['order'], $role['title'], $role['bps']);
+        }
+
+        return sprintf('%s (BPS %d)', $role['title'], $role['bps']);
+    }
+
+    /**
+     * Employee name for page headings — strips trailing parenthetical tags and role-code suffixes from demo names.
+     */
+    public static function headingName(HrmsEmployee $employee): string
+    {
+        $name = trim($employee->full_name);
+        if ($name === '') {
+            return '—';
+        }
+
+        $name = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $name));
+
+        if (filled($employee->employeeCode)) {
+            $segments = array_values(array_filter(explode('-', strtoupper(trim($employee->employeeCode)))));
+
+            if (count($segments) >= 2 && $segments[0] === 'DEMO') {
+                array_shift($segments);
+                $trailing = array_pop($segments);
+
+                if ($trailing !== null && strlen($trailing) === 1) {
+                    foreach (array_reverse($segments) as $roleCode) {
+                        if (strlen($roleCode) < 2) {
+                            continue;
+                        }
+
+                        $pattern = '/\s'.preg_quote($roleCode, '/').'\s*$/i';
+
+                        if (preg_match($pattern, $name)) {
+                            $name = trim((string) preg_replace($pattern, '', $name));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $name !== '' ? $name : '—';
     }
 
     /**

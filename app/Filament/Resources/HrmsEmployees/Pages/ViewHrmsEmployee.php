@@ -63,17 +63,17 @@ class ViewHrmsEmployee extends ViewRecord
         /** @var \App\Models\HrmsEmployee $employee */
         $employee = $this->record;
         $resource = static::getResource();
-        $recordTitle = $employee->full_name;
 
         return [
             'employee' => $employee,
-            'breadcrumbLabel' => $recordTitle,
+            'breadcrumbLabel' => __('View'),
+            'headingName' => HrmsEmployeeViewData::headingName($employee),
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Employees',
             'listUrl' => $resource::getUrl('index'),
             'editUrl' => $resource::canEdit($employee)
                 ? $resource::getUrl('edit', ['record' => $employee])
                 : null,
-            'roleLabel' => HrmsEmployeeViewData::roleLabel($employee),
+            'roleLabel' => HrmsEmployeeViewData::roleLabel($employee, includeOrderPrefix: false),
             'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
         ];
     }
