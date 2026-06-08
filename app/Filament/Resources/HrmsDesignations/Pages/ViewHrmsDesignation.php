@@ -47,11 +47,10 @@ class ViewHrmsDesignation extends ViewRecord
 
         return [
             'designation' => $designation,
-            'breadcrumbLabel' => $designation->name ?: 'View Designation',
+            'breadcrumbLabel' => __('View'),
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Designations',
             'listUrl' => $resource::getUrl('index'),
             'placementPath' => $placementPath,
-            'mappingSteps' => HrmsDesignationPlacement::mappingSteps($designation),
             'roleLabel' => $roleCode ? HrmsNavttcRoleLevels::label($roleCode) : '—',
         ];
     }

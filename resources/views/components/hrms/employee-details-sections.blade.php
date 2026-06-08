@@ -28,6 +28,11 @@
     );
     $fieldGrid = 'hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-5';
     $heroName = filled($headingName) ? $headingName : ($employee->full_name ?: '—');
+    $appointmentTerms = \App\Support\HrmsEmployeeAppointmentTerms::resolveForEmployee($employee);
+    $appointmentDuration = $appointmentTerms['duration'] ?? $employee->duration;
+    $appointmentEndDate = filled($appointmentTerms['dateOfRetirement'] ?? null)
+        ? \Carbon\Carbon::parse($appointmentTerms['dateOfRetirement'])->format('M j, Y')
+        : ($employee->dateOfRetirement?->format('M j, Y') ?? '—');
 @endphp
 
 @if($layout === 'cards')
@@ -55,11 +60,10 @@
                                 </div>
                                 <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
                             </div>
-                            <dl class="hrms-detail-dl grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-x-4 gap-y-4">
+                            <dl class="hrms-detail-dl grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-x-4 gap-y-4">
                                 <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                                 <x-hrms.detail-field :label="__('Designation')" :value="$employee->designation?->name" />
-                                <x-hrms.detail-field :label="__('Job type')" :value="$employee->employeeType?->name" />
-                                <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
+                                <x-hrms.detail-field :label="__('Type of appointment')" :value="$employee->employeeType?->name" />
                                 <x-hrms.detail-field :label="__('Joining date')">
                                     {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                                 </x-hrms.detail-field>
@@ -88,7 +92,6 @@
                     <x-hrms.detail-field :label="__('Gender')">
                         {{ $employee->gender ? ucfirst($employee->gender) : '—' }}
                     </x-hrms.detail-field>
-                    <x-hrms.detail-field :label="__('Duration')" :value="$employee->duration" />
                     <x-hrms.detail-field :label="__('Address')" col-span="2">{{ $employee->address ?: '—' }}</x-hrms.detail-field>
                 </dl>
             </x-hrms.detail-panel>
@@ -100,11 +103,13 @@
                     <x-hrms.detail-field :label="__('Employee code')" :value="$employee->employeeCode" />
                     <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                     <x-hrms.detail-field :label="__('Designation / post')" :value="$employee->designation?->name" />
-                    <x-hrms.detail-field :label="__('Job type')" :value="$employee->employeeType?->name" />
                     <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
+                    <x-hrms.detail-field :label="__('Type of appointment')" :value="$employee->employeeType?->name" />
                     <x-hrms.detail-field :label="__('Joining date')">
                         {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                     </x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$appointmentDuration" />
+                    <x-hrms.detail-field :label="__('End date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
                     @if($showProject)
                         <x-hrms.detail-field :label="__('Project')" :value="$employee->project?->name" />
                     @endif
@@ -133,9 +138,7 @@
                 <dl class="{{ $fieldGrid }} mb-5">
                     <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
                     <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-                    <x-hrms.detail-field :label="__('Date of retirement')">
-                        {{ $employee->dateOfRetirement?->format('M j, Y') ?? '—' }}
-                    </x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('Date of retirement / end date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Domicile (province)')" :value="$employee->domicileProvince?->provinceName" />
                     <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" col-span="2" />
                 </dl>
@@ -210,7 +213,6 @@
                 <x-hrms.detail-field :label="__('Gender')">
                     {{ $employee->gender ? ucfirst($employee->gender) : '—' }}
                 </x-hrms.detail-field>
-                <x-hrms.detail-field :label="__('Duration')" :value="$employee->duration" />
                 <x-hrms.detail-field :label="__('Address')" col-span="2">{{ $employee->address ?: '—' }}</x-hrms.detail-field>
             </dl>
         </div>
@@ -221,11 +223,13 @@
             <dl class="{{ $fieldGrid }} mb-4">
                 <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                 <x-hrms.detail-field :label="__('Designation')" :value="$employee->designation?->name" />
-                <x-hrms.detail-field :label="__('Job type')" :value="$employee->employeeType?->name" />
                 <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
+                <x-hrms.detail-field :label="__('Type of appointment')" :value="$employee->employeeType?->name" />
                 <x-hrms.detail-field :label="__('Joining date')">
                     {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                 </x-hrms.detail-field>
+                <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$appointmentDuration" />
+                <x-hrms.detail-field :label="__('End date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
                 @if($showProject)
                     <x-hrms.detail-field :label="__('Project')" :value="$employee->project?->name" />
                 @endif
@@ -257,9 +261,7 @@
                     <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
                 @endif
                 <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-                <x-hrms.detail-field :label="__('Date of retirement')">
-                    {{ $employee->dateOfRetirement?->format('M j, Y') ?? '—' }}
-                </x-hrms.detail-field>
+                <x-hrms.detail-field :label="__('Date of retirement / end date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
                 <x-hrms.detail-field :label="__('Domicile (province)')" :value="$employee->domicileProvince?->provinceName" />
                 <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" />
             </dl>

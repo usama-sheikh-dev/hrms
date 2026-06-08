@@ -35,6 +35,5 @@
         accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
         maxSize="5MB"
         colSpan=""
-        :helpText="$isCreate ? __('PDF, JPG, or PNG only — maximum 5 MB.') : __('Optional — upload a new file to replace the current document.')"
     />
 </div>

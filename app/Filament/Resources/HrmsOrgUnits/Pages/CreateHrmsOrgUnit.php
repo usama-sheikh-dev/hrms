@@ -60,6 +60,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         $this->data['code'] = $this->data['code'] ?? '';
         $this->data['parentId'] = $this->data['parentId'] ?? null;
+        $this->data['status'] = $this->data['status'] ?? 'active';
     }
 
     public function form(Schema $schema): Schema
@@ -97,7 +98,9 @@ class CreateHrmsOrgUnit extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['level'] = $this->orgLevel;
-        $data['status'] = 'active';
+        $data['status'] = in_array($this->data['status'] ?? '', ['active', 'inactive'], true)
+            ? $this->data['status']
+            : 'active';
         $data['isFixed'] = false;
         $data['name'] = $this->data['name'] ?? $data['name'] ?? '';
         $data['code'] = $this->data['code'] ?? $data['code'] ?? '';
@@ -128,6 +131,7 @@ class CreateHrmsOrgUnit extends CreateRecord
                 'max:40',
                 Rule::unique('hrms_org_units', 'code')->where('level', $this->orgLevel),
             ],
+            'data.status' => ['required', Rule::in(['active', 'inactive'])],
         ];
 
         if (HrmsOrganogram::parentLevelFor($this->orgLevel)) {
@@ -180,7 +184,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         return [
             'sectionLabel' => $levelLabel,
-            'pageLabel' => 'Create '.$singular,
+            'pageLabel' => __('Create'),
             'listUrl' => $listUrl,
             'boxTitle' => 'Create '.$singular,
             'backLabel' => 'Back to '.$levelLabel,

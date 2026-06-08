@@ -6,7 +6,6 @@ use App\Filament\Resources\HrmsEmployees\Pages\CreateHrmsEmployee;
 use App\Filament\Resources\HrmsEmployees\Pages\EditHrmsEmployee;
 use App\Filament\Resources\HrmsEmployees\Pages\ListHrmsEmployees;
 use App\Filament\Resources\HrmsEmployees\Pages\ViewHrmsEmployee;
-use App\Filament\Resources\HrmsEmployees\RelationManagers\DocumentsRelationManager;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Filament\Resources\HrmsEmployees\Tables\HrmsEmployeesTable;
 use App\Models\HrmsEmployee;
@@ -43,13 +42,6 @@ class HrmsEmployeeResource extends Resource
     public static function table(Table $table): Table
     {
         return HrmsEmployeesTable::configure($table);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            DocumentsRelationManager::class,
-        ];
     }
 
     public static function getPages(): array

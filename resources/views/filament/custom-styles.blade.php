@@ -1291,32 +1291,66 @@
         margin-bottom: 0;
     }
 
-    /* View Employee — field titles prominent; values secondary (inverse of default detail-field hierarchy). */
-    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-field__label,
-    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-dl dt {
-        font-size: 0.875rem;
-        font-weight: 500;
-        line-height: 1.45;
+    /* Record view pages — large field titles, small values (org units, employees, etc.). */
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__label,
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dt {
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.35;
         color: #0f172a;
     }
 
-    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-field__value,
-    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-dl dd {
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value,
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd {
         font-size: 0.75rem;
-        font-weight: 600;
-        line-height: 1.35;
+        font-weight: 500;
+        line-height: 1.4;
         color: #64748b;
-        margin-top: 0.125rem;
+        margin-top: 0.25rem;
     }
 
-    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-field__value a {
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value a,
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a {
         font-size: inherit;
         font-weight: inherit;
         color: #64748b;
     }
 
-    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-field__value a:hover {
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value a:hover,
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a:hover {
         color: var(--primary-color, rgb(var(--primary)));
+    }
+
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-value-meta {
+        font-size: 0.6875rem;
+        font-weight: 500;
+        line-height: 1.35;
+        color: #94a3b8;
+    }
+
+    .hrms-ui-ref.hrms-record-view-page .hrms-org-hierarchy__label {
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.35;
+        color: #0f172a;
+    }
+
+    .hrms-ui-ref.hrms-record-view-page .hrms-org-hierarchy__label--current {
+        color: var(--primary-color, rgb(var(--primary)));
+    }
+
+    .hrms-ui-ref.hrms-record-view-page .hrms-org-hierarchy__value {
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.4;
+        color: #64748b;
+    }
+
+    .hrms-ui-ref.hrms-record-view-page .hrms-org-child-list__name {
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.4;
+        color: #64748b;
     }
 
     .hrms-ui-ref .hrms-employee-view-summary__photo {
@@ -1386,6 +1420,20 @@
         word-break: break-word;
     }
 
+    .hrms-ui-ref.hrms-record-view-page .hrms-employee-org-steps__label {
+        font-size: 1rem;
+        font-weight: 600;
+        text-transform: none;
+        letter-spacing: normal;
+        color: #0f172a;
+    }
+
+    .hrms-ui-ref.hrms-record-view-page .hrms-employee-org-steps__value {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #64748b;
+    }
+
     .hrms-ui-ref .hrms-employee-view-sections .box-title,
     .hrms-ui-ref .hrms-ref-panel .box-title {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -1428,10 +1476,7 @@
 
     .hrms-ui-ref .fi-fo-section-header-description,
     .hrms-ui-ref .fi-section-header-description {
-        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
-        font-size: 0.8125rem !important;
-        font-weight: 500 !important;
-        color: #64748b !important;
+        display: none !important;
     }
 
     /* Job posting form — two-column rubric-style layout */
@@ -1765,10 +1810,7 @@
     }
 
     .hrms-ref-form-user-mgmt-layout .fi-section-header-description {
-        font-size: 0.8125rem !important;
-        font-weight: 400 !important;
-        color: rgb(100 116 139) !important;
-        margin-top: 0.25rem !important;
+        display: none !important;
     }
 
     /* Match .box-body p-4 */
@@ -2038,8 +2080,7 @@
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-description {
-        font-size: 0.82rem !important;
-        color: #64748b !important;
+        display: none !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content-ctn {
@@ -2192,6 +2233,12 @@
         line-height: 2.65rem;
     }
 
+    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-saved-doc-file-input {
+        height: 2.65rem !important;
+        min-height: 2.65rem !important;
+        margin: 0 !important;
+    }
+
     .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button {
         height: 2.65rem !important;
         min-height: 2.65rem !important;
@@ -2206,6 +2253,13 @@
 
     .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1 {
         margin-top: 0.35rem !important;
+    }
+
+    /* Media preview modal — full PDF viewer canvas */
+    .hrms-media-preview-pdf-canvas {
+        background-color: #e8ecf1;
+        background-image: radial-gradient(circle, #c5cdd8 1px, transparent 1px);
+        background-size: 12px 12px;
     }
 
     /* Flatpickr date fields (employee create/edit) */
@@ -2554,6 +2608,29 @@
         align-items: center !important;
         gap: 10px !important;
         color: #526080 !important;
+    }
+
+    /*
+     | HRMS — hide field helper text, info icons, and upload hints.
+     */
+    .fi-hrms-shell .form-text,
+    .hrms-ui-ref .form-text,
+    .hrms-employee-form .form-text,
+    .hrms-employee-create-premium .form-text,
+    .hrms-job-form-page .form-text,
+    .hrms-ref-form-user-mgmt-layout .form-text,
+    html.nvqf-filament-theme-blend .fi-fo-section-header-description,
+    html.nvqf-filament-theme-blend .fi-section-header-description,
+    .fi-hrms-shell .fi-fo-section-header-description,
+    .fi-hrms-shell .fi-section-header-description,
+    .hrms-ui-ref .field-info-icon,
+    .fi-hrms-shell .field-info-icon,
+    html.nvqf-filament-theme-blend .fi-fo-field-wrp [class*="hint"],
+    .fi-hrms-shell .fi-fo-field-wrp [class*="hint"],
+    .hrms-ui-ref .fi-fo-field-wrp [class*="hint"],
+    .hrms-ui-ref .hrms-ess-quick-link__hint,
+    .fi-hrms-shell .hrms-ess-quick-link__hint {
+        display: none !important;
     }
 
 </style>

@@ -31,7 +31,7 @@
                                 placeholder="All"
                                 searchPlaceholder="Search status..."
                             />
-                            <x-hrms.list-filter-search placeholder="Search name, level, or tree..." />
+                            <x-hrms.list-filter-search placeholder="Search name or level..." />
                             <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all'" />
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
@@ -66,18 +66,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('createdAt')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>Created</span>
-                                                    @if($this->getSortDirection('createdAt') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('createdAt') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Actions</th>
                                         </tr>
                                     </thead>
@@ -88,12 +76,7 @@
                                     >
                                         @forelse($designationsPaginator as $designation)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                                <td class="font-medium">
-                                                    <div>{{ $designation->name }}</div>
-                                                    <div class="text-xs text-slate-500 mt-0.5">
-                                                        {{ $this->designationTreeLabel($designation) }}
-                                                    </div>
-                                                </td>
+                                                <td class="font-medium">{{ $designation->name }}</td>
                                                 <td>
                                                     @if($designation->status === 'active')
                                                         <span class="badge bg-success/10 text-success">Active</span>
@@ -101,7 +84,6 @@
                                                         <span class="badge bg-secondary/10 text-secondary">Inactive</span>
                                                     @endif
                                                 </td>
-                                                <td class="text-sm text-textmuted">{{ $designation->createdAt?->format('M j, Y g:i A') ?? '—' }}</td>
                                                 <td>
                                                     <x-hrms.table-row-actions :dropdown-id="'dropdownDesig'.$designation->id">
                                                         <li>
@@ -151,7 +133,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center py-4">
+                                                <td colspan="3" class="text-center py-4">
                                                     <p class="text-muted mb-0">No designations found.</p>
                                                 </td>
                                             </tr>

@@ -256,8 +256,8 @@ class ListHrmsOrgUnits extends ListRecords
         return [
             'orgLevel' => $this->orgLevel,
             'breadcrumbLabel' => $levelLabel,
-            'boxTitle' => $levelLabel.' list',
-            'createLabel' => 'Create '.$singular,
+            'boxTitle' => HrmsOrganogram::listBoxTitle($levelLabel),
+            'createLabel' => 'Create '.HrmsOrganogram::createButtonLabel($this->orgLevel),
             'createUrl' => $canCreate
                 ? HrmsOrganogram::resourceClassForLevel($this->orgLevel)::getUrl(
                     'create',

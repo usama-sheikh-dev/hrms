@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsJob;
+use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -216,7 +217,7 @@ class ListHrmsJobs extends ListRecords
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Job postings',
-            'boxTitle' => ($resource::getPluralModelLabel() ?? 'Job postings').' list',
+            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Job postings'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Job posting'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'jobStatuses' => HrmsJob::STATUSES,

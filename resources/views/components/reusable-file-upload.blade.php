@@ -72,15 +72,28 @@
                 const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
                 this.selectedName = file ? file.name : null;
             },
+            openFilePreview(file, name) {
+                if (!file || typeof window.openMediaPreview !== 'function') return;
+                const displayName = name || file.name || 'Preview';
+                const mime = file.type || '';
+                const isPdf = mime === 'application/pdf' || /\.pdf$/i.test(displayName);
+                if (isPdf) {
+                    window.openMediaPreview(displayName, URL.createObjectURL(file), {
+                        isDirectUrl: true,
+                        mimeType: 'application/pdf',
+                    });
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    window.openMediaPreview(displayName, ev.target.result, { isDirectUrl: true, mimeType: mime });
+                };
+                reader.readAsDataURL(file);
+            },
             previewSelected() {
                 const input = this.$refs.fileInput;
                 const file = input && input.files && input.files[0];
-                if (!file || typeof window.openMediaPreview !== 'function') return;
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    window.openMediaPreview(file.name || 'Preview', ev.target.result, { isDirectUrl: true, mimeType: file.type });
-                };
-                reader.readAsDataURL(file);
+                this.openFilePreview(file, file ? file.name : null);
             },
             previewServer() {
                 if (typeof window.openMediaPreview !== 'function') return;
@@ -88,14 +101,7 @@
                 const input = this.$refs.fileInput;
                 const file = input && input.files && input.files[0];
                 if (file) {
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                        window.openMediaPreview(name, ev.target.result, {
-                            isDirectUrl: true,
-                            mimeType: file.type || this.tempMimeType || '',
-                        });
-                    };
-                    reader.readAsDataURL(file);
+                    this.openFilePreview(file, name);
                     return;
                 }
                 if (this.tempPreviewUrl) {

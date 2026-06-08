@@ -11,6 +11,7 @@ use App\Models\HrmsAttendance;
 use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsAttendanceReportService;
 use App\Support\Hrms;
+use App\Support\HrmsOrganogram;
 use App\Support\HrmsReportCatalog;
 use Filament\Pages\Page;
 use Filament\Panel;
@@ -77,7 +78,7 @@ class HrmsReportAttendance extends Page
 
     public function getListBoxTitle(): string
     {
-        return __('Attendance records');
+        return HrmsOrganogram::listBoxTitle(__('Attendance'));
     }
 
     /**

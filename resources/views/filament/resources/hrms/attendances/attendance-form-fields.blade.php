@@ -67,7 +67,6 @@
         errorKey="data.checkInTime"
         placeholder="09:15"
         :maxlength="8"
-        infoText="24-hour format (HH:MM or HH:MM:SS). Leave empty for absent / on-leave only."
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
     <x-reusable-text-field
@@ -77,7 +76,6 @@
         errorKey="data.checkOutTime"
         placeholder="17:30"
         :maxlength="8"
-        infoText="Total hours are calculated when both times are set."
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 

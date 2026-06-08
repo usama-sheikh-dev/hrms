@@ -5,7 +5,6 @@
 <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden col-span-12">
     <div class="box-header border-b border-slate-100 px-4 py-3">
         <h5 class="box-title mb-0 font-semibold">{{ __('Employees') }}</h5>
-        <p class="text-xs text-textmuted mb-0 mt-1">{{ __('Individual records matching your filters.') }}</p>
     </div>
     <div class="box-body p-0">
         <div class="data-table-wrapper overflow-auto relative min-h-[120px]">

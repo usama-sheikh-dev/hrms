@@ -12,7 +12,7 @@
     $designation = (string) ($employee?->designation?->name ?? __('Employee'));
     $leaveUrl = \App\Filament\Pages\MyHrmsLeave::getUrl();
     $attendanceUrl = \App\Filament\Pages\MyHrmsAttendance::getUrl();
-    $trainingUrl = \App\Filament\Pages\MyHrmsTraining::getUrl();
+    $trainingUrl = \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_TRAININGS);
 @endphp
 
 <div class="fi-hrms-shell hrms-ui-ref hrms-ess-dashboard">

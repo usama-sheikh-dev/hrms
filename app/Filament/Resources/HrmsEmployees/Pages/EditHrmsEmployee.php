@@ -4,12 +4,24 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Actions\HrmsDisableAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeAppointmentTerms;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeDocument;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
+use App\Support\NavttcHqHierarchy;
+use App\Support\NavttcHqHierarchyMapper;
+use App\Support\Hrms;
+use App\Support\HrmsEmployeeAppointmentTerms;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
@@ -21,14 +33,16 @@ use Filament\Support\Enums\Alignment;
 
 class EditHrmsEmployee extends EditRecord
 {
+    use AppliesHrmsEmployeeAppointmentTerms;
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsEmployeePendingDocuments;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
 
     protected function getHeaderActions(): array
     {
@@ -71,19 +85,60 @@ class EditHrmsEmployee extends EditRecord
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        if ($this->record instanceof HrmsEmployee) {
+            $this->record->load('documents');
+        }
+    }
+
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['designationPick'] = HrmsEmployeeDesignationOptions::pickValueForRecord(
-            $data['roleLevelCode'] ?? null,
-            isset($data['designationId']) ? (int) $data['designationId'] : null,
-            [
+        $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
+
+        if (NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
+            $data = array_merge(
+                $data,
+                NavttcHqHierarchyMapper::hierarchyKeysFromEmployee(
+                    $data['roleLevelCode'] ?? null,
+                    isset($data['orgWingId']) ? (int) $data['orgWingId'] : null,
+                    isset($data['orgSectionId']) ? (int) $data['orgSectionId'] : null,
+                    isset($data['orgSubSection1Id']) ? (int) $data['orgSubSection1Id'] : null,
+                    isset($data['orgSubSection2Id']) ? (int) $data['orgSubSection2Id'] : null,
+                ),
+            );
+        } else {
+            $placement = [
                 'orgHeadId' => $data['orgHeadId'] ?? HrmsOrganogram::headUnitId(),
                 'orgWingId' => $data['orgWingId'] ?? null,
                 'orgSectionId' => $data['orgSectionId'] ?? null,
                 'orgSubSection1Id' => $data['orgSubSection1Id'] ?? null,
                 'orgSubSection2Id' => $data['orgSubSection2Id'] ?? null,
-            ],
+            ];
+
+            $data['designationPick'] = HrmsEmployeeDesignationOptions::pickValueForRecord(
+                $data['roleLevelCode'] ?? null,
+                isset($data['designationId']) ? (int) $data['designationId'] : null,
+                $placement,
+            );
+        }
+
+        $data = HrmsEmployeeForm::applyReportingManagerToFormData(
+            $data,
+            $this->record instanceof HrmsEmployee ? (int) $this->record->getKey() : null,
         );
+
+        if ($this->record instanceof HrmsEmployee) {
+            $terms = HrmsEmployeeAppointmentTerms::resolveForEmployee($this->record);
+            if (filled($terms['duration'])) {
+                $data['duration'] = $terms['duration'];
+            }
+            if (filled($terms['dateOfRetirement'])) {
+                $data['dateOfRetirement'] = $terms['dateOfRetirement'];
+            }
+        }
 
         return $data;
     }
@@ -101,15 +156,96 @@ class EditHrmsEmployee extends EditRecord
             $this->record->profilePhoto,
         );
 
-        HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
+        $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
 
-        $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+        $data = HrmsEmployeeForm::applyReportingManagerToFormData(
+            $data,
+            $this->record instanceof HrmsEmployee ? (int) $this->record->getKey() : null,
+        );
 
-        return $data;
+        if (NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
+            $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
+        } else {
+            HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
+            HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
+            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+        }
+
+        return $this->applyAppointmentTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
+    }
+
+    protected function afterSave(): void
+    {
+        $pendingDocuments = $this->buildPendingDocumentsFromUploads();
+
+        if ($pendingDocuments !== []) {
+            HrmsEmployeeDocumentStorage::storePendingForEmployee($this->record, $pendingDocuments);
+            $this->clearPendingDocumentUploads();
+            $this->record->load('documents');
+        }
+
+        parent::afterSave();
+    }
+
+    public function deleteEmployeeDocument(int $documentId): void
+    {
+        if (! Hrms::can(Auth::user(), 'HRMS_EMPLOYEES', 'update')) {
+            return;
+        }
+
+        $document = HrmsEmployeeDocument::query()
+            ->whereKey($documentId)
+            ->where('employeeId', $this->record->getKey())
+            ->first();
+
+        if (! $document) {
+            return;
+        }
+
+        if ($document->filePath && Storage::disk('public')->exists($document->filePath)) {
+            Storage::disk('public')->delete($document->filePath);
+        }
+
+        $document->delete();
+
+        if ($this->record instanceof HrmsEmployee) {
+            $this->record->load('documents');
+        }
     }
 
     protected function beforeValidate(): void
     {
+        $this->validatePendingDocuments();
+
+        $roleCode = $this->data['roleLevelCode'] ?? null;
+
+        if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
+            $message = NavttcHqHierarchy::validateSelection(
+                $roleCode,
+                $this->data['navttcWing'] ?? null,
+                $this->data['navttcDirector'] ?? null,
+                $this->data['navttcDd'] ?? null,
+                $this->data['navttcAdPost'] ?? null,
+            );
+
+            if ($message) {
+                $this->addError('navttcWing', $message);
+
+                return;
+            }
+
+            $mapped = NavttcHqHierarchyMapper::applyToEmployeeData($this->data);
+
+            if (! filled($mapped['designationId'] ?? null)) {
+                $this->addError(
+                    'navttcWing',
+                    'Could not resolve the designation for the selected post. Sync the organogram and designation catalog.',
+                );
+            }
+
+            return;
+        }
+
         $placement = [
             'orgHeadId' => $this->data['orgHeadId'] ?? null,
             'orgWingId' => $this->data['orgWingId'] ?? null,
@@ -117,10 +253,8 @@ class EditHrmsEmployee extends EditRecord
             'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
             'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
         ];
-        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement(
-            $placement,
-            $this->data['roleLevelCode'] ?? null,
-        );
+
+        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement($placement, $roleCode);
         if ($message) {
             $this->addError('orgWingId', $message);
         }
@@ -162,11 +296,10 @@ class EditHrmsEmployee extends EditRecord
     {
         $resource = static::getResource();
         $plural = $resource::getPluralModelLabel() ?? 'Employees';
-        $recordTitle = $this->getRecord()->full_name;
 
         return [
             'sectionLabel' => $plural,
-            'pageLabel' => 'Edit: '.$recordTitle,
+            'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Employee'),
             'backLabel' => 'Back to '.$plural,

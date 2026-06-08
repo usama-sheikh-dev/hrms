@@ -97,7 +97,7 @@ class HrmsPermissionsSeeder extends Seeder
                 'permissionName' => 'Leave',
                 'permissionCode' => 'HRMS_LEAVE',
                 'resourceType' => 'module',
-                'resourcePath' => '/admin/leave-requests',
+                'resourcePath' => '/admin/leave-management',
                 'parentPermissionId' => null,
                 'description' => 'leave.view, leave.submit, leave.update (sys row; mapped in config/hrms_abilities.php)',
                 'displayOrder' => 7,

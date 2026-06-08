@@ -14,6 +14,7 @@ use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsAttendanceReportService;
 use App\Services\Hrms\HrmsAttendanceService;
 use App\Support\Hrms;
+use App\Support\HrmsOrganogram;
 use Carbon\Carbon;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -508,7 +509,7 @@ class ListHrmsAttendances extends ListRecords
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Attendance',
-            'boxTitle' => $resource::getPluralModelLabel() ?? 'Attendance records',
+            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Attendance'),
             'createLabel' => 'Create manual entry',
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'canImportAttendance' => $canImport,

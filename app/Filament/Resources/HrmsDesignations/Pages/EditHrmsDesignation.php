@@ -5,10 +5,9 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+use App\Models\HrmsDesignation;
 use App\Support\HrmsDesignationPlacement;
-use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
-use App\Support\HrmsOrganogram;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -55,17 +54,27 @@ class EditHrmsDesignation extends EditRecord
     {
         parent::mount($record);
 
-        $this->data['name'] = (string) ($this->record->name ?? '');
-        $this->data['level'] = $this->record->level !== null && $this->record->level !== ''
-            ? (string) $this->record->level
-            : '';
-        $this->data['roleLevelCode'] = $this->record->roleLevelCode
-            ?? HrmsDesignationPlacement::inferRoleCodeFromName((string) $this->record->name);
-        $this->data['orgHeadId'] = $this->record->orgHeadId ?? HrmsOrganogram::headUnitId();
-        $this->data['orgWingId'] = $this->record->orgWingId;
-        $this->data['orgSectionId'] = $this->record->orgSectionId;
-        $this->data['orgSubSection1Id'] = $this->record->orgSubSection1Id;
-        $this->data['orgSubSection2Id'] = $this->record->orgSubSection2Id;
+        /** @var HrmsDesignation $designation */
+        $designation = $this->record;
+
+        $data = [
+            'name' => (string) $designation->name,
+            'level' => $designation->level !== null && $designation->level !== ''
+                ? (string) $designation->level
+                : null,
+            'roleLevelCode' => $designation->roleLevelCode
+                ?? HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name),
+            ...HrmsDesignationPlacement::fromRecord($designation),
+            'status' => in_array($designation->status ?? '', ['active', 'inactive'], true)
+                ? $designation->status
+                : 'active',
+        ];
+
+        $data = HrmsDesignationPlacement::hydrateHierarchyFormData($data);
+
+        foreach ($data as $key => $value) {
+            $this->data[$key] = $value;
+        }
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -90,9 +99,7 @@ class EditHrmsDesignation extends EditRecord
             $data['status'] = $this->record->status ?? 'active';
         }
 
-        $data = HrmsDesignationPlacement::normalizeForSave($data);
-
-        return $data;
+        return HrmsDesignationPlacement::prepareFormDataForSave($data);
     }
 
     protected function beforeValidate(): void
@@ -103,22 +110,14 @@ class EditHrmsDesignation extends EditRecord
             'data.roleLevelCode' => ['required', 'string', 'max:20'],
         ]);
 
-        $placement = [
-            'orgHeadId' => $this->data['orgHeadId'] ?? null,
-            'orgWingId' => $this->data['orgWingId'] ?? null,
-            'orgSectionId' => $this->data['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
-        ];
-        $roleCode = $this->data['roleLevelCode'] ?? null;
-
-        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement($placement, $roleCode);
-        if ($message) {
-            $this->addError('data.orgWingId', $message);
+        $hierarchyError = HrmsDesignationPlacement::validateHierarchy($this->data);
+        if ($hierarchyError) {
+            $this->addError('data.'.$hierarchyError['field'], $hierarchyError['message']);
 
             return;
         }
 
+        $roleCode = $this->data['roleLevelCode'] ?? null;
         $name = trim((string) ($this->data['name'] ?? ''));
         if ($name !== '' && is_string($roleCode)
             && ! HrmsNavttcRoleLevels::designationTitleMatchesRole($name, $roleCode)) {
@@ -165,11 +164,9 @@ class EditHrmsDesignation extends EditRecord
     {
         $resource = static::getResource();
         $plural = $resource::getPluralModelLabel() ?? 'Designations';
-        $recordTitle = (string) ($this->getRecord()->name ?? $this->getRecord()->getKey());
-
         return [
             'sectionLabel' => $plural,
-            'pageLabel' => 'Edit: '.$recordTitle,
+            'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Designation'),
             'backLabel' => 'Back to '.$plural,

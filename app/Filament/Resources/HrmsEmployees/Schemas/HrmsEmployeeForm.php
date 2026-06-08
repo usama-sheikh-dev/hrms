@@ -5,16 +5,21 @@ namespace App\Filament\Resources\HrmsEmployees\Schemas;
 use App\Filament\Resources\Concerns\HrmsFormLayout;
 use App\Filament\Resources\HrmsEmployees\Pages\CreateHrmsEmployee;
 use App\Models\AmsHrQualification;
-use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsOrgSection;
+use App\Models\HrmsOrgSection1;
+use App\Models\HrmsOrgWing;
 use App\Models\Province;
-use App\Support\HrmsEmployeeDesignationOptions;
-use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsEmployeeAppointmentTerms;
 use App\Support\HrmsEmployeeReportingManager;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
+use App\Support\HrmsOrganogramTierBridge;
+use App\Support\NavttcHqHierarchy;
+use App\Support\NavttcHqHierarchyMapper;
 use Carbon\Carbon;
 use App\Support\HrmsOrganogram;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -33,7 +38,6 @@ class HrmsEmployeeForm
         return $schema
             ->components([
                 Section::make('Personal information')
-                    ->description('Identity, contact details, and photo.')
                     ->schema([
                         TextInput::make('firstName')
                             ->label('First name')
@@ -63,7 +67,11 @@ class HrmsEmployeeForm
                             ->placeholder('xxxxx-xxxxxxx-x')
                             ->maxLength(20)
                             ->nullable(),
-                        self::hrmsDateField('dateOfBirth', 'Date of birth', maxDate: 'today'),
+                        self::hrmsDateField('dateOfBirth', 'Date of birth', maxDate: 'today')
+                            ->live()
+                            ->afterStateUpdated(function (callable $set, callable $get): void {
+                                self::syncAppointmentTerms($set, $get);
+                            }),
                         Select::make('gender')
                             ->label('Gender')
                             ->options([
@@ -73,11 +81,6 @@ class HrmsEmployeeForm
                             ])
                             ->native(true)
                             ->placeholder('Select gender')
-                            ->nullable(),
-                        TextInput::make('duration')
-                            ->label('Duration')
-                            ->placeholder('e.g. 6 months, 1 year')
-                            ->maxLength(100)
                             ->nullable(),
                         Textarea::make('address')
                             ->label('Residential address')
@@ -90,10 +93,10 @@ class HrmsEmployeeForm
                     ->columns($cols),
 
                 Section::make('Employment information')
-                    ->description('NAVTTC role, organogram placement, designation, and job details.')
                     ->schema(array_merge(
-                        self::roleAndOrgSchema(),
-                        self::designationPickSchema(),
+                        HrmsEmployeeNavttcHierarchyForm::schema(),
+                        HrmsEmployeeLegacyOrgForm::schema(),
+                        self::reportingManagerSchema(),
                         [
                             TextInput::make('employeeCode')
                                 ->label('Employee code')
@@ -101,48 +104,38 @@ class HrmsEmployeeForm
                                 ->dehydrated()
                                 ->visible(fn ($livewire) => ! $isCreate($livewire)),
                             Select::make('employeeTypeId')
-                                ->label('Job type')
-                                ->options(fn (): array => HrmsEmployeeType::query()
-                                    ->active()
-                                    ->orderBy('sortOrder')
-                                    ->orderBy('name')
-                                    ->get()
-                                    ->mapWithKeys(fn (HrmsEmployeeType $type): array => [
-                                        $type->id => $type->name,
-                                    ])
-                                    ->all())
-                                ->default(fn () => HrmsEmployeeType::query()->where('code', 'full_time')->value('id'))
+                                ->label('Type of appointment')
+                                ->options(fn (): array => HrmsEmployeeType::formSelectOptions())
+                                ->default(fn () => HrmsEmployeeType::query()->where('code', 'regular')->value('id'))
                                 ->native(true)
                                 ->required()
-                                ->placeholder('Select job type'),
-                            self::hrmsDateField('joiningDate', 'Joining date', required: true),
-                            Select::make('managerId')
-                                ->label('Reporting manager')
-                                ->options(function ($livewire): array {
-                                    $query = HrmsEmployee::query()
-                                        ->where('status', 'active')
-                                        ->where('isActive', true)
-                                        ->orderBy('firstName')
-                                        ->orderBy('lastName');
-
-                                    if (property_exists($livewire, 'record')
-                                        && $livewire->record instanceof HrmsEmployee
-                                        && $livewire->record->exists) {
-                                        $query->whereKeyNot($livewire->record->getKey());
-                                    }
-
-                                    return $query->get()->mapWithKeys(fn (HrmsEmployee $e): array => [
-                                        $e->id => $e->full_name,
-                                    ])->all();
-                                })
-                                ->native(true)
-                                ->nullable(),
+                                ->live()
+                                ->placeholder('Select type of appointment')
+                                ->afterStateUpdated(function (callable $set, callable $get): void {
+                                    self::syncAppointmentTerms($set, $get);
+                                }),
+                            self::hrmsDateField('joiningDate', 'Joining date', required: true)
+                                ->live()
+                                ->afterStateUpdated(function (callable $set, callable $get): void {
+                                    self::syncAppointmentTerms($set, $get);
+                                }),
+                            TextInput::make('duration')
+                                ->label('Duration (remaining)')
+                                ->placeholder('Auto-calculated from appointment type')
+                                ->maxLength(255)
+                                ->disabled()
+                                ->dehydrated(),
+                            self::hrmsDateField('dateOfRetirement', 'End date')
+                                ->label(fn (callable $get): string => HrmsEmployeeAppointmentTerms::endDateFieldLabel(
+                                    filled($get('employeeTypeId')) ? (int) $get('employeeTypeId') : null,
+                                ))
+                                ->disabled()
+                                ->dehydrated(),
                         ],
                     ))
                     ->columns($cols),
 
                 Section::make('Service & qualification documents')
-                    ->description('Service record, qualifications, and documents.')
                     ->schema([
                         TextInput::make('empNumber')
                             ->label('Official employee number')
@@ -155,7 +148,6 @@ class HrmsEmployeeForm
                             ->placeholder('Optional')
                             ->maxLength(255)
                             ->nullable(),
-                        self::hrmsDateField('dateOfRetirement', 'Date of retirement'),
                         Select::make('domicileProvinceId')
                             ->label('Domicile (province)')
                             ->options(fn () => Province::query()->orderBy('provinceName', 'asc')->pluck('provinceName', 'provinceId'))
@@ -170,7 +162,6 @@ class HrmsEmployeeForm
                             ->native(true)
                             ->nullable(),
                         View::make('filament.resources.hrms.employees.partials.pending-documents-upload')
-                            ->visible(fn ($livewire): bool => $isCreate($livewire))
                             ->columnSpanFull(),
                     ])
                     ->columns($cols)
@@ -180,200 +171,9 @@ class HrmsEmployeeForm
     }
 
     /**
-     * @return array<int, \Filament\Forms\Components\Component>
-     */
-    private static function roleAndOrgSchema(): array
-    {
-        $headDefault = fn (): ?int => HrmsOrganogram::headUnitId();
-
-        $parentIdFor = function (callable $get, string $level): ?int {
-            $parentLevel = HrmsOrganogram::parentLevelFor($level);
-            if (! $parentLevel) {
-                return null;
-            }
-            $parentField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$parentLevel];
-            $value = $get($parentField);
-
-            return filled($value) ? (int) $value : null;
-        };
-
-        return [
-            Select::make('roleLevelCode')
-                ->label('NAVTTC role')
-                ->options(fn (): array => HrmsNavttcRoleLevels::selectOptions(includeOrderPrefix: false, includeBps: false))
-                ->native(true)
-                ->required()
-                ->live()
-                ->afterStateUpdated(function (callable $set, callable $get, $state, $livewire): void {
-                    $placement = HrmsEmployeeRoleOrgPlacement::resetPlacementForRoleChange(
-                        [
-                            'orgHeadId' => HrmsOrganogram::headUnitId(),
-                            'orgWingId' => $get('orgWingId'),
-                            'orgSectionId' => $get('orgSectionId'),
-                            'orgSubSection1Id' => $get('orgSubSection1Id'),
-                            'orgSubSection2Id' => $get('orgSubSection2Id'),
-                        ],
-                        is_string($state) ? $state : null,
-                    );
-                    foreach ($placement as $field => $value) {
-                        $set($field, $value);
-                    }
-                    $set('designationPick', null);
-                    self::syncReportingManager($set, $get, $livewire);
-                })
-                ->helperText('Select role to continue.'),
-            Select::make('orgHeadId')
-                ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_HEAD])
-                ->options(fn (): array => HrmsEmployeeOrgPlacement::optionsForLevel(
-                    HrmsOrganogram::LEVEL_HEAD,
-                    null,
-                ))
-                ->default($headDefault)
-                ->native(true)
-                ->disabled()
-                ->dehydrated()
-                ->visible(fn (callable $get): bool => HrmsEmployeeRoleOrgPlacement::isLevelVisible(
-                    $get('roleLevelCode'),
-                    HrmsOrganogram::LEVEL_HEAD,
-                ))
-                ->helperText('Head office root node.'),
-            Select::make('orgWingId')
-                ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING])
-                ->options(fn (callable $get): array => HrmsEmployeeOrgPlacement::optionsForLevel(
-                    HrmsOrganogram::LEVEL_WING,
-                    $parentIdFor($get, HrmsOrganogram::LEVEL_WING) ?? $headDefault(),
-                    $get('roleLevelCode'),
-                ))
-                ->native(true)
-                ->nullable()
-                ->live()
-                ->visible(fn (callable $get): bool => HrmsEmployeeRoleOrgPlacement::isLevelVisible(
-                    $get('roleLevelCode'),
-                    HrmsOrganogram::LEVEL_WING,
-                ))
-                ->required(fn (callable $get): bool => HrmsEmployeeRoleOrgPlacement::isLevelRequired(
-                    $get('roleLevelCode'),
-                    HrmsOrganogram::LEVEL_WING,
-                ))
-                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
-                    HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_WING);
-                    $set('designationPick', null);
-                    self::syncReportingManager($set, $get, $livewire);
-                }),
-            Select::make('orgSectionId')
-                ->label('Director (section)')
-                ->options(fn (callable $get): array => HrmsEmployeeOrgPlacement::optionsForLevel(
-                    HrmsOrganogram::LEVEL_SECTION,
-                    $parentIdFor($get, HrmsOrganogram::LEVEL_SECTION),
-                    $get('roleLevelCode'),
-                ))
-                ->native(true)
-                ->nullable()
-                ->live()
-                ->visible(fn (callable $get): bool => HrmsEmployeeRoleOrgPlacement::isLevelVisible(
-                    $get('roleLevelCode'),
-                    HrmsOrganogram::LEVEL_SECTION,
-                ))
-                ->required(fn (callable $get): bool => HrmsEmployeeRoleOrgPlacement::isLevelRequired(
-                    $get('roleLevelCode'),
-                    HrmsOrganogram::LEVEL_SECTION,
-                ))
-                ->disabled(fn (callable $get): bool => ! $get('orgWingId'))
-                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
-                    HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_SECTION);
-                    $set('designationPick', null);
-                    self::syncReportingManager($set, $get, $livewire);
-                }),
-            Select::make('orgSubSection1Id')
-                ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1])
-                ->options(fn (callable $get): array => HrmsEmployeeOrgPlacement::optionsForLevel(
-                    HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                    $parentIdFor($get, HrmsOrganogram::LEVEL_SUB_SECTION_1),
-                    $get('roleLevelCode'),
-                ))
-                ->native(true)
-                ->nullable()
-                ->live()
-                ->visible(fn (callable $get): bool => HrmsEmployeeRoleOrgPlacement::isLevelVisible(
-                    $get('roleLevelCode'),
-                    HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                ))
-                ->required(fn (callable $get): bool => HrmsEmployeeRoleOrgPlacement::isLevelRequired(
-                    $get('roleLevelCode'),
-                    HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                ))
-                ->disabled(fn (callable $get): bool => ! $get('orgSectionId'))
-                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
-                    HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_SUB_SECTION_1);
-                    $set('designationPick', null);
-                    self::syncReportingManager($set, $get, $livewire);
-                }),
-            Select::make('orgSubSection2Id')
-                ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_2])
-                ->options(fn (callable $get): array => HrmsEmployeeOrgPlacement::optionsForLevel(
-                    HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                    $parentIdFor($get, HrmsOrganogram::LEVEL_SUB_SECTION_2),
-                    $get('roleLevelCode'),
-                ))
-                ->native(true)
-                ->nullable()
-                ->visible(fn (callable $get): bool => HrmsEmployeeRoleOrgPlacement::isLevelVisible(
-                    $get('roleLevelCode'),
-                    HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                ))
-                ->required(fn (callable $get): bool => HrmsEmployeeRoleOrgPlacement::isLevelRequired(
-                    $get('roleLevelCode'),
-                    HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                ))
-                ->disabled(fn (callable $get): bool => ! $get('orgSubSection1Id'))
-                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
-                    $set('designationPick', null);
-                    self::syncReportingManager($set, $get, $livewire);
-                }),
-        ];
-    }
-
-    /**
-     * @return array<int, \Filament\Forms\Components\Component>
-     */
-    private static function designationPickSchema(): array
-    {
-        return [
-            Select::make('designationPick')
-                ->label('Designation / post')
-                ->options(function (callable $get): array {
-                    $placement = self::placementFromGet($get);
-
-                    return HrmsEmployeeDesignationOptions::optionsForForm(
-                        $get('roleLevelCode'),
-                        filled($placement['orgWingId'] ?? null) ? (int) $placement['orgWingId'] : null,
-                        $placement,
-                    );
-                })
-                ->native(true)
-                ->required()
-                ->disabled(function (callable $get): bool {
-                    if (! filled($get('roleLevelCode'))) {
-                        return true;
-                    }
-
-                    return ! HrmsEmployeeRoleOrgPlacement::isPlacementComplete(
-                        self::placementFromGet($get),
-                        $get('roleLevelCode'),
-                    );
-                })
-                ->dehydrated(true)
-                ->live()
-                ->afterStateUpdated(function (callable $set, callable $get, $livewire): void {
-                    self::syncReportingManager($set, $get, $livewire);
-                }),
-        ];
-    }
-
-    /**
      * @return array<string, mixed>
      */
-    private static function placementFromGet(callable $get): array
+    public static function legacyPlacementFromGet(callable $get): array
     {
         return [
             'orgHeadId' => $get('orgHeadId') ?: HrmsOrganogram::headUnitId(),
@@ -382,6 +182,246 @@ class HrmsEmployeeForm
             'orgSubSection1Id' => $get('orgSubSection1Id'),
             'orgSubSection2Id' => $get('orgSubSection2Id'),
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function hierarchyReportingManagerRoleCodes(): array
+    {
+        return [
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR,
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+        ];
+    }
+
+    public static function usesHierarchyReportingManagerLabel(?string $roleCode): bool
+    {
+        return $roleCode !== null
+            && in_array($roleCode, self::hierarchyReportingManagerRoleCodes(), true);
+    }
+
+    /**
+     * Parent organogram post one level above the resolved designation.
+     */
+    public static function resolveReportingManagerLabel(?string $roleCode, callable $get): ?string
+    {
+        if (! self::usesHierarchyReportingManagerLabel($roleCode)) {
+            return null;
+        }
+
+        $label = match ($roleCode) {
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($get('navttcDirector'))
+                ? (string) $get('navttcWing')
+                : null,
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($get('navttcDd'))
+                ? (string) $get('navttcDirector')
+                : null,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => filled($get('navttcAdPost'))
+                ? (string) $get('navttcDd')
+                : null,
+            default => null,
+        };
+
+        if (filled($label)) {
+            return $label;
+        }
+
+        return self::resolveReportingManagerLabelFromOrgIds($roleCode, $get);
+    }
+
+    /**
+     * Resolve reporting manager from stored org tier IDs (edit fill when navttc keys are absent).
+     */
+    private static function resolveReportingManagerLabelFromOrgIds(?string $roleCode, callable $get): ?string
+    {
+        return match ($roleCode) {
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($get('orgSectionId'))
+                ? HrmsOrgWing::query()->find($get('orgWingId'))?->name
+                : null,
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($get('orgSubSection1Id'))
+                ? HrmsOrgSection::query()->find($get('orgSectionId'))?->name
+                : null,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => filled($get('orgSubSection2Id'))
+                ? HrmsOrgSection1::query()->find($get('orgSubSection1Id'))?->name
+                : null,
+            default => null,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function applyReportingManagerToFormData(array $data, ?int $excludeEmployeeId = null): array
+    {
+        $roleCode = $data['roleLevelCode'] ?? null;
+
+        if (! self::usesHierarchyReportingManagerLabel(is_string($roleCode) ? $roleCode : null)) {
+            return $data;
+        }
+
+        $get = fn (string $key): mixed => $data[$key] ?? null;
+        $label = self::resolveReportingManagerLabel(is_string($roleCode) ? $roleCode : null, $get);
+        $data['reportingManagerLabel'] = $label;
+        $data['reportingManager'] = $label;
+
+        $suggestedManager = self::suggestManagerIdFromData($data, $excludeEmployeeId);
+        if ($suggestedManager) {
+            $data['managerId'] = $suggestedManager;
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function stripVirtualFormFields(array $data): array
+    {
+        unset($data['reportingManagerLabel'], $data['reportingManager']);
+
+        return $data;
+    }
+
+    /**
+     * @return array<int, TextInput|Hidden>
+     */
+    public static function reportingManagerSchema(): array
+    {
+        return [
+            TextInput::make('reportingManagerLabel')
+                ->label('Reporting manager')
+                ->disabled()
+                ->dehydrated(false)
+                ->placeholder('Auto-selected from organogram')
+                ->visible(fn (callable $get): bool => self::usesHierarchyReportingManagerLabel($get('roleLevelCode'))),
+            Hidden::make('reportingManager')
+                ->dehydrated()
+                ->visible(fn (callable $get): bool => self::usesHierarchyReportingManagerLabel($get('roleLevelCode'))),
+            Hidden::make('managerId')
+                ->dehydrated()
+                ->visible(fn (callable $get): bool => self::usesHierarchyReportingManagerLabel($get('roleLevelCode'))),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function suggestManagerIdFromData(array $data, ?int $excludeEmployeeId = null): ?int
+    {
+        $roleCode = $data['roleLevelCode'] ?? null;
+
+        if (! filled($roleCode) || $roleCode === HrmsNavttcRoleLevels::ROLE_CHAIRMAN) {
+            return null;
+        }
+
+        $get = fn (string $key): mixed => $data[$key] ?? null;
+
+        if (! self::canResolveReportingManager($get)) {
+            return null;
+        }
+
+        return HrmsEmployeeReportingManager::suggestId(
+            self::mappedPlacementFromGet($get),
+            is_string($roleCode) ? $roleCode : null,
+            $excludeEmployeeId,
+        );
+    }
+
+    public static function syncReportingManager(callable $set, callable $get, mixed $livewire): void
+    {
+        $roleCode = $get('roleLevelCode');
+        $label = self::resolveReportingManagerLabel(is_string($roleCode) ? $roleCode : null, $get);
+
+        $set('reportingManagerLabel', $label);
+        $set('reportingManager', $label);
+
+        if (! filled($label)) {
+            $set('managerId', null);
+
+            return;
+        }
+
+        $set('managerId', self::suggestManagerIdFromData([
+            'roleLevelCode' => $roleCode,
+            'navttcWing' => $get('navttcWing'),
+            'navttcDirector' => $get('navttcDirector'),
+            'navttcDd' => $get('navttcDd'),
+            'navttcAdPost' => $get('navttcAdPost'),
+            'orgHeadId' => $get('orgHeadId'),
+            'orgWingId' => $get('orgWingId'),
+            'orgSectionId' => $get('orgSectionId'),
+            'orgSubSection1Id' => $get('orgSubSection1Id'),
+            'orgSubSection2Id' => $get('orgSubSection2Id'),
+        ], self::excludeEmployeeId($livewire)));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function mappedPlacementFromGet(callable $get): array
+    {
+        if (NavttcHqHierarchy::isHqPostRole($get('roleLevelCode'))) {
+            if (filled($get('navttcWing'))) {
+                $data = [
+                    'roleLevelCode' => $get('roleLevelCode'),
+                    'navttcWing' => $get('navttcWing'),
+                    'navttcDirector' => $get('navttcDirector'),
+                    'navttcDd' => $get('navttcDd'),
+                    'navttcAdPost' => $get('navttcAdPost'),
+                    'orgHeadId' => $get('orgHeadId') ?: HrmsOrganogram::headUnitId(),
+                ];
+
+                return HrmsOrganogramTierBridge::enrichPlacementFromTierIds(
+                    NavttcHqHierarchyMapper::resolvePlacement($data),
+                );
+            }
+
+            return HrmsOrganogramTierBridge::enrichPlacementFromTierIds(
+                self::legacyPlacementFromGet($get),
+            );
+        }
+
+        return HrmsOrganogramTierBridge::enrichPlacementFromTierIds(
+            self::legacyPlacementFromGet($get),
+        );
+    }
+
+    public static function canResolveReportingManager(callable $get): bool
+    {
+        $roleCode = $get('roleLevelCode');
+
+        if (! filled($roleCode) || $roleCode === HrmsNavttcRoleLevels::ROLE_CHAIRMAN) {
+            return false;
+        }
+
+        if (self::usesHierarchyReportingManagerLabel(is_string($roleCode) ? $roleCode : null)) {
+            return filled(self::resolveReportingManagerLabel(is_string($roleCode) ? $roleCode : null, $get));
+        }
+
+        if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
+            return false;
+        }
+
+        return HrmsEmployeeRoleOrgPlacement::isPlacementComplete(
+            self::legacyPlacementFromGet($get),
+            $roleCode,
+        );
+    }
+
+    private static function excludeEmployeeId(mixed $livewire): ?int
+    {
+        if (! is_object($livewire) || ! method_exists($livewire, 'getRecord')) {
+            return null;
+        }
+
+        $record = $livewire->getRecord();
+
+        return $record && method_exists($record, 'getKey') && $record->getKey()
+            ? (int) $record->getKey()
+            : null;
     }
 
     private static function hrmsDateField(
@@ -439,24 +479,34 @@ class HrmsEmployeeForm
         return $field;
     }
 
-    private static function syncReportingManager(callable $set, callable $get, mixed $livewire): void
+    private static function syncAppointmentTerms(callable $set, callable $get): void
     {
-        $excludeId = null;
-        if (is_object($livewire)
-            && property_exists($livewire, 'record')
-            && $livewire->record instanceof HrmsEmployee
-            && $livewire->record->exists) {
-            $excludeId = (int) $livewire->record->getKey();
+        $typeId = $get('employeeTypeId');
+        if (! filled($typeId)) {
+            return;
         }
 
-        $managerId = HrmsEmployeeReportingManager::suggestId(
-            self::placementFromGet($get),
-            $get('roleLevelCode'),
-            $excludeId,
+        $type = HrmsEmployeeType::query()->find((int) $typeId);
+        if (! $type instanceof HrmsEmployeeType) {
+            return;
+        }
+
+        $terms = HrmsEmployeeAppointmentTerms::resolve(
+            $type,
+            $get('dateOfBirth'),
+            $get('joiningDate'),
         );
 
-        if ($managerId) {
-            $set('managerId', $managerId);
+        $set('duration', $terms['duration']);
+
+        if (filled($terms['dateOfRetirement'])) {
+            try {
+                $set('dateOfRetirement', Carbon::parse($terms['dateOfRetirement'])->format('d-m-Y'));
+            } catch (\Throwable) {
+                $set('dateOfRetirement', $terms['dateOfRetirement']);
+            }
+        } else {
+            $set('dateOfRetirement', null);
         }
     }
 }

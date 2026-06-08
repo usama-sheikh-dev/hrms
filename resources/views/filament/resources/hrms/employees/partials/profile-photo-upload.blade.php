@@ -5,6 +5,5 @@
         accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         maxSize="2MB"
         colSpan=""
-        :helpText="__('JPG, PNG, or WEBP — maximum 2 MB.')"
     />
 </div>

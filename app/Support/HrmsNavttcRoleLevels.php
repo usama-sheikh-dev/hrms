@@ -100,6 +100,28 @@ final class HrmsNavttcRoleLevels
         return $options;
     }
 
+    /**
+     * Employee create/edit — organogram AD posts use Assistant Director (role-6), not Assistant (role-7).
+     *
+     * @return array<string, string>
+     */
+    public static function employeeFormSelectOptions(bool $includeOrderPrefix = true, bool $includeBps = true): array
+    {
+        $options = self::selectOptions($includeOrderPrefix, $includeBps);
+        unset($options[self::ROLE_ASSISTANT]);
+
+        return $options;
+    }
+
+    public static function normalizeEmployeeFormRole(?string $code): ?string
+    {
+        if ($code === self::ROLE_ASSISTANT) {
+            return self::ROLE_ASSISTANT_DIRECTOR;
+        }
+
+        return $code;
+    }
+
     public static function parseBpsFromLevel(?string $level): ?int
     {
         if (! filled($level)) {

@@ -110,7 +110,6 @@
             accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
             x-on:change="$wire.set('data.attachmentFileName', $event.target.files[0]?.name ?? '')"
         />
-        <p class="text-sm text-textmuted mt-1 mb-0">Optional — e.g. medical certificate (PDF or image).</p>
         @if(filled($data['attachmentFileName'] ?? null))
             <p class="text-sm text-slate-600 mt-1 mb-0">
                 <i class="ri-attachment-2"></i> Selected: {{ $data['attachmentFileName'] }}

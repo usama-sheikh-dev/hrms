@@ -7,7 +7,9 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -21,6 +23,8 @@ class ListHrmsEmployees extends ListRecords
     protected string $view = 'filament.resources.hrms.employees.list-hrms-employees';
 
     public string $listSearch = '';
+
+    public string $designationFilter = '';
 
     public ?string $sortColumn = null;
 
@@ -102,6 +106,10 @@ class ListHrmsEmployees extends ListRecords
             });
         }
 
+        if ($this->designationFilter !== '') {
+            $query->where('hrms_employees.designationId', (int) $this->designationFilter);
+        }
+
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
         if ($this->sortColumn === 'wing') {
@@ -176,6 +184,11 @@ class ListHrmsEmployees extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedDesignationFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -184,11 +197,38 @@ class ListHrmsEmployees extends ListRecords
     public function resetFilters(): void
     {
         $this->listSearch = '';
+        $this->designationFilter = '';
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
         $this->dispatchFiltersReset();
+    }
+
+    /**
+     * @return array<int, array{id: string, name: string}>
+     */
+    public function designationFilterOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All designations')]];
+
+        $designationIds = HrmsEmployee::query()
+            ->where('isActive', true)
+            ->whereNotNull('designationId')
+            ->distinct()
+            ->pluck('designationId');
+
+        foreach (HrmsDesignation::query()
+            ->whereIn('id', $designationIds)
+            ->orderBy('name')
+            ->get(['id', 'name']) as $designation) {
+            $options[] = [
+                'id' => (string) $designation->id,
+                'name' => (string) $designation->name,
+            ];
+        }
+
+        return $options;
     }
 
     public function disableEmployee(int $employeeId): void
@@ -235,7 +275,7 @@ class ListHrmsEmployees extends ListRecords
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Employees',
-            'boxTitle' => ($resource::getPluralModelLabel() ?? 'Employees').' list',
+            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Employees'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Employee'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
         ];

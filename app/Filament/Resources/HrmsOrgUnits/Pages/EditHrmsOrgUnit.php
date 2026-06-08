@@ -44,6 +44,10 @@ class EditHrmsOrgUnit extends EditRecord
         if (HrmsOrganogram::isNestedLevel($unit->level)) {
             HrmsOrganogram::assertRecordMatchesNestedRoute($unit);
         }
+
+        $this->data['status'] = in_array($unit->status ?? '', ['active', 'inactive'], true)
+            ? $unit->status
+            : 'active';
     }
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
@@ -105,7 +109,9 @@ class EditHrmsOrgUnit extends EditRecord
                 : $record->parentId;
         }
 
-        $data['status'] = $record->status ?? 'active';
+        $data['status'] = in_array($this->data['status'] ?? '', ['active', 'inactive'], true)
+            ? $this->data['status']
+            : ($record->status ?? 'active');
 
         return $data;
     }
@@ -117,6 +123,7 @@ class EditHrmsOrgUnit extends EditRecord
 
         $rules = [
             'data.name' => ['required', 'string', 'max:150'],
+            'data.status' => ['required', Rule::in(['active', 'inactive'])],
         ];
 
         if (! HrmsOrganogram::isCanonicalWing($record)) {
@@ -135,6 +142,12 @@ class EditHrmsOrgUnit extends EditRecord
         }
 
         $this->validate($rules);
+
+        if (($this->data['status'] ?? '') === 'inactive' && $record->hasActiveChildren()) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'data.status' => ['Cannot mark inactive while active child units exist.'],
+            ]);
+        }
     }
 
     protected function getRedirectUrl(): ?string
@@ -184,11 +197,9 @@ class EditHrmsOrgUnit extends EditRecord
             $record->level,
             HrmsOrganogram::routeParametersForRecord($record)
         );
-        $recordTitle = (string) ($record->name ?? $record->getKey());
-
         return [
             'sectionLabel' => $levelLabel,
-            'pageLabel' => 'Edit: '.$recordTitle,
+            'pageLabel' => __('Edit'),
             'listUrl' => $listUrl,
             'boxTitle' => 'Edit '.$singular,
             'backLabel' => 'Back to '.$levelLabel,

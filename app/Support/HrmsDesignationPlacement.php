@@ -12,6 +12,90 @@ final class HrmsDesignationPlacement
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    public static function prepareFormDataForSave(array $data): array
+    {
+        if (NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
+            $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
+            unset($data['designationId'], $data['hqDesignationLabel']);
+        }
+
+        return self::normalizeForSave($data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{field: string, message: string}|null
+     */
+    public static function validateHierarchy(array $data): ?array
+    {
+        $roleCode = $data['roleLevelCode'] ?? null;
+
+        if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
+            $message = NavttcHqHierarchy::validateSelection(
+                is_string($roleCode) ? $roleCode : null,
+                $data['navttcWing'] ?? null,
+                $data['navttcDirector'] ?? null,
+                $data['navttcDd'] ?? null,
+                $data['navttcAdPost'] ?? null,
+            );
+
+            if ($message) {
+                return ['field' => 'navttcWing', 'message' => $message];
+            }
+
+            return null;
+        }
+
+        $placement = [
+            'orgHeadId' => $data['orgHeadId'] ?? null,
+            'orgWingId' => $data['orgWingId'] ?? null,
+            'orgSectionId' => $data['orgSectionId'] ?? null,
+            'orgSubSection1Id' => $data['orgSubSection1Id'] ?? null,
+            'orgSubSection2Id' => $data['orgSubSection2Id'] ?? null,
+        ];
+
+        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement($placement, is_string($roleCode) ? $roleCode : null);
+        if ($message) {
+            return ['field' => 'orgWingId', 'message' => $message];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function hydrateHierarchyFormData(array $data): array
+    {
+        $roleCode = $data['roleLevelCode'] ?? null;
+
+        if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
+            if (HrmsOrganogram::usesTierTables()) {
+                $data = HrmsOrganogramTierBridge::enrichPlacementFromTierIds($data);
+            }
+
+            return array_merge(
+                $data,
+                NavttcHqHierarchyMapper::hierarchyKeysFromEmployee(
+                    is_string($roleCode) ? $roleCode : null,
+                    isset($data['orgWingId']) ? (int) $data['orgWingId'] : null,
+                    isset($data['orgSectionId']) ? (int) $data['orgSectionId'] : null,
+                    isset($data['orgSubSection1Id']) ? (int) $data['orgSubSection1Id'] : null,
+                    isset($data['orgSubSection2Id']) ? (int) $data['orgSubSection2Id'] : null,
+                ),
+            );
+        }
+
+        $data['orgHeadId'] = $data['orgHeadId'] ?? HrmsOrganogram::headUnitId();
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     public static function normalizeForSave(array $data): array
     {
         return HrmsEmployeeOrgPlacement::normalizeForSave($data);
@@ -69,7 +153,7 @@ final class HrmsDesignationPlacement
         }
 
         if (filled($designation->roleLevelCode) && filled($employeeRoleCode)
-            && $designation->roleLevelCode !== $employeeRoleCode) {
+            && ! self::roleCodesCompatible($designation->roleLevelCode, $employeeRoleCode)) {
             return false;
         }
 
@@ -125,6 +209,21 @@ final class HrmsDesignationPlacement
         }
 
         return $steps;
+    }
+
+    public static function roleCodesCompatible(?string $designationRoleCode, ?string $employeeRoleCode): bool
+    {
+        if ($designationRoleCode === $employeeRoleCode) {
+            return true;
+        }
+
+        $adPostRoles = [
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT,
+        ];
+
+        return in_array($designationRoleCode, $adPostRoles, true)
+            && in_array($employeeRoleCode, $adPostRoles, true);
     }
 
     private static function tierNameForLevel(string $level, int $id): ?string

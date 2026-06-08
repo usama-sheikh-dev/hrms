@@ -21,8 +21,14 @@
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
                         <x-hrms.list-box-header :title="$boxTitle">
+                            <x-hrms.list-filter-dropdown
+                                :options="$this->designationFilterOptions()"
+                                wireModel="designationFilter"
+                                placeholder="{{ __('All designations') }}"
+                                searchPlaceholder="{{ __('Search designations...') }}"
+                            />
                             <x-hrms.list-filter-search placeholder="Search name, email, code..." />
-                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn)" />
+                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->designationFilter) || filled($this->sortColumn)" />
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
@@ -86,7 +92,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee"
+                                        wire:target="listSearch,designationFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee"
                                     >
                                         @forelse($employeesPaginator as $employee)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">

@@ -57,7 +57,7 @@ class ViewHrmsOrgUnit extends ViewRecord
 
         return [
             'unit' => $unit,
-            'breadcrumbLabel' => $unit->name ?: 'View Unit',
+            'breadcrumbLabel' => __('View'),
             'sectionLabel' => HrmsOrganogram::LEVEL_LABELS[$unit->level] ?? 'Organogram',
             'listUrl' => $resource::listUrlForLevel(
                 $unit->level,

@@ -46,7 +46,7 @@ final class HrmsEmployeeDesignationOptions
             $options['d:'.$des->id] = $label;
         }
 
-        foreach (self::organogramPostOptions($roleCode, $placement) as $unitId => $label) {
+        foreach (self::organogramPostOptions($roleCode, $placement) as $pickKey => $label) {
             $plainName = trim((string) preg_replace('/\s*·.*$/', '', $label));
             $norm = strtolower($plainName);
             if ($norm !== '' && isset($labelsSeen[$norm])) {
@@ -55,10 +55,34 @@ final class HrmsEmployeeDesignationOptions
             if ($norm !== '') {
                 $labelsSeen[$norm] = true;
             }
-            $options['u:'.$unitId] = $label;
+            $options[$pickKey] = $label;
+        }
+
+        if ($options !== [] && self::shouldPreferOrganogramPostsOnly($roleCode, $placement)) {
+            return self::sortOptions(
+                array_filter(
+                    $options,
+                    static fn (string $key): bool => str_starts_with($key, 'u:') || str_starts_with($key, 't:'),
+                    ARRAY_FILTER_USE_KEY,
+                ),
+                $orgWingId,
+            );
         }
 
         return self::sortOptions($options, $orgWingId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $placement
+     */
+    private static function shouldPreferOrganogramPostsOnly(?string $roleCode, array $placement): bool
+    {
+        if (! HrmsNavttcRoleLevels::isHqHierarchy($roleCode)) {
+            return false;
+        }
+
+        return filled($placement['orgWingId'] ?? null)
+            && filled($placement['orgSectionId'] ?? null);
     }
 
     /**
@@ -79,11 +103,232 @@ final class HrmsEmployeeDesignationOptions
     }
 
     /**
+     * @param  array<string, mixed>  $placement
+     * @return array<int, string>
+     */
+    private static function organogramPostOptions(?string $roleCode, array $placement): array
+    {
+        $placement = HrmsOrganogramTierBridge::enrichPlacementFromTierIds($placement);
+        $options = [];
+
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR && filled($placement['orgWingId'] ?? null)) {
+            foreach (self::tierPostsUnderParent(
+                HrmsOrganogram::LEVEL_SECTION,
+                (int) $placement['orgWingId'],
+                HrmsOrganogram::LEVEL_WING,
+                HrmsNavttcRoleLevels::ROLE_DIRECTOR,
+            ) as $tierId => $label) {
+                $options[self::pickKeyForTier(HrmsOrganogram::LEVEL_SECTION, $tierId)] = $label;
+            }
+        }
+
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR && filled($placement['orgSectionId'] ?? null)) {
+            foreach (self::tierPostsUnderParent(
+                HrmsOrganogram::LEVEL_SUB_SECTION_1,
+                (int) $placement['orgSectionId'],
+                HrmsOrganogram::LEVEL_SECTION,
+                HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
+            ) as $tierId => $label) {
+                $options[self::pickKeyForTier(HrmsOrganogram::LEVEL_SUB_SECTION_1, $tierId)] = $label;
+            }
+        }
+
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT) {
+            foreach (self::tierPostsUnderParent(
+                HrmsOrganogram::LEVEL_SUB_SECTION_2,
+                (int) $placement['orgSubSection1Id'],
+                HrmsOrganogram::LEVEL_SUB_SECTION_1,
+                HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+            ) as $tierId => $label) {
+                $options[self::pickKeyForTier(HrmsOrganogram::LEVEL_SUB_SECTION_2, $tierId)] = $label;
+            }
+        }
+
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL && filled($placement['orgWingId'] ?? null)) {
+            $name = HrmsOrganogramTierBridge::tierNameForLevel(
+                HrmsOrganogram::LEVEL_WING,
+                (int) $placement['orgWingId'],
+            );
+            if ($name) {
+                $options[self::pickKeyForTier(HrmsOrganogram::LEVEL_WING, (int) $placement['orgWingId'])] = $name;
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<int, string> tierId => label
+     */
+    private static function tierPostsUnderParent(
+        string $childLevel,
+        int $parentTierId,
+        string $parentLevel,
+        string $filterRoleCode,
+    ): array {
+        if (HrmsOrganogram::usesTierTables()) {
+            return HrmsOrganogramTierBridge::tierOptionsForParent(
+                $childLevel,
+                $parentTierId,
+                HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($childLevel, $filterRoleCode),
+            );
+        }
+
+        $parentField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$parentLevel] ?? null;
+        if (! $parentField) {
+            return [];
+        }
+
+        $placement = [$parentField => $parentTierId];
+
+        return match ($childLevel) {
+            HrmsOrganogram::LEVEL_SECTION => self::legacyUnitsUnderParent(
+                $parentTierId,
+                HrmsOrganogram::LEVEL_SECTION,
+                HrmsNavttcRoleLevels::ROLE_DIRECTOR,
+            ),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => self::legacyUnitsUnderParent(
+                $parentTierId,
+                HrmsOrganogram::LEVEL_SUB_SECTION_1,
+                HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
+            ),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => self::legacyUnitsUnderParent(
+                $parentTierId,
+                HrmsOrganogram::LEVEL_SUB_SECTION_2,
+                HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+            ),
+            default => [],
+        };
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function legacyUnitsUnderParent(int $parentId, string $level, string $filterRoleCode): array
+    {
+        return self::unitsUnderParent($parentId, $level, $filterRoleCode)
+            ->mapWithKeys(fn (HrmsOrgUnit $unit): array => [$unit->id => $unit->name])
+            ->all();
+    }
+
+    private static function pickKeyForTier(string $level, int $tierId): string
+    {
+        if (HrmsOrganogram::usesTierTables()) {
+            $orgUnitId = \Illuminate\Support\Facades\DB::table('hrms_org_unit_tier_map')
+                ->where('level', $level)
+                ->where('tierId', $tierId)
+                ->value('orgUnitId');
+
+            if ($orgUnitId) {
+                return 'u:'.(int) $orgUnitId;
+            }
+        }
+
+        return 't:'.$level.':'.$tierId;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function applyTierPickToPlacement(array &$data, string $pick): void
+    {
+        if (! preg_match('/^t:([^:]+):(\d+)$/', $pick, $matches)) {
+            return;
+        }
+
+        $level = $matches[1];
+        $tierId = (int) $matches[2];
+        $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level] ?? null;
+
+        if ($field) {
+            $data[$field] = $tierId;
+        }
+
+        foreach (HrmsOrganogramTierBridge::enrichPlacementFromTierIds($data) as $key => $value) {
+            $data[$key] = $value;
+        }
+
+        $name = HrmsOrganogramTierBridge::tierNameForLevel($level, $tierId);
+        if ($name) {
+            $catalogId = HrmsDesignation::query()
+                ->active()
+                ->whereRaw('LOWER(name) = ?', [strtolower($name)])
+                ->value('id');
+
+            if ($catalogId) {
+                $data['designationId'] = (int) $catalogId;
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function resolveDesignationFromOrgPlacement(array &$data): void
+    {
+        if (filled($data['designationId'] ?? null)) {
+            return;
+        }
+
+        $roleCode = $data['roleLevelCode'] ?? null;
+        if (! is_string($roleCode)) {
+            return;
+        }
+
+        $targetLevel = HrmsEmployeeRoleOrgPlacement::TARGET_LEVEL[$roleCode] ?? null;
+        $field = $targetLevel ? (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel] ?? null) : null;
+        $tierId = $field ? ($data[$field] ?? null) : null;
+
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR) {
+            $field = 'orgSubSection1Id';
+            $tierId = $data[$field] ?? null;
+            $targetLevel = HrmsOrganogram::LEVEL_SUB_SECTION_1;
+        }
+
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT) {
+            $field = 'orgSubSection2Id';
+            $tierId = $data[$field] ?? null;
+            $targetLevel = HrmsOrganogram::LEVEL_SUB_SECTION_2;
+
+            if (! filled($tierId)) {
+                return;
+            }
+        }
+
+        if (! filled($tierId) || ! $targetLevel) {
+            return;
+        }
+
+        $name = HrmsOrganogramTierBridge::tierNameForLevel($targetLevel, (int) $tierId);
+        if (! $name) {
+            return;
+        }
+
+        $catalogId = HrmsDesignation::query()
+            ->active()
+            ->whereRaw('LOWER(name) = ?', [strtolower($name)])
+            ->value('id');
+
+        if ($catalogId) {
+            $data['designationId'] = (int) $catalogId;
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     public static function resolvePickIntoData(array &$data, ?string $pick): void
     {
         if (! filled($pick)) {
+            return;
+        }
+
+        if (str_starts_with($pick, 't:')) {
+            self::applyTierPickToPlacement($data, $pick);
+            unset($data['designationPick']);
+
             return;
         }
 
@@ -99,7 +344,17 @@ final class HrmsEmployeeDesignationOptions
                 isset($data['orgWingId']) ? (int) $data['orgWingId'] : null,
             );
         } elseif (str_starts_with($pick, 'd:')) {
-            $data['designationId'] = (int) substr($pick, 2);
+            $designationId = (int) substr($pick, 2);
+            $data['designationId'] = $designationId;
+
+            $designation = HrmsDesignation::query()->find($designationId);
+            if ($designation) {
+                foreach (HrmsDesignationPlacement::fromRecord($designation) as $field => $value) {
+                    if (filled($value)) {
+                        $data[$field] = $value;
+                    }
+                }
+            }
         } elseif (is_numeric($pick)) {
             $data['designationId'] = (int) $pick;
         }
@@ -112,6 +367,12 @@ final class HrmsEmployeeDesignationOptions
      */
     private static function applyUnitToPlacement(array &$data, HrmsOrgUnit $unit): void
     {
+        if (HrmsOrganogram::usesTierTables()) {
+            HrmsOrganogramTierBridge::applyOrgUnitHierarchyToPlacement($data, $unit);
+
+            return;
+        }
+
         $current = $unit;
         while ($current) {
             $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$current->level] ?? null;
@@ -191,138 +452,6 @@ final class HrmsEmployeeDesignationOptions
         }
 
         return $matched->values();
-    }
-
-    /**
-     * @param  array<string, mixed>  $placement
-     * @return array<int, string>
-     */
-    private static function organogramPostOptions(?string $roleCode, array $placement): array
-    {
-        $options = [];
-
-        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR && filled($placement['orgWingId'] ?? null)) {
-            foreach (self::unitsUnderParent(
-                (int) $placement['orgWingId'],
-                HrmsOrganogram::LEVEL_SECTION,
-                HrmsNavttcRoleLevels::ROLE_DIRECTOR,
-            ) as $unit) {
-                $options[$unit->id] = $unit->name;
-            }
-        }
-
-        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR) {
-            $ddUnits = filled($placement['orgWingId'] ?? null)
-                ? self::deputyDirectorsUnderWing((int) $placement['orgWingId'])
-                : (filled($placement['orgSectionId'] ?? null)
-                    ? self::unitsUnderParent(
-                        (int) $placement['orgSectionId'],
-                        HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                        HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
-                    )
-                    : collect());
-
-            foreach ($ddUnits as $unit) {
-                $options[$unit->id] = $unit->name;
-            }
-        }
-
-        if ($roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR) {
-            $adUnits = filled($placement['orgWingId'] ?? null)
-                ? self::assistantDirectorsUnderWing((int) $placement['orgWingId'])
-                : (filled($placement['orgSubSection1Id'] ?? null)
-                    ? self::unitsUnderParent(
-                        (int) $placement['orgSubSection1Id'],
-                        HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                        HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
-                    )
-                    : collect());
-
-            foreach ($adUnits as $unit) {
-                $options[$unit->id] = $unit->name;
-            }
-        }
-
-        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL && filled($placement['orgWingId'] ?? null)) {
-            $wing = HrmsOrgUnit::query()->find((int) $placement['orgWingId']);
-            if ($wing) {
-                $options[$wing->id] = $wing->name;
-            }
-        }
-
-        return $options;
-    }
-
-    /**
-     * All AD (sub_section_2) units under every DD in a wing.
-     *
-     * @return Collection<int, HrmsOrgUnit>
-     */
-    private static function assistantDirectorsUnderWing(int $wingId): Collection
-    {
-        $sectionIds = HrmsOrgUnit::query()
-            ->active()
-            ->where('parentId', $wingId)
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->pluck('id');
-
-        if ($sectionIds->isEmpty()) {
-            return collect();
-        }
-
-        $ddIds = HrmsOrgUnit::query()
-            ->active()
-            ->whereIn('parentId', $sectionIds, 'and', false)
-            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
-            ->pluck('id');
-
-        if ($ddIds->isEmpty()) {
-            return collect();
-        }
-
-        return HrmsOrgUnit::query()
-            ->active()
-            ->whereIn('parentId', $ddIds, 'and', false)
-            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_2)
-            ->with('parent')
-            ->orderBy('sortOrder', 'asc')
-            ->orderBy('name', 'asc')
-            ->get()
-            ->filter(fn (HrmsOrgUnit $u) => HrmsEmployeeRoleOrgPlacement::nodeMatchesRole(
-                $u,
-                HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
-            ));
-    }
-
-    /**
-     * All DD (sub_section_1) units under every Director (section) in a wing.
-     *
-     * @return Collection<int, HrmsOrgUnit>
-     */
-    private static function deputyDirectorsUnderWing(int $wingId): Collection
-    {
-        $sectionIds = HrmsOrgUnit::query()
-            ->active()
-            ->where('parentId', $wingId)
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->pluck('id');
-
-        if ($sectionIds->isEmpty()) {
-            return collect();
-        }
-
-        return HrmsOrgUnit::query()
-            ->active()
-            ->whereIn('parentId', $sectionIds, 'and', false)
-            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
-            ->with('parent')
-            ->orderBy('sortOrder', 'asc')
-            ->orderBy('name', 'asc')
-            ->get()
-            ->filter(fn (HrmsOrgUnit $u) => HrmsEmployeeRoleOrgPlacement::nodeMatchesRole(
-                $u,
-                HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
-            ));
     }
 
     /**

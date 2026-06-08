@@ -28,6 +28,8 @@ use Filament\Notifications\Notification;
 
 use Filament\Panel;
 
+use Filament\Resources\Pages\PageRegistration;
+
 use Filament\Resources\Resource;
 
 use Filament\Schemas\Schema;
@@ -37,6 +39,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 
 use Illuminate\Database\Eloquent\Model;
+
+use Illuminate\Support\Facades\Route as RouteFacade;
 
 
 
@@ -114,30 +118,36 @@ abstract class HrmsOrgUnitResource extends Resource
 
     public static function getPages(): array
     {
-        if (static::organogramLevel() === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
-            return [
-                'index' => ListHrmsOrgUnits::route('/'),
-                'create' => CreateHrmsOrgUnit::route('/create'),
-                'view' => ViewHrmsOrgUnit::route('/details/{record}'),
-                'edit' => EditHrmsOrgUnit::route('/details/{record}/edit'),
-            ];
-        }
-
-        if (static::organogramLevel() === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
-            return [
-                'index' => ListHrmsOrgUnits::route('/'),
-                'create' => CreateHrmsOrgUnit::route('/create'),
-                'view' => ViewHrmsOrgUnit::route('/details/{record}'),
-                'edit' => EditHrmsOrgUnit::route('/details/{record}/edit'),
-            ];
-        }
-
         return [
             'index' => ListHrmsOrgUnits::route('/'),
             'create' => CreateHrmsOrgUnit::route('/create'),
-            'view' => ViewHrmsOrgUnit::route('/{record}'),
-            'edit' => EditHrmsOrgUnit::route('/{record}/edit'),
+            'view' => static::orgUnitViewRoute(),
+            'edit' => static::orgUnitEditRoute(),
         ];
+    }
+
+    protected static function orgUnitViewRoute(): PageRegistration
+    {
+        return static::orgUnitRecordRoute(ViewHrmsOrgUnit::class, '/{record}');
+    }
+
+    protected static function orgUnitEditRoute(): PageRegistration
+    {
+        return static::orgUnitRecordRoute(EditHrmsOrgUnit::class, '/{record}/edit');
+    }
+
+    /**
+     * @param  class-string<\Filament\Resources\Pages\Page>  $pageClass
+     */
+    protected static function orgUnitRecordRoute(string $pageClass, string $path): PageRegistration
+    {
+        return new PageRegistration(
+            page: $pageClass,
+            route: fn (Panel $panel): \Illuminate\Routing\Route => RouteFacade::get($path, $pageClass)
+                ->where('record', HrmsOrganogram::RECORD_ROUTE_PATTERN)
+                ->middleware($pageClass::getRouteMiddleware($panel))
+                ->withoutMiddleware($pageClass::getWithoutRouteMiddleware($panel)),
+        );
     }
 
 

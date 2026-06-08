@@ -9,7 +9,6 @@
     <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
         <label class="ti-form-label mb-1">Head</label>
         <input type="text" class="form-control bg-slate-50" value="{{ $headName }}" readonly disabled>
-        <p class="text-xs text-textmuted mt-1 mb-0">Every wing reports to the HQ head node.</p>
     </div>
 
     <x-reusable-text-field
