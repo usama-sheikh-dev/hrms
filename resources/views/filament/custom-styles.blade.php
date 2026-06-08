@@ -1291,6 +1291,34 @@
         margin-bottom: 0;
     }
 
+    /* View Employee — field titles prominent; values secondary (inverse of default detail-field hierarchy). */
+    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-field__label,
+    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-dl dt {
+        font-size: 0.875rem;
+        font-weight: 500;
+        line-height: 1.45;
+        color: #0f172a;
+    }
+
+    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-field__value,
+    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-dl dd {
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.35;
+        color: #64748b;
+        margin-top: 0.125rem;
+    }
+
+    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-field__value a {
+        font-size: inherit;
+        font-weight: inherit;
+        color: #64748b;
+    }
+
+    .hrms-ui-ref.hrms-employee-view-page .hrms-detail-field__value a:hover {
+        color: var(--primary-color, rgb(var(--primary)));
+    }
+
     .hrms-ui-ref .hrms-employee-view-summary__photo {
         width: 6.5rem;
         height: 6.5rem;
@@ -2102,6 +2130,42 @@
 
     .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-action-cell {
         align-items: flex-end;
+    }
+
+    /* Reusable file upload — registration-style Choose File + Selected row (employee form + modals) */
+    .hrms-ui-ref .hrms-file-upload-field .form-control[type="file"] {
+        padding: 0 !important;
+        font-size: 0.875rem;
+        line-height: 2.75rem;
+        min-height: 2.75rem;
+        border-color: #e2e8f0;
+        border-radius: 0.375rem;
+        background: #fff;
+    }
+
+    .hrms-ui-ref .hrms-file-upload-field .form-control[type="file"]::file-selector-button {
+        height: 2.75rem !important;
+        min-height: 2.75rem !important;
+        padding: 0 1rem !important;
+        margin: 0 0.75rem 0 0 !important;
+        border: 0;
+        border-right: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #334155;
+        font-weight: 500;
+        vertical-align: middle;
+    }
+
+    .hrms-ui-ref .hrms-file-upload-field .mt-1 {
+        margin-top: 0.35rem !important;
+    }
+
+    .hrms-ui-ref .hrms-profile-photo-field .hrms-file-upload-field,
+    .hrms-ui-ref .hrms-employee-document-file-field .hrms-file-upload-field {
+        width: 100%;
+        max-width: none;
+        padding: 0;
+        margin: 0;
     }
 
     .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-text-input,

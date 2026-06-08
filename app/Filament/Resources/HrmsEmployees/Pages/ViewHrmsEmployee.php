@@ -73,7 +73,7 @@ class ViewHrmsEmployee extends ViewRecord
             'editUrl' => $resource::canEdit($employee)
                 ? $resource::getUrl('edit', ['record' => $employee])
                 : null,
-            'roleLabel' => HrmsEmployeeViewData::roleLabel($employee, includeOrderPrefix: false),
+            'roleLabel' => HrmsEmployeeViewData::roleLabel($employee, includeOrderPrefix: false, includeBps: false),
             'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
         ];
     }

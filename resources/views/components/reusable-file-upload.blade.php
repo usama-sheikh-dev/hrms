@@ -15,21 +15,28 @@
 @php
     $name = $name ?? str_replace(['data.', '.'], ['', '_'], $wireModel);
     $fieldId = 'file_' . md5($wireModel . $name);
-    
-    // Get the current value from the parent component's data
-    // This could be a string (path) or a TemporaryUploadedFile object
+
     $currentValue = data_get($this, $wireModel);
     $fileName = null;
     $displayFileName = null;
     $isTempFile = false;
+    $tempPreviewUrl = null;
+    $tempMimeType = null;
+    $storedPath = null;
 
     if ($currentValue instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile) {
         $fileName = $currentValue->getClientOriginalName();
         $displayFileName = $fileName;
         $isTempFile = true;
-    } elseif (is_string($currentValue) && !empty($currentValue)) {
+        $tempMimeType = $currentValue->getMimeType();
+        try {
+            $tempPreviewUrl = $currentValue->temporaryUrl();
+        } catch (\Throwable $e) {
+            $tempPreviewUrl = null;
+        }
+    } elseif (is_string($currentValue) && ! empty($currentValue)) {
+        $storedPath = $currentValue;
         $fileName = basename($currentValue);
-        // Remove timestamp prefix (format: YmdHis_originalname.ext)
         if (preg_match('/^\d{14}_(.+)$/', $fileName, $matches)) {
             $displayFileName = $matches[1];
         } else {
@@ -47,70 +54,175 @@
             @endif
         </label>
     @endif
-    
-    <div class="relative" x-data="{ uploading: false, progress: 0 }" 
-         x-on:livewire-upload-start="uploading = true" 
-         x-on:livewire-upload-finish="uploading = false" 
-         x-on:livewire-upload-error="uploading = false" 
-         x-on:livewire-upload-progress="progress = $event.detail.progress">
-        
-        <input 
-            type="file" 
+
+    <div
+        class="relative"
+        x-data="{
+            uploading: false,
+            progress: 0,
+            selectedName: null,
+            tempPreviewUrl: @js($tempPreviewUrl),
+            tempMimeType: @js($tempMimeType),
+            storedPath: @js($storedPath),
+            serverFileName: @js($displayFileName),
+            isTempFile: @js($isTempFile),
+            fieldLabel: @js($label ?: 'Preview'),
+            wireModel: @js($wireModel),
+            onFileChange(e) {
+                const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+                this.selectedName = file ? file.name : null;
+            },
+            previewSelected() {
+                const input = this.$refs.fileInput;
+                const file = input && input.files && input.files[0];
+                if (!file || typeof window.openMediaPreview !== 'function') return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    window.openMediaPreview(file.name || 'Preview', ev.target.result, { isDirectUrl: true, mimeType: file.type });
+                };
+                reader.readAsDataURL(file);
+            },
+            previewServer() {
+                if (typeof window.openMediaPreview !== 'function') return;
+                const name = this.serverFileName || 'Preview';
+                const input = this.$refs.fileInput;
+                const file = input && input.files && input.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        window.openMediaPreview(name, ev.target.result, {
+                            isDirectUrl: true,
+                            mimeType: file.type || this.tempMimeType || '',
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                    return;
+                }
+                if (this.tempPreviewUrl) {
+                    window.openMediaPreview(name, this.tempPreviewUrl, {
+                        isDirectUrl: true,
+                        mimeType: this.tempMimeType || '',
+                    });
+                    return;
+                }
+                if (this.storedPath) {
+                    window.openMediaPreview(name, this.storedPath);
+                }
+            },
+            clearPendingSelection() {
+                if (this.$refs.fileInput) {
+                    this.$refs.fileInput.value = '';
+                }
+                this.selectedName = null;
+                if (this.wireModel && typeof $wire !== 'undefined') {
+                    $wire.set(this.wireModel, null);
+                }
+            },
+            initViewOnly() {
+                this.isViewOnly = this.$el.closest('.view-only-mode') !== null;
+                if (this.isViewOnly && this.$refs.fileInput) {
+                    this.$refs.fileInput.disabled = true;
+                    this.$refs.fileInput.style.display = 'none';
+                    this.$refs.fileInput.style.pointerEvents = 'none';
+                }
+            },
+        }"
+        x-init="initViewOnly()"
+        x-on:livewire-upload-start="uploading = true"
+        x-on:livewire-upload-finish="uploading = false; selectedName = null"
+        x-on:livewire-upload-error="uploading = false"
+        x-on:livewire-upload-progress="progress = $event.detail.progress"
+    >
+        <input
+            type="file"
             id="{{ $fieldId }}"
+            x-ref="fileInput"
             wire:model="{{ $wireModel }}"
             accept="{{ $accept }}"
+            x-on:change="onFileChange($event)"
             @class([
                 'form-control block w-full border border-gray-200 !p-0 file:rounded-none file:border-0 file:mr-0 focus:shadow-sm dark:focus:shadow-white/10 rounded-sm text-sm focus:z-10 focus:outline-0 focus:border-gray-200 dark:focus:border-white/10 dark:border-white/10 dark:text-white/50',
                 'file:h-full file:px-4 file:py-0' => $compact,
                 'file:h-full file:px-4 file:py-3' => ! $compact,
                 'is-invalid border-danger ring-2 ring-red-500' => $errors->has($errorKey ?? $wireModel),
             ])
-            @if($required && !$fileName) required @endif
-            x-data="{ isViewOnly: false }"
-            x-init="
-                isViewOnly = $el.closest('.view-only-mode') !== null;
-                if (isViewOnly) { $el.disabled = true; $el.style.display = 'none'; $el.style.pointerEvents = 'none'; }
-            "
+            @if($required && ! $fileName) required @endif
         >
 
-        {{-- Progress Bar --}}
-        <div x-show="uploading" class="mt-2">
+        <div x-show="uploading" x-cloak class="mt-2">
             <div class="progress progress-xs">
-                <div class="progress-bar bg-primary" role="progressbar" :style="'width: ' + progress + '%'" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                <div class="progress-bar bg-primary" role="progressbar" :style="'width: ' + progress + '%'" aria-valuemin="0" aria-valuemax="100"></div>
             </div>
-            <span class="text-xs text-muted">Uploading... <span x-text="progress"></span>%</span>
+            <span class="text-xs text-muted">{{ __('Uploading...') }} <span x-text="progress"></span>%</span>
         </div>
 
-        {{-- Show current file if selected - More compact inline display --}}
+        {{-- Livewire / saved file row --}}
         @if($displayFileName)
-            <div class="mt-1 flex items-center gap-2 text-xs">
+            <div class="mt-1 flex items-center gap-2 text-xs flex-wrap">
                 <div class="flex items-center gap-1 text-muted">
-                    @if(Str::endsWith(strtolower($displayFileName), ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp']))
-                        <i class="ri-image-line text-primary"></i>
-                    @elseif(Str::endsWith(strtolower($displayFileName), ['.pdf']))
-                        <i class="ri-file-pdf-line text-danger"></i>
-                    @else
-                        <i class="ri-file-text-line text-info"></i>
-                    @endif
-                    <span class="font-medium">
-                        {{ $isTempFile ? 'Selected:' : 'Current:' }}
-                    </span>
+                    <i class="ri-attachment-2 text-primary"></i>
+                    <span class="font-medium">{{ $isTempFile ? __('Selected:') : __('Current:') }}</span>
                 </div>
-                <span class="text-defaulttextcolor dark:text-white font-medium truncate" 
-                      style="max-width: 300px;" 
-                      title="{{ $displayFileName }}">
-                    {{ $displayFileName }}
-                </span>
+                <span
+                    class="text-defaulttextcolor dark:text-white font-medium truncate"
+                    style="max-width: 180px;"
+                    title="{{ $displayFileName }}"
+                >{{ $displayFileName }}</span>
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                    title="{{ __('View file') }}"
+                    @click="previewServer()"
+                >
+                    <i class="ri-eye-line text-sm"></i>
+                    <span>{{ __('View') }}</span>
+                </button>
                 @if($isTempFile)
-                    <button type="button" 
-                            wire:click="$set('{{ $wireModel }}', null)" 
-                            class="text-gray-400 hover:text-danger ml-auto"
-                            title="Remove file">
-                        <i class="ri-close-circle-fill"></i>
+                    <button
+                        type="button"
+                        wire:click="$set('{{ $wireModel }}', null)"
+                        class="text-gray-400 hover:text-danger ml-auto"
+                        title="{{ __('Remove file') }}"
+                        @click="clearPendingSelection()"
+                    >
+                        <i class="ri-close-circle-fill text-lg"></i>
                     </button>
                 @endif
             </div>
         @endif
+
+        {{-- Client-side row while Livewire is still uploading --}}
+        <template x-if="selectedName && !serverFileName">
+            <div class="mt-1 flex items-center gap-2 text-xs flex-wrap">
+                <div class="flex items-center gap-1 text-muted">
+                    <i class="ri-attachment-2 text-primary"></i>
+                    <span class="font-medium">{{ __('Selected:') }}</span>
+                </div>
+                <span
+                    class="text-defaulttextcolor dark:text-white font-medium truncate"
+                    style="max-width: 180px;"
+                    :title="selectedName"
+                    x-text="selectedName"
+                ></span>
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                    title="{{ __('View selected file') }}"
+                    @click="previewSelected()"
+                >
+                    <i class="ri-eye-line text-sm"></i>
+                    <span>{{ __('View') }}</span>
+                </button>
+                <button
+                    type="button"
+                    class="text-gray-400 hover:text-danger ml-auto"
+                    title="{{ __('Remove selected file') }}"
+                    @click="clearPendingSelection()"
+                >
+                    <i class="ri-close-circle-fill text-lg"></i>
+                </button>
+            </div>
+        </template>
     </div>
 
     @error($errorKey ?? $wireModel)
@@ -119,6 +231,4 @@
     @if($helpText)
         <div class="form-text">{{ $helpText }}</div>
     @endif
-    
 </div>
-

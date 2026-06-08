@@ -69,6 +69,8 @@ class CreateHrmsEmployee extends CreateRecord
         $this->pendingDocuments = $this->buildPendingDocumentsFromUploads();
         unset($data['pendingDocuments'], $data['projectId']);
 
+        $data['profilePhoto'] = HrmsEmployeeDocumentStorage::storeProfilePhoto($data['profilePhoto'] ?? null);
+
         $data['status'] = 'active';
         $data['projectId'] = null;
         HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);

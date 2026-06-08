@@ -2,7 +2,7 @@
     /** @var \App\Models\HrmsEmployee $employee */
 @endphp
 
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
+<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-employee-view-page'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
             <x-reusable-page-breadcrumb

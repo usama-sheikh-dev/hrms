@@ -8,6 +8,7 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeDocument;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -77,6 +78,48 @@ final class HrmsEmployeeDocumentStorage
         }
 
         return null;
+    }
+
+    public static function storeProfilePhoto(mixed $raw, ?string $existingPath = null): ?string
+    {
+        if ($raw === null || $raw === '') {
+            if (filled($existingPath) && Storage::disk('public')->exists($existingPath)) {
+                Storage::disk('public')->delete($existingPath);
+            }
+
+            return null;
+        }
+
+        if (is_string($raw)) {
+            return $raw;
+        }
+
+        $upload = self::resolveUploadedFile($raw);
+        if ($upload === null) {
+            return $existingPath;
+        }
+
+        self::validateProfilePhoto($upload);
+
+        if (filled($existingPath) && Storage::disk('public')->exists($existingPath)) {
+            Storage::disk('public')->delete($existingPath);
+        }
+
+        return $upload->store('hrms/profile-photos', 'public');
+    }
+
+    public static function validateProfilePhoto(TemporaryUploadedFile|UploadedFile $file): void
+    {
+        Validator::make(
+            ['profilePhoto' => $file],
+            [
+                'profilePhoto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            ],
+            [
+                'profilePhoto.max' => __('The profile photo must not be larger than 2 MB.'),
+                'profilePhoto.mimes' => __('The profile photo must be a JPG, PNG, or WEBP image.'),
+            ],
+        )->validate();
     }
 
     public static function validateUpload(TemporaryUploadedFile|UploadedFile $file): void

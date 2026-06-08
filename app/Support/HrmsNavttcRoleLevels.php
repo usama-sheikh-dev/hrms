@@ -67,24 +67,34 @@ final class HrmsNavttcRoleLevels
         return self::all()[$code] ?? null;
     }
 
-    public static function label(?string $code): string
+    public static function label(?string $code, bool $includeOrderPrefix = true, bool $includeBps = true): string
     {
         $role = self::get($code);
         if (! $role) {
             return 'Role';
         }
 
-        return sprintf('Role %d · %s (BPS %d)', $role['order'], $role['title'], $role['bps']);
+        if ($includeOrderPrefix) {
+            $bpsSuffix = $includeBps ? sprintf(' (BPS %d)', $role['bps']) : '';
+
+            return sprintf('Role %d · %s%s', $role['order'], $role['title'], $bpsSuffix);
+        }
+
+        if ($includeBps) {
+            return sprintf('%s (BPS %d)', $role['title'], $role['bps']);
+        }
+
+        return $role['title'];
     }
 
     /**
      * @return array<string, string>
      */
-    public static function selectOptions(): array
+    public static function selectOptions(bool $includeOrderPrefix = true, bool $includeBps = true): array
     {
         $options = [];
         foreach (array_keys(self::all()) as $code) {
-            $options[$code] = self::label($code);
+            $options[$code] = self::label($code, $includeOrderPrefix, $includeBps);
         }
 
         return $options;

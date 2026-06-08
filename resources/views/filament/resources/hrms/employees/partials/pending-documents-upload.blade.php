@@ -1,6 +1,6 @@
 <div class="hrms-pending-documents-field w-full">
     <div class="mb-3">
-        <p class="ti-form-label mb-0.5">{{ __('Supporting documents') }}</p>
+        <p class="ti-form-label mb-0.5">{{ __('Documents') }}</p>
         <p class="text-xs text-textmuted mb-0">
             {{ __('Optional. Upload CNIC, degrees, appointment letters, and other files (PDF, JPG, PNG — max 5 MB each).') }}
         </p>

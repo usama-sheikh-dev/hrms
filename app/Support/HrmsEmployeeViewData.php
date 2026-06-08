@@ -39,22 +39,13 @@ final class HrmsEmployeeViewData
             ->first();
     }
 
-    public static function roleLabel(HrmsEmployee $employee, bool $includeOrderPrefix = true): string
+    public static function roleLabel(HrmsEmployee $employee, bool $includeOrderPrefix = true, bool $includeBps = true): string
     {
         if (! filled($employee->roleLevelCode)) {
             return '—';
         }
 
-        $role = HrmsNavttcRoleLevels::get($employee->roleLevelCode);
-        if (! $role) {
-            return '—';
-        }
-
-        if ($includeOrderPrefix) {
-            return sprintf('Role %d · %s (BPS %d)', $role['order'], $role['title'], $role['bps']);
-        }
-
-        return sprintf('%s (BPS %d)', $role['title'], $role['bps']);
+        return HrmsNavttcRoleLevels::label($employee->roleLevelCode, $includeOrderPrefix, $includeBps);
     }
 
     /**

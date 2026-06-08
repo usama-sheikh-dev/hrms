@@ -95,29 +95,19 @@
         </div>
 
         <div class="col-span-12 lg:col-span-6">
-            <x-hrms.detail-panel :title="__('Job information')">
-                <dl class="{{ $fieldGrid }}">
+            <x-hrms.detail-panel :title="__('Employment information')">
+                <dl class="{{ $fieldGrid }} mb-4">
                     <x-hrms.detail-field :label="__('Employee code')" :value="$employee->employeeCode" />
+                    <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
+                    <x-hrms.detail-field :label="__('Designation / post')" :value="$employee->designation?->name" />
                     <x-hrms.detail-field :label="__('Job type')" :value="$employee->employeeType?->name" />
+                    <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
                     <x-hrms.detail-field :label="__('Joining date')">
                         {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                     </x-hrms.detail-field>
-                    <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
-                    @if(filled($employee->empNumber))
-                        <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
-                    @endif
                     @if($showProject)
                         <x-hrms.detail-field :label="__('Project')" :value="$employee->project?->name" />
                     @endif
-                </dl>
-            </x-hrms.detail-panel>
-        </div>
-
-        <div class="col-span-12 lg:col-span-6">
-            <x-hrms.detail-panel :title="__('NAVTTC Role & HQ Organogram')">
-                <dl class="{{ $fieldGrid }} mb-4">
-                    <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
-                    <x-hrms.detail-field :label="__('Designation / post')" :value="$employee->designation?->name" />
                 </dl>
                 @if(filled($placementPath))
                     <p class="text-xs font-semibold text-slate-500 mb-2">{{ __('Organogram path') }}</p>
@@ -138,9 +128,9 @@
             </x-hrms.detail-panel>
         </div>
 
-        <div class="col-span-12 lg:col-span-6">
-            <x-hrms.detail-panel :title="__('Official service and qualifications')">
-                <dl class="{{ $fieldGrid }}">
+        <div class="col-span-12">
+            <x-hrms.detail-panel :title="__('Service & qualification documents')">
+                <dl class="{{ $fieldGrid }} mb-5">
                     <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
                     <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
                     <x-hrms.detail-field :label="__('Date of retirement')">
@@ -149,11 +139,6 @@
                     <x-hrms.detail-field :label="__('Domicile (province)')" :value="$employee->domicileProvince?->provinceName" />
                     <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" col-span="2" />
                 </dl>
-            </x-hrms.detail-panel>
-        </div>
-
-        <div class="col-span-12">
-            <x-hrms.detail-panel :title="__('Supporting documents')">
                 @if($employee->documents->isNotEmpty())
                     <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0">
                         <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full">
@@ -213,26 +198,6 @@
             </div>
         </div>
 
-        {{-- Employment --}}
-        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Employment') }}</h3>
-            <dl class="{{ $fieldGrid }}">
-                <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
-                <x-hrms.detail-field :label="__('Designation')" :value="$employee->designation?->name" />
-                <x-hrms.detail-field :label="__('Job type')" :value="$employee->employeeType?->name" />
-                <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
-                <x-hrms.detail-field :label="__('Joining date')">
-                    {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
-                </x-hrms.detail-field>
-                @if($showProject)
-                    <x-hrms.detail-field :label="__('Project')" :value="$employee->project?->name" />
-                @endif
-                @if(filled($employee->empNumber))
-                    <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
-                @endif
-            </dl>
-        </div>
-
         {{-- Personal --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Personal information') }}</h3>
@@ -250,9 +215,21 @@
             </dl>
         </div>
 
-        {{-- Organogram --}}
+        {{-- Employment --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('NAVTTC role & HQ organogram') }}</h3>
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Employment information') }}</h3>
+            <dl class="{{ $fieldGrid }} mb-4">
+                <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
+                <x-hrms.detail-field :label="__('Designation')" :value="$employee->designation?->name" />
+                <x-hrms.detail-field :label="__('Job type')" :value="$employee->employeeType?->name" />
+                <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
+                <x-hrms.detail-field :label="__('Joining date')">
+                    {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
+                </x-hrms.detail-field>
+                @if($showProject)
+                    <x-hrms.detail-field :label="__('Project')" :value="$employee->project?->name" />
+                @endif
+            </dl>
             @if(filled($placementPath))
                 <dl class="{{ $fieldGrid }} mb-4">
                     <x-hrms.detail-field :label="__('Organogram path')" col-span="2">{{ $placementPath }}</x-hrms.detail-field>
@@ -267,15 +244,18 @@
                         </li>
                     @endforeach
                 </ol>
-            @else
+            @elseif(! filled($placementPath))
                 <p class="text-sm text-slate-500 mb-0">{{ __('No organogram placement recorded.') }}</p>
             @endif
         </div>
 
-        {{-- Qualifications --}}
-        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Service & qualifications') }}</h3>
-            <dl class="{{ $fieldGrid }}">
+        {{-- Service & documents --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Service & qualification documents') }}</h3>
+            <dl class="{{ $fieldGrid }} mb-5">
+                @if(filled($employee->empNumber))
+                    <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
+                @endif
                 <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
                 <x-hrms.detail-field :label="__('Date of retirement')">
                     {{ $employee->dateOfRetirement?->format('M j, Y') ?? '—' }}
@@ -283,11 +263,6 @@
                 <x-hrms.detail-field :label="__('Domicile (province)')" :value="$employee->domicileProvince?->provinceName" />
                 <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" />
             </dl>
-        </div>
-
-        {{-- Documents --}}
-        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Supporting documents') }}</h3>
             @if($employee->documents->isNotEmpty())
                 <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
                     <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full mb-0">

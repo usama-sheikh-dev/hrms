@@ -92,7 +92,7 @@ final class HrmsEmployeeOrgPlacement
                 ->orderBy('name')
                 ->get()
                 ->filter(fn (HrmsOrgSection $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
-                ->mapWithKeys(fn (HrmsOrgSection $u): array => [$u->id => $u->name.' · '.($u->wing?->name ?? '')])
+                ->mapWithKeys(fn (HrmsOrgSection $u): array => [$u->id => $u->name])
                 ->all(),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()
                 ->active()
@@ -102,7 +102,7 @@ final class HrmsEmployeeOrgPlacement
                 ->orderBy('name')
                 ->get()
                 ->filter(fn (HrmsOrgSection1 $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
-                ->mapWithKeys(fn (HrmsOrgSection1 $u): array => [$u->id => $u->name.' · '.($u->section?->name ?? '')])
+                ->mapWithKeys(fn (HrmsOrgSection1 $u): array => [$u->id => $u->name])
                 ->all(),
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()
                 ->active()
@@ -112,7 +112,7 @@ final class HrmsEmployeeOrgPlacement
                 ->orderBy('name')
                 ->get()
                 ->filter(fn (HrmsOrgSection2 $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
-                ->mapWithKeys(fn (HrmsOrgSection2 $u): array => [$u->id => $u->name.' · '.($u->section1?->name ?? '')])
+                ->mapWithKeys(fn (HrmsOrgSection2 $u): array => [$u->id => $u->name])
                 ->all(),
             default => [],
         };
@@ -120,30 +120,12 @@ final class HrmsEmployeeOrgPlacement
 
     public static function formatWingLabel(HrmsOrgWing $wing): string
     {
-        return filled($wing->code)
-            ? $wing->name.' ('.$wing->code.')'
-            : $wing->name;
+        return $wing->name;
     }
 
     public static function formatOptionLabel(HrmsOrgUnit $unit): string
     {
-        $unit->loadMissing('parent.parent');
-
-        if ($unit->level === HrmsOrganogram::LEVEL_SECTION && $unit->parent) {
-            return $unit->name.' · '.$unit->parent->name;
-        }
-
-        if ($unit->level === HrmsOrganogram::LEVEL_SUB_SECTION_1 && $unit->parent) {
-            return $unit->name.' · '.$unit->parent->name;
-        }
-
-        if ($unit->level === HrmsOrganogram::LEVEL_SUB_SECTION_2 && $unit->parent) {
-            return $unit->name.' · '.$unit->parent->name;
-        }
-
-        return filled($unit->code)
-            ? $unit->name.' ('.$unit->code.')'
-            : $unit->name;
+        return $unit->name;
     }
 
     /**

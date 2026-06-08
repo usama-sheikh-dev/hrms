@@ -72,6 +72,6 @@
             </div>
         </div>
     </div>
-</div>
 
-@include('filament.resources.hrms.partials.livewire-page-tail')
+    @include('filament.resources.hrms.partials.livewire-page-tail')
+</div>

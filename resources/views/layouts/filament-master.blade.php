@@ -343,6 +343,8 @@
 
         </div>
 
+        <x-media-preview-modal />
+
         <!-- SCRIPTS -->
         @include('layouts.components.scripts')
 

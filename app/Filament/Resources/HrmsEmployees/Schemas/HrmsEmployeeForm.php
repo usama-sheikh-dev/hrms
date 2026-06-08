@@ -15,7 +15,6 @@ use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use Carbon\Carbon;
 use App\Support\HrmsOrganogram;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -34,7 +33,7 @@ class HrmsEmployeeForm
         return $schema
             ->components([
                 Section::make('Personal information')
-                    ->description('Identity, contact details, photo, and supporting documents.')
+                    ->description('Identity, contact details, and photo.')
                     ->schema([
                         TextInput::make('firstName')
                             ->label('First name')
@@ -85,79 +84,65 @@ class HrmsEmployeeForm
                             ->placeholder('Street, city, province')
                             ->rows(3)
                             ->columnSpanFull(),
-                        FileUpload::make('profilePhoto')
-                            ->label('Profile photo')
-                            ->image()
-                            ->disk('public')
-                            ->directory('hrms/profile-photos')
-                            ->imageResizeMode('cover')
-                            ->maxSize(2048)
-                            ->nullable()
-                            ->columnSpanFull(),
-                        View::make('filament.resources.hrms.employees.partials.pending-documents-upload')
-                            ->visible(fn ($livewire): bool => $isCreate($livewire))
+                        View::make('filament.resources.hrms.employees.partials.profile-photo-upload')
                             ->columnSpanFull(),
                     ])
                     ->columns($cols),
 
-                Section::make('NAVTTC Role & HQ Organogram')
-                    ->description('Assign NAVTTC role and map the employee to the HQ organogram.')
+                Section::make('Employment information')
+                    ->description('NAVTTC role, organogram placement, designation, and job details.')
                     ->schema(array_merge(
                         self::roleAndOrgSchema(),
                         self::designationPickSchema(),
+                        [
+                            TextInput::make('employeeCode')
+                                ->label('Employee code')
+                                ->disabled()
+                                ->dehydrated()
+                                ->visible(fn ($livewire) => ! $isCreate($livewire)),
+                            Select::make('employeeTypeId')
+                                ->label('Job type')
+                                ->options(fn (): array => HrmsEmployeeType::query()
+                                    ->active()
+                                    ->orderBy('sortOrder')
+                                    ->orderBy('name')
+                                    ->get()
+                                    ->mapWithKeys(fn (HrmsEmployeeType $type): array => [
+                                        $type->id => $type->name,
+                                    ])
+                                    ->all())
+                                ->default(fn () => HrmsEmployeeType::query()->where('code', 'full_time')->value('id'))
+                                ->native(true)
+                                ->required()
+                                ->placeholder('Select job type'),
+                            self::hrmsDateField('joiningDate', 'Joining date', required: true),
+                            Select::make('managerId')
+                                ->label('Reporting manager')
+                                ->options(function ($livewire): array {
+                                    $query = HrmsEmployee::query()
+                                        ->where('status', 'active')
+                                        ->where('isActive', true)
+                                        ->orderBy('firstName')
+                                        ->orderBy('lastName');
+
+                                    if (property_exists($livewire, 'record')
+                                        && $livewire->record instanceof HrmsEmployee
+                                        && $livewire->record->exists) {
+                                        $query->whereKeyNot($livewire->record->getKey());
+                                    }
+
+                                    return $query->get()->mapWithKeys(fn (HrmsEmployee $e): array => [
+                                        $e->id => $e->full_name,
+                                    ])->all();
+                                })
+                                ->native(true)
+                                ->nullable(),
+                        ],
                     ))
                     ->columns($cols),
 
-                Section::make('Job information')
-                    ->description('Employment details.')
-                    ->schema([
-                        TextInput::make('employeeCode')
-                            ->label('Employee code')
-                            ->disabled()
-                            ->dehydrated()
-                            ->visible(fn ($livewire) => ! $isCreate($livewire)),
-                        Select::make('employeeTypeId')
-                            ->label('Job type')
-                            ->options(fn (): array => HrmsEmployeeType::query()
-                                ->active()
-                                ->orderBy('sortOrder')
-                                ->orderBy('name')
-                                ->get()
-                                ->mapWithKeys(fn (HrmsEmployeeType $type): array => [
-                                    $type->id => $type->name,
-                                ])
-                                ->all())
-                            ->default(fn () => HrmsEmployeeType::query()->where('code', 'full_time')->value('id'))
-                            ->native(true)
-                            ->required()
-                            ->placeholder('Select job type'),
-                        self::hrmsDateField('joiningDate', 'Joining date', required: true),
-                        Select::make('managerId')
-                            ->label('Reporting manager')
-                            ->options(function ($livewire): array {
-                                $query = HrmsEmployee::query()
-                                    ->where('status', 'active')
-                                    ->where('isActive', true)
-                                    ->orderBy('firstName')
-                                    ->orderBy('lastName');
-
-                                if (property_exists($livewire, 'record')
-                                    && $livewire->record instanceof HrmsEmployee
-                                    && $livewire->record->exists) {
-                                    $query->whereKeyNot($livewire->record->getKey());
-                                }
-
-                                return $query->get()->mapWithKeys(fn (HrmsEmployee $e): array => [
-                                    $e->id => $e->full_name.' ('.$e->employeeCode.')',
-                                ])->all();
-                            })
-                            ->native(true)
-                            ->nullable(),
-                    ])
-                    ->columns($cols),
-
-                Section::make('Official service and qualifications')
-                    ->description('Service and qualification details.')
+                Section::make('Service & qualification documents')
+                    ->description('Service record, qualifications, and documents.')
                     ->schema([
                         TextInput::make('empNumber')
                             ->label('Official employee number')
@@ -184,6 +169,9 @@ class HrmsEmployeeForm
                                 ->pluck('name', 'id'))
                             ->native(true)
                             ->nullable(),
+                        View::make('filament.resources.hrms.employees.partials.pending-documents-upload')
+                            ->visible(fn ($livewire): bool => $isCreate($livewire))
+                            ->columnSpanFull(),
                     ])
                     ->columns($cols)
                     ->collapsible()
@@ -212,7 +200,7 @@ class HrmsEmployeeForm
         return [
             Select::make('roleLevelCode')
                 ->label('NAVTTC role')
-                ->options(fn (): array => HrmsNavttcRoleLevels::selectOptions())
+                ->options(fn (): array => HrmsNavttcRoleLevels::selectOptions(includeOrderPrefix: false, includeBps: false))
                 ->native(true)
                 ->required()
                 ->live()
