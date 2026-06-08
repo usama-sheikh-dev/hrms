@@ -6,9 +6,11 @@ use App\Filament\Actions\HrmsDisableAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Support\HrmsEmployeeDesignationOptions;
+use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsOrganogram;
+use Livewire\WithFileUploads;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -20,6 +22,7 @@ use Filament\Support\Enums\Alignment;
 class EditHrmsEmployee extends EditRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
 
@@ -92,6 +95,11 @@ class EditHrmsEmployee extends EditRecord
         $data['userId'] = $this->record->userId;
         unset($data['pendingDocuments'], $data['projectId']);
         $data['projectId'] = null;
+
+        $data['profilePhoto'] = HrmsEmployeeDocumentStorage::storeProfilePhoto(
+            $data['profilePhoto'] ?? null,
+            $this->record->profilePhoto,
+        );
 
         HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
 

@@ -40,7 +40,7 @@ final class HrmsEmployeeDesignationOptions
         $labelsSeen = [];
 
         foreach (self::catalogRows($roleCode, $orgWingId, $placement) as $des) {
-            $label = $des->name.($des->level ? ' ('.$des->level.')' : '');
+            $label = $des->name;
             $norm = strtolower($des->name);
             $labelsSeen[$norm] = true;
             $options['d:'.$des->id] = $label;
@@ -207,7 +207,7 @@ final class HrmsEmployeeDesignationOptions
                 HrmsOrganogram::LEVEL_SECTION,
                 HrmsNavttcRoleLevels::ROLE_DIRECTOR,
             ) as $unit) {
-                $options[$unit->id] = $unit->name.' · '.($unit->parent?->name ?? '');
+                $options[$unit->id] = $unit->name;
             }
         }
 
@@ -223,10 +223,7 @@ final class HrmsEmployeeDesignationOptions
                     : collect());
 
             foreach ($ddUnits as $unit) {
-                $section = $unit->parent;
-                $options[$unit->id] = $section
-                    ? $unit->name.' · '.$section->name
-                    : HrmsEmployeeOrgPlacement::formatOptionLabel($unit);
+                $options[$unit->id] = $unit->name;
             }
         }
 
@@ -242,17 +239,14 @@ final class HrmsEmployeeDesignationOptions
                     : collect());
 
             foreach ($adUnits as $unit) {
-                $dd = $unit->parent;
-                $options[$unit->id] = $dd
-                    ? $unit->name.' · '.$dd->name
-                    : HrmsEmployeeOrgPlacement::formatOptionLabel($unit);
+                $options[$unit->id] = $unit->name;
             }
         }
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL && filled($placement['orgWingId'] ?? null)) {
             $wing = HrmsOrgUnit::query()->find((int) $placement['orgWingId']);
             if ($wing) {
-                $options[$wing->id] = HrmsEmployeeOrgPlacement::formatOptionLabel($wing);
+                $options[$wing->id] = $wing->name;
             }
         }
 

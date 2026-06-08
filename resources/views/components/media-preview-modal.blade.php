@@ -108,6 +108,34 @@
     const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'];
     const VIDEO_EXTS = ['mp4', 'webm', 'ogg', 'avi', 'mov', 'm4v'];
 
+    function extensionFromName(name) {
+        if (!name) return '';
+        const parts = String(name).toLowerCase().split('.');
+        return parts.length > 1 ? parts.pop() : '';
+    }
+
+    function applyMediaTypeFlags(ctx, title, mimeType, urlOrPath) {
+        const mime = String(mimeType || '').toLowerCase();
+        const url = String(urlOrPath || '').toLowerCase();
+        const ext = extensionFromName(title) || extensionFromName(urlOrPath);
+
+        ctx.isImage = false;
+        ctx.isPdf = false;
+        ctx.isVideo = false;
+
+        if (mime.startsWith('image/') || url.startsWith('data:image/') || IMAGE_EXTS.includes(ext)) {
+            ctx.isImage = true;
+            return;
+        }
+        if (mime === 'application/pdf' || url.startsWith('data:application/pdf') || ext === 'pdf') {
+            ctx.isPdf = true;
+            return;
+        }
+        if (mime.startsWith('video/') || url.startsWith('data:video/') || VIDEO_EXTS.includes(ext)) {
+            ctx.isVideo = true;
+        }
+    }
+
     function mediaPreviewModal() {
         return {
             isOpen: false,
@@ -135,23 +163,13 @@
                 this.isVideo = false;
 
                 const isDirectUrl = options && options.isDirectUrl === true;
-                const mimeType = (options && options.mimeType) ? String(options.mimeType).toLowerCase() : '';
+                const mimeType = (options && options.mimeType) ? String(options.mimeType) : '';
 
                 if (isDirectUrl) {
                     this.fileUrl = urlOrPath;
                     this.downloadUrl = urlOrPath;
-                    if (mimeType.startsWith('image/')) {
-                        this.isImage = true;
-                        this.isLoading = false;
-                    } else if (mimeType === 'application/pdf') {
-                        this.isPdf = true;
-                        this.isLoading = false;
-                    } else if (mimeType.startsWith('video/')) {
-                        this.isVideo = true;
-                        this.isLoading = false;
-                    } else {
-                        this.isLoading = false;
-                    }
+                    applyMediaTypeFlags(this, this.title, mimeType, urlOrPath);
+                    this.isLoading = false;
                     this.isOpen = true;
                     document.body.style.overflow = 'hidden';
                     return;
@@ -160,10 +178,7 @@
                 const cleanPath = String(urlOrPath).replace(/^\/?(storage\/)?/, '');
                 this.fileUrl = FILE_VIEW_URL + (FILE_VIEW_URL.indexOf('?') >= 0 ? '&' : '?') + 'path=' + encodeURIComponent(cleanPath);
                 this.downloadUrl = FILE_DOWNLOAD_URL + (FILE_DOWNLOAD_URL.indexOf('?') >= 0 ? '&' : '?') + 'path=' + encodeURIComponent(cleanPath);
-                const ext = cleanPath.split('.').pop().toLowerCase();
-                this.isImage = IMAGE_EXTS.includes(ext);
-                this.isPdf = ext === 'pdf';
-                this.isVideo = VIDEO_EXTS.includes(ext);
+                applyMediaTypeFlags(this, this.title, mimeType, cleanPath);
                 this.isOpen = true;
                 document.body.style.overflow = 'hidden';
 

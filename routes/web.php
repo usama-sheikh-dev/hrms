@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CertificateVerificationController;
+use App\Http\Controllers\FileViewController;
 use App\Http\Controllers\Hrms\AttendanceApiController;
 use App\Http\Controllers\Hrms\HrmsAttendanceImportTemplateController;
 use App\Http\Controllers\Hrms\LeaveApiController;
@@ -31,6 +32,11 @@ Route::get('index', fn () => redirect()->route('filament.admin.pages.dashboard')
 Route::middleware(['auth'])->get('admin/auth/profile', function () {
     return redirect()->route('filament.admin.pages.profile');
 })->name('filament.admin.auth.profile');
+
+Route::middleware(['auth'])->group(function (): void {
+    Route::get('file/view', [FileViewController::class, 'view'])->name('file.view');
+    Route::get('file/download', [FileViewController::class, 'download'])->name('file.download');
+});
 
 Route::middleware([
     'auth',

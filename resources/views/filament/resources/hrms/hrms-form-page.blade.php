@@ -1,5 +1,5 @@
 {{-- Matches User Management create/edit: page-header-breadcrumb, stacked theme .box sections (Filament sections styled in filament/custom-styles). --}}
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
+<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-employee-create-premium'], $this->getPageClasses()))>
     <div class="main-content app-content">
         <div class="container-fluid">
 
