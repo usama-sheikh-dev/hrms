@@ -40,7 +40,7 @@ class HrmsEmployeeDemoLoginSeeder extends Seeder
 
         $org = $this->resolveWireframeOrgIds();
         $placement = $this->defaultEmployeeOrgPlacement((int) $head->id, $org);
-        $employeeTypeId = (int) (HrmsEmployeeType::query()->where('code', 'full_time')->value('id') ?? 1);
+        $employeeTypeId = (int) (HrmsEmployeeType::query()->where('code', 'regular')->value('id') ?? 1);
 
         /** @var list<array{slug: string, title: string}> $designations */
         $designations = require database_path('seeders/data/wireframe_employee_demo_logins.php');

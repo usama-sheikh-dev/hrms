@@ -1,0 +1,450 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\HrmsDesignation;
+use App\Models\HrmsOrgSection;
+use App\Models\HrmsOrgSection1;
+use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgWing;
+
+final class NavttcHqHierarchy
+{
+    /** @var array<string, array{directors: array<string, array{dds: array<string, list<string>>}>}>|null */
+    private static ?array $tree = null;
+
+    /**
+     * @return array<string, array{directors: array<string, array{dds: array<string, list<string>>}>}>
+     */
+    public static function data(): array
+    {
+        if (self::$tree === null) {
+            self::$tree = require database_path('seeders/data/navttc_hq_hierarchy.php');
+        }
+
+        return self::$tree;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function hierarchyRoleCodes(): array
+    {
+        return [
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL,
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR,
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+        ];
+    }
+
+    public static function isAdPostRole(?string $roleCode): bool
+    {
+        return $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function roleOptions(): array
+    {
+        $options = [];
+        foreach (self::hierarchyRoleCodes() as $code) {
+            $options[$code] = HrmsNavttcRoleLevels::label($code, false, false);
+        }
+
+        return $options;
+    }
+
+    public static function isHqPostRole(?string $roleCode): bool
+    {
+        if ($roleCode === null) {
+            return false;
+        }
+
+        return in_array($roleCode, self::hierarchyRoleCodes(), true)
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function wingOptions(): array
+    {
+        $options = [];
+        foreach (array_keys(self::data()) as $wing) {
+            $options[$wing] = $wing;
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function directorOptions(?string $wing): array
+    {
+        if (! filled($wing) || ! isset(self::data()[$wing])) {
+            return [];
+        }
+
+        $options = [];
+        foreach (array_keys(self::data()[$wing]['directors']) as $director) {
+            $options[$director] = $director;
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function ddOptions(?string $wing, ?string $director): array
+    {
+        if (! filled($wing) || ! filled($director)) {
+            return [];
+        }
+
+        $directors = self::data()[$wing]['directors'] ?? [];
+        if (! isset($directors[$director])) {
+            return [];
+        }
+
+        $options = [];
+        foreach (array_keys($directors[$director]['dds']) as $dd) {
+            $options[$dd] = $dd;
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function adOptions(?string $wing, ?string $director, ?string $dd): array
+    {
+        if (! filled($wing) || ! filled($director) || ! filled($dd)) {
+            return [];
+        }
+
+        $ads = self::data()[$wing]['directors'][$director]['dds'][$dd] ?? null;
+        if ($ads === null) {
+            return [];
+        }
+
+        $options = [];
+        foreach ($ads as $ad) {
+            $options[$ad] = $ad;
+        }
+
+        return $options;
+    }
+
+    public static function ddHasAdPosts(?string $wing, ?string $director, ?string $dd): bool
+    {
+        $ads = self::adOptions($wing, $director, $dd);
+
+        return $ads !== [];
+    }
+
+    public static function resolvedDesignation(
+        ?string $roleCode,
+        ?string $wing,
+        ?string $director,
+        ?string $dd,
+        ?string $adPost,
+    ): ?string {
+        return match ($roleCode) {
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => filled($wing) ? $wing : null,
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($director) ? $director : null,
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($dd) ? $dd : null,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT => filled($adPost) ? $adPost : null,
+            default => null,
+        };
+    }
+
+    public static function resolvedSummaryLabel(
+        ?string $roleCode,
+        ?string $wing,
+        ?string $director,
+        ?string $dd,
+        ?string $adPost,
+    ): ?string {
+        if (! self::isSelectionComplete($roleCode, $wing, $director, $dd, $adPost)) {
+            return null;
+        }
+
+        return HrmsNavttcRoleLevels::label($roleCode, false, false);
+    }
+
+    public static function isSelectionComplete(
+        ?string $roleCode,
+        ?string $wing,
+        ?string $director,
+        ?string $dd,
+        ?string $adPost,
+    ): bool {
+        if (! self::isHqPostRole($roleCode)) {
+            return false;
+        }
+
+        return match ($roleCode) {
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => filled($wing),
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($wing) && filled($director),
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($wing) && filled($director) && filled($dd),
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT => filled($wing)
+                && filled($director)
+                && filled($dd)
+                && filled($adPost)
+                && self::ddHasAdPosts($wing, $director, $dd),
+            default => false,
+        };
+    }
+
+    public static function validateSelection(
+        ?string $roleCode,
+        ?string $wing,
+        ?string $director,
+        ?string $dd,
+        ?string $adPost,
+    ): ?string {
+        if (! self::isHqPostRole($roleCode)) {
+            return null;
+        }
+
+        if (! filled($wing) || ! isset(self::data()[$wing])) {
+            return 'Select a Director General wing.';
+        }
+
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL) {
+            return null;
+        }
+
+        if (! filled($director) || ! isset(self::data()[$wing]['directors'][$director])) {
+            return 'Select a Director under this wing.';
+        }
+
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR) {
+            return null;
+        }
+
+        if (! filled($dd) || ! isset(self::data()[$wing]['directors'][$director]['dds'][$dd])) {
+            return 'Select a Deputy Director post.';
+        }
+
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR) {
+            return null;
+        }
+
+        if (! self::isAdPostRole($roleCode)) {
+            return null;
+        }
+
+        if (! self::ddHasAdPosts($wing, $director, $dd)) {
+            return 'No AD posts exist under the selected DD.';
+        }
+
+        if (! filled($adPost) || ! in_array($adPost, self::data()[$wing]['directors'][$director]['dds'][$dd], true)) {
+            return 'Select an AD post under the chosen DD.';
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function buildOrgTreeSeed(): array
+    {
+        $wingCodes = [
+            'Director General (A&F)' => ['id' => 'org-wing-af', 'code' => 'WING-AF'],
+            'Director General (P&D)' => ['id' => 'org-wing-pd', 'code' => 'WING-PD'],
+            'Director General (S&C)' => ['id' => 'org-wing-sc', 'code' => 'WING-SC'],
+            'Director General (A&C)' => ['id' => 'org-wing-ac', 'code' => 'WING-AC'],
+        ];
+
+        $head = [
+            'id' => 'org-head',
+            'code' => 'HEAD-ED',
+            'name' => 'Executive Director',
+            'level' => 'head',
+            'children' => [],
+        ];
+
+        foreach (self::data() as $wingName => $wingNode) {
+            $meta = $wingCodes[$wingName] ?? [
+                'id' => 'org-wing-'.self::slug($wingName),
+                'code' => 'WING-'.strtoupper(self::slug($wingName)),
+            ];
+
+            $wingChild = [
+                'id' => $meta['id'],
+                'code' => $meta['code'],
+                'name' => $wingName,
+                'level' => 'wing',
+                'children' => [],
+            ];
+
+            foreach ($wingNode['directors'] as $directorName => $directorNode) {
+                $sectionPath = $wingName.'|'.$directorName;
+                $sectionChild = [
+                    'id' => $meta['id'].'-'.self::slug($directorName),
+                    'code' => self::orgCode('SEC', $sectionPath),
+                    'name' => $directorName,
+                    'level' => 'section',
+                    'children' => [],
+                ];
+
+                foreach ($directorNode['dds'] as $ddName => $adPosts) {
+                    $ddPath = $sectionPath.'|'.$ddName;
+                    $ddChild = [
+                        'id' => $sectionChild['id'].'-'.self::slug($ddName),
+                        'code' => self::orgCode('SS1', $ddPath),
+                        'name' => $ddName,
+                        'level' => 'sub_section_1',
+                        'children' => [],
+                    ];
+
+                    foreach ($adPosts as $adName) {
+                        $ddChild['children'][] = [
+                            'id' => $ddChild['id'].'-'.self::slug($adName),
+                            'code' => self::orgCode('SS2', $ddPath.'|'.$adName),
+                            'name' => $adName,
+                            'level' => 'sub_section_2',
+                        ];
+                    }
+
+                    $sectionChild['children'][] = $ddChild;
+                }
+
+                $wingChild['children'][] = $sectionChild;
+            }
+
+            $head['children'][] = $wingChild;
+        }
+
+        return $head;
+    }
+
+    public static function syncDesignations(): void
+    {
+        $headId = HrmsOrganogram::headUnitId();
+
+        foreach (self::data() as $wingName => $wingNode) {
+            $wing = HrmsOrgWing::query()->where('name', $wingName)->first();
+            if (! $wing) {
+                continue;
+            }
+
+            self::upsertDesignation($wingName, HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL, [
+                'orgHeadId' => $headId,
+                'orgWingId' => $wing->id,
+                'orgSectionId' => null,
+                'orgSubSection1Id' => null,
+                'orgSubSection2Id' => null,
+            ]);
+
+            foreach ($wingNode['directors'] as $directorName => $directorNode) {
+                $section = HrmsOrgSection::query()
+                    ->where('name', $directorName)
+                    ->where('wingId', $wing->id)
+                    ->first();
+
+                self::upsertDesignation($directorName, HrmsNavttcRoleLevels::ROLE_DIRECTOR, [
+                    'orgHeadId' => $headId,
+                    'orgWingId' => $wing->id,
+                    'orgSectionId' => $section?->id,
+                    'orgSubSection1Id' => null,
+                    'orgSubSection2Id' => null,
+                ]);
+
+                if (! $section) {
+                    continue;
+                }
+
+                foreach ($directorNode['dds'] as $ddName => $adPosts) {
+                    $dd = HrmsOrgSection1::query()
+                        ->where('name', $ddName)
+                        ->where('sectionId', $section->id)
+                        ->first();
+
+                    self::upsertDesignation($ddName, HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR, [
+                        'orgHeadId' => $headId,
+                        'orgWingId' => $wing->id,
+                        'orgSectionId' => $section->id,
+                        'orgSubSection1Id' => $dd?->id,
+                        'orgSubSection2Id' => null,
+                    ]);
+
+                    if (! $dd) {
+                        continue;
+                    }
+
+                    foreach ($adPosts as $adName) {
+                        $ad = HrmsOrgSection2::query()
+                            ->where('name', $adName)
+                            ->where('section1Id', $dd->id)
+                            ->first();
+
+                        self::upsertDesignation($adName, HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR, [
+                            'orgHeadId' => $headId,
+                            'orgWingId' => $wing->id,
+                            'orgSectionId' => $section->id,
+                            'orgSubSection1Id' => $dd->id,
+                            'orgSubSection2Id' => $ad?->id,
+                        ]);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, int|null>  $placement
+     */
+    private static function upsertDesignation(string $name, string $roleLevelCode, array $placement): void
+    {
+        $designation = HrmsDesignation::query()
+            ->whereRaw('LOWER(name) = ?', [strtolower($name)])
+            ->first();
+
+        $payload = [
+            'name' => $name,
+            'roleLevelCode' => $roleLevelCode,
+            'status' => 'active',
+            'orgHeadId' => $placement['orgHeadId'] ?? null,
+            'orgWingId' => $placement['orgWingId'] ?? null,
+            'orgSectionId' => $placement['orgSectionId'] ?? null,
+            'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
+            'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
+        ];
+
+        if ($designation) {
+            $designation->fill($payload)->save();
+
+            return;
+        }
+
+        HrmsDesignation::query()->create($payload);
+    }
+
+    private static function slug(string $value): string
+    {
+        $slug = strtolower((string) preg_replace('/[^a-z0-9]+/i', '-', $value));
+        $slug = trim($slug, '-');
+
+        return $slug !== '' ? $slug : 'node';
+    }
+
+    private static function orgCode(string $prefix, string $uniquePath): string
+    {
+        $hash = strtoupper(substr(md5($uniquePath), 0, 8));
+
+        return substr($prefix.'-'.$hash, 0, 40);
+    }
+}

@@ -25,9 +25,9 @@ class HrmsTraining extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static string $routePath = HrmsRouting::PAGE_TRAININGS;
+    protected static string $routePath = HrmsRouting::PAGE_TRAINING_PROGRAMS;
 
-    protected static ?string $slug = HrmsRouting::PAGE_TRAININGS;
+    protected static ?string $slug = HrmsRouting::PAGE_TRAINING_PROGRAMS;
 
     protected string $view = 'filament.pages.hrms-training';
 
@@ -84,7 +84,15 @@ class HrmsTraining extends Page
     {
         $user = Auth::user();
 
-        return $user !== null && Hrms::can($user, 'HRMS_EMPLOYEES', 'read');
+        if ($user === null) {
+            return false;
+        }
+
+        if (Hrms::can($user, 'HRMS_EMPLOYEES', 'read')) {
+            return true;
+        }
+
+        return MyHrmsTraining::canAccess();
     }
 
     public static function canManage(): bool
@@ -94,7 +102,17 @@ class HrmsTraining extends Page
 
     public function mount(): void
     {
-        abort_unless(static::canAccess(), 403);
+        $user = Auth::user();
+
+        if ($user !== null
+            && ! Hrms::can($user, 'HRMS_EMPLOYEES', 'read')
+            && MyHrmsTraining::canAccess()) {
+            $this->redirect(HrmsRouting::pageUrl(HrmsRouting::PAGE_MY_TRAININGS));
+
+            return;
+        }
+
+        abort_unless($user !== null && Hrms::can($user, 'HRMS_EMPLOYEES', 'read'), 403);
         $this->sessionDate = now()->addWeek()->format('Y-m-d');
 
         $tab = request()->query('tab');

@@ -131,7 +131,7 @@ class EditHrmsJob extends EditRecord
 
         return [
             'sectionLabel' => $plural,
-            'pageLabel' => 'Edit '.$singular,
+            'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit '.$singular,
             'backLabel' => 'Back to list',

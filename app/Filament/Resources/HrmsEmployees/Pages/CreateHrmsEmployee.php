@@ -3,25 +3,30 @@
 namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeAppointmentTerms;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
-use App\Models\HrmsDesignation;
+use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsNavttcRoleLevels;
+use App\Support\NavttcHqHierarchy;
+use App\Support\NavttcHqHierarchyMapper;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
-use Illuminate\Support\Str;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class CreateHrmsEmployee extends CreateRecord
 {
+    use AppliesHrmsEmployeeAppointmentTerms;
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsEmployeePendingDocuments;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
@@ -30,12 +35,6 @@ class CreateHrmsEmployee extends CreateRecord
 
     /** @var list<array<string, mixed>> */
     protected array $pendingDocuments = [];
-
-    /** @var array<string, string> */
-    public array $pendingDocumentTypes = [];
-
-    /** @var array<string, TemporaryUploadedFile|null> */
-    public array $pendingDocumentFiles = [];
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
@@ -73,19 +72,26 @@ class CreateHrmsEmployee extends CreateRecord
 
         $data['status'] = 'active';
         $data['projectId'] = null;
-        HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
+        $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
 
-        $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+        $data = HrmsEmployeeForm::applyReportingManagerToFormData($data);
 
-        return $data;
+        if (NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
+            $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
+        } else {
+            HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
+            HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
+            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+        }
+
+        return $this->applyAppointmentTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
     }
 
     protected function afterCreate(): void
     {
         HrmsEmployeeDocumentStorage::storePendingForEmployee($this->record, $this->pendingDocuments);
         $this->pendingDocuments = [];
-        $this->pendingDocumentTypes = [];
-        $this->pendingDocumentFiles = [];
+        $this->clearPendingDocumentUploads();
 
         parent::afterCreate();
     }
@@ -94,6 +100,35 @@ class CreateHrmsEmployee extends CreateRecord
     {
         $this->validatePendingDocuments();
 
+        $roleCode = $this->data['roleLevelCode'] ?? null;
+
+        if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
+            $message = NavttcHqHierarchy::validateSelection(
+                $roleCode,
+                $this->data['navttcWing'] ?? null,
+                $this->data['navttcDirector'] ?? null,
+                $this->data['navttcDd'] ?? null,
+                $this->data['navttcAdPost'] ?? null,
+            );
+
+            if ($message) {
+                $this->addError('navttcWing', $message);
+
+                return;
+            }
+
+            $mapped = NavttcHqHierarchyMapper::applyToEmployeeData($this->data);
+
+            if (! filled($mapped['designationId'] ?? null)) {
+                $this->addError(
+                    'navttcWing',
+                    'Could not resolve the designation for the selected post. Sync the organogram and designation catalog.',
+                );
+            }
+
+            return;
+        }
+
         $placement = [
             'orgHeadId' => $this->data['orgHeadId'] ?? null,
             'orgWingId' => $this->data['orgWingId'] ?? null,
@@ -101,10 +136,8 @@ class CreateHrmsEmployee extends CreateRecord
             'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
             'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
         ];
-        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement(
-            $placement,
-            $this->data['roleLevelCode'] ?? null,
-        );
+
+        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement($placement, $roleCode);
         if ($message) {
             $this->addError('orgWingId', $message);
         }
@@ -121,69 +154,6 @@ class CreateHrmsEmployee extends CreateRecord
             ->success()
             ->title(__('Employee created successfully.'))
             ->seconds(6);
-    }
-
-    public function addPendingDocument(): void
-    {
-        $key = 'doc_'.Str::lower(Str::random(8));
-        $this->pendingDocumentTypes[$key] = '';
-    }
-
-    public function removePendingDocument(string $key): void
-    {
-        unset($this->pendingDocumentTypes[$key], $this->pendingDocumentFiles[$key]);
-    }
-
-    protected function validatePendingDocuments(): void
-    {
-        foreach ($this->pendingDocumentTypes as $key => $type) {
-            $type = trim((string) $type);
-            $file = $this->pendingDocumentFiles[$key] ?? null;
-
-            if ($type === '' && $file === null) {
-                continue;
-            }
-
-            if ($type === '') {
-                $this->addError('pendingDocumentTypes.'.$key, __('Document type is required when a file is uploaded.'));
-
-                continue;
-            }
-
-            if ($file === null) {
-                $this->addError('pendingDocumentFiles.'.$key, __('Please choose a file for this document type.'));
-
-                continue;
-            }
-
-            if (strlen($type) > 100) {
-                $this->addError('pendingDocumentTypes.'.$key, __('Document type must not exceed 100 characters.'));
-            }
-        }
-    }
-
-    /**
-     * @return list<array{documentType: string, file: TemporaryUploadedFile|null}>
-     */
-    protected function buildPendingDocumentsFromUploads(): array
-    {
-        $rows = [];
-
-        foreach ($this->pendingDocumentTypes as $key => $type) {
-            $type = trim((string) $type);
-            $file = $this->pendingDocumentFiles[$key] ?? null;
-
-            if ($type === '' && $file === null) {
-                continue;
-            }
-
-            $rows[] = [
-                'documentType' => $type,
-                'file' => $file,
-            ];
-        }
-
-        return $rows;
     }
 
     /**
@@ -213,7 +183,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         return [
             'sectionLabel' => $plural,
-            'pageLabel' => 'Create '.$singular,
+            'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Create '.$singular,
             'backLabel' => 'Back to '.$plural,

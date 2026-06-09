@@ -16,6 +16,72 @@ use Illuminate\Support\Facades\DB;
 final class HrmsOrganogramTierSync
 {
     /**
+     * Upsert tier tree from seed data without deleting existing tier rows (safe for live DB).
+     *
+     * @param  array<string, mixed>  $tree
+     */
+    public function upsertTree(array $tree): void
+    {
+        DB::transaction(function () use ($tree): void {
+            $this->upsertNode($tree, null);
+            $this->rebuildUnifiedOrgUnits();
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     */
+    private function upsertNode(array $node, ?int $parentTierId, int $sort = 0): void
+    {
+        $level = (string) ($node['level'] ?? '');
+
+        $payload = [
+            'code' => $node['code'],
+            'name' => $node['name'],
+            'sortOrder' => $sort,
+            'isFixed' => HrmsOrganogram::isFixedLevel($level),
+            'status' => 'active',
+        ];
+
+        match ($level) {
+            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->updateOrCreate(
+                ['externalId' => $node['id']],
+                $payload,
+            ),
+            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->updateOrCreate(
+                ['externalId' => $node['id']],
+                [...$payload, 'headId' => $parentTierId],
+            ),
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->updateOrCreate(
+                ['externalId' => $node['id']],
+                [...$payload, 'wingId' => $parentTierId],
+            ),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()->updateOrCreate(
+                ['externalId' => $node['id']],
+                [...$payload, 'sectionId' => $parentTierId],
+            ),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()->updateOrCreate(
+                ['externalId' => $node['id']],
+                [...$payload, 'section1Id' => $parentTierId],
+            ),
+            default => null,
+        };
+
+        $tierId = match ($level) {
+            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->where('externalId', $node['id'])->value('id'),
+            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->where('externalId', $node['id'])->value('id'),
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->where('externalId', $node['id'])->value('id'),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()->where('externalId', $node['id'])->value('id'),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()->where('externalId', $node['id'])->value('id'),
+            default => null,
+        };
+
+        foreach ($node['children'] ?? [] as $i => $child) {
+            $this->upsertNode($child, $tierId ? (int) $tierId : null, $i);
+        }
+    }
+
+    /**
      * Seed tier tables from nested tree (used by seeder).
      *
      * @param  array<string, mixed>  $tree
@@ -180,16 +246,18 @@ final class HrmsOrganogramTierSync
         bool $isFixed,
         string $status,
     ): int {
-        $unit = HrmsOrgUnit::query()->create([
-            'externalId' => $externalId,
-            'level' => $level,
-            'code' => $code,
-            'name' => $name,
-            'parentId' => $parentId,
-            'sortOrder' => $sortOrder,
-            'isFixed' => $isFixed,
-            'status' => $status,
-        ]);
+        $unit = HrmsOrgUnit::query()->updateOrCreate(
+            ['externalId' => $externalId],
+            [
+                'level' => $level,
+                'code' => $code,
+                'name' => $name,
+                'parentId' => $parentId,
+                'sortOrder' => $sortOrder,
+                'isFixed' => $isFixed,
+                'status' => $status,
+            ],
+        );
 
         return (int) $unit->id;
     }

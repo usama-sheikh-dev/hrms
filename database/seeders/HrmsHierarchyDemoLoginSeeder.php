@@ -39,7 +39,7 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
         }
 
         $headId = (int) $head->id;
-        $employeeTypeId = (int) (HrmsEmployeeType::query()->where('code', 'full_time')->value('id') ?? 1);
+        $employeeTypeId = (int) (HrmsEmployeeType::query()->where('code', 'regular')->value('id') ?? 1);
         $org = $this->resolveWireframeOrgIds();
 
         $accounts = [

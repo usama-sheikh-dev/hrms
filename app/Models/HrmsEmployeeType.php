@@ -22,12 +22,27 @@ class HrmsEmployeeType extends Model
         'name',
         'sortOrder',
         'status',
+        'calculationBasis',
+        'retirementAgeYears',
+        'durationDays',
+        'durationMonths',
+        'durationYears',
+        'maxExtensionYears',
+        'isExtendable',
+        'durationLabel',
+        'appointmentNotes',
     ];
 
     protected function casts(): array
     {
         return [
             'sortOrder' => 'integer',
+            'retirementAgeYears' => 'integer',
+            'durationDays' => 'integer',
+            'durationMonths' => 'integer',
+            'durationYears' => 'integer',
+            'maxExtensionYears' => 'integer',
+            'isExtendable' => 'boolean',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -41,5 +56,33 @@ class HrmsEmployeeType extends Model
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
+    }
+
+    /**
+     * Label shown in create/edit employee appointment dropdown (no duration suffix).
+     */
+    public function getFormLabelAttribute(): string
+    {
+        $name = (string) $this->name;
+
+        return (string) preg_replace(
+            '/ — (?:6 months|1 year|5 years)$/u',
+            '',
+            $name,
+        );
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function formSelectOptions(): array
+    {
+        return static::query()
+            ->active()
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get()
+            ->mapWithKeys(fn (self $type): array => [$type->id => $type->formLabel])
+            ->all();
     }
 }

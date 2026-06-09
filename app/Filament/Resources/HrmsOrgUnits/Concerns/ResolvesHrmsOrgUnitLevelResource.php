@@ -16,6 +16,20 @@ trait ResolvesHrmsOrgUnitLevelResource
             return HrmsOrganogram::resourceClassForLevel($level);
         }
 
+        $slug = request()->segment(2);
+        if (is_string($slug) && $slug !== '') {
+            $level = HrmsOrganogram::levelFromUrlSlug($slug);
+
+            if ($level !== null) {
+                return HrmsOrganogram::resourceClassForLevel($level);
+            }
+        }
+
+        $level = HrmsOrganogram::levelFromRequestPath();
+        if ($level !== null) {
+            return HrmsOrganogram::resourceClassForLevel($level);
+        }
+
         return parent::getResource();
     }
 }

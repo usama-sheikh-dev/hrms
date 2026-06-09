@@ -35,12 +35,12 @@
                     :compact="true"
                 />
             @endif
-            @if($showSearch)
-                <x-hrms.list-filter-search :placeholder="$searchPlaceholder" wireModel="tableSearch" :compact="true" />
-            @endif
         </x-slot:fields>
-        @if($showReset || $showExport)
+        @if($showSearch || $showReset || $showExport)
             <x-slot:actions>
+                @if($showSearch)
+                    <x-hrms.list-filter-search :placeholder="$searchPlaceholder" wireModel="tableSearch" :compact="true" />
+                @endif
                 @if($showReset)
                     <x-hrms.list-filter-reset :show="true" />
                 @endif

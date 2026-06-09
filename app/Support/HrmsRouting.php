@@ -7,7 +7,7 @@ namespace App\Support;
 /**
  * HRMS URI conventions (aligned with Laravel Route::resource style):
  * - Plural, kebab-case path segments (/admin/employees, /admin/wings)
- * - Nested organogram tiers: /admin/sections/section-1, /admin/sections/section-2
+ * - Flat organogram tiers: /admin/head, /admin/deputy-directors, /admin/assistant-directors
  * - snake_case route parameter names ({section}, {sub_section}, {application})
  * - Filament named routes: filament.admin.resources.{slug}.* / filament.admin.pages.{slug-with-dots}.*
  */
@@ -20,26 +20,32 @@ final class HrmsRouting
     /** Filament resource slugs (plural). */
     public const RESOURCE_WINGS = 'wings';
 
+    public const RESOURCE_DEPUTY_DIRECTORS = 'deputy-directors';
+
+    public const RESOURCE_ASSISTANT_DIRECTORS = 'assistant-directors';
+
     public const RESOURCE_DESIGNATIONS = 'designations';
 
     public const RESOURCE_EMPLOYEES = 'employees';
 
     public const RESOURCE_ATTENDANCES = 'attendances';
 
-    public const RESOURCE_LEAVE_REQUESTS = 'leave-requests';
+    public const RESOURCE_LEAVE_REQUESTS = 'leave-management';
 
     public const RESOURCE_JOBS = 'jobs';
 
     /** Filament custom page slugs (plural / nested). */
-    public const PAGE_TRAININGS = 'trainings';
+    /** HR admin training programs (ESS employee training uses {@see PAGE_MY_TRAININGS}). */
+    public const PAGE_TRAINING_PROGRAMS = 'training-programs';
 
     public const PAGE_REPORTS = 'reports';
 
-    public const PAGE_MY_LEAVE_REQUESTS = 'my-leave-requests';
+    /** ESS (employee self-service) portal pages. */
+    public const PAGE_MY_LEAVE_REQUESTS = 'leave-requests';
 
-    public const PAGE_MY_ATTENDANCE = 'my-attendance';
+    public const PAGE_MY_ATTENDANCE = 'attendance';
 
-    public const PAGE_MY_TRAININGS = 'my-trainings';
+    public const PAGE_MY_TRAININGS = 'trainings';
 
     public const PAGE_ONBOARDING_CHECKLISTS = 'onboarding-checklists';
 
@@ -49,14 +55,19 @@ final class HrmsRouting
     public static function legacyAdminPathRedirects(): array
     {
         return [
-            'hrms/training' => self::PAGE_TRAININGS,
+            'hrms/training' => self::PAGE_TRAINING_PROGRAMS,
             'hrms/my-training' => self::PAGE_MY_TRAININGS,
             'hrms/my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
             'hrms/my-attendance' => self::PAGE_MY_ATTENDANCE,
+            'hrms/my-trainings' => self::PAGE_MY_TRAININGS,
+            'hrms/my-leave-requests' => self::PAGE_MY_LEAVE_REQUESTS,
             'hrms/onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
-            'training' => self::PAGE_TRAININGS,
+            'training' => self::PAGE_MY_TRAININGS,
             'my-training' => self::PAGE_MY_TRAININGS,
+            'my-trainings' => self::PAGE_MY_TRAININGS,
             'my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
+            'my-leave-requests' => self::PAGE_MY_LEAVE_REQUESTS,
+            'my-attendance' => self::PAGE_MY_ATTENDANCE,
             'onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
             'recruitment/pipeline' => self::RESOURCE_JOBS,
             'recruitment/schedule-interview' => self::RESOURCE_JOBS,
@@ -77,6 +88,18 @@ final class HrmsRouting
     public static function adminPath(string $segment): string
     {
         return '/'.self::ADMIN_PREFIX.'/'.ltrim($segment, '/');
+    }
+
+    /** Canonical sidebar/index URL for a Filament resource slug (e.g. /admin/employees). */
+    public static function resourceIndexUrl(string $slug): string
+    {
+        return url(self::adminPath($slug));
+    }
+
+    /** Canonical sidebar URL for a Filament custom page slug (e.g. /admin/reports). */
+    public static function pageUrl(string $slug): string
+    {
+        return url(self::adminPath($slug));
     }
 
     public static function filamentPageRouteName(string $slug): string

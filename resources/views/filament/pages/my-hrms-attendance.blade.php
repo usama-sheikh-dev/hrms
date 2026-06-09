@@ -6,9 +6,6 @@
             <p class="text-sm text-slate-600 mb-4">
                 {{ __('Your check-in history.') }}
                 <a href="{{ route('filament.admin.pages.dashboard') }}" class="text-primary hover:underline">{{ __('View summary on Dashboard') }}</a>
-                <span class="block text-xs text-textmuted mt-1">
-                    <i class="ri-time-line me-1"></i>{{ __('Standard day 8h (09:00–17:00)') }}
-                </span>
             </p>
 
             <div class="grid grid-cols-12 gap-6">

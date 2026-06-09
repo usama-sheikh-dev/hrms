@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsOrgUnits;
 
+use App\Filament\Resources\HrmsOrgUnits\Pages\CreateHrmsOrgUnit;
+use App\Filament\Resources\HrmsOrgUnits\Pages\EditHrmsOrgUnit;
+use App\Filament\Resources\HrmsOrgUnits\Pages\ListHrmsOrgSubSection2;
+use App\Filament\Resources\HrmsOrgUnits\Pages\ViewHrmsOrgUnit;
 use App\Support\HrmsOrganogram;
-use Filament\Panel;
 
 class HrmsOrgSubSection2Resource extends HrmsOrgUnitResource
 {
@@ -14,8 +17,13 @@ class HrmsOrgSubSection2Resource extends HrmsOrgUnitResource
         return HrmsOrganogram::LEVEL_SUB_SECTION_2;
     }
 
-    public static function getSlug(?Panel $panel = null): string
+    public static function getPages(): array
     {
-        return 'sections/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_2;
+        return [
+            'index' => ListHrmsOrgSubSection2::route('/'),
+            'create' => CreateHrmsOrgUnit::route('/create'),
+            'view' => static::orgUnitViewRoute(),
+            'edit' => static::orgUnitEditRoute(),
+        ];
     }
 }

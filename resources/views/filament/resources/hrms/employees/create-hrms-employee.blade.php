@@ -6,11 +6,7 @@
                 :section-label="$sectionLabel"
                 :section-url="$listUrl"
                 class="min-w-0 mb-3"
-            >
-                <x-slot name="actions">
-                    <x-reusable-back-link :href="$listUrl" :text="$backLabel" />
-                </x-slot>
-            </x-reusable-page-breadcrumb>
+            />
 
             <div class="grid grid-cols-12 gap-x-6 min-w-0">
                 @php

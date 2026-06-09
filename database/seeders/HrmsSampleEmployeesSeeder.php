@@ -49,7 +49,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
             ['level' => 'L1', 'status' => 'active']
         );
 
-        $fullTimeTypeId = HrmsEmployeeType::query()->where('code', 'full_time')->value('id');
+        $fullTimeTypeId = HrmsEmployeeType::query()->where('code', 'regular')->value('id');
 
         $base = [
             'phone' => '0300-0000000',

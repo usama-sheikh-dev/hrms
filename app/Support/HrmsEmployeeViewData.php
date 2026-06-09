@@ -132,4 +132,12 @@ final class HrmsEmployeeViewData
             && Hrms::can($user)
             && ! Hrms::isEssOnlyUser($user);
     }
+
+    /**
+     * @return array{duration: ?string, dateOfRetirement: ?string, helperText: ?string}
+     */
+    public static function appointmentTerms(HrmsEmployee $employee): array
+    {
+        return HrmsEmployeeAppointmentTerms::resolveForEmployee($employee);
+    }
 }

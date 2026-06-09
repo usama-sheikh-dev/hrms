@@ -12,6 +12,7 @@ use App\Filament\Resources\HrmsLeaveRequests\Tables\HrmsLeaveRequestsTable;
 use App\Models\HrmsLeaveRequest;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
+use App\Support\HrmsRouting;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -22,7 +23,7 @@ class HrmsLeaveRequestResource extends Resource
 {
     protected static ?string $model = HrmsLeaveRequest::class;
 
-    protected static ?string $slug = 'leave-requests';
+    protected static ?string $slug = HrmsRouting::RESOURCE_LEAVE_REQUESTS;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 

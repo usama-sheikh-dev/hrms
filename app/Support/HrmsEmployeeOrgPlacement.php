@@ -161,7 +161,7 @@ final class HrmsEmployeeOrgPlacement
             }
         }
 
-        return $data;
+        return HrmsOrganogramTierBridge::enrichPlacementFromTierIds($data);
     }
 
     /**

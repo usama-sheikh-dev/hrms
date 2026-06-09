@@ -124,7 +124,7 @@ class EditHrmsAttendance extends EditRecord
 
         return [
             'sectionLabel' => $plural,
-            'pageLabel' => 'Edit attendance',
+            'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit attendance record',
             'backLabel' => 'Back to '.$plural,

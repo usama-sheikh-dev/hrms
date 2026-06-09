@@ -125,7 +125,7 @@ class EditHrmsLeaveRequest extends EditRecord
 
         return [
             'sectionLabel' => $plural,
-            'pageLabel' => 'Edit leave request',
+            'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit leave request (pending)',
             'backLabel' => 'Back to '.$plural,

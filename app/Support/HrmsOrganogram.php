@@ -43,30 +43,51 @@ final class HrmsOrganogram
         self::LEVEL_HEAD => 'Head',
         self::LEVEL_WING => 'Wings',
         self::LEVEL_SECTION => 'Sections',
-        self::LEVEL_SUB_SECTION_1 => 'Section 1 (DD)',
-        self::LEVEL_SUB_SECTION_2 => 'Section 2 (AD)',
+        self::LEVEL_SUB_SECTION_1 => 'Deputy Directors',
+        self::LEVEL_SUB_SECTION_2 => 'Assistant Directors',
     ];
 
     /** @var array<string, string> */
     public const LEVEL_SINGULAR_LABELS = [
         self::LEVEL_HEAD => 'Head',
+        self::LEVEL_WING => 'Director General (wing)',
+        self::LEVEL_SECTION => 'Director (section)',
+        self::LEVEL_SUB_SECTION_1 => 'Deputy Director',
+        self::LEVEL_SUB_SECTION_2 => 'Assistant Director',
+    ];
+
+    /** Short labels for list-page “Create …” buttons (navigation wording, not NAVTTC role titles). */
+    public const LEVEL_CREATE_BUTTON_LABELS = [
+        self::LEVEL_HEAD => 'Head',
         self::LEVEL_WING => 'Wing',
         self::LEVEL_SECTION => 'Section',
-        self::LEVEL_SUB_SECTION_1 => 'Section 1 (DD)',
-        self::LEVEL_SUB_SECTION_2 => 'Section 2 (AD)',
+        self::LEVEL_SUB_SECTION_1 => 'Deputy Director',
+        self::LEVEL_SUB_SECTION_2 => 'Assistant Director',
     ];
 
-    /** @var array<string, string> Plural URI segment for top-level organogram resources (e.g. /admin/wings). */
+    public static function createButtonLabel(string $level): string
+    {
+        return self::LEVEL_CREATE_BUTTON_LABELS[$level]
+            ?? self::LEVEL_SINGULAR_LABELS[$level]
+            ?? 'Unit';
+    }
+
+    /** @var array<string, string> URI segment for organogram resources (e.g. /admin/head, /admin/deputy-directors). */
     public const LEVEL_URL_SLUGS = [
-        self::LEVEL_HEAD => 'heads',
+        self::LEVEL_HEAD => 'head',
         self::LEVEL_WING => 'wings',
         self::LEVEL_SECTION => 'sections',
+        self::LEVEL_SUB_SECTION_1 => 'deputy-directors',
+        self::LEVEL_SUB_SECTION_2 => 'assistant-directors',
     ];
 
-    /** Nested URI segments: /admin/sections/section-1, /admin/sections/section-2 */
+    /** Legacy URI segments (301 → canonical deputy-directors / assistant-directors). */
     public const URL_SEGMENT_SUB_SECTION_1 = 'section-1';
 
     public const URL_SEGMENT_SUB_SECTION_2 = 'section-2';
+
+    /** Record routes must be numeric IDs so list slugs are not captured as {record}. */
+    public const RECORD_ROUTE_PATTERN = '[0-9]+';
 
     /** @var array<string, string> Legacy singular / indexed slugs → level (301 redirects). */
     public const LEGACY_URL_SLUG_ALIASES = [
@@ -81,6 +102,10 @@ final class HrmsOrganogram
         'sub-sections' => self::LEVEL_SUB_SECTION_1,
         'section-1' => self::LEVEL_SUB_SECTION_1,
         'section-2' => self::LEVEL_SUB_SECTION_2,
+        'deputy-directors' => self::LEVEL_SUB_SECTION_1,
+        'deputy-director' => self::LEVEL_SUB_SECTION_1,
+        'assistant-directors' => self::LEVEL_SUB_SECTION_2,
+        'assistant-director' => self::LEVEL_SUB_SECTION_2,
     ];
 
     public static function urlSlugForLevel(string $level): string
@@ -121,6 +146,14 @@ final class HrmsOrganogram
         $ss1 = self::URL_SEGMENT_SUB_SECTION_1;
         $ss2 = self::URL_SEGMENT_SUB_SECTION_2;
 
+        foreach (array_keys(self::LEVEL_URL_SLUGS) as $level) {
+            $slug = self::urlSlugForLevel($level);
+            $routeSlug = str_replace('/', '.', $slug);
+            if (request()->routeIs('filament.admin.resources.'.$routeSlug.'.*')) {
+                return $level;
+            }
+        }
+
         if (request()->routeIs('filament.admin.resources.sections.'.$ss2.'.*')) {
             return self::LEVEL_SUB_SECTION_2;
         }
@@ -129,14 +162,45 @@ final class HrmsOrganogram
             return self::LEVEL_SUB_SECTION_1;
         }
 
-        foreach (array_keys(self::LEVEL_URL_SLUGS) as $level) {
-            $slug = self::urlSlugForLevel($level);
-            if (request()->routeIs('filament.admin.resources.'.$slug.'.*')) {
+        return self::levelFromRequestPath();
+    }
+
+    public static function levelFromRequestPath(): ?string
+    {
+        $segments = request()->segments();
+
+        if (($segments[0] ?? null) !== 'admin') {
+            return null;
+        }
+
+        $resource = $segments[1] ?? null;
+
+        if ($resource === 'sections') {
+            $tier = $segments[2] ?? null;
+
+            if ($tier === self::URL_SEGMENT_SUB_SECTION_2) {
+                return self::LEVEL_SUB_SECTION_2;
+            }
+
+            if ($tier === self::URL_SEGMENT_SUB_SECTION_1) {
+                return self::LEVEL_SUB_SECTION_1;
+            }
+
+            return self::LEVEL_SECTION;
+        }
+
+        foreach (self::LEVEL_URL_SLUGS as $level => $slug) {
+            if ($resource === $slug) {
                 return $level;
             }
         }
 
         return null;
+    }
+
+    public static function listBoxTitle(string $label): string
+    {
+        return rtrim($label).' List';
     }
 
     public static function resolveOrgUnitFromRouteKey(string $key, string $expectedLevel): ?HrmsOrgUnit
@@ -295,6 +359,29 @@ final class HrmsOrganogram
         }
 
         return $chain;
+    }
+
+    /**
+     * Full organogram path for view pages (ancestor names › current unit name).
+     *
+     * @param  list<HrmsOrgUnit>|null  $ancestorChain
+     */
+    public static function hierarchyPathForUnit(HrmsOrgUnit $unit, ?array $ancestorChain = null): string
+    {
+        $ancestors = $ancestorChain ?? self::ancestorChain($unit);
+        $parts = [];
+
+        foreach ($ancestors as $ancestor) {
+            if (filled($ancestor->name)) {
+                $parts[] = $ancestor->name;
+            }
+        }
+
+        if (filled($unit->name)) {
+            $parts[] = $unit->name;
+        }
+
+        return implode(' › ', $parts);
     }
 
     public static function viewUrlForUnit(HrmsOrgUnit $unit): string

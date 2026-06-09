@@ -14,6 +14,7 @@ use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsAttendanceReportService;
 use App\Services\Hrms\HrmsAttendanceService;
 use App\Support\Hrms;
+use App\Support\HrmsOrganogram;
 use Carbon\Carbon;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -286,7 +287,7 @@ class ListHrmsAttendances extends ListRecords
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $query = HrmsAttendance::query()->with(['employee.orgWing']);
+        $query = HrmsAttendance::query()->with(['employee']);
 
         if ($this->employeeFilter !== '') {
             $query->where('employeeId', (int) $this->employeeFilter);
@@ -326,11 +327,6 @@ class ListHrmsAttendances extends ListRecords
             $query->leftJoin('hrms_employees as att_emp_sort', 'att_emp_sort.id', '=', $table.'.employeeId')
                 ->orderBy('att_emp_sort.lastName', $dir)
                 ->orderBy('att_emp_sort.firstName', $dir)
-                ->select($table.'.*');
-        } elseif ($this->sortColumn === 'wing') {
-            $query->leftJoin('hrms_employees as att_emp_d', 'att_emp_d.id', '=', $table.'.employeeId')
-                ->leftJoin('hrms_org_wings as att_wing_sort', 'att_wing_sort.id', '=', 'att_emp_d.orgWingId')
-                ->orderBy('att_wing_sort.name', $dir)
                 ->select($table.'.*');
         } elseif ($this->sortColumn && in_array($this->sortColumn, ['attendanceDate', 'status', 'totalHours', 'id'], true)) {
             $query->orderBy($table.'.'.$this->sortColumn, $dir);
@@ -508,7 +504,7 @@ class ListHrmsAttendances extends ListRecords
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Attendance',
-            'boxTitle' => $resource::getPluralModelLabel() ?? 'Attendance records',
+            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Attendance'),
             'createLabel' => 'Create manual entry',
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'canImportAttendance' => $canImport,

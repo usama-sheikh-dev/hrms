@@ -132,7 +132,19 @@ Route::get('/admin/org-units/{path}', $redirectLegacyOrganogramPath)->where('pat
 
 
 
-foreach (['head', 'wing', 'section'] as $singular) {
+Route::permanentRedirect('/admin/heads', '/admin/head');
+
+Route::permanentRedirect('/admin/heads/{path}', '/admin/head/{path}')->where('path', '.*');
+
+
+
+Route::permanentRedirect('/admin/head/details/{record}', '/admin/head/{record}')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/head/details/{record}/edit', '/admin/head/{record}/edit')->where('record', '[0-9]+');
+
+
+
+foreach (['wing', 'section'] as $singular) {
 
     Route::permanentRedirect('/admin/'.$singular, '/admin/'.HrmsOrganogram::urlSlugForLevel(
 
@@ -150,17 +162,57 @@ foreach (['head', 'wing', 'section'] as $singular) {
 
 
 
-Route::permanentRedirect('/admin/sub-section-1', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SECTION));
+Route::permanentRedirect('/admin/sub-section-1', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1));
 
-Route::permanentRedirect('/admin/sub-section-1/{path}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SECTION));
+Route::permanentRedirect('/admin/sub-section-1/{path}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/{path}')->where('path', '.*');
 
-Route::permanentRedirect('/admin/sub-section-2', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SECTION));
+Route::permanentRedirect('/admin/sub-section-2', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2));
 
-Route::permanentRedirect('/admin/sub-section-2/{path}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SECTION));
+Route::permanentRedirect('/admin/sub-section-2/{path}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/{path}')->where('path', '.*');
 
-$canonicalDetailsSuffix = function (string $level, string $pathAfterDetails): string {
+Route::permanentRedirect(
+    '/admin/sections/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_1,
+    '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1)
+);
+
+Route::permanentRedirect(
+    '/admin/sections/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_1.'/{path}',
+    '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/{path}'
+)->where('path', '.*');
+
+Route::permanentRedirect(
+    '/admin/sections/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_2,
+    '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2)
+);
+
+Route::permanentRedirect(
+    '/admin/sections/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_2.'/{path}',
+    '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/{path}'
+)->where('path', '.*');
+
+Route::permanentRedirect(
+    '/admin/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_1,
+    '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1)
+);
+
+Route::permanentRedirect(
+    '/admin/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_1.'/{path}',
+    '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/{path}'
+)->where('path', '.*');
+
+Route::permanentRedirect(
+    '/admin/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_2,
+    '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2)
+);
+
+Route::permanentRedirect(
+    '/admin/'.HrmsOrganogram::URL_SEGMENT_SUB_SECTION_2.'/{path}',
+    '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/{path}'
+)->where('path', '.*');
+
+$canonicalRecordSuffix = function (string $level, string $pathAfterDetails): string {
     if ($pathAfterDetails === '') {
-        return 'details';
+        return '';
     }
 
     $segments = explode('/', $pathAfterDetails, 2);
@@ -174,14 +226,14 @@ $canonicalDetailsSuffix = function (string $level, string $pathAfterDetails): st
         }
     }
 
-    return 'details/'.$recordKey.($suffix !== null && $suffix !== '' ? '/'.$suffix : '');
+    return $recordKey.($suffix !== null && $suffix !== '' ? '/'.$suffix : '');
 };
 
-$redirectLegacyNestedOrganogram = function (?string $path = null) use ($canonicalDetailsSuffix) {
+$redirectLegacyNestedOrganogram = function (?string $path = null) use ($canonicalRecordSuffix) {
     $ss1 = HrmsOrganogram::URL_SEGMENT_SUB_SECTION_1;
     $ss2 = HrmsOrganogram::URL_SEGMENT_SUB_SECTION_2;
-    $baseSs1 = '/admin/sections/'.$ss1;
-    $baseSs2 = '/admin/sections/'.$ss2;
+    $baseSs1 = '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1);
+    $baseSs2 = '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2);
 
     if ($path === null || $path === '') {
         $target = $baseSs1;
@@ -193,28 +245,32 @@ $redirectLegacyNestedOrganogram = function (?string $path = null) use ($canonica
         if ($first === $ss2) {
             $target = $baseSs2.($rest !== null && $rest !== '' ? '/'.$rest : '');
         } elseif ($first === 'details') {
-            $target = $baseSs1.'/'.$canonicalDetailsSuffix(
+            $suffix = $canonicalRecordSuffix(
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
                 $rest ?? ''
             );
+            $target = $baseSs1.($suffix !== '' ? '/'.$suffix : '');
         } elseif (HrmsOrganogram::resolveOrgUnitFromRouteKey($first, HrmsOrganogram::LEVEL_SUB_SECTION_2) !== null) {
             if ($rest !== null && str_starts_with($rest, 'details/')) {
-                $target = $baseSs2.'/'.$canonicalDetailsSuffix(
+                $suffix = $canonicalRecordSuffix(
                     HrmsOrganogram::LEVEL_SUB_SECTION_2,
                     substr($rest, strlen('details/'))
                 );
+                $target = $baseSs2.($suffix !== '' ? '/'.$suffix : '');
             } else {
-                $target = $baseSs2.'/'.$canonicalDetailsSuffix(
+                $suffix = $canonicalRecordSuffix(
                     HrmsOrganogram::LEVEL_SUB_SECTION_2,
                     $first.($rest !== null && $rest !== '' ? '/'.$rest : '')
                 );
+                $target = $baseSs2.($suffix !== '' ? '/'.$suffix : '');
             }
         } elseif (HrmsOrganogram::resolveOrgUnitFromRouteKey($first, HrmsOrganogram::LEVEL_SUB_SECTION_1) !== null) {
             if ($rest !== null && str_starts_with($rest, 'details/')) {
-                $target = $baseSs2.'/'.$canonicalDetailsSuffix(
+                $suffix = $canonicalRecordSuffix(
                     HrmsOrganogram::LEVEL_SUB_SECTION_2,
                     substr($rest, strlen('details/'))
                 );
+                $target = $baseSs2.($suffix !== '' ? '/'.$suffix : '');
             } else {
                 $target = $baseSs2;
             }
@@ -283,7 +339,7 @@ $orgExternalId = 'org-[a-z0-9\-]+';
 
 Route::get('/admin/sections/'.$ss1.'/details/{externalId}', function (string $externalId) use ($redirectOrgUnitDetailsExternalId) {
     return $redirectOrgUnitDetailsExternalId(
-        '/admin/sections/'.$ss1.'/details',
+        '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1),
         HrmsOrganogram::LEVEL_SUB_SECTION_1,
         $externalId
     );
@@ -291,15 +347,15 @@ Route::get('/admin/sections/'.$ss1.'/details/{externalId}', function (string $ex
 
 Route::get('/admin/sections/'.$ss1.'/details/{externalId}/edit', function (string $externalId) use ($redirectOrgUnitDetailsExternalId) {
     return $redirectOrgUnitDetailsExternalId(
-        '/admin/sections/'.$ss1.'/details',
+        '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1),
         HrmsOrganogram::LEVEL_SUB_SECTION_1,
         $externalId,
         'edit'
     );
 })->where('externalId', $orgExternalId);
 
-Route::get('/admin/sections/'.$ss1.'/'.$ss2.'/{path?}', function (?string $path = null) use ($ss2) {
-    $target = '/admin/sections/'.$ss2;
+Route::get('/admin/sections/'.$ss1.'/'.$ss2.'/{path?}', function (?string $path = null) {
+    $target = '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2);
     if ($path !== null && $path !== '') {
         $target .= '/'.$path;
     }
@@ -312,17 +368,17 @@ Route::get('/admin/sections/'.$ss1.'/'.$ss2.'/{path?}', function (?string $path 
     return redirect()->to($target, 301);
 })->where('path', '.*');
 
-Route::get('/admin/sections/'.$ss2.'/details/{externalId}', function (string $externalId) use ($redirectOrgUnitDetailsExternalId, $ss2) {
+Route::get('/admin/sections/'.$ss2.'/details/{externalId}', function (string $externalId) use ($redirectOrgUnitDetailsExternalId) {
     return $redirectOrgUnitDetailsExternalId(
-        '/admin/sections/'.$ss2.'/details',
+        '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2),
         HrmsOrganogram::LEVEL_SUB_SECTION_2,
         $externalId
     );
 })->where('externalId', $orgExternalId);
 
-Route::get('/admin/sections/'.$ss2.'/details/{externalId}/edit', function (string $externalId) use ($redirectOrgUnitDetailsExternalId, $ss2) {
+Route::get('/admin/sections/'.$ss2.'/details/{externalId}/edit', function (string $externalId) use ($redirectOrgUnitDetailsExternalId) {
     return $redirectOrgUnitDetailsExternalId(
-        '/admin/sections/'.$ss2.'/details',
+        '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2),
         HrmsOrganogram::LEVEL_SUB_SECTION_2,
         $externalId,
         'edit'
@@ -331,7 +387,7 @@ Route::get('/admin/sections/'.$ss2.'/details/{externalId}/edit', function (strin
 
 Route::get('/admin/sections/details/{externalId}', function (string $externalId) use ($redirectOrgUnitDetailsExternalId) {
     return $redirectOrgUnitDetailsExternalId(
-        '/admin/sections/details',
+        '/admin/sections',
         HrmsOrganogram::LEVEL_SECTION,
         $externalId
     );
@@ -339,28 +395,49 @@ Route::get('/admin/sections/details/{externalId}', function (string $externalId)
 
 Route::get('/admin/sections/details/{externalId}/edit', function (string $externalId) use ($redirectOrgUnitDetailsExternalId) {
     return $redirectOrgUnitDetailsExternalId(
-        '/admin/sections/details',
+        '/admin/sections',
         HrmsOrganogram::LEVEL_SECTION,
         $externalId,
         'edit'
     );
 })->where('externalId', $orgExternalId);
 
-Route::get('/admin/sections/{record}', function (string $record) {
-    if (ctype_digit($record)) {
-        return redirect()->to('/admin/sections/details/'.$record, 301);
-    }
+Route::permanentRedirect('/admin/sections/details/{record}', '/admin/sections/{record}')->where('record', '[0-9]+');
 
-    $unit = HrmsOrganogram::resolveOrgUnitFromRouteKey($record, HrmsOrganogram::LEVEL_SECTION);
+Route::permanentRedirect('/admin/sections/details/{record}/edit', '/admin/sections/{record}/edit')->where('record', '[0-9]+');
 
-    if (! $unit) {
-        abort(404);
-    }
+Route::permanentRedirect('/admin/sections/'.$ss1.'/details/{record}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/{record}')->where('record', '[0-9]+');
 
-    return redirect()->to('/admin/sections/details/'.$unit->id, 301);
-})->where('record', '[0-9]+|org-[a-z0-9\-]+');
+Route::permanentRedirect('/admin/sections/'.$ss1.'/details/{record}/edit', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/{record}/edit')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/sections/'.$ss2.'/details/{record}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/{record}')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/sections/'.$ss2.'/details/{record}/edit', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/{record}/edit')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/'.$ss1.'/details/{record}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/{record}')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/'.$ss1.'/details/{record}/edit', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/{record}/edit')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/'.$ss2.'/details/{record}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/{record}')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/'.$ss2.'/details/{record}/edit', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/{record}/edit')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/details/{record}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/{record}')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/details/{record}/edit', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1).'/{record}/edit')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/details/{record}', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/{record}')->where('record', '[0-9]+');
+
+Route::permanentRedirect('/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/details/{record}/edit', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2).'/{record}/edit')->where('record', '[0-9]+');
 
 
+
+// HR leave management moved; ESS leave portal keeps /admin/leave-requests.
+Route::permanentRedirect('/admin/leave-requests/{path}', '/admin/'.HrmsRouting::RESOURCE_LEAVE_REQUESTS.'/{path}')
+    ->where('path', '.+');
+
+// ESS employee training (not HR admin training-programs).
+Route::permanentRedirect('/admin/training', '/admin/'.HrmsRouting::PAGE_MY_TRAININGS);
 
 foreach (HrmsRouting::legacyAdminPathRedirects() as $from => $to) {
 

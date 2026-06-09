@@ -8,7 +8,7 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
-use App\Support\HrmsDesignationPlacement;
+use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -82,7 +82,7 @@ class ListHrmsDesignations extends ListRecords
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $query = HrmsDesignation::query()->with(['orgWing']);
+        $query = HrmsDesignation::query();
 
         if ($this->statusFilter === 'active') {
             $query->where('hrms_designations.status', 'active');
@@ -103,7 +103,7 @@ class ListHrmsDesignations extends ListRecords
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
-        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'level', 'status', 'createdAt'], true)) {
+        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'level', 'status'], true)) {
             $query->orderBy('hrms_designations.'.$this->sortColumn, $dir);
         } else {
             $query->orderBy('hrms_designations.name', 'asc');
@@ -209,16 +209,6 @@ class ListHrmsDesignations extends ListRecords
         $this->page = 1;
     }
 
-    public function designationTreeLabel(HrmsDesignation $designation): string
-    {
-        $stored = HrmsDesignationPlacement::treeLabel($designation);
-        if ($stored !== '') {
-            return $stored;
-        }
-
-        return $designation->orgWing?->name ?? '—';
-    }
-
     /**
      * @return array<string, mixed>
      */
@@ -228,7 +218,7 @@ class ListHrmsDesignations extends ListRecords
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Designations',
-            'boxTitle' => ($resource::getPluralModelLabel() ?? 'Designations').' list',
+            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Designations'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Designation'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
         ];

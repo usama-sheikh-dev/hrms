@@ -20,62 +20,30 @@ final class HrmsEmployeeRoleOrgPlacement
         HrmsNavttcRoleLevels::ROLE_EMPLOYEE => HrmsOrganogram::LEVEL_SECTION,
     ];
 
-    /** @var array<string, array{visible: list<string>, required: list<string>, hint: string}> */
-    private const ROLE_CONFIG = [
+    /** @var array<string, array{hint: string}> */
+    private const ROLE_HINTS = [
         HrmsNavttcRoleLevels::ROLE_CHAIRMAN => [
-            'visible' => [HrmsOrganogram::LEVEL_HEAD],
-            'required' => [HrmsOrganogram::LEVEL_HEAD],
             'hint' => 'Chairman — Head Office only (Executive Director node).',
         ],
         HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR => [
-            'visible' => [HrmsOrganogram::LEVEL_HEAD],
-            'required' => [HrmsOrganogram::LEVEL_HEAD],
             'hint' => 'Executive Director — confirm Head only. Wings are below the ED in the hierarchy.',
         ],
         HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => [
-            'visible' => [HrmsOrganogram::LEVEL_HEAD, HrmsOrganogram::LEVEL_WING],
-            'required' => [HrmsOrganogram::LEVEL_HEAD, HrmsOrganogram::LEVEL_WING],
             'hint' => 'Director General — select the HQ wing (DG post).',
         ],
         HrmsNavttcRoleLevels::ROLE_DIRECTOR => [
-            'visible' => [HrmsOrganogram::LEVEL_WING, HrmsOrganogram::LEVEL_SECTION],
-            'required' => [HrmsOrganogram::LEVEL_HEAD, HrmsOrganogram::LEVEL_WING, HrmsOrganogram::LEVEL_SECTION],
-            'hint' => 'Director — select wing, then the Director (section) under that wing.',
+            'hint' => 'Director — select wing, then pick the Director (section) post under that wing.',
         ],
         HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => [
-            'visible' => [HrmsOrganogram::LEVEL_WING],
-            'required' => [
-                HrmsOrganogram::LEVEL_HEAD,
-                HrmsOrganogram::LEVEL_WING,
-            ],
-            'hint' => 'Deputy Director — select wing, then choose Deputy Director designation.',
+            'hint' => 'Deputy Director — select wing, then Director (section). Pick the DD post in Designation. Reports to that Director.',
         ],
         HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => [
-            'visible' => [
-                HrmsOrganogram::LEVEL_WING,
-                HrmsOrganogram::LEVEL_SECTION,
-                HrmsOrganogram::LEVEL_SUB_SECTION_1,
-            ],
-            'required' => [
-                HrmsOrganogram::LEVEL_HEAD,
-                HrmsOrganogram::LEVEL_WING,
-                HrmsOrganogram::LEVEL_SECTION,
-                HrmsOrganogram::LEVEL_SUB_SECTION_1,
-            ],
-            'hint' => 'Assistant Director — Wing → Section → Section 1 (DD); then choose AD designation.',
+            'hint' => 'Assistant Director — wing → Director (section) → Deputy Director post, then pick AD designation. Reports to that DD.',
         ],
         HrmsNavttcRoleLevels::ROLE_ASSISTANT => [
-            'visible' => HrmsEmployeeOrgPlacement::LEVEL_ORDER,
-            'required' => [
-                HrmsOrganogram::LEVEL_HEAD,
-                HrmsOrganogram::LEVEL_WING,
-                HrmsOrganogram::LEVEL_SECTION,
-            ],
-            'hint' => 'Assistant — Wing and Section required; DD/AD units optional.',
+            'hint' => 'Assistant / AD post — select wing → Director (section) → Deputy Director (e.g. DD IC under Director IC), then pick the post.',
         ],
         HrmsNavttcRoleLevels::ROLE_EMPLOYEE => [
-            'visible' => [],
-            'required' => [],
             'hint' => 'Employee role does not require organogram mapping.',
         ],
     ];
@@ -89,39 +57,71 @@ final class HrmsEmployeeRoleOrgPlacement
         HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
     ];
 
-    public static function config(?string $roleCode): ?array
+    /**
+     * Organogram dropdown levels shown for a role: all ancestors of the role's post level (not the post itself).
+     *
+     * @return list<string>
+     */
+    public static function placementLevelsForRole(?string $roleCode): array
     {
-        if (! $roleCode) {
-            return null;
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR) {
+            return self::placementLevelsForAssistantDirector();
         }
 
-        return self::ROLE_CONFIG[$roleCode] ?? null;
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
+            return [];
+        }
+
+        $targetLevel = self::TARGET_LEVEL[$roleCode] ?? null;
+        if (! $targetLevel) {
+            return HrmsEmployeeOrgPlacement::LEVEL_ORDER;
+        }
+
+        $levels = [HrmsOrganogram::LEVEL_HEAD];
+        $current = $targetLevel;
+
+        while (($parent = HrmsOrganogram::parentLevelFor($current)) !== null) {
+            $levels[] = $parent;
+            $current = $parent;
+        }
+
+        return $levels;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function placementLevelsForAssistantDirector(): array
+    {
+        $levels = [HrmsOrganogram::LEVEL_HEAD];
+        $current = HrmsOrganogram::LEVEL_SUB_SECTION_2;
+
+        while (($parent = HrmsOrganogram::parentLevelFor($current)) !== null) {
+            $levels[] = $parent;
+            $current = $parent;
+        }
+
+        return $levels;
     }
 
     public static function formHint(?string $roleCode): ?string
     {
-        return self::config($roleCode)['hint'] ?? null;
+        return self::ROLE_HINTS[$roleCode]['hint'] ?? null;
     }
 
     public static function isLevelVisible(?string $roleCode, string $level): bool
     {
-        $cfg = self::config($roleCode);
-        if (! $cfg) {
+        if (! $roleCode) {
             return true;
         }
 
-        return in_array($level, $cfg['visible'], true);
+        return in_array($level, self::placementLevelsForRole($roleCode), true);
     }
 
     public static function isLevelRequired(?string $roleCode, string $level): bool
     {
-        $cfg = self::config($roleCode);
-        if (! $cfg) {
-            return $level !== HrmsOrganogram::LEVEL_SUB_SECTION_1
-                && $level !== HrmsOrganogram::LEVEL_SUB_SECTION_2;
-        }
-
-        return in_array($level, $cfg['required'], true);
+        return self::isLevelVisible($roleCode, $level);
     }
 
     public static function filterRoleForLevel(string $level, ?string $employeeRoleCode): ?string
@@ -172,7 +172,7 @@ final class HrmsEmployeeRoleOrgPlacement
                 && (bool) preg_match('/director/', $name)
                 && ! preg_match('/deputy|assistant/', $name),
             HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => $level === HrmsOrganogram::LEVEL_SUB_SECTION_1
-                && (bool) preg_match('/deputy director|\bdd\b/', $name),
+                && (bool) preg_match('/deputy director|\bdd\b|deputy director \(/', $name),
             HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => $level === HrmsOrganogram::LEVEL_SUB_SECTION_2
                 && (bool) preg_match('/assistant director|\bad\b/', $name),
             default => true,
@@ -184,23 +184,17 @@ final class HrmsEmployeeRoleOrgPlacement
      */
     public static function validatePlacement(array $placement, ?string $roleCode): ?string
     {
-        $cfg = self::config($roleCode);
-        if (! $cfg) {
-            return null;
-        }
-
         if (blank($placement['orgHeadId'] ?? null)) {
             return 'Confirm the organizational head (Executive Director).';
         }
 
-        foreach ($cfg['required'] as $level) {
+        foreach (self::placementLevelsForRole($roleCode) as $level) {
             $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level];
             if (blank($placement[$field] ?? null)) {
                 return match ($level) {
-                    HrmsOrganogram::LEVEL_WING => 'Select a wing.',
+                    HrmsOrganogram::LEVEL_WING => 'Select a Director General (wing).',
                     HrmsOrganogram::LEVEL_SECTION => 'Select the Director (section) under that wing.',
-                    HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'Select Section 1 (Deputy Director) under the section.',
-                    HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'Select Section 2 (Assistant Director) under Section 1.',
+                    HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'Select the Deputy Director post under that Director.',
                     default => 'Complete the organogram placement for this role.',
                 };
             }

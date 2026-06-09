@@ -30,7 +30,7 @@ class HrmsAttendancesTable
 
         return $table
             ->recordTitleAttribute('id')
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['employee.orgWing'])->orderByDesc('attendanceDate')->orderByDesc('id'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['employee'])->orderByDesc('attendanceDate')->orderByDesc('id'))
             ->columns([
                 TextColumn::make('employee.employeeCode')
                     ->label('Code')
@@ -38,9 +38,6 @@ class HrmsAttendancesTable
                 TextColumn::make('employee.full_name')
                     ->label('Employee')
                     ->searchable(['employee.firstName', 'employee.lastName']),
-                TextColumn::make('employee.orgWing.name')
-                    ->label('Wing')
-                    ->placeholder('—'),
                 TextColumn::make('attendanceDate')
                     ->label('Date')
                     ->date()

@@ -12,6 +12,7 @@ use App\Models\HrmsLeaveType;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
+use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use InvalidArgumentException;
@@ -349,7 +350,7 @@ class ListHrmsLeaveRequests extends ListRecords
         $showCreate = $resource::canCreate() && ($canViewAll || $authEmp !== null);
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
-            'boxTitle' => 'Leave records',
+            'boxTitle' => HrmsOrganogram::listBoxTitle('Leave'),
             'createLabel' => 'Create leave',
             'createUrl' => $showCreate ? $resource::getUrl('create') : null,
             'showHrFilters' => $canViewAll,

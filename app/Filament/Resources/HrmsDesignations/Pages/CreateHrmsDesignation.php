@@ -5,7 +5,6 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Support\HrmsDesignationPlacement;
-use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
 use Filament\Notifications\Notification;
@@ -56,9 +55,7 @@ class CreateHrmsDesignation extends CreateRecord
         $data['level'] = $level !== null && $level !== '' ? (string) $level : null;
         $data['status'] = 'active';
 
-        $data = HrmsDesignationPlacement::normalizeForSave($data);
-
-        return $data;
+        return HrmsDesignationPlacement::prepareFormDataForSave($data);
     }
 
     protected function beforeValidate(): void
@@ -69,22 +66,14 @@ class CreateHrmsDesignation extends CreateRecord
             'data.roleLevelCode' => ['required', 'string', 'max:20'],
         ]);
 
-        $placement = [
-            'orgHeadId' => $this->data['orgHeadId'] ?? null,
-            'orgWingId' => $this->data['orgWingId'] ?? null,
-            'orgSectionId' => $this->data['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
-        ];
-        $roleCode = $this->data['roleLevelCode'] ?? null;
-
-        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement($placement, $roleCode);
-        if ($message) {
-            $this->addError('data.orgWingId', $message);
+        $hierarchyError = HrmsDesignationPlacement::validateHierarchy($this->data);
+        if ($hierarchyError) {
+            $this->addError('data.'.$hierarchyError['field'], $hierarchyError['message']);
 
             return;
         }
 
+        $roleCode = $this->data['roleLevelCode'] ?? null;
         $name = trim((string) ($this->data['name'] ?? ''));
         if ($name !== '' && is_string($roleCode)
             && ! HrmsNavttcRoleLevels::designationTitleMatchesRole($name, $roleCode)) {
