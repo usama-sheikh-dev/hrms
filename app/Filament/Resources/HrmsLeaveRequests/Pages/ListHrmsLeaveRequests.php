@@ -34,9 +34,6 @@ class ListHrmsLeaveRequests extends ListRecords
 
     public int $page = 1;
 
-    /** '' = all statuses. */
-    public string $statusFilter = '';
-
     /** '' = all leave types. */
     public string $leaveTypeFilter = '';
 
@@ -215,9 +212,7 @@ class ListHrmsLeaveRequests extends ListRecords
             }
         }
 
-        if ($this->statusFilter !== '') {
-            $query->where('status', $this->statusFilter);
-        }
+        $query->where('status', 'approved');
 
         if ($this->leaveTypeFilter !== '') {
             $query->where('leaveTypeId', (int) $this->leaveTypeFilter);
@@ -311,11 +306,6 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->page = 1;
     }
 
-    public function updatedStatusFilter(): void
-    {
-        $this->page = 1;
-    }
-
     public function updatedLeaveTypeFilter(): void
     {
         $this->page = 1;
@@ -332,7 +322,6 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
-        $this->statusFilter = '';
         $this->leaveTypeFilter = '';
         $this->page = 1;
         $this->dispatchFiltersReset();

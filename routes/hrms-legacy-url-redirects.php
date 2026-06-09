@@ -132,6 +132,10 @@ Route::get('/admin/org-units/{path}', $redirectLegacyOrganogramPath)->where('pat
 
 
 
+Route::permanentRedirect('/admin/employees', '/admin/'.HrmsRouting::RESOURCE_EMPLOYEES);
+
+Route::permanentRedirect('/admin/employees/{path}', '/admin/'.HrmsRouting::RESOURCE_EMPLOYEES.'/{path}')->where('path', '.*');
+
 Route::permanentRedirect('/admin/heads', '/admin/head');
 
 Route::permanentRedirect('/admin/heads/{path}', '/admin/head/{path}')->where('path', '.*');

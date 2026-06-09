@@ -30,57 +30,19 @@
 
                 <x-slot name="actions">
 
-                    <a href="{{ $listUrl }}" class="ti-btn ti-btn-secondary btn-wave">
+                    <a href="{{ $downloadUrl }}" class="ti-btn ti-btn-secondary btn-wave">
 
-                        <i class="ri-arrow-left-line me-1"></i>{{ __('Back to list') }}
+                        <i class="ri-download-line me-1"></i>{{ __('Download') }}
 
                     </a>
 
-                    <button type="button" wire:click="downloadAnnouncement" class="ti-btn ti-btn-secondary btn-wave">
+                    @if(($canEdit ?? false) && $job->status !== 'open')
 
-                        <i class="ri-download-line me-1"></i>Download
+                        <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave shadow-sm">
 
-                    </button>
+                            <i class="ri-send-plane-line me-1"></i>{{ __('Publish') }}
 
-                    @if($canEdit ?? false)
-
-                        @if($job->status === 'open')
-
-                            <button type="button" wire:click="updatePostingStatus('on_hold')" wire:loading.attr="disabled" class="ti-btn ti-btn-secondary btn-wave">
-
-                                Put on hold
-
-                            </button>
-
-                            <button type="button" wire:click="updatePostingStatus('closed')" wire:loading.attr="disabled" class="ti-btn ti-btn-secondary btn-wave">
-
-                                Close posting
-
-                            </button>
-
-                        @elseif($job->status === 'on_hold')
-
-                            <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-secondary btn-wave">
-
-                                Resume posting
-
-                            </button>
-
-                            <button type="button" wire:click="updatePostingStatus('closed')" wire:loading.attr="disabled" class="ti-btn ti-btn-secondary btn-wave">
-
-                                Close posting
-
-                            </button>
-
-                        @elseif(in_array($job->status, ['closed', 'draft'], true))
-
-                            <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave shadow-sm">
-
-                                <i class="ri-send-plane-line me-1"></i>Publish
-
-                            </button>
-
-                        @endif
+                        </button>
 
                     @endif
 

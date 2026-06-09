@@ -178,7 +178,7 @@ class CreateHrmsEmployee extends CreateRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Employees';
+        $plural = $resource::getPluralModelLabel() ?? 'Employee';
         $singular = $resource::getModelLabel() ?? 'Employee';
 
         return [

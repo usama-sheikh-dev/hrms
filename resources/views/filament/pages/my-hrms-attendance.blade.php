@@ -3,11 +3,6 @@
         <div class="container-fluid px-3 px-md-4 pb-8">
             <x-reusable-page-breadcrumb :current="__('My attendance')" class="mb-4 pt-1" />
 
-            <p class="text-sm text-slate-600 mb-4">
-                {{ __('Your check-in history.') }}
-                <a href="{{ route('filament.admin.pages.dashboard') }}" class="text-primary hover:underline">{{ __('View summary on Dashboard') }}</a>
-            </p>
-
             <div class="grid grid-cols-12 gap-6">
                 @php
                     $attStatusOptions = [

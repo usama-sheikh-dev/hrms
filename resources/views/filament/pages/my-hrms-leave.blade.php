@@ -12,11 +12,6 @@
                 </x-slot>
             </x-reusable-page-breadcrumb>
 
-            <p class="text-sm text-slate-600 mb-4">
-                {{ __('Leave recorded by HR. Contact your directorate to update balances or dates.') }}
-                <a href="{{ route('filament.admin.pages.dashboard') }}" class="text-primary hover:underline">{{ __('View balances on Dashboard') }}</a>
-            </p>
-
             <div class="grid grid-cols-12 gap-6">
                 <x-hrms.list-data-panel :title="__('My leave records')" class="col-span-12">
                     <table class="ti-custom-table ti-striped-table ti-custom-table-hover mb-0 w-full">

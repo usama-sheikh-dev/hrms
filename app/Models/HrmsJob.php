@@ -21,6 +21,9 @@ class HrmsJob extends Model
     /** @var list<string> */
     public const STATUSES = ['draft', 'open', 'closed', 'on_hold'];
 
+    /** Statuses available when creating or editing a job posting. */
+    public const FORM_STATUSES = ['draft', 'open'];
+
     /**
      * @var array<string, mixed>
      */

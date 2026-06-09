@@ -19,16 +19,24 @@
     <x-hrms.list-filter-toolbar>
         <x-slot:fields>
             @if($isDaily)
-                <x-hrms.list-filter-single-date wireModel="reportDay" :label="__('Date')" />
+                <x-hrms.list-filter-single-date
+                    wireModel="reportDay"
+                    :label="__('Date')"
+                    :maxDate="now()->format('Y-m-d')"
+                />
                 <x-hrms.list-filter-dropdown
                     :options="$statusOptions"
                     wireModel="statusFilter"
-                    :placeholder="__('All statuses')"
+                    :placeholder="__('Status')"
                     :searchPlaceholder="__('Search statuses...')"
                     :compact="true"
                 />
             @elseif($isMonthly)
-                <x-hrms.list-filter-month wireModel="calendarMonth" :label="__('Month')" />
+                <x-hrms.list-filter-month
+                    wireModel="calendarMonth"
+                    :label="__('Month')"
+                    :maxMonth="now()->format('Y-m')"
+                />
             @endif
         </x-slot:fields>
         <x-slot:actions>

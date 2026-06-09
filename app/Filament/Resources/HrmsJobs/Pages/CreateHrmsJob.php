@@ -110,11 +110,11 @@ class CreateHrmsJob extends CreateRecord
 
         return [
             'sectionLabel' => $plural,
-            'pageLabel' => 'New '.$singular,
+            'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'New '.$singular,
             'backLabel' => 'Back to '.$plural,
-            'jobStatuses' => HrmsJob::STATUSES,
+            'jobStatuses' => HrmsJob::FORM_STATUSES,
         ];
     }
 }

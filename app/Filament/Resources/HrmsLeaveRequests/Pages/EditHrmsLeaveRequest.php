@@ -15,14 +15,17 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
+use App\Support\HrmsLeaveAttachmentStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Livewire\WithFileUploads;
 
 class EditHrmsLeaveRequest extends EditRecord
 {
     use InteractsWithHrmsFilamentTheme;
     use NormalizesLeavePayload;
+    use WithFileUploads;
 
     protected static string $resource = HrmsLeaveRequestResource::class;
 
@@ -49,6 +52,9 @@ class EditHrmsLeaveRequest extends EditRecord
         $this->data['startDate'] = $lr->startDate?->format('d-m-Y') ?? '';
         $this->data['endDate'] = $lr->endDate?->format('d-m-Y') ?? '';
         $this->data['reason'] = (string) ($lr->reason ?? '');
+        $this->data['supportingDocument'] = null;
+        $this->data['existingAttachmentPath'] = $lr->attachmentFilePath;
+        $this->data['existingAttachmentName'] = $lr->attachmentFileName;
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -63,6 +69,7 @@ class EditHrmsLeaveRequest extends EditRecord
             'data.startDate' => ['required', 'string'],
             'data.endDate' => ['required', 'string'],
             'data.reason' => ['nullable', 'string', 'max:65535'],
+            'data.supportingDocument' => ['nullable', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
         ]);
     }
 
@@ -73,9 +80,12 @@ class EditHrmsLeaveRequest extends EditRecord
     {
         /** @var HrmsLeaveRequest $record */
         $merged = $this->mergeLivewireLeaveData($data);
+        $attachment = $merged['supportingDocument'] ?? null;
+        unset($merged['supportingDocument'], $merged['existingAttachmentPath'], $merged['existingAttachmentName']);
 
         try {
             app(HrmsLeaveWorkflowService::class)->updatePendingRequest($record, $merged, (int) auth()->id());
+            HrmsLeaveAttachmentStorage::storeForLeaveRequest($record, $attachment);
             $record->refresh();
 
             return $record;

@@ -26,7 +26,7 @@ final class HrmsRouting
 
     public const RESOURCE_DESIGNATIONS = 'designations';
 
-    public const RESOURCE_EMPLOYEES = 'employees';
+    public const RESOURCE_EMPLOYEES = 'employee';
 
     public const RESOURCE_ATTENDANCES = 'attendances';
 

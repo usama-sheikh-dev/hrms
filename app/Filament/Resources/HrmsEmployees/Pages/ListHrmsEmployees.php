@@ -274,8 +274,8 @@ class ListHrmsEmployees extends ListRecords
         $resource = static::getResource();
 
         return [
-            'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Employees',
-            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Employees'),
+            'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Employee',
+            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Employee'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Employee'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
         ];

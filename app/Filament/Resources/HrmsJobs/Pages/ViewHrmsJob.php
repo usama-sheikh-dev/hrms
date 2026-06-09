@@ -7,10 +7,8 @@ namespace App\Filament\Resources\HrmsJobs\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsJob;
-use App\Support\HrmsJobAnnouncementTemplate;
 use App\Support\HrmsJobPosting;
 use Filament\Resources\Pages\ViewRecord;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ViewHrmsJob extends ViewRecord
 {
@@ -46,25 +44,9 @@ class ViewHrmsJob extends ViewRecord
         $this->alertType = '';
     }
 
-    public function downloadAnnouncement(): StreamedResponse
-    {
-        /** @var HrmsJob $job */
-        $job = $this->record;
-        $text = HrmsJobAnnouncementTemplate::build($job);
-        $filename = ($job->jobCode ?: 'job-'.$job->id).'-announcement.txt';
-
-        return response()->streamDownload(
-            static function () use ($text): void {
-                echo $text;
-            },
-            $filename,
-            ['Content-Type' => 'text/plain; charset=UTF-8'],
-        );
-    }
-
     public function updatePostingStatus(string $status): void
     {
-        if (! in_array($status, HrmsJob::STATUSES, true)) {
+        if ($status !== 'open') {
             return;
         }
 
@@ -135,9 +117,10 @@ class ViewHrmsJob extends ViewRecord
 
         return [
             'job' => $job,
-            'breadcrumbLabel' => $job->title,
+            'breadcrumbLabel' => __('View'),
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Job postings',
             'listUrl' => $resource::getUrl('index'),
+            'downloadUrl' => route('hrms.jobs.announcement.download', ['job' => $job]),
             'editUrl' => $resource::canEdit($job) ? $resource::getUrl('edit', ['record' => $job]) : null,
             'canEdit' => $resource::canEdit($job),
             'statusLabel' => HrmsJobPosting::statusLabel((string) $job->status),

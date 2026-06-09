@@ -68,7 +68,7 @@ class ViewHrmsEmployee extends ViewRecord
             'employee' => $employee,
             'breadcrumbLabel' => __('View'),
             'headingName' => HrmsEmployeeViewData::headingName($employee),
-            'sectionLabel' => $resource::getNavigationLabel() ?? 'Employees',
+            'sectionLabel' => $resource::getNavigationLabel() ?? 'Employee',
             'listUrl' => $resource::getUrl('index'),
             'editUrl' => $resource::canEdit($employee)
                 ? $resource::getUrl('edit', ['record' => $employee])

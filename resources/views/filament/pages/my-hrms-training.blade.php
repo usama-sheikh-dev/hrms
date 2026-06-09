@@ -3,11 +3,6 @@
         <div class="container-fluid px-3 px-md-4 pb-8">
             <x-reusable-page-breadcrumb :current="__('My training')" class="mb-4 pt-1" />
 
-            <p class="text-sm text-slate-600 mb-4">
-                {{ __('Course catalogue, your nominations, and approved or completed enrollments.') }}
-                <a href="{{ route('filament.admin.pages.dashboard') }}" class="text-primary hover:underline">{{ __('View training summary on Dashboard') }}</a>
-            </p>
-
             @if(filled($flashMessage))
                 <x-alert type="success" :message="$flashMessage" :dismissible="false" :autoDismiss="false" />
             @endif

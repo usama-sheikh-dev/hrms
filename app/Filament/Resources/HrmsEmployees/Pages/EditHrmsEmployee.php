@@ -295,7 +295,7 @@ class EditHrmsEmployee extends EditRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Employees';
+        $plural = $resource::getPluralModelLabel() ?? 'Employee';
 
         return [
             'sectionLabel' => $plural,
