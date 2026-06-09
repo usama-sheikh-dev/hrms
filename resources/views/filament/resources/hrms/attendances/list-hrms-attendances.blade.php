@@ -70,7 +70,7 @@
                                 ['id' => 'missing_check_out', 'name' => 'Missing check-out'],
                             ];
                         @endphp
-                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar">
+                        <x-hrms.list-box-header :title="$boxTitle" layout="stacked-toolbar" class="overflow-visible">
                             <x-hrms.list-filter-toolbar>
                                 <x-slot:fields>
                             <x-hrms.list-filter-date-range />
@@ -88,9 +88,9 @@
                                 searchPlaceholder="Search statuses..."
                                 :compact="true"
                             />
-                            <x-hrms.list-filter-search placeholder="Search employee name, code, email..." :compact="true" />
                                 </x-slot:fields>
                                 <x-slot:actions>
+                            <x-hrms.list-filter-search placeholder="Search employee name, code, email..." :compact="true" />
                             <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->employeeFilter) || filled($this->statusFilter) || filled($this->dateFrom) || filled($this->dateTo)" />
                                 </x-slot:actions>
                             </x-hrms.list-filter-toolbar>
@@ -137,18 +137,6 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Code</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('wing')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>Wing</span>
-                                                    @if($this->getSortDirection('wing') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('wing') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Check-in</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Check-out</th>
                                             <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('totalHours')">
@@ -188,7 +176,6 @@
                                                 <td class="text-sm">{{ $row->attendanceDate?->format('M j, Y') ?? '—' }}</td>
                                                 <td class="font-medium">{{ $row->employee?->full_name ?? '—' }}</td>
                                                 <td class="font-mono text-sm">{{ $row->employee?->employeeCode ?? '—' }}</td>
-                                                <td>{{ $row->employee?->orgWing?->name ?? '—' }}</td>
                                                 <td class="text-sm">{{ $fmtTime($row->checkInTime) }}</td>
                                                 <td class="text-sm">{{ $fmtTime($row->checkOutTime) }}</td>
                                                 <td class="text-end text-sm">{{ $row->totalHours !== null ? number_format((float) $row->totalHours, 2) : '—' }}</td>
@@ -273,7 +260,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="9" class="text-center py-4">
+                                                <td colspan="8" class="text-center py-4">
                                                     <p class="text-muted mb-0">No attendance records found.</p>
                                                 </td>
                                             </tr>

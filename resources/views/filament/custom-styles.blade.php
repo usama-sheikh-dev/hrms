@@ -989,6 +989,169 @@
         color: var(--hrms-kpi-text2) !important;
     }
 
+    /* HR dashboards (admin + employee) — registration-style KPI cards (solid white, no blur) */
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-ref-canvas,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-ref-canvas {
+        background-color: #f3f4f9 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title {
+        font-family: 'Outfit', system-ui, sans-serif !important;
+        font-size: 0.6875rem !important;
+        font-weight: 700 !important;
+        line-height: 1.4 !important;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: #6b7280 !important;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title::after,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: #e5e7eb;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card::before,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card::before,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card::after,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        filter: none !important;
+        mix-blend-mode: normal !important;
+        opacity: 1 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card.nvqf-ref-main-kpi,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card.nvqf-ref-main-kpi {
+        background: #ffffff !important;
+        border: 1px solid #e8ecf4 !important;
+        border-radius: 16px !important;
+        box-shadow: 0 1px 4px rgba(15, 23, 41, 0.06) !important;
+        transition: box-shadow 0.15s ease !important;
+        transform: none !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card.nvqf-ref-main-kpi:hover,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card.nvqf-ref-main-kpi:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+        transform: none !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .box-body,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .box-body {
+        padding: 1.125rem 1.25rem !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        background: #ffffff !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__label,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__label {
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        line-height: 1.35;
+        color: #6b7280 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__value,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__value {
+        font-family: 'Outfit', system-ui, sans-serif !important;
+        font-size: 1.75rem !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        letter-spacing: -0.02em;
+        color: #1a1a1a !important;
+        margin-top: 0.125rem !important;
+        opacity: 1 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__icon,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__icon,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__icon i,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__icon i {
+        opacity: 1 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__subline,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__subline {
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        color: #6b7280 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__footer,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__footer {
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        color: #6b7280 !important;
+        margin-top: 0.5rem;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card__icon,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card__icon {
+        width: 2.5rem !important;
+        height: 2.5rem !important;
+        min-width: 2.5rem !important;
+        min-height: 2.5rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dash-icon-bg--present,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-dash-icon-bg--present {
+        background-color: #10b981 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dash-icon-bg--absent,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-dash-icon-bg--absent {
+        background-color: #ef4444 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dash-icon-bg--late,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-dash-icon-bg--late {
+        background-color: #f59e0b !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dash-icon-bg--leave,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-dash-icon-bg--leave {
+        background-color: #3b4cb8 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dash-icon-bg--neutral,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-dash-icon-bg--neutral {
+        background-color: #6366f1 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-kpi-palette-bg-1,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-kpi-palette-bg-1 {
+        background-color: #3b4cb8 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-kpi-palette-bg-2,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-kpi-palette-bg-2 {
+        background-color: #f59e0b !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-kpi-palette-bg-3,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-kpi-palette-bg-3 {
+        background-color: #6366f1 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-kpi-palette-bg-4,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-kpi-palette-bg-4 {
+        background-color: #10b981 !important;
+    }
+
     .hrms-ui-ref .hrms-ref-kpi-card.nvqf-ref-main-kpi {
         border-radius: 14px !important;
         border: 1px solid var(--hrms-kpi-border) !important;
@@ -1053,34 +1216,63 @@
     .hrms-ui-ref .hrms-kpi-palette-bg-4 { background-color: var(--hrms-kpi-palette-4) !important; color: #fff; }
 
     /* List panel header + filter toolbar */
-    .hrms-ui-ref .hrms-list-box-header--toolbar {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .hrms-ui-ref .hrms-list-box-header--toolbar .hrms-list-box-header__title {
+    .hrms-ui-ref .hrms-list-box-header--toolbar .hrms-list-box-header__title,
+    .hrms-ui-ref .hrms-list-box-header--stacked-toolbar .hrms-list-box-header__title {
         padding-bottom: 0;
         border-bottom: none;
     }
 
+    .hrms-ui-ref .hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header--stacked-toolbar .hrms-list-filter-toolbar {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header--toolbar .hrms-list-box-header__toolbar {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        min-width: min(100%, 12rem);
+    }
+
     .hrms-ui-ref .hrms-list-filter-toolbar {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem 1rem;
-        width: 100%;
+        justify-content: flex-end;
+        gap: 0.5rem 0.625rem;
+        width: auto;
+        max-width: 100%;
+        min-width: 0;
+        margin-left: auto;
+    }
+
+    @media (max-width: 767px) {
+        .hrms-ui-ref .hrms-list-filter-toolbar {
+            flex-wrap: wrap;
+        }
     }
 
     .hrms-ui-ref .hrms-list-filter-toolbar__fields {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         align-content: center;
         gap: 0.5rem 0.625rem;
-        flex: 1 1 auto;
+        flex: 0 0 auto;
         min-width: 0;
+    }
+
+    @media (max-width: 767px) {
+        .hrms-ui-ref .hrms-list-filter-toolbar__fields {
+            flex-wrap: wrap;
+        }
     }
 
     .hrms-ui-ref .hrms-list-filter-toolbar__actions {
@@ -1090,20 +1282,22 @@
         align-self: center;
         gap: 0.5rem;
         flex: 0 0 auto;
-        padding-left: 0.875rem;
-        margin-left: auto;
-        border-left: 1px solid #e2e8f0;
     }
 
     @media (max-width: 767px) {
-        .hrms-ui-ref .hrms-list-filter-toolbar__actions {
+        .hrms-ui-ref .hrms-list-box-header--toolbar .hrms-list-box-header__toolbar {
+            justify-content: flex-start;
+        }
+
+        .hrms-ui-ref .hrms-list-filter-toolbar {
             width: 100%;
             margin-left: 0;
-            padding-left: 0;
-            padding-top: 0.625rem;
-            border-left: none;
-            border-top: 1px solid #e2e8f0;
             justify-content: flex-start;
+        }
+
+        .hrms-ui-ref .hrms-list-filter-toolbar__actions {
+            width: 100%;
+            justify-content: flex-end;
         }
     }
 
@@ -1117,6 +1311,20 @@
     .hrms-ui-ref .hrms-list-box-header__title {
         line-height: 1.3;
         flex: 0 0 auto;
+        text-align: left;
+        align-self: flex-start;
+        margin-right: auto;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header--stacked-toolbar .hrms-list-box-header__title,
+    .hrms-ui-ref .hrms-list-box-header--stacked .hrms-list-box-header__title {
+        width: 100%;
+        margin-right: 0;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header--toolbar,
+    .hrms-ui-ref .hrms-list-box-header--inline {
+        justify-content: flex-start;
     }
 
     .hrms-ui-ref .hrms-list-box-header .hrms-list-filter-control,
@@ -1246,8 +1454,8 @@
         transition: color 0.15s ease;
     }
 
-    .hrms-ui-ref.hrms-ess-dashboard .dashboard-section-title {
-        color: #0f172a;
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card__subline--spacer {
+        display: none;
     }
 
     /* Module tabs (visit-details pattern — training, etc.) */

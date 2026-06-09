@@ -27,22 +27,17 @@
                     :searchPlaceholder="__('Search statuses...')"
                     :compact="true"
                 />
-                <x-hrms.list-filter-search
-                    :placeholder="__('Search employee name, code, email...')"
-                    wireModel="tableSearch"
-                    :compact="true"
-                />
             @elseif($isMonthly)
                 <x-hrms.list-filter-month wireModel="calendarMonth" :label="__('Month')" />
-                <x-hrms.list-filter-search
-                    :placeholder="__('Search employee name, code, email...')"
-                    wireModel="tableSearch"
-                    :compact="true"
-                />
             @endif
         </x-slot:fields>
-        @if($showReset || $showExport)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-hrms.list-filter-search
+                :placeholder="__('Search employee name, code, email...')"
+                wireModel="tableSearch"
+                :compact="true"
+            />
+            @if($showReset || $showExport)
                 @if($showReset)
                     <x-hrms.list-filter-reset :show="true" />
                 @endif
@@ -59,7 +54,7 @@
                         <span wire:loading wire:target="exportCsv">{{ __('Exporting…') }}</span>
                     </button>
                 @endif
-            </x-slot:actions>
-        @endif
+            @endif
+        </x-slot:actions>
     </x-hrms.list-filter-toolbar>
 </x-hrms.list-box-header>

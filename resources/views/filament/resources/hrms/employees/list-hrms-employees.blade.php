@@ -20,15 +20,22 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                        <x-hrms.list-box-header :title="$boxTitle">
-                            <x-hrms.list-filter-dropdown
-                                :options="$this->designationFilterOptions()"
-                                wireModel="designationFilter"
-                                placeholder="{{ __('All designations') }}"
-                                searchPlaceholder="{{ __('Search designations...') }}"
-                            />
-                            <x-hrms.list-filter-search placeholder="Search name, email, code..." />
-                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->designationFilter) || filled($this->sortColumn)" />
+                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
+                            <x-hrms.list-filter-toolbar>
+                                <x-slot:fields>
+                                    <x-hrms.list-filter-dropdown
+                                        :options="$this->designationFilterOptions()"
+                                        wireModel="designationFilter"
+                                        placeholder="{{ __('All designations') }}"
+                                        searchPlaceholder="{{ __('Search designations...') }}"
+                                        :compact="true"
+                                    />
+                                </x-slot:fields>
+                                <x-slot:actions>
+                                    <x-hrms.list-filter-search placeholder="Search name, email, code..." :compact="true" />
+                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->designationFilter) || filled($this->sortColumn)" />
+                                </x-slot:actions>
+                            </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php

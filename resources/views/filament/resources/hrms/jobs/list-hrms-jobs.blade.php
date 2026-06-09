@@ -29,15 +29,22 @@
                                 ];
                             }
                         @endphp
-                        <x-hrms.list-box-header :title="$boxTitle">
-                            <x-hrms.list-filter-dropdown
-                                :options="$jobStatusOptions"
-                                wireModel="statusFilter"
-                                placeholder="All statuses"
-                                searchPlaceholder="Search statuses..."
-                            />
-                            <x-hrms.list-filter-search placeholder="Search title or description…" />
-                            <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->statusFilter)" />
+                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
+                            <x-hrms.list-filter-toolbar>
+                                <x-slot:fields>
+                                    <x-hrms.list-filter-dropdown
+                                        :options="$jobStatusOptions"
+                                        wireModel="statusFilter"
+                                        placeholder="All statuses"
+                                        searchPlaceholder="Search statuses..."
+                                        :compact="true"
+                                    />
+                                </x-slot:fields>
+                                <x-slot:actions>
+                                    <x-hrms.list-filter-search placeholder="Search title or description…" :compact="true" />
+                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->statusFilter)" />
+                                </x-slot:actions>
+                            </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php

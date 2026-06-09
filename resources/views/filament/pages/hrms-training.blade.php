@@ -26,40 +26,48 @@
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible" id="hrms-training-box">
                         <div class="box-body py-0 px-0">
                             <div class="relative min-h-[280px]" id="hrms-training-content-block">
-                            <x-hrms.list-box-header :title="$panelTitle" class="border-b border-slate-100 px-4 md:px-5 mt-0">
-                                @if($activeTab !== \App\Filament\Pages\HrmsTraining::TAB_PROGRAMS && !empty($programFilterOptions))
-                                    <x-hrms.list-filter-dropdown
-                                        :options="$programFilterOptions"
-                                        wireModel="programFilter"
-                                        :placeholder="__('All programs')"
-                                        :searchPlaceholder="__('Search programs...')"
-                                    />
-                                @endif
-                                <x-hrms.list-filter-dropdown
-                                    :options="$statusFilterOptions"
-                                    wireModel="statusFilter"
-                                    :placeholder="__('All statuses')"
-                                    :searchPlaceholder="__('Search status...')"
-                                />
-                                <x-hrms.list-filter-search :placeholder="$searchPlaceholder" wireModel="tableSearch" />
-                                @if($showFiltersReset ?? false)
-                                    <x-hrms.list-filter-reset :show="true" />
-                                @endif
-                                @if($canManage ?? false)
-                                    @if($activeTab === \App\Filament\Pages\HrmsTraining::TAB_PROGRAMS)
-                                        <button type="button" wire:click="toggleAddProgram" class="ti-btn ti-btn-primary !border-0 btn-wave ti-btn-sm shrink-0 hrms-training-tab-action-btn">
-                                            <i class="ri-add-line me-1"></i>{{ __('Add program') }}
-                                        </button>
-                                    @elseif($activeTab === \App\Filament\Pages\HrmsTraining::TAB_SESSIONS)
-                                        <button type="button" wire:click="toggleAddSession" class="ti-btn ti-btn-primary !border-0 btn-wave ti-btn-sm shrink-0 hrms-training-tab-action-btn">
-                                            <i class="ri-calendar-event-line me-1"></i>{{ __('Schedule session') }}
-                                        </button>
-                                    @else
-                                        <button type="button" wire:click="toggleAssign" class="ti-btn ti-btn-primary !border-0 btn-wave ti-btn-sm shrink-0 hrms-training-tab-action-btn">
-                                            <i class="ri-user-add-line me-1"></i>{{ __('Assign employee') }}
-                                        </button>
-                                    @endif
-                                @endif
+                            <x-hrms.list-box-header :title="$panelTitle" layout="toolbar" class="border-b border-slate-100 px-4 md:px-5 mt-0 overflow-visible">
+                                <x-hrms.list-filter-toolbar>
+                                    <x-slot:fields>
+                                        @if($activeTab !== \App\Filament\Pages\HrmsTraining::TAB_PROGRAMS && !empty($programFilterOptions))
+                                            <x-hrms.list-filter-dropdown
+                                                :options="$programFilterOptions"
+                                                wireModel="programFilter"
+                                                :placeholder="__('All programs')"
+                                                :searchPlaceholder="__('Search programs...')"
+                                                :compact="true"
+                                            />
+                                        @endif
+                                        <x-hrms.list-filter-dropdown
+                                            :options="$statusFilterOptions"
+                                            wireModel="statusFilter"
+                                            :placeholder="__('All statuses')"
+                                            :searchPlaceholder="__('Search status...')"
+                                            :compact="true"
+                                        />
+                                    </x-slot:fields>
+                                    <x-slot:actions>
+                                        <x-hrms.list-filter-search :placeholder="$searchPlaceholder" wireModel="tableSearch" :compact="true" />
+                                        @if($showFiltersReset ?? false)
+                                            <x-hrms.list-filter-reset :show="true" />
+                                        @endif
+                                        @if($canManage ?? false)
+                                            @if($activeTab === \App\Filament\Pages\HrmsTraining::TAB_PROGRAMS)
+                                                <button type="button" wire:click="toggleAddProgram" class="ti-btn ti-btn-primary !border-0 btn-wave ti-btn-sm shrink-0 hrms-training-tab-action-btn">
+                                                    <i class="ri-add-line me-1"></i>{{ __('Add program') }}
+                                                </button>
+                                            @elseif($activeTab === \App\Filament\Pages\HrmsTraining::TAB_SESSIONS)
+                                                <button type="button" wire:click="toggleAddSession" class="ti-btn ti-btn-primary !border-0 btn-wave ti-btn-sm shrink-0 hrms-training-tab-action-btn">
+                                                    <i class="ri-calendar-event-line me-1"></i>{{ __('Schedule session') }}
+                                                </button>
+                                            @else
+                                                <button type="button" wire:click="toggleAssign" class="ti-btn ti-btn-primary !border-0 btn-wave ti-btn-sm shrink-0 hrms-training-tab-action-btn">
+                                                    <i class="ri-user-add-line me-1"></i>{{ __('Assign employee') }}
+                                                </button>
+                                            @endif
+                                        @endif
+                                    </x-slot:actions>
+                                </x-hrms.list-filter-toolbar>
                             </x-hrms.list-box-header>
 
                             @if(($canManage ?? false) && $activeTab === \App\Filament\Pages\HrmsTraining::TAB_PROGRAMS && $this->showAddProgram)
