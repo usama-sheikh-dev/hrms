@@ -78,7 +78,7 @@
             xaxis: {
                 categories: labels,
                 title: {
-                    text: @json(__('Month')),
+                    text: @json(__('Months')),
                     style: { color: '#64748b', fontSize: '12px', fontWeight: 500 },
                 },
                 labels: {
