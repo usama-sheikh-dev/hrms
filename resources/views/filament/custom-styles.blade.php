@@ -192,7 +192,60 @@
             position: relative;
             z-index: 1;
         }
+    }
 
+    /*
+     | NVQF sidebar typography — match Institute Registration System (Filament / theme can drift).
+     */
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category {
+        font-size: 12px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.1em !important;
+        text-transform: uppercase !important;
+        color: #9aabbf !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category .category-name {
+        font-size: inherit !important;
+        font-weight: 800 !important;
+        letter-spacing: inherit !important;
+        text-transform: inherit !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--accent-overview .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--accent-overview .category-name,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--ess .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--ess .category-name {
+        color: #10b981 !important;
+        font-weight: 800 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--accent-administration .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--accent-administration .category-name {
+        color: #2f4798 !important;
+        font-weight: 800 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .side-menu__item,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .side-menu__item {
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        line-height: 1.3 !important;
+        color: #526080 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .side-menu__item .side-menu__label,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .side-menu__item .side-menu__label {
+        font-size: inherit !important;
+        font-weight: inherit !important;
+        color: inherit !important;
+    }
+
+    @media (min-width: 992px) {
         /*
          | Filament’s .fi-layout / main.fi-main are full viewport width (fixed rail is out of flow).
          | The shell paints after the sidebar and can win hit-testing over the rail — sidebar links
@@ -1004,6 +1057,101 @@
     .hrms-ui-ref.hrms-admin-dashboard .hrms-ref-canvas,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-ref-canvas {
         background-color: #f3f4f9 !important;
+    }
+
+    /*
+     | HRMS dashboard — hide fixed app header on desktop; welcome bar sits in main content
+     | (same pattern as Institute Registration dashboard — aligned with content, not under sidebar).
+     */
+    @media (min-width: 992px) {
+        .app-header.hrms-dashboard-app-header {
+            display: none !important;
+        }
+
+        .page:has(#nvqf-dashboard-root.hrms-admin-dashboard) .main-content.app-content,
+        .page:has(#nvqf-dashboard-root.hrms-admin-dashboard) .fi-page {
+            margin-top: 0 !important;
+        }
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header {
+        background: #ffffff !important;
+        border-bottom: 1px solid #e2e8f5 !important;
+        padding: 0.875rem 1rem 1rem !important;
+    }
+
+    @media (min-width: 768px) {
+        #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header {
+            padding-inline: 1.25rem !important;
+        }
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__inner {
+        width: 100%;
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__intro {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__title {
+        font-family: 'Outfit', system-ui, sans-serif !important;
+        font-size: 1.125rem !important;
+        font-weight: 700 !important;
+        line-height: 1.35 !important;
+        color: #0f1729 !important;
+        letter-spacing: -0.01em;
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__status {
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: wrap;
+        gap: 0.125rem;
+        margin-top: 0.35rem !important;
+        font-size: 0.6875rem !important;
+        line-height: 1.35 !important;
+        color: #9aaabf !important;
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__live-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #10b981;
+        display: inline-block;
+        flex-shrink: 0;
+        animation: hrms-dashboard-live-pulse 2s infinite;
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__live-label {
+        font-weight: 600 !important;
+        color: #10b981 !important;
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__sep {
+        color: #cbd5e1 !important;
+        margin-inline: 0.25rem;
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__actions {
+        align-self: center;
+    }
+
+    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header .nvqf-text-size-control .ti-btn {
+        white-space: nowrap;
+    }
+
+    @keyframes hrms-dashboard-live-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
     }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,

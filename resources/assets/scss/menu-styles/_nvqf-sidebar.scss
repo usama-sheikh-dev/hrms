@@ -49,22 +49,31 @@ $nvqf-sidebar-w: 230px;
     margin: 0 !important;
     font-size: 12px !important;
     line-height: 1.25;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
     letter-spacing: 0.1em !important;
     text-transform: uppercase !important;
     color: #9aabbf !important;
+    opacity: 1 !important;
+  }
+
+  .slide__category .category-name {
+    font-weight: 800 !important;
+    opacity: 1 !important;
   }
 
   .slide__category--accent-overview .category-name {
     color: #10b981 !important;
+    font-weight: 800 !important;
   }
 
   .slide__category--ess .category-name {
     color: #10b981 !important;
+    font-weight: 800 !important;
   }
 
   .slide__category--accent-administration .category-name {
     color: #2f4798 !important;
+    font-weight: 800 !important;
   }
 
   .main-menu > .slide {
