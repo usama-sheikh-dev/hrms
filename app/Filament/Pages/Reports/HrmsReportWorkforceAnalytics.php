@@ -10,6 +10,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Support\Hrms;
+use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsReportCatalog;
 use Filament\Pages\Page;
 use Filament\Panel;
@@ -55,7 +56,7 @@ class HrmsReportWorkforceAnalytics extends Page
             ->orderBy('name')
             ->pluck('name') as $name) {
             $label = trim((string) $name);
-            if ($label === '') {
+            if ($label === '' || HrmsNavttcRoleLevels::excludeFromDesignationFilter($label)) {
                 continue;
             }
 

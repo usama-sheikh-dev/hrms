@@ -9,6 +9,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -218,13 +219,31 @@ class ListHrmsEmployees extends ListRecords
             ->distinct()
             ->pluck('designationId');
 
+        $adPostDesignationIds = HrmsEmployee::query()
+            ->where('isActive', true)
+            ->whereIn('designationId', $designationIds)
+            ->where(function ($query): void {
+                $query->whereNotNull('orgSubSection2Id')
+                    ->orWhere('roleLevelCode', HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR);
+            })
+            ->distinct()
+            ->pluck('designationId');
+
         foreach (HrmsDesignation::query()
             ->whereIn('id', $designationIds)
             ->orderBy('name')
-            ->get(['id', 'name']) as $designation) {
+            ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']) as $designation) {
+            if (HrmsNavttcRoleLevels::excludeFromDesignationFilter((string) $designation->name)) {
+                continue;
+            }
+
             $options[] = [
                 'id' => (string) $designation->id,
-                'name' => (string) $designation->name,
+                'name' => HrmsNavttcRoleLevels::designationDisplayName(
+                    $designation,
+                    null,
+                    $adPostDesignationIds->contains($designation->id),
+                ),
             ];
         }
 
