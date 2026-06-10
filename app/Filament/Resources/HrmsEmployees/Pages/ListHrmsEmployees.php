@@ -91,7 +91,6 @@ class ListHrmsEmployees extends ListRecords
                 'designation',
                 'employeeType',
                 'manager',
-                'project',
                 'domicileProvince',
                 'hrQualification',
             ]);
