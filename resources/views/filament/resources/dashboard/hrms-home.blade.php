@@ -15,7 +15,7 @@
         (function () {
             var saved = localStorage.getItem('nvqf-dashboard-text-scale') || '100';
             var scale = ['90', '100', '112', '125'].includes(saved) ? saved : '100';
-            var root = document.getElementById('nvqf-dashboard-root');
+            var root = document.getElementById('hrms-app-shell') || document.getElementById('nvqf-dashboard-root');
             if (root) {
                 root.classList.add('nvqf-text-scale-' + scale);
             }
@@ -25,7 +25,6 @@
 
 <div id="nvqf-dashboard-root" class="nvqf-dashboard nvqf-ref-ui fi-hrms-shell hrms-ui-ref hrms-admin-dashboard">
     <div class="main-content app-content hrms-ref-canvas">
-        <x-hrms.dashboard-page-header />
         <div class="container-fluid px-3 px-md-4 pb-8">
             <x-hrms.metric-grid :title="__('Overview')" variant="ref">
                 <x-hrms.metric-card

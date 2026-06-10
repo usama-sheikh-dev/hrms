@@ -143,21 +143,6 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_EMPLOYEES', 'read'))
-                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_TRAINING_PROGRAMS) ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_TRAINING_PROGRAMS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_TRAINING_PROGRAMS) ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="training" />
-                                <span class="side-menu__label">{{ __('Training programs') }}</span>
-                            </a>
-                        </li>
-                        @elseif(\App\Filament\Pages\MyHrmsTraining::canAccess())
-                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="training" />
-                                <span class="side-menu__label">{{ __('Training') }}</span>
-                            </a>
-                        </li>
-                        @endif
                     @endif
                     @endif
                 </ul>

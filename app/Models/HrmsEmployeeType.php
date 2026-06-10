@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsEmployeeType extends Model
 {
+    /** Appointment types hidden from create/edit employee forms. */
+    private const EXCLUDED_FROM_FORM_CODES = ['dpl'];
+
     protected $table = 'hrms_employee_types';
 
     public static $snakeAttributes = false;
@@ -80,7 +83,6 @@ class HrmsEmployeeType extends Model
         $shortByCode = [
             'regular' => 'Regular',
             'promotion' => 'Promotion',
-            'dpl' => 'DPL',
             'pps' => 'Contract — PPS',
             'spps' => 'Contract — SPPS',
             'short_term_expert' => 'Contract — Short Term',
@@ -123,6 +125,7 @@ class HrmsEmployeeType extends Model
     {
         return static::query()
             ->active()
+            ->whereNotIn('code', self::EXCLUDED_FROM_FORM_CODES)
             ->orderBy('sortOrder')
             ->orderBy('name')
             ->get()

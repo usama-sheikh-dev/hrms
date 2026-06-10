@@ -12,6 +12,7 @@ use App\Models\HrmsEmployee;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListHrmsEmployees extends ListRecords
@@ -26,6 +27,8 @@ class ListHrmsEmployees extends ListRecords
     public string $listSearch = '';
 
     public string $designationFilter = '';
+
+    public string $statusFilter = 'active';
 
     public ?string $sortColumn = null;
 
@@ -85,7 +88,6 @@ class ListHrmsEmployees extends ListRecords
     public function getTableRecords(): LengthAwarePaginator
     {
         $query = HrmsEmployee::query()
-            ->where('hrms_employees.isActive', true)
             ->with([
                 'orgWing',
                 'designation',
@@ -94,6 +96,8 @@ class ListHrmsEmployees extends ListRecords
                 'domicileProvince',
                 'hrQualification',
             ]);
+
+        $this->applyStatusFilterToQuery($query);
 
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
@@ -124,6 +128,9 @@ class ListHrmsEmployees extends ListRecords
             $query->leftJoin('hrms_employee_types as emp_list_etype', 'emp_list_etype.id', '=', 'hrms_employees.employeeTypeId')
                 ->orderBy('emp_list_etype.name', $dir)
                 ->select('hrms_employees.*');
+        } elseif ($this->sortColumn === 'status') {
+            $query->orderBy('hrms_employees.isActive', $dir === 'asc' ? 'desc' : 'asc')
+                ->orderBy('hrms_employees.status', $dir);
         } elseif ($this->sortColumn && in_array($this->sortColumn, ['employeeCode', 'email', 'joiningDate', 'lastName'], true)) {
             $query->orderBy('hrms_employees.'.$this->sortColumn, $dir);
             if ($this->sortColumn === 'lastName') {
@@ -189,6 +196,11 @@ class ListHrmsEmployees extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedStatusFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -198,6 +210,7 @@ class ListHrmsEmployees extends ListRecords
     {
         $this->listSearch = '';
         $this->designationFilter = '';
+        $this->statusFilter = 'active';
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
@@ -212,14 +225,15 @@ class ListHrmsEmployees extends ListRecords
     {
         $options = [['id' => '', 'name' => __('All designations')]];
 
-        $designationIds = HrmsEmployee::query()
-            ->where('isActive', true)
+        $designationScope = HrmsEmployee::query();
+        $this->applyStatusFilterToQuery($designationScope);
+
+        $designationIds = (clone $designationScope)
             ->whereNotNull('designationId')
             ->distinct()
             ->pluck('designationId');
 
-        $adPostDesignationIds = HrmsEmployee::query()
-            ->where('isActive', true)
+        $adPostDesignationIds = (clone $designationScope)
             ->whereIn('designationId', $designationIds)
             ->where(function ($query): void {
                 $query->whereNotNull('orgSubSection2Id')
@@ -247,6 +261,19 @@ class ListHrmsEmployees extends ListRecords
         }
 
         return $options;
+    }
+
+    private function applyStatusFilterToQuery(Builder $query): void
+    {
+        if ($this->statusFilter === 'active') {
+            $query->where('hrms_employees.isActive', true)
+                ->where('hrms_employees.status', 'active');
+        } elseif ($this->statusFilter === 'inactive') {
+            $query->where(function (Builder $statusQuery): void {
+                $statusQuery->where('hrms_employees.isActive', false)
+                    ->orWhere('hrms_employees.status', '!=', 'active');
+            });
+        }
     }
 
     public function disableEmployee(int $employeeId): void

@@ -7,6 +7,7 @@ namespace App\Services\Hrms;
 use App\Models\HrmsLeaveRequest;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
+use App\Support\HrmsLeaveNature;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,8 @@ final class HrmsLeaveWorkflowService
             throw new InvalidArgumentException('Select a leave type.');
         }
 
+        HrmsLeaveNature::assertNatureFields($data);
+
         HrmsLeaveAccess::assertEmployeeMaySubmitLeaveFor(auth()->user(), $employeeId);
 
         if ($end->lt($start)) {
@@ -44,7 +47,9 @@ final class HrmsLeaveWorkflowService
         $totalDays = $this->inclusiveCalendarDays($start, $end);
         $year = (int) $start->format('Y');
 
-        return DB::transaction(function () use ($employeeId, $leaveTypeId, $start, $end, $totalDays, $year, $reason): HrmsLeaveRequest {
+        $nature = HrmsLeaveNature::normalizedNatureAttributes($data);
+
+        return DB::transaction(function () use ($employeeId, $leaveTypeId, $start, $end, $totalDays, $year, $reason, $nature): HrmsLeaveRequest {
             $this->assertNoOverlap($employeeId, $start, $end, null);
 
             $this->balances->ensureBalancesForEmployeeYear($employeeId, $year);
@@ -53,6 +58,9 @@ final class HrmsLeaveWorkflowService
             $req = new HrmsLeaveRequest;
             $req->employeeId = $employeeId;
             $req->leaveTypeId = $leaveTypeId;
+            $req->lfpSubType = $nature['lfpSubType'];
+            $req->lfpOtherDetail = $nature['lfpOtherDetail'];
+            $req->exPakistanPurpose = $nature['exPakistanPurpose'];
             $req->startDate = $start->format('Y-m-d');
             $req->endDate = $end->format('Y-m-d');
             $req->totalDays = $totalDays;
@@ -93,6 +101,8 @@ final class HrmsLeaveWorkflowService
             throw new InvalidArgumentException('Select an employee and leave type.');
         }
 
+        HrmsLeaveNature::assertNatureFields($data);
+
         if ($end->lt($start)) {
             throw new InvalidArgumentException('End date must be on or after the start date.');
         }
@@ -101,6 +111,8 @@ final class HrmsLeaveWorkflowService
         $year = (int) $start->format('Y');
         $attachment = isset($data['attachmentFileName']) ? trim((string) $data['attachmentFileName']) : null;
         $recordedBy = isset($data['recordedByName']) ? trim((string) $data['recordedByName']) : null;
+
+        $nature = HrmsLeaveNature::normalizedNatureAttributes($data);
 
         return DB::transaction(function () use (
             $employeeId,
@@ -112,7 +124,8 @@ final class HrmsLeaveWorkflowService
             $reason,
             $actorLoginId,
             $attachment,
-            $recordedBy
+            $recordedBy,
+            $nature
         ): HrmsLeaveRequest {
             $this->assertNoOverlap($employeeId, $start, $end, null);
 
@@ -123,6 +136,9 @@ final class HrmsLeaveWorkflowService
             $req = new HrmsLeaveRequest;
             $req->employeeId = $employeeId;
             $req->leaveTypeId = $leaveTypeId;
+            $req->lfpSubType = $nature['lfpSubType'];
+            $req->lfpOtherDetail = $nature['lfpOtherDetail'];
+            $req->exPakistanPurpose = $nature['exPakistanPurpose'];
             $req->startDate = $start->format('Y-m-d');
             $req->endDate = $end->format('Y-m-d');
             $req->totalDays = $totalDays;
@@ -170,10 +186,13 @@ final class HrmsLeaveWorkflowService
             throw new InvalidArgumentException('End date must be on or after the start date.');
         }
 
+        HrmsLeaveNature::assertNatureFields(array_merge($data, ['leaveTypeId' => $leaveTypeId]));
+
         $totalDays = $this->inclusiveCalendarDays($start, $end);
         $year = (int) $start->format('Y');
+        $nature = HrmsLeaveNature::normalizedNatureAttributes(array_merge($data, ['leaveTypeId' => $leaveTypeId]));
 
-        return DB::transaction(function () use ($request, $leaveTypeId, $start, $end, $totalDays, $year, $reason): HrmsLeaveRequest {
+        return DB::transaction(function () use ($request, $leaveTypeId, $start, $end, $totalDays, $year, $reason, $nature): HrmsLeaveRequest {
             $employeeId = (int) $request->employeeId;
             $this->assertNoOverlap($employeeId, $start, $end, (int) $request->id);
 
@@ -181,6 +200,9 @@ final class HrmsLeaveWorkflowService
             $this->balances->assertEnoughRemaining($employeeId, $leaveTypeId, $year, $totalDays);
 
             $request->leaveTypeId = $leaveTypeId;
+            $request->lfpSubType = $nature['lfpSubType'];
+            $request->lfpOtherDetail = $nature['lfpOtherDetail'];
+            $request->exPakistanPurpose = $nature['exPakistanPurpose'];
             $request->startDate = $start->format('Y-m-d');
             $request->endDate = $end->format('Y-m-d');
             $request->totalDays = $totalDays;

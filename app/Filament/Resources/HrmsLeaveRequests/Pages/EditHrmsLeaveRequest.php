@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsLeaveRequests\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsLeaveRequests\Concerns\CalculatesLeavePeriodDays;
 use App\Filament\Resources\HrmsLeaveRequests\Concerns\NormalizesLeavePayload;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Models\HrmsLeaveRequest;
@@ -16,6 +17,7 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use App\Support\HrmsLeaveAttachmentStorage;
+use App\Support\HrmsLeaveNature;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -23,6 +25,7 @@ use Livewire\WithFileUploads;
 
 class EditHrmsLeaveRequest extends EditRecord
 {
+    use CalculatesLeavePeriodDays;
     use InteractsWithHrmsFilamentTheme;
     use NormalizesLeavePayload;
     use WithFileUploads;
@@ -38,6 +41,27 @@ class EditHrmsLeaveRequest extends EditRecord
         return 'layouts.filament-master';
     }
 
+    public function updatedDataLeaveTypeId(mixed $value): void
+    {
+        $this->data['leaveTypeId'] = $value !== null && $value !== '' ? (int) $value : '';
+
+        if (! HrmsLeaveNature::isLfpType((int) ($this->data['leaveTypeId'] ?? 0))) {
+            $this->data['lfpSubType'] = '';
+            $this->data['lfpOtherDetail'] = '';
+        }
+
+        if (! HrmsLeaveNature::isExPakistanType((int) ($this->data['leaveTypeId'] ?? 0))) {
+            $this->data['exPakistanPurpose'] = '';
+        }
+    }
+
+    public function updatedDataLfpSubType(): void
+    {
+        if (($this->data['lfpSubType'] ?? '') !== HrmsLeaveNature::LFP_OTHER) {
+            $this->data['lfpOtherDetail'] = '';
+        }
+    }
+
     public function mount(int|string $record): void
     {
         parent::mount($record);
@@ -49,8 +73,12 @@ class EditHrmsLeaveRequest extends EditRecord
 
         $this->data['employeeId'] = (int) $lr->employeeId;
         $this->data['leaveTypeId'] = (int) $lr->leaveTypeId;
+        $this->data['lfpSubType'] = (string) ($lr->lfpSubType ?? '');
+        $this->data['lfpOtherDetail'] = (string) ($lr->lfpOtherDetail ?? '');
+        $this->data['exPakistanPurpose'] = (string) ($lr->exPakistanPurpose ?? '');
         $this->data['startDate'] = $lr->startDate?->format('d-m-Y') ?? '';
         $this->data['endDate'] = $lr->endDate?->format('d-m-Y') ?? '';
+        $this->data['totalDays'] = (int) $lr->totalDays;
         $this->data['reason'] = (string) ($lr->reason ?? '');
         $this->data['supportingDocument'] = null;
         $this->data['existingAttachmentPath'] = $lr->attachmentFilePath;
@@ -69,8 +97,19 @@ class EditHrmsLeaveRequest extends EditRecord
             'data.startDate' => ['required', 'string'],
             'data.endDate' => ['required', 'string'],
             'data.reason' => ['nullable', 'string', 'max:65535'],
+            'data.lfpSubType' => ['nullable', 'string', 'max:32'],
+            'data.lfpOtherDetail' => ['nullable', 'string', 'max:65535'],
+            'data.exPakistanPurpose' => ['nullable', 'string', 'max:65535'],
             'data.supportingDocument' => ['nullable', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
         ]);
+
+        try {
+            HrmsLeaveNature::assertNatureFields($this->mergeLivewireLeaveData([]));
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages([
+                'data.leaveTypeId' => [$e->getMessage()],
+            ]);
+        }
     }
 
     /**

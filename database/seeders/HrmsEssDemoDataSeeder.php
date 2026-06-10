@@ -82,19 +82,19 @@ class HrmsEssDemoDataSeeder extends Seeder
 
     private function seedApprovedLeave(int $employeeId): void
     {
-        $types = HrmsLeaveType::query()
-            ->whereIn('name', ['Sick', 'Annual', 'Casual', 'Emergency'])
-            ->pluck('id', 'name');
+        $lfpId = (int) (HrmsLeaveType::query()->where('code', 'lfp')->value('id') ?? 0);
+        $rrId = (int) (HrmsLeaveType::query()->where('code', 'rr_leave')->value('id') ?? 0);
+        $exPkId = (int) (HrmsLeaveType::query()->where('code', 'ex_pakistan')->value('id') ?? 0);
 
         $rows = [
-            ['Sick', '2026-05-18', '2026-05-18', 1, 'Medical leave — fever'],
-            ['Annual', '2026-06-02', '2026-06-06', 5, 'Annual leave — planned break'],
-            ['Casual', '2026-05-07', '2026-05-07', 1, 'Casual — Driver (recorded by HR, demo)'],
-            ['Sick', '2026-05-10', '2026-05-11', 2, 'Medical leave — follow-up'],
+            [$lfpId, '2026-05-18', '2026-05-18', 1, 'medical', null, null, 'Medical leave — fever'],
+            [$rrId, '2026-06-02', '2026-06-06', 5, null, null, null, 'Rest & recreation — planned break'],
+            [$lfpId, '2026-05-07', '2026-05-07', 1, 'other', 'Family matter', null, 'LFP other (demo)'],
+            [$exPkId, '2026-05-10', '2026-05-11', 2, null, null, 'Training abroad', 'Ex-Pakistan leave — follow-up'],
         ];
 
-        foreach ($rows as [$typeName, $start, $end, $days, $reason]) {
-            $leaveTypeId = (int) ($types[$typeName] ?? 0);
+        foreach ($rows as [$leaveTypeId, $start, $end, $days, $lfpSub, $lfpOther, $exPurpose, $reason]) {
+            $leaveTypeId = (int) $leaveTypeId;
             if ($leaveTypeId < 1) {
                 continue;
             }
@@ -102,6 +102,9 @@ class HrmsEssDemoDataSeeder extends Seeder
             HrmsLeaveRequest::query()->create([
                 'employeeId' => $employeeId,
                 'leaveTypeId' => $leaveTypeId,
+                'lfpSubType' => $lfpSub,
+                'lfpOtherDetail' => $lfpOther,
+                'exPakistanPurpose' => $exPurpose,
                 'startDate' => $start,
                 'endDate' => $end,
                 'totalDays' => $days,

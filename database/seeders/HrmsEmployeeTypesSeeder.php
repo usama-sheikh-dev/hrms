@@ -298,6 +298,8 @@ class HrmsEmployeeTypesSeeder extends Seeder
 
       'skills',
 
+      'dpl',
+
     ];
 
 

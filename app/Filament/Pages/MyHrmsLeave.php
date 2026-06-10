@@ -9,6 +9,7 @@ use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Models\HrmsLeaveRequest;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
+use App\Support\HrmsLeaveNature;
 use App\Support\HrmsRouting;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
@@ -58,7 +59,9 @@ class MyHrmsLeave extends Page
             ->map(function (HrmsLeaveRequest $r): array {
                 return [
                     'id' => $r->id,
-                    'typeName' => (string) ($r->leaveType?->name ?? '—'),
+                    'typeName' => $r->leaveType
+                        ? HrmsLeaveNature::displayForLeaveRequest($r)
+                        : '—',
                     'startDate' => $r->startDate?->format('Y-m-d'),
                     'endDate' => $r->endDate?->format('Y-m-d'),
                     'totalDays' => (int) $r->totalDays,

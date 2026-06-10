@@ -111,8 +111,9 @@
                     <x-hrms.detail-field :label="__('End date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
                 </dl>
                 @if(filled($placementPath))
-                    <p class="text-xs font-semibold text-slate-500 mb-2">{{ __('Organogram path') }}</p>
-                    <p class="text-sm font-medium text-slate-800 mb-4">{{ $placementPath }}</p>
+                    <dl class="{{ $fieldGrid }} mb-4">
+                        <x-hrms.detail-field :label="__('Organogram path')" col-span="2">{{ $placementPath }}</x-hrms.detail-field>
+                    </dl>
                 @endif
                 @if(count($placementSteps) > 0)
                     <ol class="hrms-employee-org-steps list-none ps-0 mb-0">

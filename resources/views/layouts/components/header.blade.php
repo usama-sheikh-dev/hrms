@@ -1,26 +1,19 @@
 
 @php
     $headerUser = auth()->user();
-    $onDashboard = request()->routeIs('filament.admin.pages.dashboard');
-    $isInstituteDashboardUser = $headerUser
-        && $onDashboard
-        && $headerUser->hasAnyRole(\App\Filament\Resources\Dashboard\Pages\Dashboard::instituteRegistrationDashboardRoleCodes());
-    $isHrmsDashboardPage = $headerUser
-        && $onDashboard
-        && \App\Support\Hrms::can($headerUser)
-        && ! $isInstituteDashboardUser;
+    $isHrmsShellPage = \App\Support\HrmsRouting::isFilamentHrmsShellRequest($headerUser);
 @endphp
 
 <header @class([
     'app-header sticky',
-    'hrms-dashboard-app-header' => $isHrmsDashboardPage,
+    'hrms-shell-app-header' => $isHrmsShellPage,
 ]) id="header">
 
 <!-- Start::main-header-container -->
 <div class="main-header-container container-fluid">
 
-    @if ($isHrmsDashboardPage)
-        <!-- HRMS dashboard: mobile-only chrome — welcome bar lives in dashboard content (registration-style) -->
+    @if ($isHrmsShellPage)
+        <!-- HRMS shell: mobile-only chrome — welcome bar lives in main content (registration-style) -->
         <div class="header-content-left">
             <div class="header-element header-menu-toggle-wrap nvqf-header-sidemenu-toggle mx-lg-0">
                 <a aria-label="Toggle navigation menu"

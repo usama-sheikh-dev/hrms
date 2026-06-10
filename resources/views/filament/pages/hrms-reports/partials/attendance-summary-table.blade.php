@@ -36,7 +36,7 @@
                 @endforeach
             </tr>
         </thead>
-        <tbody wire:loading.class="opacity-50" wire:target="tableSearch,calendarMonth,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,setActiveTab,gotoPage,nextPage,previousPage">
+        <tbody wire:loading.class="opacity-50" wire:target="tableSearch,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,setActiveTab,gotoPage,nextPage,previousPage">
             @forelse($records as $employee)
                 @php($stats = $this->summarizeEmployeeAttendance($employee, $workingDays))
                 <tr wire:key="att-summary-{{ $employee->id }}" class="border-t border-slate-100">

@@ -20,6 +20,9 @@ class HrmsLeaveRequest extends Model
     protected $fillable = [
         'employeeId',
         'leaveTypeId',
+        'lfpSubType',
+        'lfpOtherDetail',
+        'exPakistanPurpose',
         'startDate',
         'endDate',
         'totalDays',

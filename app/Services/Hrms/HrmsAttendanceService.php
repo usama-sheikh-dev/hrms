@@ -277,19 +277,9 @@ final class HrmsAttendanceService
         }
     }
 
-    private function lateThresholdForDate(string $dateYmd): Carbon
-    {
-        $time = (string) config('hrms.attendance_late_after', '09:30:00');
-
-        return Carbon::parse($dateYmd.' '.$time);
-    }
-
     private function statusAfterCheckIn(Carbon $checkInAt): string
     {
-        $date = $checkInAt->format('Y-m-d');
-        $threshold = $this->lateThresholdForDate($date);
-
-        return $checkInAt->greaterThan($threshold) ? 'late' : 'present';
+        return 'present';
     }
 
     private function statusAfterCheckOut(float $totalHours, string $checkInHms, string $dateYmd): string
@@ -299,8 +289,6 @@ final class HrmsAttendanceService
             return 'half_day';
         }
 
-        $checkInAt = Carbon::parse($dateYmd.' '.$checkInHms);
-
-        return $checkInAt->greaterThan($this->lateThresholdForDate($dateYmd)) ? 'late' : 'present';
+        return 'present';
     }
 }

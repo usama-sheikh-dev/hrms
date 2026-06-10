@@ -6,6 +6,6 @@
     <x-hrms.attendance-detail-modal
         :employee="$this->getDetailEmployee()"
         :records="$this->getEmployeeDetailRecords()"
-        :period-subtitle="$this->monthlyReportMonthLabel().' ('.$period['effectiveFrom'].' — '.$period['effectiveTo'].')'"
+        :period-subtitle="$this->monthlyReportPeriodLabel()"
     />
 @endif

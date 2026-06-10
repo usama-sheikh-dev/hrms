@@ -1,9 +1,12 @@
 @php
     $status = strtolower((string) ($status ?? ''));
+    // HRMS attendance does not use a separate "late" status — treat as present.
+    if ($status === 'late') {
+        $status = 'present';
+    }
     $classes = match ($status) {
         'present' => 'bg-success/10 text-success',
         'absent' => 'bg-danger/10 text-danger',
-        'late' => 'bg-warning/10 text-warning',
         'half_day' => 'bg-info/10 text-info',
         'on_leave' => 'bg-primary/10 text-primary',
         default => 'bg-secondary/10 text-secondary',

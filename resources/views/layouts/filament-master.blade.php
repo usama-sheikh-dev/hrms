@@ -329,8 +329,21 @@
             <!-- END SIDEBAR -->
 
             {{-- MAIN-CONTENT: @extends + @section('content'), or layout component $slot --}}
+            @php
+                $hrmsShellUser = auth()->user();
+                $isHrmsShellPage = \App\Support\HrmsRouting::isFilamentHrmsShellRequest($hrmsShellUser);
+            @endphp
             @hasSection('content')
                 @yield('content')
+            @elseif ($isHrmsShellPage)
+                <div id="hrms-app-shell" class="hrms-app-shell hrms-ui-ref">
+                    <div class="main-content app-content hrms-ref-canvas hrms-shell-welcome-band">
+                        <x-hrms.dashboard-page-header />
+                    </div>
+                    <div class="hrms-app-shell__body">
+                        {{ $slot ?? '' }}
+                    </div>
+                </div>
             @else
                 {{ $slot ?? '' }}
             @endif
@@ -364,7 +377,7 @@
         @vite(['resources/js/app.js', 'resources/assets/js/custom-switcher.js'])
 
         @auth
-            @if (request()->routeIs('filament.admin.pages.dashboard'))
+            @if (\App\Support\HrmsRouting::isFilamentHrmsShellRequest())
                 @php
                     $viteManifestPath = public_path('build/manifest.json');
                     $hasNvqfTextSizeEntry = is_file($viteManifestPath)

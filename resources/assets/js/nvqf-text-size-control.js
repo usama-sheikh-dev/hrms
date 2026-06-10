@@ -20,7 +20,9 @@
   }
 
   function initNvqfTextSizeControl() {
-    const root = document.getElementById("nvqf-dashboard-root");
+    const root =
+      document.getElementById("hrms-app-shell") ||
+      document.getElementById("nvqf-dashboard-root");
     const trigger = document.getElementById("nvqf-text-size-trigger");
     const dropdown = document.getElementById("nvqf-text-size-dropdown");
     const wrap = document.querySelector(".nvqf-text-size-control");

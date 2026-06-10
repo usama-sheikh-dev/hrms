@@ -1060,42 +1060,46 @@
     }
 
     /*
-     | HRMS dashboard — hide fixed app header on desktop; welcome bar sits in main content
+     | HRMS shell — hide fixed app header on desktop; welcome bar sits in main content
      | (same pattern as Institute Registration dashboard — aligned with content, not under sidebar).
      */
     @media (min-width: 992px) {
-        .app-header.hrms-dashboard-app-header {
+        .app-header.hrms-shell-app-header {
             display: none !important;
         }
 
-        .page:has(#nvqf-dashboard-root.hrms-admin-dashboard) .main-content.app-content,
-        .page:has(#nvqf-dashboard-root.hrms-admin-dashboard) .fi-page {
+        .page:has(#hrms-app-shell) .main-content.app-content,
+        .page:has(#hrms-app-shell) .fi-page {
             margin-top: 0 !important;
         }
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header {
+    #hrms-app-shell .hrms-shell-welcome-band {
+        padding-bottom: 0 !important;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header {
         background: #ffffff !important;
         border-bottom: 1px solid #e2e8f5 !important;
         padding: 0.875rem 1rem 1rem !important;
     }
 
     @media (min-width: 768px) {
-        #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header {
+        #hrms-app-shell .hrms-dashboard-page-header {
             padding-inline: 1.25rem !important;
         }
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__inner {
+    #hrms-app-shell .hrms-dashboard-page-header__inner {
         width: 100%;
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__intro {
+    #hrms-app-shell .hrms-dashboard-page-header__intro {
         min-width: 0;
         flex: 1 1 auto;
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__title {
+    #hrms-app-shell .hrms-dashboard-page-header__title {
         font-family: 'Outfit', system-ui, sans-serif !important;
         font-size: 1.125rem !important;
         font-weight: 700 !important;
@@ -1104,7 +1108,7 @@
         letter-spacing: -0.01em;
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__status {
+    #hrms-app-shell .hrms-dashboard-page-header__status {
         display: flex !important;
         align-items: center !important;
         flex-wrap: wrap;
@@ -1115,13 +1119,13 @@
         color: #9aaabf !important;
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__live-group {
+    #hrms-app-shell .hrms-dashboard-page-header__live-group {
         display: inline-flex;
         align-items: center;
         gap: 0.375rem;
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__live-dot {
+    #hrms-app-shell .hrms-dashboard-page-header__live-dot {
         width: 6px;
         height: 6px;
         border-radius: 50%;
@@ -1131,21 +1135,21 @@
         animation: hrms-dashboard-live-pulse 2s infinite;
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__live-label {
+    #hrms-app-shell .hrms-dashboard-page-header__live-label {
         font-weight: 600 !important;
         color: #10b981 !important;
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__sep {
+    #hrms-app-shell .hrms-dashboard-page-header__sep {
         color: #cbd5e1 !important;
         margin-inline: 0.25rem;
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header__actions {
+    #hrms-app-shell .hrms-dashboard-page-header__actions {
         align-self: center;
     }
 
-    #nvqf-dashboard-root.hrms-admin-dashboard .hrms-dashboard-page-header .nvqf-text-size-control .ti-btn {
+    #hrms-app-shell .hrms-dashboard-page-header .nvqf-text-size-control .ti-btn {
         white-space: nowrap;
     }
 
@@ -1153,6 +1157,11 @@
         0%, 100% { opacity: 1; }
         50% { opacity: 0.35; }
     }
+
+    #hrms-app-shell.nvqf-text-scale-90 { zoom: 0.9; }
+    #hrms-app-shell.nvqf-text-scale-100 { zoom: 1; }
+    #hrms-app-shell.nvqf-text-scale-112 { zoom: 1.125; }
+    #hrms-app-shell.nvqf-text-scale-125 { zoom: 1.25; }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,
@@ -1639,11 +1648,12 @@
         color: var(--primary-color, rgb(var(--primary))) !important;
     }
 
+    /* Record view fields — gray bold label, normal dark value (institute view pattern). */
     .hrms-ui-ref .hrms-detail-dl dt,
     .hrms-ui-ref .hrms-detail-field__label {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
         font-size: 0.75rem;
-        font-weight: 600;
+        font-weight: 700;
         line-height: 1.35;
         color: #64748b;
         margin-bottom: 0;
@@ -1653,41 +1663,24 @@
     .hrms-ui-ref .hrms-detail-field__value {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
         font-size: 0.875rem;
-        font-weight: 500;
+        font-weight: 400;
         line-height: 1.45;
         color: #0f172a;
         margin-top: 0.25rem;
         margin-bottom: 0;
     }
 
-    /* Record view pages — large field titles, small values (org units, employees, etc.). */
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__label,
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dt {
-        font-size: 1rem;
-        font-weight: 600;
-        line-height: 1.35;
-        color: #0f172a;
-    }
-
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value,
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd {
-        font-size: 0.75rem;
-        font-weight: 500;
-        line-height: 1.4;
-        color: #64748b;
-        margin-top: 0.25rem;
-    }
-
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value a,
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a {
         font-size: inherit;
         font-weight: inherit;
-        color: #64748b;
+        color: var(--primary-color, rgb(var(--primary)));
     }
 
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value a:hover,
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a:hover {
         color: var(--primary-color, rgb(var(--primary)));
+        opacity: 0.85;
     }
 
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-value-meta {
@@ -1697,29 +1690,18 @@
         color: #94a3b8;
     }
 
-    .hrms-ui-ref.hrms-record-view-page .hrms-org-hierarchy__label {
-        font-size: 1rem;
-        font-weight: 600;
-        line-height: 1.35;
+    .hrms-ui-ref .hrms-hierarchy-path {
+        font-size: 0.875rem;
+        font-weight: 400;
+        line-height: 1.45;
         color: #0f172a;
     }
 
-    .hrms-ui-ref.hrms-record-view-page .hrms-org-hierarchy__label--current {
-        color: var(--primary-color, rgb(var(--primary)));
-    }
-
-    .hrms-ui-ref.hrms-record-view-page .hrms-org-hierarchy__value {
-        font-size: 0.75rem;
-        font-weight: 500;
-        line-height: 1.4;
-        color: #64748b;
-    }
-
-    .hrms-ui-ref.hrms-record-view-page .hrms-org-child-list__name {
-        font-size: 0.75rem;
-        font-weight: 500;
-        line-height: 1.4;
-        color: #64748b;
+    .hrms-ui-ref .hrms-org-child-list__name {
+        font-size: 0.875rem;
+        font-weight: 400;
+        line-height: 1.45;
+        color: #0f172a;
     }
 
     .hrms-ui-ref .hrms-employee-view-summary__photo {
@@ -1773,10 +1755,10 @@
     .hrms-ui-ref .hrms-employee-org-steps__label {
         flex: 0 0 auto;
         min-width: 7rem;
-        font-size: 0.6875rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: none;
+        letter-spacing: normal;
         color: #64748b;
     }
 
@@ -1784,24 +1766,11 @@
         flex: 1 1 auto;
         min-width: 0;
         font-size: 0.875rem;
-        font-weight: 500;
+        font-weight: 400;
         color: #0f172a;
         word-break: break-word;
     }
 
-    .hrms-ui-ref.hrms-record-view-page .hrms-employee-org-steps__label {
-        font-size: 1rem;
-        font-weight: 600;
-        text-transform: none;
-        letter-spacing: normal;
-        color: #0f172a;
-    }
-
-    .hrms-ui-ref.hrms-record-view-page .hrms-employee-org-steps__value {
-        font-size: 0.75rem;
-        font-weight: 500;
-        color: #64748b;
-    }
 
     .hrms-ui-ref .hrms-employee-view-sections .box-title,
     .hrms-ui-ref .hrms-ref-panel .box-title {

@@ -120,7 +120,6 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Reason / details</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Attachment</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('createdAt')">
                                                 <div class="flex items-center gap-2">
                                                     <span>Recorded</span>
@@ -162,7 +161,9 @@
                                                         <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $row->employee->employeeCode }}</div>
                                                     @endif
                                                 </td>
-                                                <td class="align-middle">{{ $row->leaveType?->name ?? '—' }}</td>
+                                                <td class="align-middle">
+                                                    {{ \App\Support\HrmsLeaveNature::displayForLeaveRequest($row) }}
+                                                </td>
                                                 <td class="align-middle whitespace-nowrap">
                                                     <span class="badge {{ $badgeClass }}">{{ ucfirst($st ?: '—') }}</span>
                                                 </td>
@@ -170,22 +171,6 @@
                                                 <td class="align-middle whitespace-nowrap">{{ $row->endDate?->format('M j, Y') ?? '—' }}</td>
                                                 <td class="text-end align-middle tabular-nums">{{ $row->totalDays ?? '—' }}</td>
                                                 <td class="text-sm align-middle max-w-[12rem] truncate" title="{{ $row->reason ?? '' }}">{{ $row->reason ?? '—' }}</td>
-                                                <td class="text-sm">
-                                                    @if(filled($row->attachmentFilePath) && filled($row->attachmentFileName))
-                                                        <button
-                                                            type="button"
-                                                            class="inline-flex items-center gap-1 text-primary hover:underline"
-                                                            onclick="window.openMediaPreview && window.openMediaPreview(@js($row->attachmentFileName), @js($row->attachmentFilePath))"
-                                                        >
-                                                            <i class="ri-attachment-2"></i>
-                                                            <span class="truncate max-w-[10rem]" title="{{ $row->attachmentFileName }}">{{ $row->attachmentFileName }}</span>
-                                                        </button>
-                                                    @elseif(filled($row->attachmentFileName))
-                                                        <i class="ri-attachment-2"></i> {{ $row->attachmentFileName }}
-                                                    @else
-                                                        —
-                                                    @endif
-                                                </td>
                                                 <td class="text-sm text-textmuted">
                                                     {{ $row->createdAt?->format('M j, Y') ?? '—' }}
                                                     @if(filled($row->recordedByName))
@@ -194,6 +179,7 @@
                                                 </td>
                                                 <td class="align-middle">
                                                     @php
+                                                        $lrCanView = \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canView($row);
                                                         $lrCanEdit = \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canEdit($row);
                                                         $lrCanApprove = \App\Support\Hrms::ability(auth()->user(), 'leave.approve') && $row->status === 'pending';
                                                         $lrIsOwnPending = $row->status === 'pending'
@@ -207,8 +193,15 @@
                                                             || $lrCanSupportCancel
                                                             || $lrCanHrCancel;
                                                     @endphp
-                                                    @if($lrCanEdit || $lrCanApprove || $lrCanCancel)
+                                                    @if($lrCanView || $lrCanEdit || $lrCanApprove || $lrCanCancel)
                                                         <x-hrms.table-row-actions :dropdown-id="'dropdownLeave'.$row->id">
+                                                            @if($lrCanView)
+                                                                <li>
+                                                                    <a href="{{ \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::getUrl('view', ['record' => $row]) }}" class="ti-dropdown-item">
+                                                                        <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                                    </a>
+                                                                </li>
+                                                            @endif
                                                             @if($lrCanEdit)
                                                                 <li>
                                                                     <a href="{{ \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::getUrl('edit', ['record' => $row]) }}" class="ti-dropdown-item">
@@ -258,7 +251,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="10" class="text-center py-4">
+                                                <td colspan="9" class="text-center py-4">
                                                     <p class="text-muted mb-0">No leave requests found.</p>
                                                 </td>
                                             </tr>

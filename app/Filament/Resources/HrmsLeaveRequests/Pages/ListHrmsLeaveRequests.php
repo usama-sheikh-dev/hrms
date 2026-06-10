@@ -8,10 +8,10 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Models\HrmsLeaveRequest;
-use App\Models\HrmsLeaveType;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
+use App\Support\HrmsLeaveNature;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -344,10 +344,8 @@ class ListHrmsLeaveRequests extends ListRecords
             'createUrl' => $showCreate ? $resource::getUrl('create') : null,
             'showHrFilters' => $canViewAll,
             'authEmployeeId' => $authEmp,
-            'leaveTypeFilterOptions' => HrmsLeaveType::query()
-                ->where('status', 'active')
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'leaveTypeFilterOptions' => collect(HrmsLeaveNature::primaryLeaveTypeDropdownOptions())
+                ->map(fn (array $row): object => (object) $row),
         ];
     }
 }

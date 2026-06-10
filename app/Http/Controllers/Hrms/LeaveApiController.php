@@ -11,6 +11,7 @@ use App\Services\Hrms\HrmsLeaveBalanceService;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
+use App\Support\HrmsLeaveNature;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
@@ -33,6 +34,9 @@ class LeaveApiController extends BaseController
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'reason' => ['nullable', 'string', 'max:65535'],
+            'lfp_sub_type' => ['nullable', 'string', 'max:32'],
+            'lfp_other_detail' => ['nullable', 'string', 'max:65535'],
+            'ex_pakistan_purpose' => ['nullable', 'string', 'max:65535'],
             'employee_id' => $onBehalf
                 ? ['required', 'integer', 'exists:hrms_employees,id']
                 : ['prohibited'],
@@ -53,6 +57,9 @@ class LeaveApiController extends BaseController
                 'startDate' => $validated['start_date'],
                 'endDate' => $validated['end_date'],
                 'reason' => $validated['reason'] ?? null,
+                'lfpSubType' => $validated['lfp_sub_type'] ?? null,
+                'lfpOtherDetail' => $validated['lfp_other_detail'] ?? null,
+                'exPakistanPurpose' => $validated['ex_pakistan_purpose'] ?? null,
             ], (int) $request->user()->getAuthIdentifier());
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
