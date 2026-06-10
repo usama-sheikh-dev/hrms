@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Models\HrmsAttendance;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeOnboarding;
+use App\Models\HrmsEmployeeType;
 use App\Models\HrmsJob;
 use App\Models\HrmsJobApplication;
 use App\Models\HrmsLeaveRequest;
@@ -176,6 +177,56 @@ final class HrmsDashboardMetrics
     }
 
     /**
+     * Top-row overview cards (employees, jobs, new hires, programs).
+     *
+     * @return array{
+     *     employeesTotal: int,
+     *     employeesActive: int,
+     *     employeesInactive: int,
+     *     jobsTotal: int,
+     *     jobsPublished: int,
+     *     jobsDraft: int,
+     *     newEmployees30: int,
+     *     programsTotal: int,
+     *     programsActive: int,
+     *     programsInactive: int
+     * }
+     */
+    public static function overviewSummary(?Carbon $on = null): array
+    {
+        $on = ($on ?? Carbon::today())->copy()->startOfDay();
+        $thirtyDaysAgo = $on->copy()->subDays(30);
+
+        $employees = HrmsEmployee::query();
+        $employeesActive = (clone $employees)->active()->count();
+        $employeesInactive = (clone $employees)->where('status', 'inactive')->count();
+
+        $jobs = HrmsJob::query();
+        $jobsPublished = (clone $jobs)->where('status', 'open')->count();
+        $jobsDraft = (clone $jobs)->where('status', 'draft')->count();
+
+        $programs = HrmsTrainingProgram::query();
+        $programsActive = (clone $programs)->where('status', 'active')->count();
+        $programsInactive = (clone $programs)->where('status', 'inactive')->count();
+
+        return [
+            'employeesTotal' => $employeesActive + $employeesInactive,
+            'employeesActive' => $employeesActive,
+            'employeesInactive' => $employeesInactive,
+            'jobsTotal' => $jobsPublished + $jobsDraft,
+            'jobsPublished' => $jobsPublished,
+            'jobsDraft' => $jobsDraft,
+            'newEmployees30' => (clone $employees)
+                ->whereDate('joiningDate', '>=', $thirtyDaysAgo->format('Y-m-d'))
+                ->whereDate('joiningDate', '<=', $on->format('Y-m-d'))
+                ->count(),
+            'programsTotal' => $programsActive + $programsInactive,
+            'programsActive' => $programsActive,
+            'programsInactive' => $programsInactive,
+        ];
+    }
+
+    /**
      * @return array{pendingLeave: int, pendingOnboarding: int, employeesMissingDocuments: int}
      */
     public static function pendingActions(): array
@@ -184,6 +235,91 @@ final class HrmsDashboardMetrics
             'pendingLeave' => HrmsLeaveRequest::query()->where('status', 'pending')->count(),
             'pendingOnboarding' => HrmsEmployeeOnboarding::query()->where('status', 'pending')->count(),
             'employeesMissingDocuments' => HrmsEmployee::query()->active()->whereDoesntHave('documents')->count(),
+        ];
+    }
+
+    /**
+     * Active employee counts grouped by type of appointment (same options as create employee form).
+     *
+     * @return array{labels: list<string>, fullLabels: list<string>, values: list<int>}
+     */
+    public static function employeesByAppointmentType(): array
+    {
+        $types = HrmsEmployeeType::query()
+            ->active()
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get();
+
+        if ($types->isEmpty()) {
+            return ['labels' => [], 'fullLabels' => [], 'values' => []];
+        }
+
+        $counts = HrmsEmployee::query()
+            ->selectRaw('employeeTypeId, COUNT(*) as aggregate')
+            ->whereIn('employeeTypeId', $types->pluck('id'))
+            ->groupBy('employeeTypeId')
+            ->pluck('aggregate', 'employeeTypeId');
+
+        $labels = [];
+        $fullLabels = [];
+        $values = [];
+
+        foreach ($types as $type) {
+            $labels[] = $type->chartLabel;
+            $fullLabels[] = $type->formLabel;
+            $values[] = (int) ($counts[$type->id] ?? 0);
+        }
+
+        return [
+            'labels' => $labels,
+            'fullLabels' => $fullLabels,
+            'values' => $values,
+        ];
+    }
+
+    /**
+     * Present / absent counts per calendar month for the last six months (including current).
+     *
+     * @return array{labels: list<string>, present: list<int>, absent: list<int>}
+     */
+    public static function attendanceMonthlyTrends(?Carbon $on = null): array
+    {
+        $on = ($on ?? Carbon::today())->copy()->startOfDay();
+        $startMonth = $on->copy()->subMonths(5)->startOfMonth();
+        $endMonth = $on->copy()->endOfMonth();
+
+        $aggregated = HrmsAttendance::query()
+            ->whereDate('attendanceDate', '>=', $startMonth->format('Y-m-d'))
+            ->whereDate('attendanceDate', '<=', $endMonth->format('Y-m-d'))
+            ->whereIn('status', ['present', 'absent'])
+            ->selectRaw('attendanceDate as day, status, COUNT(*) as aggregate')
+            ->groupBy('attendanceDate', 'status')
+            ->get();
+
+        $byMonth = [];
+        foreach ($aggregated as $row) {
+            $monthKey = Carbon::parse((string) $row->day)->format('Y-m');
+            $status = (string) $row->status;
+            $byMonth[$monthKey][$status] = ($byMonth[$monthKey][$status] ?? 0) + (int) $row->aggregate;
+        }
+
+        $labels = [];
+        $present = [];
+        $absent = [];
+
+        for ($i = 0; $i < 6; $i++) {
+            $month = $startMonth->copy()->addMonths($i);
+            $key = $month->format('Y-m');
+            $labels[] = $month->format('M Y');
+            $present[] = $byMonth[$key]['present'] ?? 0;
+            $absent[] = $byMonth[$key]['absent'] ?? 0;
+        }
+
+        return [
+            'labels' => $labels,
+            'present' => $present,
+            'absent' => $absent,
         ];
     }
 

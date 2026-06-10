@@ -140,7 +140,7 @@
      */
     html.fi .fi-no .fi-no-notification-title {
         font-size: 1rem !important;
-        font-weight: 700 !important;
+        font-weight: 400 !important;
         line-height: 1.35 !important;
         margin: 0 !important;
     }
@@ -160,10 +160,21 @@
     html.fi .fi-no .fi-no-notification-date {
         font-size: 0.75rem !important;
         line-height: 1.35 !important;
+        font-weight: 400 !important;
     }
 
     html.fi .fi-no .fi-no-notification-text {
         font-size: 0.875rem !important;
+        font-weight: 400 !important;
+    }
+
+    /* Theme h3 / Filament font-medium — normalize all toast copy to regular weight */
+    html.fi .fi-no .fi-no-notification-main :where(
+        h1, h2, h3, h4, h5, h6,
+        p, span, time, div,
+        strong, b
+    ) {
+        font-weight: 400 !important;
     }
 
     /*
@@ -996,7 +1007,8 @@
     }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,
-    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title {
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title {
         font-family: 'Outfit', system-ui, sans-serif !important;
         font-size: 0.6875rem !important;
         font-weight: 700 !important;
@@ -1011,7 +1023,8 @@
     }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title::after,
-    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title::after {
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title::after,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title::after {
         content: '';
         flex: 1;
         height: 1px;
@@ -2509,6 +2522,31 @@
 
     .hrms-ui-ref .flatpickr-day.today {
         border-color: #4b62be !important;
+    }
+
+    /* Employee-by-type chart — left-align appointment labels, avoid clipped/centred text */
+    .hrms-ui-ref .hrms-employee-types-chart .apexcharts-yaxis-texts-g text {
+        text-anchor: start !important;
+    }
+
+    .hrms-ui-ref .hrms-employee-types-chart .apexcharts-yaxis-label {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+    }
+
+    .hrms-ui-ref .hrms-employee-types-chart .apexcharts-grid-borders line,
+    .hrms-ui-ref .hrms-employee-types-chart .apexcharts-grid line {
+        stroke: #f1f5f9 !important;
+    }
+
+    /* Native time picker (attendance check-in / check-out) */
+    .hrms-ui-ref input[type="time"].form-control {
+        min-height: 2.75rem;
+        cursor: pointer;
+    }
+
+    .hrms-ui-ref input[type="time"].form-control::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 0.65;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,

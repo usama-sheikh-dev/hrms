@@ -19,9 +19,6 @@
     $statusOptions = [
         ['id' => 'present', 'name' => 'Present'],
         ['id' => 'absent', 'name' => 'Absent'],
-        ['id' => 'late', 'name' => 'Late'],
-        ['id' => 'half_day', 'name' => 'Half day'],
-        ['id' => 'on_leave', 'name' => 'On leave'],
     ];
 @endphp
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
@@ -63,19 +60,17 @@
     <x-reusable-text-field
         wireModel="data.checkInTime"
         label="Check-in time"
+        type="time"
         :required="false"
         errorKey="data.checkInTime"
-        placeholder="09:15"
-        :maxlength="8"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
     <x-reusable-text-field
         wireModel="data.checkOutTime"
         label="Check-out time"
+        type="time"
         :required="false"
         errorKey="data.checkOutTime"
-        placeholder="17:30"
-        :maxlength="8"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 
