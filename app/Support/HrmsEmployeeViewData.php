@@ -23,7 +23,6 @@ final class HrmsEmployeeViewData
             'orgSubSection1',
             'orgSubSection2',
             'manager',
-            'project',
             'documents',
             'domicileProvince',
             'hrQualification',
