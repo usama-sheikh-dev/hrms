@@ -135,7 +135,7 @@ class EditHrmsJob extends EditRecord
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit '.$singular,
             'backLabel' => 'Back to list',
-            'jobStatuses' => HrmsJob::STATUSES,
+            'jobStatuses' => HrmsJob::FORM_STATUSES,
         ];
     }
 }

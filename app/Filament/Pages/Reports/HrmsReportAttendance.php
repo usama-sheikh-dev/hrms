@@ -88,9 +88,13 @@ class HrmsReportAttendance extends Page
     {
         $service = app(HrmsAttendanceReportService::class);
 
+        $currentMonth = now()->format('Y-m');
         $ym = preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth)
             ? $this->calendarMonth
-            : now()->format('Y-m');
+            : $currentMonth;
+        if ($ym > $currentMonth) {
+            $ym = $currentMonth;
+        }
         [$year, $month] = array_map('intval', explode('-', $ym));
         $from = sprintf('%04d-%02d-01', $year, $month);
         $to = date('Y-m-t', strtotime($from));
@@ -296,12 +300,34 @@ class HrmsReportAttendance extends Page
 
     public function updatedReportDay(): void
     {
+        $today = now()->format('Y-m-d');
+        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
+        if ($day !== null && $day > $today) {
+            $this->reportDay = $today;
+        }
+
         $this->page = 1;
         $this->closeEmployeeDetail();
     }
 
+    /**
+     * @return array<int, array{id: string, name: string}>
+     */
+    protected function dailyAttendanceStatusFilterOptionsForList(): array
+    {
+        return [
+            ['id' => 'present', 'name' => __('Present')],
+            ['id' => 'absent', 'name' => __('Absent')],
+        ];
+    }
+
     public function updatedCalendarMonth(): void
     {
+        $currentMonth = now()->format('Y-m');
+        if (preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth) && $this->calendarMonth > $currentMonth) {
+            $this->calendarMonth = $currentMonth;
+        }
+
         $this->page = 1;
         $this->closeEmployeeDetail();
     }
@@ -314,7 +340,7 @@ class HrmsReportAttendance extends Page
         return [
             'activeTab' => $this->activeTab,
             'listBoxTitle' => $this->getListBoxTitle(),
-            'statusOptions' => $this->attendanceStatusFilterOptionsForList(),
+            'statusOptions' => $this->dailyAttendanceStatusFilterOptionsForList(),
             'showFiltersReset' => $this->hasAttendanceListFiltersActive(),
             'reportPeriod' => $this->activeTab === self::TAB_MONTHLY
                 ? $this->resolvedMonthlyReportPeriod()
@@ -327,19 +353,21 @@ class HrmsReportAttendance extends Page
      */
     protected function applyDailyTabFilters(Builder $query): Builder
     {
-        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay) ?? now()->format('Y-m-d');
+        $today = now()->format('Y-m-d');
+        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay) ?? $today;
+        if ($day > $today) {
+            $day = $today;
+        }
         $query->whereDate('attendanceDate', $day);
 
         if ($this->employeeFilter !== '') {
             $query->where('employeeId', (int) $this->employeeFilter);
         }
 
-        if ($this->statusFilter !== '') {
-            if ($this->statusFilter === 'missing_check_out') {
-                $query->whereNotNull('checkInTime')->whereNull('checkOutTime');
-            } else {
-                $query->where('status', $this->statusFilter);
-            }
+        if (in_array($this->statusFilter, ['present', 'absent'], true)) {
+            $query->where('status', $this->statusFilter);
+        } else {
+            $query->whereIn('status', ['present', 'absent']);
         }
 
         $this->applyEmployeeSearchFilter($query);

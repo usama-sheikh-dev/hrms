@@ -24,7 +24,6 @@
 
             <x-hrms.employee-details-sections
                 layout="unified"
-                :show-project="false"
                 :employee="$employee"
                 :heading-name="$headingName"
                 :role-label="$roleLabel"

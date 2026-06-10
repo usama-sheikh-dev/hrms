@@ -4,7 +4,6 @@
     use App\Support\HrmsLeaveAccess;
 
     $showOnBehalfEmployeePicker = HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user());
-    $isHrRecord = $showOnBehalfEmployeePicker;
     $isEdit = isset($this->record) && $this->record && $this->record->exists;
 
     $employeeOptions = HrmsEmployee::query()
@@ -32,12 +31,6 @@
         ->all();
 @endphp
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
-    @if($isHrRecord)
-        <div class="col-span-12 text-sm text-slate-600 mb-1">
-            Enter leave on behalf of an employee. The record is saved as <strong>approved</strong> and appears in leave reports and attendance.
-        </div>
-    @endif
-
     @if($showOnBehalfEmployeePicker)
         <x-reusable-dropdown
             wireModel="data.employeeId"
@@ -103,17 +96,6 @@
     </div>
 
     <div class="col-span-12">
-        <label class="ti-form-label mb-2 block">Supporting document</label>
-        <input
-            type="file"
-            class="form-control"
-            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-            x-on:change="$wire.set('data.attachmentFileName', $event.target.files[0]?.name ?? '')"
-        />
-        @if(filled($data['attachmentFileName'] ?? null))
-            <p class="text-sm text-slate-600 mt-1 mb-0">
-                <i class="ri-attachment-2"></i> Selected: {{ $data['attachmentFileName'] }}
-            </p>
-        @endif
+        @include('filament.resources.hrms.leave-requests.partials.leave-request-attachment-upload')
     </div>
 </div>

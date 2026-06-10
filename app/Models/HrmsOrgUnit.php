@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsOrganogramTierBridge;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -87,6 +89,19 @@ class HrmsOrgUnit extends Model
 
     public function employeePlacementCount(): int
     {
+        if (HrmsOrganogram::usesTierTables()) {
+            $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $this->id);
+            $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$this->level] ?? null;
+
+            if (! $tierId || ! $field) {
+                return 0;
+            }
+
+            return HrmsEmployee::query()
+                ->where($field, $tierId)
+                ->count();
+        }
+
         return HrmsEmployee::query()
             ->where(function ($q) {
                 $q->where('orgHeadId', $this->id)

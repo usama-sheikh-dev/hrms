@@ -73,6 +73,50 @@ class HrmsEmployeeType extends Model
     }
 
     /**
+     * Compact label for dashboard charts (shortens text after " — " so bars do not overflow).
+     */
+    public function getChartLabelAttribute(): string
+    {
+        $shortByCode = [
+            'regular' => 'Regular',
+            'promotion' => 'Promotion',
+            'dpl' => 'DPL',
+            'pps' => 'Contract — PPS',
+            'spps' => 'Contract — SPPS',
+            'short_term_expert' => 'Contract — Short Term',
+            'deputation' => 'Deputation',
+            'acting_charge' => 'Acting Charge',
+            'additional_charge' => 'Additional Charge',
+            'current_charge' => 'Current Charge',
+            'resource_person' => 'Resource Person',
+        ];
+
+        $code = (string) $this->code;
+        if (isset($shortByCode[$code])) {
+            return $shortByCode[$code];
+        }
+
+        $label = $this->formLabel;
+
+        // e.g. "Contract — Project Pay Scale (PPS)" → "Contract — PPS"
+        if (preg_match('/^(.+ — ).+ \(([^)]+)\)$/u', $label, $matches)) {
+            return $matches[1].$matches[2];
+        }
+
+        // e.g. "Contract — Special Professional Pay Scale" → keep prefix, trim suffix words
+        if (preg_match('/^(.+ — )(.+)$/u', $label, $matches)) {
+            $suffix = trim($matches[2]);
+            if (mb_strlen($suffix) > 18) {
+                $suffix = mb_substr($suffix, 0, 16).'…';
+            }
+
+            return $matches[1].$suffix;
+        }
+
+        return $label;
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function formSelectOptions(): array

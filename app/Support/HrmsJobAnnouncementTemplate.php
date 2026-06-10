@@ -38,17 +38,18 @@ final class HrmsJobAnnouncementTemplate
             $lines[] = '';
         }
 
-        foreach ([
-            'KEY RESPONSIBILITIES' => $job->responsibilities,
-            'REQUIREMENTS' => $job->requirements,
-            'QUALIFICATIONS' => $job->qualifications,
-            'PREFERRED SKILLS' => $job->preferredSkills,
-            'BENEFITS' => $job->benefits,
-        ] as $label => $text) {
-            $block = self::bulletBlock($label, (string) ($text ?? ''));
-            if ($block !== '') {
-                $lines[] = $block;
+        foreach (self::contentSections($job) as $section) {
+            if ($section['label'] === 'OVERVIEW') {
+                $lines[] = $section['label'];
+                $lines[] = $section['lines'][0] ?? '';
+                $lines[] = '';
+
+                continue;
             }
+
+            $lines[] = $section['label'];
+            $lines[] = implode("\n", $section['lines']);
+            $lines[] = '';
         }
 
         $email = trim((string) ($job->applicationEmail ?? ''));
@@ -70,18 +71,65 @@ final class HrmsJobAnnouncementTemplate
         return implode("\n", $lines);
     }
 
-    private static function bulletBlock(string $label, string $text): string
+    public static function experienceLabel(HrmsJob $job): string
+    {
+        $level = (string) ($job->experienceLevel ?? '—');
+
+        if ($job->minimumExperienceYears !== null) {
+            return $level.' ('.$job->minimumExperienceYears.'+ years)';
+        }
+
+        return $level;
+    }
+
+    /**
+     * @return list<array{label: string, lines: list<string>}>
+     */
+    public static function contentSections(HrmsJob $job): array
+    {
+        $sections = [];
+
+        if (filled($job->summary)) {
+            $sections[] = [
+                'label' => 'OVERVIEW',
+                'lines' => [trim((string) $job->summary)],
+            ];
+        }
+
+        foreach ([
+            'KEY RESPONSIBILITIES' => $job->responsibilities,
+            'REQUIREMENTS' => $job->requirements,
+            'QUALIFICATIONS' => $job->qualifications,
+            'PREFERRED SKILLS' => $job->preferredSkills,
+            'BENEFITS' => $job->benefits,
+        ] as $label => $text) {
+            $lines = self::bulletLines((string) ($text ?? ''));
+            if ($lines !== []) {
+                $sections[] = [
+                    'label' => $label,
+                    'lines' => $lines,
+                ];
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function bulletLines(string $text): array
     {
         $body = trim($text);
         if ($body === '') {
-            return '';
+            return [];
         }
-        $lines = preg_split('/\R+/', $body) ?: [];
-        $bullets = array_map(
-            fn (string $l): string => (preg_match('/^[•\-]/', trim($l)) ? trim($l) : '• '.trim($l)),
-            array_filter(array_map('trim', $lines)),
-        );
 
-        return $label."\n".implode("\n", $bullets)."\n";
+        $lines = preg_split('/\R+/', $body) ?: [];
+
+        return array_values(array_filter(array_map(
+            static fn (string $line): string => (preg_match('/^[•\-]/', trim($line)) ? trim($line) : '• '.trim($line)),
+            array_filter(array_map('trim', $lines)),
+        )));
     }
 }

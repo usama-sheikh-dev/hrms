@@ -66,12 +66,11 @@ class CreateHrmsEmployee extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $this->pendingDocuments = $this->buildPendingDocumentsFromUploads();
-        unset($data['pendingDocuments'], $data['projectId']);
+        unset($data['pendingDocuments']);
 
         $data['profilePhoto'] = HrmsEmployeeDocumentStorage::storeProfilePhoto($data['profilePhoto'] ?? null);
 
         $data['status'] = 'active';
-        $data['projectId'] = null;
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
 
         $data = HrmsEmployeeForm::applyReportingManagerToFormData($data);
@@ -178,7 +177,7 @@ class CreateHrmsEmployee extends CreateRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Employees';
+        $plural = $resource::getPluralModelLabel() ?? 'Employee';
         $singular = $resource::getModelLabel() ?? 'Employee';
 
         return [

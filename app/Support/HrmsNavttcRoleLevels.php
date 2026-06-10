@@ -122,6 +122,58 @@ final class HrmsNavttcRoleLevels
         return $code;
     }
 
+    /**
+     * UI label for designation filters/lists — organogram AD posts must not show as plain "Assistant".
+     */
+    public static function designationDisplayName(
+        \App\Models\HrmsDesignation $designation,
+        ?\App\Models\HrmsEmployee $employee = null,
+        bool $activeEmployeesIncludeAdPosts = false,
+    ): string {
+        $name = trim((string) $designation->name);
+
+        if (preg_match('/assistant\s+director/i', $name)) {
+            return $name;
+        }
+
+        $roleCode = filled($designation->roleLevelCode)
+            ? (string) $designation->roleLevelCode
+            : HrmsDesignationPlacement::inferRoleCodeFromName($name);
+
+        if ($roleCode === self::ROLE_ASSISTANT_DIRECTOR) {
+            return self::get(self::ROLE_ASSISTANT_DIRECTOR)['title'];
+        }
+
+        if (filled($designation->orgSubSection2Id) && strcasecmp($name, 'Assistant') === 0) {
+            return self::get(self::ROLE_ASSISTANT_DIRECTOR)['title'];
+        }
+
+        if ($employee !== null) {
+            if (
+                $employee->roleLevelCode === self::ROLE_ASSISTANT_DIRECTOR
+                || filled($employee->orgSubSection2Id)
+            ) {
+                if (strcasecmp($name, 'Assistant') === 0) {
+                    return self::get(self::ROLE_ASSISTANT_DIRECTOR)['title'];
+                }
+            }
+        }
+
+        if ($activeEmployeesIncludeAdPosts && strcasecmp($name, 'Assistant') === 0) {
+            return self::get(self::ROLE_ASSISTANT_DIRECTOR)['title'];
+        }
+
+        return $name;
+    }
+
+    /**
+     * Generic "Assistant" (BPS 15) is too ambiguous in organogram filters — use specific titles instead.
+     */
+    public static function excludeFromDesignationFilter(string $designationName): bool
+    {
+        return strcasecmp(trim($designationName), 'Assistant') === 0;
+    }
+
     public static function parseBpsFromLevel(?string $level): ?int
     {
         if (! filled($level)) {

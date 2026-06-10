@@ -27,7 +27,6 @@ class HrmsEmployeesTable
                     'designation',
                     'employeeType',
                     'manager',
-                    'project',
                     'domicileProvince',
                     'hrQualification',
                 ])
@@ -93,9 +92,6 @@ class HrmsEmployeesTable
                     ->placeholder('—'),
                 TextColumn::make('hrQualification.name')
                     ->label('Qualification')
-                    ->placeholder('—'),
-                TextColumn::make('project.projectName')
-                    ->label('Project')
                     ->placeholder('—'),
                 TextColumn::make('manager.full_name')
                     ->label('Manager')

@@ -6,6 +6,7 @@ namespace Database\Seeders\Concerns;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Support\HrmsEmployeeDemoProfileData;
 use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
@@ -285,10 +286,14 @@ trait SeedsHrmsWireframeDemoAccounts
         if ($existing) {
             $existing->fill($attributes);
             $existing->save();
+            HrmsEmployeeDemoProfileData::applyMissing($existing);
 
             return (int) $existing->id;
         }
 
-        return (int) HrmsEmployee::query()->create($attributes)->id;
+        $employee = HrmsEmployee::query()->create($attributes);
+        HrmsEmployeeDemoProfileData::applyMissing($employee);
+
+        return (int) $employee->id;
     }
 }

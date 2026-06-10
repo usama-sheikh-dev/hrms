@@ -16,14 +16,17 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
+use App\Support\HrmsLeaveAttachmentStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Livewire\WithFileUploads;
 
 class CreateHrmsLeaveRequest extends CreateRecord
 {
     use InteractsWithHrmsFilamentTheme;
     use NormalizesLeavePayload;
+    use WithFileUploads;
 
     protected static string $resource = HrmsLeaveRequestResource::class;
 
@@ -47,7 +50,7 @@ class CreateHrmsLeaveRequest extends CreateRecord
         $first = HrmsLeaveType::query()->active()->orderBy('name')->first();
         $this->data['leaveTypeId'] = $this->data['leaveTypeId'] ?? ($first?->id);
         $this->data['reason'] = $this->data['reason'] ?? '';
-        $this->data['attachmentFileName'] = $this->data['attachmentFileName'] ?? '';
+        $this->data['supportingDocument'] = $this->data['supportingDocument'] ?? null;
 
         if (! HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())) {
             $this->data['employeeId'] = HrmsLeaveAccess::authEmployeeId(auth()->user());
@@ -66,7 +69,7 @@ class CreateHrmsLeaveRequest extends CreateRecord
             'data.startDate' => ['required', 'string'],
             'data.endDate' => ['required', 'string'],
             'data.reason' => ['required', 'string', 'max:65535'],
-            'data.attachmentFileName' => ['nullable', 'string', 'max:255'],
+            'data.supportingDocument' => ['nullable', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
         ];
 
         $rules['data.employeeId'] = ['required', 'integer', 'exists:hrms_employees,id'];
@@ -95,12 +98,19 @@ class CreateHrmsLeaveRequest extends CreateRecord
         $displayName = $user?->name ?? $user?->email ?? 'HR';
         $merged['recordedByName'] = $displayName;
 
+        $attachment = $merged['supportingDocument'] ?? null;
+        unset($merged['supportingDocument'], $merged['existingAttachmentPath'], $merged['existingAttachmentName']);
+
         try {
             if (HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers($user)) {
-                return app(HrmsLeaveWorkflowService::class)->recordManualLeave($merged, (int) auth()->id());
+                $record = app(HrmsLeaveWorkflowService::class)->recordManualLeave($merged, (int) auth()->id());
+            } else {
+                $record = app(HrmsLeaveWorkflowService::class)->submitRequest($merged, (int) auth()->id());
             }
 
-            return app(HrmsLeaveWorkflowService::class)->submitRequest($merged, (int) auth()->id());
+            HrmsLeaveAttachmentStorage::storeForLeaveRequest($record, $attachment);
+
+            return $record->fresh(['employee', 'leaveType']);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages([
                 'data.startDate' => [$e->getMessage()],

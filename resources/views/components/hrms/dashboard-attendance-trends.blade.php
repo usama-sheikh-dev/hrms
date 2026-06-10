@@ -1,24 +1,21 @@
-{{-- 30-day attendance trend chart — grouped bars for present / absent / late. --}}
+{{-- Six-month attendance chart — grouped bars for present / absent per month. --}}
 @props([
     'trends' => [],
     'actionUrl' => null,
     'actionLabel' => null,
+    'colClass' => 'col-span-12 lg:col-span-6',
 ])
 
 @php
-    $chartId = 'hrms-attendance-trends-'.uniqid();
+    $chartId = 'hrms-attendance-monthly-'.uniqid();
     $labels = $trends['labels'] ?? [];
     $present = $trends['present'] ?? [];
     $absent = $trends['absent'] ?? [];
-    $late = $trends['late'] ?? [];
 @endphp
 
-<section {{ $attributes->class(['col-span-12', 'hrms-dashboard-section']) }} aria-labelledby="hrms-attendance-trends-heading">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-        <h3 id="hrms-attendance-trends-heading" class="dashboard-section-title font-semibold text-lg text-slate-800 mb-0 flex items-center gap-2">
-            <i class="ri-line-chart-line text-primary"></i>
-            {{ __('Attendance trends') }}
-        </h3>
+<div {{ $attributes->class([$colClass, 'flex flex-col']) }}>
+    <div class="dashboard-section-header mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h3 class="dashboard-section-title mb-0">{{ __('Attendance graph') }}</h3>
         @if(filled($actionUrl ?? null))
             <a href="{{ $actionUrl }}" class="hrms-dashboard-section__action text-sm font-medium text-primary hover:text-primary/80 whitespace-nowrap">
                 {{ $actionLabel ?? __('View all') }} →
@@ -26,12 +23,18 @@
         @endif
     </div>
 
-    <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
+    <div class="box hrms-ref-panel hrms-metric-card nvqf-ref-main-kpi border border-slate-200/90 rounded-xl bg-white overflow-hidden flex-1">
         <div class="box-body p-4 md:p-5">
-            <div id="{{ $chartId }}" class="hrms-attendance-trends-chart min-h-[280px] w-full" wire:ignore></div>
+            <div id="{{ $chartId }}" class="hrms-attendance-trends-chart min-h-[300px] w-full" wire:ignore></div>
         </div>
     </div>
-</section>
+</div>
+
+@once
+    @push('scripts')
+        <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}" data-navigate-track="reload"></script>
+    @endpush
+@endonce
 
 @push('scripts')
 <script data-navigate-once>
@@ -40,9 +43,8 @@
     const labels = @json($labels);
     const present = @json($present);
     const absent = @json($absent);
-    const late = @json($late);
 
-    function renderAttendanceTrendsChart() {
+    function renderAttendanceMonthlyChart() {
         const el = document.getElementById(chartId);
         if (! el || typeof ApexCharts === 'undefined') {
             return false;
@@ -55,15 +57,15 @@
         const options = {
             chart: {
                 type: 'bar',
-                height: 280,
+                height: 300,
                 toolbar: { show: false },
                 fontFamily: 'Plus Jakarta Sans, system-ui, sans-serif',
             },
             plotOptions: {
                 bar: {
                     horizontal: false,
-                    columnWidth: '62%',
-                    borderRadius: 3,
+                    columnWidth: '48%',
+                    borderRadius: 4,
                 },
             },
             dataLabels: { enabled: false },
@@ -71,23 +73,25 @@
             series: [
                 { name: @json(__('Present')), data: present },
                 { name: @json(__('Absent')), data: absent },
-                { name: @json(__('Late')), data: late },
             ],
-            colors: ['#14b8a6', '#f87171', '#f59e0b'],
+            colors: ['#14b8a6', '#f87171'],
             xaxis: {
                 categories: labels,
+                title: {
+                    text: @json(__('Months')),
+                    style: { color: '#64748b', fontSize: '12px', fontWeight: 500 },
+                },
                 labels: {
-                    rotate: 0,
-                    hideOverlappingLabels: true,
-                    formatter: function (value, index) {
-                        return index % 5 === 0 ? value : '';
-                    },
-                    style: { colors: '#64748b', fontSize: '11px' },
+                    style: { colors: '#64748b', fontSize: '12px' },
                 },
                 axisBorder: { show: false },
                 axisTicks: { show: false },
             },
             yaxis: {
+                title: {
+                    text: @json(__('Attendance records')),
+                    style: { color: '#64748b', fontSize: '12px', fontWeight: 500 },
+                },
                 labels: {
                     style: { colors: '#64748b', fontSize: '11px' },
                     formatter: function (val) { return Math.round(val); },
@@ -117,7 +121,7 @@
     }
 
     function boot() {
-        if (! renderAttendanceTrendsChart()) {
+        if (! renderAttendanceMonthlyChart()) {
             window.setTimeout(boot, 120);
         }
     }

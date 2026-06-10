@@ -220,7 +220,7 @@ class ListHrmsJobs extends ListRecords
             'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Job postings'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Job posting'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
-            'jobStatuses' => HrmsJob::STATUSES,
+            'jobStatuses' => HrmsJob::FORM_STATUSES,
         ];
     }
 }

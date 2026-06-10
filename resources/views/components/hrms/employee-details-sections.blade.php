@@ -6,7 +6,6 @@
     'layout' => 'unified',
     /** When set, used in the hero heading instead of full_name (e.g. admin view page). */
     'headingName' => null,
-    'showProject' => true,
 ])
 
 @php
@@ -110,9 +109,6 @@
                     </x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$appointmentDuration" />
                     <x-hrms.detail-field :label="__('End date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
-                    @if($showProject)
-                        <x-hrms.detail-field :label="__('Project')" :value="$employee->project?->name" />
-                    @endif
                 </dl>
                 @if(filled($placementPath))
                     <p class="text-xs font-semibold text-slate-500 mb-2">{{ __('Organogram path') }}</p>
@@ -230,9 +226,6 @@
                 </x-hrms.detail-field>
                 <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$appointmentDuration" />
                 <x-hrms.detail-field :label="__('End date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
-                @if($showProject)
-                    <x-hrms.detail-field :label="__('Project')" :value="$employee->project?->name" />
-                @endif
             </dl>
             @if(filled($placementPath))
                 <dl class="{{ $fieldGrid }} mb-4">

@@ -43,7 +43,6 @@ class HrmsEmployee extends Model
         'orgSubSection1Id',
         'orgSubSection2Id',
         'designationId',
-        'projectId',
         'managerId',
         'employeeTypeId',
         'joiningDate',
@@ -65,7 +64,6 @@ class HrmsEmployee extends Model
             'orgSubSection1Id' => 'integer',
             'orgSubSection2Id' => 'integer',
             'designationId' => 'integer',
-            'projectId' => 'integer',
             'managerId' => 'integer',
             'employeeTypeId' => 'integer',
             'domicileProvinceId' => 'integer',
@@ -148,11 +146,6 @@ class HrmsEmployee extends Model
     public function onboardingChecklist(): HasMany
     {
         return $this->hasMany(HrmsEmployeeOnboarding::class, 'employeeId')->orderBy('taskId');
-    }
-
-    public function project(): BelongsTo
-    {
-        return $this->belongsTo(HrmsProject::class, 'projectId');
     }
 
     public function domicileProvince(): BelongsTo

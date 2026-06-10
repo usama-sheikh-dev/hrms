@@ -21,13 +21,6 @@
                 <div class="col-span-12">
                     <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
                         @php
-                            $leaveStatusOptions = [
-                                ['id' => '', 'name' => 'All statuses'],
-                                ['id' => 'approved', 'name' => 'Approved'],
-                                ['id' => 'cancelled', 'name' => 'Cancelled'],
-                                ['id' => 'pending', 'name' => 'Pending'],
-                                ['id' => 'rejected', 'name' => 'Rejected'],
-                            ];
                             $leaveTypeOptions = [['id' => '', 'name' => 'All types']];
                             if ($showHrFilters ?? false) {
                                 foreach ($leaveTypeFilterOptions ?? collect() as $lt) {
@@ -38,13 +31,6 @@
                         <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
                             <x-hrms.list-filter-toolbar>
                                 <x-slot:fields>
-                                    <x-hrms.list-filter-dropdown
-                                        :options="$leaveStatusOptions"
-                                        wireModel="statusFilter"
-                                        placeholder="All statuses"
-                                        searchPlaceholder="Search statuses..."
-                                        :compact="true"
-                                    />
                                     @if($showHrFilters ?? false)
                                         <x-hrms.list-filter-dropdown
                                             :options="$leaveTypeOptions"
@@ -60,7 +46,7 @@
                                         placeholder="Search employee, type, reason..."
                                         :compact="true"
                                     />
-                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->statusFilter) || filled($this->leaveTypeFilter)" />
+                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->leaveTypeFilter)" />
                                 </x-slot:actions>
                             </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
@@ -153,7 +139,7 @@
                                     <tbody
                                         wire:key="hrms-leave-requests-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                        wire:target="listSearch,tableRecordsPerPage,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     >
                                         @forelse($leavePaginator as $row)
                                             @php
@@ -185,7 +171,16 @@
                                                 <td class="text-end align-middle tabular-nums">{{ $row->totalDays ?? '—' }}</td>
                                                 <td class="text-sm align-middle max-w-[12rem] truncate" title="{{ $row->reason ?? '' }}">{{ $row->reason ?? '—' }}</td>
                                                 <td class="text-sm">
-                                                    @if(filled($row->attachmentFileName))
+                                                    @if(filled($row->attachmentFilePath) && filled($row->attachmentFileName))
+                                                        <button
+                                                            type="button"
+                                                            class="inline-flex items-center gap-1 text-primary hover:underline"
+                                                            onclick="window.openMediaPreview && window.openMediaPreview(@js($row->attachmentFileName), @js($row->attachmentFilePath))"
+                                                        >
+                                                            <i class="ri-attachment-2"></i>
+                                                            <span class="truncate max-w-[10rem]" title="{{ $row->attachmentFileName }}">{{ $row->attachmentFileName }}</span>
+                                                        </button>
+                                                    @elseif(filled($row->attachmentFileName))
                                                         <i class="ri-attachment-2"></i> {{ $row->attachmentFileName }}
                                                     @else
                                                         —
@@ -273,7 +268,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                    wire:target="listSearch,tableRecordsPerPage,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

@@ -25,7 +25,7 @@
                             foreach ($jobStatuses ?? [] as $st) {
                                 $jobStatusOptions[] = [
                                     'id' => $st,
-                                    'name' => ucfirst(str_replace('_', ' ', (string) $st)),
+                                    'name' => \App\Support\HrmsJobPosting::statusLabel((string) $st),
                                 ];
                             }
                         @endphp

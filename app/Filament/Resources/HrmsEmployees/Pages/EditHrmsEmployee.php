@@ -148,8 +148,7 @@ class EditHrmsEmployee extends EditRecord
         $data['status'] = $this->record->status ?? 'active';
         $data['isActive'] = (bool) $this->record->isActive;
         $data['userId'] = $this->record->userId;
-        unset($data['pendingDocuments'], $data['projectId']);
-        $data['projectId'] = null;
+        unset($data['pendingDocuments']);
 
         $data['profilePhoto'] = HrmsEmployeeDocumentStorage::storeProfilePhoto(
             $data['profilePhoto'] ?? null,
@@ -295,7 +294,7 @@ class EditHrmsEmployee extends EditRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Employees';
+        $plural = $resource::getPluralModelLabel() ?? 'Employee';
 
         return [
             'sectionLabel' => $plural,

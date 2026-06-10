@@ -29,6 +29,7 @@ class HrmsLeaveRequest extends Model
         'approvalNote',
         'approvedAt',
         'attachmentFileName',
+        'attachmentFilePath',
         'recordedByName',
         'entrySource',
     ];

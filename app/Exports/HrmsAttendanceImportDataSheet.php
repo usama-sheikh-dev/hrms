@@ -8,8 +8,13 @@ use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 
-final class HrmsAttendanceTemplateDataSheet implements FromArray, WithHeadings, WithTitle
+final class HrmsAttendanceImportDataSheet implements FromArray, WithHeadings, WithTitle
 {
+    /**
+     * @param  list<list<string|int|float>>  $rows
+     */
+    public function __construct(private readonly array $rows) {}
+
     public function title(): string
     {
         return 'Data';
@@ -20,12 +25,7 @@ final class HrmsAttendanceTemplateDataSheet implements FromArray, WithHeadings, 
      */
     public function array(): array
     {
-        $today = now()->format('Y-m-d');
-
-        return [
-            ['DEMO001', $today, '09:00', '17:00', 'present', '', ''],
-            ['DEMO002', $today, '09:30', '', 'late', 'Sample check-in note', ''],
-        ];
+        return $this->rows;
     }
 
     /**

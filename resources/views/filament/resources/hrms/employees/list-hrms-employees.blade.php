@@ -110,7 +110,7 @@
                                                     </div>
                                                 </td>
                                                 <td class="text-sm">{{ $employee->email }}</td>
-                                                <td>{{ $employee->designation?->name ?? '—' }}</td>
+                                                <td>{{ $employee->designation ? \App\Support\HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
                                                 <td>
                                                     <span class="badge bg-primary/10 text-primary">{{ $employee->employeeType?->name ?? '—' }}</span>
                                                 </td>

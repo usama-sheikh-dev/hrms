@@ -28,7 +28,7 @@
                     <x-hrms.metric-card
                         :label="__('Leave records')"
                         :value="$metrics['leaveRecords'] ?? 0"
-                        :subline="__('Approved on file')"
+                        :subline="__('Just Approved')"
                         icon="ri-file-list-3-line"
                         tone="leave"
                         colClass="col-span-12 sm:col-span-6"

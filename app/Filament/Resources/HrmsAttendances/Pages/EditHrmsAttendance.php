@@ -61,7 +61,7 @@ class EditHrmsAttendance extends EditRecord
             'data.employeeId' => ['required', 'integer', 'exists:hrms_employees,id'],
             'data.checkInTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
             'data.checkOutTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
-            'data.status' => ['required', 'string', Rule::in(['present', 'absent', 'late', 'half_day', 'on_leave'])],
+            'data.status' => ['required', 'string', Rule::in(['present', 'absent'])],
             'data.checkInNote' => ['nullable', 'string', 'max:65535'],
             'data.checkOutNote' => ['nullable', 'string', 'max:65535'],
         ]);
