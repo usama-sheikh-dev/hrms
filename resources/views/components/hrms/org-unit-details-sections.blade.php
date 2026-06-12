@@ -35,6 +35,9 @@
                         @endif
                     </x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Level')" :value="$levelLabel" />
+                    @if(filled($unit->officeScope))
+                        <x-hrms.detail-field :label="__('Office type')" :value="\App\Support\HrmsOfficeScope::label($unit->officeScope)" />
+                    @endif
                     <x-hrms.detail-field :label="__('Status')">
                         <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
                     </x-hrms.detail-field>

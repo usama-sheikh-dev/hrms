@@ -34,21 +34,38 @@
                                         searchPlaceholder="Search status..."
                                         :compact="true"
                                     />
+                                    @if(! empty($showOfficeTypeColumn))
+                                        <x-hrms.list-filter-dropdown
+                                            :options="$officeScopeFilterOptions"
+                                            wireModel="officeScopeFilter"
+                                            placeholder="{{ __('Office type') }}"
+                                            searchPlaceholder="{{ __('Search office type...') }}"
+                                            :compact="true"
+                                        />
+                                    @endif
                                 </x-slot:fields>
                                 <x-slot:actions>
                                     <x-hrms.list-filter-search placeholder="Search by name or code..." :compact="true" />
-                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all'" />
+                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all' || ($this->officeScopeFilter ?? 'all') !== 'all'" />
                                 </x-slot:actions>
                             </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
                         <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
                             @php
                                 $unitsPaginator = $this->getTableRecords();
-                                $resourceClass = \App\Support\HrmsOrganogram::resourceClassForLevel($orgLevel);
-                                $unitViewUrl = static fn (\App\Models\HrmsOrgUnit $row): string => $resourceClass::getUrl(
-                                    'view',
-                                    array_merge(['record' => $row], \App\Support\HrmsOrganogram::routeParametersForRecord($row))
-                                );
+                                $listResourceLevel = $unitViewResourceLevel ?? $orgLevel;
+                                $resourceClass = \App\Support\HrmsOrganogram::resourceClassForLevel($listResourceLevel);
+                                $readOnlyList = (bool) ($readOnlyList ?? false);
+                                $unitViewUrl = static function (\App\Models\HrmsOrgUnit $row) use ($resourceClass, $readOnlyList): ?string {
+                                    if ($readOnlyList) {
+                                        return null;
+                                    }
+
+                                    return $resourceClass::getUrl(
+                                        'view',
+                                        array_merge(['record' => $row], \App\Support\HrmsOrganogram::routeParametersForRecord($row))
+                                    );
+                                };
                             @endphp
                             <div class="data-table-wrapper hrms-org-units-table-wrap table-bordered overflow-x-auto overflow-y-visible relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-org-units-table w-full">
@@ -69,6 +86,9 @@
                                             @if(filled($parentColumnLabel ?? null))
                                                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 min-w-[10rem]">{{ $parentColumnLabel }}</th>
                                             @endif
+                                            @if(! empty($showOfficeTypeColumn))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 min-w-[9rem]">{{ __('Office type') }}</th>
+                                            @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 w-[7rem]" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Status') }}</span>
@@ -87,17 +107,26 @@
                                     <tbody
                                         wire:key="hrms-org-units-table-body-{{ $orgLevel }}"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
+                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
                                     >
                                         @forelse($unitsPaginator as $unit)
                                             <tr wire:key="hrms-org-unit-row-{{ $unit->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                                 <td class="align-middle">
-                                                    <a href="{{ $unitViewUrl($unit) }}" class="block min-w-0 text-inherit no-underline hover:text-primary group">
-                                                        <div class="font-medium text-slate-800 group-hover:text-primary truncate">{{ $unit->name }}</div>
-                                                        @if(filled($unit->code))
-                                                            <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->code }}</div>
-                                                        @endif
-                                                    </a>
+                                                    @if($viewUrl = $unitViewUrl($unit))
+                                                        <a href="{{ $viewUrl }}" class="block min-w-0 text-inherit no-underline hover:text-primary group">
+                                                            <div class="font-medium text-slate-800 group-hover:text-primary truncate">{{ $unit->name }}</div>
+                                                            @if(filled($unit->code))
+                                                                <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->code }}</div>
+                                                            @endif
+                                                        </a>
+                                                    @else
+                                                        <div class="min-w-0">
+                                                            <div class="font-medium text-slate-800 truncate">{{ $unit->name }}</div>
+                                                            @if(filled($unit->code))
+                                                                <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->code }}</div>
+                                                            @endif
+                                                        </div>
+                                                    @endif
                                                 </td>
                                                 @if(filled($parentColumnLabel ?? null))
                                                     <td class="align-middle text-sm">
@@ -113,6 +142,13 @@
                                                         @endif
                                                     </td>
                                                 @endif
+                                                @if(! empty($showOfficeTypeColumn))
+                                                    <td class="align-middle text-sm">
+                                                        <span class="badge bg-primary/10 text-primary">
+                                                            {{ \App\Support\HrmsOfficeScope::label($unit->officeScope) }}
+                                                        </span>
+                                                    </td>
+                                                @endif
                                                 <td class="align-middle">
                                                     @if($unit->status === 'active')
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
@@ -121,12 +157,17 @@
                                                     @endif
                                                 </td>
                                                 <td class="align-middle">
+                                                    @if($readOnlyList)
+                                                        <span class="text-textmuted text-sm">—</span>
+                                                    @else
                                                     <x-hrms.table-row-actions :dropdown-id="'dropdownOrg'.$unit->id">
+                                                        @if($viewUrl = $unitViewUrl($unit))
                                                         <li>
-                                                            <a href="{{ $unitViewUrl($unit) }}" class="ti-dropdown-item">
+                                                            <a href="{{ $viewUrl }}" class="ti-dropdown-item">
                                                                 <i class="ri-eye-line me-2"></i>{{ __('View') }}
                                                             </a>
                                                         </li>
+                                                        @endif
                                                         @if(\App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canEdit($unit))
                                                             <li>
                                                                 <a href="{{ $resourceClass::getUrl('edit', array_merge(['record' => $unit], \App\Support\HrmsOrganogram::routeParametersForRecord($unit))) }}" class="ti-dropdown-item">
@@ -165,6 +206,7 @@
                                                             </li>
                                                         @endif
                                                     </x-hrms.table-row-actions>
+                                                    @endif
                                                 </td>
                                             </tr>
                                         @empty

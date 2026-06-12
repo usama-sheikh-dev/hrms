@@ -1158,30 +1158,49 @@
         50% { opacity: 0.35; }
     }
 
-    #hrms-app-shell.nvqf-text-scale-90 { zoom: 0.9; }
-    #hrms-app-shell.nvqf-text-scale-100 { zoom: 1; }
-    #hrms-app-shell.nvqf-text-scale-112 { zoom: 1.125; }
-    #hrms-app-shell.nvqf-text-scale-125 { zoom: 1.25; }
+    /* Font-size scaling (not zoom) — avoids blurry subpixel text on Windows */
+    #hrms-app-shell.nvqf-text-scale-90 { font-size: 93.75%; }
+    #hrms-app-shell.nvqf-text-scale-100 { font-size: 100%; }
+    #hrms-app-shell.nvqf-text-scale-112 { font-size: 112.5%; }
+    #hrms-app-shell.nvqf-text-scale-125 { font-size: 125%; }
+
+    #hrms-app-shell #nvqf-dashboard-root.nvqf-text-scale-90,
+    #hrms-app-shell #nvqf-dashboard-root.nvqf-text-scale-100,
+    #hrms-app-shell #nvqf-dashboard-root.nvqf-text-scale-112,
+    #hrms-app-shell #nvqf-dashboard-root.nvqf-text-scale-125 {
+        zoom: 1 !important;
+    }
+
+    /*
+     | Admin dashboard typography — match registration dashboard contrast
+     | (dark body #0f1729, secondary #526080, muted #74767c)
+     */
+    .hrms-ui-ref.hrms-admin-dashboard #nvqf-dashboard-root.nvqf-ref-ui {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+        color: #0f1729 !important;
+        -webkit-font-smoothing: auto;
+        -moz-osx-font-smoothing: auto;
+        text-rendering: optimizeLegibility;
+    }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,
-    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title {
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-sanctioned-strength .dashboard-section-title,
+    .hrms-ui-ref.hrms-admin-dashboard .strength-panel-header__title {
         font-family: 'Outfit', system-ui, sans-serif !important;
-        font-size: 0.6875rem !important;
+        font-size: 0.75rem !important;
         font-weight: 700 !important;
         line-height: 1.4 !important;
         text-transform: uppercase;
-        letter-spacing: 0.09em;
-        color: #6b7280 !important;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        width: 100%;
+        letter-spacing: 0.08em;
+        color: #526080 !important;
     }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title::after,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title::after,
-    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title::after {
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title::after,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-sanctioned-strength .dashboard-section-title::after {
         content: '';
         flex: 1;
         height: 1px;
@@ -1226,10 +1245,10 @@
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__label,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__label {
-        font-size: 0.6875rem !important;
-        font-weight: 500 !important;
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
         line-height: 1.35;
-        color: #6b7280 !important;
+        color: #526080 !important;
     }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__value,
@@ -1239,7 +1258,7 @@
         font-weight: 800 !important;
         line-height: 1 !important;
         letter-spacing: -0.02em;
-        color: #1a1a1a !important;
+        color: #0f1729 !important;
         margin-top: 0.125rem !important;
         opacity: 1 !important;
     }
@@ -1253,9 +1272,23 @@
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__subline,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__subline {
-        font-size: 0.6875rem !important;
+        font-size: 0.75rem !important;
         font-weight: 500 !important;
-        color: #6b7280 !important;
+        color: #74767c !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .box-title,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title {
+        color: #0f1729 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .strength-acc-title {
+        color: #0f1729 !important;
+        font-weight: 600 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .strength-acc-subtitle {
+        color: #74767c !important;
     }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__footer,
@@ -1560,6 +1593,79 @@
 
     .hrms-ui-ref .hrms-list-filter-dropdown .relative {
         overflow: visible !important;
+    }
+
+    .hrms-ui-ref .hrms-list-box-header--stacked-toolbar .hrms-workforce-quick-filters.hrms-list-filter-toolbar,
+    .hrms-ui-ref .hrms-workforce-quick-filters.hrms-list-filter-toolbar {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .hrms-ui-ref .hrms-workforce-quick-filters .hrms-list-filter-toolbar__fields,
+    .hrms-ui-ref .hrms-workforce-quick-filters .hrms-list-filter-toolbar__actions {
+        flex-wrap: wrap;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem 1.25rem;
+        align-items: start;
+    }
+
+    @media (min-width: 640px) {
+        .hrms-ui-ref .hrms-employee-advanced-search__grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .hrms-ui-ref .hrms-employee-advanced-search__grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-multiselect .ti-form-label,
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-select .ti-form-label {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 0.375rem;
+        min-height: 1.25rem;
+        line-height: 1.25rem;
+        display: block;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-multiselect > div,
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-select > div {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-multiselect .relative > .form-control,
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-select .relative > button.form-control {
+        width: 100% !important;
+        height: 2.25rem !important;
+        min-height: 2.25rem !important;
+        max-height: 2.25rem !important;
+        box-sizing: border-box !important;
+        font-size: 0.8125rem !important;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-select .relative > button.form-control span {
+        font-size: 0.8125rem !important;
+        line-height: 1.25;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search__grid > .hrms-list-filter-multiselect {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 0;
+        width: 100%;
     }
 
     /* ESS employee dashboard */

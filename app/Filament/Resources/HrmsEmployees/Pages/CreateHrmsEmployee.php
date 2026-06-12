@@ -5,6 +5,8 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeAppointmentTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainingRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Support\HrmsEmployeeDesignationOptions;
@@ -12,6 +14,7 @@ use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
+use App\Support\HrmsOfficeScope;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
 use Filament\Notifications\Notification;
@@ -27,6 +30,8 @@ class CreateHrmsEmployee extends CreateRecord
     use AppliesHrmsEmployeeAppointmentTerms;
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeePendingDocuments;
+    use ManagesHrmsEmployeeServiceRecords;
+    use ManagesHrmsEmployeeTrainingRecords;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
@@ -92,35 +97,68 @@ class CreateHrmsEmployee extends CreateRecord
         $this->pendingDocuments = [];
         $this->clearPendingDocumentUploads();
 
+        if ($this->record instanceof \App\Models\HrmsEmployee) {
+            $this->syncServiceRecordsForEmployee($this->record);
+            $this->syncTrainingRecordsForEmployee($this->record);
+        }
+
         parent::afterCreate();
     }
 
     protected function beforeValidate(): void
     {
         $this->validatePendingDocuments();
+        $this->validateServiceRecords();
+        $this->validateTrainingRecords();
 
         $roleCode = $this->data['roleLevelCode'] ?? null;
 
+        $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            $message = NavttcHqHierarchy::validateSelection(
-                $roleCode,
-                $this->data['navttcWing'] ?? null,
-                $this->data['navttcDirector'] ?? null,
-                $this->data['navttcDd'] ?? null,
-                $this->data['navttcAdPost'] ?? null,
-            );
+            if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+                $message = NavttcHqHierarchy::validateSelection(
+                    $roleCode,
+                    $this->data['navttcWing'] ?? null,
+                    $this->data['navttcDirector'] ?? null,
+                    $this->data['navttcDd'] ?? null,
+                    $this->data['navttcAdPost'] ?? null,
+                );
 
-            if ($message) {
-                $this->addError('navttcWing', $message);
+                if ($message) {
+                    $this->addError('navttcWing', $message);
 
-                return;
+                    return;
+                }
+            } else {
+                $placement = [
+                    'orgHeadId' => $this->data['orgHeadId'] ?? null,
+                    'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
+                    'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
+                    'orgWingId' => $this->data['orgWingId'] ?? null,
+                    'orgSectionId' => $this->data['orgSectionId'] ?? null,
+                    'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
+                    'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+                ];
+
+                $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
+                    $placement,
+                    $roleCode,
+                    $officeScope,
+                );
+
+                if ($message) {
+                    $this->addError('orgWingId', $message);
+
+                    return;
+                }
             }
 
             $mapped = NavttcHqHierarchyMapper::applyToEmployeeData($this->data);
 
             if (! filled($mapped['designationId'] ?? null)) {
                 $this->addError(
-                    'navttcWing',
+                    $officeScope === HrmsOfficeScope::HEAD_OFFICE ? 'navttcWing' : 'orgWingId',
                     'Could not resolve the designation for the selected post. Sync the organogram and designation catalog.',
                 );
             }
@@ -130,13 +168,19 @@ class CreateHrmsEmployee extends CreateRecord
 
         $placement = [
             'orgHeadId' => $this->data['orgHeadId'] ?? null,
+            'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
+            'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
             'orgWingId' => $this->data['orgWingId'] ?? null,
             'orgSectionId' => $this->data['orgSectionId'] ?? null,
             'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
             'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
         ];
 
-        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement($placement, $roleCode);
+        $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
+            $placement,
+            $roleCode,
+            $officeScope,
+        );
         if ($message) {
             $this->addError('orgWingId', $message);
         }

@@ -38,6 +38,8 @@ class HrmsEmployee extends Model
         'profilePhoto',
         'roleLevelCode',
         'orgHeadId',
+        'orgRegionalOfficeId',
+        'orgSubOfficeId',
         'orgWingId',
         'orgSectionId',
         'orgSubSection1Id',
@@ -59,6 +61,8 @@ class HrmsEmployee extends Model
     {
         return [
             'orgHeadId' => 'integer',
+            'orgRegionalOfficeId' => 'integer',
+            'orgSubOfficeId' => 'integer',
             'orgWingId' => 'integer',
             'orgSectionId' => 'integer',
             'orgSubSection1Id' => 'integer',
@@ -81,6 +85,11 @@ class HrmsEmployee extends Model
     public function orgHead(): BelongsTo
     {
         return $this->belongsTo(HrmsOrgHead::class, 'orgHeadId');
+    }
+
+    public function orgRegionalOffice(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgRegionalOffice::class, 'orgRegionalOfficeId');
     }
 
     public function orgWing(): BelongsTo
@@ -126,6 +135,31 @@ class HrmsEmployee extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(HrmsEmployeeDocument::class, 'employeeId');
+    }
+
+    public function postings(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeePosting::class, 'employeeId')->orderByDesc('dateFrom');
+    }
+
+    public function trainingRecords(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeTrainingRecord::class, 'employeeId')->orderByDesc('startDate');
+    }
+
+    public function disciplinaryActions(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeDisciplinaryAction::class, 'employeeId')->orderByDesc('actionDate');
+    }
+
+    public function interTransfers(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeInterTransfer::class, 'employeeId')->orderByDesc('effectiveDate');
+    }
+
+    public function deputationPeriods(): HasMany
+    {
+        return $this->hasMany(HrmsDeputationPeriod::class, 'employeeId')->orderByDesc('initialPeriodFrom');
     }
 
     public function attendances(): HasMany

@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResourc
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Models\HrmsOrgUnit;
+use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Schema;
@@ -36,6 +37,8 @@ class ListHrmsOrgUnits extends ListRecords
     public int $page = 1;
 
     public string $statusFilter = 'all';
+
+    public string $officeScopeFilter = 'all';
 
     public string $alertType = '';
 
@@ -115,10 +118,20 @@ class ListHrmsOrgUnits extends ListRecords
             ->where('level', $this->orgLevel)
             ->with('parent');
 
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
+            HrmsOrganogram::applyDirectorGeneralWingScope($query);
+        }
+
         if ($this->statusFilter === 'active') {
             $query->where('status', 'active');
         } elseif ($this->statusFilter === 'inactive') {
             $query->where('status', 'inactive');
+        }
+
+        if (HrmsOrganogram::usesOfficeScope($this->orgLevel)
+            && $this->officeScopeFilter !== 'all'
+            && in_array($this->officeScopeFilter, HrmsOfficeScope::values(), true)) {
+            $query->where('officeScope', $this->officeScopeFilter);
         }
 
         if ($this->listSearch !== '') {
@@ -196,6 +209,11 @@ class ListHrmsOrgUnits extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedOfficeScopeFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function resetFilters(): void
     {
         $this->listSearch = '';
@@ -203,6 +221,7 @@ class ListHrmsOrgUnits extends ListRecords
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->statusFilter = 'all';
+        $this->officeScopeFilter = 'all';
         $this->page = 1;
         $this->dispatchFiltersReset();
     }
@@ -252,6 +271,7 @@ class ListHrmsOrgUnits extends ListRecords
             && HrmsOrgUnitResource::canCreate();
 
         $parentLevel = HrmsOrganogram::parentLevelFor($this->orgLevel);
+        $usesOfficeScope = HrmsOrganogram::usesOfficeScope($this->orgLevel);
 
         return [
             'orgLevel' => $this->orgLevel,
@@ -264,18 +284,37 @@ class ListHrmsOrgUnits extends ListRecords
                     HrmsOrganogram::routeParametersFromRequest()
                 )
                 : null,
-            'parentColumnLabel' => $parentLevel
-                ? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$parentLevel] ?? __('Parent'))
-                : null,
+            'parentColumnLabel' => $this->parentColumnLabelForLevel($parentLevel),
+            'showOfficeTypeColumn' => $usesOfficeScope,
+            'officeScopeFilterOptions' => $this->orgLevel === HrmsOrganogram::LEVEL_WING
+                ? collect(HrmsOfficeScope::hqRegionalDropdownOptions())
+                    ->prepend(['id' => 'all', 'name' => __('All office types')])
+                    ->all()
+                : collect(HrmsOfficeScope::dropdownOptions())
+                    ->prepend(['id' => 'all', 'name' => __('All office types')])
+                    ->all(),
             'tableColspan' => $this->tableColumnCount(),
         ];
+    }
+
+    private function parentColumnLabelForLevel(?string $parentLevel): ?string
+    {
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_WING || ! $parentLevel) {
+            return null;
+        }
+
+        return HrmsOrganogram::LEVEL_SINGULAR_LABELS[$parentLevel] ?? __('Parent');
     }
 
     public function tableColumnCount(): int
     {
         $columns = 3;
 
-        if (HrmsOrganogram::parentLevelFor($this->orgLevel) !== null) {
+        if (filled($this->parentColumnLabelForLevel(HrmsOrganogram::parentLevelFor($this->orgLevel)))) {
+            $columns++;
+        }
+
+        if (HrmsOrganogram::usesOfficeScope($this->orgLevel)) {
             $columns++;
         }
 

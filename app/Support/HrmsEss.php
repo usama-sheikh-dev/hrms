@@ -9,6 +9,8 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsLeaveBalance;
 use App\Models\HrmsLeaveRequest;
 use App\Services\Hrms\HrmsLeaveBalanceService;
+use App\Models\HrmsEmployeePosting;
+use App\Models\HrmsEmployeeTrainingRecord;
 use App\Models\HrmsTrainingEnrollment;
 use App\Models\HrmsTrainingProgram;
 use App\Models\HrmsTrainingSession;
@@ -39,6 +41,17 @@ final class HrmsEss
     public static function canAccessEss(?User $user): bool
     {
         return $user !== null && Hrms::isEssOnlyUser($user) && self::employeeForUser($user) !== null;
+    }
+
+    /**
+     * @return array{serviceRecords: int, trainingRecords: int}
+     */
+    public static function employeeRecordCounts(int $employeeId): array
+    {
+        return [
+            'serviceRecords' => (int) HrmsEmployeePosting::query()->where('employeeId', $employeeId)->count(),
+            'trainingRecords' => (int) HrmsEmployeeTrainingRecord::query()->where('employeeId', $employeeId)->count(),
+        ];
     }
 
     /**

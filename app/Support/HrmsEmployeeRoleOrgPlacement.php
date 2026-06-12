@@ -182,6 +182,82 @@ final class HrmsEmployeeRoleOrgPlacement
     /**
      * @param  array<string, mixed>  $placement
      */
+    public static function validateScopedPlacement(
+        array $placement,
+        ?string $roleCode,
+        ?string $officeScope = null,
+    ): ?string {
+        $scope = $officeScope ?? HrmsOfficeScope::HEAD_OFFICE;
+
+        if ($scope === HrmsOfficeScope::REGIONAL_OFFICE && blank($placement['orgRegionalOfficeId'] ?? null)) {
+            return 'Select a regional office.';
+        }
+
+        if ($scope === HrmsOfficeScope::SUB_OFFICE) {
+            if (blank($placement['orgRegionalOfficeId'] ?? null)) {
+                return 'Select a regional office.';
+            }
+
+            if (blank($placement['orgSubOfficeId'] ?? null)) {
+                return 'Select a sub office.';
+            }
+        }
+
+        if (NavttcHqHierarchy::isHqPostRole($roleCode) && $scope !== HrmsOfficeScope::HEAD_OFFICE) {
+            return self::validateHqPostTierPlacement($placement, $roleCode);
+        }
+
+        return self::validatePlacement($placement, $roleCode);
+    }
+
+    /**
+     * @param  array<string, mixed>  $placement
+     */
+    public static function validateHqPostTierPlacement(array $placement, ?string $roleCode): ?string
+    {
+        if (blank($placement['orgHeadId'] ?? null)) {
+            return 'Confirm the organizational head (Executive Director).';
+        }
+
+        foreach (self::placementLevelsForRole($roleCode) as $level) {
+            if ($level === HrmsOrganogram::LEVEL_HEAD) {
+                continue;
+            }
+
+            $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level];
+            if (blank($placement[$field] ?? null)) {
+                return match ($level) {
+                    HrmsOrganogram::LEVEL_WING => 'Select a Director General (wing).',
+                    HrmsOrganogram::LEVEL_SECTION => 'Select the Director (section) under that wing.',
+                    HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'Select the Deputy Director post under that Director.',
+                    default => 'Complete the organogram placement for this role.',
+                };
+            }
+        }
+
+        $targetLevel = self::TARGET_LEVEL[$roleCode] ?? null;
+        if (! $targetLevel) {
+            return null;
+        }
+
+        $targetField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel];
+        if (blank($placement[$targetField] ?? null)) {
+            return match ($roleCode) {
+                HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => 'Select a Director General (wing).',
+                HrmsNavttcRoleLevels::ROLE_DIRECTOR => 'Select the Director (section) under that wing.',
+                HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => 'Select the Deputy Director post.',
+                HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+                HrmsNavttcRoleLevels::ROLE_ASSISTANT => 'Select the Assistant Director post.',
+                default => 'Complete the organogram placement for this role.',
+            };
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $placement
+     */
     public static function validatePlacement(array $placement, ?string $roleCode): ?string
     {
         if (blank($placement['orgHeadId'] ?? null)) {
@@ -217,6 +293,8 @@ final class HrmsEmployeeRoleOrgPlacement
 
         return [
             'orgHeadId' => $headId,
+            'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
+            'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
             'orgWingId' => null,
             'orgSectionId' => null,
             'orgSubSection1Id' => null,

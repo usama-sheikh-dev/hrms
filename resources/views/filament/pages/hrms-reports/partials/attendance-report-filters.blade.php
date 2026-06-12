@@ -38,6 +38,11 @@
                     :fromMaxDate="$today"
                     :toMaxDate="$today"
                 />
+                <x-hrms.list-filter-month
+                    wireModel="calendarMonth"
+                    :label="__('Month')"
+                    :maxMonth="substr($today, 0, 7)"
+                />
             @endif
         </x-slot:fields>
         <x-slot:actions>

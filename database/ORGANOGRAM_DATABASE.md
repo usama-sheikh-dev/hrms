@@ -1,197 +1,101 @@
-# HQ organogram in the database
+# NAVTTC organogram in the database
 
+The NAVTTC organogram is stored as **tier tables** (Head → Regional Office → Sub Office → Wing → Section → DD → AD) plus a unified `hrms_org_units` tree for Filament admin. Employee records reference tier table rows directly.
 
+## Hierarchy
 
-The NAVTTC HQ organogram is stored as **five related tables** (Head → Wing → Section → DD → AD). Employee records reference these tier tables directly.
+**Head Office path (unchanged):** Head → Wing → Section → DD → AD (`officeScope = head_office`)
 
+**Regional path:** Head → Regional Office → Sub Office → Wing → Section → DD → AD
 
+Wings, sections, deputy directors, and assistant directors carry an `officeScope` enum: `head_office`, `regional_office`, or `sub_office`. The scope determines which parent a wing attaches to (Head, Regional Office, or Sub Office).
 
 ## Tier tables
 
-
-
 | Table | Model | Parent FK | UI tier |
-
 |-------|--------|-----------|---------|
+| `hrms_org_heads` | `HrmsOrgHead` | — | Head |
+| `hrms_org_regional_offices` | `HrmsOrgRegionalOffice` | `headId` → `hrms_org_heads` | Regional Office |
+| `hrms_org_sub_offices` | `HrmsOrgSubOffice` | `regionalOfficeId` → `hrms_org_regional_offices` | Sub Office |
+| `hrms_org_wings` | `HrmsOrgWing` | `headId` **or** `regionalOfficeId` **or** `subOfficeId` (via `officeScope`) | Wing |
+| `hrms_org_sections` | `HrmsOrgSection` | `wingId` → `hrms_org_wings` | Section |
+| `hrms_org_section_1` | `HrmsOrgSection1` | `sectionId` → `hrms_org_sections` | Deputy Director |
+| `hrms_org_section_2` | `HrmsOrgSection2` | `section1Id` → `hrms_org_section_1` | Assistant Director |
 
-| `hrms_org_heads` | `HrmsOrgHead` | — | Executive Director (Head) |
+Wing parent FKs are mutually exclusive: exactly one of `headId`, `regionalOfficeId`, `subOfficeId` is set per wing row.
 
-| `hrms_org_wings` | `HrmsOrgWing` | `headId` → `hrms_org_heads` | Director General (Wing) |
+Section / DD / AD tier rows denormalize `officeScope` from their parent wing for list filtering.
 
-| `hrms_org_sections` | `HrmsOrgSection` | `wingId` → `hrms_org_wings` | Director (section) |
+## Employee & designation placement
 
-| `hrms_org_section_1` | `HrmsOrgSection1` | `sectionId` → `hrms_org_sections` | Deputy Director (DD) |
-
-| `hrms_org_section_2` | `HrmsOrgSection2` | `section1Id` → `hrms_org_section_1` | Assistant Director (AD) |
-
-
-
-## Employee placement
-
-
-
-`hrms_employees` columns point at the matching tier row:
-
-
+`hrms_employees` and `hrms_designations` columns point at tier rows:
 
 | Column | References |
-
 |--------|------------|
-
 | `orgHeadId` | `hrms_org_heads.id` |
-
+| `orgRegionalOfficeId` | `hrms_org_regional_offices.id` |
+| `orgSubOfficeId` | `hrms_org_sub_offices.id` |
 | `orgWingId` | `hrms_org_wings.id` |
-
 | `orgSectionId` | `hrms_org_sections.id` |
-
 | `orgSubSection1Id` | `hrms_org_section_1.id` |
-
 | `orgSubSection2Id` | `hrms_org_section_2.id` |
 
-
+Employee/designation forms use an **Office type** selector first, then cascade RO → SO (when sub-office scope) → Wing → Section → DD → AD.
 
 ## Unified view (Filament admin)
 
-
-
-`hrms_org_units` remains a **flattened tree** (same `level` enum as before) for the Organogram admin UI. It is kept in sync via `App\Services\Hrms\HrmsOrganogramTierSync::rebuildUnifiedOrgUnits()`.
-
-
+`hrms_org_units` is a flattened tree with extended `level` enum (`regional_office`, `sub_office`, …) and optional `officeScope` on wing-and-below rows.
 
 `hrms_org_unit_tier_map` links each unified `hrms_org_units.id` to the corresponding tier row (`level` + `tierId`).
 
+Sync services:
 
+- `php artisan hrms:sync-organogram` — upserts HQ tree + 5 RO/SO pairs, rebuilds unified units
+- `App\Services\Hrms\HrmsOrganogramTierSync::syncOrgUnit()` — called on Filament create/edit for wings through AD, RO, and SO
 
-## Database
+## Regional / sub office seed data
 
+`database/seeders/data/navttc_regional_offices.php` defines five RO/SO pairs (ICT/GB & AJK, Karachi/Larkana, Lahore/Multan, Peshawar/FATA, Quetta/Gawadar).
 
+`database/seeders/data/navttc_regional_hierarchy.php` defines wing → section → DD → AD trees per RO/SO from the April 2024 organogram PDF. HQ seed in `navttc_hq_org_tree.php` is unchanged (`officeScope = head_office`).
 
-Laravel `.env` uses **`navttc_hrms_standalone`** (see `DB_DATABASE`).
+Run `php artisan hrms:sync-organogram` to upsert HQ, RO/SO masters, and regional branch trees without altering existing HQ wing IDs (`org-wing-pd`, `org-wing-af`, `org-wing-ac`, `org-wing-sc`).
 
-
-
-Example queries:
-
-
-
-```sql
-
-SELECT COUNT(*) FROM hrms_org_heads;
-
-SELECT COUNT(*) FROM hrms_org_wings;
-
-SELECT COUNT(*) FROM hrms_org_sections;
-
-SELECT COUNT(*) FROM hrms_org_section_1;
-
-SELECT COUNT(*) FROM hrms_org_section_2;
-
-
-
-SELECT w.id, w.code, w.name, h.name AS head
-
-FROM hrms_org_wings w
-
-JOIN hrms_org_heads h ON h.id = w.headId
-
-ORDER BY w.sortOrder;
-
-
-
-SELECT s.id, s.name, w.name AS wing
-
-FROM hrms_org_sections s
-
-JOIN hrms_org_wings w ON w.id = s.wingId
-
-ORDER BY s.name;
-
-```
-
-
-
-Expected counts after seed/migrate: **1** head, **4** wings, **14** sections, **14** DD, **14** AD (**47** map rows).
-
-
-
-## Migrations & seed
-
-
+## Migrations & sync
 
 ```bash
-
 php artisan migrate
-
-php artisan db:seed --class=HrmsNavttcMasterDesignationsSeeder
-
-php artisan db:seed --class=HrmsOrgUnitsSeeder
-
+php artisan hrms:sync-organogram
 ```
 
-
-
-`HrmsOrgUnitsSeeder` seeds tier tables from `database/seeders/data/navttc_hq_org_tree.php` and rebuilds `hrms_org_units`. It skips if `hrms_org_heads` already has rows.
-
-
-
-Fresh organogram (development only):
-
-
-
-```sql
-
-SET FOREIGN_KEY_CHECKS=0;
-
-TRUNCATE hrms_org_unit_tier_map;
-
-TRUNCATE hrms_org_section_2;
-
-TRUNCATE hrms_org_section_1;
-
-TRUNCATE hrms_org_sections;
-
-TRUNCATE hrms_org_wings;
-
-TRUNCATE hrms_org_heads;
-
-TRUNCATE hrms_org_units;
-
-SET FOREIGN_KEY_CHECKS=1;
-
-```
-
-
-
-Then run `php artisan db:seed --class=HrmsOrgUnitsSeeder`.
-
-
+Use `--fresh` only in development to wipe and re-seed tier tables from the HQ org tree.
 
 ## ER diagram
 
-
-
 ```mermaid
-
 erDiagram
-
+    hrms_org_heads ||--o{ hrms_org_regional_offices : headId
+    hrms_org_regional_offices ||--o{ hrms_org_sub_offices : regionalOfficeId
     hrms_org_heads ||--o{ hrms_org_wings : headId
-
+    hrms_org_regional_offices ||--o{ hrms_org_wings : regionalOfficeId
+    hrms_org_sub_offices ||--o{ hrms_org_wings : subOfficeId
     hrms_org_wings ||--o{ hrms_org_sections : wingId
-
     hrms_org_sections ||--o{ hrms_org_section_1 : sectionId
-
     hrms_org_section_1 ||--o{ hrms_org_section_2 : section1Id
-
     hrms_employees }o--|| hrms_org_heads : orgHeadId
-
+    hrms_employees }o--o| hrms_org_regional_offices : orgRegionalOfficeId
+    hrms_employees }o--o| hrms_org_sub_offices : orgSubOfficeId
     hrms_employees }o--|| hrms_org_wings : orgWingId
-
-    hrms_employees }o--|| hrms_org_sections : orgSectionId
-
-    hrms_employees }o--|| hrms_org_section_1 : orgSubSection1Id
-
-    hrms_employees }o--|| hrms_org_section_2 : orgSubSection2Id
-
 ```
 
+## Admin URLs
 
+| Level | URL slug |
+|-------|----------|
+| Head | `/admin/head` |
+| Regional Offices | `/admin/regional-offices` |
+| Sub Offices | `/admin/sub-offices` |
+| Wings | `/admin/wings` |
+| Sections | `/admin/sections` |
+| Deputy Directors | `/admin/deputy-directors` |
+| Assistant Directors | `/admin/assistant-directors` |

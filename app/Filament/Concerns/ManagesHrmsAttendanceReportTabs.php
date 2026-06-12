@@ -21,6 +21,9 @@ trait ManagesHrmsAttendanceReportTabs
     /** Daily tab: single day (Y-m-d). */
     public string $reportDay = '';
 
+    /** Monthly tab: calendar month (Y-m). */
+    public string $calendarMonth = '';
+
     public string $attendanceViewTab = HrmsAttendanceTabs::DAILY;
 
     public ?int $detailEmployeeId = null;
@@ -55,8 +58,18 @@ trait ManagesHrmsAttendanceReportTabs
         $service = app(HrmsAttendanceReportService::class);
         $today = now()->format('Y-m-d');
 
-        $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom) ?? now()->startOfMonth()->format('Y-m-d');
-        $to = $this->resolveAttendanceFilterDateYmd($this->dateTo) ?? $today;
+        $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
+        $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
+
+        if ($from === null || $to === null) {
+            $monthYm = preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth)
+                ? $this->calendarMonth
+                : now()->format('Y-m');
+            $month = \Carbon\Carbon::createFromFormat('Y-m', $monthYm);
+            $from ??= $month->copy()->startOfMonth()->format('Y-m-d');
+            $monthEnd = $month->copy()->endOfMonth()->format('Y-m-d');
+            $to ??= ($monthEnd > $today ? $today : $monthEnd);
+        }
 
         if ($from > $today) {
             $from = $today;
@@ -274,6 +287,34 @@ trait ManagesHrmsAttendanceReportTabs
         $this->closeEmployeeDetail();
     }
 
+    public function updatedCalendarMonth(): void
+    {
+        $current = now()->format('Y-m');
+        $today = now()->format('Y-m-d');
+
+        if ($this->calendarMonth === '' || ! preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth)) {
+            $this->calendarMonth = $current;
+        } elseif ($this->calendarMonth > $current) {
+            $this->calendarMonth = $current;
+        }
+
+        $month = \Carbon\Carbon::createFromFormat('Y-m', $this->calendarMonth);
+        $this->dateFrom = $month->copy()->startOfMonth()->format('Y-m-d');
+        $monthEnd = $month->copy()->endOfMonth()->format('Y-m-d');
+        $this->dateTo = $monthEnd > $today ? $today : $monthEnd;
+
+        $this->page = 1;
+        $this->closeEmployeeDetail();
+    }
+
+    protected function syncCalendarMonthFromDateFrom(): void
+    {
+        $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
+        if ($from !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+            $this->calendarMonth = substr($from, 0, 7);
+        }
+    }
+
     public function updatedAttendanceDateFrom(): void
     {
         $today = now()->format('Y-m-d');
@@ -287,6 +328,8 @@ trait ManagesHrmsAttendanceReportTabs
         if ($from !== null && $to !== null && $to < $from) {
             $this->dateTo = $this->dateFrom;
         }
+
+        $this->syncCalendarMonthFromDateFrom();
 
         $this->page = 1;
         $this->closeEmployeeDetail();
@@ -305,6 +348,8 @@ trait ManagesHrmsAttendanceReportTabs
         if ($from !== null && $to !== null && $to < $from) {
             $this->dateFrom = $this->dateTo;
         }
+
+        $this->syncCalendarMonthFromDateFrom();
 
         $this->page = 1;
         $this->closeEmployeeDetail();
@@ -348,7 +393,8 @@ trait ManagesHrmsAttendanceReportTabs
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom) ?? $defaultFrom;
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo) ?? $today;
 
-        return $from !== $defaultFrom
+        return $this->calendarMonth !== now()->format('Y-m')
+            || $from !== $defaultFrom
             || $to !== $today
             || filled($this->tableSearch)
             || filled($this->sortColumn);
@@ -360,6 +406,7 @@ trait ManagesHrmsAttendanceReportTabs
         $this->statusFilter = '';
         $this->employeeFilter = '';
         $this->reportDay = '';
+        $this->calendarMonth = '';
         $this->dateFrom = '';
         $this->dateTo = '';
         $this->sortColumn = null;
@@ -376,6 +423,7 @@ trait ManagesHrmsAttendanceReportTabs
         if ($this->attendanceViewTab === self::ATTENDANCE_TAB_DAILY) {
             $this->reportDay = $today;
         } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_MONTHLY) {
+            $this->calendarMonth = now()->format('Y-m');
             $this->dateFrom = now()->startOfMonth()->format('Y-m-d');
             $this->dateTo = $today;
         }

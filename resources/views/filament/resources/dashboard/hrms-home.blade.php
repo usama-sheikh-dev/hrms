@@ -4,9 +4,13 @@
     $overviewKpis = HrmsDashboardMetrics::overviewSummary();
     $attendanceMonthly = HrmsDashboardMetrics::attendanceMonthlyTrends();
     $employeesByType = HrmsDashboardMetrics::employeesByAppointmentType();
+    $sanctionedStrength = HrmsDashboardMetrics::sanctionedStrengthDataCheck();
 @endphp
 
 @push('styles')
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite('resources/assets/scss/pages/nvqf-dashboard.scss')
 @endpush
 
@@ -64,6 +68,10 @@
             <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-6 hrms-dashboard-charts-row">
                 <x-hrms.dashboard-attendance-trends :trends="$attendanceMonthly" />
                 <x-hrms.dashboard-employee-types-chart :data="$employeesByType" />
+            </div>
+
+            <div class="grid grid-cols-12 gap-x-6 gap-y-4">
+                <x-hrms.dashboard-sanctioned-strength-table :dataset="$sanctionedStrength" />
             </div>
         </div>
     </div>

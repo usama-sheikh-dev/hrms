@@ -196,7 +196,7 @@
                     style: {
                         fontSize: '12px',
                         fontWeight: 600,
-                        colors: ['#334155'],
+                        colors: ['#0f1729'],
                     },
                 },
                 stroke: { show: false },
@@ -210,7 +210,7 @@
                         formatter: function (val) {
                             return Number.isFinite(Number(val)) ? Math.round(Number(val)) : val;
                         },
-                        style: { colors: '#94a3b8', fontSize: '11px', fontWeight: 500 },
+                        style: { colors: '#526080', fontSize: '12px', fontWeight: 500 },
                     },
                     axisBorder: { show: false },
                     axisTicks: { show: false },
@@ -222,8 +222,8 @@
                         maxWidth: 260,
                         offsetX: -12,
                         style: {
-                            colors: '#475569',
-                            fontSize: '11px',
+                            colors: '#1e293b',
+                            fontSize: '12px',
                             fontWeight: 500,
                         },
                     },

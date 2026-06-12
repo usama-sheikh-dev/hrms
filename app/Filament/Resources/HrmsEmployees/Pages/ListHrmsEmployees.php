@@ -6,7 +6,9 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use Livewire\WithFileUploads;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Support\HrmsNavttcRoleLevels;
@@ -19,6 +21,8 @@ class ListHrmsEmployees extends ListRecords
 {
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsEmployeeActionModals;
+    use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
 

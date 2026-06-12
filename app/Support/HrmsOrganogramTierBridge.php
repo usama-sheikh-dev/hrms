@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsOrgHead;
+use App\Models\HrmsOrgRegionalOffice;
 use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
 use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
 use Illuminate\Support\Facades\DB;
@@ -82,7 +84,16 @@ final class HrmsOrganogramTierBridge
         if (filled($data['orgWingId'] ?? null)) {
             $wing = HrmsOrgWing::query()->find((int) $data['orgWingId']);
             if ($wing) {
-                $data['orgHeadId'] = $wing->headId;
+                $data['orgHeadId'] = $wing->headId ?? HrmsOrganogram::headUnitId();
+                $data['orgRegionalOfficeId'] = $wing->regionalOfficeId;
+                $data['orgSubOfficeId'] = $wing->subOfficeId;
+            }
+        }
+
+        if (filled($data['orgSubOfficeId'] ?? null)) {
+            $so = HrmsOrgSubOffice::query()->find((int) $data['orgSubOfficeId']);
+            if ($so) {
+                $data['orgRegionalOfficeId'] = $so->regionalOfficeId;
             }
         }
 
@@ -162,6 +173,8 @@ final class HrmsOrganogramTierBridge
     {
         return match ($level) {
             HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->whereKey($tierId)->value('name'),
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->whereKey($tierId)->value('name'),
+            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->whereKey($tierId)->value('name'),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->whereKey($tierId)->value('name'),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->whereKey($tierId)->value('name'),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()->whereKey($tierId)->value('name'),

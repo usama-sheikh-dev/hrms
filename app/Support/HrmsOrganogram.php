@@ -6,10 +6,15 @@ namespace App\Support;
 
 use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgUnit;
+use Illuminate\Database\Eloquent\Builder;
 
 final class HrmsOrganogram
 {
     public const LEVEL_HEAD = 'head';
+
+    public const LEVEL_REGIONAL_OFFICE = 'regional_office';
+
+    public const LEVEL_SUB_OFFICE = 'sub_office';
 
     public const LEVEL_WING = 'wing';
 
@@ -32,7 +37,9 @@ final class HrmsOrganogram
     /** @var array<string, string|null> */
     public const PARENT_LEVEL = [
         self::LEVEL_HEAD => null,
-        self::LEVEL_WING => self::LEVEL_HEAD,
+        self::LEVEL_REGIONAL_OFFICE => self::LEVEL_HEAD,
+        self::LEVEL_SUB_OFFICE => self::LEVEL_REGIONAL_OFFICE,
+        self::LEVEL_WING => null,
         self::LEVEL_SECTION => self::LEVEL_WING,
         self::LEVEL_SUB_SECTION_1 => self::LEVEL_SECTION,
         self::LEVEL_SUB_SECTION_2 => self::LEVEL_SUB_SECTION_1,
@@ -41,6 +48,8 @@ final class HrmsOrganogram
     /** @var array<string, string> */
     public const LEVEL_LABELS = [
         self::LEVEL_HEAD => 'Head',
+        self::LEVEL_REGIONAL_OFFICE => 'Regional Offices',
+        self::LEVEL_SUB_OFFICE => 'Sub Office Directors',
         self::LEVEL_WING => 'Wings',
         self::LEVEL_SECTION => 'Sections',
         self::LEVEL_SUB_SECTION_1 => 'Deputy Directors',
@@ -50,6 +59,8 @@ final class HrmsOrganogram
     /** @var array<string, string> */
     public const LEVEL_SINGULAR_LABELS = [
         self::LEVEL_HEAD => 'Head',
+        self::LEVEL_REGIONAL_OFFICE => 'Regional Office',
+        self::LEVEL_SUB_OFFICE => 'Sub Office',
         self::LEVEL_WING => 'Director General (wing)',
         self::LEVEL_SECTION => 'Director (section)',
         self::LEVEL_SUB_SECTION_1 => 'Deputy Director',
@@ -59,6 +70,8 @@ final class HrmsOrganogram
     /** Short labels for list-page “Create …” buttons (navigation wording, not NAVTTC role titles). */
     public const LEVEL_CREATE_BUTTON_LABELS = [
         self::LEVEL_HEAD => 'Head',
+        self::LEVEL_REGIONAL_OFFICE => 'Regional Office',
+        self::LEVEL_SUB_OFFICE => 'Sub Office',
         self::LEVEL_WING => 'Wing',
         self::LEVEL_SECTION => 'Section',
         self::LEVEL_SUB_SECTION_1 => 'Deputy Director',
@@ -75,6 +88,8 @@ final class HrmsOrganogram
     /** @var array<string, string> URI segment for organogram resources (e.g. /admin/head, /admin/deputy-directors). */
     public const LEVEL_URL_SLUGS = [
         self::LEVEL_HEAD => 'head',
+        self::LEVEL_REGIONAL_OFFICE => 'regional-offices',
+        self::LEVEL_SUB_OFFICE => 'sub-offices',
         self::LEVEL_WING => 'wings',
         self::LEVEL_SECTION => 'sections',
         self::LEVEL_SUB_SECTION_1 => 'deputy-directors',
@@ -93,6 +108,10 @@ final class HrmsOrganogram
     public const LEGACY_URL_SLUG_ALIASES = [
         'head' => self::LEVEL_HEAD,
         'heads' => self::LEVEL_HEAD,
+        'regional-offices' => self::LEVEL_REGIONAL_OFFICE,
+        'regional-office' => self::LEVEL_REGIONAL_OFFICE,
+        'sub-offices' => self::LEVEL_SUB_OFFICE,
+        'sub-office' => self::LEVEL_SUB_OFFICE,
         'wing' => self::LEVEL_WING,
         'wings' => self::LEVEL_WING,
         'section' => self::LEVEL_SECTION,
@@ -321,6 +340,8 @@ final class HrmsOrganogram
     {
         return match ($level) {
             self::LEVEL_HEAD => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgHeadResource::class,
+            self::LEVEL_REGIONAL_OFFICE => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgRegionalOfficeResource::class,
+            self::LEVEL_SUB_OFFICE => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubOfficeResource::class,
             self::LEVEL_WING => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource::class,
             self::LEVEL_SECTION => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgSectionResource::class,
             self::LEVEL_SUB_SECTION_1 => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource::class,
@@ -337,12 +358,51 @@ final class HrmsOrganogram
     public static function childLevelFor(string $level): ?string
     {
         return match ($level) {
-            self::LEVEL_HEAD => self::LEVEL_WING,
+            self::LEVEL_HEAD => self::LEVEL_REGIONAL_OFFICE,
+            self::LEVEL_REGIONAL_OFFICE => self::LEVEL_SUB_OFFICE,
+            self::LEVEL_SUB_OFFICE => self::LEVEL_WING,
             self::LEVEL_WING => self::LEVEL_SECTION,
             self::LEVEL_SECTION => self::LEVEL_SUB_SECTION_1,
             self::LEVEL_SUB_SECTION_1 => self::LEVEL_SUB_SECTION_2,
             default => null,
         };
+    }
+
+    /**
+     * Ordered organogram levels for sidebar navigation.
+     *
+     * @return list<string>
+     */
+    public static function sidebarLevels(): array
+    {
+        return [
+            self::LEVEL_HEAD,
+            self::LEVEL_WING,
+            self::LEVEL_SECTION,
+            self::LEVEL_SUB_SECTION_1,
+            self::LEVEL_SUB_SECTION_2,
+        ];
+    }
+
+    public static function usesOfficeScope(string $level): bool
+    {
+        return in_array($level, [
+            self::LEVEL_WING,
+            self::LEVEL_SECTION,
+            self::LEVEL_SUB_SECTION_1,
+            self::LEVEL_SUB_SECTION_2,
+        ], true);
+    }
+
+    public static function requiresParentPicker(string $level): bool
+    {
+        if ($level === self::LEVEL_WING) {
+            return true;
+        }
+
+        $parentLevel = self::parentLevelFor($level);
+
+        return $parentLevel !== null && $level !== self::LEVEL_REGIONAL_OFFICE;
     }
 
     /**
@@ -394,7 +454,24 @@ final class HrmsOrganogram
 
     public static function canCreateAtLevel(string $level): bool
     {
-        return $level !== self::LEVEL_HEAD;
+        return $level !== self::LEVEL_HEAD && ! self::isSeedOnlyListLevel($level);
+    }
+
+    /**
+     * Wings list = Director Generals only. Section-level "Director (...)" titles must not appear as wings.
+     */
+    public static function applyDirectorGeneralWingScope(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q): void {
+            $q->where('name', 'like', 'Director General%')
+                ->orWhere('name', 'not like', 'Director (%');
+        });
+    }
+
+    /** Levels seeded from the organogram PDF — list in admin only, no create/edit. */
+    public static function isSeedOnlyListLevel(string $level): bool
+    {
+        return $level === self::LEVEL_SUB_OFFICE;
     }
 
     /** Only the HQ head node is structurally fixed; wings are CRUD-managed (seeded wings use {@see isCanonicalWing}). */
@@ -430,7 +507,53 @@ final class HrmsOrganogram
             return false;
         }
 
+        if ($unit->level === self::LEVEL_REGIONAL_OFFICE && self::regionalOfficeHasDependents($unit)) {
+            return false;
+        }
+
+        if ($unit->level === self::LEVEL_SUB_OFFICE && self::subOfficeHasDependents($unit)) {
+            return false;
+        }
+
         return true;
+    }
+
+    public static function regionalOfficeHasDependents(HrmsOrgUnit $unit): bool
+    {
+        if ($unit->level !== self::LEVEL_REGIONAL_OFFICE) {
+            return false;
+        }
+
+        $hasSubOffices = HrmsOrgUnit::query()
+            ->active()
+            ->where('level', self::LEVEL_SUB_OFFICE)
+            ->where('parentId', $unit->id)
+            ->exists();
+
+        if ($hasSubOffices) {
+            return true;
+        }
+
+        return HrmsOrgUnit::query()
+            ->active()
+            ->where('level', self::LEVEL_WING)
+            ->where('officeScope', HrmsOfficeScope::REGIONAL_OFFICE)
+            ->where('parentId', $unit->id)
+            ->exists();
+    }
+
+    public static function subOfficeHasDependents(HrmsOrgUnit $unit): bool
+    {
+        if ($unit->level !== self::LEVEL_SUB_OFFICE) {
+            return false;
+        }
+
+        return HrmsOrgUnit::query()
+            ->active()
+            ->where('level', self::LEVEL_WING)
+            ->where('officeScope', HrmsOfficeScope::SUB_OFFICE)
+            ->where('parentId', $unit->id)
+            ->exists();
     }
 
     public static function suggestWingCode(string $name, ?string $excludeId = null): string
@@ -474,6 +597,8 @@ final class HrmsOrganogram
     public static function uniqueExternalIdForLevel(string $level, string $code): string
     {
         $prefix = match ($level) {
+            self::LEVEL_REGIONAL_OFFICE => 'org-ro-',
+            self::LEVEL_SUB_OFFICE => 'org-so-',
             self::LEVEL_WING => 'org-wing-',
             self::LEVEL_SECTION => 'org-sec-',
             self::LEVEL_SUB_SECTION_1 => 'org-ss1-',
@@ -532,6 +657,8 @@ final class HrmsOrganogram
     {
         return match ($level) {
             self::LEVEL_HEAD => 'hrms_org_heads',
+            self::LEVEL_REGIONAL_OFFICE => 'hrms_org_regional_offices',
+            self::LEVEL_SUB_OFFICE => 'hrms_org_sub_offices',
             self::LEVEL_WING => 'hrms_org_wings',
             self::LEVEL_SECTION => 'hrms_org_sections',
             self::LEVEL_SUB_SECTION_1 => 'hrms_org_section_1',

@@ -26,6 +26,8 @@ final class HrmsRouting
 
     public const RESOURCE_DESIGNATIONS = 'designations';
 
+    public const RESOURCE_APPOINTMENT_TYPES = 'appointment-types';
+
     public const RESOURCE_EMPLOYEES = 'employee';
 
     public const RESOURCE_ATTENDANCES = 'attendances';
@@ -33,6 +35,8 @@ final class HrmsRouting
     public const RESOURCE_LEAVE_REQUESTS = 'leave-management';
 
     public const RESOURCE_JOBS = 'jobs';
+
+    public const RESOURCE_KNOWLEDGE_HUB = 'knowledge-hub';
 
     /** Filament custom page slugs (plural / nested). */
     /** HR admin training programs (ESS employee training uses {@see PAGE_MY_TRAININGS}). */
@@ -46,6 +50,8 @@ final class HrmsRouting
     public const PAGE_MY_ATTENDANCE = 'attendance';
 
     public const PAGE_MY_TRAININGS = 'trainings';
+
+    public const PAGE_MY_KNOWLEDGE_HUB = 'knowledge';
 
     public const PAGE_ONBOARDING_CHECKLISTS = 'onboarding-checklists';
 
@@ -68,6 +74,8 @@ final class HrmsRouting
             'my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
             'my-leave-requests' => self::PAGE_MY_LEAVE_REQUESTS,
             'my-attendance' => self::PAGE_MY_ATTENDANCE,
+            'hrms/knowledge' => self::PAGE_MY_KNOWLEDGE_HUB,
+            'knowledge' => self::PAGE_MY_KNOWLEDGE_HUB,
             'onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
             'recruitment/pipeline' => self::RESOURCE_JOBS,
             'recruitment/schedule-interview' => self::RESOURCE_JOBS,
@@ -133,14 +141,17 @@ final class HrmsRouting
             [
                 self::RESOURCE_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,
+                self::RESOURCE_APPOINTMENT_TYPES,
                 self::RESOURCE_ATTENDANCES,
                 self::RESOURCE_LEAVE_REQUESTS,
                 self::RESOURCE_JOBS,
+                self::RESOURCE_KNOWLEDGE_HUB,
                 self::PAGE_TRAINING_PROGRAMS,
                 self::PAGE_REPORTS,
                 self::PAGE_MY_LEAVE_REQUESTS,
                 self::PAGE_MY_ATTENDANCE,
                 self::PAGE_MY_TRAININGS,
+                self::PAGE_MY_KNOWLEDGE_HUB,
                 self::PAGE_ONBOARDING_CHECKLISTS,
             ],
         )));

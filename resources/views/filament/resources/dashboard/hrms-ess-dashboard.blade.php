@@ -8,6 +8,8 @@
     $balanceCards = $employeeId ? HrmsEss::leaveBalanceCards($employeeId) : [];
     $recentLeave = $employeeId ? HrmsEss::recentLeaveRows($employeeId, 4) : [];
     $leaveUrl = \App\Filament\Pages\MyHrmsLeave::getUrl();
+    $recordCounts = $employeeId ? HrmsEss::employeeRecordCounts($employeeId) : ['serviceRecords' => 0, 'trainingRecords' => 0];
+    $myRecordsUrl = \App\Filament\Resources\Profiles\Pages\Profile::recordsTabUrl();
 @endphp
 
 <div class="fi-hrms-shell hrms-ui-ref hrms-ess-dashboard">
@@ -118,6 +120,27 @@
                 </x-hrms.metric-grid>
 
                 <div class="grid grid-cols-12 gap-6">
+                    <x-hrms.list-data-panel :title="__('My service & training records')" class="col-span-12">
+                        <x-slot name="filters">
+                            <a href="{{ $myRecordsUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave shrink-0">
+                                <span class="font-semibold me-1" aria-hidden="true">+</span>{{ __('Manage records') }}
+                            </a>
+                        </x-slot>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-1">
+                            <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3">
+                                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">{{ __('Service records') }}</p>
+                                <p class="text-2xl font-semibold text-slate-800 tabular-nums mb-0">{{ $recordCounts['serviceRecords'] ?? 0 }}</p>
+                            </div>
+                            <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3">
+                                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">{{ __('Training records') }}</p>
+                                <p class="text-2xl font-semibold text-slate-800 tabular-nums mb-0">{{ $recordCounts['trainingRecords'] ?? 0 }}</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-textmuted mt-4 mb-0 px-1">
+                            {{ __('Add or update your service history and training from your profile. HR can also maintain these when creating or editing your employee record.') }}
+                        </p>
+                    </x-hrms.list-data-panel>
+
                     <x-hrms.list-data-panel :title="__('Recent leave')" class="col-span-12">
                         <x-slot name="filters">
                             <a href="{{ $leaveUrl }}" class="ti-btn ti-btn-sm ti-btn-secondary btn-wave shrink-0">

@@ -247,6 +247,7 @@ final class HrmsDashboardMetrics
     {
         $types = HrmsEmployeeType::query()
             ->active()
+            ->listed()
             ->orderBy('sortOrder')
             ->orderBy('name')
             ->get();
@@ -364,5 +365,15 @@ final class HrmsDashboardMetrics
             'absent' => $absent,
             'late' => $late,
         ];
+    }
+
+    /**
+     * Static sanctioned strength table from Master Data "data check" sheet.
+     *
+     * @return array<string, mixed>
+     */
+    public static function sanctionedStrengthDataCheck(): array
+    {
+        return HrmsSanctionedStrengthDataCheck::dataset();
     }
 }

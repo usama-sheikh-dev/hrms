@@ -22,6 +22,8 @@ class HrmsDesignation extends Model
         'level',
         'status',
         'orgHeadId',
+        'orgRegionalOfficeId',
+        'orgSubOfficeId',
         'orgWingId',
         'orgSectionId',
         'orgSubSection1Id',
@@ -32,6 +34,8 @@ class HrmsDesignation extends Model
     {
         return [
             'orgHeadId' => 'integer',
+            'orgRegionalOfficeId' => 'integer',
+            'orgSubOfficeId' => 'integer',
             'orgWingId' => 'integer',
             'orgSectionId' => 'integer',
             'orgSubSection1Id' => 'integer',

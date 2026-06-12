@@ -25,6 +25,7 @@ class HrmsRolePermissionsSeeder extends Seeder
             'HRMS_ADMIN' => [
                 'HRMS_DASHBOARD' => $full,
                 'HRMS_ORG_UNITS' => $full,
+                'HRMS_APPOINTMENT_TYPES' => $full,
                 'HRMS_DESIGNATIONS' => $full,
                 'HRMS_EMPLOYEES' => $full,
                 'HRMS_EMPLOYEE_DOCUMENTS' => $full,
@@ -35,6 +36,7 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_PAYROLL_EXECUTE' => $full,
                 'HRMS_RECRUITMENT' => $full,
                 'HRMS_REPORTS' => $full,
+                'HRMS_KNOWLEDGE_HUB' => $full,
                 'HRMS_SELF_PROFILE' => $full,
                 'HRMS_SELF_PAYSLIP' => $full,
             ],
@@ -51,6 +53,7 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_PAYROLL_EXECUTE' => $payrollRun,
                 'HRMS_RECRUITMENT' => $full,
                 'HRMS_REPORTS' => $readOnly,
+                'HRMS_KNOWLEDGE_HUB' => $full,
             ],
             'HRMS_EMPLOYEE' => [
                 'HRMS_DASHBOARD' => $readOnly,
@@ -58,6 +61,7 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_SELF_PAYSLIP' => $readOnly,
                 'HRMS_LEAVE' => ['create' => 1, 'read' => 1, 'update' => 1, 'delete' => 0],
                 'HRMS_ATTENDANCE' => $employeeAttendanceMark,
+                'HRMS_KNOWLEDGE_HUB' => $readOnly,
             ],
         ];
 

@@ -2,6 +2,7 @@
     'placeholder' => 'Search...',
     'wireModel' => 'listSearch',
     'compact' => false,
+    'live' => true,
 ])
 
 <div @class([
@@ -10,7 +11,11 @@
 ])>
     <input
         type="search"
-        wire:model.live.debounce.300ms="{{ $wireModel }}"
+        @if($live)
+            wire:model.live.debounce.300ms="{{ $wireModel }}"
+        @else
+            wire:model="{{ $wireModel }}"
+        @endif
         class="form-control hrms-list-filter-control pr-8 w-full"
         placeholder="{{ $placeholder }}"
     >

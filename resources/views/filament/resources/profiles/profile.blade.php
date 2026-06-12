@@ -122,6 +122,9 @@
                                                     <li class="nav-item" role="presentation">
                                                         <button class="nav-link w-full text-start rounded-md" data-hs-tab="#profile-employee-tab-pane" type="button" role="tab">{{ __('Employee information') }}</button>
                                                     </li>
+                                                    <li class="nav-item" role="presentation">
+                                                        <button class="nav-link w-full text-start rounded-md" data-hs-tab="#profile-records-tab-pane" type="button" role="tab">{{ __('My records') }}</button>
+                                                    </li>
                                                 @endif
                                             </ul>
                                             <div class="tab-content" id="profile-tabs">
@@ -193,6 +196,37 @@
                                                                 :role-label="$hrmsRoleLabel"
                                                                 :placement-steps="$hrmsPlacementSteps"
                                                             />
+                                                        </div>
+                                                    </div>
+                                                    <div class="tab-pane p-0 border-0 hidden" id="profile-records-tab-pane" role="tabpanel">
+                                                        <div class="hrms-ui-ref profile-employee-records p-4">
+                                                            <p class="text-sm text-textmuted mb-4">{{ __('Add or update your service and training history. HR-initiated actions are shown below for reference.') }}</p>
+                                                            <div class="box border border-defaultborder rounded-xl p-4 mb-4">
+                                                                <h4 class="font-semibold text-[15px] mb-3">{{ __('Service records') }}</h4>
+                                                                @include('filament.resources.hrms.employees.partials.service-records-repeater')
+                                                            </div>
+                                                            <div class="box border border-defaultborder rounded-xl p-4 mb-4">
+                                                                <h4 class="font-semibold text-[15px] mb-3">{{ __('Training records') }}</h4>
+                                                                @include('filament.resources.hrms.employees.partials.training-records-repeater')
+                                                            </div>
+                                                            <div class="flex justify-end mb-6">
+                                                                <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveMyEmployeeRecords" wire:loading.attr="disabled">
+                                                                    <span wire:loading.remove wire:target="saveMyEmployeeRecords">{{ __('Save records') }}</span>
+                                                                    <span wire:loading wire:target="saveMyEmployeeRecords">{{ __('Saving…') }}</span>
+                                                                </button>
+                                                            </div>
+                                                            <div class="box border border-defaultborder rounded-xl p-4">
+                                                                <h4 class="font-semibold text-[15px] mb-3">{{ __('HR actions (read-only)') }}</h4>
+                                                                <x-hrms.employee-record-history-tables
+                                                                    :employee="$hrmsEmployee"
+                                                                    :show-service-records="false"
+                                                                    :show-training-records="false"
+                                                                    :show-hr-actions="true"
+                                                                />
+                                                                @if($hrmsEmployee->disciplinaryActions->isEmpty() && $hrmsEmployee->interTransfers->isEmpty() && $hrmsEmployee->deputationPeriods->isEmpty())
+                                                                    <p class="text-sm text-textmuted mb-0">{{ __('No HR actions on record.') }}</p>
+                                                                @endif
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 @endif
@@ -329,10 +363,31 @@
             });
         }
 
+        function activateProfileTab(paneId) {
+            const trigger = document.querySelector('[data-hs-tab="#' + paneId + '"]');
+            if (!trigger) return;
+            trigger.click();
+        }
+
+        function openProfileTabFromQuery() {
+            const tab = new URLSearchParams(window.location.search).get('tab');
+            if (tab === 'records') {
+                activateProfileTab('profile-records-tab-pane');
+            } else if (tab === 'employee') {
+                activateProfileTab('profile-employee-tab-pane');
+            }
+        }
+
         document.addEventListener('livewire:init', initProfilePictureHandlers);
-        document.addEventListener('DOMContentLoaded', bindAvatarProfilePictureInput);
+        document.addEventListener('DOMContentLoaded', function() {
+            bindAvatarProfilePictureInput();
+            openProfileTabFromQuery();
+        });
         document.addEventListener('livewire:navigated', function() {
-            setTimeout(bindAvatarProfilePictureInput, 100);
+            setTimeout(function() {
+                bindAvatarProfilePictureInput();
+                openProfileTabFromQuery();
+            }, 100);
         });
     })();
 </script>

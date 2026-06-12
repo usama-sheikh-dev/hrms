@@ -122,7 +122,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee"
+                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveInterTransferAction,saveDeputationAction"
                                     >
                                         @forelse($employeesPaginator as $employee)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
@@ -155,6 +155,19 @@
                                                             <li>
                                                                 <a href="{{ \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('edit', ['record' => $employee]) }}" class="ti-dropdown-item">
                                                                     <i class="ri-pencil-line me-2"></i>Edit
+                                                                </a>
+                                                            </li>
+                                                        @endif
+                                                        @if(\App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::canEdit($employee))
+                                                            <li><hr class="dropdown-divider my-1"></li>
+                                                            <li>
+                                                                <a
+                                                                    href="javascript:void(0);"
+                                                                    role="button"
+                                                                    class="ti-dropdown-item"
+                                                                    wire:click.stop="openMoreActionsModal({{ $employee->id }})"
+                                                                >
+                                                                    <i class="ri-more-2-line me-2"></i>{{ __('More') }}
                                                                 </a>
                                                             </li>
                                                         @endif
@@ -224,6 +237,8 @@
             </div>
         </div>
     </div>
+
+    @include('filament.resources.hrms.employees.partials.employee-action-modals')
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

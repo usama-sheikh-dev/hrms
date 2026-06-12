@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\HrmsOfficeScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +22,9 @@ class HrmsOrgWing extends Model
     protected $fillable = [
         'externalId',
         'headId',
+        'regionalOfficeId',
+        'subOfficeId',
+        'officeScope',
         'code',
         'name',
         'sortOrder',
@@ -28,10 +32,16 @@ class HrmsOrgWing extends Model
         'status',
     ];
 
+    protected $attributes = [
+        'officeScope' => HrmsOfficeScope::HEAD_OFFICE,
+    ];
+
     protected function casts(): array
     {
         return [
             'headId' => 'integer',
+            'regionalOfficeId' => 'integer',
+            'subOfficeId' => 'integer',
             'sortOrder' => 'integer',
             'isFixed' => 'boolean',
             'createdAt' => 'datetime',
@@ -44,6 +54,16 @@ class HrmsOrgWing extends Model
         return $this->belongsTo(HrmsOrgHead::class, 'headId');
     }
 
+    public function regionalOffice(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgRegionalOffice::class, 'regionalOfficeId');
+    }
+
+    public function subOffice(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSubOffice::class, 'subOfficeId');
+    }
+
     public function sections(): HasMany
     {
         return $this->hasMany(HrmsOrgSection::class, 'wingId');
@@ -52,5 +72,10 @@ class HrmsOrgWing extends Model
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
+    }
+
+    public function scopeOfficeScope($query, string $scope)
+    {
+        return $query->where('officeScope', $scope);
     }
 }

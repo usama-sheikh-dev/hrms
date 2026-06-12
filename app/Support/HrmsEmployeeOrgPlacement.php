@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsOrgHead;
+use App\Models\HrmsOrgRegionalOffice;
 use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
 use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
 use Illuminate\Support\Collection;
@@ -17,6 +19,8 @@ final class HrmsEmployeeOrgPlacement
     /** @var array<string, string> */
     public const FIELD_BY_LEVEL = [
         HrmsOrganogram::LEVEL_HEAD => 'orgHeadId',
+        HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'orgRegionalOfficeId',
+        HrmsOrganogram::LEVEL_SUB_OFFICE => 'orgSubOfficeId',
         HrmsOrganogram::LEVEL_WING => 'orgWingId',
         HrmsOrganogram::LEVEL_SECTION => 'orgSectionId',
         HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'orgSubSection1Id',
@@ -26,6 +30,8 @@ final class HrmsEmployeeOrgPlacement
     /** @var list<string> */
     public const LEVEL_ORDER = [
         HrmsOrganogram::LEVEL_HEAD,
+        HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
+        HrmsOrganogram::LEVEL_SUB_OFFICE,
         HrmsOrganogram::LEVEL_WING,
         HrmsOrganogram::LEVEL_SECTION,
         HrmsOrganogram::LEVEL_SUB_SECTION_1,
@@ -35,14 +41,24 @@ final class HrmsEmployeeOrgPlacement
     /**
      * @return array<int, string>
      */
-    public static function optionsForLevel(string $level, ?int $parentId, ?string $roleCode = null): array
-    {
-        if ($level !== HrmsOrganogram::LEVEL_HEAD && ! $parentId) {
+    public static function optionsForLevel(
+        string $level,
+        ?int $parentId,
+        ?string $roleCode = null,
+        ?string $officeScope = null,
+    ): array {
+        if ($level !== HrmsOrganogram::LEVEL_HEAD
+            && $level !== HrmsOrganogram::LEVEL_REGIONAL_OFFICE
+            && ! $parentId) {
             return [];
         }
 
+        if ($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
+            $parentId = $parentId ?? HrmsOrganogram::headUnitId();
+        }
+
         if (HrmsOrganogram::usesTierTables()) {
-            return self::tierOptionsForLevel($level, $parentId, $roleCode);
+            return self::tierOptionsForLevel($level, $parentId, $roleCode, $officeScope);
         }
 
         $query = HrmsOrgUnit::query()
@@ -53,6 +69,14 @@ final class HrmsEmployeeOrgPlacement
 
         if ($level === HrmsOrganogram::LEVEL_HEAD) {
             return $query->pluck('name', 'id')->all();
+        }
+
+        if ($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
+            return $query->where('parentId', HrmsOrganogram::headUnit()?->id)->pluck('name', 'id')->all();
+        }
+
+        if (filled($officeScope) && HrmsOrganogram::usesOfficeScope($level)) {
+            $query->where('officeScope', $officeScope);
         }
 
         $filterRole = HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($level, $roleCode);
@@ -70,23 +94,35 @@ final class HrmsEmployeeOrgPlacement
     /**
      * @return array<int, string>
      */
-    private static function tierOptionsForLevel(string $level, ?int $parentId, ?string $roleCode): array
-    {
+    private static function tierOptionsForLevel(
+        string $level,
+        ?int $parentId,
+        ?string $roleCode,
+        ?string $officeScope,
+    ): array {
         $filterRole = HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($level, $roleCode);
+        $scope = $officeScope ?? HrmsOfficeScope::HEAD_OFFICE;
 
         return match ($level) {
             HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->active()->orderBy('name')->pluck('name', 'id')->all(),
-            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()
                 ->active()
-                ->where('headId', $parentId)
                 ->orderBy('sortOrder')
                 ->orderBy('name')
-                ->get()
-                ->mapWithKeys(fn (HrmsOrgWing $u): array => [$u->id => self::formatWingLabel($u)])
+                ->pluck('name', 'id')
                 ->all(),
+            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()
+                ->active()
+                ->where('regionalOfficeId', $parentId)
+                ->orderBy('sortOrder')
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->all(),
+            HrmsOrganogram::LEVEL_WING => self::wingTierOptions($parentId, $scope, $filterRole),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()
                 ->active()
                 ->where('wingId', $parentId)
+                ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $scope))
                 ->with('wing')
                 ->orderBy('sortOrder')
                 ->orderBy('name')
@@ -97,6 +133,7 @@ final class HrmsEmployeeOrgPlacement
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()
                 ->active()
                 ->where('sectionId', $parentId)
+                ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $scope))
                 ->with('section')
                 ->orderBy('sortOrder')
                 ->orderBy('name')
@@ -107,6 +144,7 @@ final class HrmsEmployeeOrgPlacement
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()
                 ->active()
                 ->where('section1Id', $parentId)
+                ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $scope))
                 ->with('section1')
                 ->orderBy('sortOrder')
                 ->orderBy('name')
@@ -116,6 +154,53 @@ final class HrmsEmployeeOrgPlacement
                 ->all(),
             default => [],
         };
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function wingTierOptions(?int $parentId, string $scope, ?string $filterRole): array
+    {
+        if (! $parentId) {
+            return [];
+        }
+
+        $query = HrmsOrgWing::query()
+            ->active()
+            ->orderBy('sortOrder')
+            ->orderBy('name');
+
+        $query = match ($scope) {
+            HrmsOfficeScope::REGIONAL_OFFICE => $query->where(function ($q) use ($parentId): void {
+                $subOfficeIds = HrmsOrgSubOffice::query()
+                    ->where('regionalOfficeId', $parentId)
+                    ->pluck('id');
+
+                $q->where(function ($q2) use ($parentId): void {
+                    $q2->where('officeScope', HrmsOfficeScope::REGIONAL_OFFICE)
+                        ->where('regionalOfficeId', $parentId);
+                });
+
+                if ($subOfficeIds->isNotEmpty()) {
+                    $q->orWhere(function ($q2) use ($subOfficeIds): void {
+                        $q2->where('officeScope', HrmsOfficeScope::SUB_OFFICE)
+                            ->whereIn('subOfficeId', $subOfficeIds);
+                    });
+                }
+            }),
+            HrmsOfficeScope::SUB_OFFICE => $query
+                ->where('officeScope', HrmsOfficeScope::SUB_OFFICE)
+                ->where('subOfficeId', $parentId),
+            default => $query
+                ->where('officeScope', $scope)
+                ->where('headId', $parentId),
+        };
+
+        return $query
+            ->get()
+            ->filter(fn (HrmsOrgWing $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
+            ->mapWithKeys(fn (HrmsOrgWing $u): array => [$u->id => self::formatWingLabel($u)])
+            ->all();
     }
 
     public static function formatWingLabel(HrmsOrgWing $wing): string
@@ -136,6 +221,12 @@ final class HrmsEmployeeOrgPlacement
     {
         $headId = HrmsOrganogram::headUnitId();
         $roleCode = $data['roleLevelCode'] ?? null;
+        $officeScope = $data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+
+        if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+            $data['orgRegionalOfficeId'] = null;
+            $data['orgSubOfficeId'] = null;
+        }
 
         if ($headId && (filled($data['orgWingId'] ?? null) || HrmsNavttcRoleLevels::isHqHierarchy($roleCode))) {
             $data['orgHeadId'] = $headId;
@@ -147,6 +238,8 @@ final class HrmsEmployeeOrgPlacement
             $data['orgSectionId'] = null;
             $data['orgSubSection1Id'] = null;
             $data['orgSubSection2Id'] = null;
+            $data['orgRegionalOfficeId'] = null;
+            $data['orgSubOfficeId'] = null;
         }
 
         foreach (self::LEVEL_ORDER as $level) {
@@ -155,8 +248,8 @@ final class HrmsEmployeeOrgPlacement
             if (! $parentLevel) {
                 continue;
             }
-            $parentField = self::FIELD_BY_LEVEL[$parentLevel];
-            if (blank($data[$parentField] ?? null)) {
+            $parentField = self::FIELD_BY_LEVEL[$parentLevel] ?? null;
+            if ($parentField && blank($data[$parentField] ?? null)) {
                 self::clearFromLevel($data, $level);
             }
         }
@@ -181,6 +274,23 @@ final class HrmsEmployeeOrgPlacement
     }
 
     /**
+     * Clear NAVTTC name keys and reporting manager when office scope changes.
+     *
+     * @param  callable(string, mixed): void  $set
+     */
+    public static function clearHierarchySelections(callable $set): void
+    {
+        $set('navttcWing', null);
+        $set('navttcDirector', null);
+        $set('navttcDd', null);
+        $set('navttcAdPost', null);
+        $set('designationPick', null);
+        $set('managerId', null);
+        $set('reportingManagerLabel', null);
+        $set('reportingManager', null);
+    }
+
+    /**
      * @param  callable(string, mixed): void  $set
      */
     public static function clearDescendants(callable $set, string $fromLevel): void
@@ -198,11 +308,20 @@ final class HrmsEmployeeOrgPlacement
         }
     }
 
-    public static function formatPlacementPath(?int $headId, ?int $wingId, ?int $sectionId, ?int $ss1Id, ?int $ss2Id): string
-    {
+    public static function formatPlacementPath(
+        ?int $headId,
+        ?int $regionalOfficeId,
+        ?int $subOfficeId,
+        ?int $wingId,
+        ?int $sectionId,
+        ?int $ss1Id,
+        ?int $ss2Id,
+    ): string {
         if (HrmsOrganogram::usesTierTables()) {
             $parts = array_filter([
                 $headId ? HrmsOrgHead::query()->whereKey($headId)->value('name') : null,
+                $regionalOfficeId ? HrmsOrgRegionalOffice::query()->whereKey($regionalOfficeId)->value('name') : null,
+                $subOfficeId ? HrmsOrgSubOffice::query()->whereKey($subOfficeId)->value('name') : null,
                 $wingId ? HrmsOrgWing::query()->whereKey($wingId)->value('name') : null,
                 $sectionId ? HrmsOrgSection::query()->whereKey($sectionId)->value('name') : null,
                 $ss1Id ? HrmsOrgSection1::query()->whereKey($ss1Id)->value('name') : null,
@@ -212,7 +331,7 @@ final class HrmsEmployeeOrgPlacement
             return implode(' › ', $parts);
         }
 
-        $ids = array_filter([$headId, $wingId, $sectionId, $ss1Id, $ss2Id]);
+        $ids = array_filter([$headId, $regionalOfficeId, $subOfficeId, $wingId, $sectionId, $ss1Id, $ss2Id]);
         if ($ids === []) {
             return '';
         }
@@ -224,7 +343,7 @@ final class HrmsEmployeeOrgPlacement
             ->keyBy('id');
 
         $parts = [];
-        foreach ([$headId, $wingId, $sectionId, $ss1Id, $ss2Id] as $id) {
+        foreach ([$headId, $regionalOfficeId, $subOfficeId, $wingId, $sectionId, $ss1Id, $ss2Id] as $id) {
             if (! $id || ! $units->has($id)) {
                 continue;
             }
@@ -233,5 +352,4 @@ final class HrmsEmployeeOrgPlacement
 
         return implode(' › ', $parts);
     }
-
 }

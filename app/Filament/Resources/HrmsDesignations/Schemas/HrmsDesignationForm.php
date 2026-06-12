@@ -14,6 +14,12 @@ class HrmsDesignationForm
     {
         return $schema
             ->components([
+                Section::make('NAVTTC role & hierarchy')
+                    ->schema(array_merge(
+                        HrmsDesignationNavttcHierarchyForm::schema(),
+                        HrmsDesignationLegacyOrgForm::schema(),
+                    ))
+                    ->columns(1),
                 Section::make('Designation details')
                     ->schema([
                         TextInput::make('name')
@@ -27,12 +33,6 @@ class HrmsDesignationForm
                             ->maxLength(50),
                     ])
                     ->columns(2),
-                Section::make('NAVTTC role & hierarchy')
-                    ->schema(array_merge(
-                        HrmsDesignationNavttcHierarchyForm::schema(),
-                        HrmsDesignationLegacyOrgForm::schema(),
-                    ))
-                    ->columns(1),
             ]);
     }
 }

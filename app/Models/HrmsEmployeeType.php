@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\HrmsAppointmentTypeCatalog;
+use App\Support\HrmsEmployeeAppointmentTerms;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsEmployeeType extends Model
 {
-    /** Appointment types hidden from create/edit employee forms. */
-    private const EXCLUDED_FROM_FORM_CODES = ['dpl'];
+    /** @var list<string> Legacy codes removed from the system (never listed or offered in forms). */
+    public const REMOVED_CODES = ['dpl'];
 
     protected $table = 'hrms_employee_types';
 
@@ -23,6 +25,7 @@ class HrmsEmployeeType extends Model
     protected $fillable = [
         'code',
         'name',
+        'category',
         'sortOrder',
         'status',
         'calculationBasis',
@@ -62,17 +65,103 @@ class HrmsEmployeeType extends Model
     }
 
     /**
+     * Exclude legacy types purged from admin UI and employee forms.
+     */
+    public function scopeListed($query)
+    {
+        return $query->whereNotIn('code', self::REMOVED_CODES);
+    }
+
+    public function categoryLabel(): string
+    {
+        if (filled($this->category)) {
+            return (string) $this->category;
+        }
+
+        return HrmsAppointmentTypeCatalog::categoryForCode($this->code);
+    }
+
+    public function isCanonical(): bool
+    {
+        return HrmsAppointmentTypeCatalog::isCanonical($this->code);
+    }
+
+    /**
+     * Appointment types are deactivated, not removed, when deleted from admin.
+     */
+    public function delete()
+    {
+        if (! $this->exists) {
+            return null;
+        }
+
+        if ($this->status === 'inactive') {
+            return true;
+        }
+
+        $this->status = 'inactive';
+
+        return $this->save();
+    }
+
+    public function employeesCount(): int
+    {
+        return $this->employees()->count();
+    }
+
+    public function calculationBasisLabel(): string
+    {
+        return match ($this->calculationBasis) {
+            HrmsEmployeeAppointmentTerms::BASIS_DOB_RETIREMENT_AGE => __('Till retirement age (DOB)'),
+            HrmsEmployeeAppointmentTerms::BASIS_JOINING_DURATION => __('Fixed term (joining date)'),
+            default => __('Custom'),
+        };
+    }
+
+    public function termSummary(): string
+    {
+        if ($this->calculationBasis === HrmsEmployeeAppointmentTerms::BASIS_DOB_RETIREMENT_AGE) {
+            return $this->retirementAgeYears
+                ? sprintf(__('Till age %d'), (int) $this->retirementAgeYears)
+                : (string) ($this->durationLabel ?: '—');
+        }
+
+        if (filled($this->durationLabel)) {
+            return (string) $this->durationLabel;
+        }
+
+        $parts = [];
+        if ($this->durationYears) {
+            $parts[] = $this->durationYears.' yr';
+        }
+        if ($this->durationMonths) {
+            $parts[] = $this->durationMonths.' mo';
+        }
+        if ($this->durationDays) {
+            $parts[] = $this->durationDays.' d';
+        }
+
+        if ($parts === []) {
+            return '—';
+        }
+
+        $summary = implode(', ', $parts);
+
+        if ($this->isExtendable) {
+            $summary .= $this->maxExtensionYears
+                ? sprintf(' (%s %d yr)', __('ext. up to'), (int) $this->maxExtensionYears)
+                : ' ('.__('extendable').')';
+        }
+
+        return $summary;
+    }
+
+    /**
      * Label shown in create/edit employee appointment dropdown (no duration suffix).
      */
     public function getFormLabelAttribute(): string
     {
-        $name = (string) $this->name;
-
-        return (string) preg_replace(
-            '/ — (?:6 months|1 year|5 years)$/u',
-            '',
-            $name,
-        );
+        return (string) $this->name;
     }
 
     /**
@@ -83,9 +172,11 @@ class HrmsEmployeeType extends Model
         $shortByCode = [
             'regular' => 'Regular',
             'promotion' => 'Promotion',
-            'pps' => 'Contract — PPS',
-            'spps' => 'Contract — SPPS',
-            'short_term_expert' => 'Contract — Short Term',
+            'pps_6_months' => 'PPS — 6 mo',
+            'pps_1_year' => 'PPS — 1 yr',
+            'pps_5_years' => 'PPS — 5 yr',
+            'spps' => 'SPPS',
+            'short_term_expert' => 'Short Term Expert',
             'deputation' => 'Deputation',
             'acting_charge' => 'Acting Charge',
             'additional_charge' => 'Additional Charge',
@@ -125,7 +216,7 @@ class HrmsEmployeeType extends Model
     {
         return static::query()
             ->active()
-            ->whereNotIn('code', self::EXCLUDED_FROM_FORM_CODES)
+            ->listed()
             ->orderBy('sortOrder')
             ->orderBy('name')
             ->get()

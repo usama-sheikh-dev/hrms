@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsDesignations\Schemas;
 
+use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
+use App\Support\HrmsOfficeScope;
+use App\Support\HrmsOfficeScopeOrgForm;
 use App\Support\HrmsOrganogram;
 use App\Support\NavttcHqHierarchy;
 use Filament\Forms\Components\Hidden;
@@ -18,7 +21,12 @@ final class HrmsDesignationNavttcHierarchyForm
      */
     public static function schema(): array
     {
+        $usesHeadOfficeNavttc = fn (callable $get): bool => NavttcHqHierarchy::isHqPostRole($get('roleLevelCode'))
+            && ($get('officeScope') ?? HrmsOfficeScope::HEAD_OFFICE) === HrmsOfficeScope::HEAD_OFFICE;
+
         return [
+            ...HrmsOfficeScopeOrgForm::employeeCascadeFields(),
+
             Select::make('roleLevelCode')
                 ->label('NAVTTC role')
                 ->options(fn (): array => HrmsNavttcRoleLevels::employeeFormSelectOptions(includeOrderPrefix: false, includeBps: false))
@@ -33,6 +41,8 @@ final class HrmsDesignationNavttcHierarchyForm
                         $placement = HrmsEmployeeRoleOrgPlacement::resetPlacementForRoleChange(
                             [
                                 'orgHeadId' => HrmsOrganogram::headUnitId(),
+                                'orgRegionalOfficeId' => $get('orgRegionalOfficeId'),
+                                'orgSubOfficeId' => $get('orgSubOfficeId'),
                                 'orgWingId' => $get('orgWingId'),
                                 'orgSectionId' => $get('orgSectionId'),
                                 'orgSubSection1Id' => $get('orgSubSection1Id'),
@@ -65,7 +75,7 @@ final class HrmsDesignationNavttcHierarchyForm
                 ->required()
                 ->live()
                 ->placeholder('Select wing')
-                ->visible(fn (callable $get): bool => NavttcHqHierarchy::isHqPostRole($get('roleLevelCode')))
+                ->visible($usesHeadOfficeNavttc)
                 ->afterStateUpdated(function (callable $set): void {
                     $set('navttcDirector', null);
                     $set('navttcDd', null);
@@ -81,7 +91,7 @@ final class HrmsDesignationNavttcHierarchyForm
                 ->required()
                 ->live()
                 ->placeholder('Select director')
-                ->visible(fn (callable $get): bool => NavttcHqHierarchy::isHqPostRole($get('roleLevelCode'))
+                ->visible(fn (callable $get): bool => $usesHeadOfficeNavttc($get)
                     && $get('roleLevelCode') !== HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL
                     && filled($get('navttcWing')))
                 ->afterStateUpdated(function (callable $set): void {
@@ -103,10 +113,12 @@ final class HrmsDesignationNavttcHierarchyForm
                 ->placeholder(fn (callable $get): string => $get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR
                     ? 'Select designation'
                     : 'Select DD post')
-                ->visible(fn (callable $get): bool => (
-                    $get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR
-                    || NavttcHqHierarchy::isAdPostRole($get('roleLevelCode'))
-                ) && filled($get('navttcDirector')))
+                ->visible(fn (callable $get): bool => $usesHeadOfficeNavttc($get)
+                    && (
+                        $get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR
+                        || NavttcHqHierarchy::isAdPostRole($get('roleLevelCode'))
+                    )
+                    && filled($get('navttcDirector')))
                 ->afterStateUpdated(function (callable $set): void {
                     $set('navttcAdPost', null);
                 }),
@@ -139,17 +151,18 @@ final class HrmsDesignationNavttcHierarchyForm
                     ? 'No AD posts under this DD'
                     : 'Select designation')
                 ->live()
-                ->visible(fn (callable $get): bool => NavttcHqHierarchy::isAdPostRole($get('roleLevelCode'))
+                ->visible(fn (callable $get): bool => $usesHeadOfficeNavttc($get)
+                    && NavttcHqHierarchy::isAdPostRole($get('roleLevelCode'))
                     && filled($get('navttcDd'))),
         ];
     }
 
+    /**
+     * @param  callable(string, mixed): void  $set
+     */
     private static function resetHierarchy(callable $set): void
     {
-        $set('navttcWing', null);
-        $set('navttcDirector', null);
-        $set('navttcDd', null);
-        $set('navttcAdPost', null);
+        HrmsEmployeeOrgPlacement::clearHierarchySelections($set);
         $set('orgWingId', null);
         $set('orgSectionId', null);
         $set('orgSubSection1Id', null);

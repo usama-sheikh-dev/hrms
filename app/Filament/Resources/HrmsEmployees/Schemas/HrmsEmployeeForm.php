@@ -104,13 +104,13 @@ class HrmsEmployeeForm
                                 ->dehydrated()
                                 ->visible(fn ($livewire) => ! $isCreate($livewire)),
                             Select::make('employeeTypeId')
-                                ->label('Type of appointment')
+                                ->label('Name')
                                 ->options(fn (): array => HrmsEmployeeType::formSelectOptions())
                                 ->default(fn () => HrmsEmployeeType::query()->where('code', 'regular')->value('id'))
                                 ->native(true)
                                 ->required()
                                 ->live()
-                                ->placeholder('Select type of appointment')
+                                ->placeholder('Select name')
                                 ->afterStateUpdated(function (callable $set, callable $get): void {
                                     self::syncAppointmentTerms($set, $get);
                                 }),
@@ -134,6 +134,26 @@ class HrmsEmployeeForm
                         ],
                     ))
                     ->columns($cols),
+
+                Section::make('Service records')
+                    ->description('Add past and current postings. Use + Add More for additional rows.')
+                    ->schema([
+                        View::make('filament.resources.hrms.employees.partials.service-records-repeater')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(1)
+                    ->collapsible()
+                    ->collapsed(fn ($livewire): bool => $isCreate($livewire)),
+
+                Section::make('Training records')
+                    ->description('Add workshops, courses, and certifications. Use + Add More for additional rows.')
+                    ->schema([
+                        View::make('filament.resources.hrms.employees.partials.training-records-repeater')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(1)
+                    ->collapsible()
+                    ->collapsed(fn ($livewire): bool => $isCreate($livewire)),
 
                 Section::make('Service & qualification documents')
                     ->schema([
@@ -176,7 +196,10 @@ class HrmsEmployeeForm
     public static function legacyPlacementFromGet(callable $get): array
     {
         return [
+            'officeScope' => $get('officeScope'),
             'orgHeadId' => $get('orgHeadId') ?: HrmsOrganogram::headUnitId(),
+            'orgRegionalOfficeId' => $get('orgRegionalOfficeId'),
+            'orgSubOfficeId' => $get('orgSubOfficeId'),
             'orgWingId' => $get('orgWingId'),
             'orgSectionId' => $get('orgSectionId'),
             'orgSubSection1Id' => $get('orgSubSection1Id'),
@@ -346,11 +369,14 @@ class HrmsEmployeeForm
 
         $set('managerId', self::suggestManagerIdFromData([
             'roleLevelCode' => $roleCode,
+            'officeScope' => $get('officeScope'),
             'navttcWing' => $get('navttcWing'),
             'navttcDirector' => $get('navttcDirector'),
             'navttcDd' => $get('navttcDd'),
             'navttcAdPost' => $get('navttcAdPost'),
             'orgHeadId' => $get('orgHeadId'),
+            'orgRegionalOfficeId' => $get('orgRegionalOfficeId'),
+            'orgSubOfficeId' => $get('orgSubOfficeId'),
             'orgWingId' => $get('orgWingId'),
             'orgSectionId' => $get('orgSectionId'),
             'orgSubSection1Id' => $get('orgSubSection1Id'),

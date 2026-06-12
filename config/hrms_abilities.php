@@ -32,6 +32,11 @@ return [
     'recruitment.delete' => ['HRMS_RECRUITMENT', 'delete'],
     'reports.view' => ['HRMS_REPORTS', 'read'],
 
+    'knowledge.view' => ['HRMS_KNOWLEDGE_HUB', 'read'],
+    'knowledge.create' => ['HRMS_KNOWLEDGE_HUB', 'create'],
+    'knowledge.update' => ['HRMS_KNOWLEDGE_HUB', 'update'],
+    'knowledge.delete' => ['HRMS_KNOWLEDGE_HUB', 'delete'],
+
     'self.profile.view' => ['HRMS_SELF_PROFILE', 'read'],
     'self.payslip.view' => ['HRMS_SELF_PAYSLIP', 'read'],
     'self.leave.request' => ['HRMS_LEAVE', 'create'],
