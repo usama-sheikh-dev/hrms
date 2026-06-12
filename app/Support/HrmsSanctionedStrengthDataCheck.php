@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Services\Hrms\HrmsSanctionedStrengthService;
+
 /**
- * Static "data check" sanctioned strength snapshot (Master Data workbook).
+ * Sanctioned strength snapshot (Master Data workbook + live hrms_posts aggregates).
  */
 final class HrmsSanctionedStrengthDataCheck
 {
@@ -13,6 +15,14 @@ final class HrmsSanctionedStrengthDataCheck
      * @return array<string, mixed>
      */
     public static function dataset(): array
+    {
+        return HrmsSanctionedStrengthService::dataset();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function staticDataset(): array
     {
         /** @var array<string, mixed> $data */
         $data = require database_path('seeders/data/navttc_sanctioned_strength_data_check.php');
@@ -25,7 +35,7 @@ final class HrmsSanctionedStrengthDataCheck
      */
     public static function tableRows(): array
     {
-        return self::dataset()['rows'] ?? [];
+        return self::staticDataset()['rows'] ?? [];
     }
 
     /**
@@ -33,7 +43,7 @@ final class HrmsSanctionedStrengthDataCheck
      */
     public static function naibQasidRows(): array
     {
-        return self::dataset()['naibQasidByOffice'] ?? [];
+        return self::staticDataset()['naibQasidByOffice'] ?? [];
     }
 
     /**
@@ -41,6 +51,6 @@ final class HrmsSanctionedStrengthDataCheck
      */
     public static function footnotes(): array
     {
-        return self::dataset()['footnotes'] ?? [];
+        return self::staticDataset()['footnotes'] ?? [];
     }
 }

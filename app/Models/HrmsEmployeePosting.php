@@ -54,4 +54,9 @@ class HrmsEmployeePosting extends Model
     {
         return $this->belongsTo(HrmsEmployee::class, 'employeeId');
     }
+
+    public function post(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPost::class, 'postId');
+    }
 }

@@ -368,12 +368,12 @@ final class HrmsDashboardMetrics
     }
 
     /**
-     * Static sanctioned strength table from Master Data "data check" sheet.
+     * Sanctioned strength from hrms_posts (falls back to Master Data snapshot).
      *
      * @return array<string, mixed>
      */
     public static function sanctionedStrengthDataCheck(): array
     {
-        return HrmsSanctionedStrengthDataCheck::dataset();
+        return \App\Services\Hrms\HrmsSanctionedStrengthService::dataset();
     }
 }
