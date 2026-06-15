@@ -3,9 +3,8 @@
 
     $employee = HrmsEss::employeeForUser(auth()->user());
     $employeeId = $employee ? (int) $employee->id : null;
-    $metrics = $employeeId ? HrmsEss::dashboardMetrics($employeeId) : [];
     $attendance = $employeeId ? HrmsEss::attendanceSummary($employeeId) : [];
-    $balanceCards = $employeeId ? HrmsEss::leaveBalanceCards($employeeId) : [];
+    $leaveSummary = $employeeId ? HrmsEss::leaveSummaryLast30Days($employeeId) : [];
     $recentLeave = $employeeId ? HrmsEss::recentLeaveRows($employeeId, 4) : [];
     $leaveUrl = \App\Filament\Pages\MyHrmsLeave::getUrl();
     $recordCounts = $employeeId ? HrmsEss::employeeRecordCounts($employeeId) : ['serviceRecords' => 0, 'trainingRecords' => 0];
@@ -22,43 +21,16 @@
                     {{ __('No active employee record is linked to this login. Re-run the employee demo seeder or contact HR.') }}
                 </div>
             @else
-                @php
-                    $balanceTones = ['leave', 'present', 'neutral', 'late'];
-                @endphp
-
                 <x-hrms.metric-grid :title="__('Leave')" variant="ref">
                     <x-hrms.metric-card
-                        :label="__('Leave records')"
-                        :value="$metrics['leaveRecords'] ?? 0"
-                        :subline="__('Just Approved')"
-                        icon="ri-file-list-3-line"
+                        :label="__('Last 30 days')"
+                        :value="$leaveSummary['daysLast30'] ?? 0"
+                        :subline="trans_choice(':count approved request|:count approved requests', $leaveSummary['requestsLast30'] ?? 0, ['count' => $leaveSummary['requestsLast30'] ?? 0])"
+                        icon="ri-calendar-todo-line"
                         tone="leave"
-                        colClass="col-span-12 sm:col-span-6"
-                    />
-                    <x-hrms.metric-card
-                        :label="__('On leave today')"
-                        :value="$metrics['onLeaveToday'] ?? 0"
-                        :subline="($metrics['onLeaveToday'] ?? 0) > 0 ? __('Active leave day') : __('Not on leave')"
-                        icon="ri-suitcase-line"
-                        tone="leave"
-                        colClass="col-span-12 sm:col-span-6"
+                        colClass="col-span-12"
                     />
                 </x-hrms.metric-grid>
-
-                @if(count($balanceCards) > 0)
-                    <x-hrms.metric-grid :title="__('Leave balances')" variant="ref">
-                        @foreach($balanceCards as $index => $card)
-                            <x-hrms.metric-card
-                                :label="$card['label']"
-                                :value="$card['remaining']"
-                                :subline="__('days')"
-                                :icon="$card['icon']"
-                                :tone="$balanceTones[$index % count($balanceTones)]"
-                                colClass="col-span-12 sm:col-span-6 xl:col-span-3"
-                            />
-                        @endforeach
-                    </x-hrms.metric-grid>
-                @endif
 
                 <x-hrms.metric-grid :title="__('Attendance')" variant="ref">
                     <x-hrms.metric-card

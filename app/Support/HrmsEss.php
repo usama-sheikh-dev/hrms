@@ -111,6 +111,40 @@ final class HrmsEss
             ->all();
     }
 
+    /**
+     * @return array{daysLast30: int, requestsLast30: int}
+     */
+    public static function leaveSummaryLast30Days(int $employeeId): array
+    {
+        $today = now()->startOfDay();
+        $from = now()->subDays(29)->startOfDay();
+
+        $approvedInWindow = HrmsLeaveRequest::query()
+            ->where('employeeId', $employeeId)
+            ->where('status', 'approved')
+            ->whereDate('endDate', '>=', $from->toDateString())
+            ->whereDate('startDate', '<=', $today->toDateString())
+            ->get();
+
+        $daysLast30 = 0;
+        foreach ($approvedInWindow as $request) {
+            if ($request->startDate === null || $request->endDate === null) {
+                continue;
+            }
+
+            $start = $request->startDate->copy()->startOfDay()->max($from);
+            $end = $request->endDate->copy()->startOfDay()->min($today);
+            if ($end->gte($start)) {
+                $daysLast30 += (int) $start->diffInDays($end) + 1;
+            }
+        }
+
+        return [
+            'daysLast30' => $daysLast30,
+            'requestsLast30' => $approvedInWindow->count(),
+        ];
+    }
+
     public static function dashboardMetrics(int $employeeId): array
     {
         $today = now()->toDateString();
