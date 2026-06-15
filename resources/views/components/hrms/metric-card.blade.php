@@ -24,7 +24,7 @@
 @endphp
 
 <div {{ $attributes->class([$colClass, 'flex']) }}>
-    <div class="box overflow-hidden main-content-card nvqf-ref-main-kpi hrms-metric-card h-full w-full">
+    <div class="box hrms-ref-panel hrms-metric-card nvqf-ref-main-kpi border border-slate-200/90 rounded-xl bg-white overflow-hidden h-full w-full">
         <div class="box-body">
             <div class="flex items-start justify-between mb-2">
                 <div class="min-w-0 flex-1 pe-3">
