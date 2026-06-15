@@ -112,21 +112,12 @@
                                         @forelse($unitsPaginator as $unit)
                                             <tr wire:key="hrms-org-unit-row-{{ $unit->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                                 <td class="align-middle">
-                                                    @if($viewUrl = $unitViewUrl($unit))
-                                                        <a href="{{ $viewUrl }}" class="block min-w-0 text-inherit no-underline hover:text-primary group">
-                                                            <div class="font-medium text-slate-800 group-hover:text-primary truncate">{{ $unit->name }}</div>
-                                                            @if(filled($unit->code))
-                                                                <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->code }}</div>
-                                                            @endif
-                                                        </a>
-                                                    @else
-                                                        <div class="min-w-0">
-                                                            <div class="font-medium text-slate-800 truncate">{{ $unit->name }}</div>
-                                                            @if(filled($unit->code))
-                                                                <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->code }}</div>
-                                                            @endif
-                                                        </div>
-                                                    @endif
+                                                    <div class="min-w-0">
+                                                        <div class="font-medium text-slate-800 truncate">{{ $unit->name }}</div>
+                                                        @if(filled($unit->code))
+                                                            <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->code }}</div>
+                                                        @endif
+                                                    </div>
                                                 </td>
                                                 @if(filled($parentColumnLabel ?? null))
                                                     <td class="align-middle text-sm">

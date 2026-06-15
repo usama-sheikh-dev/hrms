@@ -83,12 +83,18 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function appointmentModeOptions(): array
     {
-        return [
-            ['id' => 'regular', 'name' => __('Regular')],
-            ['id' => 'deputation', 'name' => __('Deputation')],
-            ['id' => 'contract', 'name' => __('Contract')],
-            ['id' => 'charge', 'name' => __('Charge')],
-        ];
+        return HrmsEmployeeType::query()
+            ->active()
+            ->listed()
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (HrmsEmployeeType $type): array => [
+                'id' => (string) $type->code,
+                'name' => $type->formLabel,
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -251,12 +257,106 @@ final class HrmsEmployeeReportFilterCatalog
 
     public static function resolveEmployeeBps(HrmsEmployee $employee): ?int
     {
+        $fromDesignation = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->designation?->level);
+        if ($fromDesignation !== null) {
+            return $fromDesignation;
+        }
+
         $role = HrmsNavttcRoleLevels::get($employee->roleLevelCode);
         if ($role !== null) {
             return (int) $role['bps'];
         }
 
-        return HrmsNavttcRoleLevels::parseBpsFromLevel($employee->designation?->level);
+        return null;
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<HrmsEmployee>  $query
+     * @param  list<string>  $bands
+     */
+    public static function applyBpsBandFilters($query, array $bands): void
+    {
+        if ($bands === []) {
+            return;
+        }
+
+        $query->where(function ($outer) use ($bands): void {
+            foreach ($bands as $band) {
+                $outer->orWhere(function ($inner) use ($band): void {
+                    self::applySingleBpsBandConstraint($inner, (string) $band);
+                });
+            }
+        });
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<HrmsEmployee>  $query
+     */
+    private static function applySingleBpsBandConstraint($query, string $band): void
+    {
+        $band = trim($band);
+        if ($band === '') {
+            $query->whereRaw('0 = 1');
+
+            return;
+        }
+
+        $query->where(function ($q) use ($band): void {
+            $q->whereHas('designation', function ($designationQuery) use ($band): void {
+                self::applyDesignationLevelBpsConstraint($designationQuery, $band);
+            });
+
+            $roleCodes = array_values(array_filter(
+                self::roleLevelCodesMatchingBands([$band]),
+                static fn (string $code): bool => ! in_array($code, [
+                    HrmsNavttcRoleLevels::ROLE_EMPLOYEE,
+                    HrmsNavttcRoleLevels::ROLE_ASSISTANT,
+                ], true),
+            ));
+            if ($roleCodes === []) {
+                return;
+            }
+
+            $q->orWhere(function ($roleQuery) use ($roleCodes): void {
+                $roleQuery
+                    ->whereIn('roleLevelCode', $roleCodes)
+                    ->where(function ($withoutDesignationBps): void {
+                        $withoutDesignationBps
+                            ->whereNull('designationId')
+                            ->orWhereHas('designation', function ($designationQuery): void {
+                                $designationQuery->where(function ($levelQuery): void {
+                                    $levelQuery
+                                        ->whereNull('level')
+                                        ->orWhere('level', '');
+                                });
+                            });
+                    });
+            });
+        });
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Models\HrmsDesignation>  $query
+     */
+    private static function applyDesignationLevelBpsConstraint($query, string $band): void
+    {
+        if (str_contains($band, '/')) {
+            $parts = array_map('intval', explode('/', $band, 2));
+            $min = min($parts[0], $parts[1] ?? $parts[0]);
+            $max = max($parts[0], $parts[1] ?? $parts[0]);
+
+            $query->where(function ($levelQuery) use ($min, $max): void {
+                for ($bps = $min; $bps <= $max; $bps++) {
+                    $levelQuery->orWhere('level', 'like', '%BPS '.$bps.'%');
+                }
+            });
+
+            return;
+        }
+
+        if (preg_match('/^\d+$/', $band)) {
+            $query->where('level', 'like', '%BPS '.(int) $band.'%');
+        }
     }
 
     public static function appointmentModeLabel(HrmsEmployee $employee): string
@@ -266,7 +366,7 @@ final class HrmsEmployeeReportFilterCatalog
             return '—';
         }
 
-        return $type->categoryLabel();
+        return filled($type->name) ? (string) $type->name : $type->categoryLabel();
     }
 
     public static function centreLabel(HrmsEmployee $employee): string
@@ -290,51 +390,37 @@ final class HrmsEmployeeReportFilterCatalog
     }
 
     /**
+     * Resolve selected appointment filter values to employee-type codes.
+     *
      * @param  list<string>  $selectedModes
      * @return list<string>
      */
-    public static function appointmentTypeCodesForModes(array $selectedModes): array
+    public static function appointmentTypeCodesForFilter(array $selectedModes): array
     {
+        if ($selectedModes === []) {
+            return [];
+        }
+
+        $legacySlugs = ['regular', 'deputation', 'contract', 'charge'];
         $codes = [];
 
         foreach ($selectedModes as $mode) {
             $key = strtolower(trim((string) $mode));
-            $codes = array_merge($codes, match ($key) {
-                'regular' => ['regular', 'promotion'],
-                'deputation' => ['deputation'],
-                'contract' => ['pps_6_months', 'pps_1_year', 'pps_5_years', 'spps', 'short_term_expert'],
-                'charge' => ['acting_charge', 'additional_charge', 'current_charge', 'resource_person'],
-                default => [],
-            });
-        }
 
-        return array_values(array_unique($codes));
-    }
-
-    /**
-     * @param  list<string>  $selectedModes
-     * @return list<string>
-     */
-    public static function appointmentCategoriesForModes(array $selectedModes): array
-    {
-        $categories = [];
-
-        foreach ($selectedModes as $mode) {
-            $key = strtolower(trim((string) $mode));
-            $category = match ($key) {
-                'regular' => HrmsAppointmentTypeCatalog::CATEGORY_REGULAR,
-                'deputation' => HrmsAppointmentTypeCatalog::CATEGORY_DEPUTATION,
-                'contract' => HrmsAppointmentTypeCatalog::CATEGORY_CONTRACT,
-                'charge' => HrmsAppointmentTypeCatalog::CATEGORY_CHARGE,
-                default => null,
-            };
-
-            if ($category !== null) {
-                $categories[] = $category;
+            if (in_array($key, $legacySlugs, true)) {
+                $codes = array_merge($codes, match ($key) {
+                    'regular' => ['regular', 'promotion'],
+                    'deputation' => ['deputation'],
+                    'contract' => ['pps_6_months', 'pps_1_year', 'pps_5_years', 'spps', 'short_term_expert'],
+                    'charge' => ['acting_charge', 'additional_charge', 'current_charge', 'resource_person'],
+                    default => [],
+                });
+            } else {
+                $codes[] = $key;
             }
         }
 
-        return array_values(array_unique($categories));
+        return array_values(array_unique($codes));
     }
 
     /**

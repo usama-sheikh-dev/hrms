@@ -87,58 +87,19 @@
                     />
                 </x-hrms.metric-grid>
 
-                <x-hrms.metric-grid :title="__('Training')" variant="ref">
-                    <x-hrms.metric-card
-                        :label="__('Total')"
-                        :value="$metrics['trainingTotal'] ?? 0"
-                        :subline="__('Active enrollments')"
-                        icon="ri-book-open-line"
-                        tone="neutral"
-                        colClass="col-span-12 sm:col-span-6 xl:col-span-3"
-                    />
-                    <x-hrms.metric-card
-                        :label="__('Nominated')"
-                        :value="$metrics['trainingNominated'] ?? 0"
-                        icon="ri-send-plane-line"
-                        tone="late"
-                        colClass="col-span-12 sm:col-span-6 xl:col-span-3"
-                    />
-                    <x-hrms.metric-card
-                        :label="__('Approved')"
-                        :value="$metrics['trainingApproved'] ?? 0"
-                        icon="ri-checkbox-circle-line"
-                        tone="present"
-                        colClass="col-span-12 sm:col-span-6 xl:col-span-3"
-                    />
-                    <x-hrms.metric-card
-                        :label="__('Completed')"
-                        :value="$metrics['trainingCompleted'] ?? 0"
-                        icon="ri-award-line"
-                        tone="present"
-                        colClass="col-span-12 sm:col-span-6 xl:col-span-3"
-                    />
-                </x-hrms.metric-grid>
-
                 <div class="grid grid-cols-12 gap-6">
-                    <x-hrms.list-data-panel :title="__('My service & training records')" class="col-span-12">
+                    <x-hrms.list-data-panel :title="__('My service records')" class="col-span-12">
                         <x-slot name="filters">
                             <a href="{{ $myRecordsUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave shrink-0">
                                 <span class="font-semibold me-1" aria-hidden="true">+</span>{{ __('Manage records') }}
                             </a>
                         </x-slot>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-1 gap-4 p-1">
                             <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3">
                                 <p class="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">{{ __('Service records') }}</p>
                                 <p class="text-2xl font-semibold text-slate-800 tabular-nums mb-0">{{ $recordCounts['serviceRecords'] ?? 0 }}</p>
                             </div>
-                            <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3">
-                                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">{{ __('Training records') }}</p>
-                                <p class="text-2xl font-semibold text-slate-800 tabular-nums mb-0">{{ $recordCounts['trainingRecords'] ?? 0 }}</p>
-                            </div>
                         </div>
-                        <p class="text-sm text-textmuted mt-4 mb-0 px-1">
-                            {{ __('Add or update your service history and training from your profile. HR can also maintain these when creating or editing your employee record.') }}
-                        </p>
                     </x-hrms.list-data-panel>
 
                     <x-hrms.list-data-panel :title="__('Recent leave')" class="col-span-12">

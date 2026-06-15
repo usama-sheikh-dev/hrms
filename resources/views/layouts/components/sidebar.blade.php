@@ -59,15 +59,6 @@
                             </li>
                         @endif
 
-                        @if(\App\Filament\Pages\MyHrmsTraining::canAccess())
-                            <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
-                                <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
-                                    <x-hrms.sidebar-icon name="training" />
-                                    <span class="side-menu__label">{{ __('Training') }}</span>
-                                </a>
-                            </li>
-                        @endif
-
                         @if(\App\Filament\Pages\MyHrmsKnowledgeHub::canAccess())
                             <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">
                                 <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">

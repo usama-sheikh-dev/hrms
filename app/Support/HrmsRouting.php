@@ -75,7 +75,6 @@ final class HrmsRouting
             'my-leave-requests' => self::PAGE_MY_LEAVE_REQUESTS,
             'my-attendance' => self::PAGE_MY_ATTENDANCE,
             'hrms/knowledge' => self::PAGE_MY_KNOWLEDGE_HUB,
-            'knowledge' => self::PAGE_MY_KNOWLEDGE_HUB,
             'onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
             'recruitment/pipeline' => self::RESOURCE_JOBS,
             'recruitment/schedule-interview' => self::RESOURCE_JOBS,
@@ -153,6 +152,7 @@ final class HrmsRouting
                 self::PAGE_MY_TRAININGS,
                 self::PAGE_MY_KNOWLEDGE_HUB,
                 self::PAGE_ONBOARDING_CHECKLISTS,
+                'profile',
             ],
         )));
     }

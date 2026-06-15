@@ -2,6 +2,8 @@
 @php
     $headerUser = auth()->user();
     $isHrmsShellPage = \App\Support\HrmsRouting::isFilamentHrmsShellRequest($headerUser);
+    $isInstituteDashboardUser = $headerUser
+        && $headerUser->hasAnyRole(\App\Filament\Resources\Dashboard\Pages\Dashboard::instituteRegistrationDashboardRoleCodes());
 @endphp
 
 <header @class([

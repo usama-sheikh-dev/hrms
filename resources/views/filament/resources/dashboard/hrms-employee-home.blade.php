@@ -54,7 +54,7 @@
                         @if($myRecordsUrl)
                             <li class="mb-3">
                                 <a href="{{ $myRecordsUrl }}" class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-slate-800 hover:bg-slate-50 transition-colors">
-                                    <span class="font-medium">{{ __('My service & training records') }}</span>
+                                    <span class="font-medium">{{ __('My service records') }}</span>
                                     <span class="text-slate-400 text-sm" aria-hidden="true">→</span>
                                 </a>
                             </li>

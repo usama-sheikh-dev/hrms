@@ -1,26 +1,11 @@
-@php
-    $resource = \App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource::class;
-@endphp
-
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
-    <div class="main-content app-content hrms-ref-canvas">
+<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>    <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="$article->title" class="mb-4 pt-1">
-                <x-slot name="actions">
-                    @if($resource::canEdit($article))
-                        <x-reusable-primary-link
-                            :href="$resource::getUrl('edit', ['record' => $article])"
-                            :text="__('Edit')"
-                            icon="ri-pencil-line"
-                        />
-                    @endif
-                    <x-reusable-primary-link
-                        :href="$resource::getUrl('index')"
-                        :text="__('Back to list')"
-                        icon="ri-arrow-left-line"
-                    />
-                </x-slot>
-            </x-reusable-page-breadcrumb>
+            <x-reusable-page-breadcrumb
+                :current="$breadcrumbLabel"
+                :section-label="$sectionLabel"
+                :section-url="$listUrl"
+                class="mb-4 pt-1"
+            />
 
             <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white">
                 <div class="box-body px-4 py-5 md:px-6 md:py-6">

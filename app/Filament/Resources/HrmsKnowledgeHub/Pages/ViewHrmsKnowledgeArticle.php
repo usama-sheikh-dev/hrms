@@ -26,8 +26,13 @@ class ViewHrmsKnowledgeArticle extends ViewRecord
      */
     protected function getViewData(): array
     {
+        $resource = static::getResource();
+
         return [
             'article' => $this->getRecord(),
+            'sectionLabel' => $resource::getPluralModelLabel() ?? __('Knowledge Hub'),
+            'listUrl' => $resource::getUrl('index'),
+            'breadcrumbLabel' => __('View'),
         ];
     }
 }

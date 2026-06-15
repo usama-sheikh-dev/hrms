@@ -212,94 +212,22 @@ class HrmsReportWorkforceAnalytics extends Page
 
 
         if ($this->appliedBpsBandFilters !== []) {
-
-            $roleCodes = HrmsEmployeeReportFilterCatalog::roleLevelCodesMatchingBands($this->appliedBpsBandFilters);
-
-            $designationIds = HrmsEmployeeReportFilterCatalog::designationIdsMatchingBands($this->appliedBpsBandFilters);
-
-
-
-            $query->where(function (Builder $q) use ($roleCodes, $designationIds): void {
-
-                $applied = false;
-
-
-
-                if ($roleCodes !== []) {
-
-                    $q->whereIn('roleLevelCode', $roleCodes);
-
-                    $applied = true;
-
-                }
-
-
-
-                if ($designationIds !== []) {
-
-                    if ($applied) {
-
-                        $q->orWhereIn('designationId', $designationIds);
-
-                    } else {
-
-                        $q->whereIn('designationId', $designationIds);
-
-                        $applied = true;
-
-                    }
-
-                }
-
-
-
-                if (! $applied) {
-
-                    $q->whereRaw('0 = 1');
-
-                }
-
-            });
-
+            HrmsEmployeeReportFilterCatalog::applyBpsBandFilters($query, $this->appliedBpsBandFilters);
         }
 
 
 
         if ($this->appliedAppointmentModeFilters !== []) {
 
-            $typeCodes = HrmsEmployeeReportFilterCatalog::appointmentTypeCodesForModes($this->appliedAppointmentModeFilters);
+            $typeCodes = HrmsEmployeeReportFilterCatalog::appointmentTypeCodesForFilter($this->appliedAppointmentModeFilters);
 
-            $categories = HrmsEmployeeReportFilterCatalog::appointmentCategoriesForModes($this->appliedAppointmentModeFilters);
-
-
-
-            if ($typeCodes === [] && $categories === []) {
+            if ($typeCodes === []) {
 
                 $query->whereRaw('0 = 1');
 
             } else {
 
-                $query->whereHas('employeeType', function (Builder $q) use ($typeCodes, $categories): void {
-
-                    $q->where(function (Builder $inner) use ($typeCodes, $categories): void {
-
-                        if ($typeCodes !== []) {
-
-                            $inner->orWhereIn('code', $typeCodes);
-
-                        }
-
-
-
-                        if ($categories !== []) {
-
-                            $inner->orWhereIn('category', $categories);
-
-                        }
-
-                    });
-
-                });
+                $query->whereHas('employeeType', fn (Builder $q): Builder => $q->whereIn('code', $typeCodes));
 
             }
 

@@ -44,8 +44,8 @@
                 <x-hrms.list-filter-multiselect
                     :options="$appointmentModeOptions"
                     wireModel="appointmentModeFilters"
-                    :placeholder="__('All modes')"
-                    :searchPlaceholder="__('Search modes...')"
+                    :placeholder="__('All appointment types')"
+                    :searchPlaceholder="__('Search appointment types...')"
                     :label="__('Mode of appointment')"
                     :fullWidth="true"
                 />
