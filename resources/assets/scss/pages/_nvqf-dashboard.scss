@@ -110,15 +110,6 @@
     zoom: 1.25;
 }
 
-#hrms-app-shell #nvqf-dashboard-root {
-    &.nvqf-text-scale-90,
-    &.nvqf-text-scale-100,
-    &.nvqf-text-scale-112,
-    &.nvqf-text-scale-125 {
-        zoom: 1 !important;
-    }
-}
-
 // Keep specific components at default scale even when dashboard zoom changes
 // (Fixes Chart.js canvas hit-testing + keeps map readable.)
 #nvqf-dashboard-root.nvqf-text-scale-90 .nvqf-no-zoom { zoom: 1.1111111; }  // 1 / 0.9

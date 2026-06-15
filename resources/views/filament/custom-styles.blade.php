@@ -1158,18 +1158,17 @@
         50% { opacity: 0.35; }
     }
 
-    /* Font-size scaling (not zoom) — avoids blurry subpixel text on Windows */
-    #hrms-app-shell.nvqf-text-scale-90 { font-size: 93.75%; }
-    #hrms-app-shell.nvqf-text-scale-100 { font-size: 100%; }
-    #hrms-app-shell.nvqf-text-scale-112 { font-size: 112.5%; }
-    #hrms-app-shell.nvqf-text-scale-125 { font-size: 125%; }
+    /* Text size — zoom on the shared HRMS shell (all Filament HRMS pages) */
+    #hrms-app-shell.nvqf-text-scale-90 { zoom: 0.9; }
+    #hrms-app-shell.nvqf-text-scale-100 { zoom: 1; }
+    #hrms-app-shell.nvqf-text-scale-112 { zoom: 1.125; }
+    #hrms-app-shell.nvqf-text-scale-125 { zoom: 1.25; }
 
-    #hrms-app-shell #nvqf-dashboard-root.nvqf-text-scale-90,
-    #hrms-app-shell #nvqf-dashboard-root.nvqf-text-scale-100,
-    #hrms-app-shell #nvqf-dashboard-root.nvqf-text-scale-112,
-    #hrms-app-shell #nvqf-dashboard-root.nvqf-text-scale-125 {
-        zoom: 1 !important;
-    }
+    /* Standalone NVQF / registration dashboards without #hrms-app-shell */
+    #nvqf-dashboard-root.nvqf-text-scale-90 { zoom: 0.9; }
+    #nvqf-dashboard-root.nvqf-text-scale-100 { zoom: 1; }
+    #nvqf-dashboard-root.nvqf-text-scale-112 { zoom: 1.125; }
+    #nvqf-dashboard-root.nvqf-text-scale-125 { zoom: 1.25; }
 
     /*
      | Admin dashboard typography — match registration dashboard contrast

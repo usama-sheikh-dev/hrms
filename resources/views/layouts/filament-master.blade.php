@@ -337,6 +337,18 @@
                 @yield('content')
             @elseif ($isHrmsShellPage)
                 <div id="hrms-app-shell" class="hrms-app-shell hrms-ui-ref">
+                    <script>
+                        (function () {
+                            var el = document.getElementById('hrms-app-shell');
+                            if (!el) return;
+                            var s = localStorage.getItem('nvqf-dashboard-text-scale') || '100';
+                            if (['90', '100', '112', '125'].indexOf(s) < 0) s = '100';
+                            ['nvqf-text-scale-90', 'nvqf-text-scale-100', 'nvqf-text-scale-112', 'nvqf-text-scale-125'].forEach(function (c) {
+                                el.classList.remove(c);
+                            });
+                            el.classList.add('nvqf-text-scale-' + s);
+                        })();
+                    </script>
                     <div class="main-content app-content hrms-ref-canvas hrms-shell-welcome-band">
                         <x-hrms.dashboard-page-header />
                     </div>
