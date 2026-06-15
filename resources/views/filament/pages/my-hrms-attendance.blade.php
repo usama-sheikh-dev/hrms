@@ -1,72 +1,41 @@
-<div class="fi-hrms-shell hrms-ui-ref">
+@php
+    use App\Filament\Pages\MyHrmsAttendance;
+@endphp
+
+<div class="fi-hrms-shell hrms-ui-ref hrms-report-page">
+    @include('filament.pages.hrms-reports.common-styles')
+
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
             <x-reusable-page-breadcrumb :current="__('My attendance')" class="mb-4 pt-1" />
 
-            <div class="grid grid-cols-12 gap-6">
-                @php
-                    $attStatusOptions = [
-                        ['id' => '', 'name' => __('All')],
-                        ['id' => 'present', 'name' => __('Present')],
-                        ['id' => 'late', 'name' => __('Late')],
-                        ['id' => 'half_day', 'name' => __('Half day')],
-                        ['id' => 'absent', 'name' => __('Absent')],
-                        ['id' => 'on_leave', 'name' => __('On leave')],
-                    ];
-                @endphp
+            <x-hrms.module-tabs
+                wireMethod="setActiveTab"
+                :active="$this->attendanceViewTab"
+                :tabs="[
+                    ['id' => MyHrmsAttendance::TAB_DAILY, 'label' => __('Daily'), 'icon' => 'ti ti-calendar-event'],
+                    ['id' => MyHrmsAttendance::TAB_MONTHLY, 'label' => __('Monthly'), 'icon' => 'ti ti-calendar-stats'],
+                ]"
+                :ariaLabel="__('Attendance views')"
+            />
 
-                <x-hrms.list-data-panel :title="__('Attendance log')" class="col-span-12">
-                    <x-slot name="filters">
-                        <x-hrms.ess-list-date-filter />
-                        <x-hrms.list-filter-dropdown
-                            :options="$attStatusOptions"
-                            wireModel="statusFilter"
-                            :placeholder="__('All')"
-                            :searchPlaceholder="__('Search statuses...')"
-                            :compact="true"
-                        />
-                        <x-hrms.list-filter-search
-                            wireModel="tableSearch"
-                            :placeholder="__('Search status or notes...')"
-                            :compact="true"
-                        />
-                        <x-hrms.list-filter-reset :show="filled($dateFrom) || filled($dateTo) || filled($statusFilter) || filled($tableSearch)" />
-                    </x-slot>
-                    <table class="ti-custom-table ti-striped-table ti-custom-table-hover mb-0 w-full">
-                        <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
-                            <tr>
-                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Date') }}</th>
-                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('In') }}</th>
-                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Out') }}</th>
-                                <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Hours') }}</th>
-                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Status') }}</th>
-                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Source') }}</th>
-                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Note') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody wire:loading.class="opacity-50" wire:target="dateFrom,dateTo,statusFilter,tableSearch,resetFilters">
-                            @forelse($logRows as $row)
-                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                    <td class="text-sm">{{ $row['date'] }}</td>
-                                    <td class="text-sm">{{ $row['checkIn'] }}</td>
-                                    <td class="text-sm">{{ $row['checkOut'] }}</td>
-                                    <td class="text-end text-sm tabular-nums">{{ $row['hours'] }}</td>
-                                    <td>
-                                        <x-hrms.status-badge :status="$row['status']" :label="$row['statusLabel']" domain="attendance" />
-                                    </td>
-                                    <td class="text-sm">{{ $row['source'] }}</td>
-                                    <td class="text-sm text-textmuted">{{ $row['note'] }}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="text-center py-4">
-                                        <p class="text-muted mb-0">{{ __('No attendance records yet.') }}</p>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </x-hrms.list-data-panel>
+            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
+                @include('filament.pages.ess.partials.ess-attendance-report-filters', [
+                    'boxTitle' => $this->attendanceViewTab === MyHrmsAttendance::TAB_DAILY
+                        ? __('Daily attendance')
+                        : __('Monthly summary'),
+                    'activeTab' => $this->attendanceViewTab,
+                    'statusOptions' => $statusOptions,
+                    'showReset' => $showFiltersReset,
+                ])
+
+                <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white border-t border-slate-100" wire:key="ess-attendance-view-{{ $this->attendanceViewTab }}">
+                    @if($this->attendanceViewTab === MyHrmsAttendance::TAB_DAILY)
+                        @include('filament.pages.ess.partials.ess-attendance-tab-daily')
+                    @else
+                        @include('filament.pages.ess.partials.ess-attendance-tab-monthly')
+                    @endif
+                </div>
             </div>
         </div>
     </div>
