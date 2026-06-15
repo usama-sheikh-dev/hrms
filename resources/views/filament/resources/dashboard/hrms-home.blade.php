@@ -37,7 +37,7 @@
                     :subline="__('Active :active | Inactive :inactive', ['active' => $overviewKpis['employeesActive'], 'inactive' => $overviewKpis['employeesInactive']])"
                     icon="ri-team-line"
                     :palette="1"
-                    colClass="col-span-12 sm:col-span-6 xl:col-span-3"
+                    colClass="col-span-12 md:col-span-4"
                 />
                 <x-hrms.metric-card
                     :label="__('Jobs')"
@@ -45,7 +45,7 @@
                     :subline="__('Published :published | Draft :draft', ['published' => $overviewKpis['jobsPublished'], 'draft' => $overviewKpis['jobsDraft']])"
                     icon="ri-briefcase-line"
                     :palette="2"
-                    colClass="col-span-12 sm:col-span-6 xl:col-span-3"
+                    colClass="col-span-12 md:col-span-4"
                 />
                 <x-hrms.metric-card
                     :label="__('New Employee')"
@@ -53,15 +53,7 @@
                     :subline="__('Joined in the last 30 days')"
                     icon="ri-user-add-line"
                     :palette="3"
-                    colClass="col-span-12 sm:col-span-6 xl:col-span-3"
-                />
-                <x-hrms.metric-card
-                    :label="__('Programs')"
-                    :value="$overviewKpis['programsTotal']"
-                    :subline="__('Active :active | Inactive :inactive', ['active' => $overviewKpis['programsActive'], 'inactive' => $overviewKpis['programsInactive']])"
-                    icon="ri-book-open-line"
-                    :palette="4"
-                    colClass="col-span-12 sm:col-span-6 xl:col-span-3"
+                    colClass="col-span-12 md:col-span-4"
                 />
             </x-hrms.metric-grid>
 
