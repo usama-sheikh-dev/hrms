@@ -641,7 +641,7 @@ return new class extends Migration
         $this->tryFk(function (Blueprint $table): void {
             $table->foreign('qualificationId')
                 ->references('id')
-                ->on('ams_hr_qualifications')
+                ->on('hrms_qualifications')
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
         }, 'hrms_employees');
@@ -961,7 +961,7 @@ return new class extends Migration
         $this->tryFk(function (Blueprint $table): void {
             $table->foreign('qualification_id')
                 ->references('id')
-                ->on('ams_hr_qualifications')
+                ->on('hrms_qualifications')
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
         }, 'hrms_employees');

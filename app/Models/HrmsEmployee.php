@@ -179,7 +179,7 @@ class HrmsEmployee extends Model
 
     public function hrQualification(): BelongsTo
     {
-        return $this->belongsTo(AmsHrQualification::class, 'qualificationId');
+        return $this->belongsTo(HrmsQualification::class, 'qualificationId');
     }
 
     public function user(): BelongsTo

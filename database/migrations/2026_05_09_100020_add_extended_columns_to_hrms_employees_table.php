@@ -38,7 +38,7 @@ return new class extends Migration
         $this->tryAddForeign(function (Blueprint $table) {
             $table->foreign('qualificationId')
                 ->references('id')
-                ->on('ams_hr_qualifications')
+                ->on('hrms_qualifications')
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
         });

@@ -4,7 +4,7 @@ namespace App\Filament\Resources\HrmsEmployees\Schemas;
 
 use App\Filament\Resources\Concerns\HrmsFormLayout;
 use App\Filament\Resources\HrmsEmployees\Pages\CreateHrmsEmployee;
-use App\Models\AmsHrQualification;
+use App\Models\HrmsQualification;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
@@ -165,7 +165,7 @@ class HrmsEmployeeForm
                             ->nullable(),
                         Select::make('qualificationId')
                             ->label('Qualification')
-                            ->options(fn () => AmsHrQualification::query()
+                            ->options(fn () => HrmsQualification::query()
                                 ->where('active', 1)
                                 ->orderBy('index_no', 'asc')
                                 ->pluck('name', 'id'))

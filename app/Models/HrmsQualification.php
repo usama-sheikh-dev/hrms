@@ -7,9 +7,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class AmsHrQualification extends Model
+class HrmsQualification extends Model
 {
-    protected $table = 'ams_hr_qualifications';
+    protected $table = 'hrms_qualifications';
 
     public $timestamps = false;
 
