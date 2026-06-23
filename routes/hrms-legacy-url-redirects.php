@@ -440,8 +440,10 @@ Route::permanentRedirect('/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogra
 Route::permanentRedirect('/admin/leave-requests/{path}', '/admin/'.HrmsRouting::RESOURCE_LEAVE_REQUESTS.'/{path}')
     ->where('path', '.+');
 
-// ESS employee training (not HR admin training-programs).
-Route::permanentRedirect('/admin/training', '/admin/'.HrmsRouting::PAGE_MY_TRAININGS);
+// Removed training module — legacy URLs redirect to dashboard.
+Route::permanentRedirect('/admin/training', '/admin/dashboard');
+Route::permanentRedirect('/admin/trainings', '/admin/dashboard');
+Route::permanentRedirect('/admin/training-programs', '/admin/dashboard');
 
 foreach (HrmsRouting::legacyAdminPathRedirects() as $from => $to) {
     if ($from === $to) {

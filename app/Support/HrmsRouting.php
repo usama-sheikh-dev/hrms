@@ -39,17 +39,12 @@ final class HrmsRouting
     public const RESOURCE_KNOWLEDGE_HUB = 'knowledge-hub';
 
     /** Filament custom page slugs (plural / nested). */
-    /** HR admin training programs (ESS employee training uses {@see PAGE_MY_TRAININGS}). */
-    public const PAGE_TRAINING_PROGRAMS = 'training-programs';
-
     public const PAGE_REPORTS = 'reports';
 
     /** ESS (employee self-service) portal pages. */
     public const PAGE_MY_LEAVE_REQUESTS = 'leave-requests';
 
     public const PAGE_MY_ATTENDANCE = 'attendance';
-
-    public const PAGE_MY_TRAININGS = 'trainings';
 
     public const PAGE_MY_KNOWLEDGE_HUB = 'knowledge';
 
@@ -61,16 +56,10 @@ final class HrmsRouting
     public static function legacyAdminPathRedirects(): array
     {
         return [
-            'hrms/training' => self::PAGE_TRAINING_PROGRAMS,
-            'hrms/my-training' => self::PAGE_MY_TRAININGS,
             'hrms/my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
             'hrms/my-attendance' => self::PAGE_MY_ATTENDANCE,
-            'hrms/my-trainings' => self::PAGE_MY_TRAININGS,
             'hrms/my-leave-requests' => self::PAGE_MY_LEAVE_REQUESTS,
             'hrms/onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
-            'training' => self::PAGE_MY_TRAININGS,
-            'my-training' => self::PAGE_MY_TRAININGS,
-            'my-trainings' => self::PAGE_MY_TRAININGS,
             'my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
             'my-leave-requests' => self::PAGE_MY_LEAVE_REQUESTS,
             'my-attendance' => self::PAGE_MY_ATTENDANCE,
@@ -145,11 +134,9 @@ final class HrmsRouting
                 self::RESOURCE_LEAVE_REQUESTS,
                 self::RESOURCE_JOBS,
                 self::RESOURCE_KNOWLEDGE_HUB,
-                self::PAGE_TRAINING_PROGRAMS,
                 self::PAGE_REPORTS,
                 self::PAGE_MY_LEAVE_REQUESTS,
                 self::PAGE_MY_ATTENDANCE,
-                self::PAGE_MY_TRAININGS,
                 self::PAGE_MY_KNOWLEDGE_HUB,
                 self::PAGE_ONBOARDING_CHECKLISTS,
                 'profile',

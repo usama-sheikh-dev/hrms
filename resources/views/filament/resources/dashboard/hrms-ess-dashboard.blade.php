@@ -7,7 +7,7 @@
     $leaveSummary = $employeeId ? HrmsEss::leaveSummaryLast30Days($employeeId) : [];
     $recentLeave = $employeeId ? HrmsEss::recentLeaveRows($employeeId, 4) : [];
     $leaveUrl = \App\Filament\Pages\MyHrmsLeave::getUrl();
-    $recordCounts = $employeeId ? HrmsEss::employeeRecordCounts($employeeId) : ['serviceRecords' => 0, 'trainingRecords' => 0];
+    $recordCounts = $employeeId ? HrmsEss::employeeRecordCounts($employeeId) : ['serviceRecords' => 0];
     $myRecordsUrl = \App\Filament\Resources\Profiles\Pages\Profile::recordsTabUrl();
 @endphp
 

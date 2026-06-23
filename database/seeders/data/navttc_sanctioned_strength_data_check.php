@@ -8,7 +8,7 @@ declare(strict_types=1);
  * @return array<string, mixed>
  */
 return [
-    'title' => 'Existing sanctioned strength of NAVTTC',
+    'title' => 'Approved posts & vacancy summary',
     'source' => 'Master Data updated on 30 April, 2026.xls — data check',
     'asOf' => '2026-04-30',
     'rows' => [

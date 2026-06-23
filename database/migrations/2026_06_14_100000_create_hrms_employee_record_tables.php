@@ -8,27 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('hrms_employee_training_records')) {
-            Schema::create('hrms_employee_training_records', function (Blueprint $table) {
-                $table->id();
-                $table->foreignId('employeeId')
-                    ->constrained('hrms_employees')
-                    ->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-                $table->string('title', 255);
-                $table->string('provider', 255)->nullable();
-                $table->string('trainingType', 100)->nullable();
-                $table->date('startDate')->nullable();
-                $table->date('endDate')->nullable();
-                $table->string('duration', 100)->nullable();
-                $table->string('certificatePath', 500)->nullable();
-                $table->string('status', 50)->default('completed');
-                $table->text('notes')->nullable();
-                $table->timestamp('createdAt')->useCurrent();
-                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
-            });
-        }
-
         if (! Schema::hasTable('hrms_employee_disciplinary_actions')) {
             Schema::create('hrms_employee_disciplinary_actions', function (Blueprint $table) {
                 $table->id();
@@ -50,15 +29,29 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasTable('hrms_employee_inter_transfers')) {
-            Schema::create('hrms_employee_inter_transfers', function (Blueprint $table) {
+        if (! Schema::hasTable('hrms_employee_transfers')) {
+            Schema::create('hrms_employee_transfers', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('employeeId')
                     ->constrained('hrms_employees')
                     ->cascadeOnUpdate()
                     ->cascadeOnDelete();
-                $table->unsignedBigInteger('fromRegionalOfficeId')->nullable();
-                $table->unsignedBigInteger('toRegionalOfficeId')->nullable();
+                $table->string('fromOfficeScope', 50)->nullable();
+                $table->string('toOfficeScope', 50)->nullable();
+                $table->foreignId('fromOrgHeadId')->nullable()->constrained('hrms_org_heads')->cascadeOnUpdate()->nullOnDelete();
+                $table->unsignedBigInteger('fromOrgRegionalOfficeId')->nullable();
+                $table->foreignId('fromOrgSubOfficeId')->nullable()->constrained('hrms_org_sub_offices')->cascadeOnUpdate()->nullOnDelete();
+                $table->foreignId('fromOrgWingId')->nullable()->constrained('hrms_org_wings')->cascadeOnUpdate()->nullOnDelete();
+                $table->foreignId('fromOrgSectionId')->nullable()->constrained('hrms_org_sections')->cascadeOnUpdate()->nullOnDelete();
+                $table->foreignId('fromOrgSubSection1Id')->nullable()->constrained('hrms_org_section_1')->cascadeOnUpdate()->nullOnDelete();
+                $table->foreignId('fromOrgSubSection2Id')->nullable()->constrained('hrms_org_section_2')->cascadeOnUpdate()->nullOnDelete();
+                $table->foreignId('toOrgHeadId')->nullable()->constrained('hrms_org_heads')->cascadeOnUpdate()->nullOnDelete();
+                $table->unsignedBigInteger('toOrgRegionalOfficeId')->nullable();
+                $table->foreignId('toOrgSubOfficeId')->nullable()->constrained('hrms_org_sub_offices')->cascadeOnUpdate()->nullOnDelete();
+                $table->foreignId('toOrgWingId')->nullable()->constrained('hrms_org_wings')->cascadeOnUpdate()->nullOnDelete();
+                $table->foreignId('toOrgSectionId')->nullable()->constrained('hrms_org_sections')->cascadeOnUpdate()->nullOnDelete();
+                $table->foreignId('toOrgSubSection1Id')->nullable()->constrained('hrms_org_section_1')->cascadeOnUpdate()->nullOnDelete();
+                $table->foreignId('toOrgSubSection2Id')->nullable()->constrained('hrms_org_section_2')->cascadeOnUpdate()->nullOnDelete();
                 $table->foreignId('fromDesignationId')
                     ->nullable()
                     ->constrained('hrms_designations')
@@ -83,8 +76,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('hrms_employee_inter_transfers');
+        Schema::dropIfExists('hrms_employee_transfers');
         Schema::dropIfExists('hrms_employee_disciplinary_actions');
-        Schema::dropIfExists('hrms_employee_training_records');
     }
 };

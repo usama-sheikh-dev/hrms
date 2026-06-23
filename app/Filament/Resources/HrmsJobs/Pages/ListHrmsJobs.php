@@ -198,7 +198,6 @@ class ListHrmsJobs extends ListRecords
 
         $title = $job->title;
 
-        $job->applications()->delete();
         $job->delete();
 
         $this->alertType = 'success';

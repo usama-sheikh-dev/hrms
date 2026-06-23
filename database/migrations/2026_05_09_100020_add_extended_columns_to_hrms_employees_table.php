@@ -13,10 +13,6 @@ return new class extends Migration
                 $table->string('empNumber', 50)->nullable()->unique('hrms_employees_empNumber_unique')->after('id')
                     ->comment('Official emp # if different from employeeCode');
             }
-            if (! Schema::hasColumn('hrms_employees', 'projectId')) {
-                $table->unsignedBigInteger('projectId')->nullable()->after('designationId')
-                    ->comment('ERD: optional project assignment');
-            }
             if (! Schema::hasColumn('hrms_employees', 'specialization')) {
                 $table->string('specialization', 255)->nullable()->after('status');
             }
@@ -29,14 +25,6 @@ return new class extends Migration
             if (! Schema::hasColumn('hrms_employees', 'qualificationId')) {
                 $table->integer('qualificationId')->nullable()->after('domicileProvinceId');
             }
-        });
-
-        $this->tryAddForeign(function (Blueprint $table) {
-            $table->foreign('projectId')
-                ->references('id')
-                ->on('hrms_projects')
-                ->nullOnDelete()
-                ->cascadeOnUpdate();
         });
 
         $this->tryAddForeign(function (Blueprint $table) {
@@ -68,7 +56,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('hrms_employees', function (Blueprint $table) {
-            foreach (['projectId', 'domicileProvinceId', 'qualificationId'] as $col) {
+            foreach (['domicileProvinceId', 'qualificationId'] as $col) {
                 try {
                     $table->dropForeign([$col]);
                 } catch (\Throwable) {
@@ -84,7 +72,7 @@ return new class extends Migration
         });
 
         $drops = [];
-        foreach (['empNumber', 'projectId', 'specialization', 'dateOfRetirement', 'domicileProvinceId', 'qualificationId'] as $col) {
+        foreach (['empNumber', 'specialization', 'dateOfRetirement', 'domicileProvinceId', 'qualificationId'] as $col) {
             if (Schema::hasColumn('hrms_employees', $col)) {
                 $drops[] = $col;
             }

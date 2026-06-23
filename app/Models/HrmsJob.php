@@ -6,7 +6,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsJob extends Model
 {
@@ -88,11 +87,6 @@ class HrmsJob extends Model
     public function postedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'postedBy', 'loginId');
-    }
-
-    public function applications(): HasMany
-    {
-        return $this->hasMany(HrmsJobApplication::class, 'jobId');
     }
 
     public static function generateJobCode(): string

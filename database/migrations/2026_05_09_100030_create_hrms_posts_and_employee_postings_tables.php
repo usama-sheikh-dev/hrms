@@ -61,19 +61,9 @@ return new class extends Migration
                     ->constrained('hrms_departments')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
-                $table->foreignId('appointmentModeId')
-                    ->nullable()
-                    ->constrained('hrms_appointment_modes')
-                    ->cascadeOnUpdate()
-                    ->nullOnDelete();
                 $table->foreignId('actualPayScaleId')
                     ->nullable()
                     ->constrained('hrms_pay_scales')
-                    ->cascadeOnUpdate()
-                    ->nullOnDelete();
-                $table->foreignId('parentOrgId')
-                    ->nullable()
-                    ->constrained('hrms_external_depts')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
                 $table->string('sanctionedDesignation', 255)->nullable();

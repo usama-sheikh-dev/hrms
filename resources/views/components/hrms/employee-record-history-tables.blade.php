@@ -1,17 +1,20 @@
 @props([
     'employee',
     'showServiceRecords' => true,
-    'showTrainingRecords' => true,
     'showHrActions' => true,
 ])
 
 @php
     /** @var \App\Models\HrmsEmployee $employee */
+    use App\Models\HrmsEmployeeTransfer;
     $postings = $employee->relationLoaded('postings') ? $employee->postings : $employee->postings()->get();
-    $training = $employee->relationLoaded('trainingRecords') ? $employee->trainingRecords : $employee->trainingRecords()->get();
     $disciplinary = $employee->relationLoaded('disciplinaryActions') ? $employee->disciplinaryActions : $employee->disciplinaryActions()->get();
-    $transfers = $employee->relationLoaded('interTransfers') ? $employee->interTransfers : $employee->interTransfers()->with(['fromRegionalOffice', 'toRegionalOffice', 'fromDesignation', 'toDesignation'])->get();
-    $deputations = $employee->relationLoaded('deputationPeriods') ? $employee->deputationPeriods : $employee->deputationPeriods()->get();
+    $transfers = $employee->relationLoaded('transfers')
+        ? $employee->transfers
+        : $employee->transfers()->with(HrmsEmployeeTransfer::relationNames())->get();
+    $appointmentPeriods = $employee->relationLoaded('appointmentPeriods')
+        ? $employee->appointmentPeriods
+        : $employee->appointmentPeriods()->with('employeeType')->get();
     $formatDate = fn ($date) => $date?->format('M j, Y') ?? '—';
 @endphp
 
@@ -51,35 +54,7 @@
     </div>
 @endif
 
-@if($showTrainingRecords && $training->isNotEmpty())
-    <div class="mb-5">
-        <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Training records') }}</h4>
-        <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
-            <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full mb-0">
-                <thead class="bg-slate-50 border-b border-slate-100">
-                    <tr>
-                        <th class="text-start px-4 py-3">{{ __('Title') }}</th>
-                        <th class="text-start px-4 py-3">{{ __('Provider') }}</th>
-                        <th class="text-start px-4 py-3">{{ __('Period') }}</th>
-                        <th class="text-start px-4 py-3">{{ __('Status') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($training as $row)
-                        <tr>
-                            <td class="px-4 py-3 font-medium">{{ $row->title }}</td>
-                            <td class="px-4 py-3">{{ $row->provider ?: '—' }}</td>
-                            <td class="px-4 py-3">{{ $formatDate($row->startDate) }} – {{ $formatDate($row->endDate) }}</td>
-                            <td class="px-4 py-3">{{ ucfirst(str_replace('_', ' ', (string) $row->status)) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-@endif
-
-@if($showHrActions && ($disciplinary->isNotEmpty() || $transfers->isNotEmpty() || $deputations->isNotEmpty()))
+@if($showHrActions && ($disciplinary->isNotEmpty() || $transfers->isNotEmpty() || $appointmentPeriods->isNotEmpty()))
     <div class="mb-2">
         <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('HR actions history') }}</h4>
     </div>
@@ -115,7 +90,7 @@
 
 @if($showHrActions && $transfers->isNotEmpty())
     <div class="mb-5">
-        <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Inter-transfers') }}</h5>
+        <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Transfers') }}</h5>
         <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
             <table class="ti-custom-table ti-striped-table w-full mb-0 text-sm">
                 <thead class="bg-slate-50 border-b border-slate-100">
@@ -129,8 +104,8 @@
                 <tbody>
                     @foreach($transfers as $row)
                         <tr>
-                            <td class="px-4 py-2">{{ $row->fromRegionalOffice?->name ?? '—' }} / {{ $row->fromDesignation?->name ?? '—' }}</td>
-                            <td class="px-4 py-2">{{ $row->toRegionalOffice?->name ?? '—' }} / {{ $row->toDesignation?->name ?? '—' }}</td>
+                            <td class="px-4 py-2">{{ $row->fromPlacementSummary() }}</td>
+                            <td class="px-4 py-2">{{ $row->toPlacementSummary() }}</td>
                             <td class="px-4 py-2">{{ $formatDate($row->effectiveDate) }}</td>
                             <td class="px-4 py-2">{{ ucfirst((string) $row->status) }}</td>
                         </tr>
@@ -141,27 +116,29 @@
     </div>
 @endif
 
-@if($showHrActions && $deputations->isNotEmpty())
+@if($showHrActions && $appointmentPeriods->isNotEmpty())
     <div class="mb-0">
-        <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Deputation periods') }}</h5>
+        <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Appointment periods') }}</h5>
         <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
             <table class="ti-custom-table ti-striped-table w-full mb-0 text-sm">
                 <thead class="bg-slate-50 border-b border-slate-100">
                     <tr>
-                        <th class="text-start px-4 py-2">{{ __('Position at departure') }}</th>
-                        <th class="text-start px-4 py-2">{{ __('Initial period') }}</th>
-                        <th class="text-start px-4 py-2">{{ __('Extended period') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Type') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Details') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Period') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Extension') }}</th>
                         <th class="text-start px-4 py-2">{{ __('Status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach($deputations as $row)
+                    @foreach($appointmentPeriods as $row)
                         <tr>
+                            <td class="px-4 py-2">{{ $row->appointmentTypeLabel() }}</td>
                             <td class="px-4 py-2">{{ $row->positionAtDeparture ?: '—' }}</td>
-                            <td class="px-4 py-2">{{ $formatDate($row->initialPeriodFrom) }} – {{ $formatDate($row->initialPeriodTo) }}</td>
+                            <td class="px-4 py-2">{{ $formatDate($row->periodFrom) }} – {{ $formatDate($row->periodTo) }}</td>
                             <td class="px-4 py-2">
-                                @if($row->extendedPeriodFrom)
-                                    {{ $formatDate($row->extendedPeriodFrom) }} – {{ $formatDate($row->extendedPeriodTo) }}
+                                @if($row->extensionFrom)
+                                    {{ $formatDate($row->extensionFrom) }} – {{ $formatDate($row->extensionTo) }}
                                 @else
                                     —
                                 @endif

@@ -142,24 +142,19 @@ class HrmsEmployee extends Model
         return $this->hasMany(HrmsEmployeePosting::class, 'employeeId')->orderByDesc('dateFrom');
     }
 
-    public function trainingRecords(): HasMany
-    {
-        return $this->hasMany(HrmsEmployeeTrainingRecord::class, 'employeeId')->orderByDesc('startDate');
-    }
-
     public function disciplinaryActions(): HasMany
     {
         return $this->hasMany(HrmsEmployeeDisciplinaryAction::class, 'employeeId')->orderByDesc('actionDate');
     }
 
-    public function interTransfers(): HasMany
+    public function transfers(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeInterTransfer::class, 'employeeId')->orderByDesc('effectiveDate');
+        return $this->hasMany(HrmsEmployeeTransfer::class, 'employeeId')->orderByDesc('effectiveDate');
     }
 
-    public function deputationPeriods(): HasMany
+    public function appointmentPeriods(): HasMany
     {
-        return $this->hasMany(HrmsDeputationPeriod::class, 'employeeId')->orderByDesc('initialPeriodFrom');
+        return $this->hasMany(HrmsEmployeeAppointmentPeriod::class, 'employeeId')->orderByDesc('periodFrom');
     }
 
     public function attendances(): HasMany
@@ -175,11 +170,6 @@ class HrmsEmployee extends Model
     public function leaveBalances(): HasMany
     {
         return $this->hasMany(HrmsLeaveBalance::class, 'employeeId');
-    }
-
-    public function onboardingChecklist(): HasMany
-    {
-        return $this->hasMany(HrmsEmployeeOnboarding::class, 'employeeId')->orderBy('taskId');
     }
 
     public function domicileProvince(): BelongsTo

@@ -47,7 +47,7 @@ final class HrmsSanctionedStrengthService
         $naibQasidByOffice = self::naibQasidByOfficeRows();
 
         return [
-            'title' => $catalog['title'] ?? 'Existing sanctioned strength of NAVTTC',
+            'title' => $catalog['title'] ?? 'Approved posts & vacancy summary',
             'source' => 'hrms_posts / hrms_employee_postings',
             'asOf' => $catalog['asOf'] ?? now()->toDateString(),
             'rows' => $rows,

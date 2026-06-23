@@ -74,7 +74,7 @@
         >
             <div class="hrms-ss-detail-modal__header">
                 <div>
-                    <p class="hrms-ss-detail-modal__eyebrow" x-text="kind === 'office' ? '{{ __('Naib Qasid by office') }}' : '{{ __('Sanctioned strength') }}'"></p>
+                    <p class="hrms-ss-detail-modal__eyebrow" x-text="kind === 'office' ? '{{ __('Naib Qasid (BPS 1–3) — HQ & regional offices') }}' : '{{ __('Approved posts & vacancy summary') }}'"></p>
                     <h4 id="hrms-ss-detail-title" class="hrms-ss-detail-modal__title" x-text="title"></h4>
                 </div>
                 <button type="button" class="hrms-ss-detail-modal__close" @click="close()" aria-label="{{ __('Close') }}">

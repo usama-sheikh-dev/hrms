@@ -18,15 +18,6 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasTable('tbl_ref_gender')) {
-            Schema::create('tbl_ref_gender', function (Blueprint $table) {
-                $table->integer('genderId', true)->primary();
-                $table->string('gender', 255)->nullable();
-                $table->timestamp('createdAt')->useCurrent();
-                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
-            });
-        }
-
         if (! Schema::hasTable('ams_hr_qualifications')) {
             Schema::create('ams_hr_qualifications', function (Blueprint $table) {
                 $table->integer('id', true)->primary();
@@ -40,7 +31,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('ams_hr_qualifications');
-        Schema::dropIfExists('tbl_ref_gender');
         Schema::dropIfExists('tbl_ref_province');
     }
 };

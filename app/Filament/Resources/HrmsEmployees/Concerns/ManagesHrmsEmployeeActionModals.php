@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
-use App\Models\HrmsDeputationPeriod;
+use App\Models\HrmsEmployeeAppointmentPeriod;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeDisciplinaryAction;
-use App\Models\HrmsEmployeeInterTransfer;
-use App\Models\HrmsOrgRegionalOffice;
+use App\Models\HrmsEmployeeTransfer;
+use App\Models\HrmsEmployeeType;
+use App\Support\HrmsOfficeScope;
+use App\Support\HrmsEmployeeTransferPlacement;
 use App\Support\HrmsEmployeeRecordStorage;
-use Illuminate\Support\Facades\DB;
+use App\Support\HrmsOrganogram;
+
 trait ManagesHrmsEmployeeActionModals
 {
     public ?int $actionEmployeeId = null;
@@ -25,7 +28,7 @@ trait ManagesHrmsEmployeeActionModals
     public array $disciplinaryForm = [];
 
     /** @var array<string, mixed> */
-    public array $interTransferForm = [];
+    public array $transferForm = [];
 
     /** @var array<string, mixed> */
     public array $deputationForm = [];
@@ -50,7 +53,7 @@ trait ManagesHrmsEmployeeActionModals
 
         match ($action) {
             'disciplinary' => $this->initializeDisciplinaryForm(),
-            'inter_transfer' => $this->initializeInterTransferForm(),
+            'transfer' => $this->initializeTransferForm(),
             'deputation' => $this->initializeDeputationForm(),
             default => null,
         };
@@ -74,7 +77,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->actionEmployeeLabel = '';
         $this->activeEmployeeActionModal = null;
         $this->disciplinaryForm = [];
-        $this->interTransferForm = [];
+        $this->transferForm = [];
         $this->deputationForm = [];
         $this->disciplinaryDocumentFile = null;
     }
@@ -82,7 +85,7 @@ trait ManagesHrmsEmployeeActionModals
     protected function resetEmployeeActionForms(): void
     {
         $this->disciplinaryForm = [];
-        $this->interTransferForm = [];
+        $this->transferForm = [];
         $this->deputationForm = [];
         $this->disciplinaryDocumentFile = null;
     }
@@ -103,23 +106,14 @@ trait ManagesHrmsEmployeeActionModals
         $this->activeEmployeeActionModal = 'disciplinary';
     }
 
-    protected function initializeInterTransferForm(): void
+    protected function initializeTransferForm(): void
     {
         $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
 
-        $this->interTransferForm = [
-            'fromRegionalOfficeId' => $employee?->orgRegionalOfficeId ? (string) $employee->orgRegionalOfficeId : '',
-            'toRegionalOfficeId' => '',
-            'fromDesignationId' => $employee?->designationId ? (string) $employee->designationId : '',
-            'toDesignationId' => '',
-            'orderNumber' => '',
-            'orderDate' => now()->format('Y-m-d'),
-            'effectiveDate' => '',
-            'reason' => '',
-            'status' => 'pending',
-            'remarks' => '',
-        ];
-        $this->activeEmployeeActionModal = 'inter_transfer';
+        $this->transferForm = $employee
+            ? HrmsEmployeeTransferPlacement::formStateFromEmployee($employee)
+            : HrmsEmployeeTransferPlacement::emptyFormState();
+        $this->activeEmployeeActionModal = 'transfer';
     }
 
     protected function initializeDeputationForm(): void
@@ -128,8 +122,6 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->deputationForm = [
             'direction' => 'outgoing',
-            'parentOrgId' => '',
-            'borrowingOrgId' => '',
             'positionAtDeparture' => $employee?->designation?->name ?? '',
             'initialPeriodFrom' => '',
             'initialPeriodTo' => '',
@@ -187,7 +179,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->setEmployeeActionAlert('success', __('Disciplinary action recorded for :name.', ['name' => $employee->full_name]));
     }
 
-    public function saveInterTransferAction(): void
+    public function saveTransferAction(): void
     {
         if ($this->actionEmployeeId === null) {
             return;
@@ -195,57 +187,59 @@ trait ManagesHrmsEmployeeActionModals
 
         $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
         if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
-            $this->setEmployeeActionAlert('error', __('You do not have permission to record inter-transfers.'));
+            $this->setEmployeeActionAlert('error', __('You do not have permission to record transfers.'));
 
             return;
         }
 
         $validated = $this->validate([
-            'interTransferForm.fromRegionalOfficeId' => ['nullable', 'integer'],
-            'interTransferForm.toRegionalOfficeId' => ['required', 'integer'],
-            'interTransferForm.fromDesignationId' => ['nullable', 'integer'],
-            'interTransferForm.toDesignationId' => ['nullable', 'integer'],
-            'interTransferForm.orderNumber' => ['nullable', 'string', 'max:100'],
-            'interTransferForm.orderDate' => ['nullable', 'date'],
-            'interTransferForm.effectiveDate' => ['required', 'date'],
-            'interTransferForm.reason' => ['nullable', 'string'],
-            'interTransferForm.status' => ['required', 'string', 'max:50'],
-            'interTransferForm.remarks' => ['nullable', 'string'],
+            'transferForm.fromOfficeScope' => ['nullable', 'string', 'max:50'],
+            'transferForm.toOfficeScope' => ['nullable', 'string', 'max:50'],
+            'transferForm.fromOrgHeadId' => ['nullable', 'integer'],
+            'transferForm.fromOrgRegionalOfficeId' => ['nullable', 'integer'],
+            'transferForm.fromOrgSubOfficeId' => ['nullable', 'integer'],
+            'transferForm.fromOrgWingId' => ['nullable', 'integer'],
+            'transferForm.fromOrgSectionId' => ['nullable', 'integer'],
+            'transferForm.fromOrgSubSection1Id' => ['nullable', 'integer'],
+            'transferForm.fromOrgSubSection2Id' => ['nullable', 'integer'],
+            'transferForm.toOrgHeadId' => ['nullable', 'integer'],
+            'transferForm.toOrgRegionalOfficeId' => ['nullable', 'integer'],
+            'transferForm.toOrgSubOfficeId' => ['nullable', 'integer'],
+            'transferForm.toOrgWingId' => ['nullable', 'integer'],
+            'transferForm.toOrgSectionId' => ['nullable', 'integer'],
+            'transferForm.toOrgSubSection1Id' => ['nullable', 'integer'],
+            'transferForm.toOrgSubSection2Id' => ['nullable', 'integer'],
+            'transferForm.fromDesignationId' => ['nullable', 'integer'],
+            'transferForm.toDesignationId' => ['nullable', 'integer'],
+            'transferForm.orderNumber' => ['nullable', 'string', 'max:100'],
+            'transferForm.orderDate' => ['nullable', 'date'],
+            'transferForm.effectiveDate' => ['required', 'date'],
+            'transferForm.reason' => ['nullable', 'string'],
+            'transferForm.status' => ['required', 'string', 'max:50'],
+            'transferForm.remarks' => ['nullable', 'string'],
         ]);
 
-        $fromOffice = filled($validated['interTransferForm']['fromRegionalOfficeId'] ?? null)
-            ? (int) $validated['interTransferForm']['fromRegionalOfficeId']
-            : null;
-        $toOffice = (int) $validated['interTransferForm']['toRegionalOfficeId'];
+        $form = $validated['transferForm'];
 
-        if ($fromOffice !== null && $fromOffice === $toOffice) {
-            $this->addError('interTransferForm.toRegionalOfficeId', __('Destination office must differ from the origin office.'));
+        if (! HrmsEmployeeTransferPlacement::hasDestinationPlacement($form)) {
+            $this->addError('transferForm.toOrgWingId', __('Enter at least one destination placement field.'));
 
             return;
         }
 
-        HrmsEmployeeInterTransfer::query()->create([
-            'employeeId' => (int) $employee->getKey(),
-            'fromRegionalOfficeId' => filled($validated['interTransferForm']['fromRegionalOfficeId'] ?? null)
-                ? (int) $validated['interTransferForm']['fromRegionalOfficeId']
-                : null,
-            'toRegionalOfficeId' => (int) $validated['interTransferForm']['toRegionalOfficeId'],
-            'fromDesignationId' => filled($validated['interTransferForm']['fromDesignationId'] ?? null)
-                ? (int) $validated['interTransferForm']['fromDesignationId']
-                : null,
-            'toDesignationId' => filled($validated['interTransferForm']['toDesignationId'] ?? null)
-                ? (int) $validated['interTransferForm']['toDesignationId']
-                : null,
-            'orderNumber' => $validated['interTransferForm']['orderNumber'] ?: null,
-            'orderDate' => $validated['interTransferForm']['orderDate'] ?: null,
-            'effectiveDate' => $validated['interTransferForm']['effectiveDate'],
-            'reason' => $validated['interTransferForm']['reason'] ?: null,
-            'status' => $validated['interTransferForm']['status'],
-            'remarks' => $validated['interTransferForm']['remarks'] ?: null,
-        ]);
+        if (HrmsEmployeeTransferPlacement::placementsMatch($form)) {
+            $this->addError('transferForm.toOrgWingId', __('Destination placement must differ from the origin placement.'));
+
+            return;
+        }
+
+        HrmsEmployeeTransfer::query()->create(array_merge(
+            ['employeeId' => (int) $employee->getKey()],
+            HrmsEmployeeTransferPlacement::persistedAttributes($form),
+        ));
 
         $this->closeEmployeeActionModal();
-        $this->setEmployeeActionAlert('success', __('Inter-transfer action recorded for :name.', ['name' => $employee->full_name]));
+        $this->setEmployeeActionAlert('success', __('Transfer action recorded for :name.', ['name' => $employee->full_name]));
     }
 
     public function saveDeputationAction(): void
@@ -263,8 +257,6 @@ trait ManagesHrmsEmployeeActionModals
 
         $validated = $this->validate([
             'deputationForm.direction' => ['nullable', 'string', 'max:50'],
-            'deputationForm.parentOrgId' => ['nullable', 'integer'],
-            'deputationForm.borrowingOrgId' => ['nullable', 'integer'],
             'deputationForm.positionAtDeparture' => ['nullable', 'string', 'max:255'],
             'deputationForm.initialPeriodFrom' => ['required', 'date'],
             'deputationForm.initialPeriodTo' => ['required', 'date', 'after_or_equal:deputationForm.initialPeriodFrom'],
@@ -273,21 +265,20 @@ trait ManagesHrmsEmployeeActionModals
             'deputationForm.status' => ['required', 'string', 'max:50'],
         ]);
 
-        HrmsDeputationPeriod::query()->create([
+        $deputationTypeId = HrmsEmployeeType::query()->where('code', 'deputation')->value('id');
+
+        HrmsEmployeeAppointmentPeriod::query()->create([
             'employeeId' => (int) $employee->getKey(),
-            'direction' => $validated['deputationForm']['direction'] ?: null,
-            'parentOrgId' => filled($validated['deputationForm']['parentOrgId'] ?? null)
-                ? (int) $validated['deputationForm']['parentOrgId']
-                : null,
-            'borrowingOrgId' => filled($validated['deputationForm']['borrowingOrgId'] ?? null)
-                ? (int) $validated['deputationForm']['borrowingOrgId']
-                : null,
-            'positionAtDeparture' => $validated['deputationForm']['positionAtDeparture'] ?: null,
-            'initialPeriodFrom' => $validated['deputationForm']['initialPeriodFrom'],
-            'initialPeriodTo' => $validated['deputationForm']['initialPeriodTo'],
-            'extendedPeriodFrom' => $validated['deputationForm']['extendedPeriodFrom'] ?: null,
-            'extendedPeriodTo' => $validated['deputationForm']['extendedPeriodTo'] ?: null,
+            'employeeTypeId' => $deputationTypeId ? (int) $deputationTypeId : null,
+            'periodFrom' => $validated['deputationForm']['initialPeriodFrom'],
+            'periodTo' => $validated['deputationForm']['initialPeriodTo'],
+            'extensionFrom' => $validated['deputationForm']['extendedPeriodFrom'] ?: null,
+            'extensionTo' => $validated['deputationForm']['extendedPeriodTo'] ?: null,
             'status' => $validated['deputationForm']['status'],
+            'context' => array_filter([
+                'direction' => $validated['deputationForm']['direction'] ?: null,
+                'positionAtDeparture' => $validated['deputationForm']['positionAtDeparture'] ?: null,
+            ], static fn ($value): bool => $value !== null && $value !== ''),
         ]);
 
         $this->closeEmployeeActionModal();
@@ -295,15 +286,83 @@ trait ManagesHrmsEmployeeActionModals
     }
 
     /**
+     * @return array<int, string>
+     */
+    public function transferOrgOptions(string $side, string $level): array
+    {
+        return HrmsEmployeeTransferPlacement::orgOptionsForSide($this->transferForm, $side, $level);
+    }
+
+  public function updatedTransferFormFromOfficeScope(): void
+  {
+    $this->transferForm['fromOrgRegionalOfficeId'] = '';
+    $this->transferForm['fromOrgSubOfficeId'] = '';
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
+  }
+
+  public function updatedTransferFormToOfficeScope(): void
+  {
+    $this->transferForm['toOrgRegionalOfficeId'] = '';
+    $this->transferForm['toOrgSubOfficeId'] = '';
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
+  }
+
+  public function updatedTransferFormFromOrgRegionalOfficeId(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SUB_OFFICE);
+  }
+
+  public function updatedTransferFormToOrgRegionalOfficeId(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SUB_OFFICE);
+  }
+
+  public function updatedTransferFormFromOrgSubOfficeId(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_WING);
+  }
+
+  public function updatedTransferFormToOrgSubOfficeId(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_WING);
+  }
+
+  public function updatedTransferFormFromOrgWingId(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_WING);
+  }
+
+  public function updatedTransferFormToOrgWingId(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_WING);
+  }
+
+  public function updatedTransferFormFromOrgSectionId(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SECTION);
+  }
+
+  public function updatedTransferFormToOrgSectionId(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SECTION);
+  }
+
+  public function updatedTransferFormFromOrgSubSection1Id(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SUB_SECTION_1);
+  }
+
+  public function updatedTransferFormToOrgSubSection1Id(): void
+  {
+    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SUB_SECTION_1);
+  }
+
+    /**
      * @return array<int, array{id: string, name: string}>
      */
-    public function regionalOfficeOptionsForActionModals(): array
+    public function officeScopeOptionsForActionModals(): array
     {
-        return HrmsOrgRegionalOffice::query()
-            ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn ($office) => ['id' => (string) $office->id, 'name' => $office->name])
-            ->all();
+        return HrmsOfficeScope::dropdownOptions();
     }
 
     /**
@@ -315,22 +374,6 @@ trait ManagesHrmsEmployeeActionModals
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(fn ($d) => ['id' => (string) $d->id, 'name' => $d->name])
-            ->all();
-    }
-
-    /**
-     * @return array<int, array{id: string, name: string}>
-     */
-    public function externalDeptOptionsForActionModals(): array
-    {
-        if (! DB::getSchemaBuilder()->hasTable('hrms_external_depts')) {
-            return [];
-        }
-
-        return DB::table('hrms_external_depts')
-            ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn ($row) => ['id' => (string) $row->id, 'name' => (string) $row->name])
             ->all();
     }
 

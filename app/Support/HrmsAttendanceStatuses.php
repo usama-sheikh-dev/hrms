@@ -64,4 +64,76 @@ final class HrmsAttendanceStatuses
 
         return false;
     }
+
+    /**
+     * Distinct colors for dashboard / report charts (one per sheet status).
+     *
+     * @return array<string, string>
+     */
+    public static function chartColors(): array
+    {
+        return [
+            'Absent' => '#f87171',
+            'Late' => '#fbbf24',
+            'On-Duty' => '#14b8a6',
+            'Too Late' => '#fb923c',
+            'Official Duty' => '#6366f1',
+            'Earned Leave' => '#a78bfa',
+            'Other' => '#94a3b8',
+            'Official Tour' => '#38bdf8',
+        ];
+    }
+
+    public static function chartColorFor(string $status): string
+    {
+        return self::chartColors()[$status] ?? '#64748b';
+    }
+
+    public static function chartColumnAlias(string $status): string
+    {
+        return 'status_'.preg_replace('/[^a-z0-9]+/i', '_', strtolower($status));
+    }
+
+    /**
+     * SQL fragment: count rows matching a sheet status (case-insensitive).
+     */
+    public static function sqlCountCaseForStatus(string $status, string $column = 'status'): string
+    {
+        $escaped = str_replace("'", "''", $status);
+        $alias = self::chartColumnAlias($status);
+
+        return "SUM(CASE WHEN LOWER(TRIM({$column})) = LOWER('{$escaped}') THEN 1 ELSE 0 END) as `{$alias}`";
+    }
+
+    /** Whether a stored status counts toward the dashboard "Absent" series. */
+    public static function isDashboardAbsent(?string $status): bool
+    {
+        $value = strtolower(trim((string) $status));
+
+        return $value === 'absent';
+    }
+
+    /** Whether a stored status counts toward the dashboard "Present" series. */
+    public static function isDashboardPresent(?string $status): bool
+    {
+        $value = trim((string) $status);
+
+        return $value !== '' && ! self::isDashboardAbsent($value);
+    }
+
+    /**
+     * SQL expression counting rows that belong on the dashboard "Absent" bar.
+     */
+    public static function dashboardAbsentSqlCase(string $column = 'status'): string
+    {
+        return "CASE WHEN LOWER({$column}) = 'absent' THEN 1 ELSE 0 END";
+    }
+
+    /**
+     * SQL expression counting rows that belong on the dashboard "Present" bar.
+     */
+    public static function dashboardPresentSqlCase(string $column = 'status'): string
+    {
+        return "CASE WHEN TRIM({$column}) <> '' AND LOWER({$column}) <> 'absent' THEN 1 ELSE 0 END";
+    }
 }

@@ -1119,7 +1119,12 @@
 
     .hrms-ui-ref .hrms-kpi-grid__cards > .flex,
     .hrms-ui-ref .hrms-metric-grid__cards > .flex {
-        min-height: 100%;
+        min-height: 0;
+        height: auto;
+    }
+
+    .hrms-ui-ref .hrms-metric-grid__cards > .flex > .hrms-ref-kpi-strip {
+        height: auto !important;
     }
 
     /* Metric cards — registration KEY METRICS (white main-content-card) */
@@ -1393,6 +1398,100 @@
         color: #0f1729 !important;
     }
 
+    /* Equal-height attendance + employment-type panels */
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row {
+        align-items: stretch !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row > * {
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
+        height: 100% !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-header {
+        flex-shrink: 0;
+        min-height: 2.75rem;
+        align-items: center;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-dashboard-chart-panel {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: auto !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-dashboard-chart-panel .box-body {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: 100% !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-dashboard-chart-panel__body {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        min-height: 22rem !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-employee-types-panel__body {
+        min-height: 0 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-employee-types-stage {
+        position: relative;
+        flex: 1 1 auto;
+        height: 22rem;
+        min-height: 22rem;
+        max-height: 22rem;
+        overflow: hidden;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-employee-types-view {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-employee-types-view.hidden {
+        display: none !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-employee-types-view--chart .hrms-employee-types-chart {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        height: 100% !important;
+        width: 100% !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-employee-types-view--table .table-responsive {
+        height: 100%;
+        overflow-x: auto;
+        overflow-y: auto;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-attendance-trends-chart,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-employee-types-chart {
+        flex: 1 1 auto !important;
+        min-height: 22rem !important;
+        width: 100% !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-employee-types-panel .hrms-employee-types-chart {
+        min-height: 0 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .hrms-dashboard-chart-panel__footer {
+        flex-shrink: 0;
+    }
+
     .hrms-ui-ref.hrms-admin-dashboard .strength-acc-title {
         color: #0f1729 !important;
         font-weight: 600 !important;
@@ -1528,6 +1627,220 @@
     .hrms-ui-ref .hrms-kpi-palette-bg-2 { background-color: var(--hrms-kpi-palette-2) !important; color: #fff; }
     .hrms-ui-ref .hrms-kpi-palette-bg-3 { background-color: var(--hrms-kpi-palette-3) !important; color: #fff; }
     .hrms-ui-ref .hrms-kpi-palette-bg-4 { background-color: var(--hrms-kpi-palette-4) !important; color: #fff; }
+
+    /* Reference KPI strip — icon top-left, value, label, bottom accent bar */
+    .hrms-ui-ref .hrms-ref-kpi-strip {
+        --hrms-strip-accent: var(--hrms-kpi-palette-1);
+        --hrms-strip-icon: var(--hrms-kpi-palette-1);
+        --hrms-strip-icon-bg: rgba(47, 71, 152, 0.09);
+        border-radius: 16px !important;
+        border: 1px solid var(--hrms-kpi-border) !important;
+        background: #fff !important;
+        box-shadow: var(--hrms-kpi-shadow) !important;
+        transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip:hover {
+        box-shadow: 0 4px 12px rgba(15, 23, 41, 0.1) !important;
+        transform: translateY(-2px);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip[data-hrms-palette='1'] {
+        --hrms-strip-accent: #4b62be;
+        --hrms-strip-icon: #4b62be;
+        --hrms-strip-icon-bg: rgba(75, 98, 190, 0.1);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip[data-hrms-palette='2'] {
+        --hrms-strip-accent: #f59e0b;
+        --hrms-strip-icon: #d97706;
+        --hrms-strip-icon-bg: rgba(245, 158, 11, 0.12);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip[data-hrms-palette='3'] {
+        --hrms-strip-accent: #14b8a6;
+        --hrms-strip-icon: #0d9488;
+        --hrms-strip-icon-bg: rgba(20, 184, 166, 0.11);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip[data-hrms-palette='4'] {
+        --hrms-strip-accent: #e354d4;
+        --hrms-strip-icon: #db2777;
+        --hrms-strip-icon-bg: rgba(227, 84, 212, 0.1);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip[data-hrms-tone='present'] {
+        --hrms-strip-accent: #10b981;
+        --hrms-strip-icon: #059669;
+        --hrms-strip-icon-bg: rgba(16, 185, 129, 0.1);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip[data-hrms-tone='absent'] {
+        --hrms-strip-accent: #ef4444;
+        --hrms-strip-icon: #dc2626;
+        --hrms-strip-icon-bg: rgba(239, 68, 68, 0.1);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip[data-hrms-tone='late'] {
+        --hrms-strip-accent: #f59e0b;
+        --hrms-strip-icon: #d97706;
+        --hrms-strip-icon-bg: rgba(245, 158, 11, 0.12);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip[data-hrms-tone='leave'] {
+        --hrms-strip-accent: #6366f1;
+        --hrms-strip-icon: #4f46e5;
+        --hrms-strip-icon-bg: rgba(99, 102, 241, 0.1);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip__inner {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 0.875rem 1rem 0.75rem;
+        min-height: 0;
+        height: auto;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip .hrms-ref-kpi-top {
+        width: 100%;
+        margin-bottom: 0.375rem;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip .hrms-ref-kpi-icon-wrap {
+        width: 2.125rem;
+        height: 2.125rem;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--hrms-strip-icon-bg);
+        color: var(--hrms-strip-icon);
+        flex-shrink: 0;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip .hrms-ref-kpi-icon {
+        font-size: 1.125rem;
+        line-height: 1;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip .kpi-trend-chip {
+        font-size: 0.625rem;
+        font-weight: 600;
+        padding: 0.1875rem 0.4375rem;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.125rem;
+        white-space: nowrap;
+        line-height: 1.2;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip .chip-up {
+        background: rgba(16, 185, 129, 0.09);
+        color: #10b981;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip .chip-down {
+        background: rgba(239, 68, 68, 0.09);
+        color: #ef4444;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip__value {
+        font-family: 'Outfit', system-ui, sans-serif !important;
+        font-weight: 800 !important;
+        font-size: 1.5rem !important;
+        line-height: 1 !important;
+        letter-spacing: -0.02em;
+        color: #0f1729 !important;
+        margin-bottom: 0.125rem !important;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip__label {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.75rem !important;
+        font-weight: 500 !important;
+        color: #64748b !important;
+        line-height: 1.25;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip__subline {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.625rem !important;
+        font-weight: 500 !important;
+        color: #94a3b8 !important;
+        margin-top: 0.125rem !important;
+        line-height: 1.35;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip__footer {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.6875rem !important;
+        font-weight: 500 !important;
+        color: #64748b !important;
+        margin-top: 0.5rem;
+        line-height: 1.45;
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip__inner::after {
+        content: '';
+        display: block;
+        width: 100%;
+        height: 3px;
+        border-radius: 2px;
+        margin-top: 0.5rem;
+        background: var(--hrms-strip-accent);
+    }
+
+    .hrms-ui-ref .hrms-ref-kpi-strip .box-body {
+        padding: 0 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card.hrms-ref-kpi-strip .box-body,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card.hrms-ref-kpi-strip .box-body {
+        padding: 0 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card.hrms-ref-kpi-strip,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card.hrms-ref-kpi-strip {
+        height: auto !important;
+        min-height: 0 !important;
+    }
+
+    .hrms-ui-ref .hrms-metric-card--detail .hrms-ref-kpi-icon-wrap--detail {
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hrms-ui-ref .hrms-metric-card--detail .hrms-ref-kpi-icon-wrap--palette-1 {
+        background: rgba(75, 98, 190, 0.1);
+        color: #4b62be;
+    }
+
+    .hrms-ui-ref .hrms-metric-card--detail .hrms-ref-kpi-icon-wrap--palette-2 {
+        background: rgba(245, 158, 11, 0.12);
+        color: #d97706;
+    }
+
+    .hrms-ui-ref .hrms-metric-card--detail .hrms-ref-kpi-icon-wrap--palette-3 {
+        background: rgba(20, 184, 166, 0.11);
+        color: #0d9488;
+    }
+
+    .hrms-ui-ref .hrms-metric-card--detail .hrms-ref-kpi-icon-wrap--palette-4 {
+        background: rgba(227, 84, 212, 0.1);
+        color: #db2777;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card.hrms-ref-kpi-strip,
+    .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card.hrms-ref-kpi-strip {
+        border-radius: 16px !important;
+    }
 
     /* List panel header + filter toolbar */
     .hrms-ui-ref .hrms-list-box-header--toolbar .hrms-list-box-header__title,
@@ -2870,6 +3183,13 @@
     .hrms-ui-ref .hrms-employee-types-chart .apexcharts-grid-borders line,
     .hrms-ui-ref .hrms-employee-types-chart .apexcharts-grid line {
         stroke: #f1f5f9 !important;
+    }
+
+    .hrms-ui-ref .hrms-employee-types-chart .apexcharts-datalabel,
+    .hrms-ui-ref .hrms-employee-types-chart .apexcharts-datalabel-label {
+        fill: #334155 !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-weight: 600 !important;
     }
 
     /* Native time picker (attendance check-in / check-out) */

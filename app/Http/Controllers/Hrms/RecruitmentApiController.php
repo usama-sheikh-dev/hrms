@@ -134,7 +134,6 @@ class RecruitmentApiController extends BaseController
     {
         $job = HrmsJob::query()->findOrFail($id);
 
-        $job->applications()->delete();
         $job->delete();
 
         return response()->json(['ok' => true]);

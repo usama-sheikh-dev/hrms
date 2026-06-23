@@ -104,13 +104,13 @@ class HrmsEmployeeForm
                                 ->dehydrated()
                                 ->visible(fn ($livewire) => ! $isCreate($livewire)),
                             Select::make('employeeTypeId')
-                                ->label('Name')
+                                ->label('Employee type')
                                 ->options(fn (): array => HrmsEmployeeType::formSelectOptions())
                                 ->default(fn () => HrmsEmployeeType::query()->where('code', 'regular')->value('id'))
                                 ->native(true)
                                 ->required()
                                 ->live()
-                                ->placeholder('Select name')
+                                ->placeholder('Select employee type')
                                 ->afterStateUpdated(function (callable $set, callable $get): void {
                                     self::syncAppointmentTerms($set, $get);
                                 }),
@@ -139,16 +139,6 @@ class HrmsEmployeeForm
                     ->description('Add past and current postings. Use + Add More for additional rows.')
                     ->schema([
                         View::make('filament.resources.hrms.employees.partials.service-records-repeater')
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(1)
-                    ->collapsible()
-                    ->collapsed(fn ($livewire): bool => $isCreate($livewire)),
-
-                Section::make('Training records')
-                    ->description('Add workshops, courses, and certifications. Use + Add More for additional rows.')
-                    ->schema([
-                        View::make('filament.resources.hrms.employees.partials.training-records-repeater')
                             ->columnSpanFull(),
                     ])
                     ->columns(1)

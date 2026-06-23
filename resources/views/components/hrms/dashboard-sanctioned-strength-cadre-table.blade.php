@@ -31,7 +31,7 @@
                     <th scope="col" class="strength-col-num strength-col-hash">{{ __('#') }}</th>
                     <th scope="col" class="strength-col-post">{{ __('Post') }}</th>
                     <th scope="col" class="strength-col-bps">{{ __('BPS') }}</th>
-                    <th scope="col" class="strength-col-num">{{ __('Sanct.') }}</th>
+                    <th scope="col" class="strength-col-num">{{ __('Sanctioned') }}</th>
                     <th scope="col" class="strength-col-num">{{ __('Filled') }}</th>
                     <th scope="col" class="strength-col-num">{{ __('Vacant') }}</th>
                 </tr>

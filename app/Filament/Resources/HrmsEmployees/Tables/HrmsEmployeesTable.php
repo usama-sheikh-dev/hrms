@@ -74,7 +74,7 @@ class HrmsEmployeesTable
                 TextColumn::make('designation.name')
                     ->label('Designation'),
                 TextColumn::make('employeeType.name')
-                    ->label('Name')
+                    ->label('Employee type')
                     ->badge(),
                 TextColumn::make('joiningDate')
                     ->label('Joining date')
