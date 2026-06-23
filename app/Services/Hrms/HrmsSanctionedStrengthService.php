@@ -185,12 +185,12 @@ final class HrmsSanctionedStrengthService
      */
     private static function naibQasidByOfficeRows(): array
     {
-        if (! Schema::hasTable('hrms_centres')) {
+        if (! Schema::hasTable('hrms_offices')) {
             return HrmsSanctionedStrengthDataCheck::naibQasidRows();
         }
 
         $officeRows = DB::table('hrms_posts as p')
-            ->join('hrms_centres as c', 'c.id', '=', 'p.centreId')
+            ->join('hrms_offices as c', 'c.id', '=', 'p.centreId')
             ->where('p.postCode', 'like', 'SS-NQ-%')
             ->selectRaw('c.name as office, COUNT(*) as sanctioned')
             ->selectRaw("SUM(CASE WHEN p.status = 'filled' OR EXISTS (

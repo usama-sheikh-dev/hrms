@@ -125,7 +125,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
      */
     private function buildNaibQasidOfficeRows(array $officeRows, int $designationId, string $asOf, $now): array
     {
-        if (! Schema::hasTable('hrms_centres')) {
+        if (! Schema::hasTable('hrms_offices')) {
             return [];
         }
 
@@ -236,7 +236,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
     private function resolveCentreId(string $officeLabel): int
     {
         $code = strtoupper(preg_replace('/[^A-Z0-9]+/i', '_', $officeLabel) ?? 'OFFICE');
-        $existingId = DB::table('hrms_centres')->where('code', $code)->value('id');
+        $existingId = DB::table('hrms_offices')->where('code', $code)->value('id');
 
         if ($existingId) {
             return (int) $existingId;
@@ -244,7 +244,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
 
         $type = str_contains(strtoupper($officeLabel), 'HQ') ? 'HQ' : 'RO';
 
-        return (int) DB::table('hrms_centres')->insertGetId([
+        return (int) DB::table('hrms_offices')->insertGetId([
             'code' => $code,
             'name' => $officeLabel,
             'type' => $type,

@@ -23,7 +23,7 @@ return new class extends Migration
                     ->nullOnDelete();
                 $table->foreignId('centreId')
                     ->nullable()
-                    ->constrained('hrms_centres')
+                    ->constrained('hrms_offices')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
                 $table->foreignId('sectionId')
@@ -53,7 +53,7 @@ return new class extends Migration
                     ->nullOnDelete();
                 $table->foreignId('centreId')
                     ->nullable()
-                    ->constrained('hrms_centres')
+                    ->constrained('hrms_offices')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
                 $table->foreignId('sectionId')

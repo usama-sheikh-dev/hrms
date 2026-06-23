@@ -32,8 +32,8 @@ return new class extends Migration
 
         // hrms_external_depts removed — no longer used.
 
-        if (! Schema::hasTable('hrms_centres')) {
-            Schema::create('hrms_centres', function (Blueprint $table) {
+        if (! Schema::hasTable('hrms_offices')) {
+            Schema::create('hrms_offices', function (Blueprint $table) {
                 $table->id();
                 $table->string('code', 30)->nullable();
                 $table->string('name', 150);
@@ -56,7 +56,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('hrms_centres');
+        Schema::dropIfExists('hrms_offices');
         Schema::dropIfExists('hrms_leave_paytypes');
         Schema::dropIfExists('hrms_pay_scales');
     }
