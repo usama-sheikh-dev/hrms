@@ -6,11 +6,11 @@ namespace App\Services\Hrms;
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
-use App\Support\HrmsAppointmentTypeCatalog;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reassigns existing employees across canonical appointment types (dashboard demo / QA).
+ * Reassigns existing employees across canonical Employee types (dashboard demo / QA).
  */
 final class HrmsEmployeeTypeDistribution
 {
@@ -39,7 +39,7 @@ final class HrmsEmployeeTypeDistribution
      */
     public static function distribute(): array
     {
-        $codes = HrmsAppointmentTypeCatalog::CANONICAL_CODES;
+        $codes = HrmsEmployeeTypeCatalog::CANONICAL_CODES;
 
         $types = HrmsEmployeeType::query()
             ->active()
@@ -52,7 +52,7 @@ final class HrmsEmployeeTypeDistribution
         $missing = array_values(array_diff($codes, $types->keys()->all()));
         if ($missing !== []) {
             throw new \RuntimeException(
-                'Missing appointment types in database: '.implode(', ', $missing).'. Run HrmsEmployeeTypesSeeder first.',
+                'Missing Employee types in database: '.implode(', ', $missing).'. Run HrmsEmployeeTypesSeeder first.',
             );
         }
 

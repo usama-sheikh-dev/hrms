@@ -6,7 +6,7 @@
 
 <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden col-span-12">
     <div class="box-header border-b border-slate-100 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <h5 class="box-title mb-0 font-semibold">{{ __('Employees') }}</h5>
+        <h5 class="box-title mb-0 font-semibold">{{ __('Employee') }}</h5>
         <div class="flex flex-wrap items-center justify-end gap-2 ms-auto">
             <x-hrms.list-filter-search
                 :placeholder="__('Search employee name, code, email...')"
@@ -89,7 +89,7 @@
                     @empty
                         <tr>
                             <td colspan="4" class="px-4 py-10 text-center text-slate-500">
-                                {{ __('No employees match the selected filters.') }}
+                                {{ __('No employee matches the selected filters.') }}
                             </td>
                         </tr>
                     @endforelse

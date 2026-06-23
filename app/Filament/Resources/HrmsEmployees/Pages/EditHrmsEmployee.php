@@ -4,7 +4,7 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Actions\HrmsDisableAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
-use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeAppointmentTerms;
+use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
@@ -21,7 +21,7 @@ use App\Support\HrmsOrganogram;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
 use App\Support\Hrms;
-use App\Support\HrmsEmployeeAppointmentTerms;
+use App\Support\HrmsEmployeeTypeTerms;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
@@ -35,7 +35,7 @@ use Filament\Support\Enums\Alignment;
 
 class EditHrmsEmployee extends EditRecord
 {
-    use AppliesHrmsEmployeeAppointmentTerms;
+    use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
@@ -136,7 +136,7 @@ class EditHrmsEmployee extends EditRecord
         );
 
         if ($this->record instanceof HrmsEmployee) {
-            $terms = HrmsEmployeeAppointmentTerms::resolveForEmployee($this->record);
+            $terms = HrmsEmployeeTypeTerms::resolveForEmployee($this->record);
             if (filled($terms['duration'])) {
                 $data['duration'] = $terms['duration'];
             }
@@ -175,7 +175,7 @@ class EditHrmsEmployee extends EditRecord
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        return $this->applyAppointmentTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
+        return $this->applyEmployeeTypeTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
     }
 
     protected function afterSave(): void
@@ -345,7 +345,6 @@ class EditHrmsEmployee extends EditRecord
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Employee'),
-            'backLabel' => 'Back to '.$plural,
         ];
     }
 }

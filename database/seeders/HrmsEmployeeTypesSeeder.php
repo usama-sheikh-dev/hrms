@@ -6,19 +6,19 @@ namespace Database\Seeders;
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
-use App\Support\HrmsAppointmentTypeCatalog;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Database\Seeder;
 
 class HrmsEmployeeTypesSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (HrmsAppointmentTypeCatalog::definitions() as $row) {
+        foreach (HrmsEmployeeTypeCatalog::definitions() as $row) {
             HrmsEmployeeType::query()->updateOrCreate(
                 ['code' => $row['code']],
                 [
                     'name' => $row['name'],
-                    'category' => HrmsAppointmentTypeCatalog::categoryForCode($row['code']),
+                    'category' => HrmsEmployeeTypeCatalog::categoryForCode($row['code']),
                     'sortOrder' => $row['sortOrder'],
                     'status' => 'active',
                     'calculationBasis' => $row['calculationBasis'],
@@ -29,14 +29,14 @@ class HrmsEmployeeTypesSeeder extends Seeder
                     'maxExtensionYears' => $row['maxExtensionYears'] ?? null,
                     'isExtendable' => $row['isExtendable'] ?? false,
                     'durationLabel' => $row['durationLabel'] ?? null,
-                    'appointmentNotes' => $row['appointmentNotes'] ?? null,
+                    'employeeTypeNotes' => $row['employeeTypeNotes'] ?? null,
                 ],
             );
         }
 
         $this->migrateConsolidatedPps();
         $this->deactivateNonCanonicalTypes();
-        $this->purgeRemovedAppointmentTypes(
+        $this->purgeRemovedEmployeeTypes(
             HrmsEmployeeType::query()->where('code', 'regular')->value('id'),
         );
     }
@@ -65,7 +65,7 @@ class HrmsEmployeeTypesSeeder extends Seeder
         $regularId = HrmsEmployeeType::query()->where('code', 'regular')->value('id');
 
         $nonCanonical = HrmsEmployeeType::query()
-            ->whereNotIn('code', HrmsAppointmentTypeCatalog::CANONICAL_CODES)
+            ->whereNotIn('code', HrmsEmployeeTypeCatalog::CANONICAL_CODES)
             ->whereNotIn('code', HrmsEmployeeType::REMOVED_CODES)
             ->pluck('id')
             ->all();
@@ -77,12 +77,12 @@ class HrmsEmployeeTypesSeeder extends Seeder
         }
 
         HrmsEmployeeType::query()
-            ->whereNotIn('code', HrmsAppointmentTypeCatalog::CANONICAL_CODES)
+            ->whereNotIn('code', HrmsEmployeeTypeCatalog::CANONICAL_CODES)
             ->whereNotIn('code', HrmsEmployeeType::REMOVED_CODES)
             ->update(['status' => 'inactive']);
     }
 
-    private function purgeRemovedAppointmentTypes(?int $fallbackTypeId): void
+    private function purgeRemovedEmployeeTypes(?int $fallbackTypeId): void
     {
         foreach (HrmsEmployeeType::REMOVED_CODES as $code) {
             $typeId = HrmsEmployeeType::query()->where('code', $code)->value('id');

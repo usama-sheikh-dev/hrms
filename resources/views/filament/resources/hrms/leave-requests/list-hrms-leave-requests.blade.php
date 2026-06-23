@@ -317,7 +317,7 @@
             <div class="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 shadow-xl" @click.stop>
                 <h3 class="text-lg font-semibold text-slate-900 mb-2">Cancel leave request</h3>
                 <p class="text-sm text-slate-600 mb-4">
-                    Only pending requests can be cancelled; the status becomes cancelled. You may add an optional note for the record (employees, HR managers, or support).
+                    Only pending requests can be cancelled; the status becomes cancelled. You may add an optional note for the record (employee, HR managers, or support).
                 </p>
                 <textarea
                     wire:model.live="cancelNote"

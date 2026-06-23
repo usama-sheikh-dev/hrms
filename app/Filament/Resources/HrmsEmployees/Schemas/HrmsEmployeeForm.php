@@ -10,7 +10,7 @@ use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
 use App\Models\HrmsOrgWing;
 use App\Models\Province;
-use App\Support\HrmsEmployeeAppointmentTerms;
+use App\Support\HrmsEmployeeTypeTerms;
 use App\Support\HrmsEmployeeReportingManager;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
@@ -121,12 +121,12 @@ class HrmsEmployeeForm
                                 }),
                             TextInput::make('duration')
                                 ->label('Duration (remaining)')
-                                ->placeholder('Auto-calculated from appointment type')
+                                ->placeholder('Auto-calculated from Employee type')
                                 ->maxLength(255)
                                 ->disabled()
                                 ->dehydrated(),
                             self::hrmsDateField('dateOfRetirement', 'End date')
-                                ->label(fn (callable $get): string => HrmsEmployeeAppointmentTerms::endDateFieldLabel(
+                                ->label(fn (callable $get): string => HrmsEmployeeTypeTerms::endDateFieldLabel(
                                     filled($get('employeeTypeId')) ? (int) $get('employeeTypeId') : null,
                                 ))
                                 ->disabled()
@@ -507,7 +507,7 @@ class HrmsEmployeeForm
             return;
         }
 
-        $terms = HrmsEmployeeAppointmentTerms::resolve(
+        $terms = HrmsEmployeeTypeTerms::resolve(
             $type,
             $get('dateOfBirth'),
             $get('joiningDate'),

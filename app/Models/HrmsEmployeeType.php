@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Support\HrmsAppointmentTypeCatalog;
-use App\Support\HrmsEmployeeAppointmentTerms;
+use App\Support\HrmsEmployeeTypeCatalog;
+use App\Support\HrmsEmployeeTypeTerms;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -36,7 +36,7 @@ class HrmsEmployeeType extends Model
         'maxExtensionYears',
         'isExtendable',
         'durationLabel',
-        'appointmentNotes',
+        'employeeTypeNotes',
     ];
 
     protected function casts(): array
@@ -78,16 +78,16 @@ class HrmsEmployeeType extends Model
             return (string) $this->category;
         }
 
-        return HrmsAppointmentTypeCatalog::categoryForCode($this->code);
+        return HrmsEmployeeTypeCatalog::categoryForCode($this->code);
     }
 
     public function isCanonical(): bool
     {
-        return HrmsAppointmentTypeCatalog::isCanonical($this->code);
+        return HrmsEmployeeTypeCatalog::isCanonical($this->code);
     }
 
     /**
-     * Appointment types are deactivated, not removed, when deleted from admin.
+     * Employee types are deactivated, not removed, when deleted from admin.
      */
     public function delete()
     {
@@ -112,15 +112,15 @@ class HrmsEmployeeType extends Model
     public function calculationBasisLabel(): string
     {
         return match ($this->calculationBasis) {
-            HrmsEmployeeAppointmentTerms::BASIS_DOB_RETIREMENT_AGE => __('Till retirement age (DOB)'),
-            HrmsEmployeeAppointmentTerms::BASIS_JOINING_DURATION => __('Fixed term (joining date)'),
+            HrmsEmployeeTypeTerms::BASIS_DOB_RETIREMENT_AGE => __('Till retirement age (DOB)'),
+            HrmsEmployeeTypeTerms::BASIS_JOINING_DURATION => __('Fixed term (joining date)'),
             default => __('Custom'),
         };
     }
 
     public function termSummary(): string
     {
-        if ($this->calculationBasis === HrmsEmployeeAppointmentTerms::BASIS_DOB_RETIREMENT_AGE) {
+        if ($this->calculationBasis === HrmsEmployeeTypeTerms::BASIS_DOB_RETIREMENT_AGE) {
             return $this->retirementAgeYears
                 ? sprintf(__('Till age %d'), (int) $this->retirementAgeYears)
                 : (string) ($this->durationLabel ?: '—');

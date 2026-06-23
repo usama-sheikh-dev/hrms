@@ -127,7 +127,6 @@ class CreateHrmsDesignation extends CreateRecord
             'pageLabel' => 'Create '.$singular,
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Create '.$singular,
-            'backLabel' => 'Back to '.$plural,
         ];
     }
 }

@@ -25,7 +25,7 @@ class HrmsRolePermissionsSeeder extends Seeder
             'HRMS_ADMIN' => [
                 'HRMS_DASHBOARD' => $full,
                 'HRMS_ORG_UNITS' => $full,
-                'HRMS_APPOINTMENT_TYPES' => $full,
+                'HRMS_EMPLOYEE_TYPES' => $full,
                 'HRMS_DESIGNATIONS' => $full,
                 'HRMS_EMPLOYEES' => $full,
                 'HRMS_EMPLOYEE_DOCUMENTS' => $full,

@@ -39,7 +39,7 @@ final class GenerateHrmsAttendanceDemoImport extends Command
         $employeeCount = count(array_unique(array_column($rows, 0)));
 
         $this->info('Generated '.$path);
-        $this->line('Employees: '.$employeeCount.' · Rows: '.count($rows));
+        $this->line('Employee: '.$employeeCount.' · Rows: '.count($rows));
         $this->line('Import via Attendance → Import using the Data sheet.');
 
         return self::SUCCESS;

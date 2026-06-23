@@ -219,7 +219,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
         if ($this->appliedAppointmentModeFilters !== []) {
 
-            $typeCodes = HrmsEmployeeReportFilterCatalog::appointmentTypeCodesForFilter($this->appliedAppointmentModeFilters);
+            $typeCodes = HrmsEmployeeReportFilterCatalog::employeeTypeCodesForFilter($this->appliedAppointmentModeFilters);
 
             if ($typeCodes === []) {
 

@@ -187,7 +187,7 @@ final class HrmsDashboardMetrics
      *
      * @return array{labels: list<string>, fullLabels: list<string>, values: list<int>}
      */
-    public static function employeesByAppointmentType(): array
+    public static function employeesByEmployeeType(): array
     {
         $types = HrmsEmployeeType::query()
             ->active()

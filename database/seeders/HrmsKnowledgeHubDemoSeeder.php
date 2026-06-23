@@ -38,7 +38,7 @@ class HrmsKnowledgeHubDemoSeeder extends Seeder
                 'title' => 'Office Hours & Attendance',
                 'category' => 'guideline',
                 'summary' => 'Standard working hours and attendance marking expectations.',
-                'body' => "Standard office hours are 09:00 to 17:00, Monday to Friday.\n\nEmployees must mark attendance daily through the HRMS attendance module. Late arrival after the configured cut-off is recorded as late attendance. Contact your supervisor and HR for approved exceptions.",
+                'body' => "Standard office hours are 09:00 to 17:00, Monday to Friday.\n\nEach employee must mark attendance daily through the HRMS attendance module. Late arrival after the configured cut-off is recorded as late attendance. Contact your supervisor and HR for approved exceptions.",
                 'status' => 'published',
                 'publishedAt' => now()->subDays(7),
                 'sortOrder' => 30,

@@ -85,7 +85,6 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => __('Create :item', ['item' => $singular]),
-            'backLabel' => __('Back to :list', ['list' => $plural]),
         ];
     }
 

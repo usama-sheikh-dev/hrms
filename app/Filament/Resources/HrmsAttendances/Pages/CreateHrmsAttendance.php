@@ -119,7 +119,6 @@ class CreateHrmsAttendance extends CreateRecord
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => __('Manual attendance entry'),
-            'backLabel' => __('Back to :section', ['section' => $plural]),
         ];
     }
 }

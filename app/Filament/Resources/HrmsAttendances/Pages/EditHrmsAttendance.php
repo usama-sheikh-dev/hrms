@@ -132,7 +132,6 @@ class EditHrmsAttendance extends EditRecord
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit attendance record',
-            'backLabel' => 'Back to '.$plural,
         ];
     }
 }

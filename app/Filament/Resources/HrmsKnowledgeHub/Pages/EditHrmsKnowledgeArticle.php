@@ -82,7 +82,6 @@ class EditHrmsKnowledgeArticle extends EditRecord
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => __('Edit :item', ['item' => $singular]),
-            'backLabel' => __('Back to :list', ['list' => $plural]),
         ];
     }
 

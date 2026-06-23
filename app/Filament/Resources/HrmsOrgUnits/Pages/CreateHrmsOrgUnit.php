@@ -293,7 +293,6 @@ class CreateHrmsOrgUnit extends CreateRecord
             'pageLabel' => __('Create'),
             'listUrl' => $listUrl,
             'boxTitle' => 'Create '.$singular,
-            'backLabel' => 'Back to '.$levelLabel,
         ];
     }
 

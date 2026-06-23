@@ -29,10 +29,10 @@
     );
     $fieldGrid = 'hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-5';
     $heroName = filled($headingName) ? $headingName : ($employee->full_name ?: '—');
-    $appointmentTerms = \App\Support\HrmsEmployeeAppointmentTerms::resolveForEmployee($employee);
-    $appointmentDuration = $appointmentTerms['duration'] ?? $employee->duration;
-    $appointmentEndDate = filled($appointmentTerms['dateOfRetirement'] ?? null)
-        ? \Carbon\Carbon::parse($appointmentTerms['dateOfRetirement'])->format('M j, Y')
+    $employeeTypeTerms = \App\Support\HrmsEmployeeTypeTerms::resolveForEmployee($employee);
+    $employeeTypeDuration = $employeeTypeTerms['duration'] ?? $employee->duration;
+    $employeeTypeEndDate = filled($employeeTypeTerms['dateOfRetirement'] ?? null)
+        ? \Carbon\Carbon::parse($employeeTypeTerms['dateOfRetirement'])->format('M j, Y')
         : ($employee->dateOfRetirement?->format('M j, Y') ?? '—');
 @endphp
 
@@ -109,8 +109,8 @@
                     <x-hrms.detail-field :label="__('Joining date')">
                         {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                     </x-hrms.detail-field>
-                    <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$appointmentDuration" />
-                    <x-hrms.detail-field :label="__('End date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$employeeTypeDuration" />
+                    <x-hrms.detail-field :label="__('End date')">{{ $employeeTypeEndDate }}</x-hrms.detail-field>
                 </dl>
                 @if(filled($placementPath))
                     <dl class="{{ $fieldGrid }} mb-4">
@@ -146,7 +146,7 @@
                 <dl class="{{ $fieldGrid }} mb-5">
                     <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
                     <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-                    <x-hrms.detail-field :label="__('Date of retirement / end date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('Date of retirement / end date')">{{ $employeeTypeEndDate }}</x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Domicile (province)')" :value="$employee->domicileProvince?->provinceName" />
                     <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" col-span="2" />
                 </dl>
@@ -236,8 +236,8 @@
                 <x-hrms.detail-field :label="__('Joining date')">
                     {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                 </x-hrms.detail-field>
-                <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$appointmentDuration" />
-                <x-hrms.detail-field :label="__('End date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
+                <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$employeeTypeDuration" />
+                <x-hrms.detail-field :label="__('End date')">{{ $employeeTypeEndDate }}</x-hrms.detail-field>
             </dl>
             @if(filled($placementPath))
                 <dl class="{{ $fieldGrid }} mb-4">
@@ -275,7 +275,7 @@
                     <x-hrms.detail-field :label="__('Official employee number')" :value="$employee->empNumber" />
                 @endif
                 <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-                <x-hrms.detail-field :label="__('Date of retirement / end date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
+                <x-hrms.detail-field :label="__('Date of retirement / end date')">{{ $employeeTypeEndDate }}</x-hrms.detail-field>
                 <x-hrms.detail-field :label="__('Domicile (province)')" :value="$employee->domicileProvince?->provinceName" />
                 <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" />
             </dl>

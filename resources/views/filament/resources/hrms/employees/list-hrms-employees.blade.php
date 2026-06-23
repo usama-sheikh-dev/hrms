@@ -1,4 +1,4 @@
-{{-- Employees list: standard shell + custom table + x-table-pagination --}}
+{{-- Employee list: standard shell + custom table + x-table-pagination --}}
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
@@ -207,7 +207,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="6" class="text-center py-4">
-                                                    <p class="text-muted mb-0">No employees found.</p>
+                                                    <p class="text-muted mb-0">No employee found.</p>
                                                 </td>
                                             </tr>
                                         @endforelse

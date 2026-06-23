@@ -110,11 +110,11 @@
                             </a>
                         </li>
 
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_APPOINTMENT_TYPES', 'read'))
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.appointment-types.*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_APPOINTMENT_TYPES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.appointment-types.*') ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="appointment_types" />
-                                <span class="side-menu__label">{{ __('Appointment types') }}</span>
+                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_EMPLOYEE_TYPES', 'read'))
+                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee-types.*') ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEE_TYPES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee-types.*') ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="employee_types" />
+                                <span class="side-menu__label">{{ __('Employee types') }}</span>
                             </a>
                         </li>
                         @endif

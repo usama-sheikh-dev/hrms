@@ -17,7 +17,7 @@ trait InteractsWithHrmsAttendanceListFilters
      */
     protected function employeeFilterOptionsForList(): array
     {
-        $options = [['id' => '', 'name' => __('All employees')]];
+        $options = [['id' => '', 'name' => __('All')]];
 
         foreach (HrmsEmployee::query()
             ->where('isActive', true)

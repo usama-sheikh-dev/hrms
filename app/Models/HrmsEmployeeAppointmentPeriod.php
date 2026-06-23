@@ -78,7 +78,7 @@ class HrmsEmployeeAppointmentPeriod extends Model
         return is_string($value) && $value !== '' ? $value : null;
     }
 
-    public function appointmentTypeLabel(): string
+    public function employeeTypeLabel(): string
     {
         if ($this->relationLoaded('employeeType') && $this->employeeType) {
             return (string) $this->employeeType->name;

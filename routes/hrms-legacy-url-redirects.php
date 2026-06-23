@@ -445,6 +445,11 @@ Route::permanentRedirect('/admin/training', '/admin/dashboard');
 Route::permanentRedirect('/admin/trainings', '/admin/dashboard');
 Route::permanentRedirect('/admin/training-programs', '/admin/dashboard');
 
+Route::permanentRedirect('/admin/appointment-types', '/admin/'.HrmsRouting::RESOURCE_EMPLOYEE_TYPES);
+Route::permanentRedirect('/admin/appointment-types/{path}', '/admin/'.HrmsRouting::RESOURCE_EMPLOYEE_TYPES.'/{path}')->where('path', '.*');
+Route::permanentRedirect('/admin/hrms-appointment-types', '/admin/'.HrmsRouting::RESOURCE_EMPLOYEE_TYPES);
+Route::permanentRedirect('/admin/hrms-appointment-types/{path}', '/admin/'.HrmsRouting::RESOURCE_EMPLOYEE_TYPES.'/{path}')->where('path', '.*');
+
 foreach (HrmsRouting::legacyAdminPathRedirects() as $from => $to) {
     if ($from === $to) {
         continue;

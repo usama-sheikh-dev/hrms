@@ -3,7 +3,7 @@
 
     $overviewKpis = HrmsDashboardMetrics::overviewSummary();
     $attendanceMonthly = HrmsDashboardMetrics::attendanceMonthlyTrends();
-    $employeesByType = HrmsDashboardMetrics::employeesByAppointmentType();
+    $employeesByType = HrmsDashboardMetrics::employeesByEmployeeType();
     $sanctionedStrength = HrmsDashboardMetrics::sanctionedStrengthDataCheck();
 @endphp
 

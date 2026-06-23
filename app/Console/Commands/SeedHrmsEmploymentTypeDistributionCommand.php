@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Services\Hrms\HrmsEmployeeTypeDistribution;
-use App\Support\HrmsAppointmentTypeCatalog;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Console\Command;
 
 final class SeedHrmsEmploymentTypeDistributionCommand extends Command
 {
     protected $signature = 'hrms:seed-employment-type-distribution';
 
-    protected $description = 'Spread existing employees across all appointment types for dashboard chart demo data';
+    protected $description = 'Spread existing employees across all Employee types for dashboard chart demo data';
 
     public function handle(): int
     {
@@ -24,15 +24,15 @@ final class SeedHrmsEmploymentTypeDistributionCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info('Employees distributed across appointment types.');
+        $this->info('Employee counts distributed across Employee types.');
         $this->newLine();
 
         $rows = [];
-        foreach (HrmsAppointmentTypeCatalog::CANONICAL_CODES as $code) {
+        foreach (HrmsEmployeeTypeCatalog::CANONICAL_CODES as $code) {
             $rows[] = [$code, $summary[$code] ?? 0];
         }
 
-        $this->table(['Type code', 'Employees'], $rows);
+        $this->table(['Type code', 'Employee'], $rows);
         $this->line('Total: '.array_sum($summary));
 
         return self::SUCCESS;

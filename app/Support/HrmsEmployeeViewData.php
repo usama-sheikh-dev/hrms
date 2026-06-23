@@ -143,8 +143,8 @@ final class HrmsEmployeeViewData
     /**
      * @return array{duration: ?string, dateOfRetirement: ?string, helperText: ?string}
      */
-    public static function appointmentTerms(HrmsEmployee $employee): array
+    public static function employeeTypeTerms(HrmsEmployee $employee): array
     {
-        return HrmsEmployeeAppointmentTerms::resolveForEmployee($employee);
+        return HrmsEmployeeTypeTerms::resolveForEmployee($employee);
     }
 }

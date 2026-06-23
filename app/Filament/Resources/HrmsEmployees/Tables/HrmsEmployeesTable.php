@@ -32,7 +32,7 @@ class HrmsEmployeesTable
                 ])
                 ->orderBy('lastName')
                 ->orderBy('firstName'))
-            ->emptyStateHeading('No employees yet')
+            ->emptyStateHeading('No employee yet')
             ->emptyStateDescription('Add an employee to see them listed here.')
             ->columns([
                 TextColumn::make('firstName')
@@ -117,7 +117,7 @@ class HrmsEmployeesTable
                 BulkActionGroup::make([
                     HrmsDeleteBulkAction::make()
                         ->label('Delete selected')
-                        ->modalHeading('Delete selected employees')
+                        ->modalHeading('Delete selected employee')
                         ->modalSubmitActionLabel('Delete'),
                 ]),
             ]);

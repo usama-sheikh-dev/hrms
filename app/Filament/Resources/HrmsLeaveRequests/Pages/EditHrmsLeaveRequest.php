@@ -177,7 +177,6 @@ class EditHrmsLeaveRequest extends EditRecord
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit leave request (pending)',
-            'backLabel' => 'Back to '.$plural,
         ];
     }
 }

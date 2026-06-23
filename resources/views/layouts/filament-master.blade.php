@@ -72,6 +72,29 @@
             /* Collapsed sidebar applied only when data-toggled indicates closed state
                so the footer toggle button cycles between collapsed/expanded correctly. */
             @media (min-width: 992px) {
+                html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar,
+                html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .main-sidebar-header.sidebar-brand-header {
+                    transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                                max-width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+                }
+
+                html[data-nav-layout="vertical"] .page .main-content,
+                html[data-nav-layout="vertical"] .page .app-content,
+                html[data-nav-layout="vertical"] .page footer,
+                html[data-nav-layout="vertical"] .page .app-header {
+                    transition: margin-inline-start 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                                padding-inline-start 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+                }
+
+                html.nvqf-sidebar-transitioning[data-nav-layout="vertical"][data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .nvqf-sidebar-footer-row {
+                    flex-direction: row !important;
+                }
+
+                html.nvqf-sidebar-transitioning[data-nav-layout="vertical"][data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .nvqf-sidebar-footer-collapse {
+                    border-inline-start: 1px solid #e2e8f5 !important;
+                    border-top: none !important;
+                }
+
                 html[data-toggled="icon-click-closed"] .app-sidebar.nvqf-sidebar,
                 html[data-toggled="icon-hover-closed"] .app-sidebar.nvqf-sidebar,
                 html[data-toggled="menu-click-closed"] .app-sidebar.nvqf-sidebar,
@@ -132,17 +155,17 @@
                     max-height: calc(100vh - 4.25rem) !important;
                 }
 
-                /* Hide text labels in collapsed mode */
+                /* Hide text labels in collapsed mode (tooltip on hover) */
                 html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .logo-name,
                 html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .logo-sub,
                 html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .user-chip-text,
                 html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .nav-count,
                 html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .side-menu__label,
-                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .category-name {
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .category-name,
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .side-menu__angle {
                     display: none !important;
                 }
 
-                /* Show icons and adjust spacing in collapsed mode */
                 html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .side-menu__icon {
                     margin-inline-end: 0 !important;
                     display: block !important;
@@ -152,6 +175,41 @@
                 html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .side-menu__item {
                     justify-content: center !important;
                     padding: 10px 8px !important;
+                }
+
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .side-menu__item:hover,
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .side-menu__item:focus-visible {
+                    background-color: rgba(75, 98, 190, 0.1) !important;
+                }
+
+                /* Collapsed rail: hover label tooltip (also styled in filament.custom-styles) */
+                .nvqf-sidebar-menu-tooltip {
+                    position: fixed;
+                    z-index: 10450;
+                    padding: 0.5rem 0.875rem;
+                    font-size: 0.875rem;
+                    font-weight: 500;
+                    line-height: 1.25;
+                    color: #0f1729;
+                    background: #fff;
+                    border: 1px solid #e2e8f5;
+                    border-radius: 0.375rem;
+                    box-shadow: 0 4px 18px rgba(15, 23, 41, 0.12);
+                    pointer-events: none;
+                    white-space: nowrap;
+                    max-width: 18rem;
+                    opacity: 0;
+                    visibility: hidden;
+                    transform: translateY(-50%);
+                }
+
+                .nvqf-sidebar-menu-tooltip.is-visible {
+                    opacity: 1;
+                    visibility: visible;
+                }
+
+                html[data-toggled$="-closed"] .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 {
+                    inset-inline-start: 5rem !important;
                 }
 
                 /* Profile section - vertical layout in collapsed mode */
@@ -232,13 +290,10 @@
                     var navStyle = localStorage.getItem('xintranavstyles') || 'icon-click';
                     html.setAttribute('data-nav-style', navStyle);
 
-                    /* Default sidebar rail: collapsed */
+                    /* Default sidebar rail: expanded (collapsed only when user toggles or nvqf.sidebar.railCollapsed === '1') */
                     var RAIL_KEY = 'nvqf.sidebar.railCollapsed';
-                    if (localStorage.getItem(RAIL_KEY) === null) {
-                        localStorage.setItem(RAIL_KEY, '1');
-                    }
 
-                    /* Apply rail-collapsed state immediately so sidebar paints at 5rem */
+                    /* Apply persisted rail-collapsed state before paint (default: expanded when unset). */
                     if (window.innerWidth >= 992 && localStorage.getItem(RAIL_KEY) === '1') {
                         var map = {
                             'icon-click': 'icon-click-closed',
@@ -327,6 +382,84 @@
             @include('layouts.components.sidebar')
 
             <!-- END SIDEBAR -->
+
+            {{-- Collapsed sidebar tooltips: inline so they work even if Vite bundle is cached/missing --}}
+            <script>
+                (function () {
+                    var tipEl = null;
+
+                    function railCollapsed() {
+                        if (window.innerWidth < 992) return false;
+                        var t = document.documentElement.getAttribute('data-toggled') || '';
+                        if (t === 'icon-click-closed' || t === 'menu-click-closed' || t === 'icon-hover-closed' || t === 'menu-hover-closed') {
+                            return true;
+                        }
+                        var rail = document.querySelector('.app-sidebar.nvqf-sidebar');
+                        if (!rail) return false;
+                        var w = rail.getBoundingClientRect().width;
+                        return w > 0 && w <= 96;
+                    }
+
+                    function hideTip() {
+                        if (!tipEl) return;
+                        tipEl.classList.remove('is-visible');
+                        tipEl.setAttribute('aria-hidden', 'true');
+                    }
+
+                    function showTip(item, label) {
+                        if (!tipEl) {
+                            tipEl = document.createElement('div');
+                            tipEl.className = 'nvqf-sidebar-menu-tooltip';
+                            tipEl.setAttribute('role', 'tooltip');
+                            document.body.appendChild(tipEl);
+                        }
+                        tipEl.textContent = label;
+                        tipEl.classList.add('is-visible');
+                        tipEl.setAttribute('aria-hidden', 'false');
+                        var rect = item.getBoundingClientRect();
+                        tipEl.style.top = Math.max(8, rect.top + rect.height / 2) + 'px';
+                        tipEl.style.left = (rect.right + 10) + 'px';
+                        tipEl.style.transform = 'translateY(-50%)';
+                    }
+
+                    function bind() {
+                        var sidebar = document.getElementById('sidebar');
+                        if (!sidebar || sidebar.dataset.nvqfTooltipBound === '1') return;
+                        sidebar.dataset.nvqfTooltipBound = '1';
+
+                        sidebar.querySelectorAll('.main-menu .side-menu__item').forEach(function (item) {
+                            var labelEl = item.querySelector('.side-menu__label');
+                            if (labelEl) {
+                                var label = labelEl.textContent.trim();
+                                if (label) item.setAttribute('data-nav-label', label);
+                            }
+                        });
+
+                        sidebar.addEventListener('mouseover', function (e) {
+                            var item = e.target.closest('.main-menu .side-menu__item');
+                            if (!item || !sidebar.contains(item)) return;
+                            if (!railCollapsed()) { hideTip(); return; }
+                            var label = item.getAttribute('data-nav-label') || (item.querySelector('.side-menu__label') && item.querySelector('.side-menu__label').textContent.trim());
+                            if (label) showTip(item, label);
+                        });
+
+                        sidebar.addEventListener('mouseleave', function (e) {
+                            if (!e.relatedTarget || !sidebar.contains(e.relatedTarget)) hideTip();
+                        });
+
+                        var scrollEl = sidebar.querySelector('#sidebar-scroll');
+                        if (scrollEl) scrollEl.addEventListener('scroll', hideTip, { passive: true });
+                    }
+
+                    function init() { bind(); if (!railCollapsed()) hideTip(); }
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', init);
+                    } else {
+                        init();
+                    }
+                    document.addEventListener('livewire:navigated', init);
+                })();
+            </script>
 
             {{-- MAIN-CONTENT: @extends + @section('content'), or layout component $slot --}}
             @php

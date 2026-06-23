@@ -21,8 +21,8 @@
                 <x-hrms.list-filter-dropdown
                     :options="$employeeOptions"
                     wireModel="employeeFilter"
-                    :placeholder="__('All employees')"
-                    :searchPlaceholder="__('Search employees...')"
+                    :placeholder="__('All')"
+                    :searchPlaceholder="__('Search employee...')"
                     :compact="true"
                 />
             @endif
