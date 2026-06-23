@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeTransfer;
 use App\Models\User;
 
 final class HrmsEmployeeViewData
@@ -27,13 +28,12 @@ final class HrmsEmployeeViewData
             'domicileProvince',
             'hrQualification',
             'postings',
-            'trainingRecords',
             'disciplinaryActions',
-            'interTransfers.fromRegionalOffice',
-            'interTransfers.toRegionalOffice',
-            'interTransfers.fromDesignation',
-            'interTransfers.toDesignation',
-            'deputationPeriods',
+            ...array_map(
+                static fn (string $relation): string => 'transfers.'.$relation,
+                HrmsEmployeeTransfer::relationNames(),
+            ),
+            'appointmentPeriods.employeeType',
         ];
     }
 

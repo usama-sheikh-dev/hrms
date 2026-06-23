@@ -13,7 +13,7 @@
         <div class="dashboard-section-header mb-3">
             <h3 class="dashboard-section-title mb-0">{{ $title }}</h3>
         </div>
-        <div class="hrms-metric-grid__cards grid grid-cols-12 gap-x-6 gap-y-4 items-stretch">
+        <div class="hrms-metric-grid__cards grid grid-cols-12 gap-x-6 gap-y-4 items-start">
             {{ $slot }}
         </div>
     </section>
@@ -38,7 +38,7 @@
             </div>
         </div>
 
-        <div class="hrms-metric-grid__cards grid grid-cols-12 gap-x-6 gap-y-4 items-stretch">
+        <div class="hrms-metric-grid__cards grid grid-cols-12 gap-x-6 gap-y-4 items-start">
             {{ $slot }}
         </div>
     </div>

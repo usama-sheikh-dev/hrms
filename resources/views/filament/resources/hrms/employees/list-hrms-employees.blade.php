@@ -94,7 +94,7 @@
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employeeType')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Type</span>
+                                                    <span>{{ __('Employee type') }}</span>
                                                     @if($this->getSortDirection('employeeType') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('employeeType') === 'desc')
@@ -122,7 +122,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveInterTransferAction,saveDeputationAction"
+                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction"
                                     >
                                         @forelse($employeesPaginator as $employee)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">

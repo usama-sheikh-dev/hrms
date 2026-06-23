@@ -8,17 +8,13 @@ use App\Models\HrmsAttendance;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsLeaveRequest;
 use App\Models\HrmsLeaveType;
-use App\Models\HrmsTrainingEnrollment;
-use App\Support\HrmsEss;
-use App\Models\HrmsTrainingProgram;
-use App\Models\HrmsTrainingSession;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Wireframe-style ESS sample data for emp.driver (Dashboard, Leave, Attendance, Training).
+ * Wireframe-style ESS sample data for emp.driver (Dashboard, Leave, Attendance).
  * Safe to re-run: removes rows tagged with REASON_MARKER / attendance note marker.
  */
 class HrmsEssDemoDataSeeder extends Seeder
@@ -56,7 +52,6 @@ class HrmsEssDemoDataSeeder extends Seeder
 
         $this->seedApprovedLeave($employeeId);
         $this->seedAttendance($employeeId);
-        $this->seedTraining($employeeId);
 
         $this->command?->info('HrmsEssDemoDataSeeder: ESS demo data for employee #'.$employeeId.' ('.self::DEMO_USERNAME.').');
     }
@@ -152,61 +147,6 @@ class HrmsEssDemoDataSeeder extends Seeder
             ]);
 
             $cursor->addDay();
-        }
-    }
-
-    private function seedTraining(int $employeeId): void
-    {
-        if (! Schema::hasTable('hrms_training_programs')) {
-            return;
-        }
-
-        HrmsEss::syncWireframeTrainingCatalogue();
-
-        $programIds = HrmsTrainingProgram::query()
-            ->whereIn('title', array_column(HrmsEss::wireframeCataloguePrograms(), 'title'))
-            ->pluck('id', 'title')
-            ->all();
-
-        $safetyId = $programIds['Occupational Safety'] ?? null;
-        $recordsId = $programIds['Records management & filing'] ?? null;
-
-        if ($safetyId) {
-            HrmsTrainingSession::query()->firstOrCreate(
-                [
-                    'trainingId' => $safetyId,
-                    'sessionDate' => '2026-05-22',
-                ],
-                [
-                    'startTime' => '09:00:00',
-                    'endTime' => '17:00:00',
-                    'location' => 'Training Room A',
-                    'status' => 'scheduled',
-                ],
-            );
-        }
-
-        HrmsTrainingEnrollment::query()
-            ->where('employeeId', $employeeId)
-            ->whereIn('trainingId', array_values($programIds))
-            ->delete();
-
-        if ($safetyId) {
-            HrmsTrainingEnrollment::query()->create([
-                'trainingId' => $safetyId,
-                'employeeId' => $employeeId,
-                'status' => 'in_progress',
-                'createdAt' => Carbon::parse('2026-04-15'),
-            ]);
-        }
-
-        if ($recordsId) {
-            HrmsTrainingEnrollment::query()->create([
-                'trainingId' => $recordsId,
-                'employeeId' => $employeeId,
-                'status' => 'assigned',
-                'createdAt' => Carbon::parse('2026-05-01'),
-            ]);
         }
     }
 }

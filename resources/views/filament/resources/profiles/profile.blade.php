@@ -218,14 +218,10 @@
                                                     </div>
                                                     <div @class(['tab-pane p-0 border-0', 'show active' => $profileTab === 'records']) id="profile-records-tab-pane" role="tabpanel" @if($profileTab !== 'records') hidden @endif wire:key="profile-records-tab">
                                                         <div class="hrms-ui-ref profile-employee-records p-4">
-                                                            <p class="text-sm text-textmuted mb-4">{{ __('Add or update your service and training history.') }}</p>
+                                                            <p class="text-sm text-textmuted mb-4">{{ __('Add or update your service history.') }}</p>
                                                             <div class="box border border-defaultborder rounded-xl p-4 mb-4">
                                                                 <h4 class="font-semibold text-[15px] mb-3">{{ __('Service records') }}</h4>
                                                                 @include('filament.resources.hrms.employees.partials.service-records-repeater')
-                                                            </div>
-                                                            <div class="box border border-defaultborder rounded-xl p-4 mb-4">
-                                                                <h4 class="font-semibold text-[15px] mb-3">{{ __('Training records') }}</h4>
-                                                                @include('filament.resources.hrms.employees.partials.training-records-repeater')
                                                             </div>
                                                             <div class="flex justify-end">
                                                                 <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveMyEmployeeRecords" wire:loading.attr="disabled">

@@ -7,6 +7,8 @@
 @php
     $rows = $dataset['rows'] ?? [];
     $naibQasidRows = $dataset['naibQasidByOffice'] ?? [];
+    $sectionTitle = $dataset['title'] ?? __('Approved posts & vacancy summary');
+    $sectionAsOf = $dataset['asOf'] ?? null;
 
     $grandTotal = collect($rows)->firstWhere('rowType', 'grand_total') ?? [];
     $managementTotal = collect($rows)->first(fn (array $r): bool => ($r['rowType'] ?? '') === 'total' && (int) ($r['sanctioned'] ?? 0) === 114);
@@ -22,10 +24,14 @@
     ));
 
     $mgmtPillSan = (int) ($managementTotal['sanctioned'] ?? collect($managementRows)->sum(fn (array $r): int => (int) ($r['sanctioned'] ?? 0)));
+    $mgmtPillReg = (int) ($managementTotal['regular'] ?? collect($managementRows)->sum(fn (array $r): int => (int) ($r['regular'] ?? 0)));
+    $mgmtPillDep = (int) ($managementTotal['deputation'] ?? collect($managementRows)->sum(fn (array $r): int => (int) ($r['deputation'] ?? 0)));
     $mgmtPillFill = (int) ($managementTotal['filled'] ?? collect($managementRows)->sum(fn (array $r): int => (int) ($r['filled'] ?? 0)));
     $mgmtPillVac = (int) ($managementTotal['vacant'] ?? collect($managementRows)->sum(fn (array $r): int => (int) ($r['vacant'] ?? 0)));
 
     $supportPillSan = (int) ($supportTotal['sanctioned'] ?? collect($supportRows)->sum(fn (array $r): int => (int) ($r['sanctioned'] ?? 0)));
+    $supportPillReg = (int) ($supportTotal['regular'] ?? collect($supportRows)->sum(fn (array $r): int => (int) ($r['regular'] ?? 0)));
+    $supportPillDep = (int) ($supportTotal['deputation'] ?? collect($supportRows)->sum(fn (array $r): int => (int) ($r['deputation'] ?? 0)));
     $supportPillFill = (int) ($supportTotal['filled'] ?? collect($supportRows)->sum(fn (array $r): int => (int) ($r['filled'] ?? 0)));
     $supportPillVac = (int) ($supportTotal['vacant'] ?? collect($supportRows)->sum(fn (array $r): int => (int) ($r['vacant'] ?? 0)));
 
@@ -33,6 +39,12 @@
     $naibPillSan = (int) ($naibTotal['sanctioned'] ?? collect($naibQasidRows)->reject(fn (array $r): bool => ($r['office'] ?? '') === 'Total')->sum(fn (array $r): int => (int) ($r['sanctioned'] ?? 0)));
     $naibPillFill = (int) ($naibTotal['filled'] ?? collect($naibQasidRows)->reject(fn (array $r): bool => ($r['office'] ?? '') === 'Total')->sum(fn (array $r): int => (int) ($r['filled'] ?? 0)));
     $naibPillVac = (int) ($naibTotal['vacant'] ?? collect($naibQasidRows)->reject(fn (array $r): bool => ($r['office'] ?? '') === 'Total')->sum(fn (array $r): int => (int) ($r['vacant'] ?? 0)));
+
+    $naibDataRows = array_values(array_filter(
+        $naibQasidRows,
+        static fn (array $r): bool => ($r['office'] ?? '') !== 'Total',
+    ));
+    $naibTotalRow = collect($naibQasidRows)->first(fn (array $r): bool => ($r['office'] ?? '') === 'Total');
 
     $formatNum = static fn (mixed $v): string => ($v === null || $v === '') ? '—' : (is_numeric($v) ? number_format((int) $v) : (string) $v);
 @endphp
@@ -217,6 +229,74 @@
             overflow: hidden;
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
         }
+        .strength-table-card--scroll {
+            display: flex;
+            flex-direction: column;
+        }
+        .strength-inner-table-scroll {
+            --strength-visible-rows: 5;
+            --strength-row-height: 2.75rem;
+            --strength-head-height: 2.5rem;
+            max-height: calc(var(--strength-head-height) + (var(--strength-visible-rows) * var(--strength-row-height)));
+            overflow-y: auto;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-bottom: 1px solid #eef1f6;
+        }
+        .strength-inner-table-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .strength-inner-table-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        .strength-inner-table-scroll::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+        .strength-inner-table-scroll .strength-inner-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        .strength-inner-table--foot {
+            margin-bottom: 0;
+        }
+        .strength-inner-table--foot tbody tr.strength-row-total td {
+            border-bottom: none;
+        }
+        .strength-inner-table--cadre {
+            table-layout: fixed;
+            min-width: 44rem;
+        }
+        .strength-inner-table--cadre .strength-col-hash { width: 5%; }
+        .strength-inner-table--cadre .strength-col-post { width: 24%; }
+        .strength-inner-table--cadre .strength-col-bps { width: 9%; }
+        .strength-inner-table--cadre .strength-col-san,
+        .strength-inner-table--cadre .strength-col-reg,
+        .strength-inner-table--cadre .strength-col-dep,
+        .strength-inner-table--cadre .strength-col-fill,
+        .strength-inner-table--cadre .strength-col-vac { width: 10.5%; }
+        .strength-pill-regular {
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            border-color: #dbe3ef;
+        }
+        .strength-pill-regular .strength-pill__lbl { color: #475569; opacity: 0.9; }
+        .strength-pill-regular .strength-pill__val { color: #334155; }
+        .strength-pill-deputation {
+            background: linear-gradient(180deg, #f5f8ff 0%, #e8efff 100%);
+            border-color: #cdd9f6;
+        }
+        .strength-pill-deputation .strength-pill__lbl { color: #3b4f7a; opacity: 0.9; }
+        .strength-pill-deputation .strength-pill__val { color: #2a3f6b; }
+        .strength-inner-table--naib {
+            table-layout: fixed;
+        }
+        .strength-inner-table--naib .strength-col-post { width: 40%; }
+        .strength-inner-table--naib .strength-col-san,
+        .strength-inner-table--naib .strength-col-fill,
+        .strength-inner-table--naib .strength-col-vac,
+        .strength-inner-table--naib .strength-col-rate { width: 15%; }
         .strength-inner-table {
             width: 100%;
             border-collapse: collapse;
@@ -390,8 +470,13 @@
     <div class="strength-panel">
         <header class="strength-panel-header" id="hrms-ss-heading">
             <div class="strength-panel-header__title-row">
-                <h3 class="strength-panel-header__title">{{ __('Sanctioned strength') }}</h3>
+                <h3 class="strength-panel-header__title">{{ $sectionTitle }}</h3>
             </div>
+            @if(filled($sectionAsOf))
+                <p class="strength-panel-header__meta text-sm text-slate-500 mb-0 mt-1">
+                    {{ __('As of :date', ['date' => \Illuminate\Support\Carbon::parse($sectionAsOf)->format('d M Y')]) }}
+                </p>
+            @endif
         </header>
 
         <div class="strength-accordion">
@@ -400,29 +485,34 @@
                 <div class="strength-acc-header" data-key="mgmt" onclick="toggleStrength('mgmt')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStrength('mgmt');}">
                     <span class="strength-chevron" aria-hidden="true">›</span>
                     <div class="strength-acc-header-text">
-                        <div class="strength-acc-title">{{ __('Management cadre') }}</div>
+                        <div class="strength-acc-title">{{ __('Officers & management posts') }}</div>
                         <div class="strength-acc-subtitle">{{ __('Executive Director through Private Secretary · BPS 17 and above') }}</div>
                     </div>
                     <div class="strength-acc-pills">
-                        <span class="strength-pill"><span class="strength-pill__lbl">{{ __('Sanct.') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillSan) }}</span></span>
+                        <span class="strength-pill"><span class="strength-pill__lbl">{{ __('Sanctioned') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillSan) }}</span></span>
+                        <span class="strength-pill strength-pill-regular"><span class="strength-pill__lbl">{{ __('Regular') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillReg) }}</span></span>
+                        <span class="strength-pill strength-pill-deputation"><span class="strength-pill__lbl">{{ __('Deputation') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillDep) }}</span></span>
                         <span class="strength-pill strength-pill-filled"><span class="strength-pill__lbl">{{ __('Filled') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillFill) }}</span></span>
                         <span class="strength-pill {{ $mgmtPillVac > 0 ? 'strength-pill-vacant' : 'strength-pill-vacant-zero' }}"><span class="strength-pill__lbl">{{ __('Vacant') }}</span><span class="strength-pill__val">{{ $formatNum($mgmtPillVac) }}</span></span>
                     </div>
                 </div>
                 <div class="strength-acc-body" id="strength-body-mgmt" style="display:none">
-                    <div class="strength-table-card table-responsive">
-                        <table class="strength-inner-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="strength-col-num">{{ __('#') }}</th>
-                                    <th scope="col" class="strength-col-post">{{ __('Post') }}</th>
-                                    <th scope="col" class="strength-col-bps strength-hide-bps-mobile">{{ __('BPS') }}</th>
-                                    <th scope="col" class="strength-col-num">{{ __('Sanct.') }}</th>
-                                    <th scope="col" class="strength-col-num">{{ __('Filled') }}</th>
-                                    <th scope="col" class="strength-col-num">{{ __('Vacant') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <div class="strength-table-card strength-table-card--scroll">
+                        <div class="strength-inner-table-scroll">
+                            <table class="strength-inner-table strength-inner-table--cadre">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="strength-col-num strength-col-hash">{{ __('#') }}</th>
+                                        <th scope="col" class="strength-col-post">{{ __('Post') }}</th>
+                                        <th scope="col" class="strength-col-bps strength-hide-bps-mobile strength-col-bps">{{ __('BPS') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-san">{{ __('Sanctioned') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-reg">{{ __('Regular') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-dep">{{ __('Deputation') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-fill">{{ __('Filled') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-vac">{{ __('Vacant') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
                                 @foreach($managementRows as $row)
                                     @php
                                         $vacant = (int) ($row['vacant'] ?? 0);
@@ -435,6 +525,8 @@
                                         <td class="strength-col-post">{{ $row['postName'] ?? '—' }}</td>
                                         <td class="strength-col-bps strength-hide-bps-mobile"><span class="strength-bps-badge">{{ $row['bps'] ?? '—' }}</span></td>
                                         <td class="strength-col-num">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
+                                        <td class="strength-col-num">{{ $formatNum($row['regular'] ?? null) }}</td>
+                                        <td class="strength-col-num">{{ $formatNum($row['deputation'] ?? null) }}</td>
                                         <td class="strength-col-num">
                                             <span class="strength-filled-wrap">
                                                 <span>{{ $formatNum($row['filled'] ?? null) }}</span>
@@ -446,17 +538,24 @@
                                         <td class="strength-col-num {{ $vacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($row['vacant'] ?? null) }}</td>
                                     </tr>
                                 @endforeach
-                                @if($managementTotal)
-                                    @php
-                                        $totalVacant = (int) ($managementTotal['vacant'] ?? 0);
-                                        $totalSan = (int) ($managementTotal['sanctioned'] ?? 0);
-                                        $totalFill = (int) ($managementTotal['filled'] ?? 0);
-                                        $totalFillPct = $totalSan > 0 ? (int) round(($totalFill / $totalSan) * 100) : 0;
-                                    @endphp
+                                </tbody>
+                            </table>
+                        </div>
+                        @if($managementTotal)
+                            @php
+                                $totalVacant = (int) ($managementTotal['vacant'] ?? 0);
+                                $totalSan = (int) ($managementTotal['sanctioned'] ?? 0);
+                                $totalFill = (int) ($managementTotal['filled'] ?? 0);
+                                $totalFillPct = $totalSan > 0 ? (int) round(($totalFill / $totalSan) * 100) : 0;
+                            @endphp
+                            <table class="strength-inner-table strength-inner-table--cadre strength-inner-table--foot">
+                                <tbody>
                                     <tr class="strength-row-total">
                                         <td class="strength-col-post" colspan="2">{{ $managementTotal['postName'] ?? __('Total') }}</td>
                                         <td class="strength-hide-bps-mobile"></td>
                                         <td class="strength-col-num">{{ $formatNum($managementTotal['sanctioned'] ?? null) }}</td>
+                                        <td class="strength-col-num">{{ $formatNum($managementTotal['regular'] ?? null) }}</td>
+                                        <td class="strength-col-num">{{ $formatNum($managementTotal['deputation'] ?? null) }}</td>
                                         <td class="strength-col-num">
                                             <span class="strength-filled-wrap">
                                                 <span>{{ $formatNum($managementTotal['filled'] ?? null) }}</span>
@@ -467,9 +566,9 @@
                                         </td>
                                         <td class="strength-col-num {{ $totalVacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($managementTotal['vacant'] ?? null) }}</td>
                                     </tr>
-                                @endif
-                            </tbody>
-                        </table>
+                                </tbody>
+                            </table>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -479,29 +578,34 @@
                 <div class="strength-acc-header" data-key="support" onclick="toggleStrength('support')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStrength('support');}">
                     <span class="strength-chevron" aria-hidden="true">›</span>
                     <div class="strength-acc-header-text">
-                        <div class="strength-acc-title">{{ __('Support & operational cadre') }}</div>
-                        <div class="strength-acc-subtitle">{{ __('APS through Sanitary Workers · BPS 16 and below') }}</div>
+                        <div class="strength-acc-title">{{ __('Administrative & support staff') }}</div>
+                        <div class="strength-acc-subtitle">{{ __('Assistant Private Secretary through Sanitary Workers · BPS 16 and below') }}</div>
                     </div>
                     <div class="strength-acc-pills">
-                        <span class="strength-pill"><span class="strength-pill__lbl">{{ __('Sanct.') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillSan) }}</span></span>
+                        <span class="strength-pill"><span class="strength-pill__lbl">{{ __('Sanctioned') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillSan) }}</span></span>
+                        <span class="strength-pill strength-pill-regular"><span class="strength-pill__lbl">{{ __('Regular') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillReg) }}</span></span>
+                        <span class="strength-pill strength-pill-deputation"><span class="strength-pill__lbl">{{ __('Deputation') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillDep) }}</span></span>
                         <span class="strength-pill strength-pill-filled"><span class="strength-pill__lbl">{{ __('Filled') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillFill) }}</span></span>
                         <span class="strength-pill {{ $supportPillVac > 0 ? 'strength-pill-vacant' : 'strength-pill-vacant-zero' }}"><span class="strength-pill__lbl">{{ __('Vacant') }}</span><span class="strength-pill__val">{{ $formatNum($supportPillVac) }}</span></span>
                     </div>
                 </div>
                 <div class="strength-acc-body" id="strength-body-support" style="display:none">
-                    <div class="strength-table-card table-responsive">
-                        <table class="strength-inner-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="strength-col-num">{{ __('#') }}</th>
-                                    <th scope="col" class="strength-col-post">{{ __('Post') }}</th>
-                                    <th scope="col" class="strength-col-bps strength-hide-bps-mobile">{{ __('BPS') }}</th>
-                                    <th scope="col" class="strength-col-num">{{ __('Sanct.') }}</th>
-                                    <th scope="col" class="strength-col-num">{{ __('Filled') }}</th>
-                                    <th scope="col" class="strength-col-num">{{ __('Vacant') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <div class="strength-table-card strength-table-card--scroll">
+                        <div class="strength-inner-table-scroll">
+                            <table class="strength-inner-table strength-inner-table--cadre">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="strength-col-num strength-col-hash">{{ __('#') }}</th>
+                                        <th scope="col" class="strength-col-post">{{ __('Post') }}</th>
+                                        <th scope="col" class="strength-col-bps strength-hide-bps-mobile strength-col-bps">{{ __('BPS') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-san">{{ __('Sanctioned') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-reg">{{ __('Regular') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-dep">{{ __('Deputation') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-fill">{{ __('Filled') }}</th>
+                                        <th scope="col" class="strength-col-num strength-col-vac">{{ __('Vacant') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
                                 @foreach($supportRows as $row)
                                     @php
                                         $vacant = (int) ($row['vacant'] ?? 0);
@@ -514,6 +618,8 @@
                                         <td class="strength-col-post">{{ $row['postName'] ?? '—' }}</td>
                                         <td class="strength-col-bps strength-hide-bps-mobile"><span class="strength-bps-badge">{{ $row['bps'] ?? '—' }}</span></td>
                                         <td class="strength-col-num">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
+                                        <td class="strength-col-num">{{ $formatNum($row['regular'] ?? null) }}</td>
+                                        <td class="strength-col-num">{{ $formatNum($row['deputation'] ?? null) }}</td>
                                         <td class="strength-col-num">
                                             <span class="strength-filled-wrap">
                                                 <span>{{ $formatNum($row['filled'] ?? null) }}</span>
@@ -525,17 +631,24 @@
                                         <td class="strength-col-num {{ $vacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($row['vacant'] ?? null) }}</td>
                                     </tr>
                                 @endforeach
-                                @if($supportTotal)
-                                    @php
-                                        $totalVacant = (int) ($supportTotal['vacant'] ?? 0);
-                                        $totalSan = (int) ($supportTotal['sanctioned'] ?? 0);
-                                        $totalFill = (int) ($supportTotal['filled'] ?? 0);
-                                        $totalFillPct = $totalSan > 0 ? (int) round(($totalFill / $totalSan) * 100) : 0;
-                                    @endphp
+                                </tbody>
+                            </table>
+                        </div>
+                        @if($supportTotal)
+                            @php
+                                $totalVacant = (int) ($supportTotal['vacant'] ?? 0);
+                                $totalSan = (int) ($supportTotal['sanctioned'] ?? 0);
+                                $totalFill = (int) ($supportTotal['filled'] ?? 0);
+                                $totalFillPct = $totalSan > 0 ? (int) round(($totalFill / $totalSan) * 100) : 0;
+                            @endphp
+                            <table class="strength-inner-table strength-inner-table--cadre strength-inner-table--foot">
+                                <tbody>
                                     <tr class="strength-row-total">
                                         <td class="strength-col-post" colspan="2">{{ $supportTotal['postName'] ?? __('Total') }}</td>
                                         <td class="strength-hide-bps-mobile"></td>
                                         <td class="strength-col-num">{{ $formatNum($supportTotal['sanctioned'] ?? null) }}</td>
+                                        <td class="strength-col-num">{{ $formatNum($supportTotal['regular'] ?? null) }}</td>
+                                        <td class="strength-col-num">{{ $formatNum($supportTotal['deputation'] ?? null) }}</td>
                                         <td class="strength-col-num">
                                             <span class="strength-filled-wrap">
                                                 <span>{{ $formatNum($supportTotal['filled'] ?? null) }}</span>
@@ -546,9 +659,9 @@
                                         </td>
                                         <td class="strength-col-num {{ $totalVacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($supportTotal['vacant'] ?? null) }}</td>
                                     </tr>
-                                @endif
-                            </tbody>
-                        </table>
+                                </tbody>
+                            </table>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -559,37 +672,37 @@
                     <div class="strength-acc-header" data-key="naib" onclick="toggleStrength('naib')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleStrength('naib');}">
                         <span class="strength-chevron" aria-hidden="true">›</span>
                         <div class="strength-acc-header-text">
-                            <div class="strength-acc-title">{{ __('Naib Qasid distribution by office') }}</div>
-                            <div class="strength-acc-subtitle">{{ __('Sanctioned Naib Qasid posts across NAVTTC offices') }}</div>
+                            <div class="strength-acc-title">{{ __('Naib Qasid (BPS 1–3) — HQ & regional offices') }}</div>
+                            <div class="strength-acc-subtitle">{{ __('Location-wise sanctioned, filled, and vacant messenger/attendant posts at NAVTTC headquarters and regional offices') }}</div>
                         </div>
                         <div class="strength-acc-pills">
-                            <span class="strength-pill"><span class="strength-pill__lbl">{{ __('Sanct.') }}</span><span class="strength-pill__val">{{ $formatNum($naibPillSan) }}</span></span>
+                            <span class="strength-pill"><span class="strength-pill__lbl">{{ __('Sanctioned') }}</span><span class="strength-pill__val">{{ $formatNum($naibPillSan) }}</span></span>
                             <span class="strength-pill strength-pill-filled"><span class="strength-pill__lbl">{{ __('Filled') }}</span><span class="strength-pill__val">{{ $formatNum($naibPillFill) }}</span></span>
                             <span class="strength-pill {{ $naibPillVac > 0 ? 'strength-pill-vacant' : 'strength-pill-vacant-zero' }}"><span class="strength-pill__lbl">{{ __('Vacant') }}</span><span class="strength-pill__val">{{ $formatNum($naibPillVac) }}</span></span>
                         </div>
                     </div>
                     <div class="strength-acc-body" id="strength-body-naib" style="display:none">
-                        <div class="strength-table-card table-responsive">
-                            <table class="strength-inner-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="strength-col-post">{{ __('Office') }}</th>
-                                        <th scope="col" class="strength-col-num">{{ __('Sanct.') }}</th>
-                                        <th scope="col" class="strength-col-num">{{ __('Filled') }}</th>
-                                        <th scope="col" class="strength-col-num">{{ __('Vacant') }}</th>
-                                        <th scope="col" class="strength-col-num">{{ __('Util.') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($naibQasidRows as $officeRow)
+                        <div class="strength-table-card strength-table-card--scroll">
+                            <div class="strength-inner-table-scroll">
+                                <table class="strength-inner-table strength-inner-table--naib">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="strength-col-post">{{ __('NAVTTC location') }}</th>
+                                            <th scope="col" class="strength-col-num strength-col-san">{{ __('Sanctioned') }}</th>
+                                            <th scope="col" class="strength-col-num strength-col-fill">{{ __('Filled') }}</th>
+                                            <th scope="col" class="strength-col-num strength-col-vac">{{ __('Vacant') }}</th>
+                                            <th scope="col" class="strength-col-num strength-col-rate">{{ __('Fill rate') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach($naibDataRows as $officeRow)
                                         @php
-                                            $isTotal = ($officeRow['office'] ?? '') === 'Total';
                                             $oSan = (int) ($officeRow['sanctioned'] ?? 0);
                                             $oFill = (int) ($officeRow['filled'] ?? 0);
                                             $oPct = $oSan > 0 ? (int) round(($oFill / $oSan) * 100) : 0;
                                             $oVacant = (int) ($officeRow['vacant'] ?? 0);
                                         @endphp
-                                        <tr @class(['strength-data-row' => ! $isTotal, 'strength-row-total' => $isTotal])>
+                                        <tr class="strength-data-row">
                                             <td class="strength-col-post">{{ $officeRow['office'] ?? '—' }}</td>
                                             <td class="strength-col-num">{{ $formatNum($officeRow['sanctioned'] ?? null) }}</td>
                                             <td class="strength-col-num">
@@ -611,8 +724,42 @@
                                             </td>
                                         </tr>
                                     @endforeach
-                                </tbody>
-                            </table>
+                                    </tbody>
+                                </table>
+                            </div>
+                            @if($naibTotalRow)
+                                @php
+                                    $oSan = (int) ($naibTotalRow['sanctioned'] ?? 0);
+                                    $oFill = (int) ($naibTotalRow['filled'] ?? 0);
+                                    $oPct = $oSan > 0 ? (int) round(($oFill / $oSan) * 100) : 0;
+                                    $oVacant = (int) ($naibTotalRow['vacant'] ?? 0);
+                                @endphp
+                                <table class="strength-inner-table strength-inner-table--naib strength-inner-table--foot">
+                                    <tbody>
+                                        <tr class="strength-row-total">
+                                            <td class="strength-col-post">{{ $naibTotalRow['office'] ?? __('Total') }}</td>
+                                            <td class="strength-col-num">{{ $formatNum($naibTotalRow['sanctioned'] ?? null) }}</td>
+                                            <td class="strength-col-num">
+                                                <span class="strength-filled-wrap">
+                                                    <span>{{ $formatNum($naibTotalRow['filled'] ?? null) }}</span>
+                                                    <span class="strength-fill-bar-track" aria-hidden="true">
+                                                        <span class="strength-fill-bar-fill strength-fill-bar-fill--good" style="width: {{ $oSan > 0 ? round(($oFill / $oSan) * 100) : 0 }}%"></span>
+                                                    </span>
+                                                </span>
+                                            </td>
+                                            <td class="strength-col-num {{ $oVacant > 0 ? 'strength-vacant-pos' : 'strength-vacant-zero' }}">{{ $formatNum($naibTotalRow['vacant'] ?? null) }}</td>
+                                            <td class="strength-col-num">
+                                                <span class="strength-filled-wrap">
+                                                    <span>{{ $oPct }}%</span>
+                                                    <span class="strength-fill-bar-track" aria-hidden="true">
+                                                        <span class="strength-fill-bar-fill strength-fill-bar-fill--good" style="width: {{ $oSan > 0 ? round(($oFill / $oSan) * 100) : 0 }}%"></span>
+                                                    </span>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -626,20 +773,20 @@
                     <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['sanctioned'] ?? null) }}</span>
                 </div>
                 <div class="strength-grand-bar__item">
-                    <span class="strength-grand-bar__label">{{ __('Filled') }}</span>
-                    <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['filled'] ?? null) }}</span>
-                </div>
-                <div class="strength-grand-bar__item">
-                    <span class="strength-grand-bar__label">{{ __('Vacant') }}</span>
-                    <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['vacant'] ?? null) }}</span>
-                </div>
-                <div class="strength-grand-bar__item">
                     <span class="strength-grand-bar__label">{{ __('Regular') }}</span>
                     <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['regular'] ?? null) }}</span>
                 </div>
                 <div class="strength-grand-bar__item">
                     <span class="strength-grand-bar__label">{{ __('Deputation') }}</span>
                     <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['deputation'] ?? null) }}</span>
+                </div>
+                <div class="strength-grand-bar__item">
+                    <span class="strength-grand-bar__label">{{ __('Filled') }}</span>
+                    <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['filled'] ?? null) }}</span>
+                </div>
+                <div class="strength-grand-bar__item">
+                    <span class="strength-grand-bar__label">{{ __('Vacant') }}</span>
+                    <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['vacant'] ?? null) }}</span>
                 </div>
             </div>
         @endif

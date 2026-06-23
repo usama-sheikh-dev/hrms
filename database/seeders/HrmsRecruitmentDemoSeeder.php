@@ -162,10 +162,6 @@ class HrmsRecruitmentDemoSeeder extends Seeder
             return;
         }
 
-        if (Schema::hasTable('hrms_job_applications')) {
-            DB::table('hrms_job_applications')->whereIn('jobId', $jobIds)->delete();
-        }
-
         HrmsJob::query()->whereIn('id', $jobIds)->delete();
     }
 

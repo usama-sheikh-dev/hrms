@@ -4,7 +4,7 @@ namespace App\Filament\Resources\HrmsEmployees\Schemas;
 
 use App\Filament\Resources\Concerns\HrmsFormLayout;
 use App\Filament\Resources\HrmsEmployees\Pages\CreateHrmsEmployee;
-use App\Models\AmsHrQualification;
+use App\Models\HrmsQualification;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
@@ -104,13 +104,13 @@ class HrmsEmployeeForm
                                 ->dehydrated()
                                 ->visible(fn ($livewire) => ! $isCreate($livewire)),
                             Select::make('employeeTypeId')
-                                ->label('Name')
+                                ->label('Employee type')
                                 ->options(fn (): array => HrmsEmployeeType::formSelectOptions())
                                 ->default(fn () => HrmsEmployeeType::query()->where('code', 'regular')->value('id'))
                                 ->native(true)
                                 ->required()
                                 ->live()
-                                ->placeholder('Select name')
+                                ->placeholder('Select employee type')
                                 ->afterStateUpdated(function (callable $set, callable $get): void {
                                     self::syncAppointmentTerms($set, $get);
                                 }),
@@ -145,16 +145,6 @@ class HrmsEmployeeForm
                     ->collapsible()
                     ->collapsed(fn ($livewire): bool => $isCreate($livewire)),
 
-                Section::make('Training records')
-                    ->description('Add workshops, courses, and certifications. Use + Add More for additional rows.')
-                    ->schema([
-                        View::make('filament.resources.hrms.employees.partials.training-records-repeater')
-                            ->columnSpanFull(),
-                    ])
-                    ->columns(1)
-                    ->collapsible()
-                    ->collapsed(fn ($livewire): bool => $isCreate($livewire)),
-
                 Section::make('Service & qualification documents')
                     ->schema([
                         TextInput::make('empNumber')
@@ -175,7 +165,7 @@ class HrmsEmployeeForm
                             ->nullable(),
                         Select::make('qualificationId')
                             ->label('Qualification')
-                            ->options(fn () => AmsHrQualification::query()
+                            ->options(fn () => HrmsQualification::query()
                                 ->where('active', 1)
                                 ->orderBy('index_no', 'asc')
                                 ->pluck('name', 'id'))

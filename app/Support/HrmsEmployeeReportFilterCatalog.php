@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Models\AmsHrQualification;
+use App\Models\HrmsQualification;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
@@ -155,7 +155,7 @@ final class HrmsEmployeeReportFilterCatalog
         $options = [];
         $seen = [];
 
-        foreach (AmsHrQualification::query()->orderBy('name')->get(['id', 'name']) as $qualification) {
+        foreach (HrmsQualification::query()->orderBy('name')->get(['id', 'name']) as $qualification) {
             $name = trim((string) $qualification->name);
             if ($name === '') {
                 continue;

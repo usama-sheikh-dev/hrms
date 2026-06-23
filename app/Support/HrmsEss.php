@@ -11,10 +11,6 @@ use App\Models\HrmsLeaveRequest;
 use App\Services\Hrms\HrmsAttendanceReportService;
 use App\Services\Hrms\HrmsLeaveBalanceService;
 use App\Models\HrmsEmployeePosting;
-use App\Models\HrmsEmployeeTrainingRecord;
-use App\Models\HrmsTrainingEnrollment;
-use App\Models\HrmsTrainingProgram;
-use App\Models\HrmsTrainingSession;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -45,28 +41,15 @@ final class HrmsEss
     }
 
     /**
-     * @return array{serviceRecords: int, trainingRecords: int}
+     * @return array{serviceRecords: int}
      */
     public static function employeeRecordCounts(int $employeeId): array
     {
         return [
             'serviceRecords' => (int) HrmsEmployeePosting::query()->where('employeeId', $employeeId)->count(),
-            'trainingRecords' => (int) HrmsEmployeeTrainingRecord::query()->where('employeeId', $employeeId)->count(),
         ];
     }
 
-    /**
-     * @return array{
-     *   leaveRecords: int,
-     *   onLeaveToday: int,
-     *   presentDays: int,
-     *   lateDays: int,
-     *   trainingTotal: int,
-     *   trainingNominated: int,
-     *   trainingApproved: int,
-     *   trainingCompleted: int,
-     * }
-     */
     /**
      * @return list<array{label: string, remaining: int, icon: string}>
      */
@@ -150,9 +133,6 @@ final class HrmsEss
         $today = now()->toDateString();
         $leave = HrmsLeaveRequest::query()->where('employeeId', $employeeId);
         $attendance = HrmsAttendance::query()->where('employeeId', $employeeId);
-        $enrollments = HrmsTrainingEnrollment::query()
-            ->where('employeeId', $employeeId)
-            ->where('status', '!=', 'dropped');
 
         $last30Start = now()->subDays(29)->toDateString();
         $logs30 = (clone $attendance)->whereBetween('attendanceDate', [$last30Start, $today])->get();
@@ -166,10 +146,6 @@ final class HrmsEss
                 ->count(),
             'presentDays' => $logs30->whereIn('status', ['present', 'late', 'half_day'])->count(),
             'lateDays' => $logs30->where('status', 'late')->count(),
-            'trainingTotal' => (int) $enrollments->count(),
-            'trainingNominated' => (int) (clone $enrollments)->where('status', 'assigned')->count(),
-            'trainingApproved' => (int) (clone $enrollments)->whereIn('status', ['in_progress', 'completed'])->count(),
-            'trainingCompleted' => (int) (clone $enrollments)->where('status', 'completed')->count(),
         ];
     }
 
@@ -312,80 +288,6 @@ final class HrmsEss
         ];
     }
 
-    /**
-     * @return list<array<string, mixed>>
-     */
-    public static function trainingEnrollmentRows(int $employeeId): array
-    {
-        return HrmsTrainingEnrollment::query()
-            ->where('employeeId', $employeeId)
-            ->where('status', '!=', 'dropped')
-            ->with(['program.sessions'])
-            ->orderByDesc('createdAt')
-            ->get()
-            ->map(fn (HrmsTrainingEnrollment $e): array => self::mapEnrollmentRow($e))
-            ->all();
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    public static function trainingCatalogueRows(int $employeeId): array
-    {
-        $nominatedIds = HrmsTrainingEnrollment::query()
-            ->where('employeeId', $employeeId)
-            ->where('status', '!=', 'dropped')
-            ->pluck('trainingId')
-            ->all();
-
-        return HrmsTrainingProgram::query()
-            ->where('status', 'active')
-            ->withCount(['enrollments as enrolledCount' => fn ($q) => $q->where('status', '!=', 'dropped')])
-            ->orderBy('title')
-            ->get()
-            ->map(function (HrmsTrainingProgram $p) use ($nominatedIds): array {
-                $capacity = max(1, (int) ($p->capacity ?? 25));
-                $enrolled = (int) ($p->enrolledCount ?? $p->activeEnrollmentCount());
-                $already = in_array((int) $p->id, $nominatedIds, true);
-                $isFull = $enrolled >= $capacity;
-
-                return [
-                    'id' => (int) $p->id,
-                    'title' => (string) $p->title,
-                    'provider' => self::programProviderLabel($p),
-                    'durationDays' => max(1, (int) ceil(((int) ($p->durationHours ?? 8)) / 8)),
-                    'seatsLabel' => $enrolled.'/'.$capacity,
-                    'isFull' => $isFull,
-                    'alreadyNominated' => $already,
-                    'canNominate' => ! $already && ! $isFull,
-                ];
-            })
-            ->values()
-            ->all();
-    }
-
-    public static function trainingStatusLabel(string $status): string
-    {
-        return match ($status) {
-            'assigned' => __('Nominated'),
-            'in_progress' => __('Approved'),
-            'completed' => __('Completed'),
-            'dropped' => __('Cancelled'),
-            default => ucfirst(str_replace('_', ' ', $status)),
-        };
-    }
-
-    public static function trainingStatusBadgeClass(string $status): string
-    {
-        return match ($status) {
-            'assigned' => 'bg-secondary/10 text-secondary',
-            'in_progress' => 'bg-success/10 text-success',
-            'completed' => 'bg-primary/10 text-primary',
-            'dropped' => 'bg-secondary/10 text-secondary',
-            default => 'bg-primary/10 text-primary',
-        };
-    }
-
     public static function attendanceStatusBadgeClass(string $status): string
     {
         return match ($status) {
@@ -425,106 +327,6 @@ final class HrmsEss
             'recordedByName' => $r->recordedByName,
             'status' => (string) $r->status,
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function mapEnrollmentRow(HrmsTrainingEnrollment $e): array
-    {
-        $program = $e->program;
-        $session = $program?->sessions?->first();
-
-        return [
-            'id' => (int) $e->id,
-            'trainingId' => (int) $e->trainingId,
-            'title' => (string) ($program?->title ?? '—'),
-            'provider' => $program ? self::programProviderLabel($program) : '—',
-            'durationDays' => max(1, (int) ceil(((int) ($program?->durationHours ?? 8)) / 8)),
-            'nominatedAt' => $e->createdAt?->format('Y-m-d') ?? '—',
-            'schedule' => $session?->sessionDate?->format('Y-m-d') ?? '—',
-            'status' => (string) $e->status,
-            'statusLabel' => self::trainingStatusLabel((string) $e->status),
-            'canCancel' => $e->status === 'assigned',
-        ];
-    }
-
-    private static function programProviderLabel(HrmsTrainingProgram $program): string
-    {
-        if (filled($program->provider)) {
-            return (string) $program->provider;
-        }
-
-        if (filled($program->description) && str_contains(strtolower((string) $program->description), 'navttc')) {
-            return 'NAVTTC Academy';
-        }
-
-        return filled($program->trainerId) ? __('In-house') : __('External vendor');
-    }
-
-    /**
-     * Wireframe-aligned catalogue entries for employee self-service demos.
-     *
-     * @return list<array{title: string, provider: string, description: string, durationHours: int, capacity: int}>
-     */
-    public static function wireframeCataloguePrograms(): array
-    {
-        return [
-            [
-                'title' => 'Leadership for Public Sector',
-                'provider' => 'NAVTTC Academy',
-                'description' => 'Management skills for government officers.',
-                'durationHours' => 40,
-                'capacity' => 25,
-            ],
-            [
-                'title' => 'Excel for HR Analytics',
-                'provider' => 'External vendor',
-                'description' => 'Spreadsheets, pivots, and HR dashboards.',
-                'durationHours' => 16,
-                'capacity' => 40,
-            ],
-            [
-                'title' => 'Occupational Safety',
-                'provider' => 'In-house',
-                'description' => 'Workplace safety standards and incident reporting.',
-                'durationHours' => 8,
-                'capacity' => 60,
-            ],
-            [
-                'title' => 'Records management & filing',
-                'provider' => 'NAVTTC Academy',
-                'description' => 'Records management and filing standards.',
-                'durationHours' => 16,
-                'capacity' => 30,
-            ],
-            [
-                'title' => 'First aid at workplace',
-                'provider' => 'Red Crescent partner',
-                'description' => 'Workplace first aid certification.',
-                'durationHours' => 8,
-                'capacity' => 20,
-            ],
-        ];
-    }
-
-    /**
-     * Ensures all wireframe catalogue programs exist and are active (safe to re-run).
-     */
-    public static function syncWireframeTrainingCatalogue(): void
-    {
-        foreach (self::wireframeCataloguePrograms() as $row) {
-            HrmsTrainingProgram::query()->updateOrCreate(
-                ['title' => $row['title']],
-                [
-                    'provider' => $row['provider'],
-                    'description' => $row['description'],
-                    'durationHours' => $row['durationHours'],
-                    'capacity' => $row['capacity'],
-                    'status' => 'active',
-                ],
-            );
-        }
     }
 
     /**

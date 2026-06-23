@@ -38,64 +38,10 @@ return new class extends Migration
                 });
             }
         }
-
-        if (! Schema::hasTable('hrms_candidates')) {
-            Schema::create('hrms_candidates', function (Blueprint $table): void {
-                $table->id();
-                $table->string('name', 150);
-                $table->string('email', 150)->nullable();
-                $table->string('phone', 20)->nullable();
-                $table->string('resumePath', 500)->nullable();
-                $table->timestamp('createdAt')->useCurrent();
-            });
-        }
-
-        if (! Schema::hasTable('hrms_job_applications')) {
-            Schema::create('hrms_job_applications', function (Blueprint $table): void {
-                $table->id();
-                $table->foreignId('candidateId')
-                    ->constrained('hrms_candidates')
-                    ->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-                $table->foreignId('jobId')
-                    ->constrained('hrms_jobs')
-                    ->cascadeOnUpdate()
-                    ->restrictOnDelete();
-                $table->enum('stage', ['applied', 'shortlisted', 'interview', 'selected', 'rejected'])->default('applied');
-                $table->text('notes')->nullable();
-                $table->timestamp('appliedAt')->useCurrent();
-                $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
-
-                $table->unique(['candidateId', 'jobId']);
-            });
-        }
-
-        if (! Schema::hasTable('hrms_interviews')) {
-            Schema::create('hrms_interviews', function (Blueprint $table): void {
-                $table->id();
-                $table->foreignId('applicationId')
-                    ->constrained('hrms_job_applications')
-                    ->cascadeOnUpdate()
-                    ->cascadeOnDelete();
-                $table->dateTime('scheduledAt');
-                $table->string('location', 255)->nullable();
-                $table->foreignId('interviewerId')
-                    ->constrained('hrms_employees')
-                    ->cascadeOnUpdate()
-                    ->restrictOnDelete();
-                $table->enum('status', ['scheduled', 'completed', 'cancelled', 'no_show'])->default('scheduled');
-                $table->text('feedback')->nullable();
-                $table->unsignedTinyInteger('score')->nullable();
-                $table->timestamp('createdAt')->useCurrent();
-            });
-        }
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('hrms_interviews');
-        Schema::dropIfExists('hrms_job_applications');
-        Schema::dropIfExists('hrms_candidates');
         Schema::dropIfExists('hrms_jobs');
     }
 };

@@ -16,19 +16,35 @@
     $labels = $data['labels'] ?? [];
     $fullLabels = $data['fullLabels'] ?? $labels;
     $values = $data['values'] ?? [];
+    $barColors = [
+        '#4b62be', '#3b82f6', '#0ea5e9', '#06b6d4', '#10b981',
+        '#84cc16', '#eab308', '#f59e0b', '#f97316', '#ef4444',
+        '#8b5cf6', '#6366f1',
+    ];
     $rows = [];
+    $chartLabels = [];
+    $chartFullLabels = [];
+    $chartValues = [];
+    $chartColors = [];
     foreach ($fullLabels as $index => $label) {
+        $count = (int) ($values[$index] ?? 0);
         $rows[] = [
             'type' => $label,
-            'count' => (int) ($values[$index] ?? 0),
+            'count' => $count,
         ];
+        if ($count > 0) {
+            $chartLabels[] = $labels[$index] ?? $label;
+            $chartFullLabels[] = $label;
+            $chartValues[] = $count;
+            $chartColors[] = $barColors[$index % count($barColors)];
+        }
     }
     $total = array_sum($values);
-    $chartHeight = max(320, count($labels) * 46);
+    $chartBarCount = count($chartValues);
 @endphp
 
-<div {{ $attributes->class([$colClass, 'flex flex-col']) }}>
-    <div class="dashboard-section-header mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+<div {{ $attributes->class([$colClass, 'flex flex-col h-full min-h-0']) }}>
+    <div class="dashboard-section-header mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between shrink-0">
         <h3 class="dashboard-section-title mb-0">{{ __('Employee by employment type') }}</h3>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
             @if($labels !== [])
@@ -61,17 +77,23 @@
         </div>
     </div>
 
-    <div class="box hrms-ref-panel hrms-metric-card nvqf-ref-main-kpi border border-slate-200/90 rounded-xl bg-white overflow-hidden flex-1">
-        <div class="box-body p-4 md:p-5">
+    <div class="box hrms-ref-panel hrms-metric-card nvqf-ref-main-kpi hrms-dashboard-chart-panel hrms-employee-types-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden flex-1 min-h-0">
+        <div class="box-body p-4 md:p-5 flex flex-col flex-1 min-h-0">
             @if($labels === [])
                 <p class="text-sm text-slate-500 mb-0">{{ __('No appointment types configured.') }}</p>
             @else
-                <div id="{{ $chartViewId }}" class="hrms-employee-types-view">
-                    <div id="{{ $chartId }}" class="hrms-employee-types-chart w-full" wire:ignore style="min-height: {{ $chartHeight }}px;"></div>
-                </div>
-                <div id="{{ $tableViewId }}" class="hrms-employee-types-view hidden">
-                    <div class="table-responsive">
-                        <table class="ti-custom-table ti-custom-table-head w-full">
+                <div class="hrms-dashboard-chart-panel__body hrms-employee-types-panel__body flex flex-col flex-1 min-h-0">
+                    <div class="hrms-employee-types-stage">
+                        <div id="{{ $chartViewId }}" class="hrms-employee-types-view hrms-employee-types-view--chart">
+                            @if($chartBarCount === 0)
+                                <p class="text-sm text-slate-500 mb-0 flex items-center justify-center h-full">{{ __('No employees with recorded counts to chart.') }}</p>
+                            @else
+                                <div id="{{ $chartId }}" class="hrms-employee-types-chart w-full h-full" wire:ignore></div>
+                            @endif
+                        </div>
+                        <div id="{{ $tableViewId }}" class="hrms-employee-types-view hrms-employee-types-view--table hidden">
+                            <div class="table-responsive h-full">
+                            <table class="ti-custom-table ti-custom-table-head w-full">
                             <thead>
                                 <tr class="border-b border-defaultborder dark:border-defaultborder/10">
                                     <th scope="col" class="text-start">{{ __('Employment type') }}</th>
@@ -87,9 +109,11 @@
                                 @endforeach
                             </tbody>
                         </table>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="flex flex-wrap justify-center gap-x-6 gap-y-1 mt-3 pt-3 border-t border-slate-100 text-sm text-slate-500">
+                <div class="hrms-dashboard-chart-panel__footer flex flex-wrap justify-center gap-x-6 gap-y-1 mt-3 pt-3 border-t border-slate-100 text-sm text-slate-500 shrink-0">
                     <span class="inline-flex items-center gap-1.5">
                         <span class="inline-block w-2 h-2 rounded-full bg-[#4b62be]" aria-hidden="true"></span>
                         {{ __('Employees') }}: <span class="font-semibold text-slate-700">{{ number_format($total) }}</span>
@@ -101,11 +125,13 @@
 </div>
 
 @if($labels !== [])
-    @once
-        @push('scripts')
-            <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}" data-navigate-track="reload"></script>
-        @endpush
-    @endonce
+    @if($chartBarCount > 0)
+        @once
+            @push('scripts')
+                <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}" data-navigate-track="reload"></script>
+            @endpush
+        @endonce
+    @endif
 
     @push('scripts')
     <script data-navigate-once>
@@ -115,10 +141,35 @@
         const tableViewId = @json($tableViewId);
         const chartBtnId = @json($chartBtnId);
         const tableBtnId = @json($tableBtnId);
-        const labels = @json($labels);
-        const fullLabels = @json($fullLabels);
-        const values = @json($values);
-        const chartHeight = @json($chartHeight);
+        const hasChart = @json($chartBarCount > 0);
+        const labels = @json($chartLabels);
+        const fullLabels = @json($chartFullLabels);
+        const values = @json($chartValues);
+        const barColors = @json($chartColors);
+        const panelHeightPx = 352;
+
+        function resolveBarHeight(count) {
+            if (count <= 2) {
+                return '78%';
+            }
+            if (count <= 4) {
+                return '62%';
+            }
+            if (count <= 6) {
+                return '52%';
+            }
+
+            return '42%';
+        }
+
+        function stageHeight() {
+            const stage = document.getElementById(chartViewId)?.closest('.hrms-employee-types-stage');
+            if (! stage) {
+                return panelHeightPx;
+            }
+
+            return Math.max(280, Math.floor(stage.getBoundingClientRect().height));
+        }
 
         function initViewToggle() {
             const chartBtn = document.getElementById(chartBtnId);
@@ -141,9 +192,10 @@
 
                 const el = document.getElementById(chartId);
                 if (el?._hrmsEmployeeTypesChart) {
+                    const height = stageHeight();
                     window.setTimeout(function () {
-                        el._hrmsEmployeeTypesChart.windowResizeHandler();
-                    }, 50);
+                        el._hrmsEmployeeTypesChart.updateOptions({ chart: { height: height } }, false, true);
+                    }, 30);
                 }
             }
 
@@ -162,11 +214,24 @@
             tableBtn.addEventListener('click', showTable);
         }
 
+        function resolveBarRadius(count) {
+            if (count <= 2) {
+                return 12;
+            }
+            if (count <= 6) {
+                return 8;
+            }
+
+            return 6;
+        }
+
         function renderEmployeeTypesChart() {
             const el = document.getElementById(chartId);
             if (! el || typeof ApexCharts === 'undefined') {
                 return false;
             }
+
+            const nextHeight = stageHeight();
 
             if (el._hrmsEmployeeTypesChart) {
                 el._hrmsEmployeeTypesChart.destroy();
@@ -175,35 +240,46 @@
             const options = {
                 chart: {
                     type: 'bar',
-                    height: chartHeight,
+                    height: nextHeight,
                     toolbar: { show: false },
                     fontFamily: 'Plus Jakarta Sans, system-ui, sans-serif',
                 },
                 plotOptions: {
                     bar: {
                         horizontal: true,
-                        borderRadius: 4,
-                        barHeight: '52%',
-                        dataLabels: { position: 'right' },
+                        distributed: true,
+                        borderRadius: resolveBarRadius(values.length),
+                        borderRadiusApplication: 'end',
+                        barHeight: resolveBarHeight(values.length),
+                        dataLabels: {
+                            position: 'top',
+                        },
                     },
                 },
                 dataLabels: {
                     enabled: true,
+                    textAnchor: 'start',
                     formatter: function (val) {
                         return val > 0 ? Math.round(val) : '';
                     },
-                    offsetX: 8,
+                    offsetX: 10,
                     style: {
                         fontSize: '12px',
                         fontWeight: 600,
-                        colors: ['#0f1729'],
+                        colors: ['#334155'],
+                    },
+                    background: {
+                        enabled: false,
+                    },
+                    dropShadow: {
+                        enabled: false,
                     },
                 },
                 stroke: { show: false },
                 series: [
                     { name: @json(__('Employees')), data: values },
                 ],
-                colors: ['#4b62be'],
+                colors: barColors,
                 xaxis: {
                     categories: labels,
                     labels: {
@@ -231,7 +307,7 @@
                 grid: {
                     borderColor: '#f1f5f9',
                     strokeDashArray: 4,
-                    padding: { left: 4, right: 16, top: 4, bottom: 0 },
+                    padding: { left: 4, right: 48, top: 4, bottom: 0 },
                     xaxis: { lines: { show: true } },
                     yaxis: { lines: { show: false } },
                 },
@@ -257,11 +333,15 @@
 
             el._hrmsEmployeeTypesChart = new ApexCharts(el, options);
             el._hrmsEmployeeTypesChart.render();
+
             return true;
         }
 
         function boot() {
             initViewToggle();
+            if (! hasChart) {
+                return;
+            }
             if (! renderEmployeeTypesChart()) {
                 window.setTimeout(boot, 120);
             }

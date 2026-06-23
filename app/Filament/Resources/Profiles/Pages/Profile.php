@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Profiles\Pages;
 
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainingRecords;
 use App\Models\HrmsEmployee;
 use App\Models\InstituteUser;
 use App\Models\User;
@@ -20,9 +19,6 @@ class Profile extends Page
 {
     use ManagesHrmsEmployeeServiceRecords {
         addServiceRecord as protected traitAddServiceRecord;
-    }
-    use ManagesHrmsEmployeeTrainingRecords {
-        addTrainingRecord as protected traitAddTrainingRecord;
     }
     use WithFileUploads;
 
@@ -107,12 +103,6 @@ class Profile extends Page
         $this->profileTab = 'records';
     }
 
-    public function addTrainingRecord(): void
-    {
-        $this->traitAddTrainingRecord();
-        $this->profileTab = 'records';
-    }
-
     protected function hydrateFromUser($user): void
     {
         $this->name = (string) ($user->name ?? '');
@@ -131,13 +121,12 @@ class Profile extends Page
         $employee = HrmsEmployeeViewData::forLoginUser((int) $user->getAuthIdentifier());
 
         if ($employee) {
-            $employee->load(['postings', 'trainingRecords']);
+            $employee->load(['postings']);
             $this->hrmsEmployee = $employee;
             $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
             $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
             $this->showHrmsEmployeeDetails = true;
             $this->hydrateServiceRecordsFromEmployee($employee);
-            $this->hydrateTrainingRecordsFromEmployee($employee);
             $this->linkedEmployeeLabel = trim($employee->full_name ?: $employee->employeeCode ?: 'Employee #'.$employee->id);
 
             if (HrmsEmployeeViewData::canOpenAdminEmployeeView($user)) {
@@ -247,22 +236,19 @@ class Profile extends Page
         }
 
         $this->validateServiceRecords();
-        $this->validateTrainingRecords();
 
         if ($this->getErrorBag()->isNotEmpty()) {
             return;
         }
 
         $this->syncServiceRecordsForEmployee($this->hrmsEmployee);
-        $this->syncTrainingRecordsForEmployee($this->hrmsEmployee);
 
-        $this->hrmsEmployee->load(['postings', 'trainingRecords']);
+        $this->hrmsEmployee->load(['postings']);
         $this->hydrateServiceRecordsFromEmployee($this->hrmsEmployee);
-        $this->hydrateTrainingRecordsFromEmployee($this->hrmsEmployee);
 
         $this->profileTab = 'records';
         $this->alertType = 'success';
-        $this->alertMessage = __('Your service and training records have been saved.');
+        $this->alertMessage = __('Your service records have been saved.');
         $this->dispatch('alert-timeout');
     }
 

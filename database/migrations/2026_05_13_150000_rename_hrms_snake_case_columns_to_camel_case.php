@@ -160,7 +160,7 @@ return new class extends Migration
             'updated_at' => 'updatedAt',
         ]);
 
-        $this->renameTableColumns('hrms_centres', [
+        $this->renameTableColumns('hrms_offices', [
             'province_id' => 'provinceId',
             'is_active' => 'isActive',
             'created_at' => 'createdAt',
@@ -260,7 +260,7 @@ return new class extends Migration
             'updatedAt' => 'updated_at',
         ]);
 
-        $this->renameTableColumns('hrms_centres', [
+        $this->renameTableColumns('hrms_offices', [
             'provinceId' => 'province_id',
             'isActive' => 'is_active',
             'createdAt' => 'created_at',
@@ -575,7 +575,7 @@ return new class extends Migration
             'hrms_employee_documents',
             'hrms_employees',
             'hrms_designations',
-            'hrms_centres',
+            'hrms_offices',
         ];
     }
 
@@ -641,7 +641,7 @@ return new class extends Migration
         $this->tryFk(function (Blueprint $table): void {
             $table->foreign('qualificationId')
                 ->references('id')
-                ->on('ams_hr_qualifications')
+                ->on('hrms_qualifications')
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
         }, 'hrms_employees');
@@ -669,7 +669,7 @@ return new class extends Migration
                     ->on('tbl_ref_province')
                     ->nullOnDelete()
                     ->cascadeOnUpdate();
-            }, 'hrms_centres');
+            }, 'hrms_offices');
         }
 
         $this->tryFk(function (Blueprint $table): void {
@@ -693,7 +693,7 @@ return new class extends Migration
             $table->foreign('centreId')
                 ->nullable()
                 ->references('id')
-                ->on('hrms_centres')
+                ->on('hrms_offices')
                 ->cascadeOnUpdate()
                 ->nullOnDelete();
         }, 'hrms_posts');
@@ -728,7 +728,7 @@ return new class extends Migration
             $table->foreign('centreId')
                 ->nullable()
                 ->references('id')
-                ->on('hrms_centres')
+                ->on('hrms_offices')
                 ->cascadeOnUpdate()
                 ->nullOnDelete();
         }, 'hrms_employee_postings');
@@ -876,7 +876,7 @@ return new class extends Migration
             $table->foreign('centreId')
                 ->nullable()
                 ->references('id')
-                ->on('hrms_centres')
+                ->on('hrms_offices')
                 ->cascadeOnUpdate()
                 ->nullOnDelete();
         }, 'hrms_contracts');
@@ -961,7 +961,7 @@ return new class extends Migration
         $this->tryFk(function (Blueprint $table): void {
             $table->foreign('qualification_id')
                 ->references('id')
-                ->on('ams_hr_qualifications')
+                ->on('hrms_qualifications')
                 ->nullOnDelete()
                 ->cascadeOnUpdate();
         }, 'hrms_employees');
@@ -989,7 +989,7 @@ return new class extends Migration
                     ->on('tbl_ref_province')
                     ->nullOnDelete()
                     ->cascadeOnUpdate();
-            }, 'hrms_centres');
+            }, 'hrms_offices');
         }
 
         $this->tryFk(function (Blueprint $table): void {
@@ -1013,7 +1013,7 @@ return new class extends Migration
             $table->foreign('centre_id')
                 ->nullable()
                 ->references('id')
-                ->on('hrms_centres')
+                ->on('hrms_offices')
                 ->cascadeOnUpdate()
                 ->nullOnDelete();
         }, 'hrms_posts');
@@ -1048,7 +1048,7 @@ return new class extends Migration
             $table->foreign('centre_id')
                 ->nullable()
                 ->references('id')
-                ->on('hrms_centres')
+                ->on('hrms_offices')
                 ->cascadeOnUpdate()
                 ->nullOnDelete();
         }, 'hrms_employee_postings');
@@ -1196,7 +1196,7 @@ return new class extends Migration
             $table->foreign('centre_id')
                 ->nullable()
                 ->references('id')
-                ->on('hrms_centres')
+                ->on('hrms_offices')
                 ->cascadeOnUpdate()
                 ->nullOnDelete();
         }, 'hrms_contracts');

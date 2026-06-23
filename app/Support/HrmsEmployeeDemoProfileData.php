@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Models\AmsHrQualification;
+use App\Models\HrmsQualification;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
 use App\Models\Province;
@@ -199,7 +199,7 @@ final class HrmsEmployeeDemoProfileData
     private static function qualificationIds(): array
     {
         if (self::$qualificationIds === null) {
-            self::$qualificationIds = AmsHrQualification::query()
+            self::$qualificationIds = HrmsQualification::query()
                 ->where('active', 1)
                 ->orderBy('index_no')
                 ->pluck('id')

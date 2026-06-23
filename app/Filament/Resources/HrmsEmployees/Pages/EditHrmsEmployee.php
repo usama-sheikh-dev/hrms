@@ -7,7 +7,6 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeAppointmentTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainingRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
@@ -40,7 +39,6 @@ class EditHrmsEmployee extends EditRecord
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
-    use ManagesHrmsEmployeeTrainingRecords;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
@@ -95,9 +93,8 @@ class EditHrmsEmployee extends EditRecord
         parent::mount($record);
 
         if ($this->record instanceof HrmsEmployee) {
-            $this->record->load(['documents', 'postings', 'trainingRecords']);
+            $this->record->load(['documents', 'postings']);
             $this->hydrateServiceRecordsFromEmployee($this->record);
-            $this->hydrateTrainingRecordsFromEmployee($this->record);
         }
     }
 
@@ -193,10 +190,8 @@ class EditHrmsEmployee extends EditRecord
 
         if ($this->record instanceof HrmsEmployee) {
             $this->syncServiceRecordsForEmployee($this->record);
-            $this->syncTrainingRecordsForEmployee($this->record);
-            $this->record->load(['postings', 'trainingRecords']);
+            $this->record->load(['postings']);
             $this->hydrateServiceRecordsFromEmployee($this->record);
-            $this->hydrateTrainingRecordsFromEmployee($this->record);
         }
 
         parent::afterSave();
@@ -232,7 +227,6 @@ class EditHrmsEmployee extends EditRecord
     {
         $this->validatePendingDocuments();
         $this->validateServiceRecords();
-        $this->validateTrainingRecords();
 
         $roleCode = $this->data['roleLevelCode'] ?? null;
 

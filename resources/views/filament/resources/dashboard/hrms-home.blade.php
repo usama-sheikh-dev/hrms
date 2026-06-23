@@ -44,7 +44,7 @@
                 />
             </x-hrms.metric-grid>
 
-            <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-6 hrms-dashboard-charts-row">
+            <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-6 hrms-dashboard-charts-row items-stretch">
                 <x-hrms.dashboard-attendance-trends :trends="$attendanceMonthly" />
                 <x-hrms.dashboard-employee-types-chart :data="$employeesByType" />
             </div>

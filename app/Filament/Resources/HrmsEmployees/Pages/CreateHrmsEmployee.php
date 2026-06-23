@@ -6,7 +6,6 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeAppointmentTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainingRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Support\HrmsEmployeeDesignationOptions;
@@ -31,7 +30,6 @@ class CreateHrmsEmployee extends CreateRecord
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
-    use ManagesHrmsEmployeeTrainingRecords;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
@@ -99,7 +97,6 @@ class CreateHrmsEmployee extends CreateRecord
 
         if ($this->record instanceof \App\Models\HrmsEmployee) {
             $this->syncServiceRecordsForEmployee($this->record);
-            $this->syncTrainingRecordsForEmployee($this->record);
         }
 
         parent::afterCreate();
@@ -109,7 +106,6 @@ class CreateHrmsEmployee extends CreateRecord
     {
         $this->validatePendingDocuments();
         $this->validateServiceRecords();
-        $this->validateTrainingRecords();
 
         $roleCode = $this->data['roleLevelCode'] ?? null;
 

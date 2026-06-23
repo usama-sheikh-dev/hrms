@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\AmsHrQualification;
+use App\Models\HrmsQualification;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
@@ -203,7 +203,7 @@ class HrmsMasterListEmployeesSeeder extends Seeder
             return $cache[$key];
         }
 
-        $id = AmsHrQualification::query()
+        $id = HrmsQualification::query()
             ->whereRaw('LOWER(name) = ?', [$key])
             ->value('id');
 
