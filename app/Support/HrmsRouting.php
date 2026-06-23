@@ -26,6 +26,8 @@ final class HrmsRouting
 
     public const RESOURCE_DESIGNATIONS = 'designations';
 
+    public const RESOURCE_APPOINTMENT_TYPES = 'appointment-types';
+
     public const RESOURCE_EMPLOYEES = 'employee';
 
     public const RESOURCE_ATTENDANCES = 'attendances';
@@ -33,6 +35,8 @@ final class HrmsRouting
     public const RESOURCE_LEAVE_REQUESTS = 'leave-management';
 
     public const RESOURCE_JOBS = 'jobs';
+
+    public const RESOURCE_KNOWLEDGE_HUB = 'knowledge-hub';
 
     /** Filament custom page slugs (plural / nested). */
     /** HR admin training programs (ESS employee training uses {@see PAGE_MY_TRAININGS}). */
@@ -46,6 +50,8 @@ final class HrmsRouting
     public const PAGE_MY_ATTENDANCE = 'attendance';
 
     public const PAGE_MY_TRAININGS = 'trainings';
+
+    public const PAGE_MY_KNOWLEDGE_HUB = 'knowledge';
 
     public const PAGE_ONBOARDING_CHECKLISTS = 'onboarding-checklists';
 
@@ -68,6 +74,7 @@ final class HrmsRouting
             'my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
             'my-leave-requests' => self::PAGE_MY_LEAVE_REQUESTS,
             'my-attendance' => self::PAGE_MY_ATTENDANCE,
+            'hrms/knowledge' => self::PAGE_MY_KNOWLEDGE_HUB,
             'onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
             'recruitment/pipeline' => self::RESOURCE_JOBS,
             'recruitment/schedule-interview' => self::RESOURCE_JOBS,
@@ -119,5 +126,62 @@ final class HrmsRouting
     public static function routeIsFilamentResource(string $slug): bool
     {
         return request()->routeIs('filament.admin.resources.'.$slug.'.*');
+    }
+
+    /**
+     * Path segments (admin/{segment}/…) for Filament pages that use the HRMS shell welcome bar.
+     *
+     * @return list<string>
+     */
+    public static function filamentShellPathSegments(): array
+    {
+        return array_values(array_unique(array_merge(
+            array_values(HrmsOrganogram::LEVEL_URL_SLUGS),
+            [
+                self::RESOURCE_EMPLOYEES,
+                self::RESOURCE_DESIGNATIONS,
+                self::RESOURCE_APPOINTMENT_TYPES,
+                self::RESOURCE_ATTENDANCES,
+                self::RESOURCE_LEAVE_REQUESTS,
+                self::RESOURCE_JOBS,
+                self::RESOURCE_KNOWLEDGE_HUB,
+                self::PAGE_TRAINING_PROGRAMS,
+                self::PAGE_REPORTS,
+                self::PAGE_MY_LEAVE_REQUESTS,
+                self::PAGE_MY_ATTENDANCE,
+                self::PAGE_MY_TRAININGS,
+                self::PAGE_MY_KNOWLEDGE_HUB,
+                self::PAGE_ONBOARDING_CHECKLISTS,
+                'profile',
+            ],
+        )));
+    }
+
+    /**
+     * Whether the current Filament request should show the HRMS welcome bar and shell header chrome.
+     */
+    public static function isFilamentHrmsShellRequest(?\App\Models\User $user = null): bool
+    {
+        $user = $user ?? auth()->user();
+        if (! $user || ! Hrms::can($user)) {
+            return false;
+        }
+
+        if (request()->routeIs('filament.admin.pages.dashboard')) {
+            $instituteRoles = \App\Filament\Resources\Dashboard\Pages\Dashboard::instituteRegistrationDashboardRoleCodes();
+
+            return ! $user->hasAnyRole($instituteRoles);
+        }
+
+        $segment = request()->segment(2);
+        if (! is_string($segment) || $segment === '') {
+            return false;
+        }
+
+        if ($segment === self::PAGE_REPORTS) {
+            return true;
+        }
+
+        return in_array($segment, self::filamentShellPathSegments(), true);
     }
 }

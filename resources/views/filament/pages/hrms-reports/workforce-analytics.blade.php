@@ -8,11 +8,13 @@
             <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible mb-6">
                 @include('filament.pages.hrms-reports.partials.workforce-analytics-filters', [
                     'boxTitle' => __('Employee analytics'),
-                    'designationOptions' => $designationOptions,
-                    'reportingManagerOptions' => $reportingManagerOptions,
-                    'activeStatusOptions' => $activeStatusOptions,
-                    'showReset' => $showFiltersReset,
-                    'showExport' => true,
+                    'postNameOptions' => $postNameOptions,
+                    'bpsBandOptions' => $bpsBandOptions,
+                    'appointmentModeOptions' => $appointmentModeOptions,
+                    'centreOptions' => $centreOptions,
+                    'genderOptions' => $genderOptions,
+                    'qualificationOptions' => $qualificationOptions,
+                    'advancedFiltersActiveCount' => $advancedFiltersActiveCount,
                 ])
             </div>
 

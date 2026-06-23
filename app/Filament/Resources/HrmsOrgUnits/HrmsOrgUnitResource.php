@@ -196,6 +196,12 @@ abstract class HrmsOrgUnitResource extends Resource
 
         $user = auth()->user();
 
+        if ($record instanceof HrmsOrgUnit && HrmsOrganogram::isSeedOnlyListLevel($record->level)) {
+
+            return false;
+
+        }
+
 
 
         return Hrms::can($user, 'HRMS_ORG_UNITS', 'update');

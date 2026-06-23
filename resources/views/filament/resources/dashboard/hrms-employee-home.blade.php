@@ -15,6 +15,9 @@
         && \App\Support\Hrms::can($user, 'HRMS_LEAVE', 'read')
         && \App\Support\HrmsLeaveAccess::authEmployeeId($user) !== null;
     $myLeaveUrl = $canMyLeave ? \App\Filament\Pages\MyHrmsLeave::getUrl() : null;
+    $myRecordsUrl = $employee
+        ? \App\Filament\Resources\Profiles\Pages\Profile::recordsTabUrl()
+        : null;
 @endphp
 
 <div class="fi-hrms-shell hrms-ui-ref hrms-employee-ess-home">
@@ -48,6 +51,14 @@
                                 <span class="text-slate-400 text-sm" aria-hidden="true">→</span>
                             </a>
                         </li>
+                        @if($myRecordsUrl)
+                            <li class="mb-3">
+                                <a href="{{ $myRecordsUrl }}" class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-slate-800 hover:bg-slate-50 transition-colors">
+                                    <span class="font-medium">{{ __('My service records') }}</span>
+                                    <span class="text-slate-400 text-sm" aria-hidden="true">→</span>
+                                </a>
+                            </li>
+                        @endif
                         <li>
                             <a href="{{ \App\Filament\Resources\ChangePassword\Pages\ChangePassword::getUrl() }}" class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-slate-800 hover:bg-slate-50 transition-colors">
                                 <span class="font-medium">{{ __('Change password') }}</span>

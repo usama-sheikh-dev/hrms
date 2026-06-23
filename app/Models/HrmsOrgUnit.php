@@ -28,6 +28,7 @@ class HrmsOrgUnit extends Model
     protected $fillable = [
         'externalId',
         'level',
+        'officeScope',
         'name',
         'code',
         'parentId',
@@ -100,6 +101,14 @@ class HrmsOrgUnit extends Model
             return HrmsEmployee::query()
                 ->where($field, $tierId)
                 ->count();
+        }
+
+        if ($this->level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
+            return HrmsEmployee::query()->where('orgRegionalOfficeId', $this->id)->count();
+        }
+
+        if ($this->level === HrmsOrganogram::LEVEL_SUB_OFFICE) {
+            return HrmsEmployee::query()->where('orgSubOfficeId', $this->id)->count();
         }
 
         return HrmsEmployee::query()

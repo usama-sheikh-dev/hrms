@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAttendances\Concerns\NormalizesAttendancePayload;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Services\Hrms\HrmsAttendanceService;
+use App\Support\HrmsAttendanceStatuses;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -45,7 +46,9 @@ class EditHrmsAttendance extends EditRecord
         $this->data['checkOutTime'] = $this->record->checkOutTime
             ? substr((string) $this->record->checkOutTime, 0, 5)
             : '';
-        $this->data['status'] = (string) ($this->record->status ?? 'present');
+        $this->data['status'] = (string) ($this->record->status ?? 'Absent');
+        $this->data['wing'] = (string) ($this->record->wing ?? '');
+        $this->data['employeeTitle'] = (string) ($this->record->employeeTitle ?? '');
         $this->data['checkInNote'] = (string) ($this->record->checkInNote ?? '');
         $this->data['checkOutNote'] = (string) ($this->record->checkOutNote ?? '');
     }
@@ -59,9 +62,11 @@ class EditHrmsAttendance extends EditRecord
     {
         $this->validate([
             'data.employeeId' => ['required', 'integer', 'exists:hrms_employees,id'],
+            'data.wing' => ['required', 'string', 'max:150'],
+            'data.employeeTitle' => ['required', 'string', 'max:150'],
             'data.checkInTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
             'data.checkOutTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
-            'data.status' => ['required', 'string', Rule::in(['present', 'absent'])],
+            'data.status' => ['required', 'string', Rule::in(HrmsAttendanceStatuses::SHEET_STATUSES)],
             'data.checkInNote' => ['nullable', 'string', 'max:65535'],
             'data.checkOutNote' => ['nullable', 'string', 'max:65535'],
         ]);

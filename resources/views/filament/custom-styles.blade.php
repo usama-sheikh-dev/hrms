@@ -192,7 +192,172 @@
             position: relative;
             z-index: 1;
         }
+    }
 
+    /*
+     | NVQF sidebar typography — match Institute Registration System (Filament / theme can drift).
+     */
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category {
+        font-size: 12px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.1em !important;
+        text-transform: uppercase !important;
+        color: #9aabbf !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category .category-name {
+        font-size: inherit !important;
+        font-weight: 800 !important;
+        letter-spacing: inherit !important;
+        text-transform: inherit !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--accent-overview .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--accent-overview .category-name,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--ess .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--ess .category-name {
+        color: #10b981 !important;
+        font-weight: 800 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--accent-administration .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--accent-administration .category-name {
+        color: #2f4798 !important;
+        font-weight: 800 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .side-menu__item,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .side-menu__item {
+        font-size: 13px !important;
+        font-weight: 500 !important;
+        line-height: 1.3 !important;
+        color: #526080 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .side-menu__item .side-menu__label,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .side-menu__item .side-menu__label {
+        font-size: inherit !important;
+        font-weight: inherit !important;
+        color: inherit !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .side-menu__angle,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .side-menu__angle {
+        margin-inline-start: auto;
+        flex-shrink: 0;
+        font-size: 1.125rem;
+        line-height: 1;
+        opacity: 0.55;
+        transition: transform 0.2s ease;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle {
+        transform: rotate(90deg);
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .slide-menu.child1,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .slide-menu.child1 {
+        display: block !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 {
+        padding: 0.25rem 0 0.5rem 0.375rem !important;
+        margin: 0 0 0 0.25rem !important;
+        border-inline-start: 2px solid #e8edf5 !important;
+        list-style: none !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 > .slide,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 li,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 > .slide,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 li {
+        margin: 2px 8px 2px 4px !important;
+        padding: 0 !important;
+        padding-inline-start: 0 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item {
+        padding: 8px 12px !important;
+        font-size: 12.5px !important;
+        color: #526080 !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item::before,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:before,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item::before,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:before {
+        display: none !important;
+        content: none !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__icon,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__label,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__icon,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__label,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__icon {
+        color: #526080 !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible {
+        background-color: #f7f9fe !important;
+        color: #0f1729 !important;
+        border-color: transparent !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__icon,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible .side-menu__icon,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__label,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__icon,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__label,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__icon {
+        color: #0f1729 !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active {
+        background-color: rgba(75, 98, 190, 0.08) !important;
+        color: #4b62be !important;
+        border-color: rgba(75, 98, 190, 0.18) !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__icon,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active .side-menu__icon,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__label,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__icon,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__label,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__icon {
+        color: #4b62be !important;
+        opacity: 1 !important;
+    }
+
+    @media (min-width: 992px) {
         /*
          | Filament’s .fi-layout / main.fi-main are full viewport width (fixed rail is out of flow).
          | The shell paints after the sidebar and can win hit-testing over the rail — sidebar links
@@ -1006,25 +1171,147 @@
         background-color: #f3f4f9 !important;
     }
 
+    /*
+     | HRMS shell — hide fixed app header on desktop; welcome bar sits in main content
+     | (same pattern as Institute Registration dashboard — aligned with content, not under sidebar).
+     */
+    @media (min-width: 992px) {
+        .app-header.hrms-shell-app-header {
+            display: none !important;
+        }
+
+        .page:has(#hrms-app-shell) .main-content.app-content,
+        .page:has(#hrms-app-shell) .fi-page {
+            margin-top: 0 !important;
+        }
+    }
+
+    #hrms-app-shell .hrms-shell-welcome-band {
+        padding-bottom: 0 !important;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header {
+        background: #ffffff !important;
+        border-bottom: 1px solid #e2e8f5 !important;
+        padding: 0.875rem 1rem 1rem !important;
+    }
+
+    @media (min-width: 768px) {
+        #hrms-app-shell .hrms-dashboard-page-header {
+            padding-inline: 1.25rem !important;
+        }
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header__inner {
+        width: 100%;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header__intro {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header__title {
+        font-family: 'Outfit', system-ui, sans-serif !important;
+        font-size: 1.125rem !important;
+        font-weight: 700 !important;
+        line-height: 1.35 !important;
+        color: #0f1729 !important;
+        letter-spacing: -0.01em;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header__status {
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: wrap;
+        gap: 0.125rem;
+        margin-top: 0.35rem !important;
+        font-size: 0.6875rem !important;
+        line-height: 1.35 !important;
+        color: #9aaabf !important;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header__live-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header__live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #10b981;
+        display: inline-block;
+        flex-shrink: 0;
+        animation: hrms-dashboard-live-pulse 2s infinite;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header__live-label {
+        font-weight: 600 !important;
+        color: #10b981 !important;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header__sep {
+        color: #cbd5e1 !important;
+        margin-inline: 0.25rem;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header__actions {
+        align-self: center;
+    }
+
+    #hrms-app-shell .hrms-dashboard-page-header .nvqf-text-size-control .ti-btn {
+        white-space: nowrap;
+    }
+
+    @keyframes hrms-dashboard-live-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+    }
+
+    /* Text size — zoom on the shared HRMS shell (all Filament HRMS pages) */
+    #hrms-app-shell.nvqf-text-scale-90 { zoom: 0.9; }
+    #hrms-app-shell.nvqf-text-scale-100 { zoom: 1; }
+    #hrms-app-shell.nvqf-text-scale-112 { zoom: 1.125; }
+    #hrms-app-shell.nvqf-text-scale-125 { zoom: 1.25; }
+
+    /* Standalone NVQF / registration dashboards without #hrms-app-shell */
+    #nvqf-dashboard-root.nvqf-text-scale-90 { zoom: 0.9; }
+    #nvqf-dashboard-root.nvqf-text-scale-100 { zoom: 1; }
+    #nvqf-dashboard-root.nvqf-text-scale-112 { zoom: 1.125; }
+    #nvqf-dashboard-root.nvqf-text-scale-125 { zoom: 1.25; }
+
+    /*
+     | Admin dashboard typography — match registration dashboard contrast
+     | (dark body #0f1729, secondary #526080, muted #74767c)
+     */
+    .hrms-ui-ref.hrms-admin-dashboard #nvqf-dashboard-root.nvqf-ref-ui {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+        color: #0f1729 !important;
+        -webkit-font-smoothing: auto;
+        -moz-osx-font-smoothing: auto;
+        text-rendering: optimizeLegibility;
+    }
+
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title,
-    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title {
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-sanctioned-strength .dashboard-section-title,
+    .hrms-ui-ref.hrms-admin-dashboard .strength-panel-header__title {
         font-family: 'Outfit', system-ui, sans-serif !important;
-        font-size: 0.6875rem !important;
+        font-size: 0.75rem !important;
         font-weight: 700 !important;
         line-height: 1.4 !important;
         text-transform: uppercase;
-        letter-spacing: 0.09em;
-        color: #6b7280 !important;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        width: 100%;
+        letter-spacing: 0.08em;
+        color: #526080 !important;
     }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-grid-section--ref .dashboard-section-title::after,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-grid-section--ref .dashboard-section-title::after,
-    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title::after {
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title::after,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-sanctioned-strength .dashboard-section-title::after {
         content: '';
         flex: 1;
         height: 1px;
@@ -1069,10 +1356,10 @@
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__label,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__label {
-        font-size: 0.6875rem !important;
-        font-weight: 500 !important;
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
         line-height: 1.35;
-        color: #6b7280 !important;
+        color: #526080 !important;
     }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__value,
@@ -1082,7 +1369,7 @@
         font-weight: 800 !important;
         line-height: 1 !important;
         letter-spacing: -0.02em;
-        color: #1a1a1a !important;
+        color: #0f1729 !important;
         margin-top: 0.125rem !important;
         opacity: 1 !important;
     }
@@ -1096,9 +1383,23 @@
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__subline,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-metric-card .hrms-metric-card__subline {
-        font-size: 0.6875rem !important;
+        font-size: 0.75rem !important;
         font-weight: 500 !important;
-        color: #6b7280 !important;
+        color: #74767c !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .box-title,
+    .hrms-ui-ref.hrms-admin-dashboard .hrms-dashboard-charts-row .dashboard-section-title {
+        color: #0f1729 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .strength-acc-title {
+        color: #0f1729 !important;
+        font-weight: 600 !important;
+    }
+
+    .hrms-ui-ref.hrms-admin-dashboard .strength-acc-subtitle {
+        color: #74767c !important;
     }
 
     .hrms-ui-ref.hrms-admin-dashboard .hrms-metric-card .hrms-metric-card__footer,
@@ -1405,6 +1706,79 @@
         overflow: visible !important;
     }
 
+    .hrms-ui-ref .hrms-list-box-header--stacked-toolbar .hrms-workforce-quick-filters.hrms-list-filter-toolbar,
+    .hrms-ui-ref .hrms-workforce-quick-filters.hrms-list-filter-toolbar {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .hrms-ui-ref .hrms-workforce-quick-filters .hrms-list-filter-toolbar__fields,
+    .hrms-ui-ref .hrms-workforce-quick-filters .hrms-list-filter-toolbar__actions {
+        flex-wrap: wrap;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem 1.25rem;
+        align-items: start;
+    }
+
+    @media (min-width: 640px) {
+        .hrms-ui-ref .hrms-employee-advanced-search__grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .hrms-ui-ref .hrms-employee-advanced-search__grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-multiselect .ti-form-label,
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-select .ti-form-label {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 0.375rem;
+        min-height: 1.25rem;
+        line-height: 1.25rem;
+        display: block;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-multiselect > div,
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-select > div {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-multiselect .relative > .form-control,
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-select .relative > button.form-control {
+        width: 100% !important;
+        height: 2.25rem !important;
+        min-height: 2.25rem !important;
+        max-height: 2.25rem !important;
+        box-sizing: border-box !important;
+        font-size: 0.8125rem !important;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-select .relative > button.form-control span {
+        font-size: 0.8125rem !important;
+        line-height: 1.25;
+    }
+
+    .hrms-ui-ref .hrms-employee-advanced-search__grid > .hrms-list-filter-multiselect {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 0;
+        width: 100%;
+    }
+
     /* ESS employee dashboard */
     .hrms-ui-ref.hrms-ess-dashboard .hrms-ess-welcome {
         background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
@@ -1491,11 +1865,12 @@
         color: var(--primary-color, rgb(var(--primary))) !important;
     }
 
+    /* Record view fields — gray bold label, normal dark value (institute view pattern). */
     .hrms-ui-ref .hrms-detail-dl dt,
     .hrms-ui-ref .hrms-detail-field__label {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
         font-size: 0.75rem;
-        font-weight: 600;
+        font-weight: 700;
         line-height: 1.35;
         color: #64748b;
         margin-bottom: 0;
@@ -1505,41 +1880,24 @@
     .hrms-ui-ref .hrms-detail-field__value {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
         font-size: 0.875rem;
-        font-weight: 500;
+        font-weight: 400;
         line-height: 1.45;
         color: #0f172a;
         margin-top: 0.25rem;
         margin-bottom: 0;
     }
 
-    /* Record view pages — large field titles, small values (org units, employees, etc.). */
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__label,
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dt {
-        font-size: 1rem;
-        font-weight: 600;
-        line-height: 1.35;
-        color: #0f172a;
-    }
-
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value,
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd {
-        font-size: 0.75rem;
-        font-weight: 500;
-        line-height: 1.4;
-        color: #64748b;
-        margin-top: 0.25rem;
-    }
-
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value a,
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a {
         font-size: inherit;
         font-weight: inherit;
-        color: #64748b;
+        color: var(--primary-color, rgb(var(--primary)));
     }
 
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value a:hover,
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a:hover {
         color: var(--primary-color, rgb(var(--primary)));
+        opacity: 0.85;
     }
 
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-value-meta {
@@ -1549,29 +1907,18 @@
         color: #94a3b8;
     }
 
-    .hrms-ui-ref.hrms-record-view-page .hrms-org-hierarchy__label {
-        font-size: 1rem;
-        font-weight: 600;
-        line-height: 1.35;
+    .hrms-ui-ref .hrms-hierarchy-path {
+        font-size: 0.875rem;
+        font-weight: 400;
+        line-height: 1.45;
         color: #0f172a;
     }
 
-    .hrms-ui-ref.hrms-record-view-page .hrms-org-hierarchy__label--current {
-        color: var(--primary-color, rgb(var(--primary)));
-    }
-
-    .hrms-ui-ref.hrms-record-view-page .hrms-org-hierarchy__value {
-        font-size: 0.75rem;
-        font-weight: 500;
-        line-height: 1.4;
-        color: #64748b;
-    }
-
-    .hrms-ui-ref.hrms-record-view-page .hrms-org-child-list__name {
-        font-size: 0.75rem;
-        font-weight: 500;
-        line-height: 1.4;
-        color: #64748b;
+    .hrms-ui-ref .hrms-org-child-list__name {
+        font-size: 0.875rem;
+        font-weight: 400;
+        line-height: 1.45;
+        color: #0f172a;
     }
 
     .hrms-ui-ref .hrms-employee-view-summary__photo {
@@ -1625,10 +1972,10 @@
     .hrms-ui-ref .hrms-employee-org-steps__label {
         flex: 0 0 auto;
         min-width: 7rem;
-        font-size: 0.6875rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: none;
+        letter-spacing: normal;
         color: #64748b;
     }
 
@@ -1636,24 +1983,11 @@
         flex: 1 1 auto;
         min-width: 0;
         font-size: 0.875rem;
-        font-weight: 500;
+        font-weight: 400;
         color: #0f172a;
         word-break: break-word;
     }
 
-    .hrms-ui-ref.hrms-record-view-page .hrms-employee-org-steps__label {
-        font-size: 1rem;
-        font-weight: 600;
-        text-transform: none;
-        letter-spacing: normal;
-        color: #0f172a;
-    }
-
-    .hrms-ui-ref.hrms-record-view-page .hrms-employee-org-steps__value {
-        font-size: 0.75rem;
-        font-weight: 500;
-        color: #64748b;
-    }
 
     .hrms-ui-ref .hrms-employee-view-sections .box-title,
     .hrms-ui-ref .hrms-ref-panel .box-title {

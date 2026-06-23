@@ -19,6 +19,9 @@ class HrmsAttendance extends Model
 
     protected $fillable = [
         'employeeId',
+        'employeeName',
+        'employeeTitle',
+        'wing',
         'attendanceDate',
         'checkInTime',
         'checkOutTime',

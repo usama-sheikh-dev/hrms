@@ -20,6 +20,8 @@
         : null;
     $placementPath = \App\Support\HrmsEmployeeOrgPlacement::formatPlacementPath(
         $employee->orgHeadId,
+        $employee->orgRegionalOfficeId ?? null,
+        $employee->orgSubOfficeId ?? null,
         $employee->orgWingId,
         $employee->orgSectionId,
         $employee->orgSubSection1Id,
@@ -62,7 +64,7 @@
                             <dl class="hrms-detail-dl grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-x-4 gap-y-4">
                                 <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                                 <x-hrms.detail-field :label="__('Designation')" :value="$employee->designation?->name" />
-                                <x-hrms.detail-field :label="__('Type of appointment')" :value="$employee->employeeType?->name" />
+                                <x-hrms.detail-field :label="__('Name')" :value="$employee->employeeType?->name" />
                                 <x-hrms.detail-field :label="__('Joining date')">
                                     {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                                 </x-hrms.detail-field>
@@ -103,7 +105,7 @@
                     <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                     <x-hrms.detail-field :label="__('Designation / post')" :value="$employee->designation?->name" />
                     <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
-                    <x-hrms.detail-field :label="__('Type of appointment')" :value="$employee->employeeType?->name" />
+                    <x-hrms.detail-field :label="__('Name')" :value="$employee->employeeType?->name" />
                     <x-hrms.detail-field :label="__('Joining date')">
                         {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                     </x-hrms.detail-field>
@@ -111,8 +113,9 @@
                     <x-hrms.detail-field :label="__('End date')">{{ $appointmentEndDate }}</x-hrms.detail-field>
                 </dl>
                 @if(filled($placementPath))
-                    <p class="text-xs font-semibold text-slate-500 mb-2">{{ __('Organogram path') }}</p>
-                    <p class="text-sm font-medium text-slate-800 mb-4">{{ $placementPath }}</p>
+                    <dl class="{{ $fieldGrid }} mb-4">
+                        <x-hrms.detail-field :label="__('Organogram path')" col-span="2">{{ $placementPath }}</x-hrms.detail-field>
+                    </dl>
                 @endif
                 @if(count($placementSteps) > 0)
                     <ol class="hrms-employee-org-steps list-none ps-0 mb-0">
@@ -125,6 +128,15 @@
                     </ol>
                 @else
                     <p class="text-sm text-slate-500 mb-0">{{ __('No organogram placement recorded.') }}</p>
+                @endif
+            </x-hrms.detail-panel>
+        </div>
+
+        <div class="col-span-12">
+            <x-hrms.detail-panel :title="__('Service & training history')">
+                <x-hrms.employee-record-history-tables :employee="$employee" />
+                @if($employee->postings->isEmpty() && $employee->trainingRecords->isEmpty() && $employee->disciplinaryActions->isEmpty() && $employee->interTransfers->isEmpty() && $employee->deputationPeriods->isEmpty())
+                    <p class="text-sm text-slate-500 mb-0">{{ __('No service or training records recorded yet.') }}</p>
                 @endif
             </x-hrms.detail-panel>
         </div>
@@ -220,7 +232,7 @@
                 <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                 <x-hrms.detail-field :label="__('Designation')" :value="$employee->designation?->name" />
                 <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
-                <x-hrms.detail-field :label="__('Type of appointment')" :value="$employee->employeeType?->name" />
+                <x-hrms.detail-field :label="__('Name')" :value="$employee->employeeType?->name" />
                 <x-hrms.detail-field :label="__('Joining date')">
                     {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                 </x-hrms.detail-field>
@@ -243,6 +255,15 @@
                 </ol>
             @elseif(! filled($placementPath))
                 <p class="text-sm text-slate-500 mb-0">{{ __('No organogram placement recorded.') }}</p>
+            @endif
+        </div>
+
+        {{-- Service & training history --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Service & training history') }}</h3>
+            <x-hrms.employee-record-history-tables :employee="$employee" />
+            @if($employee->postings->isEmpty() && $employee->trainingRecords->isEmpty() && $employee->disciplinaryActions->isEmpty() && $employee->interTransfers->isEmpty() && $employee->deputationPeriods->isEmpty())
+                <p class="text-sm text-slate-500 mb-0">{{ __('No service or training records recorded yet.') }}</p>
             @endif
         </div>
 

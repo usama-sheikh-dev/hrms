@@ -10,6 +10,7 @@ use App\Models\HrmsOrgSection1;
 use App\Models\HrmsOrgSection2;
 use App\Models\HrmsOrgWing;
 use App\Support\HrmsEmployeeDesignationOptions;
+use App\Support\HrmsOfficeScope;
 
 final class NavttcHqHierarchyMapper
 {
@@ -22,6 +23,12 @@ final class NavttcHqHierarchyMapper
         $roleCode = $data['roleLevelCode'] ?? null;
         if (! NavttcHqHierarchy::isHqPostRole($roleCode)) {
             return $data;
+        }
+
+        $officeScope = $data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+
+        if ($officeScope !== HrmsOfficeScope::HEAD_OFFICE) {
+            return self::applyFromTierPlacement($data);
         }
 
         $wing = $data['navttcWing'] ?? null;
@@ -45,7 +52,7 @@ final class NavttcHqHierarchyMapper
 
         $data['orgHeadId'] = HrmsOrganogram::headUnitId();
 
-        $wingModel = HrmsOrgWing::query()->where('name', $wing)->first();
+        $wingModel = NavttcHqHierarchy::resolveWingModel(is_string($wing) ? $wing : null);
         if ($wingModel) {
             $data['orgWingId'] = $wingModel->id;
         }
@@ -153,6 +160,61 @@ final class NavttcHqHierarchyMapper
     }
 
     /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function applyFromTierPlacement(array $data): array
+    {
+        $data['orgHeadId'] = HrmsOrganogram::headUnitId();
+        HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
+
+        unset(
+            $data['navttcWing'],
+            $data['navttcDirector'],
+            $data['navttcDd'],
+            $data['navttcAdPost'],
+            $data['hqDesignationLabel'],
+            $data['designationPick'],
+            $data['officeScope'],
+        );
+
+        return HrmsEmployeeOrgPlacement::normalizeForSave($data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function fillOfficeScopeKeys(array $data): array
+    {
+        if (filled($data['officeScope'] ?? null)) {
+            return $data;
+        }
+
+        if (filled($data['orgSubOfficeId'] ?? null)) {
+            $data['officeScope'] = HrmsOfficeScope::SUB_OFFICE;
+
+            return $data;
+        }
+
+        if (filled($data['orgRegionalOfficeId'] ?? null)) {
+            $data['officeScope'] = HrmsOfficeScope::REGIONAL_OFFICE;
+
+            return $data;
+        }
+
+        if (filled($data['orgWingId'] ?? null)) {
+            $wing = HrmsOrgWing::query()->find((int) $data['orgWingId']);
+            $data['officeScope'] = $wing?->officeScope ?? HrmsOfficeScope::HEAD_OFFICE;
+
+            return $data;
+        }
+
+        $data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
+
+        return $data;
+    }
+
+    /**
      * Resolve organogram tier ids from NAVTTC hierarchy keys (form sync only).
      *
      * @param  array<string, mixed>  $data
@@ -186,6 +248,11 @@ final class NavttcHqHierarchyMapper
         }
 
         $wing = $wingId ? HrmsOrgWing::query()->find($wingId) : null;
+
+        if ($wing && $wing->officeScope !== HrmsOfficeScope::HEAD_OFFICE) {
+            return [];
+        }
+
         $section = $sectionId ? HrmsOrgSection::query()->find($sectionId) : null;
         $dd = $ddId ? HrmsOrgSection1::query()->find($ddId) : null;
         $ad = $adId ? HrmsOrgSection2::query()->find($adId) : null;

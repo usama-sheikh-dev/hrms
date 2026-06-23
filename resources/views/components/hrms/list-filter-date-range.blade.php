@@ -3,6 +3,8 @@
     'toWire' => 'dateTo',
     'fromLabel' => 'From',
     'toLabel' => 'To',
+    'fromMaxDate' => null,
+    'toMaxDate' => null,
     'compact' => true,
 ])
 
@@ -19,6 +21,7 @@
             type="date"
             id="hrms-date-from-{{ $fromWire }}"
             wire:model.live="{{ $fromWire }}"
+            @if(filled($fromMaxDate)) max="{{ $fromMaxDate }}" @endif
             class="form-control hrms-list-filter-control w-full border-0 bg-transparent shadow-none"
             title="{{ $fromLabel }}"
         >
@@ -33,6 +36,7 @@
             type="date"
             id="hrms-date-to-{{ $toWire }}"
             wire:model.live="{{ $toWire }}"
+            @if(filled($toMaxDate)) max="{{ $toMaxDate }}" @endif
             class="form-control hrms-list-filter-control w-full border-0 bg-transparent shadow-none"
             title="{{ $toLabel }}"
         >

@@ -13,6 +13,7 @@
     'id' => null, // Custom ID (auto-generated if not provided)
     'onChange' => null, // Optional callback function name
     'infoText' => null, // Optional help text for info icon tooltip
+    'reactive' => false, // If true, uses wire:model.live (for dependent calculated fields)
 ])
 
 @php
@@ -38,7 +39,13 @@
     <input
         type="text"
         id="{{ $fieldId }}"
-        @if(!empty($wireModel)) wire:model.defer="{{ $wireModel }}" @endif
+        @if(!empty($wireModel))
+            @if($reactive)
+                wire:model.live="{{ $wireModel }}"
+            @else
+                wire:model.defer="{{ $wireModel }}"
+            @endif
+        @endif
         @if(!empty($alpineModel)) x-model="{{ $alpineModel }}" @endif
         @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}"
         @elseif($name) name="{{ $name }}"

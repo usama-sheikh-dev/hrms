@@ -59,11 +59,11 @@
                             </li>
                         @endif
 
-                        @if(\App\Filament\Pages\MyHrmsTraining::canAccess())
-                            <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
-                                <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
-                                    <x-hrms.sidebar-icon name="training" />
-                                    <span class="side-menu__label">{{ __('Training') }}</span>
+                        @if(\App\Filament\Pages\MyHrmsKnowledgeHub::canAccess())
+                            <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">
+                                <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">
+                                    <x-hrms.sidebar-icon name="knowledge_hub" />
+                                    <span class="side-menu__label">{{ __('Knowledge Hub') }}</span>
                                 </a>
                             </li>
                         @endif
@@ -78,24 +78,30 @@
                     </li>
 
                     @if($canHrms)
-                        @foreach([
-                            \App\Support\HrmsOrganogram::LEVEL_HEAD,
-                            \App\Support\HrmsOrganogram::LEVEL_WING,
-                            \App\Support\HrmsOrganogram::LEVEL_SECTION,
-                            \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                            \App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                        ] as $orgLevel)
-                            @php
-                                $orgActive = \App\Support\HrmsOrganogram::routeIsActiveLevel($orgLevel);
-                                $orgUrl = \App\Support\HrmsOrganogram::sidebarUrlForLevel($orgLevel);
-                            @endphp
-                            <li class="slide {{ $orgActive ? 'active' : '' }}">
-                                <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}">
-                                    <x-hrms.sidebar-icon :name="$orgLevel" />
-                                    <span class="side-menu__label">{{ __( \App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel) }}</span>
-                                </a>
-                            </li>
-                        @endforeach
+                        @php
+                            $orgMenuOpen = \App\Support\HrmsOrganogram::sidebarOrganizationMenuIsOpen();
+                        @endphp
+                        <li class="slide has-sub {{ $orgMenuOpen ? 'open' : '' }}">
+                            <a href="javascript:void(0);" class="side-menu__item {{ $orgMenuOpen ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="organization" />
+                                <span class="side-menu__label">{{ __('Organization') }}</span>
+                                <i class="ri-arrow-right-s-line side-menu__angle" aria-hidden="true"></i>
+                            </a>
+                            <ul class="slide-menu child1">
+                                @foreach(\App\Support\HrmsOrganogram::sidebarLevels() as $orgLevel)
+                                    @php
+                                        $orgActive = \App\Support\HrmsOrganogram::routeIsActiveLevel($orgLevel);
+                                        $orgUrl = \App\Support\HrmsOrganogram::sidebarUrlForLevel($orgLevel);
+                                    @endphp
+                                    <li class="slide {{ $orgActive ? 'active' : '' }}">
+                                        <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}">
+                                            <x-hrms.sidebar-icon :name="$orgLevel" />
+                                            <span class="side-menu__label">{{ __( \App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel) }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </li>
 
                         <li class="slide {{ request()->routeIs('filament.admin.resources.designations.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_DESIGNATIONS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.designations.*') ? 'active' : '' }}">
@@ -103,6 +109,15 @@
                                 <span class="side-menu__label">{{ __('Designations') }}</span>
                             </a>
                         </li>
+
+                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_APPOINTMENT_TYPES', 'read'))
+                        <li class="slide {{ request()->routeIs('filament.admin.resources.appointment-types.*') ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_APPOINTMENT_TYPES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.appointment-types.*') ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="appointment_types" />
+                                <span class="side-menu__label">{{ __('Appointment types') }}</span>
+                            </a>
+                        </li>
+                        @endif
 
                         <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
@@ -135,26 +150,32 @@
                             </a>
                         </li>
                         @endif
+                        @if(
+                            ! $isEssOnly
+                            && (
+                                \App\Support\Hrms::can(auth()->user(), 'HRMS_KNOWLEDGE_HUB', 'create')
+                                || \App\Support\Hrms::can(auth()->user(), 'HRMS_KNOWLEDGE_HUB', 'update')
+                            )
+                        )
+                        <li class="slide {{ request()->routeIs('filament.admin.resources.knowledge-hub.*') ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_KNOWLEDGE_HUB) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.knowledge-hub.*') ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="knowledge_hub" />
+                                <span class="side-menu__label">{{ __('Knowledge Hub') }}</span>
+                            </a>
+                        </li>
+                        @elseif(\App\Filament\Pages\MyHrmsKnowledgeHub::canAccess())
+                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="knowledge_hub" />
+                                <span class="side-menu__label">{{ __('Knowledge Hub') }}</span>
+                            </a>
+                        </li>
+                        @endif
                         @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_REPORTS', 'read'))
                         <li class="slide {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_REPORTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="reports" />
                                 <span class="side-menu__label">{{ __('Reports') }}</span>
-                            </a>
-                        </li>
-                        @endif
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_EMPLOYEES', 'read'))
-                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_TRAINING_PROGRAMS) ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_TRAINING_PROGRAMS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_TRAINING_PROGRAMS) ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="training" />
-                                <span class="side-menu__label">{{ __('Training programs') }}</span>
-                            </a>
-                        </li>
-                        @elseif(\App\Filament\Pages\MyHrmsTraining::canAccess())
-                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_TRAININGS) ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="training" />
-                                <span class="side-menu__label">{{ __('Training') }}</span>
                             </a>
                         </li>
                         @endif

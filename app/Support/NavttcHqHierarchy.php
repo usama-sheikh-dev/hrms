@@ -76,10 +76,49 @@ final class NavttcHqHierarchy
     {
         $options = [];
         foreach (array_keys(self::data()) as $wing) {
-            $options[$wing] = $wing;
+            $options[$wing] = self::wingDisplayName($wing);
         }
 
         return $options;
+    }
+
+    public static function wingDisplayName(string $hierarchyKey): string
+    {
+        return match ($hierarchyKey) {
+            'Director General (A&F)' => 'Admin & Finance',
+            'Director General (A&C)' => 'Accreditation & Certification',
+            default => $hierarchyKey,
+        };
+    }
+
+    /**
+     * @return array<string, array{id: string, code: string}>
+     */
+    public static function canonicalWingCodes(): array
+    {
+        return [
+            'Director General (A&F)' => ['id' => 'org-wing-af', 'code' => 'WING-AF'],
+            'Director General (P&D)' => ['id' => 'org-wing-pd', 'code' => 'WING-PD'],
+            'Director General (S&C)' => ['id' => 'org-wing-sc', 'code' => 'WING-SC'],
+            'Director General (A&C)' => ['id' => 'org-wing-ac', 'code' => 'WING-AC'],
+        ];
+    }
+
+    public static function resolveWingModel(?string $hierarchyKey): ?HrmsOrgWing
+    {
+        if (! filled($hierarchyKey)) {
+            return null;
+        }
+
+        $externalId = self::canonicalWingCodes()[$hierarchyKey]['id'] ?? null;
+        if ($externalId) {
+            return HrmsOrgWing::query()->where('externalId', $externalId)->first();
+        }
+
+        return HrmsOrgWing::query()
+            ->where('name', $hierarchyKey)
+            ->orWhere('name', self::wingDisplayName($hierarchyKey))
+            ->first();
     }
 
     /**
@@ -261,12 +300,7 @@ final class NavttcHqHierarchy
      */
     public static function buildOrgTreeSeed(): array
     {
-        $wingCodes = [
-            'Director General (A&F)' => ['id' => 'org-wing-af', 'code' => 'WING-AF'],
-            'Director General (P&D)' => ['id' => 'org-wing-pd', 'code' => 'WING-PD'],
-            'Director General (S&C)' => ['id' => 'org-wing-sc', 'code' => 'WING-SC'],
-            'Director General (A&C)' => ['id' => 'org-wing-ac', 'code' => 'WING-AC'],
-        ];
+        $wingCodes = self::canonicalWingCodes();
 
         $head = [
             'id' => 'org-head',
@@ -285,7 +319,7 @@ final class NavttcHqHierarchy
             $wingChild = [
                 'id' => $meta['id'],
                 'code' => $meta['code'],
-                'name' => $wingName,
+                'name' => self::wingDisplayName($wingName),
                 'level' => 'wing',
                 'children' => [],
             ];
@@ -336,7 +370,7 @@ final class NavttcHqHierarchy
         $headId = HrmsOrganogram::headUnitId();
 
         foreach (self::data() as $wingName => $wingNode) {
-            $wing = HrmsOrgWing::query()->where('name', $wingName)->first();
+            $wing = self::resolveWingModel($wingName);
             if (! $wing) {
                 continue;
             }

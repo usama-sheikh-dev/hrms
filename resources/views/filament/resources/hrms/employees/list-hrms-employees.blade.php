@@ -24,6 +24,17 @@
                             <x-hrms.list-filter-toolbar>
                                 <x-slot:fields>
                                     <x-hrms.list-filter-dropdown
+                                        :options="[
+                                            ['id' => 'all', 'name' => __('All')],
+                                            ['id' => 'active', 'name' => __('Active')],
+                                            ['id' => 'inactive', 'name' => __('Inactive')],
+                                        ]"
+                                        wireModel="statusFilter"
+                                        placeholder="{{ __('Active') }}"
+                                        searchPlaceholder="{{ __('Search status...') }}"
+                                        :compact="true"
+                                    />
+                                    <x-hrms.list-filter-dropdown
                                         :options="$this->designationFilterOptions()"
                                         wireModel="designationFilter"
                                         placeholder="{{ __('All designations') }}"
@@ -33,7 +44,7 @@
                                 </x-slot:fields>
                                 <x-slot:actions>
                                     <x-hrms.list-filter-search placeholder="Search name, email, code..." :compact="true" />
-                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->designationFilter) || filled($this->sortColumn)" />
+                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->designationFilter) || filled($this->sortColumn) || ($this->statusFilter ?? 'active') !== 'active'" />
                                 </x-slot:actions>
                             </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
@@ -93,13 +104,25 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
+                                                <div class="flex items-center gap-2">
+                                                    <span>Status</span>
+                                                    @if($this->getSortDirection('status') === 'asc')
+                                                        <i class="ri-arrow-up-s-line text-primary"></i>
+                                                    @elseif($this->getSortDirection('status') === 'desc')
+                                                        <i class="ri-arrow-down-s-line text-primary"></i>
+                                                    @else
+                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                    @endif
+                                                </div>
+                                            </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee"
+                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveInterTransferAction,saveDeputationAction"
                                     >
                                         @forelse($employeesPaginator as $employee)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
@@ -115,6 +138,13 @@
                                                     <span class="badge bg-primary/10 text-primary">{{ $employee->employeeType?->name ?? '—' }}</span>
                                                 </td>
                                                 <td>
+                                                    @if($employee->isActive && $employee->status === 'active')
+                                                        <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
+                                                    @else
+                                                        <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
+                                                    @endif
+                                                </td>
+                                                <td>
                                                     <x-hrms.table-row-actions :dropdown-id="'dropdownEmp'.$employee->id">
                                                         <li>
                                                             <a href="{{ \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('view', ['record' => $employee]) }}" class="ti-dropdown-item">
@@ -125,6 +155,19 @@
                                                             <li>
                                                                 <a href="{{ \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('edit', ['record' => $employee]) }}" class="ti-dropdown-item">
                                                                     <i class="ri-pencil-line me-2"></i>Edit
+                                                                </a>
+                                                            </li>
+                                                        @endif
+                                                        @if(\App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::canEdit($employee))
+                                                            <li><hr class="dropdown-divider my-1"></li>
+                                                            <li>
+                                                                <a
+                                                                    href="javascript:void(0);"
+                                                                    role="button"
+                                                                    class="ti-dropdown-item"
+                                                                    wire:click.stop="openMoreActionsModal({{ $employee->id }})"
+                                                                >
+                                                                    <i class="ri-more-2-line me-2"></i>{{ __('More') }}
                                                                 </a>
                                                             </li>
                                                         @endif
@@ -163,7 +206,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center py-4">
+                                                <td colspan="6" class="text-center py-4">
                                                     <p class="text-muted mb-0">No employees found.</p>
                                                 </td>
                                             </tr>
@@ -173,7 +216,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee"
+                                    wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
@@ -194,6 +237,8 @@
             </div>
         </div>
     </div>
+
+    @include('filament.resources.hrms.employees.partials.employee-action-modals')
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

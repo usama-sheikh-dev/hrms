@@ -49,22 +49,31 @@ $nvqf-sidebar-w: 230px;
     margin: 0 !important;
     font-size: 12px !important;
     line-height: 1.25;
-    font-weight: 700 !important;
+    font-weight: 800 !important;
     letter-spacing: 0.1em !important;
     text-transform: uppercase !important;
     color: #9aabbf !important;
+    opacity: 1 !important;
+  }
+
+  .slide__category .category-name {
+    font-weight: 800 !important;
+    opacity: 1 !important;
   }
 
   .slide__category--accent-overview .category-name {
     color: #10b981 !important;
+    font-weight: 800 !important;
   }
 
   .slide__category--ess .category-name {
     color: #10b981 !important;
+    font-weight: 800 !important;
   }
 
   .slide__category--accent-administration .category-name {
     color: #2f4798 !important;
+    font-weight: 800 !important;
   }
 
   .main-menu > .slide {
@@ -210,6 +219,111 @@ $nvqf-sidebar-w: 230px;
   .side-menu__item.active:hover svg.side-menu__icon rect,
   .side-menu__item.active:hover svg.side-menu__icon circle {
     stroke: currentColor !important;
+  }
+
+  .slide.has-sub {
+    .side-menu__angle {
+      margin-inline-start: auto;
+      flex-shrink: 0;
+      font-size: 1.125rem;
+      line-height: 1;
+      opacity: 0.55;
+      transition: transform 0.2s ease;
+    }
+
+    &.open > .side-menu__item .side-menu__angle {
+      transform: rotate(90deg);
+    }
+
+    .slide-menu.child1 {
+      padding: 0.25rem 0 0.5rem 0.375rem;
+      margin: 0 0 0 0.25rem;
+      border-inline-start: 2px solid #e8edf5;
+      list-style: none;
+
+      > .slide,
+      li {
+        margin: 2px 8px 2px 4px !important;
+        padding: 0 !important;
+        padding-inline-start: 0 !important;
+      }
+
+      .side-menu__item {
+        padding: 8px 12px !important;
+        font-size: 12.5px !important;
+        color: #526080 !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+
+        &::before,
+        &:before {
+          display: none !important;
+          content: none !important;
+        }
+
+        .side-menu__label {
+          color: #526080 !important;
+        }
+
+        .side-menu__icon,
+        svg.side-menu__icon {
+          opacity: 0.72;
+          color: #526080 !important;
+        }
+
+        &:hover,
+        &:focus-visible {
+          background-color: #f7f9fe !important;
+          color: #0f1729 !important;
+          border-color: transparent !important;
+
+          .side-menu__label,
+          .side-menu__icon,
+          svg.side-menu__icon {
+            color: #0f1729 !important;
+            opacity: 1 !important;
+          }
+        }
+      }
+
+      .slide.active > .side-menu__item,
+      .side-menu__item.active {
+        background-color: rgba(75, 98, 190, 0.08) !important;
+        color: #4b62be !important;
+        border-color: rgba(75, 98, 190, 0.18) !important;
+
+        .side-menu__label,
+        .side-menu__icon,
+        svg.side-menu__icon {
+          color: #4b62be !important;
+          opacity: 1 !important;
+        }
+
+        &:hover,
+        &:focus-visible {
+          background-color: rgba(75, 98, 190, 0.1) !important;
+          color: #4b62be !important;
+
+          .side-menu__label,
+          .side-menu__icon,
+          svg.side-menu__icon {
+            color: #4b62be !important;
+          }
+        }
+      }
+
+      .side-menu__icon,
+      .side-menu__item svg.side-menu__icon {
+        width: 1rem !important;
+        height: 1rem !important;
+        min-width: 1rem !important;
+        min-height: 1rem !important;
+      }
+    }
+  }
+
+  .slide.has-sub.open > .slide-menu.child1 {
+    display: block;
   }
 
   /* Account row: profile (flex) + sidebar collapse — sibling of #sidebar-scroll */

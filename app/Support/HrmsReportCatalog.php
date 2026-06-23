@@ -30,7 +30,7 @@ final class HrmsReportCatalog
             [
                 'slug' => self::SLUG_EMPLOYEE_ANALYTICS,
                 'title' => 'Employee Analytics',
-                'description' => 'Filter and browse employees by designation and active status.',
+                'description' => 'Multi-filter employee search by post, BPS band, appointment mode, centre, gender, and qualification.',
                 'icon' => 'ti ti-chart-bar',
                 'variant' => 'analytics',
                 'pageClass' => \App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics::class,

@@ -39,6 +39,8 @@ class ViewHrmsDesignation extends ViewRecord
 
         $placementPath = HrmsEmployeeOrgPlacement::formatPlacementPath(
             $designation->orgHeadId ? (int) $designation->orgHeadId : null,
+            $designation->orgRegionalOfficeId ? (int) $designation->orgRegionalOfficeId : null,
+            $designation->orgSubOfficeId ? (int) $designation->orgSubOfficeId : null,
             $designation->orgWingId ? (int) $designation->orgWingId : null,
             $designation->orgSectionId ? (int) $designation->orgSectionId : null,
             $designation->orgSubSection1Id ? (int) $designation->orgSubSection1Id : null,

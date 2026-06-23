@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsLeaveRequests;
 use App\Filament\Resources\HrmsLeaveRequests\Pages\CreateHrmsLeaveRequest;
 use App\Filament\Resources\HrmsLeaveRequests\Pages\EditHrmsLeaveRequest;
 use App\Filament\Resources\HrmsLeaveRequests\Pages\ListHrmsLeaveRequests;
+use App\Filament\Resources\HrmsLeaveRequests\Pages\ViewHrmsLeaveRequest;
 use App\Filament\Resources\HrmsLeaveRequests\Schemas\HrmsLeaveRequestForm;
 use App\Filament\Resources\HrmsLeaveRequests\Tables\HrmsLeaveRequestsTable;
 use App\Models\HrmsLeaveRequest;
@@ -55,6 +56,7 @@ class HrmsLeaveRequestResource extends Resource
         return [
             'index' => ListHrmsLeaveRequests::route('/'),
             'create' => CreateHrmsLeaveRequest::route('/create'),
+            'view' => ViewHrmsLeaveRequest::route('/{record}'),
             'edit' => EditHrmsLeaveRequest::route('/{record}/edit'),
         ];
     }
@@ -71,6 +73,19 @@ class HrmsLeaveRequestResource extends Resource
         }
 
         return HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user());
+    }
+
+    public static function canView($record): bool
+    {
+        if (! Hrms::can(auth()->user(), 'HRMS_LEAVE', 'read')) {
+            return false;
+        }
+
+        if (HrmsLeaveAccess::canViewAllLeaveRequests(auth()->user())) {
+            return true;
+        }
+
+        return HrmsLeaveAccess::authEmployeeId(auth()->user()) === (int) $record->employeeId;
     }
 
     public static function canEdit($record): bool

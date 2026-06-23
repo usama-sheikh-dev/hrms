@@ -4,11 +4,40 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsAttendances\Concerns;
 
+use App\Models\HrmsEmployee;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 trait NormalizesAttendancePayload
 {
+    public function updatedDataEmployeeId(mixed $value): void
+    {
+        if (! filled($value)) {
+            return;
+        }
+
+        $employee = HrmsEmployee::query()
+            ->with(['orgWing', 'designation'])
+            ->find((int) $value);
+
+        if (! $employee) {
+            return;
+        }
+
+        if ($employee->orgWing?->name) {
+            $this->data['wing'] = $employee->orgWing->name;
+        }
+
+        if ($employee->designation?->name) {
+            $this->data['employeeTitle'] = $employee->designation->name;
+        }
+    }
+
+    public function updatedDataWing(): void
+    {
+        $this->data['employeeTitle'] = '';
+    }
+
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

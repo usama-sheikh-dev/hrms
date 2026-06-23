@@ -1,3 +1,4 @@
+@push('styles')
 <style>
     .page {
         min-height: 95vh !important;
@@ -7,6 +8,8 @@
         height: 60px;
     }
 </style>
+@endpush
+
 <div>
     <div class="main-content app-content">
         <div class="container-fluid">
@@ -116,16 +119,34 @@
                                         <div class="box-body">
                                             <ul class="nav nav-tabs tab-style-6 mb-3 p-0 flex bg-white dark:bg-bodybg flex-wrap" id="profileTab" role="tablist">
                                                 <li class="nav-item" role="presentation">
-                                                    <button class="nav-link w-full text-start rounded-md active" data-hs-tab="#profile-about-tab-pane" type="button" role="tab">{{ __('Account') }}</button>
+                                                    <button
+                                                        type="button"
+                                                        class="nav-link w-full text-start rounded-md {{ $profileTab === 'account' ? 'active' : '' }}"
+                                                        wire:click="setProfileTab('account')"
+                                                        role="tab"
+                                                    >{{ __('Account') }}</button>
                                                 </li>
                                                 @if($showHrmsEmployeeDetails && $hrmsEmployee)
                                                     <li class="nav-item" role="presentation">
-                                                        <button class="nav-link w-full text-start rounded-md" data-hs-tab="#profile-employee-tab-pane" type="button" role="tab">{{ __('Employee information') }}</button>
+                                                        <button
+                                                            type="button"
+                                                            class="nav-link w-full text-start rounded-md {{ $profileTab === 'employee' ? 'active' : '' }}"
+                                                            wire:click="setProfileTab('employee')"
+                                                            role="tab"
+                                                        >{{ __('Employee information') }}</button>
+                                                    </li>
+                                                    <li class="nav-item" role="presentation">
+                                                        <button
+                                                            type="button"
+                                                            class="nav-link w-full text-start rounded-md {{ $profileTab === 'records' ? 'active' : '' }}"
+                                                            wire:click="setProfileTab('records')"
+                                                            role="tab"
+                                                        >{{ __('My records') }}</button>
                                                     </li>
                                                 @endif
                                             </ul>
                                             <div class="tab-content" id="profile-tabs">
-                                                <div class="tab-pane show active p-0 border-0" id="profile-about-tab-pane" role="tabpanel">
+                                                <div @class(['tab-pane p-0 border-0', 'show active' => $profileTab === 'account']) id="profile-about-tab-pane" role="tabpanel" @if($profileTab !== 'account') hidden @endif>
                                                     <ul class="ti-list-group list-group-flush border rounded-3">
                                                         <li class="ti-list-group-item p-4">
                                                             <span class="font-medium text-[15px] block mb-3"><span class="me-1">&#10024;</span>About Info</span>
@@ -185,7 +206,7 @@
                                                     </ul>
                                                 </div>
                                                 @if($showHrmsEmployeeDetails && $hrmsEmployee)
-                                                    <div class="tab-pane p-0 border-0 hidden" id="profile-employee-tab-pane" role="tabpanel">
+                                                    <div @class(['tab-pane p-0 border-0', 'show active' => $profileTab === 'employee']) id="profile-employee-tab-pane" role="tabpanel" @if($profileTab !== 'employee') hidden @endif wire:key="profile-employee-tab">
                                                         <div class="hrms-ui-ref profile-employee-details">
                                                             <x-hrms.employee-details-sections
                                                                 layout="unified"
@@ -193,6 +214,25 @@
                                                                 :role-label="$hrmsRoleLabel"
                                                                 :placement-steps="$hrmsPlacementSteps"
                                                             />
+                                                        </div>
+                                                    </div>
+                                                    <div @class(['tab-pane p-0 border-0', 'show active' => $profileTab === 'records']) id="profile-records-tab-pane" role="tabpanel" @if($profileTab !== 'records') hidden @endif wire:key="profile-records-tab">
+                                                        <div class="hrms-ui-ref profile-employee-records p-4">
+                                                            <p class="text-sm text-textmuted mb-4">{{ __('Add or update your service and training history.') }}</p>
+                                                            <div class="box border border-defaultborder rounded-xl p-4 mb-4">
+                                                                <h4 class="font-semibold text-[15px] mb-3">{{ __('Service records') }}</h4>
+                                                                @include('filament.resources.hrms.employees.partials.service-records-repeater')
+                                                            </div>
+                                                            <div class="box border border-defaultborder rounded-xl p-4 mb-4">
+                                                                <h4 class="font-semibold text-[15px] mb-3">{{ __('Training records') }}</h4>
+                                                                @include('filament.resources.hrms.employees.partials.training-records-repeater')
+                                                            </div>
+                                                            <div class="flex justify-end">
+                                                                <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveMyEmployeeRecords" wire:loading.attr="disabled">
+                                                                    <span wire:loading.remove wire:target="saveMyEmployeeRecords">{{ __('Save records') }}</span>
+                                                                    <span wire:loading wire:target="saveMyEmployeeRecords">{{ __('Saving…') }}</span>
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 @endif
@@ -329,10 +369,28 @@
             });
         }
 
+        function openProfileTabFromQuery() {
+            const tab = new URLSearchParams(window.location.search).get('tab');
+            const comp = getProfileLivewireComponent();
+            if (!comp) return;
+
+            if (tab === 'records') {
+                comp.call('setProfileTab', 'records');
+            } else if (tab === 'employee') {
+                comp.call('setProfileTab', 'employee');
+            }
+        }
+
         document.addEventListener('livewire:init', initProfilePictureHandlers);
-        document.addEventListener('DOMContentLoaded', bindAvatarProfilePictureInput);
+        document.addEventListener('DOMContentLoaded', function() {
+            bindAvatarProfilePictureInput();
+            openProfileTabFromQuery();
+        });
         document.addEventListener('livewire:navigated', function() {
-            setTimeout(bindAvatarProfilePictureInput, 100);
+            setTimeout(function() {
+                bindAvatarProfilePictureInput();
+                openProfileTabFromQuery();
+            }, 100);
         });
     })();
 </script>

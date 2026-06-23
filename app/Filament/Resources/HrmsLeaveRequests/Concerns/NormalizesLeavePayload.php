@@ -13,7 +13,18 @@ trait NormalizesLeavePayload
     protected function mergeLivewireLeaveData(array $data): array
     {
         $livewire = $this->data ?? [];
+        $merged = array_merge($data, is_array($livewire) ? $livewire : []);
 
-        return array_merge($data, is_array($livewire) ? $livewire : []);
+        if (method_exists($this, 'calculateLeaveDaysFromFormDates')) {
+            $totalDays = $this->calculateLeaveDaysFromFormDates(
+                $merged['startDate'] ?? null,
+                $merged['endDate'] ?? null,
+            );
+            if ($totalDays !== null) {
+                $merged['totalDays'] = $totalDays;
+            }
+        }
+
+        return $merged;
     }
 }

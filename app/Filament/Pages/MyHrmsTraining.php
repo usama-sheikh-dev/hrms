@@ -38,7 +38,7 @@ class MyHrmsTraining extends Page
 
     public static function canAccess(): bool
     {
-        return HrmsLeaveAccess::authEmployeeId(Auth::user()) !== null;
+        return false;
     }
 
     public function mount(): void

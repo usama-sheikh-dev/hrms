@@ -29,32 +29,46 @@ final class HrmsDesignationPlacement
     public static function validateHierarchy(array $data): ?array
     {
         $roleCode = $data['roleLevelCode'] ?? null;
+        $officeScope = $data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            $message = NavttcHqHierarchy::validateSelection(
+            if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+                $message = NavttcHqHierarchy::validateSelection(
+                    is_string($roleCode) ? $roleCode : null,
+                    $data['navttcWing'] ?? null,
+                    $data['navttcDirector'] ?? null,
+                    $data['navttcDd'] ?? null,
+                    $data['navttcAdPost'] ?? null,
+                );
+
+                if ($message) {
+                    return ['field' => 'navttcWing', 'message' => $message];
+                }
+
+                return null;
+            }
+
+            $placement = self::placementFromFormData($data);
+            $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
+                $placement,
                 is_string($roleCode) ? $roleCode : null,
-                $data['navttcWing'] ?? null,
-                $data['navttcDirector'] ?? null,
-                $data['navttcDd'] ?? null,
-                $data['navttcAdPost'] ?? null,
+                is_string($officeScope) ? $officeScope : null,
             );
 
             if ($message) {
-                return ['field' => 'navttcWing', 'message' => $message];
+                return ['field' => 'orgWingId', 'message' => $message];
             }
 
             return null;
         }
 
-        $placement = [
-            'orgHeadId' => $data['orgHeadId'] ?? null,
-            'orgWingId' => $data['orgWingId'] ?? null,
-            'orgSectionId' => $data['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $data['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $data['orgSubSection2Id'] ?? null,
-        ];
+        $placement = self::placementFromFormData($data);
 
-        $message = HrmsEmployeeRoleOrgPlacement::validatePlacement($placement, is_string($roleCode) ? $roleCode : null);
+        $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
+            $placement,
+            is_string($roleCode) ? $roleCode : null,
+            is_string($officeScope) ? $officeScope : null,
+        );
         if ($message) {
             return ['field' => 'orgWingId', 'message' => $message];
         }
@@ -70,11 +84,14 @@ final class HrmsDesignationPlacement
     {
         $roleCode = $data['roleLevelCode'] ?? null;
 
-        if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            if (HrmsOrganogram::usesTierTables()) {
-                $data = HrmsOrganogramTierBridge::enrichPlacementFromTierIds($data);
-            }
+        if (HrmsOrganogram::usesTierTables()) {
+            $data = HrmsOrganogramTierBridge::enrichPlacementFromTierIds($data);
+        }
 
+        $data = NavttcHqHierarchyMapper::fillOfficeScopeKeys($data);
+
+        if (NavttcHqHierarchy::isHqPostRole($roleCode)
+            && ($data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE) === HrmsOfficeScope::HEAD_OFFICE) {
             return array_merge(
                 $data,
                 NavttcHqHierarchyMapper::hierarchyKeysFromEmployee(
@@ -108,6 +125,8 @@ final class HrmsDesignationPlacement
     {
         return [
             'orgHeadId' => $designation->orgHeadId,
+            'orgRegionalOfficeId' => $designation->orgRegionalOfficeId,
+            'orgSubOfficeId' => $designation->orgSubOfficeId,
             'orgWingId' => $designation->orgWingId,
             'orgSectionId' => $designation->orgSectionId,
             'orgSubSection1Id' => $designation->orgSubSection1Id,
@@ -115,9 +134,28 @@ final class HrmsDesignationPlacement
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function placementFromFormData(array $data): array
+    {
+        return [
+            'orgHeadId' => $data['orgHeadId'] ?? null,
+            'orgRegionalOfficeId' => $data['orgRegionalOfficeId'] ?? null,
+            'orgSubOfficeId' => $data['orgSubOfficeId'] ?? null,
+            'orgWingId' => $data['orgWingId'] ?? null,
+            'orgSectionId' => $data['orgSectionId'] ?? null,
+            'orgSubSection1Id' => $data['orgSubSection1Id'] ?? null,
+            'orgSubSection2Id' => $data['orgSubSection2Id'] ?? null,
+        ];
+    }
+
     public static function hasStoredPlacement(HrmsDesignation $designation): bool
     {
-        return filled($designation->orgWingId)
+        return filled($designation->orgRegionalOfficeId)
+            || filled($designation->orgSubOfficeId)
+            || filled($designation->orgWingId)
             || filled($designation->orgSectionId)
             || filled($designation->orgSubSection1Id)
             || filled($designation->orgSubSection2Id);
@@ -131,6 +169,8 @@ final class HrmsDesignationPlacement
 
         $path = HrmsEmployeeOrgPlacement::formatPlacementPath(
             $designation->orgHeadId ? (int) $designation->orgHeadId : null,
+            $designation->orgRegionalOfficeId ? (int) $designation->orgRegionalOfficeId : null,
+            $designation->orgSubOfficeId ? (int) $designation->orgSubOfficeId : null,
             $designation->orgWingId ? (int) $designation->orgWingId : null,
             $designation->orgSectionId ? (int) $designation->orgSectionId : null,
             $designation->orgSubSection1Id ? (int) $designation->orgSubSection1Id : null,
@@ -182,6 +222,8 @@ final class HrmsDesignationPlacement
         $steps = [];
         $labels = [
             HrmsOrganogram::LEVEL_HEAD => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_HEAD] ?? 'Head',
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office',
+            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? 'Sub Office',
             HrmsOrganogram::LEVEL_WING => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing',
             HrmsOrganogram::LEVEL_SECTION => 'Director (section)',
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Section 1',
@@ -231,6 +273,8 @@ final class HrmsDesignationPlacement
         if (HrmsOrganogram::usesTierTables()) {
             return match ($level) {
                 HrmsOrganogram::LEVEL_HEAD => \App\Models\HrmsOrgHead::query()->whereKey($id)->value('name'),
+                HrmsOrganogram::LEVEL_REGIONAL_OFFICE => \App\Models\HrmsOrgRegionalOffice::query()->whereKey($id)->value('name'),
+                HrmsOrganogram::LEVEL_SUB_OFFICE => \App\Models\HrmsOrgSubOffice::query()->whereKey($id)->value('name'),
                 HrmsOrganogram::LEVEL_WING => \App\Models\HrmsOrgWing::query()->whereKey($id)->value('name'),
                 HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgSection::query()->whereKey($id)->value('name'),
                 HrmsOrganogram::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgSection1::query()->whereKey($id)->value('name'),

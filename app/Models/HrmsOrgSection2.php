@@ -23,6 +23,7 @@ class HrmsOrgSection2 extends Model
         'section1Id',
         'code',
         'name',
+        'officeScope',
         'sortOrder',
         'isFixed',
         'status',

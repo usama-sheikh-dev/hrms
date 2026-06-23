@@ -444,6 +444,9 @@ Route::permanentRedirect('/admin/leave-requests/{path}', '/admin/'.HrmsRouting::
 Route::permanentRedirect('/admin/training', '/admin/'.HrmsRouting::PAGE_MY_TRAININGS);
 
 foreach (HrmsRouting::legacyAdminPathRedirects() as $from => $to) {
+    if ($from === $to) {
+        continue;
+    }
 
     Route::permanentRedirect('/admin/'.$from, '/admin/'.$to);
 

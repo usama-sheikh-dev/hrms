@@ -79,10 +79,10 @@
                 categories: labels,
                 title: {
                     text: @json(__('Months')),
-                    style: { color: '#64748b', fontSize: '12px', fontWeight: 500 },
+                    style: { color: '#526080', fontSize: '12px', fontWeight: 600 },
                 },
                 labels: {
-                    style: { colors: '#64748b', fontSize: '12px' },
+                    style: { colors: '#526080', fontSize: '12px', fontWeight: 500 },
                 },
                 axisBorder: { show: false },
                 axisTicks: { show: false },
@@ -90,10 +90,10 @@
             yaxis: {
                 title: {
                     text: @json(__('Attendance records')),
-                    style: { color: '#64748b', fontSize: '12px', fontWeight: 500 },
+                    style: { color: '#526080', fontSize: '12px', fontWeight: 600 },
                 },
                 labels: {
-                    style: { colors: '#64748b', fontSize: '11px' },
+                    style: { colors: '#526080', fontSize: '12px', fontWeight: 500 },
                     formatter: function (val) { return Math.round(val); },
                 },
             },

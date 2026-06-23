@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Profiles\Pages;
 
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeTrainingRecords;
 use App\Models\HrmsEmployee;
 use App\Models\InstituteUser;
 use App\Models\User;
@@ -16,6 +18,12 @@ use Livewire\WithFileUploads;
 
 class Profile extends Page
 {
+    use ManagesHrmsEmployeeServiceRecords {
+        addServiceRecord as protected traitAddServiceRecord;
+    }
+    use ManagesHrmsEmployeeTrainingRecords {
+        addTrainingRecord as protected traitAddTrainingRecord;
+    }
     use WithFileUploads;
 
     protected static ?string $title = 'Profile';
@@ -59,6 +67,8 @@ class Profile extends Page
 
     public int $profilePictureVersion = 0;
 
+    public string $profileTab = 'account';
+
     public function getLayout(): string
     {
         return 'layouts.filament-master';
@@ -69,9 +79,38 @@ class Profile extends Page
         return Auth::check();
     }
 
+    public static function recordsTabUrl(): string
+    {
+        return static::getUrl().'?tab=records';
+    }
+
     public function mount(): void
     {
         $this->hydrateFromUser(Auth::user());
+
+        $tab = request()->query('tab');
+        if (in_array($tab, ['account', 'employee', 'records'], true)) {
+            $this->profileTab = $tab;
+        }
+    }
+
+    public function setProfileTab(string $tab): void
+    {
+        if (in_array($tab, ['account', 'employee', 'records'], true)) {
+            $this->profileTab = $tab;
+        }
+    }
+
+    public function addServiceRecord(): void
+    {
+        $this->traitAddServiceRecord();
+        $this->profileTab = 'records';
+    }
+
+    public function addTrainingRecord(): void
+    {
+        $this->traitAddTrainingRecord();
+        $this->profileTab = 'records';
     }
 
     protected function hydrateFromUser($user): void
@@ -92,10 +131,13 @@ class Profile extends Page
         $employee = HrmsEmployeeViewData::forLoginUser((int) $user->getAuthIdentifier());
 
         if ($employee) {
+            $employee->load(['postings', 'trainingRecords']);
             $this->hrmsEmployee = $employee;
             $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
             $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
             $this->showHrmsEmployeeDetails = true;
+            $this->hydrateServiceRecordsFromEmployee($employee);
+            $this->hydrateTrainingRecordsFromEmployee($employee);
             $this->linkedEmployeeLabel = trim($employee->full_name ?: $employee->employeeCode ?: 'Employee #'.$employee->id);
 
             if (HrmsEmployeeViewData::canOpenAdminEmployeeView($user)) {
@@ -196,6 +238,32 @@ class Profile extends Page
     {
         $this->alertMessage = '';
         $this->alertType = '';
+    }
+
+    public function saveMyEmployeeRecords(): void
+    {
+        if (! $this->hrmsEmployee instanceof HrmsEmployee) {
+            return;
+        }
+
+        $this->validateServiceRecords();
+        $this->validateTrainingRecords();
+
+        if ($this->getErrorBag()->isNotEmpty()) {
+            return;
+        }
+
+        $this->syncServiceRecordsForEmployee($this->hrmsEmployee);
+        $this->syncTrainingRecordsForEmployee($this->hrmsEmployee);
+
+        $this->hrmsEmployee->load(['postings', 'trainingRecords']);
+        $this->hydrateServiceRecordsFromEmployee($this->hrmsEmployee);
+        $this->hydrateTrainingRecordsFromEmployee($this->hrmsEmployee);
+
+        $this->profileTab = 'records';
+        $this->alertType = 'success';
+        $this->alertMessage = __('Your service and training records have been saved.');
+        $this->dispatch('alert-timeout');
     }
 
     public function getAccountStatusBadgeLabelProperty(): string

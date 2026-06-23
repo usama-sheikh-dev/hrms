@@ -8,7 +8,10 @@ use App\Models\HrmsAttendance;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsLeaveBalance;
 use App\Models\HrmsLeaveRequest;
+use App\Services\Hrms\HrmsAttendanceReportService;
 use App\Services\Hrms\HrmsLeaveBalanceService;
+use App\Models\HrmsEmployeePosting;
+use App\Models\HrmsEmployeeTrainingRecord;
 use App\Models\HrmsTrainingEnrollment;
 use App\Models\HrmsTrainingProgram;
 use App\Models\HrmsTrainingSession;
@@ -39,6 +42,17 @@ final class HrmsEss
     public static function canAccessEss(?User $user): bool
     {
         return $user !== null && Hrms::isEssOnlyUser($user) && self::employeeForUser($user) !== null;
+    }
+
+    /**
+     * @return array{serviceRecords: int, trainingRecords: int}
+     */
+    public static function employeeRecordCounts(int $employeeId): array
+    {
+        return [
+            'serviceRecords' => (int) HrmsEmployeePosting::query()->where('employeeId', $employeeId)->count(),
+            'trainingRecords' => (int) HrmsEmployeeTrainingRecord::query()->where('employeeId', $employeeId)->count(),
+        ];
     }
 
     /**
@@ -95,6 +109,40 @@ final class HrmsEss
                 ];
             })
             ->all();
+    }
+
+    /**
+     * @return array{daysLast30: int, requestsLast30: int}
+     */
+    public static function leaveSummaryLast30Days(int $employeeId): array
+    {
+        $today = now()->startOfDay();
+        $from = now()->subDays(29)->startOfDay();
+
+        $approvedInWindow = HrmsLeaveRequest::query()
+            ->where('employeeId', $employeeId)
+            ->where('status', 'approved')
+            ->whereDate('endDate', '>=', $from->toDateString())
+            ->whereDate('startDate', '<=', $today->toDateString())
+            ->get();
+
+        $daysLast30 = 0;
+        foreach ($approvedInWindow as $request) {
+            if ($request->startDate === null || $request->endDate === null) {
+                continue;
+            }
+
+            $start = $request->startDate->copy()->startOfDay()->max($from);
+            $end = $request->endDate->copy()->startOfDay()->min($today);
+            if ($end->gte($start)) {
+                $daysLast30 += (int) $start->diffInDays($end) + 1;
+            }
+        }
+
+        return [
+            'daysLast30' => $daysLast30,
+            'requestsLast30' => $approvedInWindow->count(),
+        ];
     }
 
     public static function dashboardMetrics(int $employeeId): array
@@ -188,6 +236,9 @@ final class HrmsEss
         ];
     }
 
+    /** Attendance statuses shown on the employee self-service portal. */
+    public const ESS_ATTENDANCE_STATUSES = ['present', 'absent'];
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -200,6 +251,7 @@ final class HrmsEss
     ): array {
         $query = HrmsAttendance::query()
             ->where('employeeId', $employeeId)
+            ->whereIn('status', self::ESS_ATTENDANCE_STATUSES)
             ->orderByDesc('attendanceDate');
 
         if (filled($dateFrom)) {
@@ -229,10 +281,35 @@ final class HrmsEss
             'checkOut' => self::formatTime($a->checkOutTime),
             'hours' => $a->totalHours !== null ? (string) $a->totalHours : '—',
             'status' => (string) $a->status,
-            'statusLabel' => ucfirst(str_replace('_', ' ', (string) $a->status)),
+            'statusLabel' => match ((string) $a->status) {
+                'present' => __('Present'),
+                'absent' => __('Absent'),
+                default => ucfirst(str_replace('_', ' ', (string) $a->status)),
+            },
             'source' => filled($a->markedBy) ? __('HR') : __('System'),
             'note' => filled($a->checkInNote) ? (string) $a->checkInNote : '—',
         ])->all();
+    }
+
+    /**
+     * @return array{workingDays: int, presentDays: int, absentDays: int}
+     */
+    public static function employeeMonthlyAttendanceSummary(int $employeeId, string $dateFrom, string $dateTo): array
+    {
+        $service = app(HrmsAttendanceReportService::class);
+        $workingDays = $service->countWeekdaysInRange($dateFrom, $dateTo);
+        $presentDays = (int) HrmsAttendance::query()
+            ->where('employeeId', $employeeId)
+            ->whereDate('attendanceDate', '>=', $dateFrom)
+            ->whereDate('attendanceDate', '<=', $dateTo)
+            ->where('status', 'present')
+            ->count();
+
+        return [
+            'workingDays' => $workingDays,
+            'presentDays' => $presentDays,
+            'absentDays' => max(0, $workingDays - $presentDays),
+        ];
     }
 
     /**

@@ -23,6 +23,7 @@ class HrmsOrgSection extends Model
         'wingId',
         'code',
         'name',
+        'officeScope',
         'sortOrder',
         'isFixed',
         'status',

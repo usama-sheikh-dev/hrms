@@ -23,6 +23,11 @@ return [
 
     'tagline' => env('APP_TAGLINE', 'Human Resources Management System'),
 
+    'dashboard_welcome' => env(
+        'APP_DASHBOARD_WELCOME',
+        'Welcome to NAVTTC Online Human Resource Management System'
+    ),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

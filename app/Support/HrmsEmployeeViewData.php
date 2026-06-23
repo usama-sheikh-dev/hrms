@@ -26,6 +26,14 @@ final class HrmsEmployeeViewData
             'documents',
             'domicileProvince',
             'hrQualification',
+            'postings',
+            'trainingRecords',
+            'disciplinaryActions',
+            'interTransfers.fromRegionalOffice',
+            'interTransfers.toRegionalOffice',
+            'interTransfers.fromDesignation',
+            'interTransfers.toDesignation',
+            'deputationPeriods',
         ];
     }
 

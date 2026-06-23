@@ -17,6 +17,7 @@
     $activeChildren = $unit->relationLoaded('children')
         ? $unit->children
         : $unit->children()->where('status', 'active')->orderBy('name')->get();
+    $fieldGrid = 'hrms-detail-dl grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5';
 @endphp
 
 <div class="grid grid-cols-12 gap-5">
@@ -26,34 +27,26 @@
                 <h5 class="box-title mb-0 font-semibold">{{ __('Basic Information') }}</h5>
             </div>
             <div class="box-body px-4 py-4 md:px-5">
-                <dl class="hrms-detail-dl grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
-                    <div class="md:col-span-2">
-                        <dt>{{ __('Name') }}</dt>
-                        <dd class="mt-1">
-                            <div class="break-words">{{ $unit->name ?: '—' }}</div>
-                            @if(filled($unit->code))
-                                <div class="hrms-detail-value-meta mt-1">{{ $unit->code }}</div>
-                            @endif
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{{ __('Level') }}</dt>
-                        <dd class="mt-1">{{ $levelLabel }}</dd>
-                    </div>
-                    <div>
-                        <dt>{{ __('Status') }}</dt>
-                        <dd class="mt-1">
-                            <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{{ __('Created At') }}</dt>
-                        <dd class="mt-1">{{ $unit->createdAt?->format('M d, Y h:i A') ?? '—' }}</dd>
-                    </div>
-                    <div>
-                        <dt>{{ __('Updated At') }}</dt>
-                        <dd class="mt-1">{{ $unit->updatedAt?->format('M d, Y h:i A') ?? '—' }}</dd>
-                    </div>
+                <dl class="{{ $fieldGrid }}">
+                    <x-hrms.detail-field :label="__('Name')" col-span="2">
+                        <div class="break-words">{{ $unit->name ?: '—' }}</div>
+                        @if(filled($unit->code))
+                            <div class="hrms-detail-value-meta mt-1">{{ $unit->code }}</div>
+                        @endif
+                    </x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('Level')" :value="$levelLabel" />
+                    @if(filled($unit->officeScope))
+                        <x-hrms.detail-field :label="__('Office type')" :value="\App\Support\HrmsOfficeScope::label($unit->officeScope)" />
+                    @endif
+                    <x-hrms.detail-field :label="__('Status')">
+                        <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
+                    </x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('Created At')">
+                        {{ $unit->createdAt?->format('M d, Y h:i A') ?? '—' }}
+                    </x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('Updated At')">
+                        {{ $unit->updatedAt?->format('M d, Y h:i A') ?? '—' }}
+                    </x-hrms.detail-field>
                 </dl>
             </div>
         </div>
@@ -66,7 +59,7 @@
                     <h5 class="box-title mb-0 font-semibold">{{ __('Hierarchy') }}</h5>
                 </div>
                 <div class="box-body px-4 py-4 md:px-5">
-                    <p class="hrms-hierarchy-path text-sm font-medium text-slate-800 mb-0 break-words">{{ $hierarchyPath }}</p>
+                    <p class="hrms-hierarchy-path mb-0 break-words">{{ $hierarchyPath }}</p>
                 </div>
             </div>
         </div>
@@ -102,16 +95,13 @@
                 <h5 class="box-title mb-0 font-semibold">{{ __('Stats') }}</h5>
             </div>
             <div class="box-body px-4 py-4 md:px-5">
-                <dl class="hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 mb-0">
-                    <div>
-                        <dt>{{ __('Staff') }}</dt>
-                        <dd class="mt-1">{{ $unit->employeePlacementCount() }}</dd>
-                    </div>
+                <dl class="{{ $fieldGrid }} mb-0">
+                    <x-hrms.detail-field :label="__('Staff')" :value="(string) $unit->employeePlacementCount()" />
                     @if(filled($childLevelLabel))
-                        <div>
-                            <dt>{{ __('Active :level', ['level' => $childLevelPluralLabel ?? $childLevelLabel]) }}</dt>
-                            <dd class="mt-1">{{ $activeChildren->count() }}</dd>
-                        </div>
+                        <x-hrms.detail-field
+                            :label="__('Active :level', ['level' => $childLevelPluralLabel ?? $childLevelLabel])"
+                            :value="(string) $activeChildren->count()"
+                        />
                     @endif
                 </dl>
             </div>

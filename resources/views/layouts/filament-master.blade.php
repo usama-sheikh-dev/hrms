@@ -329,8 +329,33 @@
             <!-- END SIDEBAR -->
 
             {{-- MAIN-CONTENT: @extends + @section('content'), or layout component $slot --}}
+            @php
+                $hrmsShellUser = auth()->user();
+                $isHrmsShellPage = \App\Support\HrmsRouting::isFilamentHrmsShellRequest($hrmsShellUser);
+            @endphp
             @hasSection('content')
                 @yield('content')
+            @elseif ($isHrmsShellPage)
+                <div id="hrms-app-shell" class="hrms-app-shell hrms-ui-ref">
+                    <script>
+                        (function () {
+                            var el = document.getElementById('hrms-app-shell');
+                            if (!el) return;
+                            var s = localStorage.getItem('nvqf-dashboard-text-scale') || '100';
+                            if (['90', '100', '112', '125'].indexOf(s) < 0) s = '100';
+                            ['nvqf-text-scale-90', 'nvqf-text-scale-100', 'nvqf-text-scale-112', 'nvqf-text-scale-125'].forEach(function (c) {
+                                el.classList.remove(c);
+                            });
+                            el.classList.add('nvqf-text-scale-' + s);
+                        })();
+                    </script>
+                    <div class="main-content app-content hrms-ref-canvas hrms-shell-welcome-band">
+                        <x-hrms.dashboard-page-header />
+                    </div>
+                    <div class="hrms-app-shell__body">
+                        {{ $slot ?? '' }}
+                    </div>
+                </div>
             @else
                 {{ $slot ?? '' }}
             @endif
@@ -364,7 +389,7 @@
         @vite(['resources/js/app.js', 'resources/assets/js/custom-switcher.js'])
 
         @auth
-            @if (request()->routeIs('filament.admin.pages.dashboard'))
+            @if (\App\Support\HrmsRouting::isFilamentHrmsShellRequest())
                 @php
                     $viteManifestPath = public_path('build/manifest.json');
                     $hasNvqfTextSizeEntry = is_file($viteManifestPath)

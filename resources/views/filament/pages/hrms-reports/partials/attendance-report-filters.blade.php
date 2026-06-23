@@ -1,5 +1,6 @@
 @php
     use App\Filament\Pages\Reports\HrmsReportAttendance;
+    use App\Support\HrmsAttendanceTabs;
 @endphp
 
 @props([
@@ -11,18 +12,19 @@
 ])
 
 @php
-    $isDaily = $activeTab === HrmsReportAttendance::TAB_DAILY;
-    $isMonthly = $activeTab === HrmsReportAttendance::TAB_MONTHLY;
+    $isDaily = $activeTab === HrmsReportAttendance::TAB_DAILY || $activeTab === HrmsAttendanceTabs::DAILY;
+    $isMonthly = $activeTab === HrmsReportAttendance::TAB_MONTHLY || $activeTab === HrmsAttendanceTabs::MONTHLY;
+    $today = now()->format('Y-m-d');
 @endphp
 
-<x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
+<x-hrms.list-box-header :title="$boxTitle" layout="stacked-toolbar" class="overflow-visible">
     <x-hrms.list-filter-toolbar>
         <x-slot:fields>
             @if($isDaily)
                 <x-hrms.list-filter-single-date
                     wireModel="reportDay"
                     :label="__('Date')"
-                    :maxDate="now()->format('Y-m-d')"
+                    :maxDate="$today"
                 />
                 <x-hrms.list-filter-dropdown
                     :options="$statusOptions"
@@ -32,16 +34,27 @@
                     :compact="true"
                 />
             @elseif($isMonthly)
+                <x-hrms.list-filter-date-range
+                    :fromMaxDate="$today"
+                    :toMaxDate="$today"
+                />
                 <x-hrms.list-filter-month
                     wireModel="calendarMonth"
                     :label="__('Month')"
-                    :maxMonth="now()->format('Y-m')"
+                    :maxMonth="substr($today, 0, 7)"
+                />
+                <x-hrms.list-filter-dropdown
+                    :options="$statusOptions"
+                    wireModel="statusFilter"
+                    :placeholder="__('Status')"
+                    :searchPlaceholder="__('Search statuses...')"
+                    :compact="true"
                 />
             @endif
         </x-slot:fields>
         <x-slot:actions>
             <x-hrms.list-filter-search
-                :placeholder="__('Search employee name, code, email...')"
+                :placeholder="__('Search name, title, wing...')"
                 wireModel="tableSearch"
                 :compact="true"
             />

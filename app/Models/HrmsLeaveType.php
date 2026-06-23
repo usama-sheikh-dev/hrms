@@ -19,6 +19,8 @@ class HrmsLeaveType extends Model
 
     protected $fillable = [
         'name',
+        'code',
+        'sortOrder',
         'maxDays',
         'isPaid',
         'status',
@@ -27,6 +29,7 @@ class HrmsLeaveType extends Model
     protected function casts(): array
     {
         return [
+            'sortOrder' => 'integer',
             'maxDays' => 'integer',
             'isPaid' => 'boolean',
             'createdAt' => 'datetime',

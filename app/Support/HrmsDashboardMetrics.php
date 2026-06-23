@@ -15,6 +15,7 @@ use App\Models\HrmsTrainingEnrollment;
 use App\Models\HrmsTrainingProgram;
 use App\Models\HrmsTrainingSession;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Read-only executive dashboard KPIs — reads stored rows only, no business logic.
@@ -199,7 +200,10 @@ final class HrmsDashboardMetrics
 
         $employees = HrmsEmployee::query();
         $employeesActive = (clone $employees)->active()->count();
-        $employeesInactive = (clone $employees)->where('status', 'inactive')->count();
+        $employeesInactive = (clone $employees)->where(function (Builder $query): void {
+            $query->where('isActive', false)
+                ->orWhere('status', '!=', 'active');
+        })->count();
 
         $jobs = HrmsJob::query();
         $jobsPublished = (clone $jobs)->where('status', 'open')->count();
@@ -247,6 +251,7 @@ final class HrmsDashboardMetrics
     {
         $types = HrmsEmployeeType::query()
             ->active()
+            ->listed()
             ->orderBy('sortOrder')
             ->orderBy('name')
             ->get();
@@ -364,5 +369,15 @@ final class HrmsDashboardMetrics
             'absent' => $absent,
             'late' => $late,
         ];
+    }
+
+    /**
+     * Sanctioned strength from hrms_posts (falls back to Master Data snapshot).
+     *
+     * @return array<string, mixed>
+     */
+    public static function sanctionedStrengthDataCheck(): array
+    {
+        return \App\Services\Hrms\HrmsSanctionedStrengthService::dataset();
     }
 }

@@ -10,18 +10,23 @@ use App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics;
 use App\Filament\Pages\HrmsTraining;
 use App\Filament\Pages\MyHrmsAttendance;
 use App\Filament\Pages\MyHrmsLeave;
+use App\Filament\Pages\MyHrmsKnowledgeHub;
 use App\Filament\Pages\MyHrmsTraining;
 use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgHeadResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgRegionalOfficeResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSectionResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubOfficeResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
+use App\Filament\Resources\HrmsAppointmentTypes\HrmsAppointmentTypeResource;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
+use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Filament\Resources\Profiles\Pages\Profile;
 use App\Http\Middleware\CustomAuthenticate;
@@ -66,15 +71,19 @@ class AdminPanelProvider extends PanelProvider
             ->homeUrl('/admin/dashboard')
             ->resources([
                 HrmsOrgHeadResource::class,
+                HrmsOrgRegionalOfficeResource::class,
+                HrmsOrgSubOfficeResource::class,
                 HrmsOrgWingResource::class,
                 HrmsOrgSectionResource::class,
                 HrmsOrgSubSection1Resource::class,
                 HrmsOrgSubSection2Resource::class,
                 HrmsDesignationResource::class,
+                HrmsAppointmentTypeResource::class,
                 HrmsEmployeeResource::class,
                 HrmsAttendanceResource::class,
                 HrmsLeaveRequestResource::class,
                 HrmsJobResource::class,
+                HrmsKnowledgeHubResource::class,
             ])
             ->pages([
                 Dashboard::class,
@@ -87,6 +96,7 @@ class AdminPanelProvider extends PanelProvider
                 MyHrmsLeave::class,
                 MyHrmsAttendance::class,
                 MyHrmsTraining::class,
+                MyHrmsKnowledgeHub::class,
             ])
             ->widgets([])
             ->middleware([

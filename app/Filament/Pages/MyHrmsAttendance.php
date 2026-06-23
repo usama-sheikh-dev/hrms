@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\ManagesEssAttendanceTabs;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
-use App\Support\HrmsEss;
+use App\Support\HrmsAttendanceTabs;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsRouting;
 use Filament\Pages\Page;
@@ -14,6 +15,11 @@ use Illuminate\Support\Facades\Auth;
 class MyHrmsAttendance extends Page
 {
     use InteractsWithHrmsFilamentTheme;
+    use ManagesEssAttendanceTabs;
+
+    public const TAB_DAILY = self::ESS_ATTENDANCE_TAB_DAILY;
+
+    public const TAB_MONTHLY = self::ESS_ATTENDANCE_TAB_MONTHLY;
 
     protected static ?string $title = 'My attendance';
 
@@ -33,8 +39,7 @@ class MyHrmsAttendance extends Page
 
     public string $tableSearch = '';
 
-    /** @var list<array<string, mixed>> */
-    public array $logRows = [];
+    public int $page = 1;
 
     public static function canAccess(): bool
     {
@@ -44,47 +49,48 @@ class MyHrmsAttendance extends Page
     public function mount(): void
     {
         abort_unless(static::canAccess(), 403);
-        $this->loadData();
-    }
 
-    public function updatedDateFrom(): void
-    {
-        $this->loadData();
-    }
-
-    public function updatedDateTo(): void
-    {
-        $this->loadData();
+        $tab = request()->query('tab');
+        if (is_string($tab) && in_array($tab, HrmsAttendanceTabs::reportTabIds(), true)) {
+            $this->setActiveTab($tab);
+        } else {
+            $this->attendanceViewTab = self::TAB_DAILY;
+            $this->applyEssAttendanceTabDefaults();
+        }
     }
 
     public function updatedStatusFilter(): void
     {
-        $this->loadData();
+        $this->page = 1;
     }
 
     public function updatedTableSearch(): void
     {
-        $this->loadData();
+        $this->page = 1;
     }
 
-    public function resetFilters(): void
+    public function updatedDateFrom(): void
     {
-        $this->dateFrom = '';
-        $this->dateTo = '';
-        $this->statusFilter = '';
-        $this->tableSearch = '';
-        $this->loadData();
+        if ($this->attendanceViewTab === self::TAB_MONTHLY) {
+            $this->updatedAttendanceDateFrom();
+        }
     }
 
-    protected function loadData(): void
+    public function updatedDateTo(): void
     {
-        $empId = (int) HrmsLeaveAccess::authEmployeeId(auth()->user());
-        $this->logRows = HrmsEss::attendanceLogRows(
-            $empId,
-            filled($this->dateFrom) ? $this->dateFrom : null,
-            filled($this->dateTo) ? $this->dateTo : null,
-            $this->statusFilter,
-            $this->tableSearch,
-        );
+        if ($this->attendanceViewTab === self::TAB_MONTHLY) {
+            $this->updatedAttendanceDateTo();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        return [
+            'statusOptions' => $this->essAttendanceStatusFilterOptions(),
+            'showFiltersReset' => $this->hasEssAttendanceFiltersActive(),
+        ];
     }
 }

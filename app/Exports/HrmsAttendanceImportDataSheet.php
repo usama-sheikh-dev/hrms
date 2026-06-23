@@ -34,13 +34,13 @@ final class HrmsAttendanceImportDataSheet implements FromArray, WithHeadings, Wi
     public function headings(): array
     {
         return [
-            'employee_code',
-            'attendance_date',
-            'check_in_time',
-            'check_out_time',
-            'status',
-            'check_in_note',
-            'check_out_note',
+            'Name',
+            'Title',
+            'Wing',
+            'Date',
+            'In',
+            'Out',
+            'Status',
         ];
     }
 }
