@@ -138,7 +138,7 @@ class ListHrmsAttendances extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = in_array($column, ['presentDays', 'absentDays'], true) ? 'desc' : 'asc';
+            $this->sortDirection = in_array($column, ['attendanceDate', 'checkInTime', 'checkOutTime'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }
@@ -224,38 +224,42 @@ class ListHrmsAttendances extends ListRecords
         $result = new HrmsAttendanceImportResult;
 
         try {
-            Excel::import(new HrmsAttendanceImport($result, (int) auth()->id()), $this->importFile);
+            Excel::import(new HrmsAttendanceImport($result, auth()->id() ? (int) auth()->id() : null), $this->importFile);
         } catch (\Throwable $e) {
             $this->importFile = null;
-            $this->alertType = 'error';
-            $this->alertMessage = 'Import failed: '.$e->getMessage();
+            $this->dispatch('attendance-import-reset-file');
+            $this->dispatch('attendance-import-toast', type: 'error', message: __('Import failed: :error', ['error' => $e->getMessage()]));
 
             return;
         }
 
         $this->importFile = null;
-
-        $parts = [];
-        if ($result->imported > 0) {
-            $parts[] = $result->imported.' row(s) saved.';
-        }
-        if ($result->errors !== []) {
-            $shown = array_slice($result->errors, 0, 8);
-            $parts[] = 'Issues: '.implode(' ', $shown);
-            if (count($result->errors) > 8) {
-                $parts[] = '…and '.(count($result->errors) - 8).' more.';
-            }
-        }
+        $this->dispatch('attendance-import-reset-file');
+        $this->page = 1;
 
         if ($result->imported === 0 && $result->errors === []) {
-            $this->alertType = 'error';
-            $this->alertMessage = 'No rows were imported.';
+            $this->dispatch('attendance-import-toast', type: 'error', message: __('No rows were imported.'));
 
             return;
         }
 
-        $this->alertType = $result->imported > 0 ? 'success' : 'error';
-        $this->alertMessage = implode(' ', $parts);
+        if ($result->imported > 0) {
+            $this->alertType = '';
+            $this->alertMessage = '';
+            $message = $result->errors === []
+                ? __('Attendance imported successfully.')
+                : __('Attendance imported successfully. :count row(s) saved with some issues.', ['count' => $result->imported]);
+            $this->dispatch('attendance-import-toast', type: 'success', message: $message);
+
+            return;
+        }
+
+        $shown = array_slice($result->errors, 0, 3);
+        $this->dispatch(
+            'attendance-import-toast',
+            type: 'error',
+            message: __('Import failed. :issues', ['issues' => implode(' ', $shown)]),
+        );
     }
 
     /**

@@ -35,18 +35,12 @@
                     @if($activeTab === HrmsReportAttendance::TAB_DAILY)
                         @include('filament.pages.hrms-reports.partials.attendance-tab-daily')
                     @else
-                        @include('filament.pages.hrms-reports.partials.attendance-summary-table', [
-                            'reportPeriod' => $reportPeriod,
-                        ])
+                        @include('filament.pages.hrms-reports.partials.attendance-summary-table')
                     @endif
                 </div>
             </div>
         </div>
     </div>
-
-    @if($activeTab === HrmsReportAttendance::TAB_MONTHLY)
-        @include('filament.pages.hrms-reports.partials.attendance-detail-modal')
-    @endif
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

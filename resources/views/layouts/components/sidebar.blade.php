@@ -78,18 +78,30 @@
                     </li>
 
                     @if($canHrms)
-                        @foreach(\App\Support\HrmsOrganogram::sidebarLevels() as $orgLevel)
-                            @php
-                                $orgActive = \App\Support\HrmsOrganogram::routeIsActiveLevel($orgLevel);
-                                $orgUrl = \App\Support\HrmsOrganogram::sidebarUrlForLevel($orgLevel);
-                            @endphp
-                            <li class="slide {{ $orgActive ? 'active' : '' }}">
-                                <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}">
-                                    <x-hrms.sidebar-icon :name="$orgLevel" />
-                                    <span class="side-menu__label">{{ __( \App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel) }}</span>
-                                </a>
-                            </li>
-                        @endforeach
+                        @php
+                            $orgMenuOpen = \App\Support\HrmsOrganogram::sidebarOrganizationMenuIsOpen();
+                        @endphp
+                        <li class="slide has-sub {{ $orgMenuOpen ? 'open' : '' }}">
+                            <a href="javascript:void(0);" class="side-menu__item {{ $orgMenuOpen ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="organization" />
+                                <span class="side-menu__label">{{ __('Organization') }}</span>
+                                <i class="ri-arrow-right-s-line side-menu__angle" aria-hidden="true"></i>
+                            </a>
+                            <ul class="slide-menu child1">
+                                @foreach(\App\Support\HrmsOrganogram::sidebarLevels() as $orgLevel)
+                                    @php
+                                        $orgActive = \App\Support\HrmsOrganogram::routeIsActiveLevel($orgLevel);
+                                        $orgUrl = \App\Support\HrmsOrganogram::sidebarUrlForLevel($orgLevel);
+                                    @endphp
+                                    <li class="slide {{ $orgActive ? 'active' : '' }}">
+                                        <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}">
+                                            <x-hrms.sidebar-icon :name="$orgLevel" />
+                                            <span class="side-menu__label">{{ __( \App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel) }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </li>
 
                         <li class="slide {{ request()->routeIs('filament.admin.resources.designations.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_DESIGNATIONS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.designations.*') ? 'active' : '' }}">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Concerns;
 
 use App\Models\HrmsAttendance;
+use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
 use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsAttendanceReportService;
@@ -138,30 +139,21 @@ trait ManagesHrmsAttendanceReportTabs
      */
     public function getDailyRecords(): LengthAwarePaginator
     {
-        $query = $this->applyDailyTabFilters(HrmsAttendance::query())
-            ->with(['employee.designation']);
+        $query = $this->applyDailyTabFilters(HrmsAttendance::query());
 
-        $this->applyDailyAttendanceSort($query);
+        $this->applySheetAttendanceSort($query);
 
         return $query->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
     }
 
     /**
-     * @return LengthAwarePaginator<int, HrmsEmployee>
+     * @return LengthAwarePaginator<int, HrmsAttendance>
      */
-    public function getAttendanceSummaryRecords(): LengthAwarePaginator
+    public function getMonthlyRecords(): LengthAwarePaginator
     {
-        $period = $this->resolvedMonthlyReportPeriod();
-        $query = $this->applyEmployeeSummaryFilters(
-            app(HrmsAttendanceReportService::class)->employeeSummaryQuery(
-                $period['effectiveFrom'],
-                $period['effectiveTo'],
-            ),
-            $period['effectiveFrom'],
-            $period['effectiveTo'],
-        );
+        $query = $this->applyMonthlyTabFilters(HrmsAttendance::query());
 
-        $this->applyEmployeeSummarySort($query, $period['workingDays']);
+        $this->applySheetAttendanceSort($query);
 
         return $query->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
     }
@@ -206,73 +198,73 @@ trait ManagesHrmsAttendanceReportTabs
     public function exportCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         return match ($this->attendanceViewTab) {
-            self::ATTENDANCE_TAB_MONTHLY => $this->exportMonthlySummaryCsv(),
+            self::ATTENDANCE_TAB_MONTHLY => $this->exportMonthlyCsv(),
             default => $this->exportDailyCsv(),
         };
     }
 
     private function exportDailyCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $rows = $this->applyDailyTabFilters(HrmsAttendance::query())
-            ->with(['employee'])
-            ->orderByDesc('attendanceDate')
-            ->orderBy('employeeId')
-            ->get();
-
-        $data = $rows->map(fn (HrmsAttendance $row): array => [
-            $row->attendanceDate?->format('Y-m-d') ?? (string) $row->attendanceDate,
-            $row->employee?->employeeCode ?? '',
-            trim(($row->employee?->firstName ?? '').' '.($row->employee?->lastName ?? '')),
-            $row->status ?? '',
-            $row->checkInTime ?? '',
-            $row->checkOutTime ?? '',
-        ])->all();
-
         $day = $this->resolveAttendanceFilterDateYmd($this->reportDay) ?? now()->format('Y-m-d');
 
-        return $this->streamAttendanceCsv(
+        return $this->exportSheetCsv(
+            $this->applyDailyTabFilters(HrmsAttendance::query()),
             'attendance-records-'.$day.'.csv',
-            ['Date', 'Employee Code', 'Employee', 'Status', 'Check In', 'Check Out'],
+        );
+    }
+
+    private function exportMonthlyCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $period = $this->resolvedMonthlyReportPeriod();
+
+        return $this->exportSheetCsv(
+            $this->applyMonthlyTabFilters(HrmsAttendance::query()),
+            'attendance-records-'.$period['effectiveFrom'].'-'.$period['effectiveTo'].'.csv',
+        );
+    }
+
+    /**
+     * @param  Builder<HrmsAttendance>  $query
+     */
+    private function exportSheetCsv(Builder $query, string $filename): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $rows = $query
+            ->orderByDesc('attendanceDate')
+            ->orderBy('employeeName')
+            ->get();
+
+        $data = $rows->map(fn (HrmsAttendance $row): array => $this->mapAttendanceRowForExport($row))->all();
+
+        return $this->streamAttendanceCsv(
+            $filename,
+            ['Name', 'Title', 'Wing', 'Date', 'In', 'Out', 'Status'],
             $data,
         );
     }
 
-    private function exportMonthlySummaryCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
+    /**
+     * @return list<string|int|null>
+     */
+    private function mapAttendanceRowForExport(HrmsAttendance $row): array
     {
-        $period = $this->resolvedMonthlyReportPeriod();
-        $query = $this->applyEmployeeSummaryFilters(
-            app(HrmsAttendanceReportService::class)->employeeSummaryQuery(
-                $period['effectiveFrom'],
-                $period['effectiveTo'],
-            ),
-            $period['effectiveFrom'],
-            $period['effectiveTo'],
-        );
-        $this->applyEmployeeSummarySort($query, $period['workingDays']);
+        return [
+            $row->employeeName ?? trim(($row->employee?->firstName ?? '').' '.($row->employee?->lastName ?? '')),
+            $row->employeeTitle ?? '',
+            $row->wing ?? '',
+            $row->attendanceDate?->format('d/m/Y') ?? (string) $row->attendanceDate,
+            $row->checkInTime ? $this->formatTimeForExport((string) $row->checkInTime) : '',
+            $row->checkOutTime ? $this->formatTimeForExport((string) $row->checkOutTime) : '',
+            $row->status ?? '',
+        ];
+    }
 
-        $rows = $query->get()->map(function (HrmsEmployee $employee) use ($period): array {
-            $stats = $this->summarizeEmployeeAttendance($employee, $period['workingDays']);
-
-            return [
-                trim($employee->firstName.' '.$employee->lastName),
-                $employee->employeeCode,
-                $stats['workingDays'],
-                $stats['presentDays'],
-                $stats['absentDays'],
-            ];
-        })->all();
-
-        return $this->streamAttendanceCsv(
-            'attendance-summary-'.$period['effectiveFrom'].'-'.$period['effectiveTo'].'.csv',
-            [
-                __('Employee Name'),
-                __('Employee Code'),
-                __('Total Working Days'),
-                __('Present Days'),
-                __('Absent Days'),
-            ],
-            $rows,
-        );
+    private function formatTimeForExport(string $time): string
+    {
+        try {
+            return \Carbon\Carbon::parse($time)->format('g:i:s A');
+        } catch (\Throwable) {
+            return $time;
+        }
     }
 
     public function updatedReportDay(): void
@@ -360,10 +352,7 @@ trait ManagesHrmsAttendanceReportTabs
      */
     protected function dailyAttendanceStatusFilterOptionsForList(): array
     {
-        return [
-            ['id' => 'present', 'name' => __('Present')],
-            ['id' => 'absent', 'name' => __('Absent')],
-        ];
+        return HrmsAttendanceStatuses::filterOptions(includeAll: true);
     }
 
     protected function hasAttendanceReportFiltersActive(): bool
@@ -396,6 +385,7 @@ trait ManagesHrmsAttendanceReportTabs
         return $this->calendarMonth !== now()->format('Y-m')
             || $from !== $defaultFrom
             || $to !== $today
+            || filled($this->statusFilter)
             || filled($this->tableSearch)
             || filled($this->sortColumn);
     }
@@ -445,10 +435,31 @@ trait ManagesHrmsAttendanceReportTabs
             $query->where('employeeId', (int) $this->employeeFilter);
         }
 
-        if (in_array($this->statusFilter, ['present', 'absent'], true)) {
+        if ($this->statusFilter !== '') {
             $query->where('status', $this->statusFilter);
-        } else {
-            $query->whereIn('status', ['present', 'absent']);
+        }
+
+        $this->applyAttendanceEmployeeSearchFilter($query);
+
+        return $query;
+    }
+
+    /**
+     * @param  Builder<HrmsAttendance>  $query
+     */
+    protected function applyMonthlyTabFilters(Builder $query): Builder
+    {
+        $period = $this->resolvedMonthlyReportPeriod();
+
+        $query->whereDate('attendanceDate', '>=', $period['effectiveFrom'])
+            ->whereDate('attendanceDate', '<=', $period['effectiveTo']);
+
+        if ($this->employeeFilter !== '') {
+            $query->where('employeeId', (int) $this->employeeFilter);
+        }
+
+        if ($this->statusFilter !== '') {
+            $query->where('status', $this->statusFilter);
         }
 
         $this->applyAttendanceEmployeeSearchFilter($query);
@@ -463,31 +474,37 @@ trait ManagesHrmsAttendanceReportTabs
         }
 
         $search = '%'.$this->tableSearch.'%';
-        $query->whereHas('employee', function (Builder $q) use ($search): void {
-            $q->where('firstName', 'LIKE', $search)
-                ->orWhere('lastName', 'LIKE', $search)
-                ->orWhere('employeeCode', 'LIKE', $search)
-                ->orWhere('email', 'LIKE', $search);
+        $query->where(function (Builder $q) use ($search): void {
+            $q->where('employeeName', 'LIKE', $search)
+                ->orWhere('employeeTitle', 'LIKE', $search)
+                ->orWhere('wing', 'LIKE', $search)
+                ->orWhereHas('employee', function (Builder $employeeQuery) use ($search): void {
+                    $employeeQuery->where('firstName', 'LIKE', $search)
+                        ->orWhere('lastName', 'LIKE', $search)
+                        ->orWhere('employeeCode', 'LIKE', $search)
+                        ->orWhere('email', 'LIKE', $search);
+                });
         });
     }
 
     /**
      * @param  Builder<HrmsAttendance>  $query
      */
-    protected function applyDailyAttendanceSort(Builder $query): void
+    protected function applySheetAttendanceSort(Builder $query): void
     {
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
         $column = $this->sortColumn;
 
         if ($column === 'employee') {
-            $query->join('hrms_employees as emp', 'hrms_attendance.employeeId', '=', 'emp.id')
-                ->orderBy('emp.firstName', $dir)
-                ->orderBy('emp.lastName', $dir)
-                ->select('hrms_attendance.*');
+            $query->orderBy('employeeName', $dir);
+        } elseif ($column === 'title') {
+            $query->orderBy('employeeTitle', $dir);
+        } elseif ($column === 'wing') {
+            $query->orderBy('wing', $dir);
         } elseif ($column && in_array($column, ['attendanceDate', 'status', 'checkInTime', 'checkOutTime'], true)) {
             $query->orderBy($column, $dir);
         } else {
-            $query->orderByDesc('attendanceDate')->orderBy('employeeId');
+            $query->orderByDesc('attendanceDate')->orderBy('employeeName');
         }
     }
 

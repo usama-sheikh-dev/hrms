@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
-use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsAttendanceService;
+use App\Support\HrmsAttendanceStatuses;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -16,14 +15,11 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
 {
-    private const MAX_ROWS = 2000;
-
-    /** @var list<string> */
-    private const STATUSES = ['present', 'absent', 'late', 'half_day', 'on_leave'];
+    private const MAX_ROWS = 5000;
 
     public function __construct(
         private readonly HrmsAttendanceImportResult $result,
-        private readonly int $markedByLoginId,
+        private readonly ?int $markedByLoginId,
     ) {}
 
     public function collection(Collection $rows): void
@@ -53,7 +49,7 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
                 if ($payload === null) {
                     continue;
                 }
-                $service->saveManual($payload, $this->markedByLoginId);
+                $service->importSheetRow($payload, $this->markedByLoginId);
                 $this->result->imported++;
             } catch (\Throwable $e) {
                 $this->result->errors[] = 'Row '.$rowNumber.': '.$e->getMessage();
@@ -61,7 +57,7 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
         }
 
         if ($this->result->imported === 0 && $this->result->errors === []) {
-            $this->result->errors[] = 'No rows were imported. Add data rows or check that employee_code and attendance_date are filled.';
+            $this->result->errors[] = 'No rows were imported. Add data rows or check that Name and Date are filled.';
         }
     }
 
@@ -70,55 +66,37 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
      */
     private function rowToPayload(Collection $row): ?array
     {
-        $code = $this->stringCell($row, ['employee_code', 'employeecode', 'code']);
-        $dateRaw = $this->rawCell($row, ['attendance_date', 'date', 'attendance date']);
+        $name = $this->stringCell($row, ['name', 'employee_name', 'employee name']);
+        $dateRaw = $this->rawCell($row, ['date', 'attendance_date', 'attendance date']);
 
-        if ($code === '' && ($dateRaw === null || $dateRaw === '')) {
+        if ($name === '' && ($dateRaw === null || $dateRaw === '')) {
             return null;
         }
 
-        if ($code === '') {
-            throw new InvalidArgumentException('employee_code is required.');
+        if ($name === '') {
+            throw new InvalidArgumentException('Name is required.');
         }
 
         if ($dateRaw === null || $dateRaw === '') {
-            throw new InvalidArgumentException('attendance_date is required.');
+            throw new InvalidArgumentException('Date is required.');
         }
-
-        $employee = HrmsEmployee::query()
-            ->where('isActive', true)
-            ->where('status', 'active')
-            ->whereRaw('LOWER(TRIM(employeeCode)) = ?', [Str::lower(trim($code))])
-            ->first();
-
-        if (! $employee) {
-            throw new InvalidArgumentException('No active employee found with employee_code "'.trim($code).'".');
-        }
-
-        $dateYmd = $this->parseSpreadsheetDate($dateRaw);
-
-        $checkIn = $this->parseSpreadsheetTime($this->rawCell($row, ['check_in_time', 'checkin', 'in']));
-        $checkOut = $this->parseSpreadsheetTime($this->rawCell($row, ['check_out_time', 'checkout', 'out']));
 
         $statusRaw = $this->stringCell($row, ['status']);
-        $status = $statusRaw !== ''
-            ? str_replace([' ', '-'], '_', Str::lower(trim($statusRaw)))
-            : 'present';
-        if (! in_array($status, self::STATUSES, true)) {
-            throw new InvalidArgumentException('status must be one of: '.implode(', ', self::STATUSES).'.');
+        $status = HrmsAttendanceStatuses::normalize($statusRaw);
+        if ($statusRaw !== '' && ! HrmsAttendanceStatuses::isKnown($status)) {
+            throw new InvalidArgumentException(
+                'Status must be one of: '.implode(', ', HrmsAttendanceStatuses::SHEET_STATUSES).'.'
+            );
         }
 
-        $checkInNote = $this->stringCell($row, ['check_in_note', 'checkin_note']);
-        $checkOutNote = $this->stringCell($row, ['check_out_note', 'checkout_note']);
-
         return [
-            'employeeId' => (int) $employee->id,
-            'attendanceDate' => $dateYmd,
-            'checkInTime' => $checkIn,
-            'checkOutTime' => $checkOut,
+            'employeeName' => $name,
+            'employeeTitle' => $this->nullableStringCell($row, ['title', 'employee_title', 'employee title']),
+            'wing' => $this->nullableStringCell($row, ['wing']),
+            'attendanceDate' => $this->parseSpreadsheetDate($dateRaw),
+            'checkInTime' => $this->parseSpreadsheetTime($this->rawCell($row, ['in', 'check_in_time', 'checkin', 'check in'])),
+            'checkOutTime' => $this->parseSpreadsheetTime($this->rawCell($row, ['out', 'check_out_time', 'checkout', 'check out'])),
             'status' => $status,
-            'checkInNote' => $checkInNote !== '' ? $checkInNote : null,
-            'checkOutNote' => $checkOutNote !== '' ? $checkOutNote : null,
         ];
     }
 
@@ -144,10 +122,17 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
         return $v === null ? '' : trim((string) $v);
     }
 
+    private function nullableStringCell(Collection $row, array $keys): ?string
+    {
+        $value = $this->stringCell($row, $keys);
+
+        return $value !== '' ? $value : null;
+    }
+
     private function parseSpreadsheetDate(mixed $value): string
     {
         if ($value === null || $value === '') {
-            throw new InvalidArgumentException('attendance_date is empty.');
+            throw new InvalidArgumentException('Date is empty.');
         }
 
         if (is_numeric($value)) {
@@ -158,6 +143,14 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
         }
 
         $s = trim((string) $value);
+
+        if (preg_match('/^\d{1,2}\/\d{1,2}\/\d{4}$/', $s)) {
+            return Carbon::createFromFormat('d/m/Y', $s)->format('Y-m-d');
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $s)) {
+            return $s;
+        }
 
         return Carbon::parse($s)->format('Y-m-d');
     }
@@ -192,6 +185,6 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
             return str_pad($parts[0], 2, '0', STR_PAD_LEFT).':'.$parts[1].':00';
         }
 
-        return Carbon::parse('2000-01-01 '.$s)->format('H:i:s');
+        return Carbon::parse($s)->format('H:i:s');
     }
 }

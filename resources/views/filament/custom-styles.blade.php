@@ -245,6 +245,118 @@
         color: inherit !important;
     }
 
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .side-menu__angle,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .side-menu__angle {
+        margin-inline-start: auto;
+        flex-shrink: 0;
+        font-size: 1.125rem;
+        line-height: 1;
+        opacity: 0.55;
+        transition: transform 0.2s ease;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle {
+        transform: rotate(90deg);
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .slide-menu.child1,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .slide-menu.child1 {
+        display: block !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 {
+        padding: 0.25rem 0 0.5rem 0.375rem !important;
+        margin: 0 0 0 0.25rem !important;
+        border-inline-start: 2px solid #e8edf5 !important;
+        list-style: none !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 > .slide,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 li,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 > .slide,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 li {
+        margin: 2px 8px 2px 4px !important;
+        padding: 0 !important;
+        padding-inline-start: 0 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item {
+        padding: 8px 12px !important;
+        font-size: 12.5px !important;
+        color: #526080 !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item::before,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:before,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item::before,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:before {
+        display: none !important;
+        content: none !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__icon,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__label,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__icon,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__label,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item .side-menu__icon {
+        color: #526080 !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible {
+        background-color: #f7f9fe !important;
+        color: #0f1729 !important;
+        border-color: transparent !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__icon,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:focus-visible .side-menu__icon,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__label,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__icon,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__label,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item:hover .side-menu__icon {
+        color: #0f1729 !important;
+        opacity: 1 !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active {
+        background-color: rgba(75, 98, 190, 0.08) !important;
+        color: #4b62be !important;
+        border-color: rgba(75, 98, 190, 0.18) !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__icon,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active .side-menu__label,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .side-menu__item.active .side-menu__icon,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__label,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__icon,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__label,
+    html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 .slide.active > .side-menu__item .side-menu__icon {
+        color: #4b62be !important;
+        opacity: 1 !important;
+    }
+
     @media (min-width: 992px) {
         /*
          | Filament’s .fi-layout / main.fi-main are full viewport width (fixed rail is out of flow).

@@ -313,6 +313,14 @@ final class HrmsOrganogram
         return self::levelFromRequestRoute() === $level;
     }
 
+    /** Whether any organogram sidebar child route is active (expand Organization menu). */
+    public static function sidebarOrganizationMenuIsOpen(): bool
+    {
+        $active = self::levelFromRequestRoute();
+
+        return $active !== null && in_array($active, self::sidebarLevels(), true);
+    }
+
     public static function assertRecordMatchesNestedRoute(HrmsOrgUnit $unit): void
     {
         if (! self::isNestedLevel($unit->level)) {

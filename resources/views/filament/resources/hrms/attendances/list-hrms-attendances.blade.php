@@ -5,6 +5,21 @@
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-report-page'], $this->getPageClasses()))>
     @include('filament.pages.hrms-reports.common-styles')
 
+    <x-hrms.toast />
+
+    <div
+        wire:loading.flex
+        wire:target="importFile"
+        class="fixed inset-0 z-[12000] items-center justify-center bg-black/35 backdrop-blur-[2px]"
+        aria-live="polite"
+        aria-busy="true"
+    >
+        <div class="flex flex-col items-center gap-3 rounded-xl bg-white px-8 py-6 shadow-2xl border border-slate-200">
+            <span class="inline-block size-11 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin" role="status" aria-label="{{ __('Importing attendance') }}"></span>
+            <p class="text-sm font-semibold text-slate-800 mb-0">{{ __('Importing attendance…') }}</p>
+        </div>
+    </div>
+
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
@@ -14,7 +29,11 @@
                             <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
                         @endif
                         @if(!empty($canImportAttendance))
-                            <div class="inline-flex" x-data>
+                            <div
+                                class="inline-flex"
+                                x-data
+                                @attendance-import-reset-file.window="if ($refs.attImportFile) { $refs.attImportFile.value = ''; }"
+                            >
                                 <input
                                     type="file"
                                     wire:model="importFile"
@@ -27,13 +46,13 @@
                                     type="button"
                                     @click.prevent="$refs.attImportFile.click()"
                                     wire:loading.attr="disabled"
-                                    wire:target="importAttendance,importFile"
-                                    class="ti-btn ti-btn-primary !border-0 btn-wave shrink-0 gap-1.5"
+                                    wire:target="importFile"
+                                    class="ti-btn ti-btn-primary !border-0 btn-wave shrink-0 gap-1.5 min-w-[7.5rem]"
                                 >
-                                    <span wire:loading.remove wire:target="importAttendance" class="inline-flex items-center gap-1">
+                                    <span wire:loading.remove wire:target="importFile" class="inline-flex items-center gap-1">
                                         <i class="ri-upload-2-line"></i>{{ __('Import') }}
                                     </span>
-                                    <span wire:loading wire:target="importAttendance" class="inline-flex items-center gap-1">
+                                    <span wire:loading wire:target="importFile" class="inline-flex items-center gap-1">
                                         <i class="ri-loader-4-line animate-spin"></i>{{ __('Importing…') }}
                                     </span>
                                 </button>
@@ -77,18 +96,12 @@
                     @if($this->attendanceViewTab === ListHrmsAttendances::TAB_DAILY)
                         @include('filament.pages.hrms-reports.partials.attendance-tab-daily')
                     @else
-                        @include('filament.pages.hrms-reports.partials.attendance-summary-table', [
-                            'reportPeriod' => $reportPeriod,
-                        ])
+                        @include('filament.pages.hrms-reports.partials.attendance-summary-table')
                     @endif
                 </div>
             </div>
         </div>
     </div>
-
-    @if($this->attendanceViewTab === ListHrmsAttendances::TAB_MONTHLY)
-        @include('filament.pages.hrms-reports.partials.attendance-detail-modal')
-    @endif
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

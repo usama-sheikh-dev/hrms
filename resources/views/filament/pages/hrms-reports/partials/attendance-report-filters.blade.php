@@ -17,7 +17,7 @@
     $today = now()->format('Y-m-d');
 @endphp
 
-<x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
+<x-hrms.list-box-header :title="$boxTitle" layout="stacked-toolbar" class="overflow-visible">
     <x-hrms.list-filter-toolbar>
         <x-slot:fields>
             @if($isDaily)
@@ -43,11 +43,18 @@
                     :label="__('Month')"
                     :maxMonth="substr($today, 0, 7)"
                 />
+                <x-hrms.list-filter-dropdown
+                    :options="$statusOptions"
+                    wireModel="statusFilter"
+                    :placeholder="__('Status')"
+                    :searchPlaceholder="__('Search statuses...')"
+                    :compact="true"
+                />
             @endif
         </x-slot:fields>
         <x-slot:actions>
             <x-hrms.list-filter-search
-                :placeholder="__('Search employee name, code, email...')"
+                :placeholder="__('Search name, title, wing...')"
                 wireModel="tableSearch"
                 :compact="true"
             />

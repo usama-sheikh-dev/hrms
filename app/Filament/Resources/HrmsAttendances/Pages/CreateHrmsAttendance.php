@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAttendances\Concerns\NormalizesAttendancePayload;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Services\Hrms\HrmsAttendanceService;
+use App\Support\HrmsAttendanceStatuses;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -40,7 +41,9 @@ class CreateHrmsAttendance extends CreateRecord
         parent::mount();
 
         $this->data['attendanceDate'] = $this->data['attendanceDate'] ?? now()->format('d-m-Y');
-        $this->data['status'] = $this->data['status'] ?? 'present';
+        $this->data['status'] = $this->data['status'] ?? 'Absent';
+        $this->data['wing'] = $this->data['wing'] ?? '';
+        $this->data['employeeTitle'] = $this->data['employeeTitle'] ?? '';
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -52,10 +55,12 @@ class CreateHrmsAttendance extends CreateRecord
     {
         $this->validate([
             'data.employeeId' => ['required', 'integer', 'exists:hrms_employees,id'],
+            'data.wing' => ['required', 'string', 'max:150'],
+            'data.employeeTitle' => ['required', 'string', 'max:150'],
             'data.attendanceDate' => ['required', 'string'],
             'data.checkInTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
             'data.checkOutTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
-            'data.status' => ['required', 'string', Rule::in(['present', 'absent'])],
+            'data.status' => ['required', 'string', Rule::in(HrmsAttendanceStatuses::SHEET_STATUSES)],
             'data.checkInNote' => ['nullable', 'string', 'max:65535'],
             'data.checkOutNote' => ['nullable', 'string', 'max:65535'],
         ]);
@@ -107,15 +112,14 @@ class CreateHrmsAttendance extends CreateRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Attendance';
-        $singular = $resource::getModelLabel() ?? 'Attendance record';
+        $plural = $resource::getPluralModelLabel() ?? 'Attendance records';
 
         return [
             'sectionLabel' => $plural,
-            'pageLabel' => 'Manual '.$singular,
+            'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => 'Manual attendance entry',
-            'backLabel' => 'Back to '.$plural,
+            'boxTitle' => __('Manual attendance entry'),
+            'backLabel' => __('Back to :section', ['section' => $plural]),
         ];
     }
 }

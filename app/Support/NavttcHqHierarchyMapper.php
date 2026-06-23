@@ -52,7 +52,7 @@ final class NavttcHqHierarchyMapper
 
         $data['orgHeadId'] = HrmsOrganogram::headUnitId();
 
-        $wingModel = HrmsOrgWing::query()->where('name', $wing)->first();
+        $wingModel = NavttcHqHierarchy::resolveWingModel(is_string($wing) ? $wing : null);
         if ($wingModel) {
             $data['orgWingId'] = $wingModel->id;
         }

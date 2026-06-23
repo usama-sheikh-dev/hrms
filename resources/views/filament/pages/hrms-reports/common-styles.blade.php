@@ -89,8 +89,16 @@
     }
 
     /* Filter toolbar on report pages */
+    .hrms-report-page .hrms-list-box-header--stacked-toolbar .hrms-list-filter-toolbar,
     .hrms-report-page .hrms-list-box-header--toolbar .hrms-list-filter-toolbar {
         gap: 0.625rem 0.875rem;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        width: 100%;
+        margin-left: 0;
+    }
+    .hrms-report-page .hrms-list-box-header--stacked-toolbar .hrms-list-filter-toolbar__fields {
+        flex-wrap: wrap;
     }
     .hrms-report-filters__field {
         width: 100%;
