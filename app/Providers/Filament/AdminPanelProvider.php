@@ -28,6 +28,7 @@ use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Filament\Resources\Profiles\Pages\Profile;
 use App\Http\Middleware\CustomAuthenticate;
+use App\Http\Middleware\EnsureHrmsPanelAccess;
 use App\Http\Middleware\LoadUserRoles;
 use App\Http\Middleware\PreventLoginPageCaching;
 use Filament\Enums\ThemeMode;
@@ -111,6 +112,7 @@ class AdminPanelProvider extends PanelProvider
                 CustomAuthenticate::class,
                 \App\Http\Middleware\EnsureEmailVerified::class,
                 LoadUserRoles::class,
+                EnsureHrmsPanelAccess::class,
             ]);
     }
 

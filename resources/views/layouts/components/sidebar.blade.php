@@ -110,15 +110,6 @@
                             </a>
                         </li>
 
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_EMPLOYEE_TYPES', 'read'))
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee-types.*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEE_TYPES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee-types.*') ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="employee_types" />
-                                <span class="side-menu__label">{{ __('Employee types') }}</span>
-                            </a>
-                        </li>
-                        @endif
-
                         <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
@@ -231,6 +222,16 @@
                                 <span>Change Password</span>
                             </a>
                         </li>
+                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_EMPLOYEE_TYPES', 'read'))
+                        <li>
+                            <a class="ti-dropdown-item flex items-center gap-0 {{ request()->routeIs('filament.admin.resources.employee-types.*') ? 'active' : '' }}" href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEE_TYPES) }}">
+                                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary me-2">
+                                    <i class="ri-clipboard-line text-[0.95rem]" aria-hidden="true"></i>
+                                </span>
+                                <span>{{ __('Employee types') }}</span>
+                            </a>
+                        </li>
+                        @endif
                         <li>
                             <hr class="dropdown-divider">
                         </li>

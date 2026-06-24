@@ -9,7 +9,6 @@ use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -36,6 +35,12 @@ class Login extends BaseLogin
             $this->alertType = 'warning';
             $this->alertMessage = 'Your session has expired. Please log in again.';
             session()->forget('session_expired');
+        }
+
+        if (session()->has('hrms_access_denied')) {
+            $this->alertType = 'error';
+            $this->alertMessage = (string) trans('auth.failed');
+            session()->forget('hrms_access_denied');
         }
     }
 
@@ -123,16 +128,7 @@ class Login extends BaseLogin
             ]);
         }
 
-        // Institute registration profile (not present on isolated HRMS-only databases)
-        if (Schema::hasTable('tbl_institute_users')) {
-            $user->load('instituteUser');
-        }
-
-        // Suspended if institute profile says so (status = 2), else login.status
-        $userStatus = $user->relationLoaded('instituteUser')
-            ? ($user->instituteUser?->status ?? $user->status ?? 1)
-            : ($user->status ?? 1);
-        if ($userStatus == 2) {
+        if (($user->status ?? 1) == 2) {
             RateLimiter::hit($throttleKey);
             // Show alert instead of validation error
             $this->alertType = 'error';
@@ -147,6 +143,13 @@ class Login extends BaseLogin
             RateLimiter::hit($throttleKey);
             throw ValidationException::withMessages([
                 'data.password' => 'The password you entered is incorrect.',
+            ]);
+        }
+
+        if (! \App\Support\Hrms::mayLoginToPanel($user)) {
+            RateLimiter::hit($throttleKey);
+            throw ValidationException::withMessages([
+                'data.login' => trans('auth.failed'),
             ]);
         }
 

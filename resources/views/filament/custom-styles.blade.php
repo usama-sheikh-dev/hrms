@@ -122,6 +122,7 @@
      */
     html.fi .fi-no {
         z-index: 10100 !important;
+        gap: 0.5rem !important;
     }
 
     html.fi .fi-no.fi-vertical-align-start {
@@ -132,24 +133,72 @@
 
     html.fi .fi-no .fi-no-notification {
         pointer-events: auto !important;
-        box-shadow: 0 10px 40px rgba(15, 23, 42, 0.18) !important;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
+        padding: 0.75rem 0.875rem 0.75rem 0.75rem !important;
+        gap: 0.625rem !important;
+        min-height: 2.75rem !important;
+        align-items: center !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-icon,
+    html.fi .fi-no .fi-no-notification-icon svg {
+        width: 1.25rem !important;
+        height: 1.25rem !important;
+        flex-shrink: 0 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-main {
+        gap: 0 !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-text {
+        gap: 0 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-close-btn,
+    html.fi .fi-no .fi-no-notification-close-btn.fi-icon-btn {
+        width: 1.625rem !important;
+        height: 1.625rem !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        flex-shrink: 0 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-close-btn svg {
+        width: 1rem !important;
+        height: 1rem !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-actions {
+        margin-top: 0.25rem !important;
+        gap: 0.25rem !important;
     }
 
     /*
-     | Toast copy: theme / layout often styles h3 very large — keep Filament notifications readable.
+     | Toast copy: Filament uses h3 for titles; theme heading styles inflate size — keep normal body text.
      */
-    html.fi .fi-no .fi-no-notification-title {
-        font-size: 1rem !important;
+    html.fi .fi-no .fi-no-notification {
+        font-size: 0.9375rem !important;
+        line-height: 1.45 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-title,
+    html.fi .fi-no h3.fi-no-notification-title {
+        font-size: 0.9375rem !important;
         font-weight: 400 !important;
-        line-height: 1.35 !important;
+        line-height: 1.45 !important;
         margin: 0 !important;
+        letter-spacing: normal !important;
     }
 
     html.fi .fi-no .fi-no-notification-body {
-        font-size: 0.8125rem !important;
+        font-size: 0.875rem !important;
         font-weight: 400 !important;
         line-height: 1.45 !important;
-        margin-top: 0.35rem !important;
+        margin-top: 0.25rem !important;
         color: rgb(71 85 105) !important;
     }
 
@@ -164,16 +213,32 @@
     }
 
     html.fi .fi-no .fi-no-notification-text {
-        font-size: 0.875rem !important;
+        font-size: 0.9375rem !important;
         font-weight: 400 !important;
+        line-height: 1.45 !important;
     }
 
-    /* Theme h3 / Filament font-medium — normalize all toast copy to regular weight */
+    /* Theme h3 / Filament font-medium — normalize all toast copy to regular body size */
     html.fi .fi-no .fi-no-notification-main :where(
         h1, h2, h3, h4, h5, h6,
         p, span, time, div,
         strong, b
     ) {
+        font-size: inherit !important;
+        font-weight: 400 !important;
+        line-height: inherit !important;
+    }
+
+    /* Inline page alerts (x-alert) — match toast body size */
+    html.fi .alert.custom-alert-icon {
+        font-size: 0.9375rem !important;
+        line-height: 1.45 !important;
+        padding: 0.625rem 0.875rem !important;
+        margin-bottom: 0.75rem !important;
+    }
+
+    html.fi .alert.custom-alert-icon > div:last-of-type {
+        font-size: inherit !important;
         font-weight: 400 !important;
     }
 
@@ -3565,6 +3630,21 @@
     .hrms-ui-ref .hrms-ess-quick-link__hint,
     .fi-hrms-shell .hrms-ess-quick-link__hint {
         display: none !important;
+    }
+
+    /*
+     | HRMS toasts — last cascade pass (Filament notification h3 vs theme headings).
+     */
+    html.fi body .fi-no .fi-no-notification {
+        padding: 0.75rem 0.875rem 0.75rem 0.75rem !important;
+        gap: 0.625rem !important;
+        min-height: 2.75rem !important;
+    }
+
+    html.fi body .fi-no .fi-no-notification h3.fi-no-notification-title {
+        font-size: 0.9375rem !important;
+        font-weight: 400 !important;
+        line-height: 1.45 !important;
     }
 
 </style>

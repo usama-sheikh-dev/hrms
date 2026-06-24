@@ -25,7 +25,7 @@ final class HrmsLeaveAccess
             return true;
         }
 
-        if ($user->hasRole(['admin', 'INST_REG_ADMIN'])) {
+        if ($user->hasRoleInSystem('admin', $sid)) {
             return true;
         }
 
@@ -117,7 +117,7 @@ final class HrmsLeaveAccess
             return true;
         }
 
-        if ($user->hasRole(['admin', 'INST_REG_ADMIN'])) {
+        if ($user->hasRoleInSystem('admin', $sid)) {
             return true;
         }
 

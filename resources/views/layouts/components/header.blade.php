@@ -2,8 +2,6 @@
 @php
     $headerUser = auth()->user();
     $isHrmsShellPage = \App\Support\HrmsRouting::isFilamentHrmsShellRequest($headerUser);
-    $isInstituteDashboardUser = $headerUser
-        && $headerUser->hasAnyRole(\App\Filament\Resources\Dashboard\Pages\Dashboard::instituteRegistrationDashboardRoleCodes());
 @endphp
 
 <header @class([
@@ -83,15 +81,6 @@
                 </a>
             </li>
             <!-- End light and dark theme -->
-            @auth
-                @if ($isInstituteDashboardUser)
-                    @include('layouts.components.institute-certificate-header-icon')
-                    <li class="header-element !flex items-center overflow-visible md:!px-[0.5rem] px-2">
-                        @include('layouts.components.nvqf-text-size-control')
-                    </li>
-                @endif
-            @endauth
-
         </ul>
         <!-- End::header-content-right -->
     @endif
