@@ -1,6 +1,5 @@
 @props([
     'reportTitle',
-    'showBack' => true,
 ])
 
 <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
@@ -17,12 +16,4 @@
             </ol>
         </nav>
     </div>
-    @if($showBack)
-        <div class="btn-list flex gap-2">
-            <a href="{{ \App\Support\HrmsReportCatalog::indexUrl() }}"
-               class="ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light">
-                <i class="ri-arrow-left-line me-1"></i>{{ __('Back') }}
-            </a>
-        </div>
-    @endif
 </div>

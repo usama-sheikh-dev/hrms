@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
-use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeAppointmentTerms;
+use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
@@ -26,7 +26,7 @@ use Livewire\WithFileUploads;
 
 class CreateHrmsEmployee extends CreateRecord
 {
-    use AppliesHrmsEmployeeAppointmentTerms;
+    use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
@@ -86,7 +86,7 @@ class CreateHrmsEmployee extends CreateRecord
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        return $this->applyAppointmentTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
+        return $this->applyEmployeeTypeTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
     }
 
     protected function afterCreate(): void
@@ -225,7 +225,6 @@ class CreateHrmsEmployee extends CreateRecord
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Create '.$singular,
-            'backLabel' => 'Back to '.$plural,
         ];
     }
 }

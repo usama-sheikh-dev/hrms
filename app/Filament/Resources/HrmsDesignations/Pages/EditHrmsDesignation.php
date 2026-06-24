@@ -169,7 +169,6 @@ class EditHrmsDesignation extends EditRecord
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Designation'),
-            'backLabel' => 'Back to '.$plural,
         ];
     }
 }

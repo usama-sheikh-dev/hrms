@@ -20,7 +20,7 @@ use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubOfficeResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
-use App\Filament\Resources\HrmsAppointmentTypes\HrmsAppointmentTypeResource;
+use App\Filament\Resources\HrmsEmployeeTypes\HrmsEmployeeTypeResource;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
@@ -76,7 +76,7 @@ class AdminPanelProvider extends PanelProvider
                 HrmsOrgSubSection1Resource::class,
                 HrmsOrgSubSection2Resource::class,
                 HrmsDesignationResource::class,
-                HrmsAppointmentTypeResource::class,
+                HrmsEmployeeTypeResource::class,
                 HrmsEmployeeResource::class,
                 HrmsAttendanceResource::class,
                 HrmsLeaveRequestResource::class,

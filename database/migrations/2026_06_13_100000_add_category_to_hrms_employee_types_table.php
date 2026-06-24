@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Support\HrmsAppointmentTypeCatalog;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +30,7 @@ return new class extends Migration
             DB::table('hrms_employee_types')
                 ->where('id', $row->id)
                 ->update([
-                    'category' => HrmsAppointmentTypeCatalog::categoryForCode((string) $row->code),
+                    'category' => HrmsEmployeeTypeCatalog::categoryForCode((string) $row->code),
                 ]);
         }
     }

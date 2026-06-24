@@ -9,7 +9,6 @@
         <div class="container-fluid px-3 px-md-4 pb-8">
             @include('filament.pages.hrms-reports.partials.header', [
                 'reportTitle' => __('Attendance Reports'),
-                'showBack' => false,
             ])
 
             <x-hrms.module-tabs

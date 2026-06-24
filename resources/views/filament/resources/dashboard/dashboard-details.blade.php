@@ -14,13 +14,7 @@
         <div class="container-fluid">
 
             <!-- Page Header -->
-            <x-reusable-page-breadcrumb :current="$pageTitle" class="mb-2">
-                <x-slot name="actions">
-                    <a href="{{ route('filament.admin.pages.dashboard') }}" class="ti-btn ti-btn-secondary btn-wave">
-                        <i class="ti ti-arrow-left me-1"></i> Back to Dashboard
-                    </a>
-                </x-slot>
-            </x-reusable-page-breadcrumb>
+            <x-reusable-page-breadcrumb :current="$pageTitle" class="mb-2" />
             <h1 class="page-title font-medium text-lg mb-0">{{ $pageTitle }}</h1>
             <!-- Page Header Close -->
 

@@ -21,7 +21,7 @@ class HrmsRolesSeeder extends Seeder
             [
                 'roleCode' => 'HRMS_HR',
                 'roleName' => 'HRMS HR',
-                'description' => 'HR operations (employees, attendance, leave, payroll per guide)',
+                'description' => 'HR operations (employee, attendance, leave, payroll per guide)',
                 'displayOrder' => 2,
             ],
             [

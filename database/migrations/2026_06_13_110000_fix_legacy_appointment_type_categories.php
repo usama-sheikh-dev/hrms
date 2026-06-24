@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
-use App\Support\HrmsAppointmentTypeCatalog;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -34,7 +34,7 @@ return new class extends Migration
             $name = trim((string) $type->name);
             $category = filled($type->category) ? (string) $type->category : null;
 
-            foreach (array_keys(HrmsAppointmentTypeCatalog::categoryOptions()) as $categoryLabel) {
+            foreach (array_keys(HrmsEmployeeTypeCatalog::categoryOptions()) as $categoryLabel) {
                 $prefix = $categoryLabel.' — ';
                 if (! str_starts_with($name, $prefix)) {
                     continue;
@@ -47,7 +47,7 @@ return new class extends Migration
 
             $name = trim((string) preg_replace('/ — (?:6 months|1 year|5 years)$/u', '', $name));
 
-            $catalogCategory = HrmsAppointmentTypeCatalog::categoryForCode((string) $type->code);
+            $catalogCategory = HrmsEmployeeTypeCatalog::categoryForCode((string) $type->code);
             if ($catalogCategory !== __('Other')) {
                 $category = $catalogCategory;
             }

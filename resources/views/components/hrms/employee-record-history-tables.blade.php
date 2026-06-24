@@ -133,7 +133,7 @@
                 <tbody>
                     @foreach($appointmentPeriods as $row)
                         <tr>
-                            <td class="px-4 py-2">{{ $row->appointmentTypeLabel() }}</td>
+                            <td class="px-4 py-2">{{ $row->employeeTypeLabel() }}</td>
                             <td class="px-4 py-2">{{ $row->positionAtDeparture ?: '—' }}</td>
                             <td class="px-4 py-2">{{ $formatDate($row->periodFrom) }} – {{ $formatDate($row->periodTo) }}</td>
                             <td class="px-4 py-2">

@@ -40,8 +40,8 @@ return new class extends Migration
             if (! Schema::hasColumn('hrms_employee_types', 'durationLabel')) {
                 $table->string('durationLabel', 255)->nullable()->after('isExtendable');
             }
-            if (! Schema::hasColumn('hrms_employee_types', 'appointmentNotes')) {
-                $table->text('appointmentNotes')->nullable()->after('durationLabel');
+            if (! Schema::hasColumn('hrms_employee_types', 'employeeTypeNotes')) {
+                $table->text('employeeTypeNotes')->nullable()->after('durationLabel');
             }
         });
     }
@@ -62,7 +62,7 @@ return new class extends Migration
                 'maxExtensionYears',
                 'isExtendable',
                 'durationLabel',
-                'appointmentNotes',
+                'employeeTypeNotes',
             ];
 
             foreach ($columns as $column) {

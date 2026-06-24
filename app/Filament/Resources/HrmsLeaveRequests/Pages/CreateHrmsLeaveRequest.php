@@ -206,7 +206,6 @@ class CreateHrmsLeaveRequest extends CreateRecord
             'boxTitle' => HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())
                 ? 'Record leave'
                 : 'New '.$singular,
-            'backLabel' => 'Back to '.$plural,
         ];
     }
 }

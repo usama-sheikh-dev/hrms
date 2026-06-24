@@ -76,7 +76,7 @@ final class HrmsEmployeeDemoProfileData
         $dob = $employee->dateOfBirth;
         $type = $employee->employeeType;
         if ($type instanceof HrmsEmployeeType && blank($employee->dateOfRetirement)) {
-            $terms = HrmsEmployeeAppointmentTerms::resolve($type, $dob, $employee->joiningDate);
+            $terms = HrmsEmployeeTypeTerms::resolve($type, $dob, $employee->joiningDate);
             if (filled($terms['dateOfRetirement'] ?? null)) {
                 $employee->dateOfRetirement = $terms['dateOfRetirement'];
                 $updates['dateOfRetirement'] = $terms['dateOfRetirement'];

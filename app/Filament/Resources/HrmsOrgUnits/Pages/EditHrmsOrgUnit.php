@@ -337,7 +337,6 @@ class EditHrmsOrgUnit extends EditRecord
             'pageLabel' => __('Edit'),
             'listUrl' => $listUrl,
             'boxTitle' => 'Edit '.$singular,
-            'backLabel' => 'Back to '.$levelLabel,
         ];
     }
 }

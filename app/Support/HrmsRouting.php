@@ -26,7 +26,7 @@ final class HrmsRouting
 
     public const RESOURCE_DESIGNATIONS = 'designations';
 
-    public const RESOURCE_APPOINTMENT_TYPES = 'appointment-types';
+    public const RESOURCE_EMPLOYEE_TYPES = 'employee-types';
 
     public const RESOURCE_EMPLOYEES = 'employee';
 
@@ -129,7 +129,7 @@ final class HrmsRouting
             [
                 self::RESOURCE_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,
-                self::RESOURCE_APPOINTMENT_TYPES,
+                self::RESOURCE_EMPLOYEE_TYPES,
                 self::RESOURCE_ATTENDANCES,
                 self::RESOURCE_LEAVE_REQUESTS,
                 self::RESOURCE_JOBS,

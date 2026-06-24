@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
             \Database\Seeders\HrmsEmployeeDemoLoginSeeder::class,
             \Database\Seeders\HrmsEssDemoDataSeeder::class,
             \Database\Seeders\HrmsEmployeeProfileDemoDataSeeder::class,
+            \Database\Seeders\HrmsEmployeeRecordDemoSeeder::class,
             \Database\Seeders\HrmsKnowledgeHubDemoSeeder::class,
             \Database\Seeders\HrmsSanctionedStrengthSeeder::class,
             \Database\Seeders\HrmsMasterListEmployeesSeeder::class,

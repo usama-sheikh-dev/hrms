@@ -19,7 +19,7 @@ final class HrmsKnowledgeArticleForm
         return $schema
             ->components([
                 Section::make(__('Article details'))
-                    ->description(__('Office policies, procedures, and organizational information for employees.'))
+                    ->description(__('Office policies, procedures, and organizational information for each employee.'))
                     ->schema([
                         Select::make('category')
                             ->label(__('Category'))

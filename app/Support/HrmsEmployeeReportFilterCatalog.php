@@ -395,7 +395,7 @@ final class HrmsEmployeeReportFilterCatalog
      * @param  list<string>  $selectedModes
      * @return list<string>
      */
-    public static function appointmentTypeCodesForFilter(array $selectedModes): array
+    public static function employeeTypeCodesForFilter(array $selectedModes): array
     {
         if ($selectedModes === []) {
             return [];

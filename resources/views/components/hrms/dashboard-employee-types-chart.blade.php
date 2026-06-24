@@ -1,4 +1,4 @@
-{{-- Horizontal bar chart + table — employees per type of appointment. --}}
+{{-- Horizontal bar chart + table — employee count per employee type. --}}
 @props([
     'data' => [],
     'actionUrl' => null,
@@ -80,13 +80,13 @@
     <div class="box hrms-ref-panel hrms-metric-card nvqf-ref-main-kpi hrms-dashboard-chart-panel hrms-employee-types-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden flex-1 min-h-0">
         <div class="box-body p-4 md:p-5 flex flex-col flex-1 min-h-0">
             @if($labels === [])
-                <p class="text-sm text-slate-500 mb-0">{{ __('No appointment types configured.') }}</p>
+                <p class="text-sm text-slate-500 mb-0">{{ __('No Employee types configured.') }}</p>
             @else
                 <div class="hrms-dashboard-chart-panel__body hrms-employee-types-panel__body flex flex-col flex-1 min-h-0">
                     <div class="hrms-employee-types-stage">
                         <div id="{{ $chartViewId }}" class="hrms-employee-types-view hrms-employee-types-view--chart">
                             @if($chartBarCount === 0)
-                                <p class="text-sm text-slate-500 mb-0 flex items-center justify-center h-full">{{ __('No employees with recorded counts to chart.') }}</p>
+                                <p class="text-sm text-slate-500 mb-0 flex items-center justify-center h-full">{{ __('No employee count recorded to chart.') }}</p>
                             @else
                                 <div id="{{ $chartId }}" class="hrms-employee-types-chart w-full h-full" wire:ignore></div>
                             @endif
@@ -97,7 +97,7 @@
                             <thead>
                                 <tr class="border-b border-defaultborder dark:border-defaultborder/10">
                                     <th scope="col" class="text-start">{{ __('Employment type') }}</th>
-                                    <th scope="col" class="text-end">{{ __('Employees') }}</th>
+                                    <th scope="col" class="text-end">{{ __('Employee') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -116,7 +116,7 @@
                 <div class="hrms-dashboard-chart-panel__footer flex flex-wrap justify-center gap-x-6 gap-y-1 mt-3 pt-3 border-t border-slate-100 text-sm text-slate-500 shrink-0">
                     <span class="inline-flex items-center gap-1.5">
                         <span class="inline-block w-2 h-2 rounded-full bg-[#4b62be]" aria-hidden="true"></span>
-                        {{ __('Employees') }}: <span class="font-semibold text-slate-700">{{ number_format($total) }}</span>
+                        {{ __('Employee') }}: <span class="font-semibold text-slate-700">{{ number_format($total) }}</span>
                     </span>
                 </div>
             @endif
@@ -277,7 +277,7 @@
                 },
                 stroke: { show: false },
                 series: [
-                    { name: @json(__('Employees')), data: values },
+                    { name: @json(__('Employee')), data: values },
                 ],
                 colors: barColors,
                 xaxis: {

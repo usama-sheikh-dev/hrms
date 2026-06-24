@@ -187,11 +187,45 @@
             pointer-events: auto !important;
         }
 
+        html[data-nav-layout="vertical"] .page .main-content.app-content,
+        html[data-nav-layout="vertical"] .page .app-content,
+        html[data-nav-layout="vertical"] .page footer,
+        html[data-nav-layout="vertical"] .page .app-header {
+            transition: margin-inline-start 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                        padding-inline-start 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
         html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .side-menu__item {
             pointer-events: auto !important;
             position: relative;
             z-index: 1;
         }
+    }
+
+    /* Collapsed sidebar: hover tooltip (icon rail) */
+    .nvqf-sidebar-menu-tooltip {
+        position: fixed;
+        z-index: 10450;
+        padding: 0.5rem 0.875rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        line-height: 1.25;
+        color: #0f1729;
+        background: #fff;
+        border: 1px solid #e2e8f5;
+        border-radius: 0.375rem;
+        box-shadow: 0 4px 18px rgba(15, 23, 41, 0.12);
+        pointer-events: none;
+        white-space: nowrap;
+        max-width: 18rem;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-50%);
+    }
+
+    .nvqf-sidebar-menu-tooltip.is-visible {
+        opacity: 1;
+        visibility: visible;
     }
 
     /*
@@ -857,7 +891,7 @@
         margin-bottom: 0 !important;
     }
 
-    /* Breadcrumb row: keep “Back to …” fully visible next to long crumbs */
+    /* Breadcrumb row: keep header actions visible next to long crumbs */
     html.nvqf-filament-theme-blend .fi-hrms-shell .page-header-breadcrumb {
         align-items: flex-start !important;
     }
@@ -1054,7 +1088,7 @@
 
     /*
      |----------------------------------------------------------------------
-     | HRMS (Designations / Employees / Wings) — reference light UI
+     | HRMS (Designations / Employee / Wings) — reference light UI
      | Light gray canvas, white card, table header row, primary blue actions
      |----------------------------------------------------------------------
      */

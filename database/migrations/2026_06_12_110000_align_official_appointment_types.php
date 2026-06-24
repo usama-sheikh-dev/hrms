@@ -2,7 +2,7 @@
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
-use App\Support\HrmsAppointmentTypeCatalog;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Schema;
 
@@ -14,7 +14,7 @@ return new class extends Migration
             return;
         }
 
-        foreach (HrmsAppointmentTypeCatalog::definitions() as $row) {
+        foreach (HrmsEmployeeTypeCatalog::definitions() as $row) {
             HrmsEmployeeType::query()->updateOrCreate(
                 ['code' => $row['code']],
                 [
@@ -29,7 +29,7 @@ return new class extends Migration
                     'maxExtensionYears' => $row['maxExtensionYears'] ?? null,
                     'isExtendable' => $row['isExtendable'] ?? false,
                     'durationLabel' => $row['durationLabel'] ?? null,
-                    'appointmentNotes' => $row['appointmentNotes'] ?? null,
+                    'employeeTypeNotes' => $row['employeeTypeNotes'] ?? null,
                 ],
             );
         }
@@ -47,7 +47,7 @@ return new class extends Migration
 
         $regularId = HrmsEmployeeType::query()->where('code', 'regular')->value('id');
         $nonCanonicalIds = HrmsEmployeeType::query()
-            ->whereNotIn('code', HrmsAppointmentTypeCatalog::CANONICAL_CODES)
+            ->whereNotIn('code', HrmsEmployeeTypeCatalog::CANONICAL_CODES)
             ->whereNotIn('code', HrmsEmployeeType::REMOVED_CODES)
             ->pluck('id')
             ->all();
@@ -59,7 +59,7 @@ return new class extends Migration
         }
 
         HrmsEmployeeType::query()
-            ->whereNotIn('code', HrmsAppointmentTypeCatalog::CANONICAL_CODES)
+            ->whereNotIn('code', HrmsEmployeeTypeCatalog::CANONICAL_CODES)
             ->whereNotIn('code', HrmsEmployeeType::REMOVED_CODES)
             ->update(['status' => 'inactive']);
     }
