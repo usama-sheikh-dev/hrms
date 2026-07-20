@@ -113,11 +113,11 @@ final class HrmsEmployeeDocumentStorage
         Validator::make(
             ['profilePhoto' => $file],
             [
-                'profilePhoto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+                'profilePhoto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
             ],
             [
                 'profilePhoto.max' => __('The profile photo must not be larger than 2 MB.'),
-                'profilePhoto.mimes' => __('The profile photo must be a JPG, PNG, or WEBP image.'),
+                'profilePhoto.mimes' => __('The profile photo must be a JPG or PNG image.'),
             ],
         )->validate();
     }

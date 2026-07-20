@@ -3303,23 +3303,28 @@
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions {
-        position: sticky !important;
-        bottom: 0.5rem !important;
-        z-index: 4 !important;
-        background: rgba(255, 255, 255, 0.92) !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 0.9rem !important;
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
-        padding: 0.75rem !important;
-        box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.35) !important;
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions,
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
+        position: static !important;
+        bottom: auto !important;
+        z-index: auto !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        padding: 0.75rem 0 0 0 !important;
+        margin-top: 0.5rem !important;
+        box-shadow: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
     }
 
     html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,
-    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions {
-        background: rgba(15, 23, 42, 0.85) !important;
-        border-color: rgba(71, 85, 105, 0.6) !important;
+    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions,
+    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
+        background: transparent !important;
+        border-color: transparent !important;
     }
 
     /*
@@ -3645,6 +3650,47 @@
         font-size: 0.9375rem !important;
         font-weight: 400 !important;
         line-height: 1.45 !important;
+    }
+
+    /* Employee More-actions modals — match create-employee input look */
+    .hrms-employee-action-modal .ti-form-label {
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        letter-spacing: 0.01em;
+        margin-bottom: 0.5rem !important;
+    }
+
+    .hrms-employee-action-modal .form-control,
+    .hrms-employee-action-modal select.ti-form-select,
+    .hrms-employee-action-modal textarea.form-control {
+        min-height: 2.65rem !important;
+        border: 1px solid #d8e0ee !important;
+        border-radius: 0.65rem !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+        font-size: 0.875rem !important;
+        padding: 0.5rem 0.85rem !important;
+    }
+
+    .hrms-employee-action-modal select.ti-form-select {
+        padding-inline-end: 2.5rem !important;
+    }
+
+    .hrms-employee-action-modal textarea.form-control {
+        min-height: 4.5rem !important;
+    }
+
+    .hrms-employee-action-modal .form-control:focus,
+    .hrms-employee-action-modal select.ti-form-select:focus,
+    .hrms-employee-action-modal textarea.form-control:focus {
+        border-color: #4b62be !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(75, 98, 190, 0.15) !important;
+    }
+
+    .hrms-employee-action-modal .form-control.bg-light,
+    .hrms-employee-action-modal .form-control[readonly] {
+        background-color: #f8fafc !important;
     }
 
 </style>

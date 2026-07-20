@@ -5,12 +5,9 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 use App\Filament\Actions\HrmsDisableAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
-use App\Models\HrmsEmployeeDocument;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
@@ -20,10 +17,7 @@ use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
-use App\Support\Hrms;
 use App\Support\HrmsEmployeeTypeTerms;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
@@ -37,8 +31,6 @@ class EditHrmsEmployee extends EditRecord
 {
     use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
-    use ManagesHrmsEmployeePendingDocuments;
-    use ManagesHrmsEmployeeServiceRecords;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
@@ -91,15 +83,24 @@ class EditHrmsEmployee extends EditRecord
     public function mount(int|string $record): void
     {
         parent::mount($record);
-
-        if ($this->record instanceof HrmsEmployee) {
-            $this->record->load(['documents', 'postings']);
-            $this->hydrateServiceRecordsFromEmployee($this->record);
-        }
     }
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        if (! filled($data['fullName'] ?? null)) {
+            $data['fullName'] = trim(($data['firstName'] ?? '').' '.($data['lastName'] ?? ''));
+        }
+
+        $data['maritalStatus'] = match ($data['maritalStatus'] ?? null) {
+            'yes' => 'married',
+            'no' => 'single',
+            default => $data['maritalStatus'] ?? null,
+        };
+
+        if (filled($data['spouseDepartment'] ?? null) && filled($data['spouseCity'] ?? null)) {
+            $data['spouseDepartment'] = trim((string) $data['spouseDepartment']).', '.trim((string) $data['spouseCity']);
+        }
+
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
         $data = NavttcHqHierarchyMapper::fillOfficeScopeKeys($data);
 
@@ -160,6 +161,79 @@ class EditHrmsEmployee extends EditRecord
             $this->record->profilePhoto,
         );
 
+        $data['spouseCity'] = null;
+
+        unset($data['positionId']);
+
+        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['governmentServiceEntryDate'] = null;
+            $data['quotaId'] = null;
+            $data['previousDepartmentName'] = null;
+            $data['previousDesignationWithBps'] = null;
+        }
+
+        if (! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['initialDeputationPeriodYears'] = null;
+            $data['deputationCompletionDate'] = null;
+            $data['firstTimePostingInNavttc'] = null;
+            $data['deputationTermNumber'] = null;
+            $data['deputationFileNo'] = null;
+            $data['deputationExtensionYears'] = null;
+            $data['deputationExtendedFrom'] = null;
+            $data['deputationExpiryDate'] = null;
+        } elseif (($data['firstTimePostingInNavttc'] ?? null) !== 'no') {
+            $data['deputationTermNumber'] = null;
+            $data['deputationFileNo'] = null;
+        }
+
+        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['contractScheme'] = null;
+            $data['positionProjectId'] = null;
+            $data['initialContractPeriodMonths'] = null;
+            $data['contractInitialExpiryDate'] = null;
+            $data['contractExtensionMonths'] = null;
+            $data['contractExtendedFrom'] = null;
+            $data['contractExpiryDate'] = null;
+        } elseif (($data['contractScheme'] ?? null) === 'spps') {
+            $data['positionProjectId'] = null;
+        }
+
+        if (
+            ! HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
+        ) {
+            $data['resourcePersonTermDays'] = null;
+            $data['resourcePersonExpiryDate'] = null;
+        } else {
+            if (! filled($data['resourcePersonTermDays'] ?? null)) {
+                $data['resourcePersonTermDays'] = 89;
+            }
+
+            if (HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)) {
+                $data['designationId'] = HrmsEmployeeForm::resourcePersonDesignationId();
+                $data['payScaleId'] = null;
+            }
+        }
+
+        // Extension fields are not on this form — keep existing DB values on edit.
+        unset(
+            $data['deputationExtensionYears'],
+            $data['deputationExtendedFrom'],
+            $data['deputationExpiryDate'],
+            $data['contractExtensionMonths'],
+            $data['contractExtendedFrom'],
+            $data['contractExpiryDate'],
+        );
+
+        if (
+            ! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
+        ) {
+            $data['payScaleId'] = null;
+        }
+
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
 
         $data = HrmsEmployeeForm::applyReportingManagerToFormData(
@@ -167,9 +241,9 @@ class EditHrmsEmployee extends EditRecord
             $this->record instanceof HrmsEmployee ? (int) $this->record->getKey() : null,
         );
 
-        if (NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
+        if (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
             $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
-        } else {
+        } elseif (filled($data['roleLevelCode'] ?? null)) {
             HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
             HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
@@ -180,55 +254,17 @@ class EditHrmsEmployee extends EditRecord
 
     protected function afterSave(): void
     {
-        $pendingDocuments = $this->buildPendingDocumentsFromUploads();
-
-        if ($pendingDocuments !== []) {
-            HrmsEmployeeDocumentStorage::storePendingForEmployee($this->record, $pendingDocuments);
-            $this->clearPendingDocumentUploads();
-            $this->record->load('documents');
-        }
-
-        if ($this->record instanceof HrmsEmployee) {
-            $this->syncServiceRecordsForEmployee($this->record);
-            $this->record->load(['postings']);
-            $this->hydrateServiceRecordsFromEmployee($this->record);
-        }
-
         parent::afterSave();
-    }
-
-    public function deleteEmployeeDocument(int $documentId): void
-    {
-        if (! Hrms::can(Auth::user(), 'HRMS_EMPLOYEES', 'update')) {
-            return;
-        }
-
-        $document = HrmsEmployeeDocument::query()
-            ->whereKey($documentId)
-            ->where('employeeId', $this->record->getKey())
-            ->first();
-
-        if (! $document) {
-            return;
-        }
-
-        if ($document->filePath && Storage::disk('public')->exists($document->filePath)) {
-            Storage::disk('public')->delete($document->filePath);
-        }
-
-        $document->delete();
-
-        if ($this->record instanceof HrmsEmployee) {
-            $this->record->load('documents');
-        }
     }
 
     protected function beforeValidate(): void
     {
-        $this->validatePendingDocuments();
-        $this->validateServiceRecords();
-
         $roleCode = $this->data['roleLevelCode'] ?? null;
+
+        // Employment information (role / organogram) is temporarily commented out.
+        if (! filled($roleCode)) {
+            return;
+        }
 
         $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 

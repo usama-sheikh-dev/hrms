@@ -122,7 +122,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction"
+                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveDocumentsAction,saveServiceRecordsAction"
                                     >
                                         @forelse($employeesPaginator as $employee)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
@@ -239,6 +239,7 @@
     </div>
 
     @include('filament.resources.hrms.employees.partials.employee-action-modals')
+    <x-hrms.flatpickr-date-init />
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

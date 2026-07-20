@@ -1,0 +1,170 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsEmployees\Concerns;
+
+use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeDisciplinaryAction;
+use App\Support\HrmsDisciplinaryPenalties;
+use Illuminate\Support\Str;
+
+trait ManagesHrmsEmployeeDisciplinaryRecords
+{
+    /**
+     * @var array<string, array{dbId: string, penaltyType: string, penalty: string, dateOfPenalty: string, authority: string}>
+     */
+    public array $disciplinaryRows = [];
+
+    public function addDisciplinaryRow(): void
+    {
+        $key = 'dp_'.Str::lower(Str::random(8));
+        $this->disciplinaryRows[$key] = [
+            'dbId' => '',
+            'penaltyType' => HrmsDisciplinaryPenalties::TYPE_MINOR,
+            'penalty' => '',
+            'dateOfPenalty' => '',
+            'authority' => '',
+        ];
+    }
+
+    public function removeDisciplinaryRow(string $key): void
+    {
+        unset($this->disciplinaryRows[$key]);
+    }
+
+    public function updatedDisciplinaryRows(mixed $value, ?string $key = null): void
+    {
+        if ($key === null || ! str_ends_with($key, '.penaltyType')) {
+            return;
+        }
+
+        $rowKey = explode('.', $key)[0];
+        if (! isset($this->disciplinaryRows[$rowKey])) {
+            return;
+        }
+
+        $penalty = (string) ($this->disciplinaryRows[$rowKey]['penalty'] ?? '');
+        $type = (string) ($this->disciplinaryRows[$rowKey]['penaltyType'] ?? '');
+
+        if ($penalty !== '' && ! HrmsDisciplinaryPenalties::isValidPenaltyForType($type, $penalty)) {
+            $this->disciplinaryRows[$rowKey]['penalty'] = '';
+        }
+    }
+
+    public function hydrateDisciplinaryFromEmployee(HrmsEmployee $employee): void
+    {
+        $this->disciplinaryRows = [];
+
+        $rows = $employee->relationLoaded('disciplinaryActions')
+            ? $employee->disciplinaryActions
+            : $employee->disciplinaryActions()->orderByDesc('actionDate')->get();
+
+        foreach ($rows as $row) {
+            $key = 'dp_'.Str::lower(Str::random(8));
+            $penaltyType = $this->normalizeStoredPenaltyType($row->severity, $row->actionType);
+
+            $this->disciplinaryRows[$key] = [
+                'dbId' => (string) $row->id,
+                'penaltyType' => $penaltyType,
+                'penalty' => (string) ($row->actionType ?? ''),
+                'dateOfPenalty' => $row->actionDate?->format('Y-m-d') ?? '',
+                'authority' => (string) ($row->authority ?? ''),
+            ];
+        }
+    }
+
+    protected function validateDisciplinaryRows(): void
+    {
+        foreach ($this->disciplinaryRows as $key => $row) {
+            $type = trim((string) ($row['penaltyType'] ?? ''));
+            $penalty = trim((string) ($row['penalty'] ?? ''));
+            $date = trim((string) ($row['dateOfPenalty'] ?? ''));
+            $authority = trim((string) ($row['authority'] ?? ''));
+
+            if ($type === '' && $penalty === '' && $date === '' && $authority === '') {
+                continue;
+            }
+
+            if ($type === '' || ! array_key_exists($type, HrmsDisciplinaryPenalties::typeOptions())) {
+                $this->addError('disciplinaryRows.'.$key.'.penaltyType', __('Select Major or Minor.'));
+            }
+
+            if ($penalty === '' || ! HrmsDisciplinaryPenalties::isValidPenaltyForType($type, $penalty)) {
+                $this->addError('disciplinaryRows.'.$key.'.penalty', __('Select a valid penalty.'));
+            }
+
+            if ($date === '') {
+                $this->addError('disciplinaryRows.'.$key.'.dateOfPenalty', __('Date of Penalty is required.'));
+            }
+        }
+    }
+
+    protected function syncDisciplinaryForEmployee(HrmsEmployee $employee): void
+    {
+        $employeeId = (int) $employee->getKey();
+        $keptIds = [];
+
+        foreach ($this->disciplinaryRows as $row) {
+            $type = trim((string) ($row['penaltyType'] ?? ''));
+            $penalty = trim((string) ($row['penalty'] ?? ''));
+            $date = trim((string) ($row['dateOfPenalty'] ?? ''));
+            $authority = trim((string) ($row['authority'] ?? ''));
+
+            if ($type === '' && $penalty === '' && $date === '' && $authority === '') {
+                continue;
+            }
+
+            if ($penalty === '' || $date === '') {
+                continue;
+            }
+
+            $payload = [
+                'employeeId' => $employeeId,
+                'actionType' => $penalty,
+                'severity' => $type !== '' ? $type : null,
+                'actionDate' => $date,
+                'authority' => $authority !== '' ? $authority : null,
+                'status' => 'active',
+                'incidentDate' => null,
+                'orderReference' => null,
+                'description' => null,
+                'remarks' => null,
+            ];
+
+            $dbId = trim((string) ($row['dbId'] ?? ''));
+            if ($dbId !== '' && ctype_digit($dbId)) {
+                HrmsEmployeeDisciplinaryAction::query()
+                    ->whereKey((int) $dbId)
+                    ->where('employeeId', $employeeId)
+                    ->update($payload);
+                $keptIds[] = (int) $dbId;
+            } else {
+                $created = HrmsEmployeeDisciplinaryAction::query()->create($payload);
+                $keptIds[] = (int) $created->getKey();
+            }
+        }
+
+        HrmsEmployeeDisciplinaryAction::query()
+            ->where('employeeId', $employeeId)
+            ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
+            ->delete();
+    }
+
+    private function normalizeStoredPenaltyType(?string $severity, ?string $actionType): string
+    {
+        if (in_array($severity, [HrmsDisciplinaryPenalties::TYPE_MAJOR, HrmsDisciplinaryPenalties::TYPE_MINOR], true)) {
+            return $severity;
+        }
+
+        if (HrmsDisciplinaryPenalties::isValidPenaltyForType(HrmsDisciplinaryPenalties::TYPE_MAJOR, $actionType)) {
+            return HrmsDisciplinaryPenalties::TYPE_MAJOR;
+        }
+
+        if (HrmsDisciplinaryPenalties::isValidPenaltyForType(HrmsDisciplinaryPenalties::TYPE_MINOR, $actionType)) {
+            return HrmsDisciplinaryPenalties::TYPE_MINOR;
+        }
+
+        return HrmsDisciplinaryPenalties::TYPE_MINOR;
+    }
+}

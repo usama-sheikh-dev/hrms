@@ -17,7 +17,11 @@ class HrmsDesignation extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
+        'positionId',
+        'projectId',
         'name',
+        'payScaleLabel',
+        'allowsTimeScale',
         'roleLevelCode',
         'level',
         'status',
@@ -33,6 +37,9 @@ class HrmsDesignation extends Model
     protected function casts(): array
     {
         return [
+            'positionId' => 'integer',
+            'projectId' => 'integer',
+            'allowsTimeScale' => 'boolean',
             'orgHeadId' => 'integer',
             'orgRegionalOfficeId' => 'integer',
             'orgSubOfficeId' => 'integer',
@@ -50,6 +57,26 @@ class HrmsDesignation extends Model
         return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
     }
 
+    public function position(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPosition::class, 'positionId');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPositionProject::class, 'projectId');
+    }
+
+    public function employeeTypes(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(
+            HrmsEmployeeType::class,
+            'hrms_designation_employee_types',
+            'designationId',
+            'employeeTypeId',
+        );
+    }
+
     public function employees(): HasMany
     {
         return $this->hasMany(HrmsEmployee::class, 'designationId');
@@ -58,6 +85,52 @@ class HrmsDesignation extends Model
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
+    }
+
+    /**
+     * Designation options filtered by employment type (and optional project / SPPS).
+     *
+     * @return array<int, string>
+     */
+    public static function selectOptionsForEmployeeType(
+        mixed $employeeTypeId,
+        mixed $projectId = null,
+        bool $withoutProject = false,
+    ): array {
+        if (! filled($employeeTypeId)) {
+            return [];
+        }
+
+        return static::query()
+            ->active()
+            ->whereHas(
+                'employeeTypes',
+                fn ($query) => $query->where('hrms_employee_types.id', (int) $employeeTypeId),
+            )
+            ->when(
+                $withoutProject,
+                fn ($query) => $query->whereNull('projectId'),
+            )
+            ->when(
+                ! $withoutProject && filled($projectId),
+                fn ($query) => $query->where('projectId', (int) $projectId),
+            )
+            ->with('project:id,name')
+            ->orderBy('payScaleLabel')
+            ->orderBy('name')
+            ->get()
+            ->mapWithKeys(function (self $designation): array {
+                $parts = [$designation->name];
+                if (filled($designation->payScaleLabel)) {
+                    $parts[] = $designation->payScaleLabel;
+                }
+                if ($designation->project && filled($designation->project->name)) {
+                    $parts[] = $designation->project->name;
+                }
+
+                return [(int) $designation->id => implode(' — ', $parts)];
+            })
+            ->all();
     }
 
     /**
