@@ -122,6 +122,7 @@
      */
     html.fi .fi-no {
         z-index: 10100 !important;
+        gap: 0.5rem !important;
     }
 
     html.fi .fi-no.fi-vertical-align-start {
@@ -132,24 +133,72 @@
 
     html.fi .fi-no .fi-no-notification {
         pointer-events: auto !important;
-        box-shadow: 0 10px 40px rgba(15, 23, 42, 0.18) !important;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
+        padding: 0.75rem 0.875rem 0.75rem 0.75rem !important;
+        gap: 0.625rem !important;
+        min-height: 2.75rem !important;
+        align-items: center !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-icon,
+    html.fi .fi-no .fi-no-notification-icon svg {
+        width: 1.25rem !important;
+        height: 1.25rem !important;
+        flex-shrink: 0 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-main {
+        gap: 0 !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-text {
+        gap: 0 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-close-btn,
+    html.fi .fi-no .fi-no-notification-close-btn.fi-icon-btn {
+        width: 1.625rem !important;
+        height: 1.625rem !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        flex-shrink: 0 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-close-btn svg {
+        width: 1rem !important;
+        height: 1rem !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-actions {
+        margin-top: 0.25rem !important;
+        gap: 0.25rem !important;
     }
 
     /*
-     | Toast copy: theme / layout often styles h3 very large — keep Filament notifications readable.
+     | Toast copy: Filament uses h3 for titles; theme heading styles inflate size — keep normal body text.
      */
-    html.fi .fi-no .fi-no-notification-title {
-        font-size: 1rem !important;
+    html.fi .fi-no .fi-no-notification {
+        font-size: 0.9375rem !important;
+        line-height: 1.45 !important;
+    }
+
+    html.fi .fi-no .fi-no-notification-title,
+    html.fi .fi-no h3.fi-no-notification-title {
+        font-size: 0.9375rem !important;
         font-weight: 400 !important;
-        line-height: 1.35 !important;
+        line-height: 1.45 !important;
         margin: 0 !important;
+        letter-spacing: normal !important;
     }
 
     html.fi .fi-no .fi-no-notification-body {
-        font-size: 0.8125rem !important;
+        font-size: 0.875rem !important;
         font-weight: 400 !important;
         line-height: 1.45 !important;
-        margin-top: 0.35rem !important;
+        margin-top: 0.25rem !important;
         color: rgb(71 85 105) !important;
     }
 
@@ -164,16 +213,32 @@
     }
 
     html.fi .fi-no .fi-no-notification-text {
-        font-size: 0.875rem !important;
+        font-size: 0.9375rem !important;
         font-weight: 400 !important;
+        line-height: 1.45 !important;
     }
 
-    /* Theme h3 / Filament font-medium — normalize all toast copy to regular weight */
+    /* Theme h3 / Filament font-medium — normalize all toast copy to regular body size */
     html.fi .fi-no .fi-no-notification-main :where(
         h1, h2, h3, h4, h5, h6,
         p, span, time, div,
         strong, b
     ) {
+        font-size: inherit !important;
+        font-weight: 400 !important;
+        line-height: inherit !important;
+    }
+
+    /* Inline page alerts (x-alert) — match toast body size */
+    html.fi .alert.custom-alert-icon {
+        font-size: 0.9375rem !important;
+        line-height: 1.45 !important;
+        padding: 0.625rem 0.875rem !important;
+        margin-bottom: 0.75rem !important;
+    }
+
+    html.fi .alert.custom-alert-icon > div:last-of-type {
+        font-size: inherit !important;
         font-weight: 400 !important;
     }
 
@@ -3238,23 +3303,28 @@
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions {
-        position: sticky !important;
-        bottom: 0.5rem !important;
-        z-index: 4 !important;
-        background: rgba(255, 255, 255, 0.92) !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 0.9rem !important;
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
-        padding: 0.75rem !important;
-        box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.35) !important;
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions,
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
+        position: static !important;
+        bottom: auto !important;
+        z-index: auto !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        padding: 0.75rem 0 0 0 !important;
+        margin-top: 0.5rem !important;
+        box-shadow: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
     }
 
     html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,
-    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions {
-        background: rgba(15, 23, 42, 0.85) !important;
-        border-color: rgba(71, 85, 105, 0.6) !important;
+    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions,
+    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
+        background: transparent !important;
+        border-color: transparent !important;
     }
 
     /*
@@ -3565,6 +3635,62 @@
     .hrms-ui-ref .hrms-ess-quick-link__hint,
     .fi-hrms-shell .hrms-ess-quick-link__hint {
         display: none !important;
+    }
+
+    /*
+     | HRMS toasts — last cascade pass (Filament notification h3 vs theme headings).
+     */
+    html.fi body .fi-no .fi-no-notification {
+        padding: 0.75rem 0.875rem 0.75rem 0.75rem !important;
+        gap: 0.625rem !important;
+        min-height: 2.75rem !important;
+    }
+
+    html.fi body .fi-no .fi-no-notification h3.fi-no-notification-title {
+        font-size: 0.9375rem !important;
+        font-weight: 400 !important;
+        line-height: 1.45 !important;
+    }
+
+    /* Employee More-actions modals — match create-employee input look */
+    .hrms-employee-action-modal .ti-form-label {
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        letter-spacing: 0.01em;
+        margin-bottom: 0.5rem !important;
+    }
+
+    .hrms-employee-action-modal .form-control,
+    .hrms-employee-action-modal select.ti-form-select,
+    .hrms-employee-action-modal textarea.form-control {
+        min-height: 2.65rem !important;
+        border: 1px solid #d8e0ee !important;
+        border-radius: 0.65rem !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+        font-size: 0.875rem !important;
+        padding: 0.5rem 0.85rem !important;
+    }
+
+    .hrms-employee-action-modal select.ti-form-select {
+        padding-inline-end: 2.5rem !important;
+    }
+
+    .hrms-employee-action-modal textarea.form-control {
+        min-height: 4.5rem !important;
+    }
+
+    .hrms-employee-action-modal .form-control:focus,
+    .hrms-employee-action-modal select.ti-form-select:focus,
+    .hrms-employee-action-modal textarea.form-control:focus {
+        border-color: #4b62be !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(75, 98, 190, 0.15) !important;
+    }
+
+    .hrms-employee-action-modal .form-control.bg-light,
+    .hrms-employee-action-modal .form-control[readonly] {
+        background-color: #f8fafc !important;
     }
 
 </style>

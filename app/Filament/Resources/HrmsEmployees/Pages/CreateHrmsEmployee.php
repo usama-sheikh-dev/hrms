@@ -4,8 +4,6 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Support\HrmsEmployeeDesignationOptions;
@@ -28,16 +26,11 @@ class CreateHrmsEmployee extends CreateRecord
 {
     use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
-    use ManagesHrmsEmployeePendingDocuments;
-    use ManagesHrmsEmployeeServiceRecords;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
 
     protected static bool $canCreateAnother = false;
-
-    /** @var list<array<string, mixed>> */
-    protected array $pendingDocuments = [];
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
@@ -48,39 +41,113 @@ class CreateHrmsEmployee extends CreateRecord
         return 'layouts.filament-master';
     }
 
-    public function defaultForm(Schema $schema): Schema
+    public function form(Schema $schema): Schema
     {
-        return parent::defaultForm($schema)
+        return $schema
+            ->components(
+                collect(HrmsEmployeeForm::configure($schema)->getComponents())
+                    ->map(function (Component $component): Component {
+                        return $component->columnSpanFull();
+                    })
+                    ->all()
+            )
             ->columns(1);
     }
 
-    /**
-     * @return array<string>
-     */
-    public function getPageClasses(): array
+    protected function getCreatedNotification(): ?Notification
     {
-        return array_merge(parent::getPageClasses(), ['hrms-employee-form']);
+        return null;
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $this->pendingDocuments = $this->buildPendingDocumentsFromUploads();
         unset($data['pendingDocuments']);
 
         $data['profilePhoto'] = HrmsEmployeeDocumentStorage::storeProfilePhoto($data['profilePhoto'] ?? null);
 
-        $data['status'] = 'active';
+        if (($data['maritalStatus'] ?? null) !== 'married') {
+            $data['spouseInService'] = null;
+            $data['spouseDepartment'] = null;
+        }
+
+        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['governmentServiceEntryDate'] = null;
+            $data['quotaId'] = null;
+            $data['previousDepartmentName'] = null;
+            $data['previousDesignationWithBps'] = null;
+        }
+
+        if (! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['initialDeputationPeriodYears'] = null;
+            $data['deputationCompletionDate'] = null;
+            $data['firstTimePostingInNavttc'] = null;
+            $data['deputationTermNumber'] = null;
+            $data['deputationFileNo'] = null;
+        } elseif (($data['firstTimePostingInNavttc'] ?? null) !== 'no') {
+            $data['deputationTermNumber'] = null;
+            $data['deputationFileNo'] = null;
+        }
+
+        // Extension is handled via employee Actions → Extension card.
+        $data['deputationExtensionYears'] = null;
+        $data['deputationExtendedFrom'] = null;
+        $data['deputationExpiryDate'] = null;
+
+        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['contractScheme'] = null;
+            $data['positionProjectId'] = null;
+            $data['initialContractPeriodMonths'] = null;
+            $data['contractInitialExpiryDate'] = null;
+        } elseif (($data['contractScheme'] ?? null) === 'spps') {
+            $data['positionProjectId'] = null;
+        } elseif (($data['contractScheme'] ?? null) === 'psdp') {
+            // keep project
+        } else {
+            $data['contractScheme'] = null;
+            $data['positionProjectId'] = null;
+        }
+
+        $data['contractExtensionMonths'] = null;
+        $data['contractExtendedFrom'] = null;
+        $data['contractExpiryDate'] = null;
+
+        if (
+            ! HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
+        ) {
+            $data['resourcePersonTermDays'] = null;
+            $data['resourcePersonExpiryDate'] = null;
+        } else {
+            if (! filled($data['resourcePersonTermDays'] ?? null)) {
+                $data['resourcePersonTermDays'] = 89;
+            }
+
+            if (HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)) {
+                $data['designationId'] = HrmsEmployeeForm::resourcePersonDesignationId();
+                $data['payScaleId'] = null;
+            }
+        }
+
+        if (
+            ! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
+        ) {
+            $data['payScaleId'] = null;
+        }
+
+        if (! filled($data['joiningDate'] ?? null)) {
+            $data['joiningDate'] = now()->toDateString();
+        }
+
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
 
         $data = HrmsEmployeeForm::applyReportingManagerToFormData($data);
 
-        if (NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
+        if (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
             $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
-        } else {
+        } elseif (filled($data['roleLevelCode'] ?? null)) {
             HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
             HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
@@ -91,23 +158,17 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected function afterCreate(): void
     {
-        HrmsEmployeeDocumentStorage::storePendingForEmployee($this->record, $this->pendingDocuments);
-        $this->pendingDocuments = [];
-        $this->clearPendingDocumentUploads();
-
-        if ($this->record instanceof \App\Models\HrmsEmployee) {
-            $this->syncServiceRecordsForEmployee($this->record);
-        }
-
         parent::afterCreate();
     }
 
     protected function beforeValidate(): void
     {
-        $this->validatePendingDocuments();
-        $this->validateServiceRecords();
-
         $roleCode = $this->data['roleLevelCode'] ?? null;
+
+        // Employment information (role / organogram) is temporarily commented out.
+        if (! filled($roleCode)) {
+            return;
+        }
 
         $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
@@ -122,77 +183,53 @@ class CreateHrmsEmployee extends CreateRecord
                 );
 
                 if ($message) {
-                    $this->addError('navttcWing', $message);
-
-                    return;
+                    $this->addError('data.navttcAdPost', $message);
+                    $this->halt();
                 }
-            } else {
-                $placement = [
-                    'orgHeadId' => $this->data['orgHeadId'] ?? null,
-                    'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
-                    'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
-                    'orgWingId' => $this->data['orgWingId'] ?? null,
-                    'orgSectionId' => $this->data['orgSectionId'] ?? null,
-                    'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-                    'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
-                ];
-
-                $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
-                    $placement,
-                    $roleCode,
-                    $officeScope,
-                );
-
-                if ($message) {
-                    $this->addError('orgWingId', $message);
-
-                    return;
-                }
-            }
-
-            $mapped = NavttcHqHierarchyMapper::applyToEmployeeData($this->data);
-
-            if (! filled($mapped['designationId'] ?? null)) {
-                $this->addError(
-                    $officeScope === HrmsOfficeScope::HEAD_OFFICE ? 'navttcWing' : 'orgWingId',
-                    'Could not resolve the designation for the selected post. Sync the organogram and designation catalog.',
-                );
             }
 
             return;
         }
 
-        $placement = [
-            'orgHeadId' => $this->data['orgHeadId'] ?? null,
-            'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
-            'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
-            'orgWingId' => $this->data['orgWingId'] ?? null,
-            'orgSectionId' => $this->data['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
-        ];
+        if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+            $message = HrmsEmployeeRoleOrgPlacement::validateSelection(
+                $roleCode,
+                $this->data['orgWingId'] ?? null,
+                $this->data['orgSectionId'] ?? null,
+                $this->data['orgSubSection1Id'] ?? null,
+                $this->data['orgSubSection2Id'] ?? null,
+            );
 
-        $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
-            $placement,
-            $roleCode,
-            $officeScope,
-        );
-        if ($message) {
-            $this->addError('orgWingId', $message);
+            if ($message) {
+                $this->addError('data.orgSubSection2Id', $message);
+                $this->halt();
+            }
         }
     }
 
     protected function getRedirectUrl(): string
     {
-        return static::getResource()::getUrl('index');
+        session()->flash('success', 'Employee created successfully.');
+
+        return HrmsEmployeeResource::getUrl('index');
     }
 
-    protected function getCreatedNotification(): ?Notification
+    protected function getCreateFormAction(): \Filament\Actions\Action
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Employee created successfully.'))
-            ->seconds(6);
+        return parent::getCreateFormAction()
+            ->label('Create')
+            ->extraAttributes([
+                'class' => 'ti-btn ti-btn-primary-full !border-0 btn-wave',
+            ]);
+    }
+
+    protected function getCancelFormAction(): \Filament\Actions\Action
+    {
+        return parent::getCancelFormAction()
+            ->label('Cancel')
+            ->extraAttributes([
+                'class' => 'ti-btn ti-btn-secondary btn-wave',
+            ]);
     }
 
     /**
@@ -218,13 +255,12 @@ class CreateHrmsEmployee extends CreateRecord
     {
         $resource = static::getResource();
         $plural = $resource::getPluralModelLabel() ?? 'Employee';
-        $singular = $resource::getModelLabel() ?? 'Employee';
 
         return [
             'sectionLabel' => $plural,
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => 'Create '.$singular,
+            'boxTitle' => 'Create '.($resource::getModelLabel() ?? 'Employee'),
         ];
     }
 }

@@ -18,6 +18,7 @@
 <div class="hrms-pending-documents-field w-full">
     <div class="mb-3">
         <p class="ti-form-label mb-0.5">{{ __('Documents') }}</p>
+        <p class="text-[11px] text-slate-500 mb-0">{{ __('Document Type and Document File are required for each row. PDF or image, max 5MB.') }}</p>
     </div>
 
     @if($showTable)
@@ -27,10 +28,10 @@
                     <thead class="bg-slate-50 border-b border-slate-100">
                         <tr>
                             <th class="px-4 py-2.5 text-start text-sm font-semibold text-slate-700 w-[42%]">
-                                {{ __('Document type') }} <span class="text-danger">*</span>
+                                {{ __('Document Type') }} <span class="text-danger">*</span>
                             </th>
                             <th class="px-4 py-2.5 text-start text-sm font-semibold text-slate-700">
-                                {{ __('File') }} <span class="text-danger">*</span>
+                                {{ __('Document File') }} <span class="text-danger">*</span>
                             </th>
                             <th class="px-4 py-2.5 text-end text-sm font-semibold text-slate-700 w-14">
                                 <span class="sr-only">{{ __('Remove') }}</span>

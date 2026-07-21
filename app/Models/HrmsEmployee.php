@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class HrmsEmployee extends Model
 {
@@ -26,15 +27,34 @@ class HrmsEmployee extends Model
     protected $fillable = [
         'employeeCode',
         'empNumber',
+        'fullName',
         'firstName',
         'lastName',
+        'fatherName',
+        'maritalStatus',
+        'spouseName',
+        'spouseInService',
+        'spouseDepartment',
+        'spouseCity',
         'email',
         'phone',
+        'officePhone',
+        'emergencyContactNumber',
+        'emergencyContactName',
+        'emergencyContactRelationship',
+        'dualNationality',
+        'dualNationalityCountry',
         'cnic',
+        'passportNo',
         'dateOfBirth',
         'gender',
+        'bloodGroup',
         'duration',
         'address',
+        'permanentAddress',
+        'bankBranchName',
+        'accountTitle',
+        'accountNumberIban',
         'profilePhoto',
         'roleLevelCode',
         'orgHeadId',
@@ -47,12 +67,39 @@ class HrmsEmployee extends Model
         'designationId',
         'managerId',
         'employeeTypeId',
+        'positionProjectId',
+        'contractScheme',
+        'positionId',
+        'payScaleId',
+        'quotaId',
+        'previousDepartmentName',
+        'previousDesignationWithBps',
+        'initialDeputationPeriodYears',
+        'deputationCompletionDate',
+        'firstTimePostingInNavttc',
+        'deputationTermNumber',
+        'deputationFileNo',
+        'deputationExtensionYears',
+        'deputationExtendedFrom',
+        'deputationExpiryDate',
+        'initialContractPeriodMonths',
+        'contractInitialExpiryDate',
+        'contractExtensionMonths',
+        'contractExtendedFrom',
+        'contractExpiryDate',
+        'resourcePersonTermDays',
+        'resourcePersonExpiryDate',
         'joiningDate',
+        'governmentServiceEntryDate',
         'status',
         'isActive',
         'specialization',
+        'degreeName',
+        'technicalQualification',
         'dateOfRetirement',
         'domicileProvinceId',
+        'domicileDistrictId',
+        'placeOfBirth',
         'qualificationId',
         'userId',
     ];
@@ -70,13 +117,31 @@ class HrmsEmployee extends Model
             'designationId' => 'integer',
             'managerId' => 'integer',
             'employeeTypeId' => 'integer',
+            'positionProjectId' => 'integer',
+            'positionId' => 'integer',
+            'payScaleId' => 'integer',
+            'quotaId' => 'integer',
             'domicileProvinceId' => 'integer',
+            'domicileDistrictId' => 'integer',
             'qualificationId' => 'integer',
             'userId' => 'integer',
+            'initialDeputationPeriodYears' => 'integer',
+            'deputationExtensionYears' => 'integer',
+            'initialContractPeriodMonths' => 'integer',
+            'contractExtensionMonths' => 'integer',
             'isActive' => 'boolean',
             'dateOfBirth' => 'date',
             'joiningDate' => 'date',
+            'governmentServiceEntryDate' => 'date',
             'dateOfRetirement' => 'date',
+            'deputationCompletionDate' => 'date',
+            'deputationExtendedFrom' => 'date',
+            'deputationExpiryDate' => 'date',
+            'contractInitialExpiryDate' => 'date',
+            'contractExtendedFrom' => 'date',
+            'contractExpiryDate' => 'date',
+            'resourcePersonTermDays' => 'integer',
+            'resourcePersonExpiryDate' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -122,6 +187,26 @@ class HrmsEmployee extends Model
         return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
     }
 
+    public function position(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPosition::class, 'positionId');
+    }
+
+    public function positionProject(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPositionProject::class, 'positionProjectId');
+    }
+
+    public function payScale(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPayScale::class, 'payScaleId');
+    }
+
+    public function quota(): BelongsTo
+    {
+        return $this->belongsTo(HrmsQuota::class, 'quotaId');
+    }
+
     public function manager(): BelongsTo
     {
         return $this->belongsTo(self::class, 'managerId');
@@ -142,9 +227,30 @@ class HrmsEmployee extends Model
         return $this->hasMany(HrmsEmployeePosting::class, 'employeeId')->orderByDesc('dateFrom');
     }
 
+    public function currentPosting(): HasOne
+    {
+        return $this->hasOne(HrmsEmployeePosting::class, 'employeeId')
+            ->ofMany(['id' => 'max'], fn ($query) => $query->where('isCurrent', true));
+    }
+
     public function disciplinaryActions(): HasMany
     {
         return $this->hasMany(HrmsEmployeeDisciplinaryAction::class, 'employeeId')->orderByDesc('actionDate');
+    }
+
+    public function trainings(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeTraining::class, 'employeeId')->orderByDesc('dateFrom');
+    }
+
+    public function houseRequisitions(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeHouseRequisition::class, 'employeeId')->orderByDesc('createdAt');
+    }
+
+    public function medicalReimbursements(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeMedicalReimbursement::class, 'employeeId')->orderByDesc('dateOfSanction');
     }
 
     public function transfers(): HasMany
@@ -177,6 +283,33 @@ class HrmsEmployee extends Model
         return $this->belongsTo(Province::class, 'domicileProvinceId', 'provinceId');
     }
 
+    public function domicileDistrict(): BelongsTo
+    {
+        return $this->belongsTo(District::class, 'domicileDistrictId', 'districtId');
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $employee): void {
+            if (filled($employee->designationId)) {
+                $projectId = HrmsDesignation::query()
+                    ->whereKey((int) $employee->designationId)
+                    ->value('projectId');
+                if ($projectId !== null) {
+                    $employee->positionProjectId = $projectId;
+                }
+            }
+
+            if (! filled($employee->fullName)) {
+                return;
+            }
+
+            $parts = preg_split('/\s+/', trim((string) $employee->fullName), 2);
+            $employee->firstName = $parts[0] ?? '';
+            $employee->lastName = $parts[1] ?? '';
+        });
+    }
+
     public function hrQualification(): BelongsTo
     {
         return $this->belongsTo(HrmsQualification::class, 'qualificationId');
@@ -189,6 +322,10 @@ class HrmsEmployee extends Model
 
     public function getFullNameAttribute(): string
     {
+        if (filled($this->attributes['fullName'] ?? null)) {
+            return trim((string) $this->attributes['fullName']);
+        }
+
         return trim($this->firstName.' '.$this->lastName);
     }
 

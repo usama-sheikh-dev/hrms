@@ -6,23 +6,10 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
         foreach ([
-            \Database\Seeders\LegalEntityTypeSeeder::class,
-            \Database\Seeders\OwnershipStatusSeeder::class,
-            \Database\Seeders\IssuingAuthoritySeeder::class,
-            \Database\Seeders\ApplicationTypeSeeder::class,
-            \Database\Seeders\EvaluationRubricSeeder::class,
-            \Database\Seeders\JobSeeder::class,
             \Database\Seeders\SysRolesSeeder::class,
-            \Database\Seeders\AmsLoginUsersSeeder::class,
-            \Database\Seeders\AmsPermissionsSeeder::class,
-            \Database\Seeders\AmsRolePermissionsSeeder::class,
-            \Database\Seeders\AmsUserRolesSeeder::class,
             \Database\Seeders\HrmsRolesSeeder::class,
             \Database\Seeders\HrmsPermissionsSeeder::class,
             \Database\Seeders\HrmsNavttcMasterDesignationsSeeder::class,
@@ -30,6 +17,13 @@ class DatabaseSeeder extends Seeder
             \Database\Seeders\HrmsRolePermissionsSeeder::class,
             \Database\Seeders\HrmsRbacIdMigrationSeeder::class,
             \Database\Seeders\HrmsEmployeeTypesSeeder::class,
+            \Database\Seeders\HrmsPayScalesSeeder::class,
+            \Database\Seeders\HrmsQuotasSeeder::class,
+            \Database\Seeders\HrmsPositionsCatalogSeeder::class,
+            \Database\Seeders\HrmsRegularDeputationDesignationsSeeder::class,
+            \Database\Seeders\HrmsContractPsdpDesignationsSeeder::class,
+            \Database\Seeders\HrmsContractSppsDesignationsSeeder::class,
+            \Database\Seeders\HrmsResourcePersonDesignationSeeder::class,
             \Database\Seeders\HrmsLeaveTypesSeeder::class,
             \Database\Seeders\HrmsLeaveBalancesBackfillSeeder::class,
             \Database\Seeders\HrmsDemoLeaveRequestsSeeder::class,

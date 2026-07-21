@@ -23,6 +23,7 @@ class HrmsEmployeeDisciplinaryAction extends Model
         'incidentDate',
         'actionDate',
         'orderReference',
+        'authority',
         'severity',
         'description',
         'status',

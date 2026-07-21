@@ -155,9 +155,7 @@ final class HrmsRouting
         }
 
         if (request()->routeIs('filament.admin.pages.dashboard')) {
-            $instituteRoles = \App\Filament\Resources\Dashboard\Pages\Dashboard::instituteRegistrationDashboardRoleCodes();
-
-            return ! $user->hasAnyRole($instituteRoles);
+            return true;
         }
 
         $segment = request()->segment(2);

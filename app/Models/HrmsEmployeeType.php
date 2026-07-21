@@ -14,6 +14,19 @@ class HrmsEmployeeType extends Model
     /** @var list<string> Legacy codes removed from the system (never listed or offered in forms). */
     public const REMOVED_CODES = ['dpl'];
 
+    /**
+     * Create Employee → Employment Detail: preferred type codes (kept for migrations / sync).
+     *
+     * @var list<string>
+     */
+    public const EMPLOYMENT_DETAIL_CODES = [
+        'regular',
+        'contract',
+        'deputation',
+        'resource_person',
+        'short_term_expert',
+    ];
+
     protected $table = 'hrms_employee_types';
 
     public static $snakeAttributes = false;
@@ -222,5 +235,43 @@ class HrmsEmployeeType extends Model
             ->get()
             ->mapWithKeys(fn (self $type): array => [$type->id => $type->formLabel])
             ->all();
+    }
+
+    /**
+     * Type of Employment options for Create/Edit Employee — loaded from hrms_employee_types.
+     *
+     * @return array<int, string> id => name
+     */
+    public static function employmentDetailSelectOptions(): array
+    {
+        return static::query()
+            ->active()
+            ->listed()
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->mapWithKeys(fn ($name, $id): array => [(int) $id => (string) $name])
+            ->all();
+    }
+
+    public static function defaultEmploymentDetailTypeId(): ?int
+    {
+        $id = static::query()
+            ->active()
+            ->listed()
+            ->where('code', 'regular')
+            ->value('id');
+
+        if ($id) {
+            return (int) $id;
+        }
+
+        $id = static::query()
+            ->active()
+            ->listed()
+            ->orderBy('sortOrder')
+            ->value('id');
+
+        return $id ? (int) $id : null;
     }
 }

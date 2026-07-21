@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\SysUserPermission;
+use App\Models\SysUserRole;
 use App\Models\User;
 
 final class Hrms
@@ -41,7 +43,7 @@ final class Hrms
             return true;
         }
 
-        if ($user->hasRole(['admin', 'INST_REG_ADMIN'])) {
+        if ($user->hasRoleInSystem('admin', $sid)) {
             self::$canCache[$cacheKey] = true;
 
             return true;
@@ -120,6 +122,46 @@ final class Hrms
     }
 
     /**
+     * Whether this login may authenticate into the HRMS Filament panel (/admin).
+     * Credentials alone are not enough — the account must belong to HRMS (systemId 8).
+     */
+    public static function mayLoginToPanel(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if (self::hasLoginSuperHrmsBypass($user)) {
+            return true;
+        }
+
+        $sid = self::systemId();
+
+        if ($user->hasRoleInSystem(['admin', 'HRMS_ADMIN', 'HRMS_HR', 'HRMS_EMPLOYEE'], $sid)) {
+            return true;
+        }
+
+        return SysUserRole::query()
+            ->where('uid', $user->loginId)
+            ->where('systemId', $sid)
+            ->where('isActive', 1)
+            ->where(function ($query): void {
+                $query->whereNull('expiresAt')
+                    ->orWhere('expiresAt', '>', now());
+            })
+            ->exists()
+            || SysUserPermission::query()
+                ->where('uid', $user->loginId)
+                ->where('systemId', $sid)
+                ->where('isActive', 1)
+                ->where(function ($query): void {
+                    $query->whereNull('expiresAt')
+                        ->orWhere('expiresAt', '>', now());
+                })
+                ->exists();
+    }
+
+    /**
      * ESS-only login (wireframe employee accounts) — no HR admin / manager HRMS roles.
      */
     public static function isEssOnlyUser(?User $user): bool
@@ -138,7 +180,7 @@ final class Hrms
             return false;
         }
 
-        if ($user->hasRole(['admin', 'INST_REG_ADMIN'])) {
+        if ($user->hasRoleInSystem('admin', $sid)) {
             return false;
         }
 

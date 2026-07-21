@@ -119,20 +119,4 @@ return [
         'table' => env('QUEUE_FAILED_TABLE', 'failed_jobs'),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | OCR Failed Jobs Configuration
-    |--------------------------------------------------------------------------
-    |
-    | Separate configuration for OCR failed jobs table.
-    | This is used by ProcessOcrJob's failed() method.
-    |
-    */
-    
-    'ocr_failed' => [
-        'driver' => 'database-uuids',
-        'database' => env('DB_CONNECTION', 'sqlite'),
-        'table' => 'tbl_ocrjobs_failed',
-    ],
-
 ];

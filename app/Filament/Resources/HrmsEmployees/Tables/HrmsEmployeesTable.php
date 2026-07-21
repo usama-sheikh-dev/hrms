@@ -5,6 +5,7 @@ namespace App\Filament\Resources\HrmsEmployees\Tables;
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Actions\HrmsDeleteBulkAction;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Models\HrmsEmployee;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -24,6 +25,7 @@ class HrmsEmployeesTable
                 ->where('isActive', true)
                 ->with([
                     'orgWing',
+                    'position',
                     'designation',
                     'employeeType',
                     'manager',
@@ -35,12 +37,16 @@ class HrmsEmployeesTable
             ->emptyStateHeading('No employee yet')
             ->emptyStateDescription('Add an employee to see them listed here.')
             ->columns([
-                TextColumn::make('firstName')
-                    ->label('First name')
-                    ->searchable(),
-                TextColumn::make('lastName')
-                    ->label('Last name')
-                    ->searchable(),
+                TextColumn::make('fullName')
+                    ->label('Full name')
+                    ->getStateUsing(fn (HrmsEmployee $record): string => $record->full_name)
+                    ->searchable(query: function ($query, string $search): void {
+                        $query->where(function ($q) use ($search) {
+                            $q->where('fullName', 'LIKE', "%{$search}%")
+                                ->orWhere('firstName', 'LIKE', "%{$search}%")
+                                ->orWhere('lastName', 'LIKE', "%{$search}%");
+                        });
+                    }),
                 TextColumn::make('email')
                     ->label('Email')
                     ->searchable(),
@@ -67,12 +73,15 @@ class HrmsEmployeesTable
                     ->label('Employee code')
                     ->searchable(),
                 TextColumn::make('empNumber')
-                    ->label('Emp #')
+                    ->label('File #')
                     ->searchable(),
                 TextColumn::make('orgWing.name')
                     ->label('Wing'),
-                TextColumn::make('designation.name')
-                    ->label('Designation'),
+                TextColumn::make('position.name')
+                    ->label('Designation')
+                    ->getStateUsing(fn (HrmsEmployee $record): string => $record->position?->name
+                        ?? $record->designation?->name
+                        ?? '—'),
                 TextColumn::make('employeeType.name')
                     ->label('Employee type')
                     ->badge(),
@@ -91,7 +100,7 @@ class HrmsEmployeesTable
                     ->label('Domicile')
                     ->placeholder('—'),
                 TextColumn::make('hrQualification.name')
-                    ->label('Qualification')
+                    ->label('Highest Qualification')
                     ->placeholder('—'),
                 TextColumn::make('manager.full_name')
                     ->label('Manager')

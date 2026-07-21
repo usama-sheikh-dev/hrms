@@ -30,7 +30,13 @@
                         }
 
                         try {
-                            flatpickr(input, config);
+                            flatpickr(input, Object.assign(config, {
+                                onChange: function (selectedDates, dateStr, instance) {
+                                    instance.input.value = dateStr;
+                                    instance.input.dispatchEvent(new Event('input', { bubbles: true }));
+                                    instance.input.dispatchEvent(new Event('change', { bubbles: true }));
+                                },
+                            }));
                         } catch (e) {
                             console.warn('HRMS flatpickr init failed', e);
                         }
