@@ -103,13 +103,6 @@
                             </ul>
                         </li>
 
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.designations.*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_DESIGNATIONS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.designations.*') ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="designations" />
-                                <span class="side-menu__label">{{ __('Designations') }}</span>
-                            </a>
-                        </li>
-
                         <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
@@ -143,10 +136,7 @@
                         @endif
                         @if(
                             ! $isEssOnly
-                            && (
-                                \App\Support\Hrms::can(auth()->user(), 'HRMS_KNOWLEDGE_HUB', 'create')
-                                || \App\Support\Hrms::can(auth()->user(), 'HRMS_KNOWLEDGE_HUB', 'update')
-                            )
+                            && \App\Support\Hrms::can(auth()->user(), 'HRMS_KNOWLEDGE_HUB', 'read')
                         )
                         <li class="slide {{ request()->routeIs('filament.admin.resources.knowledge-hub.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_KNOWLEDGE_HUB) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.knowledge-hub.*') ? 'active' : '' }}">
@@ -168,6 +158,35 @@
                                 <x-hrms.sidebar-icon name="reports" />
                                 <span class="side-menu__label">{{ __('Reports') }}</span>
                             </a>
+                        </li>
+                        @endif
+
+                        @if(\App\Support\HrmsSettingsNav::userCanSeeAny())
+                        @php
+                            $settingsMenuOpen = \App\Support\HrmsSettingsNav::sidebarMenuIsOpen();
+                        @endphp
+                        <li class="slide has-sub {{ $settingsMenuOpen ? 'open' : '' }}">
+                            <a href="javascript:void(0);" class="side-menu__item {{ $settingsMenuOpen ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="settings" />
+                                <span class="side-menu__label">{{ __('Settings') }}</span>
+                                <i class="ri-arrow-right-s-line side-menu__angle" aria-hidden="true"></i>
+                            </a>
+                            <ul class="slide-menu child1">
+                                @foreach(\App\Support\HrmsSettingsNav::items() as $settingsItem)
+                                    @if(\App\Support\Hrms::can(auth()->user(), $settingsItem['permission'], 'read'))
+                                        @php
+                                            $settingsActive = \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
+                                            $settingsUrl = \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);
+                                        @endphp
+                                        <li class="slide {{ $settingsActive ? 'active' : '' }}">
+                                            <a href="{{ $settingsUrl }}" class="side-menu__item {{ $settingsActive ? 'active' : '' }}">
+                                                <x-hrms.sidebar-icon :name="$settingsItem['icon']" />
+                                                <span class="side-menu__label">{{ __($settingsItem['label']) }}</span>
+                                            </a>
+                                        </li>
+                                    @endif
+                                @endforeach
+                            </ul>
                         </li>
                         @endif
                     @endif
@@ -222,16 +241,6 @@
                                 <span>Change Password</span>
                             </a>
                         </li>
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_EMPLOYEE_TYPES', 'read'))
-                        <li>
-                            <a class="ti-dropdown-item flex items-center gap-0 {{ request()->routeIs('filament.admin.resources.employee-types.*') ? 'active' : '' }}" href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEE_TYPES) }}">
-                                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary me-2">
-                                    <i class="ri-clipboard-line text-[0.95rem]" aria-hidden="true"></i>
-                                </span>
-                                <span>{{ __('Employee types') }}</span>
-                            </a>
-                        </li>
-                        @endif
                         <li>
                             <hr class="dropdown-divider">
                         </li>

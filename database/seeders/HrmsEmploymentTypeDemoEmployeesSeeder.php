@@ -1,0 +1,365 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Seeders;
+
+use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeType;
+use App\Models\HrmsPayScale;
+use App\Models\HrmsPositionProject;
+use App\Models\HrmsQuota;
+use App\Support\HrmsOrganogram;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Removes non-demo employees and seeds one/two records per employment type
+ * with end dates for the "Employment ends in" column.
+ */
+class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
+{
+    public function run(): void
+    {
+        if (! Schema::hasTable('hrms_employees')) {
+            return;
+        }
+
+        $types = HrmsEmployeeType::query()
+            ->whereIn('code', ['regular', 'contract', 'deputation', 'resource_person', 'short_term_expert'])
+            ->get()
+            ->keyBy('code');
+
+        if ($types->count() < 5) {
+            $this->command?->warn('Employment type demo seeder: missing employee types.');
+
+            return;
+        }
+
+        $headId = HrmsOrganogram::headUnitId();
+        $quotaId = HrmsQuota::query()->where('status', 'active')->orderBy('id')->value('id');
+
+        $regularDesignation = $this->designationForType('regular', null)
+            ?? HrmsDesignation::query()->active()->whereNull('projectId')->orderBy('id')->first();
+        $deputationDesignation = $this->designationForType('deputation', null) ?? $regularDesignation;
+
+        $sdpId = HrmsPositionProject::query()->where('code', 'SDP')->value('id');
+        $pmysdpId = HrmsPositionProject::query()->where('code', 'PMYSDP')->value('id');
+
+        $contractDesignation = $this->designationForType('contract', $sdpId ? (int) $sdpId : null);
+        $sppsDesignation = HrmsDesignation::query()
+            ->active()
+            ->whereNull('projectId')
+            ->where('payScaleLabel', 'like', 'SPPS%')
+            ->orderBy('id')
+            ->first();
+        $shortDesignation = $this->designationForType('short_term_expert', $pmysdpId ? (int) $pmysdpId : null);
+        $resourceDesignation = HrmsDesignation::query()
+            ->whereRaw('LOWER(name) like ?', ['%resource person%'])
+            ->orderBy('id')
+            ->first();
+
+        $defs = [
+            [
+                'email' => 'regular.ahmed@hrms-employment.local',
+                'firstName' => 'Ahmed',
+                'lastName' => 'Khan',
+                'code' => 'EMP-REG-001',
+                'type' => 'regular',
+                'designation' => $regularDesignation,
+                'projectId' => null,
+                'dob' => now()->subYears(35)->toDateString(),
+                'joining' => now()->subYears(5)->toDateString(),
+                'govEntry' => now()->subYears(8)->toDateString(),
+                'retirement' => now()->subYears(35)->addYears(60)->toDateString(),
+                'quotaId' => $quotaId,
+                'contractScheme' => null,
+            ],
+            [
+                'email' => 'regular.sana@hrms-employment.local',
+                'firstName' => 'Sana',
+                'lastName' => 'Malik',
+                'code' => 'EMP-REG-002',
+                'type' => 'regular',
+                'designation' => $regularDesignation,
+                'projectId' => null,
+                'dob' => now()->subYears(42)->toDateString(),
+                'joining' => now()->subYears(10)->toDateString(),
+                'govEntry' => now()->subYears(12)->toDateString(),
+                'retirement' => now()->subYears(42)->addYears(60)->toDateString(),
+                'quotaId' => $quotaId,
+                'contractScheme' => null,
+            ],
+            [
+                'email' => 'deputation.imran@hrms-employment.local',
+                'firstName' => 'Imran',
+                'lastName' => 'Shah',
+                'code' => 'EMP-DEP-001',
+                'type' => 'deputation',
+                'designation' => $deputationDesignation,
+                'projectId' => null,
+                'dob' => now()->subYears(38)->toDateString(),
+                'joining' => now()->subMonths(18)->toDateString(),
+                'govEntry' => null,
+                'retirement' => now()->subMonths(18)->addYears(3)->toDateString(),
+                'deputationCompletion' => now()->subMonths(18)->addYears(3)->toDateString(),
+                'deputationYears' => 3,
+                'firstTimePosting' => 'yes',
+                'quotaId' => null,
+                'contractScheme' => null,
+            ],
+            [
+                'email' => 'deputation.nadia@hrms-employment.local',
+                'firstName' => 'Nadia',
+                'lastName' => 'Rauf',
+                'code' => 'EMP-DEP-002',
+                'type' => 'deputation',
+                'designation' => $deputationDesignation,
+                'projectId' => null,
+                'dob' => now()->subYears(40)->toDateString(),
+                'joining' => now()->subMonths(34)->toDateString(),
+                'govEntry' => null,
+                // Ends in ~10 days — triggers 15-day warning (shown in months/days).
+                'retirement' => now()->addDays(10)->toDateString(),
+                'deputationCompletion' => now()->addDays(10)->toDateString(),
+                'deputationYears' => 3,
+                'firstTimePosting' => 'no',
+                'deputationTerm' => '2nd',
+                'quotaId' => null,
+                'contractScheme' => null,
+            ],
+            [
+                'email' => 'contract.psdp@hrms-employment.local',
+                'firstName' => 'Bilal',
+                'lastName' => 'Aslam',
+                'code' => 'EMP-CON-001',
+                'type' => 'contract',
+                'designation' => $contractDesignation,
+                'projectId' => $sdpId,
+                'dob' => now()->subYears(30)->toDateString(),
+                'joining' => now()->subMonths(6)->toDateString(),
+                'contractScheme' => 'psdp',
+                'contractMonths' => 12,
+                'contractExpiry' => now()->subMonths(6)->addMonths(12)->toDateString(),
+                'retirement' => now()->subMonths(6)->addMonths(12)->toDateString(),
+                'quotaId' => null,
+            ],
+            [
+                'email' => 'contract.soon@hrms-employment.local',
+                'firstName' => 'Hina',
+                'lastName' => 'Qureshi',
+                'code' => 'EMP-CON-002',
+                'type' => 'contract',
+                'designation' => $contractDesignation,
+                'projectId' => $sdpId,
+                'dob' => now()->subYears(28)->toDateString(),
+                'joining' => now()->subMonths(11)->toDateString(),
+                'contractScheme' => 'psdp',
+                'contractMonths' => 12,
+                // Ends in 12 days — warning badge.
+                'contractExpiry' => now()->addDays(12)->toDateString(),
+                'retirement' => now()->addDays(12)->toDateString(),
+                'quotaId' => null,
+            ],
+            [
+                'email' => 'contract.spps@hrms-employment.local',
+                'firstName' => 'Usman',
+                'lastName' => 'Javed',
+                'code' => 'EMP-CON-003',
+                'type' => 'contract',
+                'designation' => $sppsDesignation ?? $contractDesignation,
+                'projectId' => null,
+                'dob' => now()->subYears(33)->toDateString(),
+                'joining' => now()->subMonths(3)->toDateString(),
+                'contractScheme' => 'spps',
+                'contractMonths' => 12,
+                'contractExpiry' => now()->subMonths(3)->addMonths(12)->toDateString(),
+                'retirement' => now()->subMonths(3)->addMonths(12)->toDateString(),
+                'quotaId' => null,
+            ],
+            [
+                'email' => 'shortterm.farah@hrms-employment.local',
+                'firstName' => 'Farah',
+                'lastName' => 'Iqbal',
+                'code' => 'EMP-ST-001',
+                'type' => 'short_term_expert',
+                'designation' => $shortDesignation,
+                'projectId' => $pmysdpId,
+                'dob' => now()->subYears(29)->toDateString(),
+                'joining' => now()->subDays(40)->toDateString(),
+                'termDays' => 89,
+                'resourceExpiry' => now()->subDays(40)->addDays(89)->toDateString(),
+                'retirement' => now()->subDays(40)->addDays(89)->toDateString(),
+                'quotaId' => null,
+                'contractScheme' => null,
+            ],
+            [
+                'email' => 'shortterm.soon@hrms-employment.local',
+                'firstName' => 'Tariq',
+                'lastName' => 'Mehmood',
+                'code' => 'EMP-ST-002',
+                'type' => 'short_term_expert',
+                'designation' => $shortDesignation,
+                'projectId' => $pmysdpId,
+                'dob' => now()->subYears(31)->toDateString(),
+                'joining' => now()->subDays(80)->toDateString(),
+                'termDays' => 89,
+                // Ends in 9 days — warning.
+                'resourceExpiry' => now()->addDays(9)->toDateString(),
+                'retirement' => now()->addDays(9)->toDateString(),
+                'quotaId' => null,
+                'contractScheme' => null,
+            ],
+            [
+                'email' => 'resource.asma@hrms-employment.local',
+                'firstName' => 'Asma',
+                'lastName' => 'Noor',
+                'code' => 'EMP-RP-001',
+                'type' => 'resource_person',
+                'designation' => $resourceDesignation,
+                'projectId' => null,
+                'dob' => now()->subYears(45)->toDateString(),
+                'joining' => now()->subDays(20)->toDateString(),
+                'termDays' => 89,
+                'resourceExpiry' => now()->subDays(20)->addDays(89)->toDateString(),
+                'retirement' => now()->subDays(20)->addDays(89)->toDateString(),
+                'quotaId' => null,
+                'contractScheme' => null,
+            ],
+        ];
+
+        // Hard-remove non-demo employees so the list only shows employment-type demos.
+        $demoEmails = collect($defs)->pluck('email')->all();
+        $this->purgeEmployees(
+            HrmsEmployee::query()->whereNotIn('email', $demoEmails)->pluck('id')
+        );
+
+        $created = 0;
+
+        foreach ($defs as $def) {
+            $type = $types->get($def['type']);
+            $designation = $def['designation'] ?? null;
+            if (! $type || ! $designation) {
+                $this->command?->warn("Skipped {$def['email']}: missing type or designation.");
+
+                continue;
+            }
+
+            $payScaleId = HrmsPayScale::findIdByPayScaleLabel(
+                filled($designation->payScaleLabel) ? (string) $designation->payScaleLabel : null
+            );
+
+            $payload = [
+                'employeeCode' => $def['code'],
+                'empNumber' => $def['code'],
+                'firstName' => $def['firstName'],
+                'lastName' => $def['lastName'],
+                'fullName' => trim($def['firstName'].' '.$def['lastName']),
+                'fatherName' => 'Demo Father',
+                'email' => $def['email'],
+                'phone' => '0300-'.substr(preg_replace('/\D/', '', $def['code']) ?: '1000000', -7),
+                'gender' => 'male',
+                'maritalStatus' => 'single',
+                'dateOfBirth' => $def['dob'],
+                'joiningDate' => $def['joining'],
+                'governmentServiceEntryDate' => $def['govEntry'] ?? null,
+                'employeeTypeId' => (int) $type->id,
+                'designationId' => (int) $designation->id,
+                'payScaleId' => $payScaleId,
+                'positionProjectId' => filled($def['projectId'] ?? null) ? (int) $def['projectId'] : null,
+                'quotaId' => filled($def['quotaId'] ?? null) ? (int) $def['quotaId'] : null,
+                'contractScheme' => $def['contractScheme'] ?? null,
+                'initialContractPeriodMonths' => $def['contractMonths'] ?? null,
+                'contractInitialExpiryDate' => $def['contractExpiry'] ?? null,
+                'contractExpiryDate' => $def['contractExpiry'] ?? null,
+                'initialDeputationPeriodYears' => $def['deputationYears'] ?? null,
+                'deputationCompletionDate' => $def['deputationCompletion'] ?? null,
+                'firstTimePostingInNavttc' => $def['firstTimePosting'] ?? null,
+                'deputationTermNumber' => $def['deputationTerm'] ?? null,
+                'resourcePersonTermDays' => $def['termDays'] ?? null,
+                'resourcePersonExpiryDate' => $def['resourceExpiry'] ?? null,
+                'dateOfRetirement' => $def['retirement'] ?? null,
+                'duration' => null,
+                'orgHeadId' => $headId,
+                'status' => 'active',
+                'isActive' => true,
+            ];
+
+            HrmsEmployee::query()->updateOrCreate(
+                ['email' => $def['email']],
+                $payload,
+            );
+            $created++;
+        }
+
+        $this->command?->info("Employment type demo employees: {$created} active records seeded; other employees removed.");
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, int|string>  $ids
+     */
+    private function purgeEmployees($ids): void
+    {
+        if ($ids->isEmpty()) {
+            return;
+        }
+
+        $childTables = [
+            'hrms_employee_postings' => 'employeeId',
+            'hrms_employee_documents' => 'employeeId',
+            'hrms_attendance' => 'employeeId',
+            'hrms_leave_balances' => 'employeeId',
+            'hrms_leave_requests' => 'employeeId',
+            'hrms_employee_appointment_periods' => 'employeeId',
+            'hrms_employee_death_cases' => 'employeeId',
+            'hrms_employee_disciplinary_actions' => 'employeeId',
+            'hrms_employee_house_requisitions' => 'employeeId',
+            'hrms_employee_medical_reimbursements' => 'employeeId',
+            'hrms_employee_trainings' => 'employeeId',
+            'hrms_employee_transfers' => 'employeeId',
+            'hrms_deputation_periods' => 'employeeId',
+        ];
+
+        DB::transaction(function () use ($ids, $childTables) {
+            if (Schema::hasTable('hrms_leave_request_segments') && Schema::hasTable('hrms_leave_requests')) {
+                $requestIds = DB::table('hrms_leave_requests')
+                    ->whereIn('employeeId', $ids)
+                    ->pluck('id');
+                if ($requestIds->isNotEmpty()) {
+                    DB::table('hrms_leave_request_segments')->whereIn('leaveRequestId', $requestIds)->delete();
+                }
+            }
+
+            foreach ($childTables as $table => $column) {
+                if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
+                    continue;
+                }
+                DB::table($table)->whereIn($column, $ids)->delete();
+            }
+
+            if (Schema::hasColumn('hrms_employees', 'reportingOfficerId')) {
+                DB::table('hrms_employees')
+                    ->whereIn('reportingOfficerId', $ids)
+                    ->update(['reportingOfficerId' => null]);
+            }
+
+            DB::table('hrms_employees')->whereIn('id', $ids)->delete();
+        });
+    }
+
+    private function designationForType(string $typeCode, ?int $projectId): ?HrmsDesignation
+    {
+        return HrmsDesignation::query()
+            ->active()
+            ->when(
+                $projectId === null,
+                fn ($q) => $q->whereNull('projectId'),
+                fn ($q) => $q->where('projectId', $projectId),
+            )
+            ->whereHas('employeeTypes', fn ($q) => $q->where('code', $typeCode))
+            ->orderBy('id')
+            ->first();
+    }
+}

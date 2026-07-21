@@ -34,10 +34,10 @@ class EditHrmsEmployeeType extends EditRecord
 
         return [
             HrmsDeleteAction::make()
-                ->label('Disable')
-                ->modalHeading('Disable Employee type')
+                ->label('Mark as inactive')
+                ->modalHeading('Mark Employee type as inactive')
                 ->modalDescription('The type will be hidden from employee forms. Existing employee records keep their stored type.')
-                ->modalSubmitActionLabel('Disable')
+                ->modalSubmitActionLabel('Mark as inactive')
                 ->successNotification(
                     fn (DeleteAction $action): Notification => HrmsEmployeeTypeResource::deleteSuccessNotification($action->getRecord())
                 )

@@ -73,8 +73,9 @@ class HrmsEmployeesTable
                     ->label('Employee code')
                     ->searchable(),
                 TextColumn::make('empNumber')
-                    ->label('File #')
-                    ->searchable(),
+                    ->label('File Number')
+                    ->searchable()
+                    ->placeholder('—'),
                 TextColumn::make('orgWing.name')
                     ->label('Wing'),
                 TextColumn::make('position.name')

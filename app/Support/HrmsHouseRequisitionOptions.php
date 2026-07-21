@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\HrmsAccommodationType;
+use Illuminate\Support\Facades\Schema;
+
 final class HrmsHouseRequisitionOptions
 {
     public const ACCOMMODATION_GOVT = 'government_owned';
@@ -25,6 +28,17 @@ final class HrmsHouseRequisitionOptions
      */
     public static function accommodationTypeOptions(): array
     {
+        try {
+            if (Schema::hasTable('hrms_accommodation_types')) {
+                $options = HrmsAccommodationType::selectOptions();
+                if ($options !== []) {
+                    return $options;
+                }
+            }
+        } catch (\Throwable) {
+            // Fall back to hard-coded defaults before migration/seed.
+        }
+
         return [
             self::ACCOMMODATION_GOVT => __('Govt. owned'),
             self::ACCOMMODATION_HIRED => __('Hired'),

@@ -52,7 +52,7 @@
                             @php
                                 $employeesPaginator = $this->getTableRecords();
                             @endphp
-                            <div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
+                            <div class="data-table-wrapper table-bordered overflow-x-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
@@ -92,18 +92,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employeeType')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Employee type') }}</span>
-                                                    @if($this->getSortDirection('employeeType') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('employeeType') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>Status</span>
@@ -116,13 +104,14 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment ends in') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveDocumentsAction,saveServiceRecordsAction"
+                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveEmploymentTypeChangeAction,saveDocumentsAction,saveServiceRecordsAction,saveDeathCaseAction,deleteDeathCaseAction"
                                     >
                                         @forelse($employeesPaginator as $employee)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
@@ -135,13 +124,20 @@
                                                 <td class="text-sm">{{ $employee->email }}</td>
                                                 <td>{{ $employee->designation ? \App\Support\HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
                                                 <td>
-                                                    <span class="badge bg-primary/10 text-primary">{{ $employee->employeeType?->name ?? '—' }}</span>
-                                                </td>
-                                                <td>
                                                     @if($employee->isActive && $employee->status === 'active')
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
                                                     @else
                                                         <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    @php
+                                                        $employmentEnd = \App\Support\HrmsEmployeeEmploymentEnd::summarize($employee);
+                                                    @endphp
+                                                    @if(filled($employmentEnd['badgeClasses']))
+                                                        <span class="{{ $employmentEnd['badgeClasses'] }}">{{ $employmentEnd['label'] }}</span>
+                                                    @else
+                                                        <span class="text-sm text-slate-700">{{ $employmentEnd['label'] }}</span>
                                                     @endif
                                                 </td>
                                                 <td>

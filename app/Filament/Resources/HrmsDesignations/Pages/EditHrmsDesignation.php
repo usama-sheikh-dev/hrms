@@ -6,8 +6,6 @@ use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
-use App\Support\HrmsDesignationPlacement;
-use App\Support\HrmsNavttcRoleLevels;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -32,9 +30,9 @@ class EditHrmsDesignation extends EditRecord
 
         return [
             HrmsDeleteAction::make()
-                ->label('Delete')
-                ->modalHeading('Delete designation')
-                ->modalSubmitActionLabel('Delete')
+                ->label('Mark as inactive')
+                ->modalHeading('Mark designation as inactive')
+                ->modalSubmitActionLabel('Mark as inactive')
                 ->successNotification(
                     fn (DeleteAction $action): Notification => HrmsDesignationResource::deleteSuccessNotification($action->getRecord())
                 )
@@ -55,26 +53,19 @@ class EditHrmsDesignation extends EditRecord
         parent::mount($record);
 
         /** @var HrmsDesignation $designation */
-        $designation = $this->record;
+        $designation = $this->record->load('employeeTypes');
 
-        $data = [
-            'name' => (string) $designation->name,
-            'level' => $designation->level !== null && $designation->level !== ''
-                ? (string) $designation->level
-                : null,
-            'roleLevelCode' => $designation->roleLevelCode
-                ?? HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name),
-            ...HrmsDesignationPlacement::fromRecord($designation),
-            'status' => in_array($designation->status ?? '', ['active', 'inactive'], true)
-                ? $designation->status
-                : 'active',
-        ];
-
-        $data = HrmsDesignationPlacement::hydrateHierarchyFormData($data);
-
-        foreach ($data as $key => $value) {
-            $this->data[$key] = $value;
-        }
+        $this->data['name'] = (string) $designation->name;
+        $this->data['payScaleLabel'] = $designation->payScaleLabel !== null && $designation->payScaleLabel !== ''
+            ? (string) $designation->payScaleLabel
+            : null;
+        $this->data['allowsTimeScale'] = (bool) $designation->allowsTimeScale;
+        $this->data['employeeTypeId'] = $designation->employeeTypes->first()?->id
+            ? (string) $designation->employeeTypes->first()->id
+            : null;
+        $this->data['status'] = in_array($designation->status ?? '', ['active', 'inactive'], true)
+            ? $designation->status
+            : 'active';
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -89,9 +80,12 @@ class EditHrmsDesignation extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $data['name'] = trim((string) ($this->data['name'] ?? $data['name'] ?? ''));
-        $level = $this->data['level'] ?? $data['level'] ?? null;
-        $data['level'] = $level !== null && $level !== '' ? (string) $level : null;
+        $data['name'] = trim((string) ($data['name'] ?? ''));
+        $data['payScaleLabel'] = filled($data['payScaleLabel'] ?? null)
+            ? trim((string) $data['payScaleLabel'])
+            : null;
+        $data['allowsTimeScale'] = (bool) ($data['allowsTimeScale'] ?? false);
+        $data['level'] = $data['payScaleLabel'];
 
         if (($this->record->status ?? '') === 'inactive') {
             $data['status'] = 'inactive';
@@ -99,32 +93,29 @@ class EditHrmsDesignation extends EditRecord
             $data['status'] = $this->record->status ?? 'active';
         }
 
-        return HrmsDesignationPlacement::prepareFormDataForSave($data);
+        unset($data['employeeTypeId']);
+
+        return $data;
     }
 
     protected function beforeValidate(): void
     {
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
-            'data.level' => ['nullable', 'string', 'max:50'],
-            'data.roleLevelCode' => ['required', 'string', 'max:20'],
+            'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
+            'data.payScaleLabel' => ['nullable', 'string', 'max:50'],
+            'data.allowsTimeScale' => ['nullable'],
         ]);
+    }
 
-        $hierarchyError = HrmsDesignationPlacement::validateHierarchy($this->data);
-        if ($hierarchyError) {
-            $this->addError('data.'.$hierarchyError['field'], $hierarchyError['message']);
+    protected function afterSave(): void
+    {
+        /** @var HrmsDesignation $record */
+        $record = $this->record;
+        $typeId = (int) ($this->data['employeeTypeId'] ?? 0);
 
-            return;
-        }
-
-        $roleCode = $this->data['roleLevelCode'] ?? null;
-        $name = trim((string) ($this->data['name'] ?? ''));
-        if ($name !== '' && is_string($roleCode)
-            && ! HrmsNavttcRoleLevels::designationTitleMatchesRole($name, $roleCode)) {
-            $this->addError(
-                'data.name',
-                'Designation name should match the selected NAVTTC role (e.g. Assistant Director for AD).',
-            );
+        if ($typeId > 0) {
+            $record->employeeTypes()->sync([$typeId]);
         }
     }
 
@@ -164,6 +155,7 @@ class EditHrmsDesignation extends EditRecord
     {
         $resource = static::getResource();
         $plural = $resource::getPluralModelLabel() ?? 'Designations';
+
         return [
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),

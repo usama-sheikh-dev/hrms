@@ -4,9 +4,7 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
-use App\Support\HrmsDesignationPlacement;
-use App\Support\HrmsNavttcRoleLevels;
-use App\Support\HrmsOrganogram;
+use App\Models\HrmsDesignation;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -26,13 +24,6 @@ class CreateHrmsDesignation extends CreateRecord
 
     protected string $view = 'filament.resources.hrms.hrms-form-page';
 
-    public function mount(): void
-    {
-        parent::mount();
-
-        $this->data['orgHeadId'] = HrmsOrganogram::headUnitId();
-    }
-
     public function getLayout(): string
     {
         return 'layouts.filament-master';
@@ -50,37 +41,45 @@ class CreateHrmsDesignation extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $data['name'] = trim((string) ($this->data['name'] ?? $data['name'] ?? ''));
-        $level = $this->data['level'] ?? $data['level'] ?? null;
-        $data['level'] = $level !== null && $level !== '' ? (string) $level : null;
+        $data['name'] = trim((string) ($data['name'] ?? ''));
+        $data['payScaleLabel'] = filled($data['payScaleLabel'] ?? null)
+            ? trim((string) $data['payScaleLabel'])
+            : null;
+        $data['allowsTimeScale'] = (bool) ($data['allowsTimeScale'] ?? false);
+        $data['level'] = $data['payScaleLabel'];
         $data['status'] = 'active';
+        $data['roleLevelCode'] = null;
+        $data['orgHeadId'] = null;
+        $data['orgRegionalOfficeId'] = null;
+        $data['orgSubOfficeId'] = null;
+        $data['orgWingId'] = null;
+        $data['orgSectionId'] = null;
+        $data['orgSubSection1Id'] = null;
+        $data['orgSubSection2Id'] = null;
 
-        return HrmsDesignationPlacement::prepareFormDataForSave($data);
+        unset($data['employeeTypeId']);
+
+        return $data;
     }
 
     protected function beforeValidate(): void
     {
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
-            'data.level' => ['nullable', 'string', 'max:50'],
-            'data.roleLevelCode' => ['required', 'string', 'max:20'],
+            'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
+            'data.payScaleLabel' => ['nullable', 'string', 'max:50'],
+            'data.allowsTimeScale' => ['nullable'],
         ]);
+    }
 
-        $hierarchyError = HrmsDesignationPlacement::validateHierarchy($this->data);
-        if ($hierarchyError) {
-            $this->addError('data.'.$hierarchyError['field'], $hierarchyError['message']);
+    protected function afterCreate(): void
+    {
+        /** @var HrmsDesignation $record */
+        $record = $this->record;
+        $typeId = (int) ($this->data['employeeTypeId'] ?? 0);
 
-            return;
-        }
-
-        $roleCode = $this->data['roleLevelCode'] ?? null;
-        $name = trim((string) ($this->data['name'] ?? ''));
-        if ($name !== '' && is_string($roleCode)
-            && ! HrmsNavttcRoleLevels::designationTitleMatchesRole($name, $roleCode)) {
-            $this->addError(
-                'data.name',
-                'Designation name should match the selected NAVTTC role (e.g. Assistant Director for AD).',
-            );
+        if ($typeId > 0) {
+            $record->employeeTypes()->sync([$typeId]);
         }
     }
 

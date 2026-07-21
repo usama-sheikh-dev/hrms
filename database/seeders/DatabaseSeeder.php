@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             \Database\Seeders\HrmsEmployeeTypesSeeder::class,
             \Database\Seeders\HrmsPayScalesSeeder::class,
             \Database\Seeders\HrmsQuotasSeeder::class,
+            \Database\Seeders\HrmsAccommodationTypesSeeder::class,
             \Database\Seeders\HrmsPositionsCatalogSeeder::class,
             \Database\Seeders\HrmsRegularDeputationDesignationsSeeder::class,
             \Database\Seeders\HrmsContractPsdpDesignationsSeeder::class,
@@ -37,6 +38,7 @@ class DatabaseSeeder extends Seeder
             \Database\Seeders\HrmsKnowledgeHubDemoSeeder::class,
             \Database\Seeders\HrmsSanctionedStrengthSeeder::class,
             \Database\Seeders\HrmsMasterListEmployeesSeeder::class,
+            \Database\Seeders\HrmsEmploymentTypeDemoEmployeesSeeder::class,
         ] as $seeder) {
             if (class_exists($seeder)) {
                 $this->call($seeder);

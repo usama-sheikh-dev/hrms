@@ -24,6 +24,13 @@
                             <x-hrms.list-filter-toolbar>
                                 <x-slot:fields>
                                     <x-hrms.list-filter-dropdown
+                                        :options="$this->employeeTypeFilterOptions()"
+                                        wireModel="employeeTypeFilter"
+                                        placeholder="Employment type"
+                                        searchPlaceholder="Search employment type..."
+                                        :compact="true"
+                                    />
+                                    <x-hrms.list-filter-dropdown
                                         :options="[
                                             ['id' => 'all', 'name' => 'All'],
                                             ['id' => 'active', 'name' => 'Active'],
@@ -36,8 +43,8 @@
                                     />
                                 </x-slot:fields>
                                 <x-slot:actions>
-                                    <x-hrms.list-filter-search placeholder="Search name or level..." :compact="true" />
-                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all'" />
+                                    <x-hrms.list-filter-search placeholder="Search name, level, or employment type..." :compact="true" />
+                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all' || ($this->employeeTypeFilter ?? 'all') !== 'all'" />
                                 </x-slot:actions>
                             </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
@@ -61,6 +68,9 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Employment Type</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Pay Scale</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Time Scale</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>Status</span>
@@ -79,11 +89,30 @@
                                     <tbody
                                         wire:key="hrms-designations-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation"
+                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation"
                                     >
                                         @forelse($designationsPaginator as $designation)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                                 <td class="font-medium">{{ $designation->name }}</td>
+                                                <td>
+                                                    @if($designation->employeeTypes->isNotEmpty())
+                                                        <div class="flex flex-wrap gap-1">
+                                                            @foreach($designation->employeeTypes as $employeeType)
+                                                                <span class="badge bg-primary/10 text-primary">{{ $employeeType->name }}</span>
+                                                            @endforeach
+                                                        </div>
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
+                                                </td>
+                                                <td>{{ $designation->payScaleLabel ?: '—' }}</td>
+                                                <td>
+                                                    @if($designation->allowsTimeScale)
+                                                        <span class="badge bg-success/10 text-success">{{ __('Yes') }}</span>
+                                                    @else
+                                                        <span class="badge bg-secondary/10 text-secondary">{{ __('No') }}</span>
+                                                    @endif
+                                                </td>
                                                 <td>
                                                     @if($designation->status === 'active')
                                                         <span class="badge bg-success/10 text-success">Active</span>
@@ -123,15 +152,15 @@
                                                                         window.addEventListener('confirmation-modal:result', handler);
                                                                         window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                             id: rid,
-                                                                            title: 'Delete designation',
+                                                                            title: 'Mark designation as inactive',
                                                                             message: 'This will mark the designation as inactive. You can still see it when filtering by inactive or all.',
-                                                                            acceptText: 'Delete',
+                                                                            acceptText: 'Mark as inactive',
                                                                             cancelText: 'Cancel',
                                                                             variant: 'danger',
                                                                         }}));
                                                                     "
                                                                 >
-                                                                    <i class="ri-delete-bin-line me-2"></i>Delete
+                                                                    <i class="ri-forbid-line me-2"></i>Mark as inactive
                                                                 </a>
                                                             </li>
                                                         @endif
@@ -140,7 +169,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="3" class="text-center py-4">
+                                                <td colspan="6" class="text-center py-4">
                                                     <p class="text-muted mb-0">No designations found.</p>
                                                 </td>
                                             </tr>
@@ -150,7 +179,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

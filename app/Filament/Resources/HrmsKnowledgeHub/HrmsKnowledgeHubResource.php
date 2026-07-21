@@ -64,10 +64,7 @@ class HrmsKnowledgeHubResource extends Resource
 
         return $user !== null
             && ! Hrms::isEssOnlyUser($user)
-            && (
-                Hrms::can($user, 'HRMS_KNOWLEDGE_HUB', 'create')
-                || Hrms::can($user, 'HRMS_KNOWLEDGE_HUB', 'update')
-            );
+            && Hrms::can($user, 'HRMS_KNOWLEDGE_HUB', 'read');
     }
 
     public static function canCreate(): bool

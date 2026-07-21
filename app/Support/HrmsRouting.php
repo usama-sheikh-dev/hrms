@@ -28,6 +28,14 @@ final class HrmsRouting
 
     public const RESOURCE_EMPLOYEE_TYPES = 'employee-types';
 
+    public const RESOURCE_PSDP_PROJECTS = 'psdp-projects';
+
+    public const RESOURCE_SHORT_TERM_PROJECTS = 'short-term-projects';
+
+    public const RESOURCE_QUOTAS = 'quotas';
+
+    public const RESOURCE_ACCOMMODATION_TYPES = 'accommodation-types';
+
     public const RESOURCE_EMPLOYEES = 'employee';
 
     public const RESOURCE_ATTENDANCES = 'attendances';
@@ -130,6 +138,10 @@ final class HrmsRouting
                 self::RESOURCE_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,
                 self::RESOURCE_EMPLOYEE_TYPES,
+                self::RESOURCE_PSDP_PROJECTS,
+                self::RESOURCE_SHORT_TERM_PROJECTS,
+                self::RESOURCE_QUOTAS,
+                self::RESOURCE_ACCOMMODATION_TYPES,
                 self::RESOURCE_ATTENDANCES,
                 self::RESOURCE_LEAVE_REQUESTS,
                 self::RESOURCE_JOBS,

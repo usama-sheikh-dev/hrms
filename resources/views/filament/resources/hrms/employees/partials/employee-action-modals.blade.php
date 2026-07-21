@@ -52,7 +52,7 @@
             'description' => __('Change the employee type and related terms.'),
             'icon' => 'ri-user-settings-line',
             'iconClass' => 'text-indigo-600 bg-indigo-50',
-            'available' => false,
+            'available' => true,
         ],
         [
             'key' => 'death_case',
@@ -60,7 +60,7 @@
             'description' => __('Record death case details for the employee.'),
             'icon' => 'ri-heart-pulse-line',
             'iconClass' => 'text-slate-600 bg-slate-100',
-            'available' => false,
+            'available' => true,
         ],
         [
             'key' => 'disciplinary',
@@ -117,8 +117,8 @@
     <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" wire:keydown.escape.window="$wire.closeEmployeeActionModal()">
         <div @class([
             'hrms-employee-action-modal hrms-ref-form-user-mgmt-layout w-full max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl',
-            'max-w-4xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records'], true),
-            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records'], true),
+            'max-w-4xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records', 'death_case'], true),
+            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records', 'death_case'], true),
         ]) @click.stop>
             @if($modal === 'picker')
                 <div class="flex items-start justify-between gap-3 mb-1">
@@ -752,10 +752,14 @@
                 @include('filament.resources.hrms.employees.partials.medical-reimbursement-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'extension')
                 @include('filament.resources.hrms.employees.partials.extension-action-modal', ['twoCol' => $twoCol])
+            @elseif($modal === 'employment_type_change')
+                @include('filament.resources.hrms.employees.partials.employment-type-change-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'documents')
                 @include('filament.resources.hrms.employees.partials.documents-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'service_records')
                 @include('filament.resources.hrms.employees.partials.service-records-action-modal')
+            @elseif($modal === 'death_case')
+                @include('filament.resources.hrms.employees.partials.death-case-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'transfer')
                 <div class="flex items-start justify-between gap-3 mb-4">
                     <div class="flex items-center gap-2 min-w-0">

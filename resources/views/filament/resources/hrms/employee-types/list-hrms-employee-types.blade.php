@@ -127,15 +127,15 @@
                                                                         window.addEventListener('confirmation-modal:result', handler);
                                                                         window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                             id: rid,
-                                                                            title: 'Disable Employee type',
+                                                                            title: 'Mark Employee type as inactive',
                                                                             message: 'This will hide the type from employee forms. Existing employee records keep their stored type.',
-                                                                            acceptText: 'Disable',
+                                                                            acceptText: 'Mark as inactive',
                                                                             cancelText: 'Cancel',
                                                                             variant: 'danger',
                                                                         }}));
                                                                     "
                                                                 >
-                                                                    <i class="ri-forbid-line me-2"></i>Disable
+                                                                    <i class="ri-forbid-line me-2"></i>Mark as inactive
                                                                 </a>
                                                             </li>
                                                         @endif

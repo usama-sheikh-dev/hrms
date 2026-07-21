@@ -12,15 +12,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Seeds SPPS designations and links them to:
- * - Contract (Special Professional Pay Scales)
- * - Short Term Expert (legacy SPPS posts)
+ * Seeds SPPS designations and links them to Contract only
+ * (Special Professional Pay Scales). Short Term uses PMYSDP posts.
  */
 class HrmsContractSppsDesignationsSeeder extends Seeder
 {
-    /** @var list<string> */
-    private const TYPE_CODES = ['contract', 'short_term_expert'];
-
     public function run(): void
     {
         $path = database_path('seeders/data/hrms_contract_spps_designations.php');
@@ -33,21 +29,21 @@ class HrmsContractSppsDesignationsSeeder extends Seeder
         /** @var list<array{sortOrder: int, name: string, payScale: string}> $rows */
         $rows = require $path;
 
-        $typeIds = HrmsEmployeeType::query()
-            ->whereIn('code', self::TYPE_CODES)
-            ->pluck('id', 'code')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
+        $contractTypeId = HrmsEmployeeType::query()->where('code', 'contract')->value('id');
+        $shortTermTypeId = HrmsEmployeeType::query()->where('code', 'short_term_expert')->value('id');
 
-        if ($typeIds === []) {
-            $this->command?->warn('Contract / Short Term employee types missing.');
+        if (! $contractTypeId) {
+            $this->command?->warn('Contract employee type missing.');
 
             return;
         }
 
+        $contractTypeId = (int) $contractTypeId;
+        $shortTermTypeId = $shortTermTypeId ? (int) $shortTermTypeId : null;
+
         $designationIds = [];
 
-        DB::transaction(function () use ($rows, $typeIds, &$designationIds): void {
+        DB::transaction(function () use ($rows, $contractTypeId, $shortTermTypeId, &$designationIds): void {
             foreach (['SPPS-I' => 1, 'SPPS-II' => 2, 'SPPS-III' => 3] as $code => $grade) {
                 HrmsPayScale::query()->updateOrCreate(
                     ['code' => $code],
@@ -97,38 +93,24 @@ class HrmsContractSppsDesignationsSeeder extends Seeder
                 return;
             }
 
-            $typeIdList = array_values($typeIds);
+            // SPPS posts belong to Contract only — remove any Short Term links.
+            $typeIdsToRefresh = [$contractTypeId];
+            if ($shortTermTypeId) {
+                $typeIdsToRefresh[] = $shortTermTypeId;
+            }
 
-            // Refresh SPPS designation links for Contract + Short Term only.
             DB::table('hrms_designation_employee_types')
-                ->whereIn('employeeTypeId', $typeIdList)
+                ->whereIn('employeeTypeId', $typeIdsToRefresh)
                 ->whereIn('designationId', $designationIds)
                 ->delete();
 
-            // For short_term: replace all existing designation links with SPPS list.
-            if (isset($typeIds['short_term_expert'])) {
-                DB::table('hrms_designation_employee_types')
-                    ->where('employeeTypeId', $typeIds['short_term_expert'])
-                    ->delete();
-            }
-
-            // For contract: only refresh these SPPS rows (keep PSDP project links).
-            if (isset($typeIds['contract'])) {
-                DB::table('hrms_designation_employee_types')
-                    ->where('employeeTypeId', $typeIds['contract'])
-                    ->whereIn('designationId', $designationIds)
-                    ->delete();
-            }
-
-            $pivotRows = [];
-            foreach ($designationIds as $designationId) {
-                foreach ($typeIdList as $typeId) {
-                    $pivotRows[] = [
-                        'designationId' => $designationId,
-                        'employeeTypeId' => $typeId,
-                    ];
-                }
-            }
+            $pivotRows = array_map(
+                fn (int $designationId): array => [
+                    'designationId' => $designationId,
+                    'employeeTypeId' => $contractTypeId,
+                ],
+                $designationIds,
+            );
 
             foreach (array_chunk($pivotRows, 100) as $chunk) {
                 DB::table('hrms_designation_employee_types')->insertOrIgnore($chunk);
@@ -136,7 +118,7 @@ class HrmsContractSppsDesignationsSeeder extends Seeder
         });
 
         $this->command?->info(sprintf(
-            'SPPS designations: %d posts linked to Contract + Short Term.',
+            'SPPS designations: %d posts linked to Contract only.',
             count($designationIds),
         ));
     }

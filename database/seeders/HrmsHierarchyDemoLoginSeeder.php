@@ -63,7 +63,7 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL,
                 'designationTitle' => 'Director General (Planning & Development)',
                 'wingKey' => 'PD',
-                'hrmsRole' => 'HRMS_HR',
+                'hrmsRole' => 'HRMS_DIRECTOR',
                 'orgRole' => 'ORG_DIRECTOR_GENERAL',
                 'placement' => [
                     'orgHeadId' => $headId,
@@ -79,7 +79,7 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_DIRECTOR,
                 'designationTitle' => 'Director',
                 'wingKey' => 'PD',
-                'hrmsRole' => 'HRMS_HR',
+                'hrmsRole' => 'HRMS_DIRECTOR',
                 'orgRole' => 'ORG_DIRECTOR',
                 'placement' => [
                     'orgHeadId' => $headId,
@@ -96,7 +96,7 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
                 'designationTitle' => 'Deputy Director',
                 'wingKey' => 'PD',
-                'hrmsRole' => 'HRMS_HR',
+                'hrmsRole' => 'HRMS_DIRECTOR',
                 'orgRole' => 'ORG_DEPUTY_DIRECTOR',
                 'placement' => [
                     'orgHeadId' => $headId,
@@ -114,7 +114,7 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
                 'designationTitle' => 'Assistant Director',
                 'wingKey' => 'PD',
-                'hrmsRole' => 'HRMS_HR',
+                'hrmsRole' => 'HRMS_DIRECTOR',
                 'orgRole' => 'ORG_ASSISTANT_DIRECTOR',
                 'placement' => [
                     'orgHeadId' => $headId,

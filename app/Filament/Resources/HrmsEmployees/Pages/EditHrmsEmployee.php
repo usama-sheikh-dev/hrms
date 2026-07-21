@@ -146,6 +146,11 @@ class EditHrmsEmployee extends EditRecord
             }
         }
 
+        if (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
+            && ! filled($data['positionProjectId'] ?? null)) {
+            $data['positionProjectId'] = HrmsEmployeeForm::shortTermProjectId();
+        }
+
         return $data;
     }
 
@@ -186,7 +191,8 @@ class EditHrmsEmployee extends EditRecord
             $data['deputationFileNo'] = null;
         }
 
-        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)) {
+        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
             $data['positionProjectId'] = null;
             $data['initialContractPeriodMonths'] = null;
@@ -194,6 +200,14 @@ class EditHrmsEmployee extends EditRecord
             $data['contractExtensionMonths'] = null;
             $data['contractExtendedFrom'] = null;
             $data['contractExpiryDate'] = null;
+        } elseif (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['contractScheme'] = null;
+            $data['initialContractPeriodMonths'] = null;
+            $data['contractInitialExpiryDate'] = null;
+            $data['contractExtensionMonths'] = null;
+            $data['contractExtendedFrom'] = null;
+            $data['contractExpiryDate'] = null;
+            // Keep selected Short Term project.
         } elseif (($data['contractScheme'] ?? null) === 'spps') {
             $data['positionProjectId'] = null;
         }

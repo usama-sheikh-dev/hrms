@@ -48,4 +48,22 @@ class HrmsQuota extends Model
             ->pluck('name', 'id')
             ->all();
     }
+
+    /**
+     * Quotas are deactivated, not removed, when deleted from admin.
+     */
+    public function delete()
+    {
+        if (! $this->exists) {
+            return null;
+        }
+
+        if ($this->status === 'inactive') {
+            return true;
+        }
+
+        $this->status = 'inactive';
+
+        return $this->save();
+    }
 }

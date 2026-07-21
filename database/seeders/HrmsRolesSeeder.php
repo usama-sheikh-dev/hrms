@@ -15,20 +15,26 @@ class HrmsRolesSeeder extends Seeder
             [
                 'roleCode' => 'HRMS_ADMIN',
                 'roleName' => 'HRMS Administrator',
-                'description' => 'Full access to HRMS modules',
+                'description' => 'Full access to HRMS modules (create, read, update, delete)',
                 'displayOrder' => 1,
+            ],
+            [
+                'roleCode' => 'HRMS_DIRECTOR',
+                'roleName' => 'Directors & Senior Officials',
+                'description' => 'View-only access to HRMS portal modules',
+                'displayOrder' => 2,
             ],
             [
                 'roleCode' => 'HRMS_HR',
                 'roleName' => 'HRMS HR',
                 'description' => 'HR operations (employee, attendance, leave, payroll per guide)',
-                'displayOrder' => 2,
+                'displayOrder' => 3,
             ],
             [
                 'roleCode' => 'HRMS_EMPLOYEE',
                 'roleName' => 'HRMS Employee',
                 'description' => 'Self-service (ESS) — future sprints',
-                'displayOrder' => 3,
+                'displayOrder' => 4,
             ],
         ];
 

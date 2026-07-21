@@ -93,11 +93,17 @@ class CreateHrmsEmployee extends CreateRecord
         $data['deputationExtendedFrom'] = null;
         $data['deputationExpiryDate'] = null;
 
-        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)) {
+        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
             $data['positionProjectId'] = null;
             $data['initialContractPeriodMonths'] = null;
             $data['contractInitialExpiryDate'] = null;
+        } elseif (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['contractScheme'] = null;
+            $data['initialContractPeriodMonths'] = null;
+            $data['contractInitialExpiryDate'] = null;
+            // Keep selected Short Term project (PMYSDP and future projects).
         } elseif (($data['contractScheme'] ?? null) === 'spps') {
             $data['positionProjectId'] = null;
         } elseif (($data['contractScheme'] ?? null) === 'psdp') {

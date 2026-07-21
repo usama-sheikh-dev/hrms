@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployeeType;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -30,6 +31,8 @@ class ListHrmsDesignations extends ListRecords
     public int $page = 1;
 
     public string $statusFilter = 'all';
+
+    public string $employeeTypeFilter = 'all';
 
     public string $alertType = '';
 
@@ -80,9 +83,29 @@ class ListHrmsDesignations extends ListRecords
         $this->alertType = '';
     }
 
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function employeeTypeFilterOptions(): array
+    {
+        $options = [
+            ['id' => 'all', 'name' => __('All employment types')],
+        ];
+
+        foreach (HrmsEmployeeType::employmentDetailSelectOptions() as $id => $name) {
+            $options[] = [
+                'id' => (string) $id,
+                'name' => (string) $name,
+            ];
+        }
+
+        return $options;
+    }
+
     public function getTableRecords(): LengthAwarePaginator
     {
-        $query = HrmsDesignation::query();
+        $query = HrmsDesignation::query()
+            ->with(['employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name')]);
 
         if ($this->statusFilter === 'active') {
             $query->where('hrms_designations.status', 'active');
@@ -90,13 +113,25 @@ class ListHrmsDesignations extends ListRecords
             $query->where('hrms_designations.status', 'inactive');
         }
 
+        if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
+            $employeeTypeId = (int) $this->employeeTypeFilter;
+            $query->whereHas(
+                'employeeTypes',
+                fn ($q) => $q->where('hrms_employee_types.id', $employeeTypeId),
+            );
+        }
+
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
                 $q->where('hrms_designations.name', 'LIKE', $search)
                     ->orWhere('hrms_designations.level', 'LIKE', $search)
+                    ->orWhere('hrms_designations.payScaleLabel', 'LIKE', $search)
                     ->orWhereHas('orgWing', function ($wq) use ($search): void {
                         $wq->where('name', 'LIKE', $search);
+                    })
+                    ->orWhereHas('employeeTypes', function ($eq) use ($search): void {
+                        $eq->where('hrms_employee_types.name', 'LIKE', $search);
                     });
             });
         }
@@ -164,6 +199,11 @@ class ListHrmsDesignations extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedEmployeeTypeFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -176,6 +216,7 @@ class ListHrmsDesignations extends ListRecords
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->statusFilter = 'all';
+        $this->employeeTypeFilter = 'all';
         $this->page = 1;
         $this->dispatchFiltersReset();
     }
