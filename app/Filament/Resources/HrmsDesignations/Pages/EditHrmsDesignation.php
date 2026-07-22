@@ -60,6 +60,10 @@ class EditHrmsDesignation extends EditRecord
             ? (string) $designation->payScaleLabel
             : null;
         $this->data['allowsTimeScale'] = (bool) $designation->allowsTimeScale;
+        $this->data['timeScaleBps'] = $designation->timeScaleBps !== null
+            ? (string) $designation->timeScaleBps
+            : null;
+        $this->data['timeScaleDate'] = $designation->timeScaleDate?->format('d-m-Y');
         $this->data['employeeTypeId'] = $designation->employeeTypes->first()?->id
             ? (string) $designation->employeeTypes->first()->id
             : null;
@@ -84,7 +88,17 @@ class EditHrmsDesignation extends EditRecord
         $data['payScaleLabel'] = filled($data['payScaleLabel'] ?? null)
             ? trim((string) $data['payScaleLabel'])
             : null;
-        $data['allowsTimeScale'] = (bool) ($data['allowsTimeScale'] ?? false);
+        $data['allowsTimeScale'] = (bool) ($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false);
+        if ($data['allowsTimeScale']) {
+            $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
+            $data['timeScaleBps'] = filled($bps) ? (int) $bps : null;
+            $data['timeScaleDate'] = CreateHrmsDesignation::normalizeTimeScaleDate(
+                $this->data['timeScaleDate'] ?? $data['timeScaleDate'] ?? null
+            );
+        } else {
+            $data['timeScaleBps'] = null;
+            $data['timeScaleDate'] = null;
+        }
         $data['level'] = $data['payScaleLabel'];
 
         if (($this->record->status ?? '') === 'inactive') {
@@ -100,11 +114,25 @@ class EditHrmsDesignation extends EditRecord
 
     protected function beforeValidate(): void
     {
+        if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
+            $this->data['timeScaleDate'] = CreateHrmsDesignation::normalizeTimeScaleDate($this->data['timeScaleDate'] ?? null);
+        }
+
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'data.payScaleLabel' => ['nullable', 'string', 'max:50'],
-            'data.allowsTimeScale' => ['nullable'],
+            'data.allowsTimeScale' => ['nullable', 'boolean'],
+            'data.timeScaleBps' => [
+                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
+                'integer',
+                'min:1',
+                'max:22',
+            ],
+            'data.timeScaleDate' => [
+                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
+                'date',
+            ],
         ]);
     }
 

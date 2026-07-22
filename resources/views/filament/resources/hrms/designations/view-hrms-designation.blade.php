@@ -24,7 +24,13 @@
                                 <x-hrms.detail-field :label="__('Designation name')" :value="$designation->name" />
                                 <x-hrms.detail-field :label="__('Employment Type')" :value="$employmentTypes" />
                                 <x-hrms.detail-field :label="__('Pay Scale')" :value="$designation->payScaleLabel" />
-                                <x-hrms.detail-field :label="__('Time scale')" :value="$designation->allowsTimeScale ? __('Yes') : __('No')" />
+                                <x-hrms.detail-field :label="__('Time Scale')" :value="$designation->allowsTimeScale ? __('Yes') : __('No')" />
+                                @if($designation->allowsTimeScale)
+                                    <x-hrms.detail-field :label="__('Time Scale BPS')" :value="$designation->timeScaleBps" />
+                                    <x-hrms.detail-field :label="__('Date of Time Scale')">
+                                        {{ $designation->timeScaleDate?->format('d-m-Y') ?? '—' }}
+                                    </x-hrms.detail-field>
+                                @endif
                                 <x-hrms.detail-field :label="__('Status')">
                                     @if($designation->status === 'active')
                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>

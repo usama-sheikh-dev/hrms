@@ -7,8 +7,10 @@ namespace App\Filament\Resources\HrmsDesignations\Schemas;
 use App\Filament\Resources\Concerns\HrmsFormLayout;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -40,18 +42,18 @@ class HrmsDesignationForm
                             ->native(true)
                             ->placeholder('Select pay scale')
                             ->nullable(),
-                        Select::make('allowsTimeScale')
-                            ->label('Time scale')
-                            ->options([
-                                '1' => 'Yes',
-                                '0' => 'No',
-                            ])
-                            ->native(true)
-                            ->required()
-                            ->default('0')
-                            ->placeholder('Select')
-                            ->formatStateUsing(fn (mixed $state): string => filter_var($state, FILTER_VALIDATE_BOOLEAN) ? '1' : '0')
-                            ->dehydrateStateUsing(fn (mixed $state): bool => (string) $state === '1'),
+                        ViewField::make('allowsTimeScale')
+                            ->hiddenLabel()
+                            ->view('filament.resources.hrms.designations.partials.time-scale-checkbox')
+                            ->default(false)
+                            ->dehydrated(true),
+                        ViewField::make('timeScaleDetails')
+                            ->hiddenLabel()
+                            ->view('filament.resources.hrms.designations.partials.time-scale-details')
+                            ->dehydrated(false)
+                            ->columnSpanFull(),
+                        Hidden::make('timeScaleBps')->dehydrated(true)->default(null),
+                        Hidden::make('timeScaleDate')->dehydrated(true)->default(null),
                     ])
                     ->columns($cols),
             ]);

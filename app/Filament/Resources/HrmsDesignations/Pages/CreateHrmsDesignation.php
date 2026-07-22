@@ -5,6 +5,7 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
+use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -45,7 +46,17 @@ class CreateHrmsDesignation extends CreateRecord
         $data['payScaleLabel'] = filled($data['payScaleLabel'] ?? null)
             ? trim((string) $data['payScaleLabel'])
             : null;
-        $data['allowsTimeScale'] = (bool) ($data['allowsTimeScale'] ?? false);
+        $data['allowsTimeScale'] = (bool) ($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false);
+        if ($data['allowsTimeScale']) {
+            $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
+            $data['timeScaleBps'] = filled($bps) ? (int) $bps : null;
+            $data['timeScaleDate'] = self::normalizeTimeScaleDate(
+                $this->data['timeScaleDate'] ?? $data['timeScaleDate'] ?? null
+            );
+        } else {
+            $data['timeScaleBps'] = null;
+            $data['timeScaleDate'] = null;
+        }
         $data['level'] = $data['payScaleLabel'];
         $data['status'] = 'active';
         $data['roleLevelCode'] = null;
@@ -64,12 +75,49 @@ class CreateHrmsDesignation extends CreateRecord
 
     protected function beforeValidate(): void
     {
+        if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
+            $this->data['timeScaleDate'] = self::normalizeTimeScaleDate($this->data['timeScaleDate'] ?? null);
+        }
+
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'data.payScaleLabel' => ['nullable', 'string', 'max:50'],
-            'data.allowsTimeScale' => ['nullable'],
+            'data.allowsTimeScale' => ['nullable', 'boolean'],
+            'data.timeScaleBps' => [
+                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
+                'integer',
+                'min:1',
+                'max:22',
+            ],
+            'data.timeScaleDate' => [
+                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
+                'date',
+            ],
         ]);
+    }
+
+    public static function normalizeTimeScaleDate(mixed $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $value = trim((string) $value);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $value;
+        }
+
+        try {
+            return Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
+        } catch (\Throwable) {
+            try {
+                return Carbon::parse($value)->format('Y-m-d');
+            } catch (\Throwable) {
+                return $value;
+            }
+        }
     }
 
     protected function afterCreate(): void
