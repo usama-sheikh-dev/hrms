@@ -67,6 +67,26 @@ final class HrmsNavttcRoleLevels
         return self::all()[$code] ?? null;
     }
 
+    /**
+     * One role level above (lower order number). Null when already at the top.
+     */
+    public static function parentRoleCode(?string $code): ?string
+    {
+        $role = self::get($code);
+        if (! $role || $role['order'] <= 1) {
+            return null;
+        }
+
+        $targetOrder = $role['order'] - 1;
+        foreach (self::all() as $candidate => $meta) {
+            if ($meta['order'] === $targetOrder) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
     public static function label(?string $code, bool $includeOrderPrefix = true, bool $includeBps = true): string
     {
         $role = self::get($code);

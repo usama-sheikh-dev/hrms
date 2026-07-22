@@ -35,6 +35,7 @@ use App\Support\HrmsOfficeScope;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use App\Support\HrmsPostingChargeTypes;
+use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsEmployeeTransferPlacement;
 use App\Support\HrmsEmployeeRecordStorage;
 use App\Support\HrmsOrganogram;
@@ -347,6 +348,44 @@ trait ManagesHrmsEmployeeActionModals
     public function updatedPostingFormChargePeriodTo(): void
     {
         $this->recalculateChargeDuration();
+    }
+
+    public function updatedPostingFormChargeType(): void
+    {
+        $this->syncPostingChargePosition();
+    }
+
+    public function updatedPostingFormChargePeriod(): void
+    {
+        $period = $this->postingForm['chargePeriod'] ?? null;
+        $from = $this->parsePostingDateInput($this->postingForm['chargePeriodFrom'] ?? null);
+        $end = HrmsPostingChargeTypes::periodEndDate(is_string($period) ? $period : null, $from);
+        if ($end) {
+            $this->postingForm['chargePeriodTo'] = $end->format('d-m-Y');
+        }
+        $this->recalculateChargeDuration();
+    }
+
+    protected function syncPostingChargePosition(): void
+    {
+        if ($this->actionEmployeeId === null) {
+            return;
+        }
+
+        $chargeType = $this->postingForm['chargeType'] ?? null;
+        if (! filled($chargeType)) {
+            return;
+        }
+
+        $employee = HrmsEmployee::query()->with('designation')->find($this->actionEmployeeId);
+        if (! $employee) {
+            return;
+        }
+
+        $designation = HrmsPostingChargeTypes::resolvePositionDesignation($employee, (string) $chargeType);
+        if ($designation) {
+            $this->postingForm['chargeDesignationId'] = (string) $designation->getKey();
+        }
     }
 
     public function savePostingAction(): void
@@ -1262,7 +1301,7 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function initializeExtensionForm(): void
     {
-        $employee = HrmsEmployee::query()->with('employeeType')->find($this->actionEmployeeId);
+        $employee = HrmsEmployee::query()->with(['employeeType', 'designation'])->find($this->actionEmployeeId);
         $typeId = $employee?->employeeTypeId;
         $mode = 'unsupported';
 
@@ -1275,6 +1314,8 @@ trait ManagesHrmsEmployeeActionModals
             || HrmsEmployeeForm::isShortTermEmploymentType($typeId)
         ) {
             $mode = 'fixed_term';
+        } elseif (HrmsEmployeeForm::isRegularEmploymentType($typeId)) {
+            $mode = 'charge';
         }
 
         $baseFrom = match ($mode) {
@@ -1296,6 +1337,13 @@ trait ManagesHrmsEmployeeActionModals
             'resourcePersonTermDays' => (string) ($employee?->resourcePersonTermDays ?: 89),
             'resourcePersonExtendedFrom' => $this->formatPostingDateForForm($baseFrom),
             'resourcePersonExpiryDate' => $this->formatPostingDateForForm($employee?->resourcePersonExpiryDate),
+            'chargeType' => '',
+            'chargeDesignationId' => '',
+            'chargeDesignationName' => '',
+            'chargePeriod' => '',
+            'chargePeriodFrom' => now()->format('d-m-Y'),
+            'chargePeriodTo' => '',
+            'chargeDuration' => '',
         ];
 
         $this->recalculateExtensionExpiry();
@@ -1332,13 +1380,40 @@ trait ManagesHrmsEmployeeActionModals
         $this->recalculateExtensionExpiry();
     }
 
+    public function updatedExtensionFormChargeType(): void
+    {
+        $this->syncExtensionChargePosition();
+    }
+
+    public function updatedExtensionFormChargeDesignationId(): void
+    {
+        $this->syncExtensionChargeDesignationName();
+    }
+
+    public function updatedExtensionFormChargePeriod(): void
+    {
+        $this->recalculateExtensionChargePeriodTo();
+        $this->recalculateExtensionChargeDuration();
+    }
+
+    public function updatedExtensionFormChargePeriodFrom(): void
+    {
+        $this->recalculateExtensionChargePeriodTo();
+        $this->recalculateExtensionChargeDuration();
+    }
+
+    public function updatedExtensionFormChargePeriodTo(): void
+    {
+        $this->recalculateExtensionChargeDuration();
+    }
+
     public function saveExtensionAction(): void
     {
         if ($this->actionEmployeeId === null) {
             return;
         }
 
-        $employee = HrmsEmployee::query()->with('employeeType')->find($this->actionEmployeeId);
+        $employee = HrmsEmployee::query()->with(['employeeType', 'designation'])->find($this->actionEmployeeId);
         if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to record extensions.'));
 
@@ -1353,16 +1428,38 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->recalculateExtensionExpiry();
+        $this->syncExtensionChargeDesignationName();
+        $this->recalculateExtensionChargeDuration();
+
+        $this->extensionForm['chargePeriodFrom'] = $this->parsePostingDateInput($this->extensionForm['chargePeriodFrom'] ?? null);
+        $this->extensionForm['chargePeriodTo'] = $this->parsePostingDateInput($this->extensionForm['chargePeriodTo'] ?? null);
+
+        $chargeRules = [
+            'extensionForm.chargeType' => ['nullable', 'string', 'in:'.implode(',', HrmsPostingChargeTypes::values())],
+            'extensionForm.chargeDesignationId' => ['nullable', 'integer', 'exists:hrms_designations,id'],
+            'extensionForm.chargePeriod' => ['nullable', 'string', 'max:50'],
+            'extensionForm.chargePeriodFrom' => ['nullable', 'date'],
+            'extensionForm.chargePeriodTo' => ['nullable', 'date', 'after_or_equal:extensionForm.chargePeriodFrom'],
+            'extensionForm.chargeDuration' => ['nullable', 'string', 'max:100'],
+        ];
+
+        if ($mode === 'charge' || filled($this->extensionForm['chargeType'] ?? null)) {
+            $chargeRules['extensionForm.chargeType'] = ['required', 'string', 'in:'.implode(',', HrmsPostingChargeTypes::values())];
+            $chargeRules['extensionForm.chargeDesignationId'] = ['required', 'integer', 'exists:hrms_designations,id'];
+            $chargeRules['extensionForm.chargePeriod'] = ['required', 'string', 'max:50'];
+            $chargeRules['extensionForm.chargePeriodFrom'] = ['required', 'date'];
+            $chargeRules['extensionForm.chargePeriodTo'] = ['required', 'date', 'after_or_equal:extensionForm.chargePeriodFrom'];
+        }
 
         if ($mode === 'deputation') {
             $this->extensionForm['deputationExtendedFrom'] = $this->parsePostingDateInput($this->extensionForm['deputationExtendedFrom'] ?? null);
             $this->extensionForm['deputationExpiryDate'] = $this->parsePostingDateInput($this->extensionForm['deputationExpiryDate'] ?? null);
 
-            $validated = $this->validate([
+            $validated = $this->validate(array_merge([
                 'extensionForm.deputationExtensionYears' => ['required', 'integer', 'min:1', 'max:5'],
                 'extensionForm.deputationExtendedFrom' => ['required', 'date'],
                 'extensionForm.deputationExpiryDate' => ['required', 'date', 'after_or_equal:extensionForm.deputationExtendedFrom'],
-            ]);
+            ], $chargeRules));
 
             $form = $validated['extensionForm'];
             $employee->deputationExtensionYears = (int) $form['deputationExtensionYears'];
@@ -1379,17 +1476,17 @@ trait ManagesHrmsEmployeeActionModals
                 'extensionFrom' => $form['deputationExtendedFrom'],
                 'extensionTo' => $form['deputationExpiryDate'],
                 'status' => 'active',
-                'context' => ['source' => 'extension_action'],
+                'context' => $this->extensionChargeContext($form, 'extension_action'),
             ]);
         } elseif ($mode === 'contract') {
             $this->extensionForm['contractExtendedFrom'] = $this->parsePostingDateInput($this->extensionForm['contractExtendedFrom'] ?? null);
             $this->extensionForm['contractExpiryDate'] = $this->parsePostingDateInput($this->extensionForm['contractExpiryDate'] ?? null);
 
-            $validated = $this->validate([
+            $validated = $this->validate(array_merge([
                 'extensionForm.contractExtensionMonths' => ['required', 'integer', 'min:1', 'max:60'],
                 'extensionForm.contractExtendedFrom' => ['required', 'date'],
                 'extensionForm.contractExpiryDate' => ['required', 'date', 'after_or_equal:extensionForm.contractExtendedFrom'],
-            ]);
+            ], $chargeRules));
 
             $form = $validated['extensionForm'];
             $employee->contractExtensionMonths = (int) $form['contractExtensionMonths'];
@@ -1406,17 +1503,17 @@ trait ManagesHrmsEmployeeActionModals
                 'extensionFrom' => $form['contractExtendedFrom'],
                 'extensionTo' => $form['contractExpiryDate'],
                 'status' => 'active',
-                'context' => ['source' => 'extension_action'],
+                'context' => $this->extensionChargeContext($form, 'extension_action'),
             ]);
-        } else {
+        } elseif ($mode === 'fixed_term') {
             $this->extensionForm['resourcePersonExtendedFrom'] = $this->parsePostingDateInput($this->extensionForm['resourcePersonExtendedFrom'] ?? null);
             $this->extensionForm['resourcePersonExpiryDate'] = $this->parsePostingDateInput($this->extensionForm['resourcePersonExpiryDate'] ?? null);
 
-            $validated = $this->validate([
+            $validated = $this->validate(array_merge([
                 'extensionForm.resourcePersonTermDays' => ['required', 'integer', 'min:1', 'max:365'],
                 'extensionForm.resourcePersonExtendedFrom' => ['required', 'date'],
                 'extensionForm.resourcePersonExpiryDate' => ['required', 'date', 'after_or_equal:extensionForm.resourcePersonExtendedFrom'],
-            ]);
+            ], $chargeRules));
 
             $form = $validated['extensionForm'];
             $employee->resourcePersonTermDays = (int) $form['resourcePersonTermDays'];
@@ -1432,12 +1529,128 @@ trait ManagesHrmsEmployeeActionModals
                 'extensionFrom' => $form['resourcePersonExtendedFrom'],
                 'extensionTo' => $form['resourcePersonExpiryDate'],
                 'status' => 'active',
-                'context' => ['source' => 'extension_action', 'termDays' => (int) $form['resourcePersonTermDays']],
+                'context' => $this->extensionChargeContext($form, 'extension_action', [
+                    'termDays' => (int) $form['resourcePersonTermDays'],
+                ]),
+            ]);
+        } else {
+            $validated = $this->validate($chargeRules);
+            $form = $validated['extensionForm'];
+
+            HrmsEmployeeAppointmentPeriod::query()->create([
+                'employeeId' => (int) $employee->getKey(),
+                'employeeTypeId' => $employee->employeeTypeId,
+                'periodFrom' => $form['chargePeriodFrom'] ?? null,
+                'periodTo' => $form['chargePeriodTo'] ?? null,
+                'extensionFrom' => $form['chargePeriodFrom'] ?? null,
+                'extensionTo' => $form['chargePeriodTo'] ?? null,
+                'status' => 'active',
+                'context' => $this->extensionChargeContext($form, 'extension_charge_action'),
             ]);
         }
 
         $this->closeEmployeeActionModal();
         $this->setEmployeeActionAlert('success', __('Extension recorded for :name.', ['name' => $employee->full_name]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $form
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    protected function extensionChargeContext(array $form, string $source, array $extra = []): array
+    {
+        $context = array_merge(['source' => $source], $extra);
+
+        if (filled($form['chargeType'] ?? null)) {
+            $context['chargeType'] = $form['chargeType'];
+            $context['chargeDesignationId'] = filled($form['chargeDesignationId'] ?? null)
+                ? (int) $form['chargeDesignationId']
+                : null;
+            $context['chargeDesignationName'] = $form['chargeDesignationName'] ?? null;
+            $context['chargePeriod'] = $form['chargePeriod'] ?? null;
+            $context['chargePeriodFrom'] = $form['chargePeriodFrom'] ?? null;
+            $context['chargePeriodTo'] = $form['chargePeriodTo'] ?? null;
+            $context['chargeDuration'] = $form['chargeDuration'] ?? null;
+        }
+
+        return $context;
+    }
+
+    protected function syncExtensionChargePosition(): void
+    {
+        if ($this->actionEmployeeId === null) {
+            return;
+        }
+
+        $chargeType = $this->extensionForm['chargeType'] ?? null;
+        if (! filled($chargeType)) {
+            $this->extensionForm['chargeDesignationId'] = '';
+            $this->extensionForm['chargeDesignationName'] = '';
+
+            return;
+        }
+
+        $employee = HrmsEmployee::query()->with('designation')->find($this->actionEmployeeId);
+        if (! $employee) {
+            return;
+        }
+
+        $designation = HrmsPostingChargeTypes::resolvePositionDesignation($employee, (string) $chargeType);
+        $this->extensionForm['chargeDesignationId'] = $designation ? (string) $designation->getKey() : '';
+        $this->syncExtensionChargeDesignationName($employee, $designation);
+    }
+
+    protected function syncExtensionChargeDesignationName(
+        ?HrmsEmployee $employee = null,
+        ?HrmsDesignation $designation = null,
+    ): void {
+        $designationId = $this->extensionForm['chargeDesignationId'] ?? null;
+        if (! filled($designationId)) {
+            $this->extensionForm['chargeDesignationName'] = '';
+
+            return;
+        }
+
+        $employee ??= HrmsEmployee::query()->find($this->actionEmployeeId);
+        $designation ??= HrmsDesignation::query()->find((int) $designationId);
+
+        $this->extensionForm['chargeDesignationName'] = $designation
+            ? HrmsNavttcRoleLevels::designationDisplayName($designation, $employee)
+            : '';
+    }
+
+    protected function recalculateExtensionChargePeriodTo(): void
+    {
+        $period = $this->extensionForm['chargePeriod'] ?? null;
+        $from = $this->parsePostingDateInput($this->extensionForm['chargePeriodFrom'] ?? null);
+        $end = HrmsPostingChargeTypes::periodEndDate(is_string($period) ? $period : null, $from);
+
+        if ($end) {
+            $this->extensionForm['chargePeriodTo'] = $end->format('d-m-Y');
+        }
+    }
+
+    protected function recalculateExtensionChargeDuration(): void
+    {
+        $from = $this->parsePostingDateInput($this->extensionForm['chargePeriodFrom'] ?? null);
+        $to = $this->parsePostingDateInput($this->extensionForm['chargePeriodTo'] ?? null);
+
+        if (! filled($from) || ! filled($to)) {
+            return;
+        }
+
+        try {
+            $start = Carbon::parse($from)->startOfDay();
+            $end = Carbon::parse($to)->startOfDay();
+            if ($end->lt($start)) {
+                return;
+            }
+
+            $this->extensionForm['chargeDuration'] = $this->formatInclusiveDuration($start, $end);
+        } catch (\Throwable) {
+            // Keep existing duration on parse errors.
+        }
     }
 
     protected function recalculateExtensionExpiry(): void
