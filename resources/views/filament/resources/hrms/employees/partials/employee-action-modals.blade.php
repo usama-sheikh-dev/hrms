@@ -554,6 +554,7 @@
                                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Penalty') }}</th>
                                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Date of Penalty') }}</th>
                                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Authority') }}</th>
+                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Remarks') }}</th>
                                         <th class="px-3 py-2 text-end text-xs font-semibold text-slate-700 w-12"></th>
                                     </tr>
                                 </thead>
@@ -564,6 +565,7 @@
                                             <td class="px-3 py-2 text-sm text-slate-600">{{ $action['penalty'] }}</td>
                                             <td class="px-3 py-2 text-sm text-slate-600">{{ $action['dateOfPenalty'] }}</td>
                                             <td class="px-3 py-2 text-sm text-slate-600">{{ $action['authority'] }}</td>
+                                            <td class="px-3 py-2 text-sm text-slate-600 max-w-[220px] break-words">{{ $action['remarks'] ?? '—' }}</td>
                                             <td class="px-3 py-2 text-end">
                                                 <button
                                                     type="button"
@@ -622,6 +624,14 @@
                         errorKey="disciplinaryForm.authority"
                         :placeholder="__('Authority that imposed the penalty')"
                         :colSpan="$twoCol"
+                    />
+                    <x-hrms.form-textarea-field
+                        wireModel="disciplinaryForm.remarks"
+                        :label="__('Remarks')"
+                        errorKey="disciplinaryForm.remarks"
+                        :placeholder="__('Specification (if any)')"
+                        :rows="3"
+                        colSpan="col-span-12"
                     />
                 </div>
                 <div class="flex justify-end gap-2">

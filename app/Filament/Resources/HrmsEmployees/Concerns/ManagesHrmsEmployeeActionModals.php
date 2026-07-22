@@ -856,6 +856,7 @@ trait ManagesHrmsEmployeeActionModals
             'penalty' => '',
             'dateOfPenalty' => now()->format('Y-m-d'),
             'authority' => '',
+            'remarks' => '',
         ];
         $this->disciplinaryDocumentFile = null;
 
@@ -871,6 +872,7 @@ trait ManagesHrmsEmployeeActionModals
                     'penalty' => HrmsDisciplinaryPenalties::penaltyLabel($row->actionType),
                     'dateOfPenalty' => $row->actionDate?->format('d-m-Y') ?: '—',
                     'authority' => (string) ($row->authority ?: '—'),
+                    'remarks' => (string) ($row->remarks ?: '—'),
                 ])
                 ->values()
                 ->all()
@@ -902,7 +904,7 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        foreach (['authority'] as $field) {
+        foreach (['authority', 'remarks'] as $field) {
             if (($this->disciplinaryForm[$field] ?? null) === '') {
                 $this->disciplinaryForm[$field] = null;
             }
@@ -915,6 +917,7 @@ trait ManagesHrmsEmployeeActionModals
             'disciplinaryForm.penalty' => ['required', 'string', 'max:100'],
             'disciplinaryForm.dateOfPenalty' => ['required', 'date'],
             'disciplinaryForm.authority' => ['nullable', 'string', 'max:255'],
+            'disciplinaryForm.remarks' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $form = $validated['disciplinaryForm'];
@@ -935,7 +938,7 @@ trait ManagesHrmsEmployeeActionModals
             'incidentDate' => null,
             'orderReference' => null,
             'description' => null,
-            'remarks' => null,
+            'remarks' => $form['remarks'] ?: null,
             'documentPath' => null,
         ]);
 
