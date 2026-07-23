@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\HrmsEmployee;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+
+/**
+ * Remaining employment / contract term for employee list display and alerts.
+ */
+final class HrmsEmployeeEmploymentEnd
+{
+    /** Day-based types (contract / short term / resource person): red at ≤15 days. */
+    public const WARNING_DAYS = 15;
+
+    /** Regular / Deputation: red at ≤15 months remaining. */
+    public const WARNING_MONTHS = 15;
+
+    /** Regular / Deputation: show years when remaining is more than this many months. */
+    public const YEARS_DISPLAY_THRESHOLD_MONTHS = 20;
+
+    /**
+     * @return array{
+     *     endDate: ?Carbon,
+     *     daysRemaining: ?int,
+     *     label: string,
+     *     unit: 'years'|'months'|'days'|null,
+     *     isExpiringSoon: bool,
+     *     isExpired: bool,
+     *     badgeClasses: ?string
+     * }
+     */
+    public static function summarize(HrmsEmployee $employee): array
+    {
+        $endDate = self::resolveEndDate($employee);
+
+        if (! $endDate) {
+            return [
+                'endDate' => null,
+                'daysRemaining' => null,
+                'label' => '—',
+                'unit' => null,
+                'isExpiringSoon' => false,
+                'isExpired' => false,
+                'badgeClasses' => null,
+            ];
+        }
+
+        $today = now()->startOfDay();
+        $end = $endDate->copy()->startOfDay();
+        $daysRemaining = (int) $today->diffInDays($end, false);
+        $isExpired = $daysRemaining < 0;
+        $baseUnit = self::displayUnit($employee);
+
+        if ($isExpired) {
+            return [
+                'endDate' => $end,
+                'daysRemaining' => $daysRemaining,
+                'label' => 'Ended',
+                'unit' => $baseUnit,
+                'isExpiringSoon' => false,
+                'isExpired' => true,
+                'badgeClasses' => self::badgeClasses(true, false),
+            ];
+        }
+
+        if ($baseUnit === 'months') {
+            $months = max(0, (int) $today->diffInMonths($end, false));
+            $isExpiringSoon = $months <= self::WARNING_MONTHS;
+
+            if ($months < 1) {
+                $label = $daysRemaining.' day'.($daysRemaining === 1 ? '' : 's');
+                $unit = 'days';
+            } elseif ($months > self::YEARS_DISPLAY_THRESHOLD_MONTHS) {
+                $label = self::formatYearsLabel($months);
+                $unit = 'years';
+            } else {
+                $label = $months.' month'.($months === 1 ? '' : 's');
+                $unit = 'months';
+            }
+
+            return [
+                'endDate' => $end,
+                'daysRemaining' => $daysRemaining,
+                'label' => $label,
+                'unit' => $unit,
+                'isExpiringSoon' => $isExpiringSoon,
+                'isExpired' => false,
+                'badgeClasses' => self::badgeClasses(false, $isExpiringSoon),
+            ];
+        }
+
+        $isExpiringSoon = $daysRemaining <= self::WARNING_DAYS;
+        $label = max(0, $daysRemaining).' day'.($daysRemaining === 1 ? '' : 's');
+
+        return [
+            'endDate' => $end,
+            'daysRemaining' => $daysRemaining,
+            'label' => $label,
+            'unit' => 'days',
+            'isExpiringSoon' => $isExpiringSoon,
+            'isExpired' => false,
+            'badgeClasses' => self::badgeClasses(false, $isExpiringSoon),
+        ];
+    }
+
+    /**
+     * Status-style badge: green while time remains; red when ended or near completion.
+     */
+    public static function badgeClasses(bool $isExpired, bool $isExpiringSoon): string
+    {
+        if ($isExpired || $isExpiringSoon) {
+            return 'badge bg-danger/10 text-danger';
+        }
+
+        return 'badge bg-success/10 text-success';
+    }
+
+    public static function resolveEndDate(HrmsEmployee $employee): ?Carbon
+    {
+        $code = (string) ($employee->employeeType?->code ?? '');
+
+        $candidates = match ($code) {
+            'contract' => [
+                $employee->contractExpiryDate,
+                $employee->contractInitialExpiryDate,
+                $employee->dateOfRetirement,
+            ],
+            'deputation' => [
+                $employee->deputationExpiryDate,
+                $employee->deputationCompletionDate,
+                $employee->dateOfRetirement,
+            ],
+            'short_term_expert', 'resource_person' => [
+                $employee->resourcePersonExpiryDate,
+                $employee->dateOfRetirement,
+            ],
+            default => [
+                $employee->dateOfRetirement,
+            ],
+        };
+
+        foreach ($candidates as $value) {
+            $parsed = self::asCarbon($value);
+            if ($parsed) {
+                return $parsed;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Regular + Deputation → months (may display as years); Contract / Short Term / Resource Person → days.
+     */
+    public static function displayUnit(HrmsEmployee $employee): string
+    {
+        $code = (string) ($employee->employeeType?->code ?? '');
+
+        return match ($code) {
+            'contract', 'short_term_expert', 'resource_person' => 'days',
+            default => 'months',
+        };
+    }
+
+    private static function formatYearsLabel(int $months): string
+    {
+        $years = intdiv($months, 12);
+        $remainderMonths = $months % 12;
+
+        $parts = [
+            $years.' year'.($years === 1 ? '' : 's'),
+        ];
+
+        if ($remainderMonths > 0) {
+            $parts[] = $remainderMonths.' month'.($remainderMonths === 1 ? '' : 's');
+        }
+
+        return implode(' ', $parts);
+    }
+
+    private static function asCarbon(mixed $value): ?Carbon
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if ($value instanceof CarbonInterface) {
+            return Carbon::instance($value)->startOfDay();
+        }
+
+        try {
+            return Carbon::parse((string) $value)->startOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+}

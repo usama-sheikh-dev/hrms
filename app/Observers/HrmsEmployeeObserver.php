@@ -7,6 +7,7 @@ namespace App\Observers;
 use App\Models\HrmsEmployee;
 use App\Models\User;
 use App\Services\HrmsEmployeeCodeGenerator;
+use App\Services\HrmsEmployeeFileNumber;
 use App\Support\HrmsDesignationPlacement;
 
 class HrmsEmployeeObserver
@@ -15,6 +16,10 @@ class HrmsEmployeeObserver
     {
         if ($employee->employeeCode === null || $employee->employeeCode === '') {
             $employee->employeeCode = HrmsEmployeeCodeGenerator::next();
+        }
+
+        if ($employee->empNumber === null || $employee->empNumber === '') {
+            $employee->empNumber = HrmsEmployeeFileNumber::next();
         }
 
         $employee->isActive = true;

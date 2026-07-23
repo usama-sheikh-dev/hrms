@@ -22,6 +22,8 @@ class HrmsDesignation extends Model
         'name',
         'payScaleLabel',
         'allowsTimeScale',
+        'timeScaleBps',
+        'timeScaleDate',
         'roleLevelCode',
         'level',
         'status',
@@ -40,6 +42,8 @@ class HrmsDesignation extends Model
             'positionId' => 'integer',
             'projectId' => 'integer',
             'allowsTimeScale' => 'boolean',
+            'timeScaleBps' => 'integer',
+            'timeScaleDate' => 'date',
             'orgHeadId' => 'integer',
             'orgRegionalOfficeId' => 'integer',
             'orgSubOfficeId' => 'integer',
@@ -115,21 +119,12 @@ class HrmsDesignation extends Model
                 ! $withoutProject && filled($projectId),
                 fn ($query) => $query->where('projectId', (int) $projectId),
             )
-            ->with('project:id,name')
             ->orderBy('payScaleLabel')
             ->orderBy('name')
             ->get()
-            ->mapWithKeys(function (self $designation): array {
-                $parts = [$designation->name];
-                if (filled($designation->payScaleLabel)) {
-                    $parts[] = $designation->payScaleLabel;
-                }
-                if ($designation->project && filled($designation->project->name)) {
-                    $parts[] = $designation->project->name;
-                }
-
-                return [(int) $designation->id => implode(' — ', $parts)];
-            })
+            ->mapWithKeys(fn (self $designation): array => [
+                (string) $designation->id => (string) $designation->name,
+            ])
             ->all();
     }
 

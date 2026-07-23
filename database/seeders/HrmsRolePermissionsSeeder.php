@@ -22,11 +22,16 @@ class HrmsRolePermissionsSeeder extends Seeder
         $employeeAttendanceMark = ['create' => 0, 'read' => 0, 'update' => 1, 'delete' => 0];
 
         $matrix = [
+            // Portal: HRMS Administrator — full access (also short-circuits in Hrms::can).
             'HRMS_ADMIN' => [
                 'HRMS_DASHBOARD' => $full,
                 'HRMS_ORG_UNITS' => $full,
                 'HRMS_EMPLOYEE_TYPES' => $full,
                 'HRMS_DESIGNATIONS' => $full,
+                'HRMS_PSDP_PROJECTS' => $full,
+                'HRMS_SHORT_TERM_PROJECTS' => $full,
+                'HRMS_QUOTAS' => $full,
+                'HRMS_ACCOMMODATION_TYPES' => $full,
                 'HRMS_EMPLOYEES' => $full,
                 'HRMS_EMPLOYEE_DOCUMENTS' => $full,
                 'HRMS_ATTENDANCE' => $full,
@@ -40,10 +45,35 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_SELF_PROFILE' => $full,
                 'HRMS_SELF_PAYSLIP' => $full,
             ],
+            // Portal: Directors & Senior Officials — view only (no create/update/delete / approve / payroll run).
+            'HRMS_DIRECTOR' => [
+                'HRMS_DASHBOARD' => $readOnly,
+                'HRMS_ORG_UNITS' => $readOnly,
+                'HRMS_EMPLOYEE_TYPES' => $readOnly,
+                'HRMS_DESIGNATIONS' => $readOnly,
+                'HRMS_PSDP_PROJECTS' => $readOnly,
+                'HRMS_SHORT_TERM_PROJECTS' => $readOnly,
+                'HRMS_QUOTAS' => $readOnly,
+                'HRMS_ACCOMMODATION_TYPES' => $readOnly,
+                'HRMS_EMPLOYEES' => $readOnly,
+                'HRMS_EMPLOYEE_DOCUMENTS' => $readOnly,
+                'HRMS_ATTENDANCE' => $readOnly,
+                'HRMS_LEAVE' => $readOnly,
+                'HRMS_PAYROLL' => $readOnly,
+                'HRMS_RECRUITMENT' => $readOnly,
+                'HRMS_REPORTS' => $readOnly,
+                'HRMS_KNOWLEDGE_HUB' => $readOnly,
+                'HRMS_SELF_PROFILE' => $readOnly,
+                'HRMS_SELF_PAYSLIP' => $readOnly,
+            ],
             'HRMS_HR' => [
                 'HRMS_DASHBOARD' => $full,
                 'HRMS_ORG_UNITS' => $full,
                 'HRMS_DESIGNATIONS' => $full,
+                'HRMS_PSDP_PROJECTS' => $full,
+                'HRMS_SHORT_TERM_PROJECTS' => $full,
+                'HRMS_QUOTAS' => $full,
+                'HRMS_ACCOMMODATION_TYPES' => $full,
                 'HRMS_EMPLOYEES' => $full,
                 'HRMS_EMPLOYEE_DOCUMENTS' => $full,
                 'HRMS_ATTENDANCE' => $full,

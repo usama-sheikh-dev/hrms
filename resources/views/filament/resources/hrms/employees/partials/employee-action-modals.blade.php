@@ -4,8 +4,6 @@
 
     $officeScopeOptions = $this->officeScopeOptionsForActionModals();
     $designations = $this->designationOptionsForActionModals();
-    $chargeTypes = \App\Support\HrmsPostingChargeTypes::options();
-    $chargePeriods = \App\Support\HrmsPostingChargeTypes::periodOptions();
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $modal = $this->activeEmployeeActionModal;
     $postingScope = $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
@@ -52,7 +50,7 @@
             'description' => __('Change the employee type and related terms.'),
             'icon' => 'ri-user-settings-line',
             'iconClass' => 'text-indigo-600 bg-indigo-50',
-            'available' => false,
+            'available' => true,
         ],
         [
             'key' => 'death_case',
@@ -60,7 +58,7 @@
             'description' => __('Record death case details for the employee.'),
             'icon' => 'ri-heart-pulse-line',
             'iconClass' => 'text-slate-600 bg-slate-100',
-            'available' => false,
+            'available' => true,
         ],
         [
             'key' => 'disciplinary',
@@ -117,8 +115,8 @@
     <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" wire:keydown.escape.window="$wire.closeEmployeeActionModal()">
         <div @class([
             'hrms-employee-action-modal hrms-ref-form-user-mgmt-layout w-full max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl',
-            'max-w-4xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records'], true),
-            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records'], true),
+            'max-w-4xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records', 'death_case'], true),
+            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records', 'death_case'], true),
         ]) @click.stop>
             @if($modal === 'picker')
                 <div class="flex items-start justify-between gap-3 mb-1">
@@ -319,198 +317,122 @@
                             </x-hrms.form-select-field>
                         @endif
 
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.orgWingId"
-                            :label="__('Wing')"
-                            :required="true"
-                            errorKey="postingForm.orgWingId"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select wing') }}</option>
-                            @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_WING) as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
+                            <x-hrms.form-select-field
+                                wireModel="postingForm.orgWingId"
+                                :label="__('Wing')"
+                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_WING)"
+                                errorKey="postingForm.orgWingId"
+                                :colSpan="$twoCol"
+                            >
+                                <option value="">{{ __('Select wing') }}</option>
+                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_WING) as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </x-hrms.form-select-field>
+                        @endif
 
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.orgSectionId"
-                            :label="__('Section')"
-                            errorKey="postingForm.orgSectionId"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select section') }}</option>
-                            @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION) as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
+                            <x-hrms.form-select-field
+                                wireModel="postingForm.orgSectionId"
+                                :label="__('Section')"
+                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SECTION)"
+                                errorKey="postingForm.orgSectionId"
+                                :colSpan="$twoCol"
+                            >
+                                <option value="">{{ __('Select section') }}</option>
+                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION) as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </x-hrms.form-select-field>
+                        @endif
 
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.orgSubSection1Id"
-                            :label="__('Deputy Director')"
-                            errorKey="postingForm.orgSubSection1Id"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select deputy director') }}</option>
-                            @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1) as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
+                            <x-hrms.form-select-field
+                                wireModel="postingForm.orgSubSection1Id"
+                                :label="__('Deputy Director')"
+                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)"
+                                errorKey="postingForm.orgSubSection1Id"
+                                :colSpan="$twoCol"
+                            >
+                                <option value="">{{ __('Select deputy director') }}</option>
+                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1) as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </x-hrms.form-select-field>
+                        @endif
 
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.orgSubSection2Id"
-                            :label="__('Assistant Director')"
-                            errorKey="postingForm.orgSubSection2Id"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select assistant director') }}</option>
-                            @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2) as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
+                            <x-hrms.form-select-field
+                                wireModel="postingForm.orgSubSection2Id"
+                                :label="__('Assistant Director')"
+                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)"
+                                errorKey="postingForm.orgSubSection2Id"
+                                :colSpan="$twoCol"
+                            >
+                                <option value="">{{ __('Select assistant director') }}</option>
+                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2) as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </x-hrms.form-select-field>
+                        @endif
 
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">
-                                {{ __('Joining Date / Period From') }} <span class="text-danger">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                wire:model.live="postingForm.dateFrom"
-                                class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateFrom') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                                data-max-date="today"
+                        @if($this->postingUsesPeriodFields())
+                            <div class="{{ $twoCol }}">
+                                <label class="ti-form-label mb-2 block">
+                                    {{ __('Joining Date / Period From') }} <span class="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    wire:model.live="postingForm.dateFrom"
+                                    class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateFrom') border-danger @enderror"
+                                    placeholder="dd-mm-yyyy"
+                                    autocomplete="off"
+                                    readonly
+                                    data-max-date="today"
+                                />
+                                @error('postingForm.dateFrom')
+                                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                                @enderror
+                            </div>
+
+                            <div class="{{ $twoCol }}">
+                                <label class="ti-form-label mb-2 block">{{ __('Period To') }}</label>
+                                <input
+                                    type="text"
+                                    wire:model.live="postingForm.dateTo"
+                                    class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateTo') border-danger @enderror"
+                                    placeholder="dd-mm-yyyy"
+                                    autocomplete="off"
+                                    readonly
+                                />
+                                @error('postingForm.dateTo')
+                                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                                @enderror
+                            </div>
+
+                            <x-reusable-text-field
+                                wireModel="postingForm.duration"
+                                :label="$this->postingDurationUnitLabel()"
+                                errorKey="postingForm.duration"
+                                type="number"
+                                :readonly="true"
+                                :placeholder="__('Auto from period')"
+                                :colSpan="$twoCol"
                             />
-                            @error('postingForm.dateFrom')
-                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                            @enderror
-                        </div>
+                        @endif
 
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('Period To') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="postingForm.dateTo"
-                                class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateTo') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
+                        @if($this->postingIsAdminPool())
+                            <x-hrms.form-textarea-field
+                                wireModel="postingForm.remarks"
+                                :label="__('Description')"
+                                :required="true"
+                                errorKey="postingForm.remarks"
+                                :placeholder="__('Enter Admin Pool details')"
+                                :rows="4"
+                                :colSpan="'col-span-12'"
                             />
-                            @error('postingForm.dateTo')
-                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <x-reusable-text-field
-                            wireModel="postingForm.duration"
-                            :label="__('Duration')"
-                            errorKey="postingForm.duration"
-                            :placeholder="__('Auto from period, or enter manually')"
-                            :colSpan="$twoCol"
-                        />
-                    </div>
-                </div>
-
-                <div class="mb-4 border-t border-slate-100 pt-4">
-                    <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Additional / Current / Acting / Look After Charge') }}</h4>
-                    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.chargeType"
-                            :label="__('Type of Charge')"
-                            errorKey="postingForm.chargeType"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select type') }}</option>
-                            @foreach($chargeTypes as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
-
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.chargeDesignationId"
-                            :label="__('Position')"
-                            errorKey="postingForm.chargeDesignationId"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select position') }}</option>
-                            @foreach($designations as $designation)
-                                <option value="{{ $designation['id'] }}">{{ $designation['name'] }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
-
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.chargePeriod"
-                            :label="__('Charge Period')"
-                            errorKey="postingForm.chargePeriod"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select period') }}</option>
-                            @foreach($chargePeriods as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
-
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('Period From') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="postingForm.chargePeriodFrom"
-                                class="form-control w-full hrms-flatpickr-date-input"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                            />
-                        </div>
-
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('Period To') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="postingForm.chargePeriodTo"
-                                class="form-control w-full hrms-flatpickr-date-input @error('postingForm.chargePeriodTo') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                            />
-                            @error('postingForm.chargePeriodTo')
-                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <x-reusable-text-field
-                            wireModel="postingForm.chargeDuration"
-                            :label="__('Duration')"
-                            errorKey="postingForm.chargeDuration"
-                            :colSpan="$twoCol"
-                        />
-                    </div>
-                </div>
-
-                <div class="mb-4 border-t border-slate-100 pt-4">
-                    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                        <x-reusable-text-field
-                            wireModel="postingForm.durationRemaining"
-                            :label="__('Duration (Remaining)')"
-                            errorKey="postingForm.durationRemaining"
-                            :readonly="true"
-                            :colSpan="$twoCol"
-                        />
-
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('End Date') }}</label>
-                            <input
-                                type="text"
-                                value="{{ $this->postingForm['endDate'] ?? '' }}"
-                                class="form-control w-full bg-light cursor-default"
-                                readonly
-                                placeholder="dd-mm-yyyy"
-                            />
-                            <p class="text-[11px] text-slate-500 mt-1">{{ __('Auto-calculated from employee type / date of birth (till age 60 where applicable).') }}</p>
-                        </div>
-
-                        <x-hrms.form-textarea-field
-                            wireModel="postingForm.remarks"
-                            :label="__('Remarks')"
-                            errorKey="postingForm.remarks"
-                            :rows="2"
-                            colSpan="col-span-12"
-                        />
+                        @endif
                     </div>
                 </div>
 
@@ -554,6 +476,7 @@
                                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Penalty') }}</th>
                                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Date of Penalty') }}</th>
                                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Authority') }}</th>
+                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Remarks') }}</th>
                                         <th class="px-3 py-2 text-end text-xs font-semibold text-slate-700 w-12"></th>
                                     </tr>
                                 </thead>
@@ -564,6 +487,7 @@
                                             <td class="px-3 py-2 text-sm text-slate-600">{{ $action['penalty'] }}</td>
                                             <td class="px-3 py-2 text-sm text-slate-600">{{ $action['dateOfPenalty'] }}</td>
                                             <td class="px-3 py-2 text-sm text-slate-600">{{ $action['authority'] }}</td>
+                                            <td class="px-3 py-2 text-sm text-slate-600 max-w-[220px] break-words">{{ $action['remarks'] ?? '—' }}</td>
                                             <td class="px-3 py-2 text-end">
                                                 <button
                                                     type="button"
@@ -622,6 +546,14 @@
                         errorKey="disciplinaryForm.authority"
                         :placeholder="__('Authority that imposed the penalty')"
                         :colSpan="$twoCol"
+                    />
+                    <x-hrms.form-textarea-field
+                        wireModel="disciplinaryForm.remarks"
+                        :label="__('Remarks')"
+                        errorKey="disciplinaryForm.remarks"
+                        :placeholder="__('Specification (if any)')"
+                        :rows="3"
+                        colSpan="col-span-12"
                     />
                 </div>
                 <div class="flex justify-end gap-2">
@@ -752,10 +684,14 @@
                 @include('filament.resources.hrms.employees.partials.medical-reimbursement-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'extension')
                 @include('filament.resources.hrms.employees.partials.extension-action-modal', ['twoCol' => $twoCol])
+            @elseif($modal === 'employment_type_change')
+                @include('filament.resources.hrms.employees.partials.employment-type-change-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'documents')
                 @include('filament.resources.hrms.employees.partials.documents-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'service_records')
                 @include('filament.resources.hrms.employees.partials.service-records-action-modal')
+            @elseif($modal === 'death_case')
+                @include('filament.resources.hrms.employees.partials.death-case-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'transfer')
                 <div class="flex items-start justify-between gap-3 mb-4">
                     <div class="flex items-center gap-2 min-w-0">

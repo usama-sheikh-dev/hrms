@@ -24,7 +24,7 @@
 </div>
 
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-reusable-text-field wireModel="documentsForm.empNumber" :label="__('File Number')" errorKey="documentsForm.empNumber" :placeholder="__('Unique employee ID if assigned')" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="documentsForm.empNumber" :label="__('File Number')" errorKey="documentsForm.empNumber" :placeholder="__('e.g. F.NO 1-353/2026-Admin')" :colSpan="$twoCol" />
     <x-hrms.form-select-field wireModel="documentsForm.qualificationId" :label="__('Highest Qualification')" errorKey="documentsForm.qualificationId" :colSpan="$twoCol">
         <option value="">{{ __('Select highest qualification') }}</option>
         @foreach($this->qualificationOptions as $id => $name)

@@ -23,7 +23,7 @@
             </x-reusable-page-breadcrumb>
 
             <x-hrms.employee-details-sections
-                layout="unified"
+                layout="cards"
                 :employee="$employee"
                 :heading-name="$headingName"
                 :role-label="$roleLabel"

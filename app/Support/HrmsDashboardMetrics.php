@@ -6,12 +6,16 @@ namespace App\Support;
 
 use App\Models\HrmsAttendance;
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeHouseRequisition;
+use App\Models\HrmsEmployeeMedicalReimbursement;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsJob;
 use App\Models\HrmsLeaveRequest;
 use App\Support\HrmsAttendanceStatuses;
+use App\Support\HrmsBudgetCalculator;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Read-only executive dashboard KPIs — reads stored rows only, no business logic.
@@ -324,6 +328,69 @@ final class HrmsDashboardMetrics
             'present' => $present,
             'absent' => $absent,
             'late' => $late,
+        ];
+    }
+
+    /**
+     * Dashboard totals for House Requisition and Medical Reimbursement calculators.
+     *
+     * @return array{
+     *     houseTotal: float,
+     *     houseBudget: float,
+     *     houseBalance: float,
+     *     houseCount: int,
+     *     medicalTotal: float,
+     *     medicalBudget: float,
+     *     medicalBalance: float,
+     *     medicalCount: int,
+     * }
+     */
+    public static function houseMedicalTotals(): array
+    {
+        $empty = [
+            'houseTotal' => 0.0,
+            'houseBudget' => 0.0,
+            'houseBalance' => 0.0,
+            'houseCount' => 0,
+            'medicalTotal' => 0.0,
+            'medicalBudget' => 0.0,
+            'medicalBalance' => 0.0,
+            'medicalCount' => 0,
+        ];
+
+        if (! Schema::hasTable('hrms_employee_house_requisitions')
+            || ! Schema::hasTable('hrms_employee_medical_reimbursements')) {
+            return $empty;
+        }
+
+        $house = HrmsEmployeeHouseRequisition::query()
+            ->selectRaw('COUNT(*) as aggregate_count')
+            ->selectRaw('COALESCE(SUM(expenditure), 0) as total_expenditure')
+            ->selectRaw('COALESCE(SUM(amountPaidForPeriod), 0) as total_paid')
+            ->selectRaw('COALESCE(SUM(budgetAllocated), 0) as total_budget')
+            ->selectRaw('COALESCE(SUM(balance), 0) as total_balance')
+            ->first();
+
+        $medical = HrmsEmployeeMedicalReimbursement::query()
+            ->selectRaw('COUNT(*) as aggregate_count')
+            ->selectRaw('COALESCE(SUM(reimbursementAmount), 0) as total_amount')
+            ->selectRaw('COALESCE(SUM(budgetAllocated), 0) as total_budget')
+            ->selectRaw('COALESCE(SUM(balance), 0) as total_balance')
+            ->first();
+
+        $houseExpenditure = (float) ($house->total_expenditure ?? 0);
+        $housePaid = (float) ($house->total_paid ?? 0);
+
+        return [
+            // Prefer recorded expenditure; fall back to amount paid for hired cases.
+            'houseTotal' => $houseExpenditure > 0 ? $houseExpenditure : $housePaid,
+            'houseBudget' => (float) ($house->total_budget ?? 0),
+            'houseBalance' => (float) ($house->total_balance ?? 0),
+            'houseCount' => (int) ($house->aggregate_count ?? 0),
+            'medicalTotal' => (float) ($medical->total_amount ?? 0),
+            'medicalBudget' => (float) ($medical->total_budget ?? 0),
+            'medicalBalance' => (float) ($medical->total_balance ?? 0),
+            'medicalCount' => (int) ($medical->aggregate_count ?? 0),
         ];
     }
 

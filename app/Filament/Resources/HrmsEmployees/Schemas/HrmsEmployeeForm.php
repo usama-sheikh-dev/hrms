@@ -338,22 +338,72 @@ class HrmsEmployeeForm
                             }),
                         Select::make('positionProjectId')
                             ->label('Project Name')
-                            ->options(fn (): array => HrmsPositionProject::query()
-                                ->active()
-                                ->whereIn('code', ['SDP', 'PMYSDP'])
-                                ->orderBy('name', 'asc')
-                                ->pluck('name', 'id')
-                                ->all())
+                            ->options(fn (callable $get): array => HrmsPositionProject::selectOptionsForEmployeeType(
+                                $get('employeeTypeId'),
+                            ))
                             ->native(true)
                             ->placeholder('Select project')
                             ->live()
-                            ->visible(fn (callable $get): bool => self::isContractPsdp($get('employeeTypeId'), $get('contractScheme')))
-                            ->required(fn (callable $get): bool => self::isContractPsdp($get('employeeTypeId'), $get('contractScheme')))
+                            ->visible(fn (callable $get): bool => self::isContractPsdp($get('employeeTypeId'), $get('contractScheme'))
+                                || self::isShortTermEmploymentType($get('employeeTypeId')))
+                            ->required(fn (callable $get): bool => self::isContractPsdp($get('employeeTypeId'), $get('contractScheme'))
+                                || self::isShortTermEmploymentType($get('employeeTypeId')))
+                            ->dehydrated()
                             ->afterStateUpdated(function (callable $set): void {
                                 $set('designationId', null);
                                 $set('payScaleId', null);
                             }),
+                        Select::make('designationId')
+                            ->label(fn (callable $get): string => self::isDeputationEmploymentType($get('employeeTypeId'))
+                                ? 'Deputation against the post of'
+                                : 'Designation')
+                            ->options(fn (callable $get): array => HrmsDesignation::selectOptionsForEmployeeType(
+                                $get('employeeTypeId'),
+                                $get('positionProjectId'),
+                                self::isContractSpps($get('employeeTypeId'), $get('contractScheme'))
+                                    || self::isResourcePersonEmploymentType($get('employeeTypeId')),
+                            ))
+                            ->native(true)
+                            ->placeholder(fn (callable $get): string => self::contractDesignationPlaceholder($get))
+                            ->disabled(function (callable $get): bool {
+                                if (self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
+                                    return true;
+                                }
 
+                                if (self::isShortTermEmploymentType($get('employeeTypeId'))) {
+                                    return ! filled($get('positionProjectId'));
+                                }
+
+                                if (self::isRegularEmploymentType($get('employeeTypeId'))
+                                    || self::isDeputationEmploymentType($get('employeeTypeId'))) {
+                                    return ! filled($get('employeeTypeId'));
+                                }
+
+                                if (self::isContractEmploymentType($get('employeeTypeId'))) {
+                                    return ! self::canSelectContractDesignation($get);
+                                }
+
+                                return true;
+                            })
+                            ->dehydrated()
+                            ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))
+                                || self::isDeputationEmploymentType($get('employeeTypeId'))
+                                || self::isContractEmploymentType($get('employeeTypeId'))
+                                || self::isResourcePersonEmploymentType($get('employeeTypeId'))
+                                || self::isShortTermEmploymentType($get('employeeTypeId')))
+                            ->required(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))
+                                || self::isDeputationEmploymentType($get('employeeTypeId'))
+                                || self::isContractEmploymentType($get('employeeTypeId'))
+                                || self::isResourcePersonEmploymentType($get('employeeTypeId'))
+                                || self::isShortTermEmploymentType($get('employeeTypeId')))
+                            ->live()
+                            ->afterStateUpdated(function (callable $set, mixed $state, callable $get): void {
+                                if (self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
+                                    return;
+                                }
+
+                                self::syncPayScaleFromDesignation($set, $state);
+                            }),
                         // --- Regular only ---
                         self::hrmsDateField('governmentServiceEntryDate', 'Date of Entry into Government Service', maxDate: 'today')
                             ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId')))
@@ -376,53 +426,6 @@ class HrmsEmployeeForm
                                 self::syncContractDates($set, $get);
                                 self::syncFixedTermDates($set, $get);
                             }),
-                        Select::make('designationId')
-                            ->label(fn (callable $get): string => self::isDeputationEmploymentType($get('employeeTypeId'))
-                                ? 'Deputation against the post of'
-                                : 'Designation')
-                            ->options(fn (callable $get): array => HrmsDesignation::selectOptionsForEmployeeType(
-                                $get('employeeTypeId'),
-                                $get('positionProjectId'),
-                                self::isContractSpps($get('employeeTypeId'), $get('contractScheme'))
-                                    || self::isResourcePersonEmploymentType($get('employeeTypeId'))
-                                    || self::isShortTermEmploymentType($get('employeeTypeId')),
-                            ))
-                            ->native(true)
-                            ->placeholder(fn (callable $get): string => self::contractDesignationPlaceholder($get))
-                            ->disabled(function (callable $get): bool {
-                                if (self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
-                                    return true;
-                                }
-
-                                if (self::isRegularEmploymentType($get('employeeTypeId'))
-                                    || self::isDeputationEmploymentType($get('employeeTypeId'))
-                                    || self::isShortTermEmploymentType($get('employeeTypeId'))) {
-                                    return ! filled($get('employeeTypeId'));
-                                }
-
-                                if (self::isContractEmploymentType($get('employeeTypeId'))) {
-                                    return ! self::canSelectContractDesignation($get);
-                                }
-
-                                return true;
-                            })
-                            ->dehydrated()
-                            ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))
-                                || self::isDeputationEmploymentType($get('employeeTypeId'))
-                                || self::isContractEmploymentType($get('employeeTypeId'))
-                                || self::isResourcePersonEmploymentType($get('employeeTypeId'))
-                                || self::isShortTermEmploymentType($get('employeeTypeId')))
-                            ->required(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))
-                                || self::isDeputationEmploymentType($get('employeeTypeId'))
-                                || self::isContractEmploymentType($get('employeeTypeId'))
-                                || self::isResourcePersonEmploymentType($get('employeeTypeId'))
-                                || self::isShortTermEmploymentType($get('employeeTypeId')))
-                            ->live()
-                            ->afterStateUpdated(function (callable $set, callable $get): void {
-                                if (! self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
-                                    self::syncPayScaleFromDesignation($set, $get('designationId'));
-                                }
-                            }),
                         Select::make('payScaleId')
                             ->label(fn (callable $get): string => self::isDeputationEmploymentType($get('employeeTypeId'))
                                 ? 'Pay Scale in NAVTTC'
@@ -430,7 +433,7 @@ class HrmsEmployeeForm
                             ->options(fn (callable $get): array => self::payScaleOptionsForDesignation($get('designationId')))
                             ->native(true)
                             ->placeholder(fn (callable $get): string => filled($get('designationId'))
-                                ? 'Select pay scale'
+                                ? 'Pay scale from designation'
                                 : 'Select designation first')
                             ->searchable(false)
                             ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))
@@ -441,6 +444,7 @@ class HrmsEmployeeForm
                                 || self::isDeputationEmploymentType($get('employeeTypeId'))
                                 || self::isContractEmploymentType($get('employeeTypeId'))
                                 || self::isShortTermEmploymentType($get('employeeTypeId')))
+                            // Keep enabled so Livewire can update the selected value; only one option is offered.
                             ->disabled(fn (callable $get): bool => ! filled($get('designationId')))
                             ->dehydrated(),
                         Select::make('quotaId')
@@ -552,21 +556,19 @@ class HrmsEmployeeForm
                             ->disabled()
                             ->dehydrated(),
 
-                        // --- Resource Person / Short Term (89-day term) ---
-                        Select::make('resourcePersonTermDays')
-                            ->label('Term (in days)')
-                            ->options(self::dayTermOptions())
+                        // --- Resource Person / Short Term (fixed term in days) ---
+                        TextInput::make('resourcePersonTermDays')
+                            ->label('Duration (days)')
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(365)
                             ->default(89)
-                            ->native(true)
-                            ->placeholder('Select term')
-                            ->live()
+                            ->disabled()
+                            ->dehydrated()
                             ->visible(fn (callable $get): bool => self::isResourcePersonEmploymentType($get('employeeTypeId'))
                                 || self::isShortTermEmploymentType($get('employeeTypeId')))
                             ->required(fn (callable $get): bool => self::isResourcePersonEmploymentType($get('employeeTypeId'))
-                                || self::isShortTermEmploymentType($get('employeeTypeId')))
-                            ->afterStateUpdated(function (callable $set, callable $get): void {
-                                self::syncFixedTermDates($set, $get);
-                            }),
+                                || self::isShortTermEmploymentType($get('employeeTypeId'))),
                         self::hrmsDateField('resourcePersonExpiryDate', 'Date of Expiry')
                             ->visible(fn (callable $get): bool => self::isResourcePersonEmploymentType($get('employeeTypeId'))
                                 || self::isShortTermEmploymentType($get('employeeTypeId')))
@@ -968,17 +970,17 @@ class HrmsEmployeeForm
     }
 
     /**
-     * @return array<int, string>
+     * Default Short Term project when none is selected yet (first active).
      */
-    private static function dayTermOptions(): array
+    public static function shortTermProjectId(): ?string
     {
-        $days = [15, 30, 45, 60, 75, 89, 90, 120, 180];
-        $options = [];
-        foreach ($days as $day) {
-            $options[$day] = $day === 1 ? '1 day' : $day.' days';
-        }
+        $id = HrmsPositionProject::query()
+            ->active()
+            ->where('category', HrmsPositionProject::CATEGORY_SHORT_TERM)
+            ->orderBy('name')
+            ->value('id');
 
-        return $options;
+        return $id ? (string) $id : null;
     }
 
     private static function syncFixedTermDates(callable $set, callable $get): void
@@ -1039,6 +1041,12 @@ class HrmsEmployeeForm
             return 'Select type of employment first';
         }
 
+        if (self::isShortTermEmploymentType($get('employeeTypeId'))) {
+            return filled($get('positionProjectId'))
+                ? 'Select designation'
+                : 'Select project first';
+        }
+
         if (! self::isContractEmploymentType($get('employeeTypeId'))) {
             return 'Select designation';
         }
@@ -1076,16 +1084,33 @@ class HrmsEmployeeForm
             return;
         }
 
-        $label = HrmsDesignation::query()->whereKey((int) $designationId)->value('payScaleLabel');
-        $payScaleId = HrmsPayScale::findIdByPayScaleLabel(is_string($label) ? $label : null);
+        $designation = HrmsDesignation::query()
+            ->whereKey((int) $designationId)
+            ->first(['id', 'payScaleLabel', 'level']);
 
-        $set('payScaleId', $payScaleId);
+        if (! $designation) {
+            $set('payScaleId', null);
+
+            return;
+        }
+
+        $label = filled($designation->payScaleLabel)
+            ? (string) $designation->payScaleLabel
+            : (filled($designation->level) ? (string) $designation->level : null);
+
+        $payScaleId = HrmsPayScale::findIdByPayScaleLabel($label);
+
+        // Native selects compare string option values; clear first so Livewire refreshes.
+        $set('payScaleId', null);
+        if ($payScaleId !== null) {
+            $set('payScaleId', (string) $payScaleId);
+        }
     }
 
     /**
      * Pay scale options limited to the selected designation's scale.
      *
-     * @return array<int, string>
+     * @return array<string, string>
      */
     private static function payScaleOptionsForDesignation(mixed $designationId): array
     {
@@ -1093,8 +1118,19 @@ class HrmsEmployeeForm
             return [];
         }
 
-        $label = HrmsDesignation::query()->whereKey((int) $designationId)->value('payScaleLabel');
-        $payScaleId = HrmsPayScale::findIdByPayScaleLabel(is_string($label) ? $label : null);
+        $designation = HrmsDesignation::query()
+            ->whereKey((int) $designationId)
+            ->first(['id', 'payScaleLabel', 'level']);
+
+        if (! $designation) {
+            return [];
+        }
+
+        $label = filled($designation->payScaleLabel)
+            ? (string) $designation->payScaleLabel
+            : (filled($designation->level) ? (string) $designation->level : null);
+
+        $payScaleId = HrmsPayScale::findIdByPayScaleLabel($label);
         if (! $payScaleId) {
             return [];
         }
@@ -1104,7 +1140,7 @@ class HrmsEmployeeForm
             return [];
         }
 
-        return [(int) $scale->id => (string) $scale->label];
+        return [(string) $scale->id => (string) $scale->label];
     }
 
     private static function syncContractDates(callable $set, callable $get): void

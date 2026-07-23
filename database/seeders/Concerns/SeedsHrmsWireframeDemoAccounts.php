@@ -196,6 +196,28 @@ trait SeedsHrmsWireframeDemoAccounts
         }
 
         $columns = collect(Schema::getColumnListing('sys_user_roles'));
+
+        // Portal access roles are mutually exclusive — keep ORG_* titles, swap HRMS_* portal tier.
+        $portalRoleCodes = ['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_HR', 'HRMS_EMPLOYEE'];
+        if (in_array($roleCode, $portalRoleCodes, true) && $columns->contains('isActive')) {
+            $otherPortalRoleIds = DB::table('sys_roles')
+                ->where('systemId', $systemId)
+                ->whereIn('roleCode', array_values(array_diff($portalRoleCodes, [$roleCode])))
+                ->pluck('roleId');
+
+            if ($otherPortalRoleIds->isNotEmpty()) {
+                $deactivate = ['isActive' => 0];
+                if ($columns->contains('updatedAt')) {
+                    $deactivate['updatedAt'] = now();
+                }
+                DB::table('sys_user_roles')
+                    ->where('uid', $loginId)
+                    ->where('systemId', $systemId)
+                    ->whereIn('roleId', $otherPortalRoleIds)
+                    ->update($deactivate);
+            }
+        }
+
         $payload = [
             'uid' => $loginId,
             'roleId' => (int) $roleId,

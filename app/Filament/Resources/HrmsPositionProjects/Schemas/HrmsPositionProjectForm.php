@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsPositionProjects\Schemas;
+
+use App\Filament\Resources\Concerns\HrmsFormLayout;
+use App\Models\HrmsPositionProject;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+
+final class HrmsPositionProjectForm
+{
+    public static function configure(
+        Schema $schema,
+        bool $isCreate = false,
+        string $category = HrmsPositionProject::CATEGORY_PSDP,
+    ): Schema {
+        $cols = HrmsFormLayout::sectionColumns();
+        $sectionTitle = $category === HrmsPositionProject::CATEGORY_SHORT_TERM
+            ? 'Short Term project'
+            : 'PSDP project';
+
+        return $schema
+            ->components([
+                Section::make($sectionTitle)
+                    ->schema([
+                        TextInput::make('code')
+                            ->label('Code')
+                            ->required()
+                            ->maxLength(80)
+                            ->placeholder('Enter code'),
+                        TextInput::make('name')
+                            ->label('Name')
+                            ->required()
+                            ->maxLength(255)
+                            ->placeholder('Enter name'),
+                        Select::make('status')
+                            ->label('Status')
+                            ->options([
+                                'active' => 'Active',
+                                'inactive' => 'Inactive',
+                            ])
+                            ->native(true)
+                            ->required(! $isCreate)
+                            ->visible(! $isCreate),
+                    ])
+                    ->columns($cols),
+            ]);
+    }
+}

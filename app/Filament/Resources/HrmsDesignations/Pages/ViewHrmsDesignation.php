@@ -7,9 +7,6 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
-use App\Support\HrmsDesignationPlacement;
-use App\Support\HrmsEmployeeOrgPlacement;
-use App\Support\HrmsNavttcRoleLevels;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewHrmsDesignation extends ViewRecord
@@ -31,29 +28,15 @@ class ViewHrmsDesignation extends ViewRecord
     protected function getViewData(): array
     {
         /** @var HrmsDesignation $designation */
-        $designation = $this->record->load(['orgWing']);
+        $designation = $this->record->load(['employeeTypes']);
         $resource = static::getResource();
-
-        $roleCode = $designation->roleLevelCode
-            ?? HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name);
-
-        $placementPath = HrmsEmployeeOrgPlacement::formatPlacementPath(
-            $designation->orgHeadId ? (int) $designation->orgHeadId : null,
-            $designation->orgRegionalOfficeId ? (int) $designation->orgRegionalOfficeId : null,
-            $designation->orgSubOfficeId ? (int) $designation->orgSubOfficeId : null,
-            $designation->orgWingId ? (int) $designation->orgWingId : null,
-            $designation->orgSectionId ? (int) $designation->orgSectionId : null,
-            $designation->orgSubSection1Id ? (int) $designation->orgSubSection1Id : null,
-            $designation->orgSubSection2Id ? (int) $designation->orgSubSection2Id : null,
-        );
 
         return [
             'designation' => $designation,
             'breadcrumbLabel' => __('View'),
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Designations',
             'listUrl' => $resource::getUrl('index'),
-            'placementPath' => $placementPath,
-            'roleLabel' => $roleCode ? HrmsNavttcRoleLevels::label($roleCode) : '—',
+            'employmentTypes' => $designation->employeeTypes->pluck('name')->filter()->implode(', ') ?: '—',
         ];
     }
 }

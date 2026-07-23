@@ -73,6 +73,7 @@
                         <th class="text-start px-4 py-2">{{ __('Penalty') }}</th>
                         <th class="text-start px-4 py-2">{{ __('Date of Penalty') }}</th>
                         <th class="text-start px-4 py-2">{{ __('Authority') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Remarks') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -84,6 +85,7 @@
                             <td class="px-4 py-2">{{ \App\Support\HrmsDisciplinaryPenalties::penaltyLabel($row->actionType) }}</td>
                             <td class="px-4 py-2">{{ $formatDate($row->actionDate) }}</td>
                             <td class="px-4 py-2">{{ $row->authority ?: '—' }}</td>
+                            <td class="px-4 py-2">{{ $row->remarks ?: '—' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

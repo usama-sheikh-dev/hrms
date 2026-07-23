@@ -227,31 +227,28 @@ class ListHrmsEmployees extends ListRecords
     }
 
     /**
+     * Designations linked to the five employment types (not the full organogram catalog).
+     *
      * @return array<int, array{id: string, name: string}>
      */
     public function designationFilterOptions(): array
     {
         $options = [['id' => '', 'name' => __('All designations')]];
 
-        $designationScope = HrmsEmployee::query();
-        $this->applyStatusFilterToQuery($designationScope);
-
-        $designationIds = (clone $designationScope)
-            ->whereNotNull('designationId')
-            ->distinct()
-            ->pluck('designationId');
-
-        $adPostDesignationIds = (clone $designationScope)
-            ->whereIn('designationId', $designationIds)
-            ->where(function ($query): void {
-                $query->whereNotNull('orgSubSection2Id')
-                    ->orWhere('roleLevelCode', HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR);
-            })
-            ->distinct()
-            ->pluck('designationId');
+        $employmentTypeCodes = [
+            'regular',
+            'contract',
+            'deputation',
+            'resource_person',
+            'short_term_expert',
+        ];
 
         foreach (HrmsDesignation::query()
-            ->whereIn('id', $designationIds)
+            ->active()
+            ->whereHas(
+                'employeeTypes',
+                fn ($query) => $query->whereIn('hrms_employee_types.code', $employmentTypeCodes),
+            )
             ->orderBy('name')
             ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']) as $designation) {
             if (HrmsNavttcRoleLevels::excludeFromDesignationFilter((string) $designation->name)) {
@@ -260,11 +257,7 @@ class ListHrmsEmployees extends ListRecords
 
             $options[] = [
                 'id' => (string) $designation->id,
-                'name' => HrmsNavttcRoleLevels::designationDisplayName(
-                    $designation,
-                    null,
-                    $adPostDesignationIds->contains($designation->id),
-                ),
+                'name' => HrmsNavttcRoleLevels::designationDisplayName($designation),
             ];
         }
 

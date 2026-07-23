@@ -286,9 +286,22 @@ class HrmsPositionsCatalogSeeder extends Seeder
 
     private function upsertProject(string $name): HrmsPositionProject
     {
+        $normalized = mb_strtolower(trim($name));
+        $isShortTerm = str_contains($normalized, 'pmysdp')
+            || str_contains($normalized, 'youth skill');
+
+        $code = $isShortTerm ? 'PMYSDP' : 'SDP';
+        $category = $isShortTerm
+            ? HrmsPositionProject::CATEGORY_SHORT_TERM
+            : HrmsPositionProject::CATEGORY_PSDP;
+
         return HrmsPositionProject::query()->updateOrCreate(
-            ['code' => Str::slug($name, '_')],
-            ['name' => $name, 'status' => 'active'],
+            ['code' => $code],
+            [
+                'name' => $name,
+                'category' => $category,
+                'status' => 'active',
+            ],
         );
     }
 

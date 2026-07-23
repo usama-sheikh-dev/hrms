@@ -72,17 +72,17 @@ class HrmsDesignationsTable
             ->recordActions([
                 EditAction::make(),
                 HrmsDeleteAction::make()
-                    ->label('Delete')
-                    ->modalHeading('Delete designation')
-                    ->modalSubmitActionLabel('Delete'),
+                    ->label('Mark as inactive')
+                    ->modalHeading('Mark designation as inactive')
+                    ->modalSubmitActionLabel('Mark as inactive'),
             ])
             ->recordActionsColumnLabel('Actions')
             ->toolbarActions([
                 BulkActionGroup::make([
                     HrmsDeleteBulkAction::make()
-                        ->label('Delete selected')
-                        ->modalHeading('Delete selected designations')
-                        ->modalSubmitActionLabel('Delete'),
+                        ->label('Mark selected as inactive')
+                        ->modalHeading('Mark selected designations as inactive')
+                        ->modalSubmitActionLabel('Mark as inactive'),
                 ]),
             ]);
     }

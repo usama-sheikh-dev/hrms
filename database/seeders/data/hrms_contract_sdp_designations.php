@@ -2,6 +2,7 @@
 
 /**
  * Contract (Under PSDP) — Skills Development Program (SDP) designations.
+ * Kept for reference; primary seed source is hrms_contract_psdp_projects.php.
  *
  * @return array{
  *     project: array{code: string, name: string},
@@ -14,8 +15,8 @@ return [
         'name' => 'Skills Development Program (SDP)',
     ],
     'designations' => [
-        ['sortOrder' => 1, 'name' => 'Deputy Program Coordinator, Planning, Monitoring, Reporting & Evaluation', 'payScale' => 'PPS-09'],
-        ['sortOrder' => 2, 'name' => 'Deputy Coordinator M&C/ Content Writer', 'payScale' => 'PPS-08'],
+        ['sortOrder' => 1, 'name' => 'Deputy Program Coordinator (Planning Monitoring Reporting & Evaluation)', 'payScale' => 'PPS-09'],
+        ['sortOrder' => 2, 'name' => 'Deputy Coordinator M&C / Content Writer', 'payScale' => 'PPS-08'],
         ['sortOrder' => 3, 'name' => 'Data Analyst', 'payScale' => 'PPS-08'],
         ['sortOrder' => 4, 'name' => 'MIS Expert', 'payScale' => 'PPS-08'],
         ['sortOrder' => 5, 'name' => 'Software Architect', 'payScale' => 'PPS-08'],

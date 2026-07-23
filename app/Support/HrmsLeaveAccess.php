@@ -37,10 +37,15 @@ final class HrmsLeaveAccess
 
     /**
      * When false, UI/API must scope leave requests to {@see self::authEmployeeId()}.
+     * HR/Admin and Directors & Senior Officials may view all (directors remain write-restricted).
      */
     public static function canViewAllLeaveRequests(?User $user): bool
     {
-        return self::isHrOrAdmin($user);
+        if (self::isHrOrAdmin($user)) {
+            return true;
+        }
+
+        return Hrms::isDirectorViewOnly($user);
     }
 
     public static function authEmployeeId(?User $user): ?int
