@@ -556,21 +556,19 @@ class HrmsEmployeeForm
                             ->disabled()
                             ->dehydrated(),
 
-                        // --- Resource Person / Short Term (89-day term) ---
-                        Select::make('resourcePersonTermDays')
-                            ->label('Term (in days)')
-                            ->options(self::dayTermOptions())
+                        // --- Resource Person / Short Term (fixed term in days) ---
+                        TextInput::make('resourcePersonTermDays')
+                            ->label('Duration (days)')
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(365)
                             ->default(89)
-                            ->native(true)
-                            ->placeholder('Select term')
-                            ->live()
+                            ->disabled()
+                            ->dehydrated()
                             ->visible(fn (callable $get): bool => self::isResourcePersonEmploymentType($get('employeeTypeId'))
                                 || self::isShortTermEmploymentType($get('employeeTypeId')))
                             ->required(fn (callable $get): bool => self::isResourcePersonEmploymentType($get('employeeTypeId'))
-                                || self::isShortTermEmploymentType($get('employeeTypeId')))
-                            ->afterStateUpdated(function (callable $set, callable $get): void {
-                                self::syncFixedTermDates($set, $get);
-                            }),
+                                || self::isShortTermEmploymentType($get('employeeTypeId'))),
                         self::hrmsDateField('resourcePersonExpiryDate', 'Date of Expiry')
                             ->visible(fn (callable $get): bool => self::isResourcePersonEmploymentType($get('employeeTypeId'))
                                 || self::isShortTermEmploymentType($get('employeeTypeId')))
@@ -983,20 +981,6 @@ class HrmsEmployeeForm
             ->value('id');
 
         return $id ? (string) $id : null;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private static function dayTermOptions(): array
-    {
-        $days = [15, 30, 45, 60, 75, 89, 90, 120, 180];
-        $options = [];
-        foreach ($days as $day) {
-            $options[$day] = $day === 1 ? '1 day' : $day.' days';
-        }
-
-        return $options;
     }
 
     private static function syncFixedTermDates(callable $set, callable $get): void

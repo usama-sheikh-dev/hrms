@@ -220,7 +220,7 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializePostingForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['employeeType', 'currentPosting', 'designation'])
+            ->with(['employeeType', 'currentPosting', 'designation', 'payScale'])
             ->find($this->actionEmployeeId);
 
         $current = $employee?->currentPosting;
@@ -240,7 +240,7 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->postingForm = [
             'employeeTypeId' => (string) ($employee?->employeeTypeId ?: ''),
-            'employeeTypeName' => $employee?->employeeType?->name ?: '',
+            'employeeTypeName' => $this->formatPostingEmploymentTypeLabel($employee, $designationId ? (int) $designationId : null),
             'positionProjectId' => (string) ($projectId ?: ''),
             'officeScope' => $officeScope,
             'orgHeadId' => (string) ($current?->orgHeadId ?: $employee?->orgHeadId ?: HrmsOrganogram::headUnitId() ?: ''),
@@ -287,6 +287,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->syncPostingOrgCascadeToSelectedRole();
+        $this->refreshPostingEmploymentTypeLabel();
     }
 
     public function updatedPostingFormTimeScaleEnabled(): void
@@ -808,6 +809,86 @@ trait ManagesHrmsEmployeeActionModals
                 $this->postingForm[$field] = '';
             }
         }
+    }
+
+    protected function refreshPostingEmploymentTypeLabel(): void
+    {
+        if ($this->actionEmployeeId === null) {
+            return;
+        }
+
+        $employee = HrmsEmployee::query()
+            ->with(['employeeType', 'designation', 'payScale'])
+            ->find($this->actionEmployeeId);
+
+        $designationId = filled($this->postingForm['designationId'] ?? null)
+            ? (int) $this->postingForm['designationId']
+            : null;
+
+        $this->postingForm['employeeTypeName'] = $this->formatPostingEmploymentTypeLabel($employee, $designationId);
+    }
+
+    protected function formatPostingEmploymentTypeLabel(?HrmsEmployee $employee, ?int $designationId = null): string
+    {
+        $typeName = trim((string) ($employee?->employeeType?->name ?? ''));
+        if ($typeName === '') {
+            return '';
+        }
+
+        $bps = $this->resolvePostingBpsLabel($employee, $designationId);
+
+        return filled($bps) ? $typeName.' ('.$bps.')' : $typeName;
+    }
+
+    protected function resolvePostingBpsLabel(?HrmsEmployee $employee, ?int $designationId = null): ?string
+    {
+        $candidates = [];
+
+        if ($designationId) {
+            $designation = HrmsDesignation::query()->find($designationId);
+            if (filled($designation?->payScaleLabel)) {
+                $candidates[] = (string) $designation->payScaleLabel;
+            }
+        }
+
+        if (filled($employee?->designation?->payScaleLabel)) {
+            $candidates[] = (string) $employee->designation->payScaleLabel;
+        }
+
+        if ($employee?->payScale) {
+            if (filled($employee->payScale->label)) {
+                $candidates[] = (string) $employee->payScale->label;
+            } elseif (filled($employee->payScale->numericGrade)) {
+                $candidates[] = 'BPS-'.$employee->payScale->numericGrade;
+            }
+        }
+
+        foreach ($candidates as $candidate) {
+            $normalized = $this->normalizeBpsLabel($candidate);
+            if (filled($normalized)) {
+                return $normalized;
+            }
+        }
+
+        return null;
+    }
+
+    protected function normalizeBpsLabel(string $label): ?string
+    {
+        $label = trim($label);
+        if ($label === '') {
+            return null;
+        }
+
+        if (preg_match('/bps\s*[-]?\s*(\d+)/i', $label, $m)) {
+            return 'BPS-'.$m[1];
+        }
+
+        if (preg_match('/^\d+$/', $label)) {
+            return 'BPS-'.$label;
+        }
+
+        return $label;
     }
 
     protected function inferOfficeScopeFromEmployee(?HrmsEmployee $employee): string
