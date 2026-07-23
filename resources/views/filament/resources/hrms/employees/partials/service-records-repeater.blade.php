@@ -9,7 +9,7 @@
                 <div wire:key="service-record-{{ $key }}" class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                         <div class="md:col-span-2">
-                            <label class="ti-form-label text-xs mb-1">{{ __('Sanctioned designation') }} <span class="text-danger">*</span></label>
+                            <label class="ti-form-label text-xs mb-1">{{ __('Designation') }} <span class="text-danger">*</span></label>
                             <input
                                 type="text"
                                 wire:model.blur="serviceRecordRows.{{ $key }}.sanctionedDesignation"

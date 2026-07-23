@@ -929,10 +929,8 @@ trait ManagesHrmsEmployeeActionModals
             }
 
             if ($this->postingDurationUsesMonths()) {
+                // Whole calendar months only — do not round a short span up to 1.
                 $months = (int) $start->diffInMonths($end);
-                if ($months < 1 && $start->lte($end)) {
-                    $months = 1;
-                }
                 $this->postingForm['duration'] = (string) max(0, $months);
             } else {
                 $this->postingForm['duration'] = (string) ((int) $start->diffInDays($end) + 1);

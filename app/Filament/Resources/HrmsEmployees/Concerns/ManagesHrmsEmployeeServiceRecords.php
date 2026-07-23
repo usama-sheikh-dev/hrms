@@ -63,7 +63,7 @@ trait ManagesHrmsEmployeeServiceRecords
             }
 
             if ($sanctioned === '') {
-                $this->addError('serviceRecordRows.'.$key.'.sanctionedDesignation', __('Sanctioned designation is required for a service record row.'));
+                $this->addError('serviceRecordRows.'.$key.'.sanctionedDesignation', __('Designation is required for a service record row.'));
             }
 
             if ($from !== '' && $to !== '' && $to < $from) {
