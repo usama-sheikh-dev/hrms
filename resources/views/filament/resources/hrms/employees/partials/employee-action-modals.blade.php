@@ -377,48 +377,62 @@
                             </x-hrms.form-select-field>
                         @endif
 
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">
-                                {{ __('Joining Date / Period From') }} <span class="text-danger">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                wire:model.live="postingForm.dateFrom"
-                                class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateFrom') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                                readonly
-                                data-max-date="today"
-                            />
-                            @error('postingForm.dateFrom')
-                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                            @enderror
-                        </div>
+                        @if($this->postingUsesPeriodFields())
+                            <div class="{{ $twoCol }}">
+                                <label class="ti-form-label mb-2 block">
+                                    {{ __('Joining Date / Period From') }} <span class="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    wire:model.live="postingForm.dateFrom"
+                                    class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateFrom') border-danger @enderror"
+                                    placeholder="dd-mm-yyyy"
+                                    autocomplete="off"
+                                    readonly
+                                    data-max-date="today"
+                                />
+                                @error('postingForm.dateFrom')
+                                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                                @enderror
+                            </div>
 
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('Period To') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="postingForm.dateTo"
-                                class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateTo') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                                readonly
-                            />
-                            @error('postingForm.dateTo')
-                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                            @enderror
-                        </div>
+                            <div class="{{ $twoCol }}">
+                                <label class="ti-form-label mb-2 block">{{ __('Period To') }}</label>
+                                <input
+                                    type="text"
+                                    wire:model.live="postingForm.dateTo"
+                                    class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateTo') border-danger @enderror"
+                                    placeholder="dd-mm-yyyy"
+                                    autocomplete="off"
+                                    readonly
+                                />
+                                @error('postingForm.dateTo')
+                                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                                @enderror
+                            </div>
 
-                        <x-reusable-text-field
-                            wireModel="postingForm.duration"
-                            :label="$this->postingDurationUnitLabel()"
-                            errorKey="postingForm.duration"
-                            type="number"
-                            :readonly="true"
-                            :placeholder="__('Auto from period')"
-                            :colSpan="$twoCol"
-                        />
+                            <x-reusable-text-field
+                                wireModel="postingForm.duration"
+                                :label="$this->postingDurationUnitLabel()"
+                                errorKey="postingForm.duration"
+                                type="number"
+                                :readonly="true"
+                                :placeholder="__('Auto from period')"
+                                :colSpan="$twoCol"
+                            />
+                        @endif
+
+                        @if($this->postingIsAdminPool())
+                            <x-hrms.form-textarea-field
+                                wireModel="postingForm.remarks"
+                                :label="__('Description')"
+                                :required="true"
+                                errorKey="postingForm.remarks"
+                                :placeholder="__('Enter Admin Pool details')"
+                                :rows="4"
+                                :colSpan="'col-span-12'"
+                            />
+                        @endif
                     </div>
                 </div>
 

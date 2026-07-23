@@ -101,7 +101,7 @@ final class HrmsEmployeeOrgPlacement
         ?string $officeScope,
     ): array {
         $filterRole = HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($level, $roleCode);
-        $scope = $officeScope ?? HrmsOfficeScope::HEAD_OFFICE;
+        $scope = HrmsOfficeScope::organogramScope($officeScope);
 
         return match ($level) {
             HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->active()->orderBy('name')->pluck('name', 'id')->all(),
@@ -223,7 +223,7 @@ final class HrmsEmployeeOrgPlacement
         $roleCode = $data['roleLevelCode'] ?? null;
         $officeScope = $data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
-        if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+        if ($officeScope === HrmsOfficeScope::HEAD_OFFICE || HrmsOfficeScope::isAdminPool(is_string($officeScope) ? $officeScope : null)) {
             $data['orgRegionalOfficeId'] = null;
             $data['orgSubOfficeId'] = null;
         }

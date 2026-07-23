@@ -303,6 +303,17 @@ trait ManagesHrmsEmployeeActionModals
         $this->postingForm['orgRegionalOfficeId'] = '';
         $this->postingForm['orgSubOfficeId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        $this->recalculatePostingDuration();
+    }
+
+    public function postingUsesPeriodFields(): bool
+    {
+        return true;
+    }
+
+    public function postingIsAdminPool(): bool
+    {
+        return HrmsOfficeScope::isAdminPool($this->postingForm['officeScope'] ?? null);
     }
 
     public function updatedPostingFormOrgRegionalOfficeId(): void
@@ -439,8 +450,11 @@ trait ManagesHrmsEmployeeActionModals
             $this->postingForm['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
         }
 
+        $isAdminPool = HrmsOfficeScope::isAdminPool($this->postingForm['officeScope'] ?? null);
+
         $this->postingForm['dateFrom'] = $this->parsePostingDateInput($this->postingForm['dateFrom'] ?? null);
         $this->postingForm['dateTo'] = $this->parsePostingDateInput($this->postingForm['dateTo'] ?? null);
+
         $this->postingForm['timeScaleDate'] = $this->parsePostingDateInput($this->postingForm['timeScaleDate'] ?? null);
         $this->postingForm['chargePeriodFrom'] = $this->parsePostingDateInput($this->postingForm['chargePeriodFrom'] ?? null);
         $this->postingForm['chargePeriodTo'] = $this->parsePostingDateInput($this->postingForm['chargePeriodTo'] ?? null);
@@ -484,7 +498,11 @@ trait ManagesHrmsEmployeeActionModals
             'postingForm.chargePeriodFrom' => ['nullable', 'date'],
             'postingForm.chargePeriodTo' => ['nullable', 'date', 'after_or_equal:postingForm.chargePeriodFrom'],
             'postingForm.chargeDuration' => ['nullable', 'string', 'max:100'],
-            'postingForm.remarks' => ['nullable', 'string'],
+            'postingForm.remarks' => [$isAdminPool ? 'required' : 'nullable', 'string', 'max:5000'],
+        ], [], [
+            'postingForm.remarks' => __('Description'),
+            'postingForm.dateFrom' => __('Joining Date / Period From'),
+            'postingForm.dateTo' => __('Period To'),
         ]);
 
         $form = $validated['postingForm'];
@@ -513,6 +531,15 @@ trait ManagesHrmsEmployeeActionModals
             'orgSubSection2Id' => filled($form['orgSubSection2Id'] ?? null) ? (int) $form['orgSubSection2Id'] : null,
         ]);
 
+        if ($isAdminPool) {
+            $placement['orgRegionalOfficeId'] = null;
+            $placement['orgSubOfficeId'] = null;
+            $placement['orgWingId'] = null;
+            $placement['orgSectionId'] = null;
+            $placement['orgSubSection1Id'] = null;
+            $placement['orgSubSection2Id'] = null;
+        }
+
         $this->recalculatePostingDuration();
         $this->recalculateChargeDuration();
 
@@ -535,6 +562,7 @@ trait ManagesHrmsEmployeeActionModals
             $terms,
             $roleLevelCode,
             $placement,
+            $isAdminPool,
         ): void {
             HrmsEmployeePosting::query()
                 ->where('employeeId', (int) $employee->getKey())
@@ -555,7 +583,7 @@ trait ManagesHrmsEmployeeActionModals
                 'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
                 'sanctionedDesignation' => $designation?->name,
                 'workingAsDesignation' => $chargeDesignation?->name ?: $designation?->name,
-                'dateFrom' => $form['dateFrom'],
+                'dateFrom' => $form['dateFrom'] ?? null,
                 'dateTo' => $form['dateTo'] ?: null,
                 'duration' => $this->postingForm['duration'] ?: ($form['duration'] ?? null),
                 'timeScaleEnabled' => $timeScaleEnabled,
@@ -610,7 +638,9 @@ trait ManagesHrmsEmployeeActionModals
      */
     public function postingOrgOptions(string $level): array
     {
-        $officeScope = (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+        $officeScope = HrmsOfficeScope::organogramScope(
+            (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE)
+        );
         $parentLevel = HrmsOrganogram::parentLevelFor($level);
         $parentId = null;
 
@@ -647,6 +677,10 @@ trait ManagesHrmsEmployeeActionModals
 
     public function postingOrgLevelVisible(string $level): bool
     {
+        if ($this->postingIsAdminPool()) {
+            return false;
+        }
+
         return HrmsEmployeeRoleOrgPlacement::isPostingLevelVisible($this->postingRoleLevelCode(), $level);
     }
 
@@ -2943,7 +2977,7 @@ trait ManagesHrmsEmployeeActionModals
      */
     public function officeScopeOptionsForActionModals(): array
     {
-        return HrmsOfficeScope::dropdownOptions();
+        return HrmsOfficeScope::postingDropdownOptions();
     }
 
     /**
