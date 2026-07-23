@@ -973,6 +973,12 @@
     /*
      | Breadcrumbs — match registration_sys-1 (page-header-breadcrumb + Tabler chevron)
      */
+    html.fi .page-header-breadcrumb,
+    .hrms-ui-ref .page-header-breadcrumb,
+    .fi-hrms-shell .page-header-breadcrumb {
+        margin-top: 0.85rem !important;
+    }
+
     html.fi .page-header-breadcrumb .breadcrumb {
         display: flex !important;
         flex-wrap: wrap !important;

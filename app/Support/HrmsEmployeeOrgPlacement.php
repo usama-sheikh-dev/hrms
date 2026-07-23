@@ -240,6 +240,17 @@ final class HrmsEmployeeOrgPlacement
             $data['orgSubSection2Id'] = null;
             $data['orgRegionalOfficeId'] = null;
             $data['orgSubOfficeId'] = null;
+        } elseif (filled($roleCode) && isset(HrmsEmployeeRoleOrgPlacement::TARGET_LEVEL[$roleCode])) {
+            $targetLevel = HrmsEmployeeRoleOrgPlacement::TARGET_LEVEL[$roleCode];
+            $clear = false;
+            foreach (self::LEVEL_ORDER as $level) {
+                if ($clear) {
+                    $data[self::FIELD_BY_LEVEL[$level]] = null;
+                }
+                if ($level === $targetLevel) {
+                    $clear = true;
+                }
+            }
         }
 
         foreach (self::LEVEL_ORDER as $level) {

@@ -319,54 +319,65 @@
                             </x-hrms.form-select-field>
                         @endif
 
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.orgWingId"
-                            :label="__('Wing')"
-                            :required="true"
-                            errorKey="postingForm.orgWingId"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select wing') }}</option>
-                            @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_WING) as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
+                            <x-hrms.form-select-field
+                                wireModel="postingForm.orgWingId"
+                                :label="__('Wing')"
+                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_WING)"
+                                errorKey="postingForm.orgWingId"
+                                :colSpan="$twoCol"
+                            >
+                                <option value="">{{ __('Select wing') }}</option>
+                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_WING) as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </x-hrms.form-select-field>
+                        @endif
 
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.orgSectionId"
-                            :label="__('Section')"
-                            errorKey="postingForm.orgSectionId"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select section') }}</option>
-                            @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION) as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
+                            <x-hrms.form-select-field
+                                wireModel="postingForm.orgSectionId"
+                                :label="__('Section')"
+                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SECTION)"
+                                errorKey="postingForm.orgSectionId"
+                                :colSpan="$twoCol"
+                            >
+                                <option value="">{{ __('Select section') }}</option>
+                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION) as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </x-hrms.form-select-field>
+                        @endif
 
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.orgSubSection1Id"
-                            :label="__('Deputy Director')"
-                            errorKey="postingForm.orgSubSection1Id"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select deputy director') }}</option>
-                            @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1) as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
+                            <x-hrms.form-select-field
+                                wireModel="postingForm.orgSubSection1Id"
+                                :label="__('Deputy Director')"
+                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)"
+                                errorKey="postingForm.orgSubSection1Id"
+                                :colSpan="$twoCol"
+                            >
+                                <option value="">{{ __('Select deputy director') }}</option>
+                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1) as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </x-hrms.form-select-field>
+                        @endif
 
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.orgSubSection2Id"
-                            :label="__('Assistant Director')"
-                            errorKey="postingForm.orgSubSection2Id"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select assistant director') }}</option>
-                            @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2) as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
+                            <x-hrms.form-select-field
+                                wireModel="postingForm.orgSubSection2Id"
+                                :label="__('Assistant Director')"
+                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)"
+                                errorKey="postingForm.orgSubSection2Id"
+                                :colSpan="$twoCol"
+                            >
+                                <option value="">{{ __('Select assistant director') }}</option>
+                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2) as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </x-hrms.form-select-field>
+                        @endif
 
                         <div class="{{ $twoCol }}">
                             <label class="ti-form-label mb-2 block">
@@ -378,6 +389,7 @@
                                 class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateFrom') border-danger @enderror"
                                 placeholder="dd-mm-yyyy"
                                 autocomplete="off"
+                                readonly
                                 data-max-date="today"
                             />
                             @error('postingForm.dateFrom')
@@ -393,6 +405,7 @@
                                 class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateTo') border-danger @enderror"
                                 placeholder="dd-mm-yyyy"
                                 autocomplete="off"
+                                readonly
                             />
                             @error('postingForm.dateTo')
                                 <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
@@ -401,9 +414,11 @@
 
                         <x-reusable-text-field
                             wireModel="postingForm.duration"
-                            :label="__('Duration')"
+                            :label="__('Duration (days)')"
                             errorKey="postingForm.duration"
-                            :placeholder="__('Auto from period, or enter manually')"
+                            type="number"
+                            :readonly="true"
+                            :placeholder="__('Auto from period')"
                             :colSpan="$twoCol"
                         />
                     </div>

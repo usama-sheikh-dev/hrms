@@ -9,7 +9,7 @@
     $dashboardHref ??= route('filament.admin.pages.dashboard');
 @endphp
 
-<div {{ $attributes->class('flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2 min-w-0') }}>
+<div {{ $attributes->class('flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mt-3 mb-2 min-w-0') }}>
     <div class="min-w-0">
         <nav aria-label="Breadcrumb">
             <ol class="breadcrumb mb-0">

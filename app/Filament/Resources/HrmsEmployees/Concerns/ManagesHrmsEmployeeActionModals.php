@@ -28,6 +28,8 @@ use App\Support\HrmsDisciplinaryPenalties;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeEmploymentTypeChange;
 use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsDesignationPlacement;
 use App\Support\HrmsEmployeeTypeTerms;
 use App\Support\HrmsHouseRequisitionOptions;
 use App\Support\HrmsMedicalReimbursementOptions;
@@ -266,8 +268,10 @@ trait ManagesHrmsEmployeeActionModals
             'remarks' => $current?->remarks ?: '',
         ];
 
+        $this->syncPostingOrgCascadeToSelectedRole();
         $this->recalculatePostingDuration();
         $this->activeEmployeeActionModal = 'posting';
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function updatedPostingFormPositionProjectId(): void
@@ -281,6 +285,8 @@ trait ManagesHrmsEmployeeActionModals
         if (! $this->postingSelectedDesignationAllowsTimeScale()) {
             $this->resetPostingTimeScaleFields();
         }
+
+        $this->syncPostingOrgCascadeToSelectedRole();
     }
 
     public function updatedPostingFormTimeScaleEnabled(): void
@@ -326,7 +332,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormOrgSubSection2Id(): void
     {
-        $this->postingForm['designationId'] = '';
+        // Keep designation; organogram depth is driven by selected role/designation.
     }
 
     public function updatedPostingFormDateFrom(): void
@@ -446,10 +452,26 @@ trait ManagesHrmsEmployeeActionModals
             'postingForm.officeScope' => ['nullable', 'string', 'in:'.implode(',', HrmsOfficeScope::values())],
             'postingForm.orgRegionalOfficeId' => ['nullable', 'integer', 'exists:hrms_org_regional_offices,id'],
             'postingForm.orgSubOfficeId' => ['nullable', 'integer', 'exists:hrms_org_sub_offices,id'],
-            'postingForm.orgWingId' => ['required', 'integer', 'exists:hrms_org_wings,id'],
-            'postingForm.orgSectionId' => ['nullable', 'integer', 'exists:hrms_org_sections,id'],
-            'postingForm.orgSubSection1Id' => ['nullable', 'integer', 'exists:hrms_org_section_1,id'],
-            'postingForm.orgSubSection2Id' => ['nullable', 'integer', 'exists:hrms_org_section_2,id'],
+            'postingForm.orgWingId' => [
+                $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_WING) ? 'required' : 'nullable',
+                'integer',
+                'exists:hrms_org_wings,id',
+            ],
+            'postingForm.orgSectionId' => [
+                $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SECTION) ? 'required' : 'nullable',
+                'integer',
+                'exists:hrms_org_sections,id',
+            ],
+            'postingForm.orgSubSection1Id' => [
+                $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_1) ? 'required' : 'nullable',
+                'integer',
+                'exists:hrms_org_section_1,id',
+            ],
+            'postingForm.orgSubSection2Id' => [
+                $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_2) ? 'required' : 'nullable',
+                'integer',
+                'exists:hrms_org_section_2,id',
+            ],
             'postingForm.dateFrom' => ['required', 'date', 'before_or_equal:today'],
             'postingForm.dateTo' => ['nullable', 'date', 'after_or_equal:postingForm.dateFrom'],
             'postingForm.duration' => ['nullable', 'string', 'max:100'],
@@ -470,12 +492,26 @@ trait ManagesHrmsEmployeeActionModals
         $chargeDesignation = filled($form['chargeDesignationId'] ?? null)
             ? HrmsDesignation::query()->find((int) $form['chargeDesignationId'])
             : null;
+        $roleLevelCode = $this->resolvePostingRoleLevelCode($designation)
+            ?: ($employee->roleLevelCode ?: null);
 
         $timeScaleEnabled = (bool) ($this->postingForm['timeScaleEnabled'] ?? false)
             && ($designation?->allowsTimeScale ?? false);
 
         $officeScope = (string) ($form['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
         $orgHeadId = HrmsOrganogram::headUnitId();
+
+        $placement = HrmsEmployeeOrgPlacement::normalizeForSave([
+            'roleLevelCode' => $roleLevelCode,
+            'officeScope' => $officeScope,
+            'orgHeadId' => $orgHeadId,
+            'orgRegionalOfficeId' => filled($form['orgRegionalOfficeId'] ?? null) ? (int) $form['orgRegionalOfficeId'] : null,
+            'orgSubOfficeId' => filled($form['orgSubOfficeId'] ?? null) ? (int) $form['orgSubOfficeId'] : null,
+            'orgWingId' => filled($form['orgWingId'] ?? null) ? (int) $form['orgWingId'] : null,
+            'orgSectionId' => filled($form['orgSectionId'] ?? null) ? (int) $form['orgSectionId'] : null,
+            'orgSubSection1Id' => filled($form['orgSubSection1Id'] ?? null) ? (int) $form['orgSubSection1Id'] : null,
+            'orgSubSection2Id' => filled($form['orgSubSection2Id'] ?? null) ? (int) $form['orgSubSection2Id'] : null,
+        ]);
 
         $this->recalculatePostingDuration();
         $this->recalculateChargeDuration();
@@ -497,6 +533,8 @@ trait ManagesHrmsEmployeeActionModals
             $officeScope,
             $orgHeadId,
             $terms,
+            $roleLevelCode,
+            $placement,
         ): void {
             HrmsEmployeePosting::query()
                 ->where('employeeId', (int) $employee->getKey())
@@ -508,13 +546,13 @@ trait ManagesHrmsEmployeeActionModals
                 'positionId' => null,
                 'officeScope' => $officeScope,
                 'designationId' => $designation ? (int) $designation->getKey() : null,
-                'orgHeadId' => $orgHeadId,
-                'orgRegionalOfficeId' => filled($form['orgRegionalOfficeId'] ?? null) ? (int) $form['orgRegionalOfficeId'] : null,
-                'orgSubOfficeId' => filled($form['orgSubOfficeId'] ?? null) ? (int) $form['orgSubOfficeId'] : null,
-                'orgWingId' => (int) $form['orgWingId'],
-                'orgSectionId' => filled($form['orgSectionId'] ?? null) ? (int) $form['orgSectionId'] : null,
-                'orgSubSection1Id' => filled($form['orgSubSection1Id'] ?? null) ? (int) $form['orgSubSection1Id'] : null,
-                'orgSubSection2Id' => filled($form['orgSubSection2Id'] ?? null) ? (int) $form['orgSubSection2Id'] : null,
+                'orgHeadId' => $placement['orgHeadId'] ?? $orgHeadId,
+                'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
+                'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
+                'orgWingId' => $placement['orgWingId'] ?? null,
+                'orgSectionId' => $placement['orgSectionId'] ?? null,
+                'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
+                'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
                 'sanctionedDesignation' => $designation?->name,
                 'workingAsDesignation' => $chargeDesignation?->name ?: $designation?->name,
                 'dateFrom' => $form['dateFrom'],
@@ -540,18 +578,16 @@ trait ManagesHrmsEmployeeActionModals
             if ($designation) {
                 $employee->designationId = (int) $designation->getKey();
             }
-            $employee->orgHeadId = $orgHeadId;
-            $employee->orgRegionalOfficeId = filled($form['orgRegionalOfficeId'] ?? null) ? (int) $form['orgRegionalOfficeId'] : null;
-            $employee->orgSubOfficeId = filled($form['orgSubOfficeId'] ?? null) ? (int) $form['orgSubOfficeId'] : null;
-            $employee->orgWingId = (int) $form['orgWingId'];
-            $employee->orgSectionId = filled($form['orgSectionId'] ?? null) ? (int) $form['orgSectionId'] : null;
-            $employee->orgSubSection1Id = filled($form['orgSubSection1Id'] ?? null) ? (int) $form['orgSubSection1Id'] : null;
-            $employee->orgSubSection2Id = filled($form['orgSubSection2Id'] ?? null) ? (int) $form['orgSubSection2Id'] : null;
-
-            if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
-                $employee->orgRegionalOfficeId = null;
-                $employee->orgSubOfficeId = null;
+            if (filled($roleLevelCode)) {
+                $employee->roleLevelCode = $roleLevelCode;
             }
+            $employee->orgHeadId = $placement['orgHeadId'] ?? $orgHeadId;
+            $employee->orgRegionalOfficeId = $placement['orgRegionalOfficeId'] ?? null;
+            $employee->orgSubOfficeId = $placement['orgSubOfficeId'] ?? null;
+            $employee->orgWingId = $placement['orgWingId'] ?? null;
+            $employee->orgSectionId = $placement['orgSectionId'] ?? null;
+            $employee->orgSubSection1Id = $placement['orgSubSection1Id'] ?? null;
+            $employee->orgSubSection2Id = $placement['orgSubSection2Id'] ?? null;
 
             if (! filled($employee->joiningDate) && filled($form['dateFrom'])) {
                 $employee->joiningDate = $form['dateFrom'];
@@ -589,7 +625,70 @@ trait ManagesHrmsEmployeeActionModals
             $parentId = HrmsOrganogram::headUnitId();
         }
 
-        return HrmsEmployeeOrgPlacement::optionsForLevel($level, $parentId, null, $officeScope);
+        return HrmsEmployeeOrgPlacement::optionsForLevel(
+            $level,
+            $parentId,
+            HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($level, $this->postingRoleLevelCode()),
+            $officeScope,
+        );
+    }
+
+    public function postingRoleLevelCode(): ?string
+    {
+        $designationId = $this->postingForm['designationId'] ?? null;
+        if (! filled($designationId)) {
+            return null;
+        }
+
+        $designation = HrmsDesignation::query()->find((int) $designationId);
+
+        return $this->resolvePostingRoleLevelCode($designation);
+    }
+
+    public function postingOrgLevelVisible(string $level): bool
+    {
+        return HrmsEmployeeRoleOrgPlacement::isPostingLevelVisible($this->postingRoleLevelCode(), $level);
+    }
+
+    public function postingOrgLevelRequired(string $level): bool
+    {
+        return $this->postingOrgLevelVisible($level);
+    }
+
+    protected function resolvePostingRoleLevelCode(?HrmsDesignation $designation): ?string
+    {
+        if (! $designation) {
+            return null;
+        }
+
+        if (filled($designation->roleLevelCode)) {
+            return HrmsNavttcRoleLevels::normalizeEmployeeFormRole((string) $designation->roleLevelCode);
+        }
+
+        return HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
+            HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name)
+        );
+    }
+
+    protected function syncPostingOrgCascadeToSelectedRole(): void
+    {
+        $cascade = HrmsEmployeeRoleOrgPlacement::postingCascadeLevelsForRole($this->postingRoleLevelCode());
+
+        foreach ([
+            HrmsOrganogram::LEVEL_WING,
+            HrmsOrganogram::LEVEL_SECTION,
+            HrmsOrganogram::LEVEL_SUB_SECTION_1,
+            HrmsOrganogram::LEVEL_SUB_SECTION_2,
+        ] as $level) {
+            if (in_array($level, $cascade, true)) {
+                continue;
+            }
+
+            $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level] ?? null;
+            if ($field) {
+                $this->postingForm[$field] = '';
+            }
+        }
     }
 
     /**
@@ -719,6 +818,8 @@ trait ManagesHrmsEmployeeActionModals
         $to = $this->parsePostingDateInput($this->postingForm['dateTo'] ?? null);
 
         if (! filled($from) || ! filled($to)) {
+            $this->postingForm['duration'] = '';
+
             return;
         }
 
@@ -726,12 +827,14 @@ trait ManagesHrmsEmployeeActionModals
             $start = Carbon::parse($from)->startOfDay();
             $end = Carbon::parse($to)->startOfDay();
             if ($end->lt($start)) {
+                $this->postingForm['duration'] = '';
+
                 return;
             }
 
-            $this->postingForm['duration'] = $this->formatInclusiveDuration($start, $end);
+            $this->postingForm['duration'] = (string) ((int) $start->diffInDays($end) + 1);
         } catch (\Throwable) {
-            // Keep existing duration on parse errors.
+            $this->postingForm['duration'] = '';
         }
     }
 

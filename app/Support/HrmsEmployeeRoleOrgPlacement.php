@@ -90,6 +90,50 @@ final class HrmsEmployeeRoleOrgPlacement
     }
 
     /**
+     * Posting cascade (Wing → Section → DD → AD): include levels down to the role's seat.
+     * DG → wing only; Director → wing+section; DD → …+ss1; AD → full cascade.
+     *
+     * @return list<string>
+     */
+    public static function postingCascadeLevelsForRole(?string $roleCode): array
+    {
+        $full = [
+            HrmsOrganogram::LEVEL_WING,
+            HrmsOrganogram::LEVEL_SECTION,
+            HrmsOrganogram::LEVEL_SUB_SECTION_1,
+            HrmsOrganogram::LEVEL_SUB_SECTION_2,
+        ];
+
+        if (! filled($roleCode) || $roleCode === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
+            return $full;
+        }
+
+        if (
+            $roleCode === HrmsNavttcRoleLevels::ROLE_CHAIRMAN
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR
+        ) {
+            return [];
+        }
+
+        $targetLevel = self::TARGET_LEVEL[$roleCode] ?? HrmsOrganogram::LEVEL_SUB_SECTION_2;
+        $levels = [];
+
+        foreach ($full as $level) {
+            $levels[] = $level;
+            if ($level === $targetLevel) {
+                break;
+            }
+        }
+
+        return $levels;
+    }
+
+    public static function isPostingLevelVisible(?string $roleCode, string $level): bool
+    {
+        return in_array($level, self::postingCascadeLevelsForRole($roleCode), true);
+    }
+
+    /**
      * @return list<string>
      */
     private static function placementLevelsForAssistantDirector(): array
@@ -166,8 +210,7 @@ final class HrmsEmployeeRoleOrgPlacement
         return match ($filterRoleCode) {
             HrmsNavttcRoleLevels::ROLE_CHAIRMAN,
             HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR => $level === HrmsOrganogram::LEVEL_HEAD,
-            HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => $level === HrmsOrganogram::LEVEL_WING
-                && (bool) preg_match('/director general|\bdg\b/', $name),
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => $level === HrmsOrganogram::LEVEL_WING,
             HrmsNavttcRoleLevels::ROLE_DIRECTOR => $level === HrmsOrganogram::LEVEL_SECTION
                 && (bool) preg_match('/director/', $name)
                 && ! preg_match('/deputy|assistant/', $name),

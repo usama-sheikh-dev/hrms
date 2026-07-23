@@ -16,7 +16,8 @@
                         const config = {
                             dateFormat: 'd-m-Y',
                             altInput: false,
-                            allowInput: true,
+                            allowInput: false,
+                            clickOpens: true,
                             disableMobile: true,
                             monthSelectorType: 'dropdown',
                         };
@@ -27,6 +28,10 @@
 
                         if (input.dataset.minDate === 'today') {
                             config.minDate = 'today';
+                        }
+
+                        if (! input.hasAttribute('readonly')) {
+                            input.setAttribute('readonly', 'readonly');
                         }
 
                         try {
@@ -55,8 +60,20 @@
                     }, 50);
                 });
 
+                document.addEventListener('hrms-flatpickr-refresh', function () {
+                    setTimeout(function () {
+                        initHrmsFlatpickrDates(document);
+                    }, 50);
+                });
+
                 if (typeof Livewire !== 'undefined') {
                     Livewire.hook('morph.updated', function () {
+                        setTimeout(function () {
+                            initHrmsFlatpickrDates(document);
+                        }, 50);
+                    });
+
+                    Livewire.on('hrms-flatpickr-refresh', function () {
                         setTimeout(function () {
                             initHrmsFlatpickrDates(document);
                         }, 50);
