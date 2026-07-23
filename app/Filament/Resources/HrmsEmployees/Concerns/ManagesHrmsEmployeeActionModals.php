@@ -2850,6 +2850,7 @@ trait ManagesHrmsEmployeeActionModals
     public function designationOptionsForActionModals(): array
     {
         return HrmsDesignation::query()
+            ->active()
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(fn ($d) => ['id' => (string) $d->id, 'name' => $d->name])
