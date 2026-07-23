@@ -3235,9 +3235,13 @@
         background-size: 12px 12px;
     }
 
-    /* Flatpickr date fields (employee create/edit) */
-    .hrms-ui-ref .hrms-flatpickr-date-input {
-        cursor: pointer;
+    /* Flatpickr date fields (employee create/edit) — readonly only blocks typing, still pickable */
+    .hrms-ui-ref .hrms-flatpickr-date-input,
+    .hrms-employee-action-modal .hrms-flatpickr-date-input,
+    .hrms-employee-action-modal .form-control.hrms-flatpickr-date-input[readonly] {
+        cursor: pointer !important;
+        background-color: #fff !important;
+        color: #0f172a !important;
     }
 
     .hrms-ui-ref .flatpickr-calendar {
@@ -3695,7 +3699,7 @@
     }
 
     .hrms-employee-action-modal .form-control.bg-light,
-    .hrms-employee-action-modal .form-control[readonly] {
+    .hrms-employee-action-modal .form-control[readonly]:not(.hrms-flatpickr-date-input) {
         background-color: #f8fafc !important;
     }
 

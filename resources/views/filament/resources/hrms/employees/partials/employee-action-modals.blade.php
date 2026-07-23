@@ -4,8 +4,6 @@
 
     $officeScopeOptions = $this->officeScopeOptionsForActionModals();
     $designations = $this->designationOptionsForActionModals();
-    $chargeTypes = \App\Support\HrmsPostingChargeTypes::options();
-    $chargePeriods = \App\Support\HrmsPostingChargeTypes::periodOptions();
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $modal = $this->activeEmployeeActionModal;
     $postingScope = $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
@@ -414,117 +412,12 @@
 
                         <x-reusable-text-field
                             wireModel="postingForm.duration"
-                            :label="__('Duration (days)')"
+                            :label="$this->postingDurationUnitLabel()"
                             errorKey="postingForm.duration"
                             type="number"
                             :readonly="true"
                             :placeholder="__('Auto from period')"
                             :colSpan="$twoCol"
-                        />
-                    </div>
-                </div>
-
-                <div class="mb-4 border-t border-slate-100 pt-4">
-                    <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Additional / Current / Acting / Look After Charge') }}</h4>
-                    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.chargeType"
-                            :label="__('Type of Charge')"
-                            errorKey="postingForm.chargeType"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select type') }}</option>
-                            @foreach($chargeTypes as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
-
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.chargeDesignationId"
-                            :label="__('Position')"
-                            errorKey="postingForm.chargeDesignationId"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select position') }}</option>
-                            @foreach($designations as $designation)
-                                <option value="{{ $designation['id'] }}">{{ $designation['name'] }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
-
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.chargePeriod"
-                            :label="__('Charge Period')"
-                            errorKey="postingForm.chargePeriod"
-                            :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select period') }}</option>
-                            @foreach($chargePeriods as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
-
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('Period From') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="postingForm.chargePeriodFrom"
-                                class="form-control w-full hrms-flatpickr-date-input"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                            />
-                        </div>
-
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('Period To') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="postingForm.chargePeriodTo"
-                                class="form-control w-full hrms-flatpickr-date-input @error('postingForm.chargePeriodTo') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                            />
-                            @error('postingForm.chargePeriodTo')
-                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <x-reusable-text-field
-                            wireModel="postingForm.chargeDuration"
-                            :label="__('Duration')"
-                            errorKey="postingForm.chargeDuration"
-                            :colSpan="$twoCol"
-                        />
-                    </div>
-                </div>
-
-                <div class="mb-4 border-t border-slate-100 pt-4">
-                    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                        <x-reusable-text-field
-                            wireModel="postingForm.durationRemaining"
-                            :label="__('Duration (Remaining)')"
-                            errorKey="postingForm.durationRemaining"
-                            :readonly="true"
-                            :colSpan="$twoCol"
-                        />
-
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('End Date') }}</label>
-                            <input
-                                type="text"
-                                value="{{ $this->postingForm['endDate'] ?? '' }}"
-                                class="form-control w-full bg-light cursor-default"
-                                readonly
-                                placeholder="dd-mm-yyyy"
-                            />
-                            <p class="text-[11px] text-slate-500 mt-1">{{ __('Auto-calculated from employee type / date of birth (till age 60 where applicable).') }}</p>
-                        </div>
-
-                        <x-hrms.form-textarea-field
-                            wireModel="postingForm.remarks"
-                            :label="__('Remarks')"
-                            errorKey="postingForm.remarks"
-                            :rows="2"
-                            colSpan="col-span-12"
                         />
                     </div>
                 </div>

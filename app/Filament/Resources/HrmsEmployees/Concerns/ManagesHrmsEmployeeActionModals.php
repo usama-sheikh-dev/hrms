@@ -338,7 +338,6 @@ trait ManagesHrmsEmployeeActionModals
     public function updatedPostingFormDateFrom(): void
     {
         $this->recalculatePostingDuration();
-        $this->refreshPostingComputedTerms();
     }
 
     public function updatedPostingFormDateTo(): void
@@ -698,20 +697,38 @@ trait ManagesHrmsEmployeeActionModals
      */
     public function postingDesignationOptions(): array
     {
+        $typeId = $this->postingForm['employeeTypeId'] ?? null;
+        $usesProject = $this->postingUsesProjectPositions();
+        $projectId = $usesProject ? ($this->postingForm['positionProjectId'] ?? null) : null;
+
         $options = HrmsDesignation::selectOptionsForEmployeeType(
-            $this->postingForm['employeeTypeId'] ?? null,
-            $this->postingForm['positionProjectId'] ?? null,
+            $typeId,
+            $projectId,
+            withoutProject: ! $usesProject,
         );
 
         $selectedId = $this->postingForm['designationId'] ?? null;
-        if (filled($selectedId) && ! array_key_exists((int) $selectedId, $options)) {
+        if (filled($selectedId) && ! array_key_exists((int) $selectedId, $options) && ! array_key_exists((string) $selectedId, $options)) {
             $selected = HrmsDesignation::query()->find((int) $selectedId);
             if ($selected) {
-                $options[(int) $selected->id] = (string) $selected->name;
+                $options[(string) $selected->id] = (string) $selected->name;
             }
         }
 
         return $options;
+    }
+
+    public function postingDurationUsesMonths(): bool
+    {
+        $typeId = $this->postingForm['employeeTypeId'] ?? null;
+
+        return HrmsEmployeeForm::isRegularEmploymentType($typeId)
+            || HrmsEmployeeForm::isDeputationEmploymentType($typeId);
+    }
+
+    public function postingDurationUnitLabel(): string
+    {
+        return $this->postingDurationUsesMonths() ? __('Duration (months)') : __('Duration (days)');
     }
 
     public function postingUsesProjectPositions(): bool
@@ -791,8 +808,6 @@ trait ManagesHrmsEmployeeActionModals
                 $this->postingForm[$field] = '';
             }
         }
-
-        $this->postingForm['designationId'] = '';
     }
 
     protected function inferOfficeScopeFromEmployee(?HrmsEmployee $employee): string
@@ -832,7 +847,15 @@ trait ManagesHrmsEmployeeActionModals
                 return;
             }
 
-            $this->postingForm['duration'] = (string) ((int) $start->diffInDays($end) + 1);
+            if ($this->postingDurationUsesMonths()) {
+                $months = (int) $start->diffInMonths($end);
+                if ($months < 1 && $start->lte($end)) {
+                    $months = 1;
+                }
+                $this->postingForm['duration'] = (string) max(0, $months);
+            } else {
+                $this->postingForm['duration'] = (string) ((int) $start->diffInDays($end) + 1);
+            }
         } catch (\Throwable) {
             $this->postingForm['duration'] = '';
         }
