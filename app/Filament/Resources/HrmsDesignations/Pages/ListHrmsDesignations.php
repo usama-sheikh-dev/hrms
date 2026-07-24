@@ -126,7 +126,7 @@ class ListHrmsDesignations extends ListRecords
             $query->where(function ($q) use ($search): void {
                 $q->where('hrms_designations.name', 'LIKE', $search)
                     ->orWhere('hrms_designations.level', 'LIKE', $search)
-                    ->orWhere('hrms_designations.payScaleLabel', 'LIKE', $search)
+                    ->orWhere('hrms_designations.payScaleGrade', 'LIKE', $search)
                     ->orWhereHas('orgWing', function ($wq) use ($search): void {
                         $wq->where('name', 'LIKE', $search);
                     })

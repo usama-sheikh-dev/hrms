@@ -12,6 +12,7 @@ use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
 use App\Models\HrmsOrgSection2;
 use App\Models\HrmsOrgWing;
+use Database\Seeders\HrmsRolesSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -72,9 +73,6 @@ trait SeedsHrmsWireframeDemoAccounts
             }
 
             $this->assignDemoUserRole($loginId, (string) $row['hrmsRole'], $systemId, $seederNotes);
-            if (filled($row['orgRole'] ?? null)) {
-                $this->assignDemoUserRole($loginId, (string) $row['orgRole'], $systemId, $seederNotes);
-            }
 
             $wingKey = (string) ($row['wingKey'] ?? 'PD');
             $fallbackWingId = $wings[$wingKey] ?? $wings['PD'];
@@ -197,8 +195,8 @@ trait SeedsHrmsWireframeDemoAccounts
 
         $columns = collect(Schema::getColumnListing('sys_user_roles'));
 
-        // Portal access roles are mutually exclusive — keep ORG_* titles, swap HRMS_* portal tier.
-        $portalRoleCodes = ['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_HR', 'HRMS_EMPLOYEE'];
+        // Portal access roles are mutually exclusive.
+        $portalRoleCodes = HrmsRolesSeeder::portalRoleCodes();
         if (in_array($roleCode, $portalRoleCodes, true) && $columns->contains('isActive')) {
             $otherPortalRoleIds = DB::table('sys_roles')
                 ->where('systemId', $systemId)

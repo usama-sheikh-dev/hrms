@@ -6,6 +6,7 @@ use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
+use App\Support\HrmsPayScaleGrades;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -56,17 +57,19 @@ class EditHrmsDesignation extends EditRecord
         $designation = $this->record->load('employeeTypes');
 
         $this->data['name'] = (string) $designation->name;
-        $this->data['payScaleLabel'] = $designation->payScaleLabel !== null && $designation->payScaleLabel !== ''
-            ? (string) $designation->payScaleLabel
+        $this->data['payScaleGrade'] = $designation->payScaleGrade !== null && $designation->payScaleGrade !== ''
+            ? (string) $designation->payScaleGrade
             : null;
         $this->data['allowsTimeScale'] = (bool) $designation->allowsTimeScale;
         $this->data['timeScaleBps'] = $designation->timeScaleBps !== null
             ? (string) $designation->timeScaleBps
             : null;
         $this->data['timeScaleDate'] = $designation->timeScaleDate?->format('d-m-Y');
-        $this->data['employeeTypeId'] = $designation->employeeTypes->first()?->id
-            ? (string) $designation->employeeTypes->first()->id
-            : null;
+        $this->data['employeeTypeId'] = filled($designation->employeeTypeId)
+            ? (string) $designation->employeeTypeId
+            : ($designation->employeeTypes->first()?->id
+                ? (string) $designation->employeeTypes->first()->id
+                : null);
         $this->data['status'] = in_array($designation->status ?? '', ['active', 'inactive'], true)
             ? $designation->status
             : 'active';
@@ -85,9 +88,9 @@ class EditHrmsDesignation extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['payScaleLabel'] = filled($data['payScaleLabel'] ?? null)
-            ? trim((string) $data['payScaleLabel'])
-            : null;
+        $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
+            filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
+        );
         $data['allowsTimeScale'] = (bool) ($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false);
         if ($data['allowsTimeScale']) {
             $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
@@ -99,7 +102,7 @@ class EditHrmsDesignation extends EditRecord
             $data['timeScaleBps'] = null;
             $data['timeScaleDate'] = null;
         }
-        $data['level'] = $data['payScaleLabel'];
+        $data['level'] = $data['payScaleGrade'];
 
         if (($this->record->status ?? '') === 'inactive') {
             $data['status'] = 'inactive';
@@ -107,7 +110,9 @@ class EditHrmsDesignation extends EditRecord
             $data['status'] = $this->record->status ?? 'active';
         }
 
-        unset($data['employeeTypeId']);
+        $data['employeeTypeId'] = filled($data['employeeTypeId'] ?? null)
+            ? (int) $data['employeeTypeId']
+            : null;
 
         return $data;
     }
@@ -121,7 +126,7 @@ class EditHrmsDesignation extends EditRecord
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
-            'data.payScaleLabel' => ['nullable', 'string', 'max:50'],
+            'data.payScaleGrade' => ['nullable', 'string', 'max:50'],
             'data.allowsTimeScale' => ['nullable', 'boolean'],
             'data.timeScaleBps' => [
                 (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',

@@ -5,6 +5,7 @@
     'errorKey' => null,
     'colSpan' => 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12',
     'infoText' => null,
+    'disabled' => false,
 ])
 
 <div class="{{ $colSpan }}">
@@ -21,6 +22,7 @@
     @endif
     <select
         wire:model.live="{{ $wireModel }}"
+        @disabled((bool) $disabled)
         {{ $attributes->class([
             'ti-form-select w-full',
             'border-danger' => $errors->has($errorKey ?? $wireModel),

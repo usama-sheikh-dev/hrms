@@ -411,8 +411,8 @@ final class HrmsEmployeeReportFilterCatalog
                 $codes = array_merge($codes, match ($key) {
                     'regular' => ['regular', 'promotion'],
                     'deputation' => ['deputation'],
-                    'contract' => ['pps_6_months', 'pps_1_year', 'pps_5_years', 'spps', 'short_term_expert'],
-                    'charge' => ['acting_charge', 'additional_charge', 'current_charge', 'resource_person'],
+                    'contract' => ['contract_psdp', 'contract_spps', 'short_term_expert'],
+                    'charge' => ['resource_person'],
                     default => [],
                 });
             } else {

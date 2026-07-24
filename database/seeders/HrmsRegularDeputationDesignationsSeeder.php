@@ -52,7 +52,7 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
                     continue;
                 }
 
-                $payScaleLabel = 'BPS-'.(int) $row['bps'];
+                $payScaleGrade = 'BPS-'.(int) $row['bps'];
                 $level = 'BPS '.(int) $row['bps'];
 
                 $designation = HrmsDesignation::query()
@@ -62,10 +62,13 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
 
                 $payload = [
                     'name' => $name,
-                    'payScaleLabel' => $payScaleLabel,
+                    'payScaleGrade' => $payScaleGrade,
                     'allowsTimeScale' => (bool) ($row['allowsTimeScale'] ?? true),
                     'level' => $level,
                     'status' => 'active',
+                    'employeeTypeId' => isset($typeIds['regular'])
+                        ? (int) $typeIds['regular']
+                        : ((int) (array_values($typeIds)[0] ?? 0) ?: null),
                 ];
 
                 if ($designation) {

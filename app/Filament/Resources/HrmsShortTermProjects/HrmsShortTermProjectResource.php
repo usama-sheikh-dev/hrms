@@ -8,7 +8,7 @@ use App\Filament\Resources\HrmsPositionProjects\Schemas\HrmsPositionProjectForm;
 use App\Filament\Resources\HrmsShortTermProjects\Pages\CreateHrmsShortTermProject;
 use App\Filament\Resources\HrmsShortTermProjects\Pages\EditHrmsShortTermProject;
 use App\Filament\Resources\HrmsShortTermProjects\Pages\ListHrmsShortTermProjects;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
 use App\Support\Hrms;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class HrmsShortTermProjectResource extends Resource
 {
-    protected static ?string $model = HrmsPositionProject::class;
+    protected static ?string $model = HrmsProject::class;
 
     protected static ?string $slug = 'short-term-projects';
 
@@ -36,7 +36,7 @@ class HrmsShortTermProjectResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->where('category', HrmsPositionProject::CATEGORY_SHORT_TERM);
+            ->where('category', HrmsProject::CATEGORY_SHORT_TERM);
     }
 
     public static function form(Schema $schema): Schema
@@ -44,7 +44,7 @@ class HrmsShortTermProjectResource extends Resource
         return HrmsPositionProjectForm::configure(
             $schema,
             isCreate: false,
-            category: HrmsPositionProject::CATEGORY_SHORT_TERM,
+            category: HrmsProject::CATEGORY_SHORT_TERM,
         );
     }
 
@@ -88,7 +88,7 @@ class HrmsShortTermProjectResource extends Resource
             return false;
         }
 
-        return $record instanceof HrmsPositionProject && $record->status === 'active';
+        return $record instanceof HrmsProject && $record->status === 'active';
     }
 
     public static function canEnable($record): bool
@@ -97,7 +97,7 @@ class HrmsShortTermProjectResource extends Resource
             return false;
         }
 
-        return $record instanceof HrmsPositionProject && $record->status === 'inactive';
+        return $record instanceof HrmsProject && $record->status === 'inactive';
     }
 
     public static function canDelete($record): bool
@@ -114,7 +114,7 @@ class HrmsShortTermProjectResource extends Resource
     {
         $name = null;
 
-        if ($record instanceof HrmsPositionProject) {
+        if ($record instanceof HrmsProject) {
             $name = $record->name;
         } elseif (is_array($record)) {
             $name = $record['name'] ?? null;

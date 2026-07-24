@@ -45,9 +45,9 @@
         ['label' => __('Title of Account'), 'value' => $employee->accountTitle],
         ['label' => __('Account Number (IBAN)'), 'value' => $employee->accountNumberIban],
     ];
-    $positionLabel = $employee->position
-        ? trim($employee->position->name.(filled($employee->position->payScaleLabel) ? ' — '.$employee->position->payScaleLabel : ''))
-        : $employee->designation?->name;
+    $positionLabel = $employee->designation
+        ? trim($employee->designation->name.(filled($employee->designation->payScaleGrade) ? ' — '.$employee->designation->payScaleGrade : ''))
+        : $employee->position?->name;
     $isActive = $employee->isActive && $employee->status === 'active';
     $statusClasses = $isActive
         ? 'badge bg-success/10 text-success'

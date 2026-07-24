@@ -13,6 +13,7 @@ use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use Livewire\WithFileUploads;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
@@ -104,6 +105,8 @@ class ListHrmsEmployees extends ListRecords
                 'domicileProvince',
                 'hrQualification',
             ]);
+
+        HrmsAdPortalAccess::constrainEmployeesQuery($query);
 
         $this->applyStatusFilterToQuery($query);
 
@@ -237,10 +240,11 @@ class ListHrmsEmployees extends ListRecords
 
         $employmentTypeCodes = [
             'regular',
-            'contract',
             'deputation',
-            'resource_person',
             'short_term_expert',
+            'resource_person',
+            'contract_psdp',
+            'contract_spps',
         ];
 
         foreach (HrmsDesignation::query()

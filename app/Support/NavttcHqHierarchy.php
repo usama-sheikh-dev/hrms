@@ -443,12 +443,22 @@ final class NavttcHqHierarchy
      */
     private static function upsertDesignation(string $name, string $roleLevelCode, array $placement): void
     {
+        // Only attach organogram placement to existing employment designations.
+        // Do not create org-only titles without an employment type.
         $designation = HrmsDesignation::query()
             ->whereRaw('LOWER(name) = ?', [strtolower($name)])
+            ->where(function ($q): void {
+                $q->whereNotNull('employeeTypeId')
+                    ->orWhereHas('employeeTypes');
+            })
+            ->orderBy('id')
             ->first();
 
+        if (! $designation) {
+            return;
+        }
+
         $payload = [
-            'name' => $name,
             'roleLevelCode' => $roleLevelCode,
             'status' => 'active',
             'orgHeadId' => $placement['orgHeadId'] ?? null,
@@ -458,13 +468,7 @@ final class NavttcHqHierarchy
             'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
         ];
 
-        if ($designation) {
-            $designation->fill($payload)->save();
-
-            return;
-        }
-
-        HrmsDesignation::query()->create($payload);
+        $designation->fill($payload)->save();
     }
 
     private static function slug(string $value): string

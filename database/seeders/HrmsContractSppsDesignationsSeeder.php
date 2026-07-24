@@ -6,7 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
-use App\Models\HrmsPayScale;
+use App\Support\HrmsPayScaleGrades;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -29,11 +29,11 @@ class HrmsContractSppsDesignationsSeeder extends Seeder
         /** @var list<array{sortOrder: int, name: string, payScale: string}> $rows */
         $rows = require $path;
 
-        $contractTypeId = HrmsEmployeeType::query()->where('code', 'contract')->value('id');
+        $contractTypeId = HrmsEmployeeType::query()->where('code', 'contract_spps')->value('id');
         $shortTermTypeId = HrmsEmployeeType::query()->where('code', 'short_term_expert')->value('id');
 
         if (! $contractTypeId) {
-            $this->command?->warn('Contract employee type missing.');
+            $this->command?->warn('Contract (SPPS) employee type missing.');
 
             return;
         }
@@ -44,24 +44,13 @@ class HrmsContractSppsDesignationsSeeder extends Seeder
         $designationIds = [];
 
         DB::transaction(function () use ($rows, $contractTypeId, $shortTermTypeId, &$designationIds): void {
-            foreach (['SPPS-I' => 1, 'SPPS-II' => 2, 'SPPS-III' => 3] as $code => $grade) {
-                HrmsPayScale::query()->updateOrCreate(
-                    ['code' => $code],
-                    [
-                        'label' => $code,
-                        'numericGrade' => $grade,
-                        'scaleType' => 'SPPS',
-                    ],
-                );
-            }
-
             foreach ($rows as $row) {
                 $name = trim((string) $row['name']);
                 if ($name === '') {
                     continue;
                 }
 
-                $payScaleLabel = strtoupper(trim((string) $row['payScale']));
+                $payScaleGrade = HrmsPayScaleGrades::normalize(strtoupper(trim((string) $row['payScale'])));
 
                 $designation = HrmsDesignation::query()
                     ->whereNull('projectId')
@@ -72,10 +61,11 @@ class HrmsContractSppsDesignationsSeeder extends Seeder
                 $payload = [
                     'name' => $name,
                     'projectId' => null,
-                    'payScaleLabel' => $payScaleLabel,
+                    'payScaleGrade' => $payScaleGrade,
                     'allowsTimeScale' => false,
-                    'level' => $payScaleLabel,
+                    'level' => $payScaleGrade,
                     'status' => 'active',
+                    'employeeTypeId' => (int) $contractTypeId,
                 ];
 
                 if ($designation) {

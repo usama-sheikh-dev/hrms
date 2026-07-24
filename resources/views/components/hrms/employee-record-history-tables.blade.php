@@ -110,8 +110,8 @@
                 <tbody>
                     @foreach($houseRequisitions as $row)
                         <tr>
-                            <td class="px-4 py-2">{{ \App\Support\HrmsHouseRequisitionOptions::accommodationLabel($row->accommodationType) }}</td>
-                            <td class="px-4 py-2">{{ $row->employmentTypeSnapshot ?: '—' }}</td>
+                            <td class="px-4 py-2">{{ \App\Support\HrmsHouseRequisitionOptions::accommodationLabel($row->typeOfAccommodation) }}</td>
+                            <td class="px-4 py-2">{{ $row->employmentType ?: '—' }}</td>
                             <td class="px-4 py-2">{{ filled($row->balance) ? number_format((float) $row->balance, 2) : '—' }}</td>
                             <td class="px-4 py-2">{{ $formatDate($row->createdAt) }}</td>
                         </tr>

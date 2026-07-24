@@ -19,8 +19,9 @@ final class Hrms
     }
 
     /**
-     * HRMS authorization: platform bypass, HRMS_ADMIN full access, HRMS_DIRECTOR / HRMS_HR / HRMS_EMPLOYEE
-     * via sys_role_permissions. When $permissionCode is null, checks "may open HRMS shell" (dashboard / sidebar).
+     * HRMS authorization: platform bypass, HRMS_ADMIN full access, other portal roles
+     * (HRMS_DIRECTOR / HRMS_AD_I / HRMS_AD_II) via sys_role_permissions.
+     * When $permissionCode is null, checks "may open HRMS shell" (dashboard / sidebar).
      */
     public static function can(?User $user, ?string $permissionCode = null, ?string $operation = 'read'): bool
     {
@@ -118,7 +119,7 @@ final class Hrms
 
     private static function canAccessHrmsShell(User $user, int $sid): bool
     {
-        return $user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_HR', 'HRMS_EMPLOYEE'], $sid);
+        return $user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_AD_I', 'HRMS_AD_II'], $sid);
     }
 
     /**
@@ -137,7 +138,7 @@ final class Hrms
 
         $sid = self::systemId();
 
-        if ($user->hasRoleInSystem(['admin', 'HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_HR', 'HRMS_EMPLOYEE'], $sid)) {
+        if ($user->hasRoleInSystem(['admin', 'HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_AD_I', 'HRMS_AD_II'], $sid)) {
             return true;
         }
 
@@ -174,33 +175,11 @@ final class Hrms
     }
 
     /**
-     * ESS-only login (wireframe employee accounts) — no HR admin / manager / director portal roles.
+     * Legacy ESS-only check — HRMS_EMPLOYEE portal role was removed; always false.
      */
     public static function isEssOnlyUser(?User $user): bool
     {
-        if (! $user) {
-            return false;
-        }
-
-        $sid = self::systemId();
-
-        if (! $user->hasRoleInSystem('HRMS_EMPLOYEE', $sid)) {
-            return false;
-        }
-
-        if (self::hasLoginSuperHrmsBypass($user)) {
-            return false;
-        }
-
-        if ($user->hasRoleInSystem('admin', $sid)) {
-            return false;
-        }
-
-        if ($user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_HR'], $sid)) {
-            return false;
-        }
-
-        return true;
+        return false;
     }
 
     /**

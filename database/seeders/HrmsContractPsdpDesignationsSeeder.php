@@ -6,8 +6,8 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
-use App\Models\HrmsPayScale;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
+use App\Support\HrmsPayScaleGrades;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -32,44 +32,24 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
         $projects = require $path;
 
         $typeIds = HrmsEmployeeType::query()
-            ->whereIn('code', ['contract', 'short_term_expert'])
+            ->whereIn('code', ['contract_psdp', 'short_term_expert'])
             ->pluck('id', 'code')
             ->map(fn ($id): int => (int) $id)
             ->all();
 
         if ($typeIds === []) {
-            $this->command?->warn('Contract / Short Term employee types missing; run HrmsEmployeeTypesSeeder first.');
+            $this->command?->warn('Contract (PSDP) / Short Term employee types missing; run HrmsEmployeeTypesSeeder first.');
 
             return;
         }
 
         /** @var array<string, list<int>> $designationIdsByType */
         $designationIdsByType = [
-            'contract' => [],
+            'contract_psdp' => [],
             'short_term_expert' => [],
         ];
 
         DB::transaction(function () use ($projects, $typeIds, &$designationIdsByType): void {
-            foreach ([5, 6, 7, 8, 9] as $pps) {
-                HrmsPayScale::query()->updateOrCreate(
-                    ['code' => 'PPS-'.str_pad((string) $pps, 2, '0', STR_PAD_LEFT)],
-                    [
-                        'label' => 'PPS-'.str_pad((string) $pps, 2, '0', STR_PAD_LEFT),
-                        'numericGrade' => $pps,
-                        'scaleType' => 'PPS',
-                    ],
-                );
-            }
-
-            HrmsPayScale::query()->updateOrCreate(
-                ['code' => 'LUMP-SUM'],
-                [
-                    'label' => 'Lump-Sum Pay',
-                    'numericGrade' => null,
-                    'scaleType' => 'LUMP_SUM',
-                ],
-            );
-
             foreach ($projects as $bundle) {
                 $typeCode = (string) ($bundle['employeeTypeCode'] ?? '');
                 if (! isset($typeIds[$typeCode])) {
@@ -78,13 +58,13 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
                     continue;
                 }
 
-                $project = HrmsPositionProject::query()->updateOrCreate(
+                $project = HrmsProject::query()->updateOrCreate(
                     ['code' => $bundle['project']['code']],
                     [
                         'name' => $bundle['project']['name'],
                         'category' => $typeCode === 'short_term_expert'
-                            ? HrmsPositionProject::CATEGORY_SHORT_TERM
-                            : HrmsPositionProject::CATEGORY_PSDP,
+                            ? HrmsProject::CATEGORY_SHORT_TERM
+                            : HrmsProject::CATEGORY_PSDP,
                         'status' => 'active',
                     ],
                 );
@@ -95,7 +75,7 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
                         continue;
                     }
 
-                    $payScaleLabel = trim((string) $row['payScale']);
+                    $payScaleGrade = HrmsPayScaleGrades::normalize(trim((string) $row['payScale']));
 
                     $designation = HrmsDesignation::query()
                         ->where('projectId', (int) $project->id)
@@ -106,10 +86,11 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
                     $payload = [
                         'name' => $name,
                         'projectId' => (int) $project->id,
-                        'payScaleLabel' => $payScaleLabel,
+                        'payScaleGrade' => $payScaleGrade,
                         'allowsTimeScale' => false,
-                        'level' => $payScaleLabel,
+                        'level' => $payScaleGrade,
                         'status' => 'active',
+                        'employeeTypeId' => (int) $typeIds[$typeCode],
                     ];
 
                     if ($designation) {
@@ -183,7 +164,7 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
 
         $this->command?->info(sprintf(
             'PSDP designations: %d Contract (SDP), %d Short Term (PMYSDP).',
-            count(array_unique($designationIdsByType['contract'] ?? [])),
+            count(array_unique($designationIdsByType['contract_psdp'] ?? [])),
             count(array_unique($designationIdsByType['short_term_expert'] ?? [])),
         ));
     }

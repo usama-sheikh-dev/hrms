@@ -1,7 +1,7 @@
-
 @php
     $headerUser = auth()->user();
     $isHrmsShellPage = \App\Support\HrmsRouting::isFilamentHrmsShellRequest($headerUser);
+    $isDashboardPage = request()->routeIs('filament.admin.pages.dashboard');
 @endphp
 
 <header @class([
@@ -13,15 +13,38 @@
 <div class="main-header-container container-fluid">
 
     @if ($isHrmsShellPage)
-        <!-- HRMS shell: mobile-only chrome — welcome bar lives in main content (registration-style) -->
+        <!-- HRMS shell: match registration admin dashboard top bar on /admin/dashboard -->
         <div class="header-content-left">
             <div class="header-element header-menu-toggle-wrap nvqf-header-sidemenu-toggle mx-lg-0">
                 <a aria-label="Toggle navigation menu"
                     class="sidemenu-toggle header-link animated-arrow hor-toggle horizontal-navtoggle"
                     data-bs-toggle="sidebar" href="javascript:void(0);"><span></span></a>
             </div>
+
+            @if ($isDashboardPage)
+                <div class="header-element nvqf-header-overview min-w-0 flex-1 items-center" aria-label="{{ __('Welcome to HRMS') }}">
+                    <div class="nvqf-header-overview__inner flex min-w-0 flex-col justify-center gap-0 ps-0 lg:ps-2">
+                        <div class="topbar-title">{{ __('Welcome to HRMS') }}</div>
+                        <div class="topbar-sub" role="status">
+                            <span class="topbar-sub__dot" aria-hidden="true"></span>
+                            <span class="topbar-sub__text">{{ __('Live') }}</span>
+                            <span class="topbar-sub__sep" aria-hidden="true">·</span>
+                            <span class="topbar-sub__text">{{ __('Updated just now') }}</span>
+                            <span class="topbar-sub__sep" aria-hidden="true">·</span>
+                            <time class="topbar-sub__text whitespace-nowrap" datetime="{{ now()->format('Y-m') }}">{{ now()->format('F Y') }}</time>
+                        </div>
+                    </div>
+                </div>
+            @endif
         </div>
-        <ul class="header-content-right"></ul>
+
+        <ul class="header-content-right">
+            @if ($isDashboardPage)
+                <li class="header-element nvqf-header-actions !flex items-center overflow-visible px-2 md:!px-[0.5rem]">
+                    @include('layouts.components.nvqf-text-size-control')
+                </li>
+            @endif
+        </ul>
     @else
         <!-- Start::header-content-left -->
         <div class="header-content-left">

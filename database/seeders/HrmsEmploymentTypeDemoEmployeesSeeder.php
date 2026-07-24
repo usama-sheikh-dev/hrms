@@ -7,10 +7,10 @@ namespace Database\Seeders;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
-use App\Models\HrmsPayScale;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
 use App\Models\HrmsQuota;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsPayScaleGrades;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -28,12 +28,12 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
         }
 
         $types = HrmsEmployeeType::query()
-            ->whereIn('code', ['regular', 'contract', 'deputation', 'resource_person', 'short_term_expert'])
+            ->whereIn('code', ['regular', 'deputation', 'short_term_expert', 'resource_person', 'contract_psdp', 'contract_spps'])
             ->get()
             ->keyBy('code');
 
-        if ($types->count() < 5) {
-            $this->command?->warn('Employment type demo seeder: missing employee types.');
+        if ($types->count() < 6) {
+            $this->command?->warn('Employment type demo seeder: missing employee types (need 6).');
 
             return;
         }
@@ -45,16 +45,17 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ?? HrmsDesignation::query()->active()->whereNull('projectId')->orderBy('id')->first();
         $deputationDesignation = $this->designationForType('deputation', null) ?? $regularDesignation;
 
-        $sdpId = HrmsPositionProject::query()->where('code', 'SDP')->value('id');
-        $pmysdpId = HrmsPositionProject::query()->where('code', 'PMYSDP')->value('id');
+        $sdpId = HrmsProject::query()->where('code', 'SDP')->value('id');
+        $pmysdpId = HrmsProject::query()->where('code', 'PMYSDP')->value('id');
 
-        $contractDesignation = $this->designationForType('contract', $sdpId ? (int) $sdpId : null);
-        $sppsDesignation = HrmsDesignation::query()
-            ->active()
-            ->whereNull('projectId')
-            ->where('payScaleLabel', 'like', 'SPPS%')
-            ->orderBy('id')
-            ->first();
+        $contractDesignation = $this->designationForType('contract_psdp', $sdpId ? (int) $sdpId : null);
+        $sppsDesignation = $this->designationForType('contract_spps', null)
+            ?? HrmsDesignation::query()
+                ->active()
+                ->whereNull('projectId')
+                ->where('payScaleGrade', 'like', 'SPPS%')
+                ->orderBy('id')
+                ->first();
         $shortDesignation = $this->designationForType('short_term_expert', $pmysdpId ? (int) $pmysdpId : null);
         $resourceDesignation = HrmsDesignation::query()
             ->whereRaw('LOWER(name) like ?', ['%resource person%'])
@@ -135,7 +136,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
                 'firstName' => 'Bilal',
                 'lastName' => 'Aslam',
                 'code' => 'EMP-CON-001',
-                'type' => 'contract',
+                'type' => 'contract_psdp',
                 'designation' => $contractDesignation,
                 'projectId' => $sdpId,
                 'dob' => now()->subYears(30)->toDateString(),
@@ -151,7 +152,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
                 'firstName' => 'Hina',
                 'lastName' => 'Qureshi',
                 'code' => 'EMP-CON-002',
-                'type' => 'contract',
+                'type' => 'contract_psdp',
                 'designation' => $contractDesignation,
                 'projectId' => $sdpId,
                 'dob' => now()->subYears(28)->toDateString(),
@@ -168,7 +169,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
                 'firstName' => 'Usman',
                 'lastName' => 'Javed',
                 'code' => 'EMP-CON-003',
-                'type' => 'contract',
+                'type' => 'contract_spps',
                 'designation' => $sppsDesignation ?? $contractDesignation,
                 'projectId' => null,
                 'dob' => now()->subYears(33)->toDateString(),
@@ -247,8 +248,8 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
                 continue;
             }
 
-            $payScaleId = HrmsPayScale::findIdByPayScaleLabel(
-                filled($designation->payScaleLabel) ? (string) $designation->payScaleLabel : null
+            $payScaleGrade = HrmsPayScaleGrades::normalize(
+                filled($designation->payScaleGrade) ? (string) $designation->payScaleGrade : null
             );
 
             $payload = [
@@ -267,8 +268,8 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
                 'governmentServiceEntryDate' => $def['govEntry'] ?? null,
                 'employeeTypeId' => (int) $type->id,
                 'designationId' => (int) $designation->id,
-                'payScaleId' => $payScaleId,
-                'positionProjectId' => filled($def['projectId'] ?? null) ? (int) $def['projectId'] : null,
+                'payScaleGrade' => $payScaleGrade,
+                'projectId' => filled($def['projectId'] ?? null) ? (int) $def['projectId'] : null,
                 'quotaId' => filled($def['quotaId'] ?? null) ? (int) $def['quotaId'] : null,
                 'contractScheme' => $def['contractScheme'] ?? null,
                 'initialContractPeriodMonths' => $def['contractMonths'] ?? null,

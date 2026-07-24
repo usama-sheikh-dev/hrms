@@ -98,7 +98,7 @@
             'description' => __('Record govt-owned or hired accommodation requisition.'),
             'icon' => 'ri-home-4-line',
             'iconClass' => 'text-rose-600 bg-rose-50',
-            'available' => true,
+            'available' => \App\Support\HrmsAdPortalAccess::canManageHouseRequisition(),
         ],
         [
             'key' => 'medical_reimbursement',
@@ -106,7 +106,7 @@
             'description' => __('Record medical reimbursement claims.'),
             'icon' => 'ri-hospital-line',
             'iconClass' => 'text-pink-600 bg-pink-50',
-            'available' => true,
+            'available' => \App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement(),
         ],
     ];
 @endphp
@@ -206,9 +206,9 @@
 
                         @if($postingUsesProject)
                             <x-hrms.form-select-field
-                                wireModel="postingForm.positionProjectId"
+                                wireModel="postingForm.projectId"
                                 :label="__('Project Name')"
-                                errorKey="postingForm.positionProjectId"
+                                errorKey="postingForm.projectId"
                                 :colSpan="$twoCol"
                             >
                                 <option value="">{{ __('Select project') }}</option>
@@ -664,11 +664,25 @@
                     />
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('From') }}</label>
-                        <input type="date" wire:model.live="trainingForm.dateFrom" class="form-control w-full" />
+                        <input
+                            type="text"
+                            wire:model.live="trainingForm.dateFrom"
+                            class="form-control w-full hrms-flatpickr-date-input"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
+                            readonly
+                        />
                     </div>
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('To') }}</label>
-                        <input type="date" wire:model.live="trainingForm.dateTo" class="form-control w-full @error('trainingForm.dateTo') border-danger @enderror" />
+                        <input
+                            type="text"
+                            wire:model.live="trainingForm.dateTo"
+                            class="form-control w-full hrms-flatpickr-date-input @error('trainingForm.dateTo') border-danger @enderror"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
+                            readonly
+                        />
                         @error('trainingForm.dateTo')
                             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                         @enderror
@@ -812,25 +826,53 @@
                     />
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('Initial period from') }} <span class="text-danger">*</span></label>
-                        <input type="date" wire:model.live="deputationForm.initialPeriodFrom" class="form-control w-full @error('deputationForm.initialPeriodFrom') border-danger @enderror" />
+                        <input
+                            type="text"
+                            wire:model.live="deputationForm.initialPeriodFrom"
+                            class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.initialPeriodFrom') border-danger @enderror"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
+                            readonly
+                        />
                         @error('deputationForm.initialPeriodFrom')
                             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                         @enderror
                     </div>
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('Initial period to') }} <span class="text-danger">*</span></label>
-                        <input type="date" wire:model.live="deputationForm.initialPeriodTo" class="form-control w-full @error('deputationForm.initialPeriodTo') border-danger @enderror" />
+                        <input
+                            type="text"
+                            wire:model.live="deputationForm.initialPeriodTo"
+                            class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.initialPeriodTo') border-danger @enderror"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
+                            readonly
+                        />
                         @error('deputationForm.initialPeriodTo')
                             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                         @enderror
                     </div>
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('Extended period from') }}</label>
-                        <input type="date" wire:model.live="deputationForm.extendedPeriodFrom" class="form-control w-full" />
+                        <input
+                            type="text"
+                            wire:model.live="deputationForm.extendedPeriodFrom"
+                            class="form-control w-full hrms-flatpickr-date-input"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
+                            readonly
+                        />
                     </div>
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('Extended period to') }}</label>
-                        <input type="date" wire:model.live="deputationForm.extendedPeriodTo" class="form-control w-full @error('deputationForm.extendedPeriodTo') border-danger @enderror" />
+                        <input
+                            type="text"
+                            wire:model.live="deputationForm.extendedPeriodTo"
+                            class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.extendedPeriodTo') border-danger @enderror"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
+                            readonly
+                        />
                         @error('deputationForm.extendedPeriodTo')
                             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                         @enderror

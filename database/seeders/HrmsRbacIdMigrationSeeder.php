@@ -9,21 +9,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * One-time realignment for HRMS RBAC primary keys (sys_roles / sys_permissions) and org titles.
+ * One-time realignment for HRMS RBAC primary keys (sys_permissions).
+ * Portal roles are owned by {@see HrmsRolesSeeder} / {@see HrmsPortalRbacCleanupSeeder} (no ORG_* roles).
  *
- * - HRMS core roles: HRMS_ADMIN → roleId 15, HRMS_HR → 16, HRMS_EMPLOYEE → 8 (was 408/409/410 in legacy data).
- * - Org titles in the same {@see config('hrms.system_id')} system: 801–806.
- * - HRMS permissions for that system: sequential permissionId starting at 8001 (display order).
+ * - Prefer stable ids when present: HRMS_ADMIN → 15 (legacy moves from 408).
+ * - HRMS permissions: sequential permissionId starting at 8001 (display order).
  */
 final class HrmsRbacIdMigrationSeeder extends Seeder
 {
     private const HRMS_ROLE_MOVES = [
         ['roleCode' => 'HRMS_ADMIN', 'legacyFrom' => 408, 'to' => 15],
-        ['roleCode' => 'HRMS_HR', 'legacyFrom' => 409, 'to' => 16],
-        ['roleCode' => 'HRMS_EMPLOYEE', 'legacyFrom' => 410, 'to' => 8],
     ];
 
-    /** Same order as {@see HrmsPermissionsSeeder} displayOrder 1–14. */
+    /** Same order as {@see HrmsPermissionsSeeder} displayOrder subset used historically. */
     private const HRMS_PERMISSION_CODES_ORDERED = [
         'HRMS_DASHBOARD',
         'HRMS_DESIGNATIONS',
@@ -38,16 +36,6 @@ final class HrmsRbacIdMigrationSeeder extends Seeder
         'HRMS_REPORTS',
         'HRMS_SELF_PROFILE',
         'HRMS_SELF_PAYSLIP',
-    ];
-
-    /** Fixed org roles (same HRMS systemId). */
-    private const ORG_ROLES = [
-        801 => ['roleCode' => 'ORG_CHAIRMAN', 'roleName' => 'Chairman', 'displayOrder' => 20],
-        802 => ['roleCode' => 'ORG_EXECUTIVE_DIRECTOR', 'roleName' => 'Executive Director', 'displayOrder' => 21],
-        803 => ['roleCode' => 'ORG_DIRECTOR_GENERAL', 'roleName' => 'Director General', 'displayOrder' => 22],
-        804 => ['roleCode' => 'ORG_DIRECTOR', 'roleName' => 'Director', 'displayOrder' => 23],
-        805 => ['roleCode' => 'ORG_DEPUTY_DIRECTOR', 'roleName' => 'Deputy Director', 'displayOrder' => 24],
-        806 => ['roleCode' => 'ORG_ASSISTANT_DIRECTOR', 'roleName' => 'Assistant Director', 'displayOrder' => 25],
     ];
 
     public function run(): void
@@ -71,7 +59,6 @@ final class HrmsRbacIdMigrationSeeder extends Seeder
             }
 
             try {
-                $this->seedOrgRoles($systemId);
                 $this->migrateHrmsRoleIds($systemId);
                 $this->migrateHrmsPermissionIds($systemId);
             } finally {
@@ -84,35 +71,7 @@ final class HrmsRbacIdMigrationSeeder extends Seeder
         });
 
         if ($this->command) {
-            $this->command->info('HrmsRbacIdMigrationSeeder: HRMS role/permission IDs and org roles (801–806) applied.');
-        }
-    }
-
-    private function seedOrgRoles(int $systemId): void
-    {
-        $columns = collect(Schema::getColumnListing('sys_roles'));
-
-        foreach (self::ORG_ROLES as $roleId => $meta) {
-            $payload = [
-                'roleId' => $roleId,
-                'systemId' => $systemId,
-                'roleName' => $meta['roleName'],
-                'roleCode' => $meta['roleCode'],
-                'description' => $meta['roleName'].' (organizational)',
-                'parentRoleId' => null,
-                'isSystemRole' => 1,
-                'displayOrder' => $meta['displayOrder'],
-                'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
-            ];
-
-            $filtered = collect($payload)->filter(fn ($v, $k) => $columns->contains($k))->all();
-
-            DB::table('sys_roles')->updateOrInsert(
-                ['roleId' => $roleId],
-                $filtered
-            );
+            $this->command->info('HrmsRbacIdMigrationSeeder: HRMS permission IDs aligned (portal roles via HrmsPortalRbacCleanupSeeder).');
         }
     }
 

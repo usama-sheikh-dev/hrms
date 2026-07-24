@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Filament\Resources\HrmsEmployees\Tables\HrmsEmployeesTable;
 use App\Models\HrmsEmployee;
 use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -61,7 +62,13 @@ class HrmsEmployeeResource extends Resource
 
     public static function canView($record): bool
     {
-        return static::canViewAny();
+        if (! static::canViewAny()) {
+            return false;
+        }
+
+        return $record instanceof HrmsEmployee
+            ? HrmsAdPortalAccess::canAccessEmployee($record)
+            : true;
     }
 
     public static function canCreate(): bool
@@ -71,12 +78,22 @@ class HrmsEmployeeResource extends Resource
 
     public static function canEdit($record): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_EMPLOYEES', 'update');
+        if (! Hrms::can(auth()->user(), 'HRMS_EMPLOYEES', 'update')) {
+            return false;
+        }
+
+        return $record instanceof HrmsEmployee
+            ? HrmsAdPortalAccess::canAccessEmployee($record)
+            : true;
     }
 
     public static function canDelete($record): bool
     {
         if (! Hrms::can(auth()->user(), 'HRMS_EMPLOYEES', 'delete')) {
+            return false;
+        }
+
+        if ($record instanceof HrmsEmployee && ! HrmsAdPortalAccess::canAccessEmployee($record)) {
             return false;
         }
 

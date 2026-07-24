@@ -10,9 +10,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Demo HRMS HR login: use to access Filament HRMS as HR (not platform super-admin).
+ * Demo AD-I login: Filament HRMS with partial AD-I access (not platform super-admin).
  *
- * Default credentials: email hrms.hr@hrms.local — password: password
+ * Default credentials: email hrms.adi@hrms.local — password: password
+ * Legacy email hrms.hr@hrms.local is also updated to AD-I when present.
  */
 class HrmsHrLoginUserSeeder extends Seeder
 {
@@ -27,24 +28,24 @@ class HrmsHrLoginUserSeeder extends Seeder
 
         $roleId = DB::table('sys_roles')
             ->where('systemId', $hrmsSystemId)
-            ->where('roleCode', 'HRMS_HR')
+            ->where('roleCode', 'HRMS_AD_I')
             ->value('roleId');
 
         if (! $roleId) {
             if ($this->command) {
-                $this->command->warn('HrmsHrLoginUserSeeder: HRMS_HR role not found for system '.$hrmsSystemId.'. Run HrmsRolesSeeder first.');
+                $this->command->warn('HrmsHrLoginUserSeeder: HRMS_AD_I role not found for system '.$hrmsSystemId.'. Run HrmsPortalRbacCleanupSeeder first.');
             }
 
             return;
         }
 
-        $email = 'hrms.hr@hrms.local';
+        $email = 'hrms.adi@hrms.local';
         $loginColumns = collect(Schema::getColumnListing('login'));
 
         $user = [
-            'Name' => 'HRMS HR User',
+            'Name' => 'HRMS AD-I User',
             'email' => $email,
-            'username' => 'hrms_hr',
+            'username' => 'hrms_adi',
             'password' => Hash::make($defaultPassword),
             'systemId' => $hrmsSystemId,
             'status' => 1,
@@ -70,44 +71,55 @@ class HrmsHrLoginUserSeeder extends Seeder
             $filteredUser
         );
 
-        $uid = (int) DB::table('login')->where('email', $email)->value('loginId');
-        if ($uid < 1) {
-            return;
+        // Retarget legacy HR demo login if still present.
+        if (DB::table('login')->where('email', 'hrms.hr@hrms.local')->exists()) {
+            DB::table('login')->where('email', 'hrms.hr@hrms.local')->update([
+                'Name' => 'HRMS AD-I User (legacy)',
+                'username' => 'hrms_hr',
+                'updatedAt' => now(),
+            ]);
         }
 
-        $userRoleColumns = collect(Schema::getColumnListing('sys_user_roles'));
+        foreach ([$email, 'hrms.hr@hrms.local'] as $loginEmail) {
+            $uid = (int) DB::table('login')->where('email', $loginEmail)->value('loginId');
+            if ($uid < 1) {
+                continue;
+            }
 
-        $payload = [
-            'uid' => $uid,
-            'roleId' => (int) $roleId,
-            'systemId' => $hrmsSystemId,
-            'scopeId' => null,
-            'scopeType' => 'global',
-            'assignedBy' => $uid,
-            'assignedAt' => now(),
-            'expiresAt' => null,
-            'isActive' => 1,
-            'notes' => 'Seeded HRMS HR login',
-            'createdAt' => now(),
-            'updatedAt' => now(),
-        ];
+            $userRoleColumns = collect(Schema::getColumnListing('sys_user_roles'));
 
-        $filteredPayload = collect($payload)
-            ->filter(fn ($value, $key) => $userRoleColumns->contains($key))
-            ->all();
-
-        DB::table('sys_user_roles')->updateOrInsert(
-            [
+            $payload = [
                 'uid' => $uid,
                 'roleId' => (int) $roleId,
                 'systemId' => $hrmsSystemId,
+                'scopeId' => null,
                 'scopeType' => 'global',
-            ],
-            $filteredPayload
-        );
+                'assignedBy' => $uid,
+                'assignedAt' => now(),
+                'expiresAt' => null,
+                'isActive' => 1,
+                'notes' => 'Seeded HRMS AD-I login',
+                'createdAt' => now(),
+                'updatedAt' => now(),
+            ];
+
+            $filteredPayload = collect($payload)
+                ->filter(fn ($value, $key) => $userRoleColumns->contains($key))
+                ->all();
+
+            DB::table('sys_user_roles')->updateOrInsert(
+                [
+                    'uid' => $uid,
+                    'roleId' => (int) $roleId,
+                    'systemId' => $hrmsSystemId,
+                    'scopeType' => 'global',
+                ],
+                $filteredPayload
+            );
+        }
 
         if ($this->command) {
-            $this->command->info('HRMS HR user ready: '.$email.' / password: '.$defaultPassword);
+            $this->command->info('HRMS AD-I user ready: '.$email.' / password: '.$defaultPassword);
         }
     }
 }

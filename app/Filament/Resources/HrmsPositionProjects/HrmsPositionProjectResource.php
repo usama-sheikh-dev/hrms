@@ -8,7 +8,7 @@ use App\Filament\Resources\HrmsPositionProjects\Pages\CreateHrmsPositionProject;
 use App\Filament\Resources\HrmsPositionProjects\Pages\EditHrmsPositionProject;
 use App\Filament\Resources\HrmsPositionProjects\Pages\ListHrmsPositionProjects;
 use App\Filament\Resources\HrmsPositionProjects\Schemas\HrmsPositionProjectForm;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
 use App\Support\Hrms;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class HrmsPositionProjectResource extends Resource
 {
-    protected static ?string $model = HrmsPositionProject::class;
+    protected static ?string $model = HrmsProject::class;
 
     protected static ?string $slug = 'psdp-projects';
 
@@ -36,12 +36,12 @@ class HrmsPositionProjectResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->where('category', HrmsPositionProject::CATEGORY_PSDP);
+            ->where('category', HrmsProject::CATEGORY_PSDP);
     }
 
     public static function form(Schema $schema): Schema
     {
-        return HrmsPositionProjectForm::configure($schema, isCreate: false, category: HrmsPositionProject::CATEGORY_PSDP);
+        return HrmsPositionProjectForm::configure($schema, isCreate: false, category: HrmsProject::CATEGORY_PSDP);
     }
 
     public static function table(Table $table): Table
@@ -84,7 +84,7 @@ class HrmsPositionProjectResource extends Resource
             return false;
         }
 
-        return $record instanceof HrmsPositionProject && $record->status === 'active';
+        return $record instanceof HrmsProject && $record->status === 'active';
     }
 
     public static function canEnable($record): bool
@@ -93,7 +93,7 @@ class HrmsPositionProjectResource extends Resource
             return false;
         }
 
-        return $record instanceof HrmsPositionProject && $record->status === 'inactive';
+        return $record instanceof HrmsProject && $record->status === 'inactive';
     }
 
     public static function canDelete($record): bool
@@ -110,7 +110,7 @@ class HrmsPositionProjectResource extends Resource
     {
         $name = null;
 
-        if ($record instanceof HrmsPositionProject) {
+        if ($record instanceof HrmsProject) {
             $name = $record->name;
         } elseif (is_array($record)) {
             $name = $record['name'] ?? null;

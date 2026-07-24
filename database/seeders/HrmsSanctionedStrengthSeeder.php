@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsPayScaleGrades;
 use App\Support\HrmsSanctionedStrengthDataCheck;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,6 @@ class HrmsSanctionedStrengthSeeder extends Seeder
         $dataset = HrmsSanctionedStrengthDataCheck::staticDataset();
         $asOf = $dataset['asOf'] ?? now()->toDateString();
         $now = now();
-        $payScaleIds = $this->ensurePayScales($dataset['rows'] ?? []);
         $designationCache = [];
         $batch = [];
 
@@ -47,9 +47,11 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             $postName = trim((string) ($row['postName'] ?? ''));
             $bps = trim((string) ($row['bps'] ?? ''));
             $designationId = $this->resolveDesignationId($postName, $designationCache);
-            $payScaleId = $bps !== '' ? ($payScaleIds[$bps] ?? null) : null;
+            $payScaleGrade = $bps !== ''
+                ? HrmsPayScaleGrades::normalize('BPS-'.$bps)
+                : null;
 
-            foreach ($this->buildPostRows($serial, $row, $designationId, $payScaleId, $asOf, $now) as $postRow) {
+            foreach ($this->buildPostRows($serial, $row, $designationId, $payScaleGrade, $asOf, $now) as $postRow) {
                 $batch[] = $postRow;
 
                 if (count($batch) >= 100) {
@@ -83,7 +85,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
      * @param  array<string, mixed>  $row
      * @return list<array<string, mixed>>
      */
-    private function buildPostRows(int $serial, array $row, int $designationId, ?int $payScaleId, string $asOf, $now): array
+    private function buildPostRows(int $serial, array $row, int $designationId, ?string $payScaleGrade, string $asOf, $now): array
     {
         $sanctioned = max(0, (int) ($row['sanctioned'] ?? 0));
         $filled = max(0, (int) ($row['filled'] ?? 0));
@@ -105,7 +107,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             $posts[] = [
                 'postCode' => $prefix.str_pad((string) ($i + 1), 3, '0', STR_PAD_LEFT),
                 'designationId' => $designationId,
-                'payScaleId' => $payScaleId,
+                'payScaleGrade' => $payScaleGrade,
                 'centreId' => null,
                 'sectionId' => null,
                 'status' => $i < $filled ? 'filled' : 'vacant',
@@ -146,7 +148,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
                 $posts[] = [
                     'postCode' => 'SS-NQ-'.$slug.'-'.str_pad((string) ($i + 1), 3, '0', STR_PAD_LEFT),
                     'designationId' => $designationId,
-                    'payScaleId' => null,
+                    'payScaleGrade' => null,
                     'centreId' => $centreId,
                     'sectionId' => null,
                     'status' => $i < $filled ? 'filled' : 'vacant',
@@ -159,49 +161,6 @@ class HrmsSanctionedStrengthSeeder extends Seeder
         }
 
         return $posts;
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @return array<string, int>
-     */
-    private function ensurePayScales(array $rows): array
-    {
-        if (! Schema::hasTable('hrms_pay_scales')) {
-            return [];
-        }
-
-        $bands = [];
-        foreach ($rows as $row) {
-            $band = trim((string) ($row['bps'] ?? ''));
-            if ($band !== '') {
-                $bands[$band] = true;
-            }
-        }
-
-        $map = [];
-        foreach (array_keys($bands) as $band) {
-            $band = (string) $band;
-            $code = 'BPS-'.str_replace(['/', ' '], '-', strtoupper($band));
-            $existingId = DB::table('hrms_pay_scales')->where('code', $code)->value('id');
-
-            if ($existingId) {
-                $map[$band] = (int) $existingId;
-
-                continue;
-            }
-
-            $map[$band] = (int) DB::table('hrms_pay_scales')->insertGetId([
-                'code' => $code,
-                'label' => 'BPS '.$band,
-                'numericGrade' => null,
-                'scaleType' => 'BPS',
-                'createdAt' => now(),
-                'updatedAt' => now(),
-            ]);
-        }
-
-        return $map;
     }
 
     /**

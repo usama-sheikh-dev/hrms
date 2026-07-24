@@ -37,6 +37,7 @@ class HrmsEmployee extends Model
         'spouseDepartment',
         'spouseCity',
         'email',
+        'officialEmail',
         'phone',
         'officePhone',
         'emergencyContactNumber',
@@ -67,10 +68,9 @@ class HrmsEmployee extends Model
         'designationId',
         'managerId',
         'employeeTypeId',
-        'positionProjectId',
+        'projectId',
         'contractScheme',
-        'positionId',
-        'payScaleId',
+        'payScaleGrade',
         'quotaId',
         'previousDepartmentName',
         'previousDesignationWithBps',
@@ -117,9 +117,7 @@ class HrmsEmployee extends Model
             'designationId' => 'integer',
             'managerId' => 'integer',
             'employeeTypeId' => 'integer',
-            'positionProjectId' => 'integer',
-            'positionId' => 'integer',
-            'payScaleId' => 'integer',
+            'projectId' => 'integer',
             'quotaId' => 'integer',
             'domicileProvinceId' => 'integer',
             'domicileDistrictId' => 'integer',
@@ -187,19 +185,23 @@ class HrmsEmployee extends Model
         return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
     }
 
-    public function position(): BelongsTo
+    public function project(): BelongsTo
     {
-        return $this->belongsTo(HrmsPosition::class, 'positionId');
+        return $this->belongsTo(HrmsProject::class, 'projectId');
     }
 
-    public function positionProject(): BelongsTo
+    /**
+     * Effective pay scale grade: employee snapshot, else designation.
+     */
+    public function resolvedPayScaleGrade(): ?string
     {
-        return $this->belongsTo(HrmsPositionProject::class, 'positionProjectId');
-    }
+        if (filled($this->payScaleGrade)) {
+            return (string) $this->payScaleGrade;
+        }
 
-    public function payScale(): BelongsTo
-    {
-        return $this->belongsTo(HrmsPayScale::class, 'payScaleId');
+        $fromDesignation = $this->designation?->payScaleGrade;
+
+        return filled($fromDesignation) ? (string) $fromDesignation : null;
     }
 
     public function quota(): BelongsTo
@@ -297,11 +299,18 @@ class HrmsEmployee extends Model
     {
         static::saving(function (self $employee): void {
             if (filled($employee->designationId)) {
-                $projectId = HrmsDesignation::query()
+                $designation = HrmsDesignation::query()
                     ->whereKey((int) $employee->designationId)
-                    ->value('projectId');
-                if ($projectId !== null) {
-                    $employee->positionProjectId = $projectId;
+                    ->first(['projectId', 'payScaleGrade']);
+
+                if ($designation) {
+                    if ($designation->projectId !== null) {
+                        $employee->projectId = $designation->projectId;
+                    }
+
+                    if (filled($designation->payScaleGrade)) {
+                        $employee->payScaleGrade = $designation->payScaleGrade;
+                    }
                 }
             }
 

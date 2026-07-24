@@ -9,7 +9,11 @@ use Illuminate\Support\Facades\Schema;
 class HrmsRolePermissionsSeeder extends Seeder
 {
     /**
-     * Maps HRMS roles to sys_permissions with CRUD flags (Module 2 RBAC + HRMS modules).
+     * Maps finalized HRMS portal roles to sys_permissions with CRUD flags.
+     *
+     * AD-I: Regular / Deputation / Resource Person / Contract (SPPS) employees + Knowledge Hub + Reports + own Dashboard
+     * AD-II: Short Term / Contract (PSDP) employees + House Requisition + Medical Reimbursement + Knowledge Hub + Reports + own Dashboard
+     * Settings master data: HRMS_ADMIN only
      */
     public function run(): void
     {
@@ -18,8 +22,6 @@ class HrmsRolePermissionsSeeder extends Seeder
 
         $full = ['create' => 1, 'read' => 1, 'update' => 1, 'delete' => 1];
         $readOnly = ['create' => 0, 'read' => 1, 'update' => 0, 'delete' => 0];
-        $payrollRun = ['create' => 1, 'read' => 1, 'update' => 0, 'delete' => 0];
-        $employeeAttendanceMark = ['create' => 0, 'read' => 0, 'update' => 1, 'delete' => 0];
 
         $matrix = [
             // Portal: HRMS Administrator — full access (also short-circuits in Hrms::can).
@@ -33,6 +35,8 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_QUOTAS' => $full,
                 'HRMS_ACCOMMODATION_TYPES' => $full,
                 'HRMS_EMPLOYEES' => $full,
+                'HRMS_HOUSE_REQUISITION' => $full,
+                'HRMS_MEDICAL_REIMBURSEMENT' => $full,
                 'HRMS_EMPLOYEE_DOCUMENTS' => $full,
                 'HRMS_ATTENDANCE' => $full,
                 'HRMS_LEAVE' => $full,
@@ -45,7 +49,7 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_SELF_PROFILE' => $full,
                 'HRMS_SELF_PAYSLIP' => $full,
             ],
-            // Portal: Directors & Senior Officials — view only (no create/update/delete / approve / payroll run).
+            // Portal: Directors & Senior Officials — view only.
             'HRMS_DIRECTOR' => [
                 'HRMS_DASHBOARD' => $readOnly,
                 'HRMS_ORG_UNITS' => $readOnly,
@@ -56,6 +60,8 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_QUOTAS' => $readOnly,
                 'HRMS_ACCOMMODATION_TYPES' => $readOnly,
                 'HRMS_EMPLOYEES' => $readOnly,
+                'HRMS_HOUSE_REQUISITION' => $readOnly,
+                'HRMS_MEDICAL_REIMBURSEMENT' => $readOnly,
                 'HRMS_EMPLOYEE_DOCUMENTS' => $readOnly,
                 'HRMS_ATTENDANCE' => $readOnly,
                 'HRMS_LEAVE' => $readOnly,
@@ -66,32 +72,27 @@ class HrmsRolePermissionsSeeder extends Seeder
                 'HRMS_SELF_PROFILE' => $readOnly,
                 'HRMS_SELF_PAYSLIP' => $readOnly,
             ],
-            'HRMS_HR' => [
+            // Portal: AD-I — Regular / Deputation / Resource Person / SPPS (type-scoped in app).
+            'HRMS_AD_I' => [
                 'HRMS_DASHBOARD' => $full,
-                'HRMS_ORG_UNITS' => $full,
-                'HRMS_DESIGNATIONS' => $full,
-                'HRMS_PSDP_PROJECTS' => $full,
-                'HRMS_SHORT_TERM_PROJECTS' => $full,
-                'HRMS_QUOTAS' => $full,
-                'HRMS_ACCOMMODATION_TYPES' => $full,
                 'HRMS_EMPLOYEES' => $full,
                 'HRMS_EMPLOYEE_DOCUMENTS' => $full,
-                'HRMS_ATTENDANCE' => $full,
-                'HRMS_LEAVE' => $readOnly,
-                'HRMS_LEAVE_APPROVE' => $readOnly,
-                'HRMS_PAYROLL' => $readOnly,
-                'HRMS_PAYROLL_EXECUTE' => $payrollRun,
-                'HRMS_RECRUITMENT' => $full,
                 'HRMS_REPORTS' => $readOnly,
                 'HRMS_KNOWLEDGE_HUB' => $full,
-            ],
-            'HRMS_EMPLOYEE' => [
-                'HRMS_DASHBOARD' => $readOnly,
                 'HRMS_SELF_PROFILE' => $readOnly,
                 'HRMS_SELF_PAYSLIP' => $readOnly,
-                'HRMS_LEAVE' => ['create' => 1, 'read' => 1, 'update' => 1, 'delete' => 0],
-                'HRMS_ATTENDANCE' => $employeeAttendanceMark,
-                'HRMS_KNOWLEDGE_HUB' => $readOnly,
+            ],
+            // Portal: AD-II — Short Term / PSDP + House / Medical (type-scoped in app).
+            'HRMS_AD_II' => [
+                'HRMS_DASHBOARD' => $full,
+                'HRMS_EMPLOYEES' => $full,
+                'HRMS_HOUSE_REQUISITION' => $full,
+                'HRMS_MEDICAL_REIMBURSEMENT' => $full,
+                'HRMS_EMPLOYEE_DOCUMENTS' => $full,
+                'HRMS_REPORTS' => $readOnly,
+                'HRMS_KNOWLEDGE_HUB' => $full,
+                'HRMS_SELF_PROFILE' => $readOnly,
+                'HRMS_SELF_PAYSLIP' => $readOnly,
             ],
         ];
 
@@ -105,6 +106,8 @@ class HrmsRolePermissionsSeeder extends Seeder
                 continue;
             }
 
+            $syncedPermissionIds = [];
+
             foreach ($permissions as $permissionCode => $ops) {
                 $permissionId = DB::table('sys_permissions')
                     ->where('systemId', $systemId)
@@ -114,6 +117,8 @@ class HrmsRolePermissionsSeeder extends Seeder
                 if (! $permissionId) {
                     continue;
                 }
+
+                $syncedPermissionIds[] = (int) $permissionId;
 
                 $payload = [
                     'roleId' => $roleId,
@@ -140,6 +145,13 @@ class HrmsRolePermissionsSeeder extends Seeder
                     $filteredPayload
                 );
             }
+
+            // Drop stale grants so Settings and other modules do not linger on AD roles.
+            $stale = DB::table('sys_role_permissions')->where('roleId', $roleId);
+            if ($syncedPermissionIds !== []) {
+                $stale->whereNotIn('permissionId', $syncedPermissionIds);
+            }
+            $stale->delete();
         }
     }
 }

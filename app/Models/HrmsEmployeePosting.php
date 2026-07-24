@@ -19,8 +19,6 @@ class HrmsEmployeePosting extends Model
 
     protected $fillable = [
         'employeeId',
-        'positionId',
-        'postingSlotId',
         'officeScope',
         'placeOfPosting',
         'designationId',
@@ -35,7 +33,6 @@ class HrmsEmployeePosting extends Model
         'postId',
         'centreId',
         'sectionId',
-        'actualPayScaleId',
         'sanctionedDesignation',
         'workingAsDesignation',
         'dateFrom',
@@ -44,13 +41,6 @@ class HrmsEmployeePosting extends Model
         'timeScaleEnabled',
         'timeScaleBps',
         'timeScaleDate',
-        'chargeType',
-        'chargePositionId',
-        'chargeDesignationId',
-        'chargePeriod',
-        'chargePeriodFrom',
-        'chargePeriodTo',
-        'chargeDuration',
         'remarks',
         'isCurrent',
     ];
@@ -59,8 +49,6 @@ class HrmsEmployeePosting extends Model
     {
         return [
             'employeeId' => 'integer',
-            'positionId' => 'integer',
-            'postingSlotId' => 'integer',
             'designationId' => 'integer',
             'orgHeadId' => 'integer',
             'orgRegionalOfficeId' => 'integer',
@@ -72,17 +60,12 @@ class HrmsEmployeePosting extends Model
             'postId' => 'integer',
             'centreId' => 'integer',
             'sectionId' => 'integer',
-            'actualPayScaleId' => 'integer',
-            'chargePositionId' => 'integer',
-            'chargeDesignationId' => 'integer',
             'isCurrent' => 'boolean',
             'timeScaleEnabled' => 'boolean',
             'timeScaleBps' => 'integer',
             'dateFrom' => 'date',
             'dateTo' => 'date',
             'timeScaleDate' => 'date',
-            'chargePeriodFrom' => 'date',
-            'chargePeriodTo' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -98,16 +81,6 @@ class HrmsEmployeePosting extends Model
         return $this->belongsTo(HrmsPost::class, 'postId');
     }
 
-    public function position(): BelongsTo
-    {
-        return $this->belongsTo(HrmsPosition::class, 'positionId');
-    }
-
-    public function postingSlot(): BelongsTo
-    {
-        return $this->belongsTo(HrmsPostingSlot::class, 'postingSlotId');
-    }
-
     public function designation(): BelongsTo
     {
         return $this->belongsTo(HrmsDesignation::class, 'designationId');
@@ -116,15 +89,5 @@ class HrmsEmployeePosting extends Model
     public function orgSection(): BelongsTo
     {
         return $this->belongsTo(HrmsOrgSection::class, 'orgSectionId');
-    }
-
-    public function chargeDesignation(): BelongsTo
-    {
-        return $this->belongsTo(HrmsDesignation::class, 'chargeDesignationId');
-    }
-
-    public function chargePosition(): BelongsTo
-    {
-        return $this->belongsTo(HrmsPosition::class, 'chargePositionId');
     }
 }

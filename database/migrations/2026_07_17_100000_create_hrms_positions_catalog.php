@@ -8,8 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('hrms_position_projects')) {
-            Schema::create('hrms_position_projects', function (Blueprint $table) {
+        if (! Schema::hasTable('hrms_projects')) {
+            Schema::create('hrms_projects', function (Blueprint $table) {
                 $table->id();
                 $table->string('code', 80)->unique();
                 $table->string('name', 255);
@@ -27,7 +27,7 @@ return new class extends Migration
                 $table->string('category', 50);
                 $table->foreignId('projectId')
                     ->nullable()
-                    ->constrained('hrms_position_projects')
+                    ->constrained('hrms_projects')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
                 $table->string('payScaleLabel', 50)->nullable();
@@ -104,15 +104,15 @@ return new class extends Migration
 
         if (Schema::hasTable('hrms_employees') && ! Schema::hasColumn('hrms_employees', 'positionId')) {
             Schema::table('hrms_employees', function (Blueprint $table) {
-                $table->foreignId('positionProjectId')
+                $table->foreignId('projectId')
                     ->nullable()
                     ->after('employeeTypeId')
-                    ->constrained('hrms_position_projects')
+                    ->constrained('hrms_projects')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
                 $table->foreignId('positionId')
                     ->nullable()
-                    ->after('positionProjectId')
+                    ->after('projectId')
                     ->constrained('hrms_positions')
                     ->cascadeOnUpdate()
                     ->nullOnDelete();
@@ -159,7 +159,7 @@ return new class extends Migration
         if (Schema::hasTable('hrms_employees') && Schema::hasColumn('hrms_employees', 'positionId')) {
             Schema::table('hrms_employees', function (Blueprint $table) {
                 $table->dropConstrainedForeignId('positionId');
-                $table->dropConstrainedForeignId('positionProjectId');
+                $table->dropConstrainedForeignId('projectId');
             });
         }
 
@@ -171,6 +171,6 @@ return new class extends Migration
         Schema::dropIfExists('hrms_quotas');
         Schema::dropIfExists('hrms_position_employee_types');
         Schema::dropIfExists('hrms_positions');
-        Schema::dropIfExists('hrms_position_projects');
+        Schema::dropIfExists('hrms_projects');
     }
 };

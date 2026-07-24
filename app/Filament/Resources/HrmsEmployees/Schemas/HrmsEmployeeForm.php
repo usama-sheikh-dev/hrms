@@ -8,14 +8,15 @@ use App\Models\District;
 use App\Models\HrmsQualification;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsDesignation;
-use App\Models\HrmsPayScale;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
 use App\Models\HrmsQuota;
 use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
 use App\Models\HrmsOrgWing;
 use App\Models\Province;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeePersonalInfoRules;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsEmployeeTypeTerms;
 use App\Support\HrmsEmployeeReportingManager;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
@@ -117,26 +118,50 @@ class HrmsEmployeeForm
                         TextInput::make('phone')
                             ->label('Mobile Number')
                             ->tel()
-                            ->placeholder('03xx-xxxxxxx')
+                            ->placeholder('0300-1234567')
                             ->rules(HrmsEmployeePersonalInfoRules::pakistaniMobileRules())
                             ->validationMessages(HrmsEmployeePersonalInfoRules::validationMessages())
-                            ->maxLength(12),
+                            ->maxLength(12)
+                            ->live(onBlur: true)
+                            ->dehydrateStateUsing(fn (?string $state): ?string => HrmsEmployeePersonalInfoRules::normalizeMobile($state))
+                            ->afterStateUpdated(function (callable $set, ?string $state): void {
+                                $normalized = HrmsEmployeePersonalInfoRules::normalizeMobile($state);
+                                if ($normalized !== null && $normalized !== $state) {
+                                    $set('phone', $normalized);
+                                }
+                            }),
                         TextInput::make('officePhone')
                             ->label('Office Phone No. (If any)')
                             ->tel()
-                            ->placeholder('03xx-xxxxxxx')
-                            ->rules(HrmsEmployeePersonalInfoRules::pakistaniMobileRules(required: false))
+                            ->placeholder('051-1234567')
+                            ->rules(HrmsEmployeePersonalInfoRules::pakistaniOfficePhoneRules())
                             ->validationMessages(HrmsEmployeePersonalInfoRules::validationMessages())
                             ->maxLength(12)
-                            ->nullable(),
+                            ->nullable()
+                            ->live(onBlur: true)
+                            ->dehydrateStateUsing(fn (?string $state): ?string => HrmsEmployeePersonalInfoRules::normalizeOfficePhone($state))
+                            ->afterStateUpdated(function (callable $set, ?string $state): void {
+                                $normalized = HrmsEmployeePersonalInfoRules::normalizeOfficePhone($state);
+                                if ($normalized !== null && $normalized !== $state) {
+                                    $set('officePhone', $normalized);
+                                }
+                            }),
                         TextInput::make('emergencyContactNumber')
                             ->label('Emergency contact number')
                             ->tel()
-                            ->placeholder('03xx-xxxxxxx')
+                            ->placeholder('0300-1234567')
                             ->rules(HrmsEmployeePersonalInfoRules::pakistaniMobileRules())
                             ->validationMessages(HrmsEmployeePersonalInfoRules::validationMessages())
                             ->maxLength(12)
-                            ->required(),
+                            ->required()
+                            ->live(onBlur: true)
+                            ->dehydrateStateUsing(fn (?string $state): ?string => HrmsEmployeePersonalInfoRules::normalizeMobile($state))
+                            ->afterStateUpdated(function (callable $set, ?string $state): void {
+                                $normalized = HrmsEmployeePersonalInfoRules::normalizeMobile($state);
+                                if ($normalized !== null && $normalized !== $state) {
+                                    $set('emergencyContactNumber', $normalized);
+                                }
+                            }),
                         TextInput::make('emergencyContactName')
                             ->label('Name of the person to contact in case of emergency')
                             ->maxLength(150)
@@ -170,7 +195,15 @@ class HrmsEmployeeForm
                             ->placeholder('xxxxx-xxxxxxx-x')
                             ->rules(HrmsEmployeePersonalInfoRules::cnicRules())
                             ->validationMessages(HrmsEmployeePersonalInfoRules::validationMessages())
-                            ->maxLength(15),
+                            ->maxLength(15)
+                            ->live(onBlur: true)
+                            ->dehydrateStateUsing(fn (?string $state): ?string => HrmsEmployeePersonalInfoRules::normalizeCnic($state))
+                            ->afterStateUpdated(function (callable $set, ?string $state): void {
+                                $normalized = HrmsEmployeePersonalInfoRules::normalizeCnic($state);
+                                if ($normalized !== null && $normalized !== $state) {
+                                    $set('cnic', $normalized);
+                                }
+                            }),
                         TextInput::make('passportNo')
                             ->label('Passport No. (Optional)')
                             ->maxLength(50)
@@ -265,17 +298,27 @@ class HrmsEmployeeForm
                     ->schema([
                         Select::make('employeeTypeId')
                             ->label('Type of Employment')
-                            ->options(fn (): array => HrmsEmployeeType::employmentDetailSelectOptions())
-                            ->default(fn () => HrmsEmployeeType::defaultEmploymentDetailTypeId())
+                            ->options(fn (): array => HrmsAdPortalAccess::employmentTypeSelectOptions())
+                            ->default(function (): ?int {
+                                $options = HrmsAdPortalAccess::employmentTypeSelectOptions();
+                                $preferred = HrmsEmployeeType::defaultEmploymentDetailTypeId();
+                                if ($preferred !== null && array_key_exists($preferred, $options)) {
+                                    return $preferred;
+                                }
+
+                                $first = array_key_first($options);
+
+                                return $first !== null ? (int) $first : null;
+                            })
                             ->native(true)
                             ->placeholder('Select type of employment')
                             ->required()
                             ->live()
                             ->afterStateUpdated(function (callable $set, callable $get): void {
-                                $set('positionProjectId', null);
+                                $set('projectId', null);
                                 $set('contractScheme', null);
                                 $set('designationId', null);
-                                $set('payScaleId', null);
+                                $set('payScaleGrade', null);
                                 $set('quotaId', null);
                                 $set('governmentServiceEntryDate', null);
                                 $set('joiningDate', null);
@@ -304,12 +347,15 @@ class HrmsEmployeeForm
                                     self::syncDeputationDates($set, $get);
                                 }
                                 if (self::isContractEmploymentType($get('employeeTypeId'))) {
-                                    $set('contractScheme', 'psdp');
+                                    if (self::isContractSpps($get('employeeTypeId'))) {
+                                        $set('contractScheme', 'spps');
+                                    } else {
+                                        $set('contractScheme', 'psdp');
+                                    }
                                     $set('initialContractPeriodMonths', 12);
                                     self::syncContractDates($set, $get);
                                 }
                                 if (self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
-                                    $set('designationId', self::resourcePersonDesignationId());
                                     $set('resourcePersonTermDays', 89);
                                     self::syncFixedTermDates($set, $get);
                                 }
@@ -325,20 +371,18 @@ class HrmsEmployeeForm
                                 'spps' => 'Special Professional Pay Scales',
                             ])
                             ->native(true)
-                            ->placeholder('Select contract type')
-                            ->live()
-                            ->visible(fn (callable $get): bool => self::isContractEmploymentType($get('employeeTypeId')))
-                            ->required(fn (callable $get): bool => self::isContractEmploymentType($get('employeeTypeId')))
+                            ->dehydrated()
+                            ->hidden()
                             ->afterStateUpdated(function (callable $set, callable $get): void {
-                                $set('positionProjectId', null);
+                                $set('projectId', null);
                                 $set('designationId', null);
-                                $set('payScaleId', null);
+                                $set('payScaleGrade', null);
                                 $set('initialContractPeriodMonths', 12);
                                 self::syncContractDates($set, $get);
                             }),
-                        Select::make('positionProjectId')
+                        Select::make('projectId')
                             ->label('Project Name')
-                            ->options(fn (callable $get): array => HrmsPositionProject::selectOptionsForEmployeeType(
+                            ->options(fn (callable $get): array => HrmsProject::selectOptionsForEmployeeType(
                                 $get('employeeTypeId'),
                             ))
                             ->native(true)
@@ -351,7 +395,7 @@ class HrmsEmployeeForm
                             ->dehydrated()
                             ->afterStateUpdated(function (callable $set): void {
                                 $set('designationId', null);
-                                $set('payScaleId', null);
+                                $set('payScaleGrade', null);
                             }),
                         Select::make('designationId')
                             ->label(fn (callable $get): string => self::isDeputationEmploymentType($get('employeeTypeId'))
@@ -359,7 +403,7 @@ class HrmsEmployeeForm
                                 : 'Designation')
                             ->options(fn (callable $get): array => HrmsDesignation::selectOptionsForEmployeeType(
                                 $get('employeeTypeId'),
-                                $get('positionProjectId'),
+                                $get('projectId'),
                                 self::isContractSpps($get('employeeTypeId'), $get('contractScheme'))
                                     || self::isResourcePersonEmploymentType($get('employeeTypeId')),
                             ))
@@ -367,11 +411,11 @@ class HrmsEmployeeForm
                             ->placeholder(fn (callable $get): string => self::contractDesignationPlaceholder($get))
                             ->disabled(function (callable $get): bool {
                                 if (self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
-                                    return true;
+                                    return ! filled($get('employeeTypeId'));
                                 }
 
                                 if (self::isShortTermEmploymentType($get('employeeTypeId'))) {
-                                    return ! filled($get('positionProjectId'));
+                                    return ! filled($get('projectId'));
                                 }
 
                                 if (self::isRegularEmploymentType($get('employeeTypeId'))
@@ -398,16 +442,13 @@ class HrmsEmployeeForm
                                 || self::isShortTermEmploymentType($get('employeeTypeId')))
                             ->live()
                             ->afterStateUpdated(function (callable $set, mixed $state, callable $get): void {
-                                if (self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
-                                    return;
-                                }
-
-                                self::syncPayScaleFromDesignation($set, $state);
+                                self::syncPayScaleGradeFromDesignation($set, $state);
                             }),
                         // --- Regular only ---
                         self::hrmsDateField('governmentServiceEntryDate', 'Date of Entry into Government Service', maxDate: 'today')
                             ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId')))
-                            ->required(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))),
+                            ->required(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId')))
+                            ->validationAttribute(__('Date of Entry into Government Service')),
                         self::hrmsDateField('joiningDate', 'Date of joining in NAVTTC', maxDate: 'today')
                             ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))
                                 || self::isDeputationEmploymentType($get('employeeTypeId'))
@@ -419,6 +460,7 @@ class HrmsEmployeeForm
                                 || self::isContractEmploymentType($get('employeeTypeId'))
                                 || self::isResourcePersonEmploymentType($get('employeeTypeId'))
                                 || self::isShortTermEmploymentType($get('employeeTypeId')))
+                            ->validationAttribute(__('Date of joining in NAVTTC'))
                             ->live()
                             ->afterStateUpdated(function (callable $set, callable $get): void {
                                 self::syncAppointmentTerms($set, $get);
@@ -426,16 +468,15 @@ class HrmsEmployeeForm
                                 self::syncContractDates($set, $get);
                                 self::syncFixedTermDates($set, $get);
                             }),
-                        Select::make('payScaleId')
+                        TextInput::make('payScaleGrade')
                             ->label(fn (callable $get): string => self::isDeputationEmploymentType($get('employeeTypeId'))
-                                ? 'Pay Scale in NAVTTC'
-                                : 'Pay Scale')
-                            ->options(fn (callable $get): array => self::payScaleOptionsForDesignation($get('designationId')))
-                            ->native(true)
+                                ? 'Pay Scale Grade in NAVTTC'
+                                : 'Pay Scale Grade')
                             ->placeholder(fn (callable $get): string => filled($get('designationId'))
-                                ? 'Pay scale from designation'
+                                ? 'From designation'
                                 : 'Select designation first')
-                            ->searchable(false)
+                            ->disabled()
+                            ->dehydrated()
                             ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))
                                 || self::isDeputationEmploymentType($get('employeeTypeId'))
                                 || self::isContractEmploymentType($get('employeeTypeId'))
@@ -444,16 +485,23 @@ class HrmsEmployeeForm
                                 || self::isDeputationEmploymentType($get('employeeTypeId'))
                                 || self::isContractEmploymentType($get('employeeTypeId'))
                                 || self::isShortTermEmploymentType($get('employeeTypeId')))
-                            // Keep enabled so Livewire can update the selected value; only one option is offered.
-                            ->disabled(fn (callable $get): bool => ! filled($get('designationId')))
-                            ->dehydrated(),
+                            ->validationAttribute(fn (callable $get): string => self::isDeputationEmploymentType($get('employeeTypeId'))
+                                ? __('Pay Scale Grade in NAVTTC')
+                                : __('Pay Scale Grade'))
+                            ->validationMessages([
+                                'required' => __('The :attribute field is required.'),
+                            ]),
                         Select::make('quotaId')
                             ->label('Quota')
                             ->options(fn (): array => HrmsQuota::selectOptions())
                             ->native(true)
                             ->placeholder('Select quota')
                             ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId')))
-                            ->required(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))),
+                            ->required(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId')))
+                            ->validationAttribute(__('Quota'))
+                            ->validationMessages([
+                                'required' => __('The :attribute field is required.'),
+                            ]),
                         self::hrmsDateField('dateOfRetirement', 'Date of Superannuation / Retirement')
                             ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId'))
                                 || self::isDeputationEmploymentType($get('employeeTypeId')))
@@ -929,10 +977,11 @@ class HrmsEmployeeForm
             return false;
         }
 
-        return HrmsEmployeeType::query()
+        $code = HrmsEmployeeType::query()
             ->whereKey((int) $employeeTypeId)
-            ->where('code', 'contract')
-            ->exists();
+            ->value('code');
+
+        return HrmsEmployeeTypeCatalog::isContractCode(is_string($code) ? $code : null);
     }
 
     public static function isResourcePersonEmploymentType(mixed $employeeTypeId): bool
@@ -943,7 +992,7 @@ class HrmsEmployeeForm
 
         return HrmsEmployeeType::query()
             ->whereKey((int) $employeeTypeId)
-            ->where('code', 'resource_person')
+            ->where('code', HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON)
             ->exists();
     }
 
@@ -955,14 +1004,21 @@ class HrmsEmployeeForm
 
         return HrmsEmployeeType::query()
             ->whereKey((int) $employeeTypeId)
-            ->where('code', 'short_term_expert')
+            ->where('code', HrmsEmployeeTypeCatalog::CODE_SHORT_TERM)
             ->exists();
     }
 
     public static function resourcePersonDesignationId(): ?int
     {
         $id = HrmsDesignation::query()
-            ->whereRaw('LOWER(name) = ?', ['resource persons'])
+            ->active()
+            ->whereNull('projectId')
+            ->where(function ($query): void {
+                $query
+                    ->whereRaw('LOWER(name) = ?', ['resource person'])
+                    ->orWhereRaw('LOWER(name) = ?', ['resource persons']);
+            })
+            ->orderByRaw("CASE WHEN LOWER(name) = 'resource person' THEN 0 ELSE 1 END")
             ->orderBy('id')
             ->value('id');
 
@@ -974,9 +1030,9 @@ class HrmsEmployeeForm
      */
     public static function shortTermProjectId(): ?string
     {
-        $id = HrmsPositionProject::query()
+        $id = HrmsProject::query()
             ->active()
-            ->where('category', HrmsPositionProject::CATEGORY_SHORT_TERM)
+            ->where('category', HrmsProject::CATEGORY_SHORT_TERM)
             ->orderBy('name')
             ->value('id');
 
@@ -1009,16 +1065,39 @@ class HrmsEmployeeForm
         }
     }
 
-    public static function isContractPsdp(mixed $employeeTypeId, mixed $contractScheme): bool
+    public static function isContractPsdp(mixed $employeeTypeId, mixed $contractScheme = null): bool
     {
-        return self::isContractEmploymentType($employeeTypeId)
-            && ($contractScheme ?? null) === 'psdp';
+        if (! filled($employeeTypeId)) {
+            return false;
+        }
+
+        $code = HrmsEmployeeType::query()
+            ->whereKey((int) $employeeTypeId)
+            ->value('code');
+
+        if (HrmsEmployeeTypeCatalog::isContractPsdpCode(is_string($code) ? $code : null)) {
+            return true;
+        }
+
+        // Legacy single "contract" row + scheme.
+        return $code === 'contract' && ($contractScheme ?? null) === 'psdp';
     }
 
-    public static function isContractSpps(mixed $employeeTypeId, mixed $contractScheme): bool
+    public static function isContractSpps(mixed $employeeTypeId, mixed $contractScheme = null): bool
     {
-        return self::isContractEmploymentType($employeeTypeId)
-            && ($contractScheme ?? null) === 'spps';
+        if (! filled($employeeTypeId)) {
+            return false;
+        }
+
+        $code = HrmsEmployeeType::query()
+            ->whereKey((int) $employeeTypeId)
+            ->value('code');
+
+        if (HrmsEmployeeTypeCatalog::isContractSppsCode(is_string($code) ? $code : null)) {
+            return true;
+        }
+
+        return $code === 'contract' && ($contractScheme ?? null) === 'spps';
     }
 
     private static function canSelectContractDesignation(callable $get): bool
@@ -1032,7 +1111,7 @@ class HrmsEmployeeForm
         }
 
         return self::isContractPsdp($get('employeeTypeId'), $get('contractScheme'))
-            && filled($get('positionProjectId'));
+            && filled($get('projectId'));
     }
 
     private static function contractDesignationPlaceholder(callable $get): string
@@ -1042,7 +1121,7 @@ class HrmsEmployeeForm
         }
 
         if (self::isShortTermEmploymentType($get('employeeTypeId'))) {
-            return filled($get('positionProjectId'))
+            return filled($get('projectId'))
                 ? 'Select designation'
                 : 'Select project first';
         }
@@ -1056,7 +1135,7 @@ class HrmsEmployeeForm
         }
 
         if (self::isContractPsdp($get('employeeTypeId'), $get('contractScheme'))
-            && ! filled($get('positionProjectId'))) {
+            && ! filled($get('projectId'))) {
             return 'Select project first';
         }
 
@@ -1076,71 +1155,29 @@ class HrmsEmployeeForm
         return $options;
     }
 
-    private static function syncPayScaleFromDesignation(callable $set, mixed $designationId): void
+    private static function syncPayScaleGradeFromDesignation(callable $set, mixed $designationId): void
     {
         if (! filled($designationId)) {
-            $set('payScaleId', null);
+            $set('payScaleGrade', null);
 
             return;
         }
 
         $designation = HrmsDesignation::query()
             ->whereKey((int) $designationId)
-            ->first(['id', 'payScaleLabel', 'level']);
+            ->first(['id', 'payScaleGrade', 'level']);
 
         if (! $designation) {
-            $set('payScaleId', null);
+            $set('payScaleGrade', null);
 
             return;
         }
 
-        $label = filled($designation->payScaleLabel)
-            ? (string) $designation->payScaleLabel
+        $grade = filled($designation->payScaleGrade)
+            ? (string) $designation->payScaleGrade
             : (filled($designation->level) ? (string) $designation->level : null);
 
-        $payScaleId = HrmsPayScale::findIdByPayScaleLabel($label);
-
-        // Native selects compare string option values; clear first so Livewire refreshes.
-        $set('payScaleId', null);
-        if ($payScaleId !== null) {
-            $set('payScaleId', (string) $payScaleId);
-        }
-    }
-
-    /**
-     * Pay scale options limited to the selected designation's scale.
-     *
-     * @return array<string, string>
-     */
-    private static function payScaleOptionsForDesignation(mixed $designationId): array
-    {
-        if (! filled($designationId)) {
-            return [];
-        }
-
-        $designation = HrmsDesignation::query()
-            ->whereKey((int) $designationId)
-            ->first(['id', 'payScaleLabel', 'level']);
-
-        if (! $designation) {
-            return [];
-        }
-
-        $label = filled($designation->payScaleLabel)
-            ? (string) $designation->payScaleLabel
-            : (filled($designation->level) ? (string) $designation->level : null);
-
-        $payScaleId = HrmsPayScale::findIdByPayScaleLabel($label);
-        if (! $payScaleId) {
-            return [];
-        }
-
-        $scale = HrmsPayScale::query()->find($payScaleId);
-        if (! $scale) {
-            return [];
-        }
-
-        return [(string) $scale->id => (string) $scale->label];
+        $set('payScaleGrade', $grade);
     }
 
     private static function syncContractDates(callable $set, callable $get): void
@@ -1250,7 +1287,10 @@ class HrmsEmployeeForm
         ?string $maxDate = null,
         ?string $minDate = null,
     ): TextInput {
-        $attributes = ['class' => 'hrms-flatpickr-date-input'];
+        $attributes = [
+            'class' => 'hrms-flatpickr-date-input',
+            'readonly' => 'readonly',
+        ];
         if ($maxDate === 'today') {
             $attributes['data-max-date'] = 'today';
         }
@@ -1262,7 +1302,12 @@ class HrmsEmployeeForm
             ->label($label)
             ->placeholder('dd-mm-yyyy')
             ->autocomplete('off')
-            ->extraInputAttributes($attributes)
+            ->readOnly()
+            ->extraInputAttributes($attributes, merge: true)
+            ->validationAttribute(__($label))
+            ->validationMessages([
+                'required' => __('The :attribute field is required.'),
+            ])
             ->dehydrateStateUsing(function (mixed $state): ?string {
                 if (! filled($state)) {
                     return null;

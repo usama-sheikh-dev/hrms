@@ -12,7 +12,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class HrmsEmployeeType extends Model
 {
     /** @var list<string> Legacy codes removed from the system (never listed or offered in forms). */
-    public const REMOVED_CODES = ['dpl'];
+    public const REMOVED_CODES = [
+        'dpl',
+        'contract',
+        'promotion',
+        'pps',
+        'pps_6_months',
+        'pps_1_year',
+        'pps_5_years',
+        'spps',
+        'acting_charge',
+        'additional_charge',
+        'current_charge',
+    ];
 
     /**
      * Create Employee → Employment Detail: preferred type codes (kept for migrations / sync).
@@ -21,10 +33,11 @@ class HrmsEmployeeType extends Model
      */
     public const EMPLOYMENT_DETAIL_CODES = [
         'regular',
-        'contract',
         'deputation',
-        'resource_person',
         'short_term_expert',
+        'resource_person',
+        'contract_psdp',
+        'contract_spps',
     ];
 
     protected $table = 'hrms_employee_types';
@@ -184,17 +197,11 @@ class HrmsEmployeeType extends Model
     {
         $shortByCode = [
             'regular' => 'Regular',
-            'promotion' => 'Promotion',
-            'pps_6_months' => 'PPS — 6 mo',
-            'pps_1_year' => 'PPS — 1 yr',
-            'pps_5_years' => 'PPS — 5 yr',
-            'spps' => 'SPPS',
-            'short_term_expert' => 'Short Term Expert',
             'deputation' => 'Deputation',
-            'acting_charge' => 'Acting Charge',
-            'additional_charge' => 'Additional Charge',
-            'current_charge' => 'Current Charge',
+            'short_term_expert' => 'Short Term',
             'resource_person' => 'Resource Person',
+            'contract_psdp' => 'Contract (PSDP)',
+            'contract_spps' => 'Contract (SPPS)',
         ];
 
         $code = (string) $this->code;

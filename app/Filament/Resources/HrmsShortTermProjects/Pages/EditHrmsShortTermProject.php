@@ -7,7 +7,7 @@ namespace App\Filament\Resources\HrmsShortTermProjects\Pages;
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsShortTermProjects\HrmsShortTermProjectResource;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -66,8 +66,8 @@ class EditHrmsShortTermProject extends EditRecord
     {
         $data['code'] = trim((string) ($data['code'] ?? ''));
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['category'] = HrmsPositionProject::CATEGORY_SHORT_TERM;
-        $data['status'] = $this->record instanceof HrmsPositionProject
+        $data['category'] = HrmsProject::CATEGORY_SHORT_TERM;
+        $data['status'] = $this->record instanceof HrmsProject
             ? ($data['status'] ?? $this->record->status ?? 'active')
             : ($data['status'] ?? 'active');
 
@@ -76,10 +76,10 @@ class EditHrmsShortTermProject extends EditRecord
 
     protected function beforeValidate(): void
     {
-        $recordId = $this->record instanceof HrmsPositionProject ? (int) $this->record->getKey() : null;
+        $recordId = $this->record instanceof HrmsProject ? (int) $this->record->getKey() : null;
 
         $this->validate([
-            'data.code' => ['required', 'string', 'max:80', Rule::unique('hrms_position_projects', 'code')->ignore($recordId)],
+            'data.code' => ['required', 'string', 'max:80', Rule::unique('hrms_projects', 'code')->ignore($recordId)],
             'data.name' => ['required', 'string', 'max:255'],
             'data.status' => ['required', 'string', Rule::in(['active', 'inactive'])],
         ]);

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
+use App\Support\HrmsPayScaleGrades;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -43,9 +44,9 @@ class CreateHrmsDesignation extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['payScaleLabel'] = filled($data['payScaleLabel'] ?? null)
-            ? trim((string) $data['payScaleLabel'])
-            : null;
+        $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
+            filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
+        );
         $data['allowsTimeScale'] = (bool) ($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false);
         if ($data['allowsTimeScale']) {
             $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
@@ -57,7 +58,7 @@ class CreateHrmsDesignation extends CreateRecord
             $data['timeScaleBps'] = null;
             $data['timeScaleDate'] = null;
         }
-        $data['level'] = $data['payScaleLabel'];
+        $data['level'] = $data['payScaleGrade'];
         $data['status'] = 'active';
         $data['roleLevelCode'] = null;
         $data['orgHeadId'] = null;
@@ -68,7 +69,9 @@ class CreateHrmsDesignation extends CreateRecord
         $data['orgSubSection1Id'] = null;
         $data['orgSubSection2Id'] = null;
 
-        unset($data['employeeTypeId']);
+        $data['employeeTypeId'] = filled($data['employeeTypeId'] ?? null)
+            ? (int) $data['employeeTypeId']
+            : null;
 
         return $data;
     }
@@ -82,7 +85,7 @@ class CreateHrmsDesignation extends CreateRecord
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
-            'data.payScaleLabel' => ['nullable', 'string', 'max:50'],
+            'data.payScaleGrade' => ['nullable', 'string', 'max:50'],
             'data.allowsTimeScale' => ['nullable', 'boolean'],
             'data.timeScaleBps' => [
                 (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',

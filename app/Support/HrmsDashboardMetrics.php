@@ -366,15 +366,15 @@ final class HrmsDashboardMetrics
         $house = HrmsEmployeeHouseRequisition::query()
             ->selectRaw('COUNT(*) as aggregate_count')
             ->selectRaw('COALESCE(SUM(expenditure), 0) as total_expenditure')
-            ->selectRaw('COALESCE(SUM(amountPaidForPeriod), 0) as total_paid')
-            ->selectRaw('COALESCE(SUM(budgetAllocated), 0) as total_budget')
+            ->selectRaw('COALESCE(SUM(amountPaidForThePeriod), 0) as total_paid')
+            ->selectRaw('COALESCE(SUM(budgetAllocatedForTheFy), 0) as total_budget')
             ->selectRaw('COALESCE(SUM(balance), 0) as total_balance')
             ->first();
 
         $medical = HrmsEmployeeMedicalReimbursement::query()
             ->selectRaw('COUNT(*) as aggregate_count')
             ->selectRaw('COALESCE(SUM(reimbursementAmount), 0) as total_amount')
-            ->selectRaw('COALESCE(SUM(budgetAllocated), 0) as total_budget')
+            ->selectRaw('COALESCE(SUM(budgetAllocatedForTheFy), 0) as total_budget')
             ->selectRaw('COALESCE(SUM(balance), 0) as total_balance')
             ->first();
 
