@@ -14,7 +14,7 @@ return new class extends Migration
 
         Schema::table('hrms_employees', function (Blueprint $table) {
             if (! Schema::hasColumn('hrms_employees', 'contractScheme')) {
-                $table->string('contractScheme', 20)->nullable()->after('positionProjectId');
+                $table->string('contractScheme', 20)->nullable()->after('projectId');
             }
         });
     }

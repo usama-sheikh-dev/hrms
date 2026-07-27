@@ -21,7 +21,7 @@ class HrmsPost extends Model
     protected $fillable = [
         'postCode',
         'designationId',
-        'payScaleId',
+        'payScaleGrade',
         'centreId',
         'sectionId',
         'status',
@@ -33,7 +33,6 @@ class HrmsPost extends Model
     {
         return [
             'designationId' => 'integer',
-            'payScaleId' => 'integer',
             'centreId' => 'integer',
             'sectionId' => 'integer',
             'sanctionedDate' => 'date',

@@ -69,7 +69,7 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Employment Type</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Pay Scale</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Pay Scale Grade</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Time Scale</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
@@ -105,7 +105,7 @@
                                                         <span class="text-muted">—</span>
                                                     @endif
                                                 </td>
-                                                <td>{{ $designation->payScaleLabel ?: '—' }}</td>
+                                                <td>{{ $designation->payScaleGrade ?: '—' }}</td>
                                                 <td>
                                                     @if($designation->allowsTimeScale)
                                                         <span class="badge bg-success/10 text-success">{{ __('Yes') }}</span>

@@ -7,7 +7,7 @@ namespace App\Filament\Resources\HrmsShortTermProjects\Pages;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsShortTermProjects\HrmsShortTermProjectResource;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -81,8 +81,8 @@ class ListHrmsShortTermProjects extends ListRecords
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $query = HrmsPositionProject::query()
-            ->where('category', HrmsPositionProject::CATEGORY_SHORT_TERM);
+        $query = HrmsProject::query()
+            ->where('category', HrmsProject::CATEGORY_SHORT_TERM);
 
         if ($this->statusFilter === 'active') {
             $query->where('status', 'active');
@@ -179,8 +179,8 @@ class ListHrmsShortTermProjects extends ListRecords
 
     public function disableProject(int $projectId): void
     {
-        $project = HrmsPositionProject::query()
-            ->where('category', HrmsPositionProject::CATEGORY_SHORT_TERM)
+        $project = HrmsProject::query()
+            ->where('category', HrmsProject::CATEGORY_SHORT_TERM)
             ->find($projectId);
 
         if (! $project) {
@@ -209,8 +209,8 @@ class ListHrmsShortTermProjects extends ListRecords
 
     public function enableProject(int $projectId): void
     {
-        $project = HrmsPositionProject::query()
-            ->where('category', HrmsPositionProject::CATEGORY_SHORT_TERM)
+        $project = HrmsProject::query()
+            ->where('category', HrmsProject::CATEGORY_SHORT_TERM)
             ->find($projectId);
 
         if (! $project) {

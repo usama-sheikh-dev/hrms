@@ -3238,10 +3238,49 @@
     /* Flatpickr date fields (employee create/edit) — readonly only blocks typing, still pickable */
     .hrms-ui-ref .hrms-flatpickr-date-input,
     .hrms-employee-action-modal .hrms-flatpickr-date-input,
-    .hrms-employee-action-modal .form-control.hrms-flatpickr-date-input[readonly] {
+    .hrms-employee-action-modal .form-control.hrms-flatpickr-date-input[readonly],
+    .hrms-employee-create-form-wrap input.hrms-flatpickr-date-input,
+    .hrms-employee-create-form-wrap input.hrms-flatpickr-date-input[readonly],
+    .hrms-ref-form-user-mgmt-layout input.hrms-flatpickr-date-input,
+    .hrms-ref-form-user-mgmt-layout input.hrms-flatpickr-date-input[readonly] {
         cursor: pointer !important;
         background-color: #fff !important;
         color: #0f172a !important;
+        opacity: 1 !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='M8 2v3M16 2v3M3.5 9h17M5 5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 0.75rem center !important;
+        background-size: 1rem 1rem !important;
+        padding-right: 2.25rem !important;
+    }
+
+    /* Required-field errors under inputs (employee create/edit) */
+    .hrms-employee-create-form-wrap .fi-fo-field-wrp-error-list,
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp-error-list {
+        margin: 0.35rem 0 0 !important;
+        padding: 0 !important;
+        list-style: none !important;
+        display: block !important;
+    }
+
+    .hrms-employee-create-form-wrap .fi-fo-field-wrp-error-message,
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp-error-message,
+    .hrms-employee-create-form-wrap [data-validation-error],
+    .hrms-ref-form-user-mgmt-layout [data-validation-error] {
+        color: #dc2626 !important;
+        font-size: 0.8rem !important;
+        font-weight: 500 !important;
+        margin-top: 0.35rem !important;
+        line-height: 1.35 !important;
+        display: block !important;
+    }
+
+    .hrms-employee-create-form-wrap .fi-fo-field-wrp:has([aria-invalid="true"]) .fi-input-wrp,
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp:has([aria-invalid="true"]) .fi-input-wrp,
+    .hrms-employee-create-form-wrap .fi-fo-field-wrp:has([data-validation-error]) .fi-input-wrp,
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp:has([data-validation-error]) .fi-input-wrp {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
     }
 
     .hrms-ui-ref .flatpickr-calendar {
@@ -3645,6 +3684,19 @@
     .hrms-ui-ref .hrms-ess-quick-link__hint,
     .fi-hrms-shell .hrms-ess-quick-link__hint {
         display: none !important;
+    }
+
+    /* Show phone/CNIC format helpers on employee create/edit */
+    .hrms-employee-create-form-wrap .fi-fo-field-wrp .fi-fo-field-wrp-hint,
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp .fi-fo-field-wrp-hint,
+    .hrms-employee-create-form-wrap .fi-fo-field-wrp [class*="hint"]:not(.field-info-icon),
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp [class*="hint"]:not(.field-info-icon) {
+        display: block !important;
+        margin-top: 0.35rem !important;
+        font-size: 0.75rem !important;
+        font-weight: 500 !important;
+        color: #64748b !important;
+        line-height: 1.35 !important;
     }
 
     /*

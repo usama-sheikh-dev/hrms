@@ -17,10 +17,10 @@ class HrmsDesignation extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
-        'positionId',
+        'employeeTypeId',
         'projectId',
         'name',
-        'payScaleLabel',
+        'payScaleGrade',
         'allowsTimeScale',
         'timeScaleBps',
         'timeScaleDate',
@@ -39,7 +39,7 @@ class HrmsDesignation extends Model
     protected function casts(): array
     {
         return [
-            'positionId' => 'integer',
+            'employeeTypeId' => 'integer',
             'projectId' => 'integer',
             'allowsTimeScale' => 'boolean',
             'timeScaleBps' => 'integer',
@@ -61,14 +61,14 @@ class HrmsDesignation extends Model
         return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
     }
 
-    public function position(): BelongsTo
+    public function employeeType(): BelongsTo
     {
-        return $this->belongsTo(HrmsPosition::class, 'positionId');
+        return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
     }
 
     public function project(): BelongsTo
     {
-        return $this->belongsTo(HrmsPositionProject::class, 'projectId');
+        return $this->belongsTo(HrmsProject::class, 'projectId');
     }
 
     public function employeeTypes(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
@@ -105,12 +105,18 @@ class HrmsDesignation extends Model
             return [];
         }
 
+        $typeId = (int) $employeeTypeId;
+
         return static::query()
             ->active()
-            ->whereHas(
-                'employeeTypes',
-                fn ($query) => $query->where('hrms_employee_types.id', (int) $employeeTypeId),
-            )
+            ->where(function ($query) use ($typeId): void {
+                $query
+                    ->where('employeeTypeId', $typeId)
+                    ->orWhereHas(
+                        'employeeTypes',
+                        fn ($q) => $q->where('hrms_employee_types.id', $typeId),
+                    );
+            })
             ->when(
                 $withoutProject,
                 fn ($query) => $query->whereNull('projectId'),
@@ -119,9 +125,10 @@ class HrmsDesignation extends Model
                 ! $withoutProject && filled($projectId),
                 fn ($query) => $query->where('projectId', (int) $projectId),
             )
-            ->orderBy('payScaleLabel')
+            ->orderBy('payScaleGrade')
             ->orderBy('name')
             ->get()
+            ->unique('id')
             ->mapWithKeys(fn (self $designation): array => [
                 (string) $designation->id => (string) $designation->name,
             ])

@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Wireframe employee-role demo logins only (ESS / HRMS_EMPLOYEE).
+ * Wireframe employee-role demo logins (AD-II partial portal access).
  *
  * Source: hrms_wireframe-main/src/auth/clientRoles.ts → EMPLOYEE_DESIGNATIONS.
  * Usernames: emp.<slug> (e.g. emp.driver). Password: {@see DEMO_PASSWORD} (wireframe DEMO_PASSWORD).
@@ -57,8 +57,7 @@ class HrmsEmployeeDemoLoginSeeder extends Seeder
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_EMPLOYEE,
                 'designationTitle' => $title,
                 'wingKey' => 'PD',
-                'hrmsRole' => 'HRMS_EMPLOYEE',
-                'orgRole' => null,
+                'hrmsRole' => 'HRMS_AD_II',
                 'placement' => $placement,
                 'managerKey' => 'assistant.director',
             ];

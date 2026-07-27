@@ -124,7 +124,7 @@ final class HrmsEmployeeEmploymentEnd
         $code = (string) ($employee->employeeType?->code ?? '');
 
         $candidates = match ($code) {
-            'contract' => [
+            'contract', 'contract_psdp', 'contract_spps' => [
                 $employee->contractExpiryDate,
                 $employee->contractInitialExpiryDate,
                 $employee->dateOfRetirement,
@@ -161,7 +161,7 @@ final class HrmsEmployeeEmploymentEnd
         $code = (string) ($employee->employeeType?->code ?? '');
 
         return match ($code) {
-            'contract', 'short_term_expert', 'resource_person' => 'days',
+            'contract', 'contract_psdp', 'contract_spps', 'short_term_expert', 'resource_person' => 'days',
             default => 'months',
         };
     }

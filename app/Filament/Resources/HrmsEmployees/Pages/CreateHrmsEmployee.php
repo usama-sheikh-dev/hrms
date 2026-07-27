@@ -6,6 +6,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
@@ -63,6 +64,10 @@ class CreateHrmsEmployee extends CreateRecord
     {
         unset($data['pendingDocuments']);
 
+        if (! HrmsAdPortalAccess::canManageEmployeeTypeId($data['employeeTypeId'] ?? null)) {
+            abort(403, __('You cannot create employees of this employment type.'));
+        }
+
         $data['profilePhoto'] = HrmsEmployeeDocumentStorage::storeProfilePhoto($data['profilePhoto'] ?? null);
 
         if (($data['maritalStatus'] ?? null) !== 'married') {
@@ -96,7 +101,7 @@ class CreateHrmsEmployee extends CreateRecord
         if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
-            $data['positionProjectId'] = null;
+            $data['projectId'] = null;
             $data['initialContractPeriodMonths'] = null;
             $data['contractInitialExpiryDate'] = null;
         } elseif (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
@@ -105,12 +110,12 @@ class CreateHrmsEmployee extends CreateRecord
             $data['contractInitialExpiryDate'] = null;
             // Keep selected Short Term project (PMYSDP and future projects).
         } elseif (($data['contractScheme'] ?? null) === 'spps') {
-            $data['positionProjectId'] = null;
+            $data['projectId'] = null;
         } elseif (($data['contractScheme'] ?? null) === 'psdp') {
             // keep project
         } else {
             $data['contractScheme'] = null;
-            $data['positionProjectId'] = null;
+            $data['projectId'] = null;
         }
 
         $data['contractExtensionMonths'] = null;
@@ -129,8 +134,7 @@ class CreateHrmsEmployee extends CreateRecord
             }
 
             if (HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)) {
-                $data['designationId'] = HrmsEmployeeForm::resourcePersonDesignationId();
-                $data['payScaleId'] = null;
+                $data['payScaleGrade'] = null;
             }
         }
 
@@ -140,11 +144,7 @@ class CreateHrmsEmployee extends CreateRecord
             && ! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
         ) {
-            $data['payScaleId'] = null;
-        }
-
-        if (! filled($data['joiningDate'] ?? null)) {
-            $data['joiningDate'] = now()->toDateString();
+            $data['payScaleGrade'] = null;
         }
 
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
@@ -160,11 +160,6 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         return $this->applyEmployeeTypeTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
-    }
-
-    protected function afterCreate(): void
-    {
-        parent::afterCreate();
     }
 
     protected function beforeValidate(): void

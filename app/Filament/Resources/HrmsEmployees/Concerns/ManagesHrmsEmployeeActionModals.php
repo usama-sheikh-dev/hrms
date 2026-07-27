@@ -17,11 +17,12 @@ use App\Models\HrmsEmployeePosting;
 use App\Models\HrmsEmployeeTraining;
 use App\Models\HrmsEmployeeTransfer;
 use App\Models\HrmsEmployeeType;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
 use App\Models\HrmsQualification;
 use App\Models\HrmsQuota;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsBudgetCalculator;
 use App\Support\HrmsDeathCaseOptions;
 use App\Support\HrmsDisciplinaryPenalties;
@@ -134,8 +135,12 @@ trait ManagesHrmsEmployeeActionModals
             'transfer' => $this->initializeTransferForm(),
             'deputation' => $this->initializeDeputationForm(),
             'education_training' => $this->initializeTrainingForm(),
-            'house_requisition' => $this->initializeHouseRequisitionForm(),
-            'medical_reimbursement' => $this->initializeMedicalReimbursementForm(),
+            'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition()
+                ? $this->initializeHouseRequisitionForm()
+                : $this->setEmployeeActionAlert('error', __('You do not have permission to manage house requisitions.')),
+            'medical_reimbursement' => HrmsAdPortalAccess::canManageMedicalReimbursement()
+                ? $this->initializeMedicalReimbursementForm()
+                : $this->setEmployeeActionAlert('error', __('You do not have permission to manage medical reimbursements.')),
             'extension' => $this->initializeExtensionForm(),
             'documents' => $this->initializeDocumentsForm(),
             'service_records' => $this->initializeServiceRecordsForm(),
@@ -220,7 +225,7 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializePostingForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['employeeType', 'currentPosting', 'designation', 'payScale'])
+            ->with(['employeeType', 'currentPosting', 'designation'])
             ->find($this->actionEmployeeId);
 
         $current = $employee?->currentPosting;
@@ -233,7 +238,7 @@ trait ManagesHrmsEmployeeActionModals
             ?: HrmsOfficeScope::HEAD_OFFICE;
 
         $designationId = $current?->designationId ?: $employee?->designationId;
-        $projectId = $employee?->positionProjectId
+        $projectId = $employee?->projectId
             ?: ($designationId
                 ? HrmsDesignation::query()->whereKey((int) $designationId)->value('projectId')
                 : null);
@@ -241,7 +246,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->postingForm = [
             'employeeTypeId' => (string) ($employee?->employeeTypeId ?: ''),
             'employeeTypeName' => $this->formatPostingEmploymentTypeLabel($employee, $designationId ? (int) $designationId : null),
-            'positionProjectId' => (string) ($projectId ?: ''),
+            'projectId' => (string) ($projectId ?: ''),
             'officeScope' => $officeScope,
             'orgHeadId' => (string) ($current?->orgHeadId ?: $employee?->orgHeadId ?: HrmsOrganogram::headUnitId() ?: ''),
             'orgRegionalOfficeId' => (string) ($current?->orgRegionalOfficeId ?: $employee?->orgRegionalOfficeId ?: ''),
@@ -257,12 +262,6 @@ trait ManagesHrmsEmployeeActionModals
             'timeScaleEnabled' => (bool) ($current?->timeScaleEnabled ?? false),
             'timeScaleBps' => filled($current?->timeScaleBps) ? (string) $current->timeScaleBps : '',
             'timeScaleDate' => $this->formatPostingDateForForm($current?->timeScaleDate),
-            'chargeType' => $current?->chargeType ?: '',
-            'chargeDesignationId' => (string) ($current?->chargeDesignationId ?: ''),
-            'chargePeriod' => $current?->chargePeriod ?: '',
-            'chargePeriodFrom' => $this->formatPostingDateForForm($current?->chargePeriodFrom),
-            'chargePeriodTo' => $this->formatPostingDateForForm($current?->chargePeriodTo),
-            'chargeDuration' => $current?->chargeDuration ?: '',
             'durationRemaining' => $terms['duration'] ?? '',
             'endDate' => $this->formatPostingDateForForm($terms['dateOfRetirement'] ?? null),
             'remarks' => $current?->remarks ?: '',
@@ -357,54 +356,6 @@ trait ManagesHrmsEmployeeActionModals
         $this->recalculatePostingDuration();
     }
 
-    public function updatedPostingFormChargePeriodFrom(): void
-    {
-        $this->recalculateChargeDuration();
-    }
-
-    public function updatedPostingFormChargePeriodTo(): void
-    {
-        $this->recalculateChargeDuration();
-    }
-
-    public function updatedPostingFormChargeType(): void
-    {
-        $this->syncPostingChargePosition();
-    }
-
-    public function updatedPostingFormChargePeriod(): void
-    {
-        $period = $this->postingForm['chargePeriod'] ?? null;
-        $from = $this->parsePostingDateInput($this->postingForm['chargePeriodFrom'] ?? null);
-        $end = HrmsPostingChargeTypes::periodEndDate(is_string($period) ? $period : null, $from);
-        if ($end) {
-            $this->postingForm['chargePeriodTo'] = $end->format('d-m-Y');
-        }
-        $this->recalculateChargeDuration();
-    }
-
-    protected function syncPostingChargePosition(): void
-    {
-        if ($this->actionEmployeeId === null) {
-            return;
-        }
-
-        $chargeType = $this->postingForm['chargeType'] ?? null;
-        if (! filled($chargeType)) {
-            return;
-        }
-
-        $employee = HrmsEmployee::query()->with('designation')->find($this->actionEmployeeId);
-        if (! $employee) {
-            return;
-        }
-
-        $designation = HrmsPostingChargeTypes::resolvePositionDesignation($employee, (string) $chargeType);
-        if ($designation) {
-            $this->postingForm['chargeDesignationId'] = (string) $designation->getKey();
-        }
-    }
-
     public function savePostingAction(): void
     {
         if ($this->actionEmployeeId === null) {
@@ -419,7 +370,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         foreach ([
-            'positionProjectId',
+            'projectId',
             'officeScope',
             'orgHeadId',
             'orgRegionalOfficeId',
@@ -433,12 +384,6 @@ trait ManagesHrmsEmployeeActionModals
             'duration',
             'timeScaleBps',
             'timeScaleDate',
-            'chargeType',
-            'chargeDesignationId',
-            'chargePeriod',
-            'chargePeriodFrom',
-            'chargePeriodTo',
-            'chargeDuration',
             'remarks',
         ] as $field) {
             if (($this->postingForm[$field] ?? null) === '') {
@@ -456,12 +401,10 @@ trait ManagesHrmsEmployeeActionModals
         $this->postingForm['dateTo'] = $this->parsePostingDateInput($this->postingForm['dateTo'] ?? null);
 
         $this->postingForm['timeScaleDate'] = $this->parsePostingDateInput($this->postingForm['timeScaleDate'] ?? null);
-        $this->postingForm['chargePeriodFrom'] = $this->parsePostingDateInput($this->postingForm['chargePeriodFrom'] ?? null);
-        $this->postingForm['chargePeriodTo'] = $this->parsePostingDateInput($this->postingForm['chargePeriodTo'] ?? null);
 
         $validated = $this->validate([
             'postingForm.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
-            'postingForm.positionProjectId' => ['nullable', 'integer', 'exists:hrms_position_projects,id'],
+            'postingForm.projectId' => ['nullable', 'integer', 'exists:hrms_projects,id'],
             'postingForm.designationId' => ['required', 'integer', 'exists:hrms_designations,id'],
             'postingForm.officeScope' => ['nullable', 'string', 'in:'.implode(',', HrmsOfficeScope::values())],
             'postingForm.orgRegionalOfficeId' => ['nullable', 'integer', 'exists:hrms_org_regional_offices,id'],
@@ -492,12 +435,6 @@ trait ManagesHrmsEmployeeActionModals
             'postingForm.timeScaleEnabled' => ['nullable', 'boolean'],
             'postingForm.timeScaleBps' => ['nullable', 'integer', 'min:1', 'max:22'],
             'postingForm.timeScaleDate' => ['nullable', 'date'],
-            'postingForm.chargeType' => ['nullable', 'string', 'in:'.implode(',', HrmsPostingChargeTypes::values())],
-            'postingForm.chargeDesignationId' => ['nullable', 'integer', 'exists:hrms_designations,id'],
-            'postingForm.chargePeriod' => ['nullable', 'string', 'max:50'],
-            'postingForm.chargePeriodFrom' => ['nullable', 'date'],
-            'postingForm.chargePeriodTo' => ['nullable', 'date', 'after_or_equal:postingForm.chargePeriodFrom'],
-            'postingForm.chargeDuration' => ['nullable', 'string', 'max:100'],
             'postingForm.remarks' => [$isAdminPool ? 'required' : 'nullable', 'string', 'max:5000'],
         ], [], [
             'postingForm.remarks' => __('Description'),
@@ -507,9 +444,6 @@ trait ManagesHrmsEmployeeActionModals
 
         $form = $validated['postingForm'];
         $designation = HrmsDesignation::query()->find((int) $form['designationId']);
-        $chargeDesignation = filled($form['chargeDesignationId'] ?? null)
-            ? HrmsDesignation::query()->find((int) $form['chargeDesignationId'])
-            : null;
         $roleLevelCode = $this->resolvePostingRoleLevelCode($designation)
             ?: ($employee->roleLevelCode ?: null);
 
@@ -541,7 +475,6 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->recalculatePostingDuration();
-        $this->recalculateChargeDuration();
 
         $terms = $employee->employeeType
             ? HrmsEmployeeTypeTerms::resolve(
@@ -555,7 +488,6 @@ trait ManagesHrmsEmployeeActionModals
             $employee,
             $form,
             $designation,
-            $chargeDesignation,
             $timeScaleEnabled,
             $officeScope,
             $orgHeadId,
@@ -571,7 +503,6 @@ trait ManagesHrmsEmployeeActionModals
 
             HrmsEmployeePosting::query()->create([
                 'employeeId' => (int) $employee->getKey(),
-                'positionId' => null,
                 'officeScope' => $officeScope,
                 'designationId' => $designation ? (int) $designation->getKey() : null,
                 'orgHeadId' => $placement['orgHeadId'] ?? $orgHeadId,
@@ -582,26 +513,19 @@ trait ManagesHrmsEmployeeActionModals
                 'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
                 'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
                 'sanctionedDesignation' => $designation?->name,
-                'workingAsDesignation' => $chargeDesignation?->name ?: $designation?->name,
+                'workingAsDesignation' => $designation?->name,
                 'dateFrom' => $form['dateFrom'] ?? null,
                 'dateTo' => $form['dateTo'] ?: null,
                 'duration' => $this->postingForm['duration'] ?: ($form['duration'] ?? null),
                 'timeScaleEnabled' => $timeScaleEnabled,
                 'timeScaleBps' => $timeScaleEnabled && filled($form['timeScaleBps'] ?? null) ? (int) $form['timeScaleBps'] : null,
                 'timeScaleDate' => $timeScaleEnabled && filled($form['timeScaleDate'] ?? null) ? $form['timeScaleDate'] : null,
-                'chargeType' => $form['chargeType'] ?: null,
-                'chargeDesignationId' => filled($form['chargeDesignationId'] ?? null) ? (int) $form['chargeDesignationId'] : null,
-                'chargePeriod' => $form['chargePeriod'] ?: null,
-                'chargePeriodFrom' => $form['chargePeriodFrom'] ?: null,
-                'chargePeriodTo' => $form['chargePeriodTo'] ?: null,
-                'chargeDuration' => $this->postingForm['chargeDuration'] ?: ($form['chargeDuration'] ?? null),
                 'remarks' => $form['remarks'] ?: null,
                 'isCurrent' => true,
             ]);
 
-            $employee->positionId = null;
-            $employee->positionProjectId = filled($form['positionProjectId'] ?? null)
-                ? (int) $form['positionProjectId']
+            $employee->projectId = filled($form['projectId'] ?? null)
+                ? (int) $form['projectId']
                 : ($designation?->projectId);
             if ($designation) {
                 $employee->designationId = (int) $designation->getKey();
@@ -734,7 +658,7 @@ trait ManagesHrmsEmployeeActionModals
     {
         $typeId = $this->postingForm['employeeTypeId'] ?? null;
         $usesProject = $this->postingUsesProjectPositions();
-        $projectId = $usesProject ? ($this->postingForm['positionProjectId'] ?? null) : null;
+        $projectId = $usesProject ? ($this->postingForm['projectId'] ?? null) : null;
 
         $options = HrmsDesignation::selectOptionsForEmployeeType(
             $typeId,
@@ -775,7 +699,7 @@ trait ManagesHrmsEmployeeActionModals
 
         return HrmsEmployeeType::query()
             ->whereKey((int) $typeId)
-            ->whereIn('code', ['contract', 'short_term_expert'])
+            ->whereIn('code', ['contract_psdp', 'short_term_expert'])
             ->exists();
     }
 
@@ -784,7 +708,7 @@ trait ManagesHrmsEmployeeActionModals
      */
     public function postingProjectOptions(): array
     {
-        return HrmsPositionProject::query()
+        return HrmsProject::query()
             ->active()
             ->orderBy('name')
             ->pluck('name', 'id')
@@ -852,7 +776,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $employee = HrmsEmployee::query()
-            ->with(['employeeType', 'designation', 'payScale'])
+            ->with(['employeeType', 'designation'])
             ->find($this->actionEmployeeId);
 
         $designationId = filled($this->postingForm['designationId'] ?? null)
@@ -880,21 +804,17 @@ trait ManagesHrmsEmployeeActionModals
 
         if ($designationId) {
             $designation = HrmsDesignation::query()->find($designationId);
-            if (filled($designation?->payScaleLabel)) {
-                $candidates[] = (string) $designation->payScaleLabel;
+            if (filled($designation?->payScaleGrade)) {
+                $candidates[] = (string) $designation->payScaleGrade;
             }
         }
 
-        if (filled($employee?->designation?->payScaleLabel)) {
-            $candidates[] = (string) $employee->designation->payScaleLabel;
+        if (filled($employee?->designation?->payScaleGrade)) {
+            $candidates[] = (string) $employee->designation->payScaleGrade;
         }
 
-        if ($employee?->payScale) {
-            if (filled($employee->payScale->label)) {
-                $candidates[] = (string) $employee->payScale->label;
-            } elseif (filled($employee->payScale->numericGrade)) {
-                $candidates[] = 'BPS-'.$employee->payScale->numericGrade;
-            }
+        if (filled($employee?->resolvedPayScaleGrade())) {
+            $candidates[] = (string) $employee->resolvedPayScaleGrade();
         }
 
         foreach ($candidates as $candidate) {
@@ -971,28 +891,6 @@ trait ManagesHrmsEmployeeActionModals
             }
         } catch (\Throwable) {
             $this->postingForm['duration'] = '';
-        }
-    }
-
-    protected function recalculateChargeDuration(): void
-    {
-        $from = $this->parsePostingDateInput($this->postingForm['chargePeriodFrom'] ?? null);
-        $to = $this->parsePostingDateInput($this->postingForm['chargePeriodTo'] ?? null);
-
-        if (! filled($from) || ! filled($to)) {
-            return;
-        }
-
-        try {
-            $start = Carbon::parse($from)->startOfDay();
-            $end = Carbon::parse($to)->startOfDay();
-            if ($end->lt($start)) {
-                return;
-            }
-
-            $this->postingForm['chargeDuration'] = $this->formatInclusiveDuration($start, $end);
-        } catch (\Throwable) {
-            // Keep existing charge duration on parse errors.
         }
     }
 
@@ -1210,35 +1108,35 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeHouseRequisitionForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['designation', 'payScale', 'employeeType', 'houseRequisitions'])
+            ->with(['designation', 'employeeType', 'houseRequisitions'])
             ->find($this->actionEmployeeId);
 
         $snapshot = $this->employeeActionSnapshot($employee);
 
         $this->houseRequisitionForm = [
-            'employeeName' => $snapshot['employeeName'],
-            'designationSnapshot' => $snapshot['designation'],
-            'payScaleSnapshot' => $snapshot['payScale'],
-            'employmentTypeSnapshot' => $snapshot['employmentType'],
-            'remainingServicePeriod' => $snapshot['remainingPeriod'],
-            'accommodationType' => HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT,
-            'allottedBy' => '',
-            'allottedAddress' => '',
-            'standardRentRate' => '',
-            'paidFrom' => '',
-            'paidTo' => '',
+            'nameOfEmployee' => $snapshot['employeeName'],
+            'designation' => $snapshot['designation'],
+            'payScaleGrade' => $snapshot['payScale'],
+            'employmentType' => $snapshot['employmentType'],
+            'remainingPeriodOfDeputationService' => $snapshot['remainingPeriod'],
+            'typeOfAccommodation' => HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT,
+            'accommodationAllottedBy' => '',
+            'allottedAccommodationAddress' => '',
+            'standardRentRatePerMonth' => '',
+            'paidFromDate' => '',
+            'paidToDate' => '',
             'standardRentPaidPeriod' => '',
             'hiringType' => '',
-            'ownerName' => '',
-            'hiredAddress' => '',
-            'leasePeriodYears' => '',
-            'leaseStartDate' => '',
-            'leaseEndDate' => '',
+            'nameOfOwner' => '',
+            'hiredHouseAddress' => '',
+            'periodOfLeaseAgreementYears' => '',
+            'startDateOfLeaseAgreement' => '',
+            'endDateOfLeaseAgreement' => '',
             'hiringRate' => '',
-            'hiringPaidFrom' => '',
-            'hiringPaidTo' => '',
-            'amountPaidForPeriod' => '',
-            'budgetAllocated' => '',
+            'hiringPaidFromDate' => '',
+            'hiringPaidToDate' => '',
+            'amountPaidForThePeriod' => '',
+            'budgetAllocatedForTheFy' => '',
             'reappropriation' => '',
             'expenditure' => '',
             'balance' => '',
@@ -1248,9 +1146,9 @@ trait ManagesHrmsEmployeeActionModals
             ? $employee->houseRequisitions
                 ->map(fn (HrmsEmployeeHouseRequisition $row): array => [
                     'id' => (int) $row->id,
-                    'accommodationType' => HrmsHouseRequisitionOptions::accommodationLabel($row->accommodationType),
-                    'paidFrom' => ($row->paidFrom ?? $row->hiringPaidFrom)?->format('d-m-Y') ?: '—',
-                    'paidTo' => ($row->paidTo ?? $row->hiringPaidTo)?->format('d-m-Y') ?: '—',
+                    'typeOfAccommodation' => HrmsHouseRequisitionOptions::accommodationLabel($row->typeOfAccommodation),
+                    'paidFromDate' => ($row->paidFromDate ?? $row->hiringPaidFromDate)?->format('d-m-Y') ?: '—',
+                    'paidToDate' => ($row->paidToDate ?? $row->hiringPaidToDate)?->format('d-m-Y') ?: '—',
                     'balance' => filled($row->balance) ? number_format((float) $row->balance, 2) : '—',
                 ])
                 ->values()
@@ -1259,9 +1157,15 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->recalculateHouseRequisitionBalance();
         $this->activeEmployeeActionModal = 'house_requisition';
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
-    public function updatedHouseRequisitionFormBudgetAllocated(): void
+    public function updatedHouseRequisitionFormTypeOfAccommodation(): void
+    {
+        $this->dispatch('hrms-flatpickr-refresh');
+    }
+
+    public function updatedHouseRequisitionFormBudgetAllocatedForTheFy(): void
     {
         $this->recalculateHouseRequisitionBalance();
     }
@@ -1283,9 +1187,9 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $employee = HrmsEmployee::query()
-            ->with(['designation', 'payScale', 'employeeType'])
+            ->with(['designation', 'employeeType'])
             ->find($this->actionEmployeeId);
-        if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
+        if (! $employee || ! HrmsEmployeeResource::canEdit($employee) || ! HrmsAdPortalAccess::canManageHouseRequisition()) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to record house requisitions.'));
 
             return;
@@ -1294,38 +1198,38 @@ trait ManagesHrmsEmployeeActionModals
         $this->normalizeHouseRequisitionDates();
         $this->recalculateHouseRequisitionBalance();
 
-        $accommodationType = (string) ($this->houseRequisitionForm['accommodationType'] ?? '');
+        $typeOfAccommodation = (string) ($this->houseRequisitionForm['typeOfAccommodation'] ?? '');
 
         $rules = [
-            'houseRequisitionForm.accommodationType' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsHouseRequisitionOptions::accommodationTypeOptions()))],
-            'houseRequisitionForm.remainingServicePeriod' => ['nullable', 'string', 'max:100'],
-            'houseRequisitionForm.budgetAllocated' => ['nullable', 'numeric', 'min:0'],
+            'houseRequisitionForm.typeOfAccommodation' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsHouseRequisitionOptions::accommodationTypeOptions()))],
+            'houseRequisitionForm.remainingPeriodOfDeputationService' => ['nullable', 'string', 'max:100'],
+            'houseRequisitionForm.budgetAllocatedForTheFy' => ['nullable', 'numeric', 'min:0'],
             'houseRequisitionForm.reappropriation' => ['nullable', 'numeric'],
             'houseRequisitionForm.expenditure' => ['nullable', 'numeric', 'min:0'],
             'houseRequisitionForm.balance' => ['nullable', 'numeric'],
         ];
 
-        if ($accommodationType === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT) {
+        if ($typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT) {
             $rules = array_merge($rules, [
-                'houseRequisitionForm.allottedBy' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsHouseRequisitionOptions::allottedByOptions()))],
-                'houseRequisitionForm.allottedAddress' => ['nullable', 'string', 'max:500'],
-                'houseRequisitionForm.standardRentRate' => ['nullable', 'numeric', 'min:0'],
-                'houseRequisitionForm.paidFrom' => ['nullable', 'date'],
-                'houseRequisitionForm.paidTo' => ['nullable', 'date', 'after_or_equal:houseRequisitionForm.paidFrom'],
+                'houseRequisitionForm.accommodationAllottedBy' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsHouseRequisitionOptions::allottedByOptions()))],
+                'houseRequisitionForm.allottedAccommodationAddress' => ['nullable', 'string', 'max:500'],
+                'houseRequisitionForm.standardRentRatePerMonth' => ['nullable', 'numeric', 'min:0'],
+                'houseRequisitionForm.paidFromDate' => ['nullable', 'date'],
+                'houseRequisitionForm.paidToDate' => ['nullable', 'date', 'after_or_equal:houseRequisitionForm.paidFromDate'],
                 'houseRequisitionForm.standardRentPaidPeriod' => ['nullable', 'string', 'max:100'],
             ]);
-        } elseif ($accommodationType === HrmsHouseRequisitionOptions::ACCOMMODATION_HIRED) {
+        } elseif ($typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_HIRED) {
             $rules = array_merge($rules, [
                 'houseRequisitionForm.hiringType' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsHouseRequisitionOptions::hiringTypeOptions()))],
-                'houseRequisitionForm.ownerName' => ['nullable', 'string', 'max:255'],
-                'houseRequisitionForm.hiredAddress' => ['nullable', 'string', 'max:500'],
-                'houseRequisitionForm.leasePeriodYears' => ['nullable', 'integer', 'min:1', 'max:99'],
-                'houseRequisitionForm.leaseStartDate' => ['nullable', 'date'],
-                'houseRequisitionForm.leaseEndDate' => ['nullable', 'date', 'after_or_equal:houseRequisitionForm.leaseStartDate'],
+                'houseRequisitionForm.nameOfOwner' => ['nullable', 'string', 'max:255'],
+                'houseRequisitionForm.hiredHouseAddress' => ['nullable', 'string', 'max:500'],
+                'houseRequisitionForm.periodOfLeaseAgreementYears' => ['nullable', 'integer', 'min:1', 'max:99'],
+                'houseRequisitionForm.startDateOfLeaseAgreement' => ['nullable', 'date'],
+                'houseRequisitionForm.endDateOfLeaseAgreement' => ['nullable', 'date', 'after_or_equal:houseRequisitionForm.startDateOfLeaseAgreement'],
                 'houseRequisitionForm.hiringRate' => ['nullable', 'numeric', 'min:0'],
-                'houseRequisitionForm.hiringPaidFrom' => ['nullable', 'date'],
-                'houseRequisitionForm.hiringPaidTo' => ['nullable', 'date', 'after_or_equal:houseRequisitionForm.hiringPaidFrom'],
-                'houseRequisitionForm.amountPaidForPeriod' => ['nullable', 'numeric', 'min:0'],
+                'houseRequisitionForm.hiringPaidFromDate' => ['nullable', 'date'],
+                'houseRequisitionForm.hiringPaidToDate' => ['nullable', 'date', 'after_or_equal:houseRequisitionForm.hiringPaidFromDate'],
+                'houseRequisitionForm.amountPaidForThePeriod' => ['nullable', 'numeric', 'min:0'],
             ]);
         }
 
@@ -1335,51 +1239,52 @@ trait ManagesHrmsEmployeeActionModals
 
         $payload = [
             'employeeId' => (int) $employee->getKey(),
-            'designationSnapshot' => $snapshot['designation'] ?: null,
-            'payScaleSnapshot' => $snapshot['payScale'] ?: null,
-            'employmentTypeSnapshot' => $snapshot['employmentType'] ?: null,
-            'remainingServicePeriod' => $form['remainingServicePeriod'] ?: ($snapshot['remainingPeriod'] ?: null),
-            'accommodationType' => $form['accommodationType'],
-            'budgetAllocated' => $this->nullableDecimal($form['budgetAllocated'] ?? null),
+            'nameOfEmployee' => $snapshot['employeeName'] ?: null,
+            'designation' => $snapshot['designation'] ?: null,
+            'payScaleGrade' => $snapshot['payScale'] ?: null,
+            'employmentType' => $snapshot['employmentType'] ?: null,
+            'remainingPeriodOfDeputationService' => $form['remainingPeriodOfDeputationService'] ?: ($snapshot['remainingPeriod'] ?: null),
+            'typeOfAccommodation' => $form['typeOfAccommodation'],
+            'budgetAllocatedForTheFy' => $this->nullableDecimal($form['budgetAllocatedForTheFy'] ?? null),
             'reappropriation' => $this->nullableDecimal($form['reappropriation'] ?? null),
             'expenditure' => $this->nullableDecimal($form['expenditure'] ?? null),
             'balance' => $this->nullableDecimal($this->houseRequisitionForm['balance'] ?? null),
-            'allottedBy' => null,
-            'allottedAddress' => null,
-            'standardRentRate' => null,
-            'paidFrom' => null,
-            'paidTo' => null,
+            'accommodationAllottedBy' => null,
+            'allottedAccommodationAddress' => null,
+            'standardRentRatePerMonth' => null,
+            'paidFromDate' => null,
+            'paidToDate' => null,
             'standardRentPaidPeriod' => null,
             'hiringType' => null,
-            'ownerName' => null,
-            'hiredAddress' => null,
-            'leasePeriodYears' => null,
-            'leaseStartDate' => null,
-            'leaseEndDate' => null,
+            'nameOfOwner' => null,
+            'hiredHouseAddress' => null,
+            'periodOfLeaseAgreementYears' => null,
+            'startDateOfLeaseAgreement' => null,
+            'endDateOfLeaseAgreement' => null,
             'hiringRate' => null,
-            'hiringPaidFrom' => null,
-            'hiringPaidTo' => null,
-            'amountPaidForPeriod' => null,
+            'hiringPaidFromDate' => null,
+            'hiringPaidToDate' => null,
+            'amountPaidForThePeriod' => null,
         ];
 
-        if ($form['accommodationType'] === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT) {
-            $payload['allottedBy'] = $form['allottedBy'] ?? null;
-            $payload['allottedAddress'] = $form['allottedAddress'] ?? null;
-            $payload['standardRentRate'] = $this->nullableDecimal($form['standardRentRate'] ?? null);
-            $payload['paidFrom'] = $form['paidFrom'] ?? null;
-            $payload['paidTo'] = $form['paidTo'] ?? null;
+        if ($form['typeOfAccommodation'] === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT) {
+            $payload['accommodationAllottedBy'] = $form['accommodationAllottedBy'] ?? null;
+            $payload['allottedAccommodationAddress'] = $form['allottedAccommodationAddress'] ?? null;
+            $payload['standardRentRatePerMonth'] = $this->nullableDecimal($form['standardRentRatePerMonth'] ?? null);
+            $payload['paidFromDate'] = $form['paidFromDate'] ?? null;
+            $payload['paidToDate'] = $form['paidToDate'] ?? null;
             $payload['standardRentPaidPeriod'] = $form['standardRentPaidPeriod'] ?? null;
         } else {
             $payload['hiringType'] = $form['hiringType'] ?? null;
-            $payload['ownerName'] = $form['ownerName'] ?? null;
-            $payload['hiredAddress'] = $form['hiredAddress'] ?? null;
-            $payload['leasePeriodYears'] = filled($form['leasePeriodYears'] ?? null) ? (int) $form['leasePeriodYears'] : null;
-            $payload['leaseStartDate'] = $form['leaseStartDate'] ?? null;
-            $payload['leaseEndDate'] = $form['leaseEndDate'] ?? null;
+            $payload['nameOfOwner'] = $form['nameOfOwner'] ?? null;
+            $payload['hiredHouseAddress'] = $form['hiredHouseAddress'] ?? null;
+            $payload['periodOfLeaseAgreementYears'] = filled($form['periodOfLeaseAgreementYears'] ?? null) ? (int) $form['periodOfLeaseAgreementYears'] : null;
+            $payload['startDateOfLeaseAgreement'] = $form['startDateOfLeaseAgreement'] ?? null;
+            $payload['endDateOfLeaseAgreement'] = $form['endDateOfLeaseAgreement'] ?? null;
             $payload['hiringRate'] = $this->nullableDecimal($form['hiringRate'] ?? null);
-            $payload['hiringPaidFrom'] = $form['hiringPaidFrom'] ?? null;
-            $payload['hiringPaidTo'] = $form['hiringPaidTo'] ?? null;
-            $payload['amountPaidForPeriod'] = $this->nullableDecimal($form['amountPaidForPeriod'] ?? null);
+            $payload['hiringPaidFromDate'] = $form['hiringPaidFromDate'] ?? null;
+            $payload['hiringPaidToDate'] = $form['hiringPaidToDate'] ?? null;
+            $payload['amountPaidForThePeriod'] = $this->nullableDecimal($form['amountPaidForThePeriod'] ?? null);
         }
 
         HrmsEmployeeHouseRequisition::query()->create($payload);
@@ -1395,7 +1300,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
-        if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
+        if (! $employee || ! HrmsEmployeeResource::canEdit($employee) || ! HrmsAdPortalAccess::canManageHouseRequisition()) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to delete house requisitions.'));
 
             return;
@@ -1413,20 +1318,20 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeMedicalReimbursementForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['designation', 'payScale', 'employeeType', 'medicalReimbursements'])
+            ->with(['designation', 'employeeType', 'medicalReimbursements'])
             ->find($this->actionEmployeeId);
 
         $snapshot = $this->employeeActionSnapshot($employee);
 
         $this->medicalReimbursementForm = [
-            'employeeName' => $snapshot['employeeName'],
-            'designationSnapshot' => $snapshot['designation'],
-            'payScaleSnapshot' => $snapshot['payScale'],
-            'employmentTypeSnapshot' => $snapshot['employmentType'],
+            'nameOfEmployee' => $snapshot['employeeName'],
+            'designation' => $snapshot['designation'],
+            'payScaleGrade' => $snapshot['payScale'],
+            'employmentType' => $snapshot['employmentType'],
             'reimbursementAmount' => '',
-            'dateOfSanction' => now()->format('Y-m-d'),
+            'dateOfSanction' => now()->format('d-m-Y'),
             'natureOfTreatment' => HrmsMedicalReimbursementOptions::NATURE_NORMAL,
-            'budgetAllocated' => '',
+            'budgetAllocatedForTheFy' => '',
             'reappropriation' => '',
             'expenditure' => '',
             'balance' => '',
@@ -1447,9 +1352,10 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->recalculateMedicalReimbursementBalance();
         $this->activeEmployeeActionModal = 'medical_reimbursement';
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
-    public function updatedMedicalReimbursementFormBudgetAllocated(): void
+    public function updatedMedicalReimbursementFormBudgetAllocatedForTheFy(): void
     {
         $this->recalculateMedicalReimbursementBalance();
     }
@@ -1471,15 +1377,15 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $employee = HrmsEmployee::query()
-            ->with(['designation', 'payScale', 'employeeType'])
+            ->with(['designation', 'employeeType'])
             ->find($this->actionEmployeeId);
-        if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
+        if (! $employee || ! HrmsEmployeeResource::canEdit($employee) || ! HrmsAdPortalAccess::canManageMedicalReimbursement()) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to record medical reimbursements.'));
 
             return;
         }
 
-        foreach (['budgetAllocated', 'reappropriation', 'expenditure', 'dateOfSanction'] as $field) {
+        foreach (['budgetAllocatedForTheFy', 'reappropriation', 'expenditure', 'dateOfSanction'] as $field) {
             if (($this->medicalReimbursementForm[$field] ?? null) === '') {
                 $this->medicalReimbursementForm[$field] = null;
             }
@@ -1492,7 +1398,7 @@ trait ManagesHrmsEmployeeActionModals
             'medicalReimbursementForm.reimbursementAmount' => ['required', 'numeric', 'min:0'],
             'medicalReimbursementForm.dateOfSanction' => ['nullable', 'date'],
             'medicalReimbursementForm.natureOfTreatment' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsMedicalReimbursementOptions::natureOfTreatmentOptions()))],
-            'medicalReimbursementForm.budgetAllocated' => ['nullable', 'numeric', 'min:0'],
+            'medicalReimbursementForm.budgetAllocatedForTheFy' => ['nullable', 'numeric', 'min:0'],
             'medicalReimbursementForm.reappropriation' => ['nullable', 'numeric'],
             'medicalReimbursementForm.expenditure' => ['nullable', 'numeric', 'min:0'],
             'medicalReimbursementForm.balance' => ['nullable', 'numeric'],
@@ -1503,13 +1409,14 @@ trait ManagesHrmsEmployeeActionModals
 
         HrmsEmployeeMedicalReimbursement::query()->create([
             'employeeId' => (int) $employee->getKey(),
-            'designationSnapshot' => $snapshot['designation'] ?: null,
-            'payScaleSnapshot' => $snapshot['payScale'] ?: null,
-            'employmentTypeSnapshot' => $snapshot['employmentType'] ?: null,
+            'nameOfEmployee' => $snapshot['employeeName'] ?: null,
+            'designation' => $snapshot['designation'] ?: null,
+            'payScaleGrade' => $snapshot['payScale'] ?: null,
+            'employmentType' => $snapshot['employmentType'] ?: null,
             'reimbursementAmount' => $form['reimbursementAmount'],
             'dateOfSanction' => $form['dateOfSanction'] ?: null,
             'natureOfTreatment' => $form['natureOfTreatment'],
-            'budgetAllocated' => $this->nullableDecimal($form['budgetAllocated'] ?? null),
+            'budgetAllocatedForTheFy' => $this->nullableDecimal($form['budgetAllocatedForTheFy'] ?? null),
             'reappropriation' => $this->nullableDecimal($form['reappropriation'] ?? null),
             'expenditure' => $this->nullableDecimal($form['expenditure'] ?? null),
             'balance' => $this->nullableDecimal($this->medicalReimbursementForm['balance'] ?? null),
@@ -1526,7 +1433,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
-        if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
+        if (! $employee || ! HrmsEmployeeResource::canEdit($employee) || ! HrmsAdPortalAccess::canManageMedicalReimbursement()) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to delete medical reimbursements.'));
 
             return;
@@ -1932,9 +1839,9 @@ trait ManagesHrmsEmployeeActionModals
             'dateOfBirth' => $employee->dateOfBirth?->toDateString(),
             'employeeTypeId' => $employee->employeeTypeId ? (string) $employee->employeeTypeId : '',
             'contractScheme' => (string) ($employee->contractScheme ?? ''),
-            'positionProjectId' => $employee->positionProjectId ? (string) $employee->positionProjectId : '',
+            'projectId' => $employee->projectId ? (string) $employee->projectId : '',
             'designationId' => $employee->designationId ? (string) $employee->designationId : '',
-            'payScaleId' => $employee->payScaleId ? (string) $employee->payScaleId : '',
+            'payScaleGrade' => (string) ($employee->resolvedPayScaleGrade() ?? ''),
             'joiningDate' => $this->formatPostingDateForForm($employee->joiningDate),
             'governmentServiceEntryDate' => $this->formatPostingDateForForm($employee->governmentServiceEntryDate),
             'quotaId' => $employee->quotaId ? (string) $employee->quotaId : '',
@@ -1967,10 +1874,10 @@ trait ManagesHrmsEmployeeActionModals
     {
         $typeId = $this->employmentTypeChangeForm['employeeTypeId'] ?? null;
 
-        $this->employmentTypeChangeForm['positionProjectId'] = '';
+        $this->employmentTypeChangeForm['projectId'] = '';
         $this->employmentTypeChangeForm['contractScheme'] = '';
         $this->employmentTypeChangeForm['designationId'] = '';
-        $this->employmentTypeChangeForm['payScaleId'] = '';
+        $this->employmentTypeChangeForm['payScaleGrade'] = '';
         $this->employmentTypeChangeForm['quotaId'] = '';
         $this->employmentTypeChangeForm['governmentServiceEntryDate'] = '';
         $this->employmentTypeChangeForm['previousDepartmentName'] = '';
@@ -1999,6 +1906,9 @@ trait ManagesHrmsEmployeeActionModals
         if (HrmsEmployeeForm::isResourcePersonEmploymentType($typeId)) {
             $designationId = HrmsEmployeeForm::resourcePersonDesignationId();
             $this->employmentTypeChangeForm['designationId'] = $designationId ? (string) $designationId : '';
+            $this->employmentTypeChangeForm['payScaleGrade'] = HrmsEmployeeEmploymentTypeChange::payScaleGradeForDesignation(
+                $designationId
+            ) ?? '';
             $this->employmentTypeChangeForm['resourcePersonTermDays'] = '89';
         }
 
@@ -2011,9 +1921,9 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedEmploymentTypeChangeFormContractScheme(): void
     {
-        $this->employmentTypeChangeForm['positionProjectId'] = '';
+        $this->employmentTypeChangeForm['projectId'] = '';
         $this->employmentTypeChangeForm['designationId'] = '';
-        $this->employmentTypeChangeForm['payScaleId'] = '';
+        $this->employmentTypeChangeForm['payScaleGrade'] = '';
         if (! filled($this->employmentTypeChangeForm['initialContractPeriodMonths'] ?? null)) {
             $this->employmentTypeChangeForm['initialContractPeriodMonths'] = '12';
         }
@@ -2023,7 +1933,7 @@ trait ManagesHrmsEmployeeActionModals
     public function updatedEmploymentTypeChangeFormPositionProjectId(): void
     {
         $this->employmentTypeChangeForm['designationId'] = '';
-        $this->employmentTypeChangeForm['payScaleId'] = '';
+        $this->employmentTypeChangeForm['payScaleGrade'] = '';
     }
 
     public function updatedEmploymentTypeChangeFormDesignationId(): void
@@ -2033,7 +1943,7 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        $this->employmentTypeChangeForm['payScaleId'] = HrmsEmployeeEmploymentTypeChange::payScaleIdForDesignation(
+        $this->employmentTypeChangeForm['payScaleGrade'] = HrmsEmployeeEmploymentTypeChange::payScaleGradeForDesignation(
             $this->employmentTypeChangeForm['designationId'] ?? null
         ) ?? '';
     }
@@ -2081,7 +1991,7 @@ trait ManagesHrmsEmployeeActionModals
      */
     public function employmentTypeChangeProjectOptions(): array
     {
-        return HrmsPositionProject::selectOptionsForEmployeeType(
+        return HrmsProject::selectOptionsForEmployeeType(
             $this->employmentTypeChangeForm['employeeTypeId'] ?? null,
         );
     }
@@ -2096,7 +2006,7 @@ trait ManagesHrmsEmployeeActionModals
 
         return HrmsDesignation::selectOptionsForEmployeeType(
             $typeId,
-            $this->employmentTypeChangeForm['positionProjectId'] ?? null,
+            $this->employmentTypeChangeForm['projectId'] ?? null,
             HrmsEmployeeForm::isContractSpps($typeId, $scheme)
                 || HrmsEmployeeForm::isResourcePersonEmploymentType($typeId),
         );
@@ -2127,7 +2037,7 @@ trait ManagesHrmsEmployeeActionModals
         return HrmsEmployeeEmploymentTypeChange::canSelectDesignation(
             $this->employmentTypeChangeForm['employeeTypeId'] ?? null,
             $this->employmentTypeChangeForm['contractScheme'] ?? null,
-            $this->employmentTypeChangeForm['positionProjectId'] ?? null,
+            $this->employmentTypeChangeForm['projectId'] ?? null,
         );
     }
 
@@ -2164,25 +2074,25 @@ trait ManagesHrmsEmployeeActionModals
             $rules['employmentTypeChangeForm.contractScheme'] = ['required', 'in:psdp,spps'];
             $rules['employmentTypeChangeForm.initialContractPeriodMonths'] = ['required', 'integer', 'min:1', 'max:60'];
             if (HrmsEmployeeForm::isContractPsdp($typeId, $this->employmentTypeChangeForm['contractScheme'] ?? null)) {
-                $rules['employmentTypeChangeForm.positionProjectId'] = ['required', 'integer', 'exists:hrms_position_projects,id'];
+                $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
             }
-            $rules['employmentTypeChangeForm.payScaleId'] = ['required', 'integer', 'exists:hrms_pay_scales,id'];
+            $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
         }
 
         if (HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
-            $rules['employmentTypeChangeForm.positionProjectId'] = ['required', 'integer', 'exists:hrms_position_projects,id'];
+            $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
             $rules['employmentTypeChangeForm.resourcePersonTermDays'] = ['required', 'integer', 'min:1', 'max:365'];
-            $rules['employmentTypeChangeForm.payScaleId'] = ['required', 'integer', 'exists:hrms_pay_scales,id'];
+            $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
         }
 
         if (HrmsEmployeeForm::isRegularEmploymentType($typeId)) {
-            $rules['employmentTypeChangeForm.payScaleId'] = ['required', 'integer', 'exists:hrms_pay_scales,id'];
+            $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
             $rules['employmentTypeChangeForm.governmentServiceEntryDate'] = ['nullable', 'date'];
             $rules['employmentTypeChangeForm.quotaId'] = ['nullable', 'integer', 'exists:hrms_quotas,id'];
         }
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
-            $rules['employmentTypeChangeForm.payScaleId'] = ['required', 'integer', 'exists:hrms_pay_scales,id'];
+            $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
             $rules['employmentTypeChangeForm.initialDeputationPeriodYears'] = ['required', 'integer', 'min:1', 'max:10'];
             $rules['employmentTypeChangeForm.firstTimePostingInNavttc'] = ['required', 'in:yes,no'];
             if (($this->employmentTypeChangeForm['firstTimePostingInNavttc'] ?? null) === 'no') {
@@ -2204,14 +2114,14 @@ trait ManagesHrmsEmployeeActionModals
                 ? (int) $this->employmentTypeChangeForm['employeeTypeId']
                 : null,
             'contractScheme' => $this->employmentTypeChangeForm['contractScheme'] ?: null,
-            'positionProjectId' => filled($this->employmentTypeChangeForm['positionProjectId'] ?? null)
-                ? (int) $this->employmentTypeChangeForm['positionProjectId']
+            'projectId' => filled($this->employmentTypeChangeForm['projectId'] ?? null)
+                ? (int) $this->employmentTypeChangeForm['projectId']
                 : null,
             'designationId' => filled($this->employmentTypeChangeForm['designationId'] ?? null)
                 ? (int) $this->employmentTypeChangeForm['designationId']
                 : null,
-            'payScaleId' => filled($this->employmentTypeChangeForm['payScaleId'] ?? null)
-                ? (int) $this->employmentTypeChangeForm['payScaleId']
+            'payScaleGrade' => filled($this->employmentTypeChangeForm['payScaleGrade'] ?? null)
+                ? trim((string) $this->employmentTypeChangeForm['payScaleGrade'])
                 : null,
             'joiningDate' => $this->employmentTypeChangeForm['joiningDate'] ?? null,
             'governmentServiceEntryDate' => $this->employmentTypeChangeForm['governmentServiceEntryDate'] ?? null,
@@ -2602,7 +2512,9 @@ trait ManagesHrmsEmployeeActionModals
         return [
             'employeeName' => (string) $employee->full_name,
             'designation' => (string) ($employee->designation?->name ?: ''),
-            'payScale' => (string) ($employee->payScale?->label ?: $employee->payScale?->code ?: ''),
+            'payScale' => (string) ($employee->resolvedPayScaleGrade()
+                ?: $employee->designation?->payScaleGrade
+                ?: ''),
             'employmentType' => $employmentType,
             'remainingPeriod' => (string) ($terms['duration'] ?? ''),
         ];
@@ -2612,7 +2524,7 @@ trait ManagesHrmsEmployeeActionModals
     {
         $this->houseRequisitionForm['balance'] = number_format(
             HrmsBudgetCalculator::balance(
-                $this->houseRequisitionForm['budgetAllocated'] ?? 0,
+                $this->houseRequisitionForm['budgetAllocatedForTheFy'] ?? 0,
                 $this->houseRequisitionForm['reappropriation'] ?? 0,
                 $this->houseRequisitionForm['expenditure'] ?? 0,
             ),
@@ -2626,7 +2538,7 @@ trait ManagesHrmsEmployeeActionModals
     {
         $this->medicalReimbursementForm['balance'] = number_format(
             HrmsBudgetCalculator::balance(
-                $this->medicalReimbursementForm['budgetAllocated'] ?? 0,
+                $this->medicalReimbursementForm['budgetAllocatedForTheFy'] ?? 0,
                 $this->medicalReimbursementForm['reappropriation'] ?? 0,
                 $this->medicalReimbursementForm['expenditure'] ?? 0,
             ),
@@ -2639,7 +2551,7 @@ trait ManagesHrmsEmployeeActionModals
     protected function normalizeHouseRequisitionDates(): void
     {
         foreach ([
-            'paidFrom', 'paidTo', 'leaseStartDate', 'leaseEndDate', 'hiringPaidFrom', 'hiringPaidTo',
+            'paidFromDate', 'paidToDate', 'startDateOfLeaseAgreement', 'endDateOfLeaseAgreement', 'hiringPaidFromDate', 'hiringPaidToDate',
         ] as $field) {
             if (($this->houseRequisitionForm[$field] ?? null) === '') {
                 $this->houseRequisitionForm[$field] = null;
@@ -2649,9 +2561,9 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         foreach ([
-            'allottedBy', 'allottedAddress', 'standardRentRate', 'standardRentPaidPeriod',
-            'hiringType', 'ownerName', 'hiredAddress', 'leasePeriodYears', 'hiringRate', 'amountPaidForPeriod',
-            'budgetAllocated', 'reappropriation', 'expenditure', 'remainingServicePeriod',
+            'accommodationAllottedBy', 'allottedAccommodationAddress', 'standardRentRatePerMonth', 'standardRentPaidPeriod',
+            'hiringType', 'nameOfOwner', 'hiredHouseAddress', 'periodOfLeaseAgreementYears', 'hiringRate', 'amountPaidForThePeriod',
+            'budgetAllocatedForTheFy', 'reappropriation', 'expenditure', 'remainingPeriodOfDeputationService',
         ] as $field) {
             if (($this->houseRequisitionForm[$field] ?? null) === '') {
                 $this->houseRequisitionForm[$field] = null;
@@ -2692,6 +2604,7 @@ trait ManagesHrmsEmployeeActionModals
             'status' => 'active',
         ];
         $this->activeEmployeeActionModal = 'deputation';
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     protected function initializeTrainingForm(): void
@@ -2723,6 +2636,7 @@ trait ManagesHrmsEmployeeActionModals
             : [];
 
         $this->activeEmployeeActionModal = 'education_training';
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function saveTrainingAction(): void
@@ -2869,6 +2783,11 @@ trait ManagesHrmsEmployeeActionModals
 
             return;
         }
+
+        $this->deputationForm['initialPeriodFrom'] = $this->parsePostingDateInput($this->deputationForm['initialPeriodFrom'] ?? null);
+        $this->deputationForm['initialPeriodTo'] = $this->parsePostingDateInput($this->deputationForm['initialPeriodTo'] ?? null);
+        $this->deputationForm['extendedPeriodFrom'] = $this->parsePostingDateInput($this->deputationForm['extendedPeriodFrom'] ?? null);
+        $this->deputationForm['extendedPeriodTo'] = $this->parsePostingDateInput($this->deputationForm['extendedPeriodTo'] ?? null);
 
         $validated = $this->validate([
             'deputationForm.direction' => ['nullable', 'string', 'max:50'],

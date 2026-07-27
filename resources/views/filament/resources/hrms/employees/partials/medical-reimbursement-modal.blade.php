@@ -58,14 +58,21 @@
 
 <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add medical reimbursement') }}</h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-reusable-text-field wireModel="medicalReimbursementForm.employeeName" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="medicalReimbursementForm.designationSnapshot" :label="__('Designation')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="medicalReimbursementForm.payScaleSnapshot" :label="__('Pay Scale')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="medicalReimbursementForm.employmentTypeSnapshot" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="medicalReimbursementForm.nameOfEmployee" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="medicalReimbursementForm.designation" :label="__('Designation')" :readonly="true" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="medicalReimbursementForm.payScaleGrade" :label="__('Pay Scale Grade')" :readonly="true" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="medicalReimbursementForm.employmentType" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
     <x-reusable-text-field wireModel="medicalReimbursementForm.reimbursementAmount" :label="__('Re-imbursement amount')" :required="true" errorKey="medicalReimbursementForm.reimbursementAmount" type="number" :colSpan="$twoCol" />
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Date of sanction') }}</label>
-        <input type="date" wire:model.live="medicalReimbursementForm.dateOfSanction" class="form-control w-full" />
+        <input
+            type="text"
+            wire:model.live="medicalReimbursementForm.dateOfSanction"
+            class="form-control w-full hrms-flatpickr-date-input"
+            placeholder="dd-mm-yyyy"
+            autocomplete="off"
+            readonly
+        />
     </div>
     <x-hrms.form-select-field wireModel="medicalReimbursementForm.natureOfTreatment" :label="__('Nature of treatment')" :required="true" errorKey="medicalReimbursementForm.natureOfTreatment" :colSpan="$twoCol">
         @foreach(HrmsMedicalReimbursementOptions::natureOfTreatmentOptions() as $value => $label)
@@ -78,7 +85,7 @@
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Budget allocated for the FY') }}</label>
-        <input type="number" step="0.01" wire:model.live="medicalReimbursementForm.budgetAllocated" class="form-control w-full" />
+        <input type="number" step="0.01" wire:model.live="medicalReimbursementForm.budgetAllocatedForTheFy" class="form-control w-full" />
     </div>
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Reappropriation') }}</label>

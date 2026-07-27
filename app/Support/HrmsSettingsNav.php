@@ -75,6 +75,11 @@ final class HrmsSettingsNav
     {
         $user = $user ?? auth()->user();
 
+        // Settings master data is Administrator-only (not AD-I / AD-II).
+        if (! HrmsAdPortalAccess::canAccessSettings($user)) {
+            return false;
+        }
+
         foreach (self::items() as $item) {
             if (Hrms::can($user, $item['permission'], 'read')) {
                 return true;

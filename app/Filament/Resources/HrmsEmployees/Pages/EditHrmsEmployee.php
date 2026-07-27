@@ -8,6 +8,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
@@ -147,8 +148,8 @@ class EditHrmsEmployee extends EditRecord
         }
 
         if (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
-            && ! filled($data['positionProjectId'] ?? null)) {
-            $data['positionProjectId'] = HrmsEmployeeForm::shortTermProjectId();
+            && ! filled($data['projectId'] ?? null)) {
+            $data['projectId'] = HrmsEmployeeForm::shortTermProjectId();
         }
 
         return $data;
@@ -161,6 +162,10 @@ class EditHrmsEmployee extends EditRecord
         $data['userId'] = $this->record->userId;
         unset($data['pendingDocuments']);
 
+        if (! HrmsAdPortalAccess::canManageEmployeeTypeId($data['employeeTypeId'] ?? null)) {
+            abort(403, __('You cannot assign this employment type.'));
+        }
+
         $data['profilePhoto'] = HrmsEmployeeDocumentStorage::storeProfilePhoto(
             $data['profilePhoto'] ?? null,
             $this->record->profilePhoto,
@@ -168,7 +173,7 @@ class EditHrmsEmployee extends EditRecord
 
         $data['spouseCity'] = null;
 
-        unset($data['positionId']);
+        unset($data['typeOfEmployment']);
 
         if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['governmentServiceEntryDate'] = null;
@@ -194,7 +199,7 @@ class EditHrmsEmployee extends EditRecord
         if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
-            $data['positionProjectId'] = null;
+            $data['projectId'] = null;
             $data['initialContractPeriodMonths'] = null;
             $data['contractInitialExpiryDate'] = null;
             $data['contractExtensionMonths'] = null;
@@ -209,7 +214,7 @@ class EditHrmsEmployee extends EditRecord
             $data['contractExpiryDate'] = null;
             // Keep selected Short Term project.
         } elseif (($data['contractScheme'] ?? null) === 'spps') {
-            $data['positionProjectId'] = null;
+            $data['projectId'] = null;
         }
 
         if (
@@ -225,7 +230,7 @@ class EditHrmsEmployee extends EditRecord
 
             if (HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)) {
                 $data['designationId'] = HrmsEmployeeForm::resourcePersonDesignationId();
-                $data['payScaleId'] = null;
+                $data['payScaleGrade'] = null;
             }
         }
 
@@ -245,7 +250,7 @@ class EditHrmsEmployee extends EditRecord
             && ! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
         ) {
-            $data['payScaleId'] = null;
+            $data['payScaleGrade'] = null;
         }
 
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
@@ -264,11 +269,6 @@ class EditHrmsEmployee extends EditRecord
         }
 
         return $this->applyEmployeeTypeTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
-    }
-
-    protected function afterSave(): void
-    {
-        parent::afterSave();
     }
 
     protected function beforeValidate(): void

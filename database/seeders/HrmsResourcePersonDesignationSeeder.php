@@ -23,25 +23,58 @@ class HrmsResourcePersonDesignationSeeder extends Seeder
         $typeId = (int) $typeId;
 
         DB::transaction(function () use ($typeId): void {
-            $designation = HrmsDesignation::query()
+            $canonical = HrmsDesignation::query()
                 ->whereNull('projectId')
-                ->whereRaw('LOWER(name) = ?', ['resource persons'])
+                ->where(function ($query): void {
+                    $query
+                        ->whereRaw('LOWER(name) = ?', ['resource person'])
+                        ->orWhereRaw('LOWER(name) = ?', ['resource persons']);
+                })
+                ->orderByRaw("CASE WHEN LOWER(name) = 'resource person' THEN 0 ELSE 1 END")
                 ->orderBy('id')
                 ->first();
 
             $payload = [
-                'name' => 'Resource Persons',
+                'name' => 'Resource Person',
                 'projectId' => null,
-                'payScaleLabel' => null,
+                'payScaleGrade' => null,
                 'allowsTimeScale' => false,
                 'level' => null,
                 'status' => 'active',
+                'employeeTypeId' => $typeId,
             ];
 
-            if ($designation) {
-                $designation->fill($payload)->save();
+            if ($canonical) {
+                $canonical->fill($payload)->save();
             } else {
-                $designation = HrmsDesignation::query()->create($payload);
+                $canonical = HrmsDesignation::query()->create($payload);
+            }
+
+            $canonicalId = (int) $canonical->getKey();
+
+            // Collapse duplicate Resource Person / Resource Persons rows onto the canonical one.
+            $duplicateIds = HrmsDesignation::query()
+                ->whereNull('projectId')
+                ->whereKeyNot($canonicalId)
+                ->where(function ($query): void {
+                    $query
+                        ->whereRaw('LOWER(name) = ?', ['resource person'])
+                        ->orWhereRaw('LOWER(name) = ?', ['resource persons']);
+                })
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+
+            if ($duplicateIds !== []) {
+                if (Schema::hasTable('hrms_employees')) {
+                    DB::table('hrms_employees')
+                        ->whereIn('designationId', $duplicateIds)
+                        ->update(['designationId' => $canonicalId]);
+                }
+
+                HrmsDesignation::query()
+                    ->whereIn('id', $duplicateIds)
+                    ->update(['status' => 'inactive', 'employeeTypeId' => $typeId]);
             }
 
             if (! Schema::hasTable('hrms_designation_employee_types')) {
@@ -50,14 +83,15 @@ class HrmsResourcePersonDesignationSeeder extends Seeder
 
             DB::table('hrms_designation_employee_types')
                 ->where('employeeTypeId', $typeId)
+                ->whereIn('designationId', array_merge([$canonicalId], $duplicateIds))
                 ->delete();
 
             DB::table('hrms_designation_employee_types')->insertOrIgnore([
-                'designationId' => (int) $designation->getKey(),
+                'designationId' => $canonicalId,
                 'employeeTypeId' => $typeId,
             ]);
         });
 
-        $this->command?->info('Resource Persons designation linked to Resource Person employment type.');
+        $this->command?->info('Resource Person designation linked to Resource Person employment type.');
     }
 }

@@ -6,6 +6,9 @@ namespace App\Support;
 
 /**
  * Official NAVTTC Employee types and tenure rules (HR policy).
+ *
+ * Employment Detail dropdown uses these six types only:
+ * Regular, Deputation, Short Term, Resource Person, Contract (PSDP), Contract (SPPS).
  */
 final class HrmsEmployeeTypeCatalog
 {
@@ -17,20 +20,40 @@ final class HrmsEmployeeTypeCatalog
 
     public const CATEGORY_CHARGE = 'Charge';
 
+    public const CODE_REGULAR = 'regular';
+
+    public const CODE_DEPUTATION = 'deputation';
+
+    public const CODE_SHORT_TERM = 'short_term_expert';
+
+    public const CODE_RESOURCE_PERSON = 'resource_person';
+
+    public const CODE_CONTRACT_PSDP = 'contract_psdp';
+
+    public const CODE_CONTRACT_SPPS = 'contract_spps';
+
     /** @var list<string> */
     public const CANONICAL_CODES = [
-        'regular',
+        self::CODE_REGULAR,
+        self::CODE_DEPUTATION,
+        self::CODE_SHORT_TERM,
+        self::CODE_RESOURCE_PERSON,
+        self::CODE_CONTRACT_PSDP,
+        self::CODE_CONTRACT_SPPS,
+    ];
+
+    /** @var list<string> Legacy codes replaced by the six-type model. */
+    public const LEGACY_CODES = [
+        'contract',
         'promotion',
+        'pps',
         'pps_6_months',
         'pps_1_year',
         'pps_5_years',
         'spps',
-        'short_term_expert',
-        'deputation',
         'acting_charge',
         'additional_charge',
         'current_charge',
-        'resource_person',
     ];
 
     public static function isCanonical(?string $code): bool
@@ -38,13 +61,39 @@ final class HrmsEmployeeTypeCatalog
         return filled($code) && in_array($code, self::CANONICAL_CODES, true);
     }
 
+    public static function isContractCode(?string $code): bool
+    {
+        return in_array($code, [self::CODE_CONTRACT_PSDP, self::CODE_CONTRACT_SPPS, 'contract'], true);
+    }
+
+    public static function isContractPsdpCode(?string $code): bool
+    {
+        return $code === self::CODE_CONTRACT_PSDP;
+    }
+
+    public static function isContractSppsCode(?string $code): bool
+    {
+        return $code === self::CODE_CONTRACT_SPPS || $code === 'spps';
+    }
+
     public static function categoryForCode(?string $code): string
     {
         return match ($code) {
-            'regular', 'promotion' => self::CATEGORY_REGULAR,
-            'pps_6_months', 'pps_1_year', 'pps_5_years', 'spps', 'short_term_expert' => self::CATEGORY_CONTRACT,
-            'deputation' => self::CATEGORY_DEPUTATION,
-            'acting_charge', 'additional_charge', 'current_charge', 'resource_person' => self::CATEGORY_CHARGE,
+            self::CODE_REGULAR, 'promotion' => self::CATEGORY_REGULAR,
+            self::CODE_CONTRACT_PSDP,
+            self::CODE_CONTRACT_SPPS,
+            'contract',
+            'pps_6_months',
+            'pps_1_year',
+            'pps_5_years',
+            'pps',
+            'spps',
+            self::CODE_SHORT_TERM => self::CATEGORY_CONTRACT,
+            self::CODE_DEPUTATION => self::CATEGORY_DEPUTATION,
+            'acting_charge',
+            'additional_charge',
+            'current_charge',
+            self::CODE_RESOURCE_PERSON => self::CATEGORY_CHARGE,
             default => __('Other'),
         };
     }
@@ -186,7 +235,7 @@ final class HrmsEmployeeTypeCatalog
 
         return [
             [
-                'code' => 'regular',
+                'code' => self::CODE_REGULAR,
                 'name' => 'Regular',
                 'sortOrder' => 1,
                 'calculationBasis' => $dobAge,
@@ -196,69 +245,9 @@ final class HrmsEmployeeTypeCatalog
                 'isExtendable' => false,
             ],
             [
-                'code' => 'promotion',
-                'name' => 'Promotion',
-                'sortOrder' => 2,
-                'calculationBasis' => $dobAge,
-                'retirementAgeYears' => 60,
-                'durationLabel' => 'Till the age of 60 years',
-                'employeeTypeNotes' => 'Promotion — tenure till the age of 60 years (from date of birth).',
-                'isExtendable' => false,
-            ],
-            [
-                'code' => 'pps_6_months',
-                'name' => 'Project Pay Scale (PPS) — 6 months',
-                'sortOrder' => 3,
-                'calculationBasis' => $joining,
-                'durationMonths' => 6,
-                'durationLabel' => '6 months (extendable)',
-                'employeeTypeNotes' => 'Project Pay Scale (PPS) — 6 months from joining date (extendable).',
-                'isExtendable' => true,
-            ],
-            [
-                'code' => 'pps_1_year',
-                'name' => 'Project Pay Scale (PPS) — 1 year',
-                'sortOrder' => 4,
-                'calculationBasis' => $joining,
-                'durationYears' => 1,
-                'durationLabel' => '1 year (extendable)',
-                'employeeTypeNotes' => 'Project Pay Scale (PPS) — 1 year from joining date (extendable).',
-                'isExtendable' => true,
-            ],
-            [
-                'code' => 'pps_5_years',
-                'name' => 'Project Pay Scale (PPS) — 5 years',
-                'sortOrder' => 5,
-                'calculationBasis' => $joining,
-                'durationYears' => 5,
-                'durationLabel' => '5 years (extendable)',
-                'employeeTypeNotes' => 'Project Pay Scale (PPS) — 5 years from joining date (extendable).',
-                'isExtendable' => true,
-            ],
-            [
-                'code' => 'spps',
-                'name' => 'Special Professional Pay Scale (SPPS)',
-                'sortOrder' => 6,
-                'calculationBasis' => $joining,
-                'durationYears' => 1,
-                'durationLabel' => '1 year (extendable)',
-                'employeeTypeNotes' => 'Special Professional Pay Scale (SPPS) — 1 year from joining date (extendable).',
-                'isExtendable' => true,
-            ],
-            [
-                'code' => 'short_term_expert',
-                'name' => 'Short Term Expert',
-                'sortOrder' => 7,
-                'calculationBasis' => $joining,
-                'durationDays' => 89,
-                'durationLabel' => '89 days (extendable)',
-                'employeeTypeNotes' => 'Short Term Expert — 89 days from joining date (extendable).',
-                'isExtendable' => true,
-            ],
-            [
-                'code' => 'deputation',
+                'code' => self::CODE_DEPUTATION,
                 'name' => 'Deputation',
-                'sortOrder' => 8,
+                'sortOrder' => 2,
                 'calculationBasis' => $joining,
                 'durationYears' => 3,
                 'maxExtensionYears' => 2,
@@ -267,44 +256,44 @@ final class HrmsEmployeeTypeCatalog
                 'isExtendable' => true,
             ],
             [
-                'code' => 'acting_charge',
-                'name' => 'Acting Charge',
-                'sortOrder' => 9,
+                'code' => self::CODE_SHORT_TERM,
+                'name' => 'Short Term',
+                'sortOrder' => 3,
                 'calculationBasis' => $joining,
                 'durationDays' => 89,
-                'durationLabel' => '89 days',
-                'employeeTypeNotes' => 'Acting Charge — 89 days from joining date.',
-                'isExtendable' => false,
+                'durationLabel' => '89 days (extendable)',
+                'employeeTypeNotes' => 'Short Term — 89 days from joining date (extendable).',
+                'isExtendable' => true,
             ],
             [
-                'code' => 'additional_charge',
-                'name' => 'Additional Charge',
-                'sortOrder' => 10,
-                'calculationBasis' => $joining,
-                'durationDays' => 89,
-                'durationLabel' => '89 days',
-                'employeeTypeNotes' => 'Additional Charge — 89 days from joining date.',
-                'isExtendable' => false,
-            ],
-            [
-                'code' => 'current_charge',
-                'name' => 'Current Charge',
-                'sortOrder' => 11,
-                'calculationBasis' => $joining,
-                'durationDays' => 89,
-                'durationLabel' => '89 days',
-                'employeeTypeNotes' => 'Current Charge — 89 days from joining date.',
-                'isExtendable' => false,
-            ],
-            [
-                'code' => 'resource_person',
+                'code' => self::CODE_RESOURCE_PERSON,
                 'name' => 'Resource Person',
-                'sortOrder' => 12,
+                'sortOrder' => 4,
                 'calculationBasis' => $joining,
                 'durationDays' => 89,
                 'durationLabel' => '89 days',
                 'employeeTypeNotes' => 'Resource Person — 89 days from joining date.',
                 'isExtendable' => false,
+            ],
+            [
+                'code' => self::CODE_CONTRACT_PSDP,
+                'name' => 'Contract (PSDP)',
+                'sortOrder' => 5,
+                'calculationBasis' => $joining,
+                'durationYears' => 1,
+                'durationLabel' => 'Project term (extendable)',
+                'employeeTypeNotes' => 'Contract under PSDP / Project Pay Scales — term from joining date (extendable).',
+                'isExtendable' => true,
+            ],
+            [
+                'code' => self::CODE_CONTRACT_SPPS,
+                'name' => 'Contract (SPPS)',
+                'sortOrder' => 6,
+                'calculationBasis' => $joining,
+                'durationYears' => 1,
+                'durationLabel' => '1 year (extendable)',
+                'employeeTypeNotes' => 'Contract under Special Professional Pay Scale (SPPS) — 1 year from joining date (extendable).',
+                'isExtendable' => true,
             ],
         ];
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsPositionProjects\Schemas;
 
 use App\Filament\Resources\Concerns\HrmsFormLayout;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
@@ -16,10 +16,10 @@ final class HrmsPositionProjectForm
     public static function configure(
         Schema $schema,
         bool $isCreate = false,
-        string $category = HrmsPositionProject::CATEGORY_PSDP,
+        string $category = HrmsProject::CATEGORY_PSDP,
     ): Schema {
         $cols = HrmsFormLayout::sectionColumns();
-        $sectionTitle = $category === HrmsPositionProject::CATEGORY_SHORT_TERM
+        $sectionTitle = $category === HrmsProject::CATEGORY_SHORT_TERM
             ? 'Short Term project'
             : 'PSDP project';
 

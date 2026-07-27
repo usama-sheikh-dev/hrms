@@ -1,0 +1,333 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeType;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+
+/**
+ * AD-I / AD-II portal access: employment-type ownership + manager hierarchy scoping.
+ *
+ * AD-I: Regular, Deputation, Resource Person, Contract (SPPS)
+ * AD-II: Short Term, Contract (PSDP), House Requisition, Medical Reimbursement
+ * Both: Knowledge Hub, hierarchy-scoped Reports, own Dashboard
+ * Settings: HRMS Administrator only
+ */
+final class HrmsAdPortalAccess
+{
+    /** @var list<string> */
+    public const AD_I_EMPLOYMENT_TYPE_CODES = [
+        HrmsEmployeeTypeCatalog::CODE_REGULAR,
+        HrmsEmployeeTypeCatalog::CODE_DEPUTATION,
+        HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
+    ];
+
+    /** @var list<string> */
+    public const AD_II_EMPLOYMENT_TYPE_CODES = [
+        HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
+    ];
+
+    public static function user(?User $user = null): ?User
+    {
+        return $user ?? Auth::user();
+    }
+
+    public static function isAdmin(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        $sid = Hrms::systemId();
+
+        return $user->hasRoleInSystem(['HRMS_ADMIN', 'admin'], $sid);
+    }
+
+    public static function isAdI(?User $user = null): bool
+    {
+        $user = self::user($user);
+
+        return $user !== null && $user->hasRoleInSystem('HRMS_AD_I', Hrms::systemId());
+    }
+
+    public static function isAdII(?User $user = null): bool
+    {
+        $user = self::user($user);
+
+        return $user !== null && $user->hasRoleInSystem('HRMS_AD_II', Hrms::systemId());
+    }
+
+    public static function isAssistantDirector(?User $user = null): bool
+    {
+        return self::isAdI($user) || self::isAdII($user);
+    }
+
+    /**
+     * Settings master data — Administrator only (not AD-I / AD-II).
+     */
+    public static function canAccessSettings(?User $user = null): bool
+    {
+        return self::isAdmin($user);
+    }
+
+    public static function canManageHouseRequisition(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        if (self::isAdmin($user)) {
+            return true;
+        }
+
+        return Hrms::can($user, 'HRMS_HOUSE_REQUISITION', 'create')
+            || Hrms::can($user, 'HRMS_HOUSE_REQUISITION', 'update');
+    }
+
+    public static function canManageMedicalReimbursement(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        if (self::isAdmin($user)) {
+            return true;
+        }
+
+        return Hrms::can($user, 'HRMS_MEDICAL_REIMBURSEMENT', 'create')
+            || Hrms::can($user, 'HRMS_MEDICAL_REIMBURSEMENT', 'update');
+    }
+
+    /**
+     * @return list<string>|null null = no employment-type restriction
+     */
+    public static function managedEmploymentTypeCodes(?User $user = null): ?array
+    {
+        $user = self::user($user);
+        if (! $user || self::isAdmin($user) || $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId())) {
+            return null;
+        }
+
+        if (self::isAdI($user) && self::isAdII($user)) {
+            return array_values(array_unique([
+                ...self::AD_I_EMPLOYMENT_TYPE_CODES,
+                ...self::AD_II_EMPLOYMENT_TYPE_CODES,
+            ]));
+        }
+
+        if (self::isAdI($user)) {
+            return self::AD_I_EMPLOYMENT_TYPE_CODES;
+        }
+
+        if (self::isAdII($user)) {
+            return self::AD_II_EMPLOYMENT_TYPE_CODES;
+        }
+
+        return null;
+    }
+
+    public static function canManageEmploymentTypeCode(?string $code, ?User $user = null): bool
+    {
+        $allowed = self::managedEmploymentTypeCodes($user);
+        if ($allowed === null) {
+            return true;
+        }
+
+        return filled($code) && in_array($code, $allowed, true);
+    }
+
+    public static function canManageEmployeeTypeId(mixed $employeeTypeId, ?User $user = null): bool
+    {
+        if (! filled($employeeTypeId)) {
+            return self::managedEmploymentTypeCodes($user) === null;
+        }
+
+        $code = HrmsEmployeeType::query()->whereKey((int) $employeeTypeId)->value('code');
+
+        return self::canManageEmploymentTypeCode(is_string($code) ? $code : null, $user);
+    }
+
+    /**
+     * Auth user's linked HRMS employee id (for hierarchy root).
+     */
+    public static function authEmployeeId(?User $user = null): ?int
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return null;
+        }
+
+        $id = HrmsEmployee::query()
+            ->where('userId', (int) $user->getAuthIdentifier())
+            ->where('isActive', true)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /**
+     * Self + all recursive direct reports via managerId.
+     *
+     * @return list<int>|null null = unrestricted
+     */
+    public static function hierarchyEmployeeIds(?User $user = null): ?array
+    {
+        $user = self::user($user);
+        if (! $user || self::isAdmin($user) || $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId())) {
+            return null;
+        }
+
+        if (! self::isAssistantDirector($user)) {
+            return null;
+        }
+
+        $rootId = self::authEmployeeId($user);
+        if ($rootId === null) {
+            return [];
+        }
+
+        $ids = [$rootId];
+        $frontier = [$rootId];
+        $guard = 0;
+
+        while ($frontier !== [] && $guard < 50) {
+            $guard++;
+            $children = HrmsEmployee::query()
+                ->whereIn('managerId', $frontier)
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+
+            $new = array_values(array_diff($children, $ids));
+            if ($new === []) {
+                break;
+            }
+
+            $ids = [...$ids, ...$new];
+            $frontier = $new;
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Apply AD employment-type + hierarchy scope to an employees query (list / CRUD).
+     */
+    public static function constrainEmployeesQuery(Builder $query, ?User $user = null): Builder
+    {
+        $user = self::user($user);
+        $typeCodes = self::managedEmploymentTypeCodes($user);
+
+        if ($typeCodes !== null) {
+            $query->whereHas(
+                'employeeType',
+                fn (Builder $q) => $q->whereIn('hrms_employee_types.code', $typeCodes),
+            );
+        }
+
+        return self::constrainEmployeesQueryByHierarchy($query, $user);
+    }
+
+    /**
+     * Reports: hierarchy only (all employment types under the AD).
+     */
+    public static function constrainEmployeesQueryByHierarchy(Builder $query, ?User $user = null): Builder
+    {
+        $hierarchyIds = self::hierarchyEmployeeIds($user);
+        if ($hierarchyIds !== null) {
+            if ($hierarchyIds === []) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn($query->getModel()->getTable().'.id', $hierarchyIds);
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return list<int>|null null = unrestricted
+     */
+    public static function scopedEmployeeIdsForDashboard(?User $user = null): ?array
+    {
+        $user = self::user($user);
+        if (! $user || ! self::isAssistantDirector($user)) {
+            return null;
+        }
+
+        $ids = HrmsEmployee::query();
+        self::constrainEmployeesQuery($ids, $user);
+
+        return $ids->pluck('id')->map(fn ($id): int => (int) $id)->all();
+    }
+
+    /**
+     * @return list<int>|null null = unrestricted
+     */
+    public static function scopedEmployeeIdsForReports(?User $user = null): ?array
+    {
+        return self::hierarchyEmployeeIds($user);
+    }
+
+    public static function canAccessEmployee(?HrmsEmployee $employee, ?User $user = null): bool
+    {
+        if (! $employee) {
+            return false;
+        }
+
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        if (self::isAdmin($user) || $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId())) {
+            return true;
+        }
+
+        if (! self::isAssistantDirector($user)) {
+            return true;
+        }
+
+        $code = $employee->employeeType?->code
+            ?? HrmsEmployeeType::query()->whereKey((int) $employee->employeeTypeId)->value('code');
+
+        if (! self::canManageEmploymentTypeCode(is_string($code) ? $code : null, $user)) {
+            return false;
+        }
+
+        $hierarchyIds = self::hierarchyEmployeeIds($user);
+        if ($hierarchyIds === null) {
+            return true;
+        }
+
+        return in_array((int) $employee->getKey(), $hierarchyIds, true);
+    }
+
+    /**
+     * @return array<int, string> id => name for Type of Employment selects
+     */
+    public static function employmentTypeSelectOptions(?User $user = null): array
+    {
+        $allowed = self::managedEmploymentTypeCodes($user);
+        $query = HrmsEmployeeType::query()->active()->listed()->orderBy('sortOrder')->orderBy('name');
+
+        if ($allowed !== null) {
+            $query->whereIn('code', $allowed);
+        }
+
+        return $query
+            ->pluck('name', 'id')
+            ->mapWithKeys(fn ($name, $id): array => [(int) $id => (string) $name])
+            ->all();
+    }
+}

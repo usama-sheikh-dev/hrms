@@ -21,7 +21,7 @@ final class HrmsLeaveAccess
 
         $sid = Hrms::systemId();
 
-        if ($user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_HR'], $sid)) {
+        if ($user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_AD_I'], $sid)) {
             return true;
         }
 
@@ -72,7 +72,7 @@ final class HrmsLeaveAccess
     }
 
     /**
-     * HR manager role (approval workflow only — no leave submission per sprint guide).
+     * AD-I / HR ops role (approval workflow — leave approve permission).
      */
     public static function isHrmsHrManager(?User $user): bool
     {
@@ -80,7 +80,7 @@ final class HrmsLeaveAccess
             return false;
         }
 
-        return $user->hasRoleInSystem('HRMS_HR', Hrms::systemId());
+        return $user->hasRoleInSystem('HRMS_AD_I', Hrms::systemId());
     }
 
     /**

@@ -7,15 +7,18 @@ use Illuminate\Database\Seeder;
 
 class HrmsRolesSeeder extends Seeder
 {
-    public function run(): void
+    /**
+     * Finalized HRMS Portal Access (RBAC) roles for systemId 8.
+     *
+     * @return list<array{roleCode: string, roleName: string, description: string, displayOrder: int}>
+     */
+    public static function portalRoles(): array
     {
-        $systemId = (int) config('hrms.system_id', 8);
-
-        $roles = [
+        return [
             [
                 'roleCode' => 'HRMS_ADMIN',
                 'roleName' => 'HRMS Administrator',
-                'description' => 'Full access to HRMS modules (create, read, update, delete)',
+                'description' => 'Full access to HRMS portal modules',
                 'displayOrder' => 1,
             ],
             [
@@ -25,20 +28,33 @@ class HrmsRolesSeeder extends Seeder
                 'displayOrder' => 2,
             ],
             [
-                'roleCode' => 'HRMS_HR',
-                'roleName' => 'HRMS HR',
-                'description' => 'HR operations (employee, attendance, leave, payroll per guide)',
+                'roleCode' => 'HRMS_AD_I',
+                'roleName' => 'AD-I',
+                'description' => 'Partial access — HR operations (employees, attendance, leave, payroll run, recruitment)',
                 'displayOrder' => 3,
             ],
             [
-                'roleCode' => 'HRMS_EMPLOYEE',
-                'roleName' => 'HRMS Employee',
-                'description' => 'Self-service (ESS) — future sprints',
+                'roleCode' => 'HRMS_AD_II',
+                'roleName' => 'AD-II',
+                'description' => 'Partial access — limited operational rights (no payroll run / leave approve / org master write)',
                 'displayOrder' => 4,
             ],
         ];
+    }
 
-        foreach ($roles as $role) {
+    /**
+     * @return list<string>
+     */
+    public static function portalRoleCodes(): array
+    {
+        return array_column(self::portalRoles(), 'roleCode');
+    }
+
+    public function run(): void
+    {
+        $systemId = (int) config('hrms.system_id', 8);
+
+        foreach (self::portalRoles() as $role) {
             SysRole::updateOrCreate(
                 [
                     'systemId' => $systemId,

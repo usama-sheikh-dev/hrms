@@ -7,7 +7,6 @@ namespace App\Support;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
-use App\Models\HrmsPayScale;
 use Carbon\Carbon;
 
 /**
@@ -50,18 +49,21 @@ final class HrmsEmployeeEmploymentTypeChange
         if (! HrmsEmployeeForm::isContractEmploymentType($typeId)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
             $data['contractScheme'] = null;
-            $data['positionProjectId'] = null;
+            $data['projectId'] = null;
             $data['initialContractPeriodMonths'] = null;
             $data['contractInitialExpiryDate'] = null;
         } elseif (HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
             $data['contractScheme'] = null;
             $data['initialContractPeriodMonths'] = null;
             $data['contractInitialExpiryDate'] = null;
-        } elseif (($data['contractScheme'] ?? null) === 'spps') {
-            $data['positionProjectId'] = null;
-        } elseif (($data['contractScheme'] ?? null) !== 'psdp') {
+        } elseif (HrmsEmployeeForm::isContractSpps($typeId, $data['contractScheme'] ?? null)) {
+            $data['contractScheme'] = 'spps';
+            $data['projectId'] = null;
+        } elseif (HrmsEmployeeForm::isContractPsdp($typeId, $data['contractScheme'] ?? null)) {
+            $data['contractScheme'] = 'psdp';
+        } else {
             $data['contractScheme'] = null;
-            $data['positionProjectId'] = null;
+            $data['projectId'] = null;
         }
 
         $data['contractExtensionMonths'] = null;
@@ -81,7 +83,7 @@ final class HrmsEmployeeEmploymentTypeChange
 
             if (HrmsEmployeeForm::isResourcePersonEmploymentType($typeId)) {
                 $data['designationId'] = HrmsEmployeeForm::resourcePersonDesignationId();
-                $data['payScaleId'] = null;
+                $data['payScaleGrade'] = null;
             }
         }
 
@@ -91,7 +93,7 @@ final class HrmsEmployeeEmploymentTypeChange
             && ! HrmsEmployeeForm::isContractEmploymentType($typeId)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($typeId)
         ) {
-            $data['payScaleId'] = null;
+            $data['payScaleGrade'] = null;
         }
 
         return $data;
@@ -163,7 +165,7 @@ final class HrmsEmployeeEmploymentTypeChange
         return $form;
     }
 
-    public static function payScaleIdForDesignation(mixed $designationId): ?string
+    public static function payScaleGradeForDesignation(mixed $designationId): ?string
     {
         if (! filled($designationId)) {
             return null;
@@ -171,19 +173,17 @@ final class HrmsEmployeeEmploymentTypeChange
 
         $designation = HrmsDesignation::query()
             ->whereKey((int) $designationId)
-            ->first(['id', 'payScaleLabel', 'level']);
+            ->first(['id', 'payScaleGrade', 'level']);
 
         if (! $designation) {
             return null;
         }
 
-        $label = filled($designation->payScaleLabel)
-            ? (string) $designation->payScaleLabel
-            : (filled($designation->level) ? (string) $designation->level : null);
+        if (filled($designation->payScaleGrade)) {
+            return (string) $designation->payScaleGrade;
+        }
 
-        $payScaleId = HrmsPayScale::findIdByPayScaleLabel($label);
-
-        return $payScaleId !== null ? (string) $payScaleId : null;
+        return filled($designation->level) ? (string) $designation->level : null;
     }
 
     /**
@@ -191,23 +191,18 @@ final class HrmsEmployeeEmploymentTypeChange
      */
     public static function payScaleOptionsForDesignation(mixed $designationId): array
     {
-        $payScaleId = self::payScaleIdForDesignation($designationId);
-        if ($payScaleId === null) {
+        $grade = self::payScaleGradeForDesignation($designationId);
+        if (! filled($grade)) {
             return [];
         }
 
-        $scale = HrmsPayScale::query()->find((int) $payScaleId);
-        if (! $scale) {
-            return [];
-        }
-
-        return [(string) $scale->id => (string) $scale->label];
+        return [$grade => $grade];
     }
 
     public static function canSelectDesignation(mixed $employeeTypeId, mixed $contractScheme, mixed $projectId): bool
     {
         if (HrmsEmployeeForm::isResourcePersonEmploymentType($employeeTypeId)) {
-            return false;
+            return filled($employeeTypeId);
         }
 
         if (HrmsEmployeeForm::isShortTermEmploymentType($employeeTypeId)) {

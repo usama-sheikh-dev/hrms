@@ -15,7 +15,7 @@
  */
 return [
     [
-        'employeeTypeCode' => 'contract',
+        'employeeTypeCode' => 'contract_psdp',
         'project' => [
             'code' => 'SDP',
             'name' => 'Skills Development Program (SDP)',

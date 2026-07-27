@@ -7,7 +7,7 @@ namespace App\Filament\Resources\HrmsPositionProjects\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsPositionProjects\HrmsPositionProjectResource;
 use App\Filament\Resources\HrmsPositionProjects\Schemas\HrmsPositionProjectForm;
-use App\Models\HrmsPositionProject;
+use App\Models\HrmsProject;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -44,7 +44,7 @@ class CreateHrmsPositionProject extends CreateRecord
         return HrmsPositionProjectForm::configure(
             $schema,
             isCreate: true,
-            category: HrmsPositionProject::CATEGORY_PSDP,
+            category: HrmsProject::CATEGORY_PSDP,
         );
     }
 
@@ -56,7 +56,7 @@ class CreateHrmsPositionProject extends CreateRecord
     {
         $data['code'] = trim((string) ($data['code'] ?? ''));
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['category'] = HrmsPositionProject::CATEGORY_PSDP;
+        $data['category'] = HrmsProject::CATEGORY_PSDP;
         $data['status'] = 'active';
 
         return $data;
@@ -65,7 +65,7 @@ class CreateHrmsPositionProject extends CreateRecord
     protected function beforeValidate(): void
     {
         $this->validate([
-            'data.code' => ['required', 'string', 'max:80', Rule::unique('hrms_position_projects', 'code')],
+            'data.code' => ['required', 'string', 'max:80', Rule::unique('hrms_projects', 'code')],
             'data.name' => ['required', 'string', 'max:255'],
         ]);
     }

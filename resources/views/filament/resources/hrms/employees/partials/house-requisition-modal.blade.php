@@ -1,9 +1,9 @@
 @php
     use App\Support\HrmsHouseRequisitionOptions;
 
-    $accommodationType = $this->houseRequisitionForm['accommodationType'] ?? HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT;
-    $isGovt = $accommodationType === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT;
-    $isHired = $accommodationType === HrmsHouseRequisitionOptions::ACCOMMODATION_HIRED;
+    $typeOfAccommodation = $this->houseRequisitionForm['typeOfAccommodation'] ?? HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT;
+    $isGovt = $typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT;
+    $isHired = $typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_HIRED;
 @endphp
 
 <div class="flex items-start justify-between gap-3 mb-4">
@@ -43,9 +43,9 @@
                 <tbody>
                     @foreach($this->existingHouseRequisitions as $row)
                         <tr class="border-t border-slate-100" wire:key="existing-house-{{ $row['id'] }}">
-                            <td class="px-3 py-2 text-sm text-slate-800">{{ $row['accommodationType'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['paidFrom'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['paidTo'] }}</td>
+                            <td class="px-3 py-2 text-sm text-slate-800">{{ $row['typeOfAccommodation'] }}</td>
+                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['paidFromDate'] }}</td>
+                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['paidToDate'] }}</td>
                             <td class="px-3 py-2 text-sm text-slate-600">{{ $row['balance'] }}</td>
                             <td class="px-3 py-2 text-end">
                                 <button type="button" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger" wire:click="deleteHouseRequisitionAction({{ $row['id'] }})" wire:loading.attr="disabled" title="{{ __('Remove') }}">
@@ -62,12 +62,12 @@
 
 <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add house requisition') }}</h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-reusable-text-field wireModel="houseRequisitionForm.employeeName" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.designationSnapshot" :label="__('Designation')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.payScaleSnapshot" :label="__('Pay Scale')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.employmentTypeSnapshot" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.remainingServicePeriod" :label="__('Remaining period of deputation / Service')" errorKey="houseRequisitionForm.remainingServicePeriod" :placeholder="__('D/M/Y or remaining duration')" :colSpan="$twoCol" />
-    <x-hrms.form-select-field wireModel="houseRequisitionForm.accommodationType" :label="__('Type of Accommodation')" :required="true" errorKey="houseRequisitionForm.accommodationType" :colSpan="$twoCol">
+    <x-reusable-text-field wireModel="houseRequisitionForm.nameOfEmployee" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="houseRequisitionForm.designation" :label="__('Designation')" :readonly="true" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="houseRequisitionForm.payScaleGrade" :label="__('Pay Scale Grade')" :readonly="true" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="houseRequisitionForm.employmentType" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="houseRequisitionForm.remainingPeriodOfDeputationService" :label="__('Remaining period of deputation / Service')" errorKey="houseRequisitionForm.remainingPeriodOfDeputationService" :placeholder="__('D/M/Y or remaining duration')" :colSpan="$twoCol" />
+    <x-hrms.form-select-field wireModel="houseRequisitionForm.typeOfAccommodation" :label="__('Type of Accommodation')" :required="true" errorKey="houseRequisitionForm.typeOfAccommodation" :colSpan="$twoCol">
         @foreach(HrmsHouseRequisitionOptions::accommodationTypeOptions() as $value => $label)
             <option value="{{ $value }}">{{ $label }}</option>
         @endforeach
@@ -77,23 +77,37 @@
 @if($isGovt)
     <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('In case of Government Owned') }}</h4>
     <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-        <x-hrms.form-select-field wireModel="houseRequisitionForm.allottedBy" :label="__('Accommodation allotted by')" :required="true" errorKey="houseRequisitionForm.allottedBy" :colSpan="$twoCol">
+        <x-hrms.form-select-field wireModel="houseRequisitionForm.accommodationAllottedBy" :label="__('Accommodation allotted by')" :required="true" errorKey="houseRequisitionForm.accommodationAllottedBy" :colSpan="$twoCol">
             <option value="">{{ __('Select') }}</option>
             @foreach(HrmsHouseRequisitionOptions::allottedByOptions() as $value => $label)
                 <option value="{{ $value }}">{{ $label }}</option>
             @endforeach
         </x-hrms.form-select-field>
-        <x-reusable-text-field wireModel="houseRequisitionForm.allottedAddress" :label="__('Allotted accommodation Address')" errorKey="houseRequisitionForm.allottedAddress" :colSpan="$twoCol" />
-        <x-reusable-text-field wireModel="houseRequisitionForm.standardRentRate" :label="__('Standard Rent rate (Per month)')" errorKey="houseRequisitionForm.standardRentRate" type="number" :colSpan="$twoCol" />
+        <x-reusable-text-field wireModel="houseRequisitionForm.allottedAccommodationAddress" :label="__('Allotted accommodation Address')" errorKey="houseRequisitionForm.allottedAccommodationAddress" :colSpan="$twoCol" />
+        <x-reusable-text-field wireModel="houseRequisitionForm.standardRentRatePerMonth" :label="__('Standard Rent rate (Per month)')" errorKey="houseRequisitionForm.standardRentRatePerMonth" type="number" :colSpan="$twoCol" />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Paid from (date)') }}</label>
-            <input type="date" wire:model.live="houseRequisitionForm.paidFrom" class="form-control w-full" />
+            <input
+                type="text"
+                wire:model.live="houseRequisitionForm.paidFromDate"
+                class="form-control w-full hrms-flatpickr-date-input"
+                placeholder="dd-mm-yyyy"
+                autocomplete="off"
+                readonly
+            />
         </div>
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Paid To (date)') }}</label>
-            <input type="date" wire:model.live="houseRequisitionForm.paidTo" class="form-control w-full @error('houseRequisitionForm.paidTo') border-danger @enderror" />
+            <input
+                type="text"
+                wire:model.live="houseRequisitionForm.paidToDate"
+                class="form-control w-full hrms-flatpickr-date-input @error('houseRequisitionForm.paidToDate') border-danger @enderror"
+                placeholder="dd-mm-yyyy"
+                autocomplete="off"
+                readonly
+            />
             <p class="text-[11px] text-slate-500 mt-1 mb-0">{{ __('Notification before one month') }}</p>
-            @error('houseRequisitionForm.paidTo')
+            @error('houseRequisitionForm.paidToDate')
                 <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
             @enderror
         </div>
@@ -110,34 +124,62 @@
                 <option value="{{ $value }}">{{ $label }}</option>
             @endforeach
         </x-hrms.form-select-field>
-        <x-reusable-text-field wireModel="houseRequisitionForm.ownerName" :label="__('Name of Owner')" errorKey="houseRequisitionForm.ownerName" :colSpan="$twoCol" />
-        <x-reusable-text-field wireModel="houseRequisitionForm.hiredAddress" :label="__('Hired house Address')" errorKey="houseRequisitionForm.hiredAddress" :colSpan="$twoCol" />
-        <x-reusable-text-field wireModel="houseRequisitionForm.leasePeriodYears" :label="__('Period of Lease agreement (Years)')" errorKey="houseRequisitionForm.leasePeriodYears" type="number" :colSpan="$twoCol" />
+        <x-reusable-text-field wireModel="houseRequisitionForm.nameOfOwner" :label="__('Name of Owner')" errorKey="houseRequisitionForm.nameOfOwner" :colSpan="$twoCol" />
+        <x-reusable-text-field wireModel="houseRequisitionForm.hiredHouseAddress" :label="__('Hired house Address')" errorKey="houseRequisitionForm.hiredHouseAddress" :colSpan="$twoCol" />
+        <x-reusable-text-field wireModel="houseRequisitionForm.periodOfLeaseAgreementYears" :label="__('Period of Lease agreement (Years)')" errorKey="houseRequisitionForm.periodOfLeaseAgreementYears" type="number" :colSpan="$twoCol" />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Start date of Lease agreement') }}</label>
-            <input type="date" wire:model.live="houseRequisitionForm.leaseStartDate" class="form-control w-full" />
+            <input
+                type="text"
+                wire:model.live="houseRequisitionForm.startDateOfLeaseAgreement"
+                class="form-control w-full hrms-flatpickr-date-input"
+                placeholder="dd-mm-yyyy"
+                autocomplete="off"
+                readonly
+            />
         </div>
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('End date of Lease agreement') }}</label>
-            <input type="date" wire:model.live="houseRequisitionForm.leaseEndDate" class="form-control w-full @error('houseRequisitionForm.leaseEndDate') border-danger @enderror" />
+            <input
+                type="text"
+                wire:model.live="houseRequisitionForm.endDateOfLeaseAgreement"
+                class="form-control w-full hrms-flatpickr-date-input @error('houseRequisitionForm.endDateOfLeaseAgreement') border-danger @enderror"
+                placeholder="dd-mm-yyyy"
+                autocomplete="off"
+                readonly
+            />
             <p class="text-[11px] text-slate-500 mt-1 mb-0">{{ __('Notification before one month') }}</p>
-            @error('houseRequisitionForm.leaseEndDate')
+            @error('houseRequisitionForm.endDateOfLeaseAgreement')
                 <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
             @enderror
         </div>
         <x-reusable-text-field wireModel="houseRequisitionForm.hiringRate" :label="__('Hiring Rate')" errorKey="houseRequisitionForm.hiringRate" type="number" :colSpan="$twoCol" />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Paid from') }}</label>
-            <input type="date" wire:model.live="houseRequisitionForm.hiringPaidFrom" class="form-control w-full" />
+            <input
+                type="text"
+                wire:model.live="houseRequisitionForm.hiringPaidFromDate"
+                class="form-control w-full hrms-flatpickr-date-input"
+                placeholder="dd-mm-yyyy"
+                autocomplete="off"
+                readonly
+            />
         </div>
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Paid To') }}</label>
-            <input type="date" wire:model.live="houseRequisitionForm.hiringPaidTo" class="form-control w-full @error('houseRequisitionForm.hiringPaidTo') border-danger @enderror" />
-            @error('houseRequisitionForm.hiringPaidTo')
+            <input
+                type="text"
+                wire:model.live="houseRequisitionForm.hiringPaidToDate"
+                class="form-control w-full hrms-flatpickr-date-input @error('houseRequisitionForm.hiringPaidToDate') border-danger @enderror"
+                placeholder="dd-mm-yyyy"
+                autocomplete="off"
+                readonly
+            />
+            @error('houseRequisitionForm.hiringPaidToDate')
                 <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
             @enderror
         </div>
-        <x-reusable-text-field wireModel="houseRequisitionForm.amountPaidForPeriod" :label="__('Amount paid for the period')" errorKey="houseRequisitionForm.amountPaidForPeriod" type="number" :colSpan="$twoCol" />
+        <x-reusable-text-field wireModel="houseRequisitionForm.amountPaidForThePeriod" :label="__('Amount paid for the period')" errorKey="houseRequisitionForm.amountPaidForThePeriod" type="number" :colSpan="$twoCol" />
     </div>
 @endif
 
@@ -145,7 +187,7 @@
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Budget allocated for the FY') }}</label>
-        <input type="number" step="0.01" wire:model.live="houseRequisitionForm.budgetAllocated" class="form-control w-full" />
+        <input type="number" step="0.01" wire:model.live="houseRequisitionForm.budgetAllocatedForTheFy" class="form-control w-full" />
     </div>
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Reappropriation') }}</label>

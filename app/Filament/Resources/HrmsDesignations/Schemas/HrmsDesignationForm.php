@@ -6,7 +6,7 @@ namespace App\Filament\Resources\HrmsDesignations\Schemas;
 
 use App\Filament\Resources\Concerns\HrmsFormLayout;
 use App\Models\HrmsEmployeeType;
-use App\Models\HrmsPayScale;
+use App\Support\HrmsPayScaleGrades;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -30,17 +30,17 @@ class HrmsDesignationForm
                             ->native(true)
                             ->required()
                             ->placeholder('Select employment type')
-                            ->dehydrated(false),
+                            ->dehydrated(true),
                         TextInput::make('name')
                             ->label('Designation name')
                             ->placeholder('e.g. Assistant Director')
                             ->required()
                             ->maxLength(255),
-                        Select::make('payScaleLabel')
-                            ->label('Pay Scale')
-                            ->options(fn (): array => self::payScaleSelectOptions())
+                        Select::make('payScaleGrade')
+                            ->label('Pay Scale Grade')
+                            ->options(fn (): array => HrmsPayScaleGrades::selectOptions())
                             ->native(true)
-                            ->placeholder('Select pay scale')
+                            ->placeholder('Select pay scale grade')
                             ->nullable(),
                         ViewField::make('allowsTimeScale')
                             ->hiddenLabel()
@@ -57,23 +57,5 @@ class HrmsDesignationForm
                     ])
                     ->columns($cols),
             ]);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function payScaleSelectOptions(): array
-    {
-        return HrmsPayScale::query()
-            ->orderBy('scaleType')
-            ->orderBy('numericGrade')
-            ->orderBy('label')
-            ->get(['label', 'code'])
-            ->mapWithKeys(function (HrmsPayScale $scale): array {
-                $label = trim((string) ($scale->label ?: $scale->code));
-
-                return $label !== '' ? [$label => $label] : [];
-            })
-            ->all();
     }
 }

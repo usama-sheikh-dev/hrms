@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class HrmsPositionProject extends Model
+class HrmsProject extends Model
 {
-    protected $table = 'hrms_position_projects';
+    protected $table = 'hrms_projects';
 
     public static $snakeAttributes = false;
 
@@ -37,14 +37,14 @@ class HrmsPositionProject extends Model
         ];
     }
 
-    public function positions(): HasMany
-    {
-        return $this->hasMany(HrmsPosition::class, 'projectId');
-    }
-
     public function designations(): HasMany
     {
         return $this->hasMany(HrmsDesignation::class, 'projectId');
+    }
+
+    public function employees(): HasMany
+    {
+        return $this->hasMany(HrmsEmployee::class, 'projectId');
     }
 
     public function scopeActive(Builder $query): Builder
@@ -84,7 +84,7 @@ class HrmsPositionProject extends Model
 
         $category = match ($typeCode) {
             'short_term_expert' => self::CATEGORY_SHORT_TERM,
-            'contract' => self::CATEGORY_PSDP,
+            'contract_psdp', 'contract' => self::CATEGORY_PSDP,
             default => null,
         };
 

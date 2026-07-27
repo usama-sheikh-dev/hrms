@@ -21,7 +21,7 @@ return new class extends Migration
                     $table->foreignId('projectId')
                         ->nullable()
                         ->after('allowsTimeScale')
-                        ->constrained('hrms_position_projects')
+                        ->constrained('hrms_projects')
                         ->cascadeOnUpdate()
                         ->nullOnDelete();
                 }

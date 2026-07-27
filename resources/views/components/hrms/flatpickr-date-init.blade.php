@@ -50,6 +50,12 @@
 
                 window.initHrmsFlatpickrDates = initHrmsFlatpickrDates;
 
+                document.addEventListener('livewire:init', function () {
+                    setTimeout(function () {
+                        initHrmsFlatpickrDates(document);
+                    }, 50);
+                });
+
                 document.addEventListener('DOMContentLoaded', function () {
                     initHrmsFlatpickrDates(document);
                 });

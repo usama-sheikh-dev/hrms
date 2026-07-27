@@ -65,10 +65,10 @@
 
     @if($showProject)
         <x-hrms.form-select-field
-            wireModel="employmentTypeChangeForm.positionProjectId"
+            wireModel="employmentTypeChangeForm.projectId"
             :label="__('Project Name')"
             :required="true"
-            errorKey="employmentTypeChangeForm.positionProjectId"
+            errorKey="employmentTypeChangeForm.projectId"
             :colSpan="$twoCol"
         >
             <option value="">{{ __('Select project') }}</option>
@@ -84,7 +84,7 @@
         :required="! $isResource"
         errorKey="employmentTypeChangeForm.designationId"
         :colSpan="$twoCol"
-        @disabled($isResource || ! $canSelectDesignation)
+        :disabled="$isResource || ! $canSelectDesignation"
     >
         <option value="">{{ __('Select designation') }}</option>
         @foreach($this->employmentTypeChangeDesignationOptions() as $id => $name)
@@ -93,19 +93,13 @@
     </x-hrms.form-select-field>
 
     @if(! $isResource)
-        <x-hrms.form-select-field
-            wireModel="employmentTypeChangeForm.payScaleId"
-            :label="__('Pay Scale')"
-            :required="$isRegular || $isContract || $isDeputation || $isShortTerm"
-            errorKey="employmentTypeChangeForm.payScaleId"
+        <x-reusable-text-field
+            wireModel="employmentTypeChangeForm.payScaleGrade"
+            :label="__('Pay Scale Grade')"
+            :readonly="true"
             :colSpan="$twoCol"
-            @disabled(! filled($this->employmentTypeChangeForm['designationId'] ?? null))
-        >
-            <option value="">{{ __('Auto from designation') }}</option>
-            @foreach($this->employmentTypeChangePayScaleOptions() as $id => $name)
-                <option value="{{ $id }}">{{ $name }}</option>
-            @endforeach
-        </x-hrms.form-select-field>
+            errorKey="employmentTypeChangeForm.payScaleGrade"
+        />
     @endif
 
     <div class="{{ $twoCol }}">
