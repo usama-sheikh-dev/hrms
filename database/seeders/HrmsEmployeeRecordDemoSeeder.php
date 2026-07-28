@@ -8,9 +8,8 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeAppointmentPeriod;
 use App\Models\HrmsEmployeeDisciplinaryAction;
 use App\Models\HrmsEmployeeDocument;
-use App\Models\HrmsEmployeePosting;
+use App\Models\HrmsEmployeeServiceRecord;
 use App\Models\HrmsEmployeeType;
-use App\Models\HrmsPost;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -46,10 +45,9 @@ class HrmsEmployeeRecordDemoSeeder extends Seeder
 
         $deputationTypeId = HrmsEmployeeType::query()->where('code', 'deputation')->value('id');
         $uploadedBy = DB::table('login')->orderBy('loginId')->value('loginId');
-        $postCount = max(1, (int) HrmsPost::query()->count());
         $now = now();
 
-        $postings = 0;
+        $serviceRecords = 0;
         $documents = 0;
         $disciplinary = 0;
         $appointments = 0;
@@ -58,7 +56,7 @@ class HrmsEmployeeRecordDemoSeeder extends Seeder
             $employeeId = (int) $employee->getKey();
             $designation = (string) ($employee->designation?->name ?? 'Staff Officer');
 
-            $postings += $this->seedServiceRecords($employeeId, $designation, $index, $postCount, $now);
+            $serviceRecords += $this->seedServiceRecords($employeeId, $designation, $index, $now);
             $documents += $this->seedDocuments($employeeId, $uploadedBy, $index, $now);
             $disciplinary += $this->seedDisciplinaryAction($employeeId, $index, $now);
             $appointments += $this->seedAppointmentPeriod(
@@ -72,9 +70,9 @@ class HrmsEmployeeRecordDemoSeeder extends Seeder
 
         if ($this->command) {
             $this->command->info(sprintf(
-                'HrmsEmployeeRecordDemoSeeder: %d employees — postings=%d, documents=%d, disciplinary=%d, appointment_periods=%d.',
+                'HrmsEmployeeRecordDemoSeeder: %d employees — service_records=%d, documents=%d, disciplinary=%d, appointment_periods=%d.',
                 $employees->count(),
-                $postings,
+                $serviceRecords,
                 $documents,
                 $disciplinary,
                 $appointments,
@@ -82,19 +80,17 @@ class HrmsEmployeeRecordDemoSeeder extends Seeder
         }
     }
 
-    private function seedServiceRecords(int $employeeId, string $designation, int $index, int $postCount, Carbon $now): int
+    private function seedServiceRecords(int $employeeId, string $designation, int $index, Carbon $now): int
     {
-        if (! Schema::hasTable('hrms_employee_postings')) {
+        if (! Schema::hasTable('hrms_employee_service_records')) {
             return 0;
         }
 
         $created = 0;
-        $postId = HrmsPost::query()->orderBy('id')->skip($index % $postCount)->value('id');
         $yearsAgo = 4 + ($index % 8);
 
         $rows = [
             [
-                'marker' => self::SEED_MARKER.'-POST-PAST-'.$employeeId,
                 'sanctionedDesignation' => $designation,
                 'workingAsDesignation' => 'Assistant '.$designation,
                 'dateFrom' => $now->copy()->subYears($yearsAgo + 2)->toDateString(),
@@ -102,7 +98,6 @@ class HrmsEmployeeRecordDemoSeeder extends Seeder
                 'isCurrent' => false,
             ],
             [
-                'marker' => self::SEED_MARKER.'-POST-CURRENT-'.$employeeId,
                 'sanctionedDesignation' => $designation,
                 'workingAsDesignation' => $designation,
                 'dateFrom' => $now->copy()->subYears($yearsAgo)->addDay()->toDateString(),
@@ -112,7 +107,7 @@ class HrmsEmployeeRecordDemoSeeder extends Seeder
         ];
 
         foreach ($rows as $row) {
-            $exists = HrmsEmployeePosting::query()
+            $exists = HrmsEmployeeServiceRecord::query()
                 ->where('employeeId', $employeeId)
                 ->where('sanctionedDesignation', $row['sanctionedDesignation'])
                 ->where('workingAsDesignation', $row['workingAsDesignation'])
@@ -123,9 +118,8 @@ class HrmsEmployeeRecordDemoSeeder extends Seeder
                 continue;
             }
 
-            HrmsEmployeePosting::query()->create([
+            HrmsEmployeeServiceRecord::query()->create([
                 'employeeId' => $employeeId,
-                'postId' => $postId ? (int) $postId : null,
                 'sanctionedDesignation' => $row['sanctionedDesignation'],
                 'workingAsDesignation' => $row['workingAsDesignation'],
                 'dateFrom' => $row['dateFrom'],
@@ -184,28 +178,26 @@ class HrmsEmployeeRecordDemoSeeder extends Seeder
             return 0;
         }
 
-        $orderReference = self::SEED_MARKER.'-DISC-'.$employeeId;
+        $remarks = self::SEED_MARKER.'-DISC-'.$employeeId;
 
-        if (HrmsEmployeeDisciplinaryAction::query()->where('orderReference', $orderReference)->exists()) {
+        if (HrmsEmployeeDisciplinaryAction::query()->where('remarks', $remarks)->exists()) {
             return 0;
         }
 
-        $types = ['warning', 'show_cause', 'suspension'];
-        $actionType = $types[$index % count($types)];
-
+        $isMajor = $index % 2 === 1;
+        $penalties = $isMajor
+            ? ['reduction_lower_post', 'compulsory_retirement', 'removal_from_service']
+            : ['censure', 'withholding_increment', 'recovery_from_pay'];
+        $actionType = $penalties[$index % count($penalties)];
         $monthOffset = $index % 24;
 
         HrmsEmployeeDisciplinaryAction::query()->create([
             'employeeId' => $employeeId,
             'actionType' => $actionType,
-            'incidentDate' => $now->copy()->subMonths(6 + $monthOffset)->toDateString(),
             'actionDate' => $now->copy()->subMonths(5 + $monthOffset)->toDateString(),
-            'orderReference' => $orderReference,
-            'severity' => $index % 2 === 0 ? 'medium' : 'low',
-            'description' => 'Demo disciplinary record for shared database cross-check.',
-            'status' => 'active',
-            'remarks' => 'Seeded by HrmsEmployeeRecordDemoSeeder.',
-            'documentPath' => null,
+            'severity' => $isMajor ? 'major' : 'minor',
+            'authority' => 'Demo Disciplinary Authority',
+            'remarks' => $remarks,
             'createdAt' => $now,
             'updatedAt' => $now,
         ]);

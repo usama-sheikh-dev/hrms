@@ -58,7 +58,7 @@ final class HrmsDesignationNavttcHierarchyForm
 
                     $role = HrmsNavttcRoleLevels::get(is_string($state) ? $state : null);
                     if ($role) {
-                        $set('level', 'BPS '.$role['bps']);
+                        $set('payScaleGrade', 'BPS-'.$role['bps']);
                     }
                 }),
 

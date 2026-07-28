@@ -20,22 +20,16 @@ class HrmsEmployeeDisciplinaryAction extends Model
     protected $fillable = [
         'employeeId',
         'actionType',
-        'incidentDate',
         'actionDate',
-        'orderReference',
         'authority',
         'severity',
-        'description',
-        'status',
         'remarks',
-        'documentPath',
     ];
 
     protected function casts(): array
     {
         return [
             'employeeId' => 'integer',
-            'incidentDate' => 'date',
             'actionDate' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',

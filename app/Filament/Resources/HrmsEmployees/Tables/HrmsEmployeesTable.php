@@ -28,12 +28,10 @@ class HrmsEmployeesTable
                     'position',
                     'designation',
                     'employeeType',
-                    'manager',
                     'domicileProvince',
                     'hrQualification',
                 ])
-                ->orderBy('lastName')
-                ->orderBy('firstName'))
+                ->orderBy('fullName'))
             ->emptyStateHeading('No employee yet')
             ->emptyStateDescription('Add an employee to see them listed here.')
             ->columns([
@@ -41,11 +39,7 @@ class HrmsEmployeesTable
                     ->label('Full name')
                     ->getStateUsing(fn (HrmsEmployee $record): string => $record->full_name)
                     ->searchable(query: function ($query, string $search): void {
-                        $query->where(function ($q) use ($search) {
-                            $q->where('fullName', 'LIKE', "%{$search}%")
-                                ->orWhere('firstName', 'LIKE', "%{$search}%")
-                                ->orWhere('lastName', 'LIKE', "%{$search}%");
-                        });
+                        $query->where('fullName', 'LIKE', "%{$search}%");
                     }),
                 TextColumn::make('email')
                     ->label('Email')

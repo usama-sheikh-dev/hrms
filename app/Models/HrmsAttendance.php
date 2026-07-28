@@ -26,7 +26,7 @@ class HrmsAttendance extends Model
         'checkInTime',
         'checkOutTime',
         'totalHours',
-        'status',
+        'attendanceTypeId',
         'checkInNote',
         'checkOutNote',
         'markedBy',
@@ -36,6 +36,7 @@ class HrmsAttendance extends Model
     {
         return [
             'employeeId' => 'integer',
+            'attendanceTypeId' => 'integer',
             'attendanceDate' => 'date',
             'totalHours' => 'decimal:2',
             'markedBy' => 'integer',
@@ -49,8 +50,23 @@ class HrmsAttendance extends Model
         return $this->belongsTo(HrmsEmployee::class, 'employeeId');
     }
 
+    public function attendanceType(): BelongsTo
+    {
+        return $this->belongsTo(HrmsAttendanceType::class, 'attendanceTypeId');
+    }
+
     public function markedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'markedBy', 'loginId');
+    }
+
+    /** Display label from attendance type (Present / Absent / Late). */
+    public function statusLabel(): string
+    {
+        if ($this->relationLoaded('attendanceType')) {
+            return (string) ($this->attendanceType?->name ?? '—');
+        }
+
+        return (string) ($this->attendanceType()->value('name') ?? '—');
     }
 }

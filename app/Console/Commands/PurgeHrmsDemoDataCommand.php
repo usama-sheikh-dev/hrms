@@ -50,12 +50,15 @@ class PurgeHrmsDemoDataCommand extends Command
     private const HIERARCHY_USERNAMES = [
         'executive.director',
         'director.general',
+        'AD1',
+        'AD2',
         'director',
         'deputy.director',
         'assistant.director',
         'aao.accounts',
         'aao.finance',
         'hrms_hr',
+        'hrms_adi',
     ];
 
     public function handle(): int
@@ -137,7 +140,7 @@ class PurgeHrmsDemoDataCommand extends Command
                     ->orWhere('employeeCode', 'like', 'EMP-ST-%')
                     ->orWhere('employeeCode', 'like', 'EMP-RP-%')
                     ->orWhere('employeeCode', 'like', 'OFF-100%')
-                    ->orWhere('firstName', 'Demo');
+                    ->orWhere('fullName', 'LIKE', 'Demo%');
             })
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
@@ -223,13 +226,13 @@ class PurgeHrmsDemoDataCommand extends Command
     {
         if (
             ! Schema::hasTable('hrms_employee_disciplinary_actions')
-            || ! Schema::hasColumn('hrms_employee_disciplinary_actions', 'orderReference')
+            || ! Schema::hasColumn('hrms_employee_disciplinary_actions', 'remarks')
         ) {
             return 0;
         }
 
         return (int) DB::table('hrms_employee_disciplinary_actions')
-            ->where('orderReference', 'like', 'HRMS-DEMO-RECORD%')
+            ->where('remarks', 'like', 'HRMS-DEMO-RECORD%')
             ->count();
     }
 
@@ -328,10 +331,10 @@ class PurgeHrmsDemoDataCommand extends Command
 
         if (
             Schema::hasTable('hrms_employee_disciplinary_actions')
-            && Schema::hasColumn('hrms_employee_disciplinary_actions', 'orderReference')
+            && Schema::hasColumn('hrms_employee_disciplinary_actions', 'remarks')
         ) {
             DB::table('hrms_employee_disciplinary_actions')
-                ->where('orderReference', 'like', 'HRMS-DEMO-RECORD%')
+                ->where('remarks', 'like', 'HRMS-DEMO-RECORD%')
                 ->delete();
         }
 
@@ -355,7 +358,9 @@ class PurgeHrmsDemoDataCommand extends Command
 
         $childTables = [
             'hrms_employee_postings' => 'employeeId',
+            'hrms_employee_service_records' => 'employeeId',
             'hrms_employee_documents' => 'employeeId',
+            'hrms_employee_educations' => 'employeeId',
             'hrms_attendance' => 'employeeId',
             'hrms_leave_balances' => 'employeeId',
             'hrms_leave_requests' => 'employeeId',
@@ -367,6 +372,7 @@ class PurgeHrmsDemoDataCommand extends Command
             'hrms_employee_trainings' => 'employeeId',
             'hrms_employee_transfers' => 'employeeId',
             'hrms_deputation_periods' => 'employeeId',
+            'hrms_deputations' => 'employeeId',
         ];
 
         if (Schema::hasTable('hrms_leave_request_segments') && Schema::hasTable('hrms_leave_requests')) {
@@ -385,7 +391,7 @@ class PurgeHrmsDemoDataCommand extends Command
             DB::table($table)->whereIn($column, $ids)->delete();
         }
 
-        foreach (['reportingOfficerId', 'managerId'] as $fk) {
+        foreach (['reportingOfficerId'] as $fk) {
             if (Schema::hasColumn('hrms_employees', $fk)) {
                 DB::table('hrms_employees')->whereIn($fk, $ids)->update([$fk => null]);
             }

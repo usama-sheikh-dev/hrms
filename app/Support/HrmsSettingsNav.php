@@ -37,13 +37,6 @@ final class HrmsSettingsNav
                 'icon' => 'designations',
             ],
             [
-                'key' => 'employment_types',
-                'label' => 'Employment Type',
-                'slug' => HrmsRouting::RESOURCE_EMPLOYEE_TYPES,
-                'permission' => 'HRMS_EMPLOYEE_TYPES',
-                'icon' => 'employee_types',
-            ],
-            [
                 'key' => 'accommodation_types',
                 'label' => 'Accommodation Types',
                 'slug' => HrmsRouting::RESOURCE_ACCOMMODATION_TYPES,
@@ -75,7 +68,7 @@ final class HrmsSettingsNav
     {
         $user = $user ?? auth()->user();
 
-        // Settings master data is Administrator-only (not AD-I / AD-II).
+        // Settings: Administrator + Director. Hidden from AD-I / AD-II.
         if (! HrmsAdPortalAccess::canAccessSettings($user)) {
             return false;
         }

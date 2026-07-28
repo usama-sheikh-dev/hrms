@@ -142,7 +142,6 @@
                         <x-hrms.detail-field :label="__('Employee code')" :value="$employee->employeeCode" />
                         <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                         <x-hrms.detail-field :label="__('Designation / post')" :value="$positionLabel" />
-                        <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
                         <x-hrms.detail-field :label="__('Employee type')" :value="$employee->employeeType?->name" />
                         <x-hrms.detail-field :label="__('Joining date')">
                             {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
@@ -193,7 +192,7 @@
                 </div>
                 <div class="box-body px-4 py-4 md:px-5">
                     <x-hrms.employee-record-history-tables :employee="$employee" />
-                    @if($employee->postings->isEmpty() && $employee->disciplinaryActions->isEmpty() && $employee->transfers->isEmpty() && $employee->appointmentPeriods->isEmpty())
+                    @if($employee->serviceRecords->isEmpty() && $employee->disciplinaryActions->isEmpty() && $employee->transfers->isEmpty() && $employee->appointmentPeriods->isEmpty() && $employee->deputations->isEmpty())
                         <p class="text-sm text-slate-500 mb-0">{{ __('No service records recorded yet.') }}</p>
                     @endif
                 </div>
@@ -203,16 +202,55 @@
         <div class="col-span-12">
             <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
                 <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                    <h5 class="box-title mb-0 font-semibold">{{ __('Service & Education & Training Documents') }}</h5>
+                    <h5 class="box-title mb-0 font-semibold">{{ __('Education') }}</h5>
                 </div>
                 <div class="box-body px-4 py-4 md:px-5">
-                    <dl class="{{ $fieldGrid }} mb-5">
-                        <x-hrms.detail-field :label="__('File Number')" :value="$employee->empNumber" />
-                        <x-hrms.detail-field :label="__('Highest Qualification')" :value="$employee->hrQualification?->name" />
-                        <x-hrms.detail-field :label="__('Name of Degree')" :value="$employee->degreeName" />
-                        <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-                        <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$employee->technicalQualification" col-span="2" />
-                    </dl>
+                    @php
+                        $educationRows = $employee->relationLoaded('educations')
+                            ? $employee->educations
+                            : $employee->educations()->with('qualification')->get();
+                    @endphp
+                    @if($educationRows->isNotEmpty())
+                        <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0">
+                            <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full">
+                                <thead class="bg-light border-b border-defaultborder">
+                                    <tr>
+                                        <th class="text-start text-defaulttextcolor">{{ __('Highest Qualification') }}</th>
+                                        <th class="text-start text-defaulttextcolor">{{ __('Name of Degree') }}</th>
+                                        <th class="text-start text-defaulttextcolor">{{ __('Specialization') }}</th>
+                                        <th class="text-start text-defaulttextcolor">{{ __('Technical Qualification / Courses') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($educationRows as $education)
+                                        <tr>
+                                            <td class="text-start font-medium text-slate-800">{{ $education->qualification?->name ?: '—' }}</td>
+                                            <td class="text-start text-slate-600">{{ $education->degreeName ?: '—' }}</td>
+                                            <td class="text-start text-slate-600">{{ $education->specialization ?: '—' }}</td>
+                                            <td class="text-start text-slate-600">{{ $education->technicalQualification ?: '—' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        <dl class="{{ $fieldGrid }}">
+                            <x-hrms.detail-field :label="__('Highest Qualification')" :value="$employee->hrQualification?->name" />
+                            <x-hrms.detail-field :label="__('Name of Degree')" :value="$employee->degreeName" />
+                            <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
+                            <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$employee->technicalQualification" col-span="2" />
+                        </dl>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <div class="col-span-12">
+            <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
+                <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
+                    <h5 class="box-title mb-0 font-semibold">{{ __('Documents') }}</h5>
+                </div>
+                <div class="box-body px-4 py-4 md:px-5">
                     @if($employee->documents->isNotEmpty())
                         <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0">
                             <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full">
@@ -333,7 +371,6 @@
             <dl class="{{ $fieldGrid }} mb-4">
                 <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                 <x-hrms.detail-field :label="__('Designation')" :value="$positionLabel" />
-                <x-hrms.detail-field :label="__('Reporting manager')" :value="$employee->manager?->full_name" />
                 <x-hrms.detail-field :label="__('Employee type')" :value="$employee->employeeType?->name" />
                 <x-hrms.detail-field :label="__('Joining date')">
                     {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
@@ -371,23 +408,55 @@
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Service history') }}</h3>
             <x-hrms.employee-record-history-tables :employee="$employee" />
-            @if($employee->postings->isEmpty() && $employee->disciplinaryActions->isEmpty() && $employee->transfers->isEmpty() && $employee->appointmentPeriods->isEmpty())
+            @if($employee->serviceRecords->isEmpty() && $employee->disciplinaryActions->isEmpty() && $employee->transfers->isEmpty() && $employee->appointmentPeriods->isEmpty() && $employee->deputations->isEmpty())
                 <p class="text-sm text-slate-500 mb-0">{{ __('No service records recorded yet.') }}</p>
             @endif
         </div>
 
-        {{-- Service & documents --}}
-        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Service & Education & Training Documents') }}</h3>
-            <dl class="{{ $fieldGrid }} mb-5">
-                @if(filled($employee->empNumber))
-                    <x-hrms.detail-field :label="__('File Number')" :value="$employee->empNumber" />
-                @endif
-                <x-hrms.detail-field :label="__('Highest Qualification')" :value="$employee->hrQualification?->name" />
-                <x-hrms.detail-field :label="__('Name of Degree')" :value="$employee->degreeName" />
-                <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-                <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$employee->technicalQualification" />
-            </dl>
+        {{-- Education --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Education') }}</h3>
+            @php
+                $educationRowsUnified = $employee->relationLoaded('educations')
+                    ? $employee->educations
+                    : $employee->educations()->with('qualification')->get();
+            @endphp
+            @if($educationRowsUnified->isNotEmpty())
+                <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
+                    <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full mb-0">
+                        <thead class="bg-slate-50 border-b border-slate-100">
+                            <tr>
+                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Highest Qualification') }}</th>
+                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Name of Degree') }}</th>
+                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Specialization') }}</th>
+                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Technical Qualification / Courses') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($educationRowsUnified as $education)
+                                <tr>
+                                    <td class="text-start font-medium text-slate-800 px-4 py-3">{{ $education->qualification?->name ?: '—' }}</td>
+                                    <td class="text-start text-slate-600 px-4 py-3">{{ $education->degreeName ?: '—' }}</td>
+                                    <td class="text-start text-slate-600 px-4 py-3">{{ $education->specialization ?: '—' }}</td>
+                                    <td class="text-start text-slate-600 px-4 py-3">{{ $education->technicalQualification ?: '—' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <dl class="{{ $fieldGrid }}">
+                    <x-hrms.detail-field :label="__('Highest Qualification')" :value="$employee->hrQualification?->name" />
+                    <x-hrms.detail-field :label="__('Name of Degree')" :value="$employee->degreeName" />
+                    <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
+                    <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$employee->technicalQualification" />
+                </dl>
+            @endif
+        </div>
+
+        {{-- Documents --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Documents') }}</h3>
             @if($employee->documents->isNotEmpty())
                 <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
                     <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full mb-0">

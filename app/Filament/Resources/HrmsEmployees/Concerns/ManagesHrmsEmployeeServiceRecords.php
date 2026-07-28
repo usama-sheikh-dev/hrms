@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
 use App\Models\HrmsEmployee;
-use App\Models\HrmsEmployeePosting;
+use App\Models\HrmsEmployeeServiceRecord;
 use Illuminate\Support\Str;
 
 trait ManagesHrmsEmployeeServiceRecords
@@ -37,15 +37,19 @@ trait ManagesHrmsEmployeeServiceRecords
     {
         $this->serviceRecordRows = [];
 
-        foreach ($employee->postings as $posting) {
+        $records = $employee->relationLoaded('serviceRecords')
+            ? $employee->serviceRecords
+            : $employee->serviceRecords()->get();
+
+        foreach ($records as $record) {
             $key = 'sr_'.Str::lower(Str::random(8));
             $this->serviceRecordRows[$key] = [
-                'dbId' => (string) $posting->id,
-                'sanctionedDesignation' => (string) ($posting->sanctionedDesignation ?? ''),
-                'workingAsDesignation' => (string) ($posting->workingAsDesignation ?? ''),
-                'dateFrom' => $posting->dateFrom?->format('Y-m-d') ?? '',
-                'dateTo' => $posting->dateTo?->format('Y-m-d') ?? '',
-                'isCurrent' => (bool) $posting->isCurrent,
+                'dbId' => (string) $record->id,
+                'sanctionedDesignation' => (string) ($record->sanctionedDesignation ?? ''),
+                'workingAsDesignation' => (string) ($record->workingAsDesignation ?? ''),
+                'dateFrom' => $record->dateFrom?->format('Y-m-d') ?? '',
+                'dateTo' => $record->dateTo?->format('Y-m-d') ?? '',
+                'isCurrent' => (bool) $record->isCurrent,
             ];
         }
     }
@@ -108,18 +112,18 @@ trait ManagesHrmsEmployeeServiceRecords
 
             $dbId = trim((string) ($row['dbId'] ?? ''));
             if ($dbId !== '' && ctype_digit($dbId)) {
-                HrmsEmployeePosting::query()
+                HrmsEmployeeServiceRecord::query()
                     ->whereKey((int) $dbId)
                     ->where('employeeId', $employeeId)
                     ->update($payload);
                 $keptIds[] = (int) $dbId;
             } else {
-                $created = HrmsEmployeePosting::query()->create($payload);
+                $created = HrmsEmployeeServiceRecord::query()->create($payload);
                 $keptIds[] = (int) $created->getKey();
             }
         }
 
-        HrmsEmployeePosting::query()
+        HrmsEmployeeServiceRecord::query()
             ->where('employeeId', $employeeId)
             ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
             ->delete();

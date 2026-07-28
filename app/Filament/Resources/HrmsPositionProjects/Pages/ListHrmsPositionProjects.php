@@ -252,7 +252,7 @@ class ListHrmsPositionProjects extends ListRecords
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'emptyMessage' => 'No PSDP projects found.',
             'projectResourceClass' => HrmsPositionProjectResource::class,
-            'disableModalTitle' => 'Mark PSDP project as inactive',
+            'disableModalTitle' => 'Inactive',
             'enableModalTitle' => 'Enable PSDP project',
         ];
     }

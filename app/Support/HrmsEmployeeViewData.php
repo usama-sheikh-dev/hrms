@@ -24,21 +24,23 @@ final class HrmsEmployeeViewData
             'orgSection',
             'orgSubSection1',
             'orgSubSection2',
-            'manager',
             'documents',
             'trainings',
+            'educations.qualification',
             'houseRequisitions',
             'medicalReimbursements',
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
             'postings',
+            'serviceRecords',
             'disciplinaryActions',
             ...array_map(
                 static fn (string $relation): string => 'transfers.'.$relation,
                 HrmsEmployeeTransfer::relationNames(),
             ),
             'appointmentPeriods.employeeType',
+            'deputations.deputationAgainstDesignation',
         ];
     }
 

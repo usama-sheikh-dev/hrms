@@ -33,10 +33,10 @@ class EditHrmsQuota extends EditRecord
 
         return [
             HrmsDeleteAction::make()
-                ->label('Mark as inactive')
-                ->modalHeading('Mark Quota as inactive')
+                ->label('Inactive')
+                ->modalHeading('Inactive')
                 ->modalDescription('The quota will be hidden from selection lists. Existing records keep their stored quota.')
-                ->modalSubmitActionLabel('Mark as inactive')
+                ->modalSubmitActionLabel('Inactive')
                 ->successNotification(
                     fn (DeleteAction $action): Notification => HrmsQuotaResource::deleteSuccessNotification($action->getRecord())
                 )

@@ -16,16 +16,11 @@ class ExportHrmsMasterListEmployeesCommand extends Command
     protected $description = 'Export filled MasterList rows to a PHP seed file with anonymized dummy names.';
 
     /** @var list<string> */
-    private array $firstNames = [
-        'Ahmad', 'Ali', 'Amna', 'Bilal', 'Fatima', 'Hassan', 'Hina', 'Imran',
-        'Kiran', 'Nadia', 'Omar', 'Rabia', 'Sana', 'Tariq', 'Usman', 'Zainab',
-        'Farah', 'Hamza', 'Javed', 'Kamran', 'Laila', 'Mehwish', 'Naveed', 'Sadia',
-    ];
-
-    /** @var list<string> */
-    private array $lastNames = [
-        'Khan', 'Ali', 'Malik', 'Hussain', 'Ahmed', 'Raza', 'Iqbal', 'Siddiqui',
-        'Butt', 'Shah', 'Qureshi', 'Mirza', 'Akhtar', 'Bashir', 'Yousaf', 'Anwar',
+    private array $fullNames = [
+        'Ahmad Khan', 'Ali Khan', 'Amna Khan', 'Bilal Khan', 'Fatima Khan', 'Hassan Khan', 'Hina Khan', 'Imran Khan',
+        'Kiran Khan', 'Nadia Khan', 'Omar Khan', 'Rabia Khan', 'Sana Khan', 'Tariq Khan', 'Usman Khan', 'Zainab Khan',
+        'Farah Khan', 'Hamza Khan', 'Javed Khan', 'Kamran Khan', 'Laila Khan', 'Mehwish Khan', 'Naveed Khan', 'Sadia Khan',
+        'Ahmad Ali', 'Ali Ali', 'Amna Ali', 'Bilal Ali', 'Fatima Ali', 'Hassan Ali', 'Hina Ali', 'Imran Ali',
     ];
 
     public function handle(): int
@@ -63,8 +58,7 @@ class ExportHrmsMasterListEmployeesCommand extends Command
             $actualBps = $this->parseBps($ws->getCell('J'.$row)->getValue());
 
             $dummyIndex++;
-            $first = $this->firstNames[($dummyIndex - 1) % count($this->firstNames)];
-            $last = $this->lastNames[intdiv($dummyIndex - 1, count($this->firstNames)) % count($this->lastNames)];
+            $fullName = $this->fullNames[($dummyIndex - 1) % count($this->fullNames)];
 
             $rows[] = [
                 'serial' => (int) ($ws->getCell('A'.$row)->getValue() ?: $dummyIndex),
@@ -78,8 +72,7 @@ class ExportHrmsMasterListEmployeesCommand extends Command
                 'gender' => strtolower(trim((string) $ws->getCell('M'.$row)->getValue())),
                 'qualification' => $this->cleanCell($ws->getCell('N'.$row)->getValue()),
                 'appointmentMode' => $this->normalizeAppointmentMode($ws->getCell('P'.$row)->getValue()),
-                'firstName' => $first,
-                'lastName' => $last,
+                'fullName' => $fullName,
                 'empNumber' => sprintf('MD-%04d', $dummyIndex),
                 'email' => sprintf('md-employee-%04d@hrms-analytics.local', $dummyIndex),
             ];

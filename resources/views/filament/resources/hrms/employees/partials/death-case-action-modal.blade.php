@@ -113,13 +113,6 @@
         @enderror
     </div>
     <x-reusable-text-field
-        wireModel="deathCaseForm.caseReference"
-        :label="__('Case / File Reference')"
-        errorKey="deathCaseForm.caseReference"
-        :placeholder="__('Office file or case number')"
-        :colSpan="$twoCol"
-    />
-    <x-reusable-text-field
         wireModel="deathCaseForm.nextOfKinName"
         :label="__('Next of Kin Name')"
         errorKey="deathCaseForm.nextOfKinName"

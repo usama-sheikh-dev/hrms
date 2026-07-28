@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsAttendances\Tables;
 use App\Models\HrmsAttendance;
 use App\Services\Hrms\HrmsAttendanceService;
 use App\Support\Hrms;
+use App\Support\HrmsAttendanceStatuses;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -30,14 +31,14 @@ class HrmsAttendancesTable
 
         return $table
             ->recordTitleAttribute('id')
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['employee'])->orderByDesc('attendanceDate')->orderByDesc('id'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['employee', 'attendanceType'])->orderByDesc('attendanceDate')->orderByDesc('id'))
             ->columns([
                 TextColumn::make('employee.employeeCode')
                     ->label('Code')
                     ->searchable(),
                 TextColumn::make('employee.full_name')
                     ->label('Employee')
-                    ->searchable(['employee.firstName', 'employee.lastName']),
+                    ->searchable(['employee.fullName']),
                 TextColumn::make('attendanceDate')
                     ->label('Date')
                     ->date()
@@ -52,38 +53,28 @@ class HrmsAttendancesTable
                     ->label('Hours')
                     ->placeholder('—')
                     ->alignEnd(),
-                TextColumn::make('status')
+                TextColumn::make('attendanceType.name')
+                    ->label('Status')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => match ($state) {
-                        'present' => 'Present',
-                        'absent' => 'Absent',
-                        'late' => 'Late',
-                        'half_day' => 'Half day',
-                        'on_leave' => 'On leave',
-                        default => '—',
-                    }),
+                    ->placeholder('—'),
             ])
             ->filters([
                 SelectFilter::make('employeeId')
                     ->label('Employee')
                     ->relationship(
                         name: 'employee',
-                        titleAttribute: 'lastName',
+                        titleAttribute: 'fullName',
                         modifyQueryUsing: fn ($query) => $query
                             ->where('isActive', true)
-                            ->orderBy('lastName'),
+                            ->orderBy('fullName'),
                     )
                     ->searchable()
                     ->preload(),
-                SelectFilter::make('status')
+                SelectFilter::make('attendanceTypeId')
                     ->label('Status')
-                    ->options([
-                        'present' => 'Present',
-                        'absent' => 'Absent',
-                        'late' => 'Late',
-                        'half_day' => 'Half day',
-                        'on_leave' => 'On leave',
-                    ]),
+                    ->options(fn (): array => collect(HrmsAttendanceStatuses::typeOptions())
+                        ->mapWithKeys(fn (array $opt): array => [$opt['id'] => $opt['name']])
+                        ->all()),
                 SelectFilter::make('calendarMonth')
                     ->label('Month')
                     ->options($monthOptions)

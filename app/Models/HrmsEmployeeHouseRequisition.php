@@ -41,10 +41,6 @@ class HrmsEmployeeHouseRequisition extends Model
         'hiringPaidFromDate',
         'hiringPaidToDate',
         'amountPaidForThePeriod',
-        'budgetAllocatedForTheFy',
-        'reappropriation',
-        'expenditure',
-        'balance',
     ];
 
     protected function casts(): array
@@ -61,10 +57,6 @@ class HrmsEmployeeHouseRequisition extends Model
             'hiringPaidFromDate' => 'date',
             'hiringPaidToDate' => 'date',
             'amountPaidForThePeriod' => 'decimal:2',
-            'budgetAllocatedForTheFy' => 'decimal:2',
-            'reappropriation' => 'decimal:2',
-            'expenditure' => 'decimal:2',
-            'balance' => 'decimal:2',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];

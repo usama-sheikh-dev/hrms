@@ -222,8 +222,7 @@ class ListHrmsLeaveRequests extends ListRecords
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
                 $q->whereHas('employee', function ($eq) use ($search): void {
-                    $eq->where('firstName', 'LIKE', $search)
-                        ->orWhere('lastName', 'LIKE', $search)
+                    $eq->where('fullName', 'LIKE', $search)
                         ->orWhere('employeeCode', 'LIKE', $search)
                         ->orWhere('email', 'LIKE', $search);
                 })->orWhereHas('leaveType', function ($tq) use ($search): void {
@@ -246,8 +245,7 @@ class ListHrmsLeaveRequests extends ListRecords
 
         if ($this->sortColumn === 'employee') {
             $query->leftJoin('hrms_employees as lr_emp_sort', 'lr_emp_sort.id', '=', $table.'.employeeId')
-                ->orderBy('lr_emp_sort.lastName', $dir)
-                ->orderBy('lr_emp_sort.firstName', $dir)
+                ->orderBy('lr_emp_sort.fullName', $dir)
                 ->select($table.'.*');
         } elseif ($this->sortColumn && in_array($this->sortColumn, ['startDate', 'endDate', 'totalDays', 'status', 'createdAt', 'id'], true)) {
             $query->orderBy($table.'.'.$this->sortColumn, $dir);

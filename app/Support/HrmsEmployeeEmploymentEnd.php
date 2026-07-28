@@ -121,36 +121,15 @@ final class HrmsEmployeeEmploymentEnd
 
     public static function resolveEndDate(HrmsEmployee $employee): ?Carbon
     {
-        $code = (string) ($employee->employeeType?->code ?? '');
-
-        $candidates = match ($code) {
-            'contract', 'contract_psdp', 'contract_spps' => [
-                $employee->contractExpiryDate,
-                $employee->contractInitialExpiryDate,
-                $employee->dateOfRetirement,
-            ],
-            'deputation' => [
-                $employee->deputationExpiryDate,
-                $employee->deputationCompletionDate,
-                $employee->dateOfRetirement,
-            ],
-            'short_term_expert', 'resource_person' => [
-                $employee->resourcePersonExpiryDate,
-                $employee->dateOfRetirement,
-            ],
-            default => [
-                $employee->dateOfRetirement,
-            ],
-        };
-
-        foreach ($candidates as $value) {
-            $parsed = self::asCarbon($value);
-            if ($parsed) {
-                return $parsed;
-            }
+        $parsed = self::asCarbon($employee->dateOfRetirement);
+        if ($parsed) {
+            return $parsed;
         }
 
-        return null;
+        // Transition fallback for rows not yet backfilled onto dateOfRetirement.
+        $fromPeriod = HrmsEmployeeAppointmentPeriodWriter::latestEndDate($employee);
+
+        return self::asCarbon($fromPeriod);
     }
 
     /**

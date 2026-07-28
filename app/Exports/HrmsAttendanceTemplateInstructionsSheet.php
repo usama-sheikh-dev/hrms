@@ -29,7 +29,7 @@ final class HrmsAttendanceTemplateInstructionsSheet implements FromArray, WithTi
             ['Wing — optional text (e.g. Accreditation & Certification).'],
             ['Date — required. Use DD/MM/YYYY or a normal Excel date cell.'],
             ['In, Out — optional. 12-hour (e.g. 8:29:25 AM) or 24-hour, or Excel time cells.'],
-            ['Status — optional. One of: '.implode(', ', HrmsAttendanceStatuses::SHEET_STATUSES).' (default: Absent).'],
+            ['Status — optional. One of: '.implode(', ', HrmsAttendanceStatuses::names()).' (default: Absent).'],
             [''],
             ['Re-importing the same Name + Date + Wing updates the existing row.'],
         ];

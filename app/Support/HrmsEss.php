@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsAttendance;
+use App\Models\HrmsAttendanceType;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsLeaveBalance;
 use App\Models\HrmsLeaveRequest;
 use App\Services\Hrms\HrmsAttendanceReportService;
 use App\Services\Hrms\HrmsLeaveBalanceService;
-use App\Models\HrmsEmployeePosting;
+use App\Models\HrmsEmployeeServiceRecord;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -46,7 +47,7 @@ final class HrmsEss
     public static function employeeRecordCounts(int $employeeId): array
     {
         return [
-            'serviceRecords' => (int) HrmsEmployeePosting::query()->where('employeeId', $employeeId)->count(),
+            'serviceRecords' => (int) HrmsEmployeeServiceRecord::query()->where('employeeId', $employeeId)->count(),
         ];
     }
 
@@ -135,7 +136,10 @@ final class HrmsEss
         $attendance = HrmsAttendance::query()->where('employeeId', $employeeId);
 
         $last30Start = now()->subDays(29)->toDateString();
-        $logs30 = (clone $attendance)->whereBetween('attendanceDate', [$last30Start, $today])->get();
+        $logs30 = (clone $attendance)
+            ->with('attendanceType')
+            ->whereBetween('attendanceDate', [$last30Start, $today])
+            ->get();
 
         return [
             'leaveRecords' => (int) (clone $leave)->where('status', 'approved')->count(),
@@ -144,8 +148,8 @@ final class HrmsEss
                 ->whereDate('startDate', '<=', $today)
                 ->whereDate('endDate', '>=', $today)
                 ->count(),
-            'presentDays' => $logs30->whereIn('status', ['present', 'late', 'half_day'])->count(),
-            'lateDays' => $logs30->where('status', 'late')->count(),
+            'presentDays' => $logs30->filter(fn (HrmsAttendance $a) => self::isAttendedStatus(self::attendanceCode($a)))->count(),
+            'lateDays' => $logs30->filter(fn (HrmsAttendance $a) => self::attendanceCode($a) === HrmsAttendanceType::CODE_LATE)->count(),
         ];
     }
 
@@ -187,6 +191,7 @@ final class HrmsEss
     {
         $today = now()->toDateString();
         $all = HrmsAttendance::query()
+            ->with('attendanceType')
             ->where('employeeId', $employeeId)
             ->orderByDesc('attendanceDate')
             ->get();
@@ -197,11 +202,11 @@ final class HrmsEss
 
         $rate7 = self::attendanceRatePercent($last7);
         $rate30 = self::attendanceRatePercent($last30);
-        $attended7 = $last7->filter(fn (HrmsAttendance $a) => self::isAttendedStatus((string) $a->status))->count();
-        $attended30 = $last30->filter(fn (HrmsAttendance $a) => self::isAttendedStatus((string) $a->status))->count();
+        $attended7 = $last7->filter(fn (HrmsAttendance $a) => self::isAttendedStatus(self::attendanceCode($a)))->count();
+        $attended30 = $last30->filter(fn (HrmsAttendance $a) => self::isAttendedStatus(self::attendanceCode($a)))->count();
 
         return [
-            'today' => $todayRow ? ucfirst(str_replace('_', ' ', (string) $todayRow->status)) : __('No punch'),
+            'today' => $todayRow ? $todayRow->statusLabel() : __('No punch'),
             'todaySub' => $todayRow
                 ? self::formatAttendanceTimes($todayRow)
                 : __('No punch recorded'),
@@ -213,7 +218,7 @@ final class HrmsEss
     }
 
     /** Attendance statuses shown on the employee self-service portal. */
-    public const ESS_ATTENDANCE_STATUSES = ['present', 'absent'];
+    public const ESS_ATTENDANCE_STATUSES = ['present', 'absent', 'late'];
 
     /**
      * @return list<array<string, mixed>>
@@ -226,8 +231,8 @@ final class HrmsEss
         ?string $search = null,
     ): array {
         $query = HrmsAttendance::query()
+            ->with('attendanceType')
             ->where('employeeId', $employeeId)
-            ->whereIn('status', self::ESS_ATTENDANCE_STATUSES)
             ->orderByDesc('attendanceDate');
 
         if (filled($dateFrom)) {
@@ -237,7 +242,15 @@ final class HrmsEss
             $query->whereDate('attendanceDate', '<=', $dateTo);
         }
         if (filled($statusFilter) && ! in_array($statusFilter, ['', 'all'], true)) {
-            $query->where('status', $statusFilter);
+            if (ctype_digit((string) $statusFilter)) {
+                $query->where('attendanceTypeId', (int) $statusFilter);
+            } else {
+                $typeId = HrmsAttendanceStatuses::idForName($statusFilter)
+                    ?? HrmsAttendanceStatuses::idForCode(strtolower((string) $statusFilter));
+                if ($typeId) {
+                    $query->where('attendanceTypeId', $typeId);
+                }
+            }
         }
 
         $rows = $query->limit(500)->get();
@@ -246,7 +259,7 @@ final class HrmsEss
             $q = strtolower(trim($search));
             $rows = $rows->filter(function (HrmsAttendance $a) use ($q): bool {
                 return str_contains(strtolower($a->attendanceDate?->format('Y-m-d') ?? ''), $q)
-                    || str_contains(strtolower((string) $a->status), $q)
+                    || str_contains(strtolower($a->statusLabel()), $q)
                     || str_contains(strtolower((string) ($a->checkInNote ?? '')), $q);
             });
         }
@@ -256,12 +269,8 @@ final class HrmsEss
             'checkIn' => self::formatTime($a->checkInTime),
             'checkOut' => self::formatTime($a->checkOutTime),
             'hours' => $a->totalHours !== null ? (string) $a->totalHours : '—',
-            'status' => (string) $a->status,
-            'statusLabel' => match ((string) $a->status) {
-                'present' => __('Present'),
-                'absent' => __('Absent'),
-                default => ucfirst(str_replace('_', ' ', (string) $a->status)),
-            },
+            'status' => strtolower((string) ($a->attendanceType?->code ?? '')),
+            'statusLabel' => $a->statusLabel(),
             'source' => filled($a->markedBy) ? __('HR') : __('System'),
             'note' => filled($a->checkInNote) ? (string) $a->checkInNote : '—',
         ])->all();
@@ -274,11 +283,19 @@ final class HrmsEss
     {
         $service = app(HrmsAttendanceReportService::class);
         $workingDays = $service->countWeekdaysInRange($dateFrom, $dateTo);
+        $presentTypeIds = array_values(array_filter([
+            HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_PRESENT),
+            HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_LATE),
+        ]));
         $presentDays = (int) HrmsAttendance::query()
             ->where('employeeId', $employeeId)
             ->whereDate('attendanceDate', '>=', $dateFrom)
             ->whereDate('attendanceDate', '<=', $dateTo)
-            ->where('status', 'present')
+            ->when(
+                $presentTypeIds !== [],
+                fn ($q) => $q->whereIn('attendanceTypeId', $presentTypeIds),
+                fn ($q) => $q->whereRaw('0 = 1'),
+            )
             ->count();
 
         return [
@@ -290,12 +307,10 @@ final class HrmsEss
 
     public static function attendanceStatusBadgeClass(string $status): string
     {
-        return match ($status) {
+        return match (strtolower(trim($status))) {
             'present' => 'bg-success/10 text-success',
             'late' => 'bg-warning/10 text-warning',
-            'absent' => 'bg-secondary/10 text-secondary',
-            'half_day' => 'bg-info/10 text-info',
-            'on_leave' => 'bg-primary/10 text-primary',
+            'absent' => 'bg-danger/10 text-danger',
             default => 'bg-primary/10 text-primary',
         };
     }
@@ -350,14 +365,22 @@ final class HrmsEss
             return 0;
         }
 
-        $attended = $logs->filter(fn (HrmsAttendance $a) => self::isAttendedStatus((string) $a->status))->count();
+        $attended = $logs->filter(fn (HrmsAttendance $a) => self::isAttendedStatus(self::attendanceCode($a)))->count();
 
         return (int) round(($attended / $logs->count()) * 100);
     }
 
+    private static function attendanceCode(HrmsAttendance $row): string
+    {
+        return strtolower((string) ($row->attendanceType?->code ?? ''));
+    }
+
     private static function isAttendedStatus(string $status): bool
     {
-        return in_array($status, ['present', 'late', 'half_day'], true);
+        return in_array($status, [
+            HrmsAttendanceType::CODE_PRESENT,
+            HrmsAttendanceType::CODE_LATE,
+        ], true);
     }
 
     private static function formatAttendanceTimes(HrmsAttendance $row): string

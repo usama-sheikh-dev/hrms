@@ -33,10 +33,10 @@ class EditHrmsShortTermProject extends EditRecord
 
         return [
             HrmsDeleteAction::make()
-                ->label('Mark as inactive')
-                ->modalHeading('Mark Short Term project as inactive')
+                ->label('Inactive')
+                ->modalHeading('Inactive')
                 ->modalDescription('The project will be hidden from selection lists. Existing records keep their stored project.')
-                ->modalSubmitActionLabel('Mark as inactive')
+                ->modalSubmitActionLabel('Inactive')
                 ->successNotification(
                     fn (DeleteAction $action): Notification => HrmsShortTermProjectResource::deleteSuccessNotification($action->getRecord())
                 )

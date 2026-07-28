@@ -33,10 +33,10 @@ class EditHrmsPositionProject extends EditRecord
 
         return [
             HrmsDeleteAction::make()
-                ->label('Mark as inactive')
-                ->modalHeading('Mark PSDP project as inactive')
+                ->label('Inactive')
+                ->modalHeading('Inactive')
                 ->modalDescription('The project will be hidden from selection lists. Existing records keep their stored project.')
-                ->modalSubmitActionLabel('Mark as inactive')
+                ->modalSubmitActionLabel('Inactive')
                 ->successNotification(
                     fn (DeleteAction $action): Notification => HrmsPositionProjectResource::deleteSuccessNotification($action->getRecord())
                 )

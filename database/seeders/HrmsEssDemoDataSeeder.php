@@ -9,6 +9,7 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsLeaveRequest;
 use App\Models\HrmsLeaveType;
 use App\Models\User;
+use App\Support\HrmsAttendanceStatuses;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
@@ -135,6 +136,7 @@ class HrmsEssDemoDataSeeder extends Seeder
 
             $checkIn = $status === 'late' ? '09:25:00' : '09:00:00';
             $checkOut = '17:00:00';
+            $typeFields = HrmsAttendanceStatuses::resolveTypeFields(null, $status);
 
             HrmsAttendance::query()->create([
                 'employeeId' => $employeeId,
@@ -142,7 +144,7 @@ class HrmsEssDemoDataSeeder extends Seeder
                 'checkInTime' => $checkIn,
                 'checkOutTime' => $checkOut,
                 'totalHours' => $status === 'absent' ? 0 : 8,
-                'status' => $status,
+                'attendanceTypeId' => $typeFields['attendanceTypeId'],
                 'checkInNote' => self::ATTENDANCE_NOTE,
             ]);
 

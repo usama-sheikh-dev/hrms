@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Dashboard\Pages;
 use App\Enums\RegistrationRoleCode;
 use App\Filament\Resources\Dashboard\Concerns\HasDashboardMasterFilter;
 use App\Support\Hrms;
+use App\Support\HrmsDashboardMetrics;
 use App\Support\HrmsRegistrationDashboardDemo;
 use Filament\Pages\Page;
 use Illuminate\Http\Request;
@@ -31,6 +32,12 @@ class Dashboard extends Page
 
     /** @var array<string, mixed> */
     public array $dashboardData = [];
+
+    /** @var array<string, mixed> */
+    public array $keyMetrics = [];
+
+    /** @var array<string, mixed> */
+    public array $registrationGeoData = [];
 
     #[Url]
     public ?string $fromDate = null;
@@ -58,6 +65,9 @@ class Dashboard extends Page
     public function mount(Request $request): void
     {
         $this->dashboardData = HrmsRegistrationDashboardDemo::nvqfDashboardData();
+        $this->keyMetrics = HrmsRegistrationDashboardDemo::keyMetrics();
+        $this->registrationGeoData = HrmsRegistrationDashboardDemo::registrationGeoData();
+        $this->applyLiveHrmsKpiMetrics();
 
         if (empty($this->fromDate)) {
             $this->fromDate = now()->subMonths(11)->startOfMonth()->format('Y-m-d');
@@ -93,7 +103,74 @@ class Dashboard extends Page
      */
     public function getKeyMetrics(): array
     {
-        return HrmsRegistrationDashboardDemo::keyMetrics();
+        if ($this->keyMetrics !== []) {
+            return $this->keyMetrics;
+        }
+
+        $this->keyMetrics = HrmsRegistrationDashboardDemo::keyMetrics();
+        $this->applyLiveHrmsKpiMetrics();
+
+        return $this->keyMetrics;
+    }
+
+    /**
+     * Replace demo KPIs with live HRMS counts (new employees, jobs).
+     */
+    private function applyLiveHrmsKpiMetrics(): void
+    {
+        $overview = HrmsDashboardMetrics::overviewSummary();
+
+        if (! isset($this->keyMetrics['registrationAdminKeyMetrics']) || ! is_array($this->keyMetrics['registrationAdminKeyMetrics'])) {
+            $this->keyMetrics['registrationAdminKeyMetrics'] = [];
+        }
+
+        $this->keyMetrics['registrationAdminKeyMetrics']['applications'] = (int) ($overview['newEmployees30'] ?? 0);
+        $this->keyMetrics['registrationAdminKeyMetrics']['visit_pending'] = (int) ($overview['jobsTotal'] ?? 0);
+
+        $extras = HrmsDashboardMetrics::carouselExtraKpis();
+        $this->keyMetrics['registrationAdminKeyMetrics']['on_deputation'] = (int) ($extras['onDeputation'] ?? 0);
+        $this->keyMetrics['registrationAdminKeyMetrics']['open_positions'] = (int) ($extras['openPositions'] ?? 0);
+        unset(
+            $this->keyMetrics['registrationAdminKeyMetrics']['present_today'],
+            $this->keyMetrics['registrationAdminKeyMetrics']['missing_documents'],
+            $this->keyMetrics['registrationAdminKeyMetrics']['on_leave_today'],
+            $this->keyMetrics['registrationAdminKeyMetrics']['pending_leave'],
+            $this->keyMetrics['registrationAdminKeyMetrics']['visit_visited'],
+            $this->keyMetrics['registrationAdminKeyMetrics']['visit_recommended'],
+            $this->keyMetrics['registrationAdminKeyMetrics']['visit_not_recommended'],
+        );
+
+        $this->keyMetrics['hrmsJobsOverview'] = [
+            'total' => (int) ($overview['jobsTotal'] ?? 0),
+            'published' => (int) ($overview['jobsPublished'] ?? 0),
+            'draft' => (int) ($overview['jobsDraft'] ?? 0),
+        ];
+        $this->keyMetrics['hrmsEmployeesOverview'] = [
+            'total' => (int) ($overview['employeesTotal'] ?? 0),
+            'active' => (int) ($overview['employeesActive'] ?? 0),
+            'inactive' => (int) ($overview['employeesInactive'] ?? 0),
+        ];
+
+        $strength = HrmsDashboardMetrics::sanctionedStrengthDataCheck();
+        $grand = collect($strength['rows'] ?? [])->first(
+            static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'grand_total'
+        );
+        $filled = (int) (is_array($grand) ? ($grand['filled'] ?? 0) : 0);
+        $vacant = (int) (is_array($grand) ? ($grand['vacant'] ?? 0) : 0);
+        $sanctioned = (int) (is_array($grand) ? ($grand['sanctioned'] ?? ($filled + $vacant)) : ($filled + $vacant));
+
+        $this->keyMetrics['hrmsSanctionedStrengthOverview'] = [
+            'total' => $sanctioned,
+            'filled' => $filled,
+            'vacant' => $vacant,
+        ];
+        $this->keyMetrics['hrmsGenderOverview'] = HrmsDashboardMetrics::employeesByGender();
+        $this->keyMetrics['hrmsHouseMedicalTotals'] = HrmsDashboardMetrics::houseMedicalTotals();
+        $this->keyMetrics['hrmsHouseMedicalBalanceTrends'] = HrmsDashboardMetrics::houseMedicalBalanceTrends();
+        $this->keyMetrics['registrationTrends'] = HrmsDashboardMetrics::attendanceTrendsCalendarYear();
+        $this->keyMetrics['visitStatus'] = HrmsDashboardMetrics::employeesByEmployeeTypeMap();
+        $this->keyMetrics['feeCollectionTrends'] = HrmsDashboardMetrics::organizationByOfficeAndRole();
+        $this->keyMetrics['qabPerformanceOverview'] = HrmsDashboardMetrics::leaveTrendsCalendarYear();
     }
 
     /**
@@ -101,7 +178,13 @@ class Dashboard extends Page
      */
     public function getRegistrationGeoData(): array
     {
-        return HrmsRegistrationDashboardDemo::registrationGeoData();
+        if ($this->registrationGeoData !== []) {
+            return $this->registrationGeoData;
+        }
+
+        $this->registrationGeoData = HrmsRegistrationDashboardDemo::registrationGeoData();
+
+        return $this->registrationGeoData;
     }
 
     /**
@@ -117,7 +200,7 @@ class Dashboard extends Page
      */
     public function getVisitStats(): array
     {
-        return ['active_visits' => 4, 'completed_visits' => 18];
+        return HrmsRegistrationDashboardDemo::visitStats();
     }
 
     /**
@@ -125,16 +208,16 @@ class Dashboard extends Page
      */
     public function getAssessorVisitStats(): array
     {
-        return ['active_visits' => 3, 'completed_visits' => 14];
+        return HrmsRegistrationDashboardDemo::assessorVisitStats();
     }
 
     public function getConvenorVisitCarouselMonthOverMonthTrendPct(): float
     {
-        return 4.2;
+        return HrmsRegistrationDashboardDemo::convenorVisitCarouselMonthOverMonthTrendPct();
     }
 
     public function getAssessorVisitCarouselMonthOverMonthTrendPct(): float
     {
-        return 3.6;
+        return HrmsRegistrationDashboardDemo::assessorVisitCarouselMonthOverMonthTrendPct();
     }
 }

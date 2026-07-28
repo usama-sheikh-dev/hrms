@@ -254,24 +254,6 @@ class User extends Authenticatable
     }
 
     /**
-     * Get the convenor info for this user.
-     * Note: tbl_conveners_info uses 'uid' (FK to login.loginId).
-     */
-    public function convenorInfo()
-    {
-        return $this->hasOne(ConvenorInfo::class, 'uid', 'loginId');
-    }
-
-    /**
-     * Get the assessor info for this user.
-     * Note: tbl_assessors_basic_profile uses 'uid' (FK to login.loginId).
-     */
-    public function assessorInfo()
-    {
-        return $this->hasOne(AssessorInfo::class, 'uid', 'loginId');
-    }
-
-    /**
      * Get the applications for this user.
      * Note: This relationship is accessed through InstituteUser now.
      * Use: $user->instituteUser->applications instead

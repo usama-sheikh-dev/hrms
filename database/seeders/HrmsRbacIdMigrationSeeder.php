@@ -9,16 +9,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * One-time realignment for HRMS RBAC primary keys (sys_permissions).
+ * One-time realignment for HRMS RBAC primary keys (sys_roles / sys_permissions).
  * Portal roles are owned by {@see HrmsRolesSeeder} / {@see HrmsPortalRbacCleanupSeeder} (no ORG_* roles).
  *
- * - Prefer stable ids when present: HRMS_ADMIN → 15 (legacy moves from 408).
+ * - Prefer stable ids: HRMS_ADMIN → 801, DIRECTOR → 802, AD_I → 803, AD_II → 804.
  * - HRMS permissions: sequential permissionId starting at 8001 (display order).
  */
 final class HrmsRbacIdMigrationSeeder extends Seeder
 {
     private const HRMS_ROLE_MOVES = [
-        ['roleCode' => 'HRMS_ADMIN', 'legacyFrom' => 408, 'to' => 15],
+        ['roleCode' => 'HRMS_ADMIN', 'legacyFrom' => 15, 'to' => 801],
+        ['roleCode' => 'HRMS_DIRECTOR', 'legacyFrom' => 807, 'to' => 802],
+        ['roleCode' => 'HRMS_AD_I', 'legacyFrom' => 16, 'to' => 803],
+        ['roleCode' => 'HRMS_AD_II', 'legacyFrom' => 8, 'to' => 804],
     ];
 
     /** Same order as {@see HrmsPermissionsSeeder} displayOrder subset used historically. */
@@ -71,7 +74,7 @@ final class HrmsRbacIdMigrationSeeder extends Seeder
         });
 
         if ($this->command) {
-            $this->command->info('HrmsRbacIdMigrationSeeder: HRMS permission IDs aligned (portal roles via HrmsPortalRbacCleanupSeeder).');
+            $this->command->info('HrmsRbacIdMigrationSeeder: HRMS role IDs (801+) and permission IDs aligned.');
         }
     }
 

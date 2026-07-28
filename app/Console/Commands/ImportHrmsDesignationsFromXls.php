@@ -204,7 +204,7 @@ class ImportHrmsDesignationsFromXls extends Command
                 ->first();
 
             if ($existing) {
-                $existing->level = $row['level'];
+                $existing->payScaleGrade = $row['level'];
                 $existing->status = 'active';
                 $existing->save();
                 $updated++;
@@ -212,7 +212,7 @@ class ImportHrmsDesignationsFromXls extends Command
                 HrmsDesignation::query()->create([
                     'name' => $row['designation'],
                     'orgWingId' => $row['org_wing_id'],
-                    'level' => $row['level'],
+                    'payScaleGrade' => $row['level'],
                     'status' => 'active',
                 ]);
                 $created++;

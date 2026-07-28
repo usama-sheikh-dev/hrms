@@ -4,50 +4,222 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\HrmsAttendanceType;
+use Illuminate\Support\Facades\Schema;
+
 final class HrmsAttendanceStatuses
 {
-    /** Status values used in the official attendance export sheet. */
-    public const SHEET_STATUSES = [
-        'Absent',
-        'Late',
-        'On-Duty',
-        'Too Late',
-        'Official Duty',
-        'Earned Leave',
-        'Other',
-        'Official Tour',
+    public const PRESENT = 'Present';
+
+    public const ABSENT = 'Absent';
+
+    public const LATE = 'Late';
+
+    /** @var list<string> */
+    public const FALLBACK_STATUSES = [
+        self::PRESENT,
+        self::ABSENT,
+        self::LATE,
     ];
+
+    /**
+     * @deprecated Prefer names() so dropdowns read from hrms_attendance_types.
+     *
+     * @var list<string>
+     */
+    public const SHEET_STATUSES = [
+        self::PRESENT,
+        self::ABSENT,
+        self::LATE,
+    ];
+
+    /**
+     * Active attendance type names (Present, Absent, Late).
+     *
+     * @return list<string>
+     */
+    public static function names(): array
+    {
+        if (Schema::hasTable('hrms_attendance_types')) {
+            $names = HrmsAttendanceType::activeNames();
+            if ($names !== []) {
+                return $names;
+            }
+        }
+
+        return self::FALLBACK_STATUSES;
+    }
+
+    /**
+     * Dropdown options keyed by attendance type id (for forms / filters).
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function typeOptions(bool $includeAll = false): array
+    {
+        $options = $includeAll
+            ? [['id' => '', 'name' => __('All statuses')]]
+            : [];
+
+        if (Schema::hasTable('hrms_attendance_types')) {
+            $rows = HrmsAttendanceType::query()
+                ->active()
+                ->orderBy('sortOrder')
+                ->orderBy('name')
+                ->get(['id', 'name']);
+
+            if ($rows->isNotEmpty()) {
+                foreach ($rows as $row) {
+                    $options[] = [
+                        'id' => (string) $row->id,
+                        'name' => (string) $row->name,
+                    ];
+                }
+
+                return $options;
+            }
+        }
+
+        foreach (self::FALLBACK_STATUSES as $name) {
+            $options[] = ['id' => $name, 'name' => $name];
+        }
+
+        return $options;
+    }
 
     /**
      * @return array<int, array{id: string, name: string}>
      */
     public static function filterOptions(bool $includeAll = true): array
     {
-        $options = $includeAll
-            ? [['id' => '', 'name' => __('All statuses')]]
-            : [];
+        return self::typeOptions(includeAll: $includeAll);
+    }
 
-        foreach (self::SHEET_STATUSES as $status) {
-            $options[] = ['id' => $status, 'name' => $status];
+    public static function idForName(?string $name): ?int
+    {
+        $normalized = self::normalize($name);
+        if (! Schema::hasTable('hrms_attendance_types')) {
+            return null;
         }
 
-        return $options;
+        $id = HrmsAttendanceType::query()
+            ->active()
+            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($normalized)])
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    public static function idForCode(string $code): ?int
+    {
+        if (! Schema::hasTable('hrms_attendance_types')) {
+            return null;
+        }
+
+        $id = HrmsAttendanceType::query()
+            ->active()
+            ->where('code', $code)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    public static function nameForId(mixed $id): ?string
+    {
+        if (! filled($id) || ! Schema::hasTable('hrms_attendance_types')) {
+            return null;
+        }
+
+        $name = HrmsAttendanceType::query()->whereKey((int) $id)->value('name');
+
+        return filled($name) ? (string) $name : null;
+    }
+
+    /**
+     * Resolve attendance type id (and display name) from form/import input.
+     *
+     * @return array{attendanceTypeId: int|null, name: string}
+     */
+    public static function resolveTypeFields(mixed $typeIdOrName = null, ?string $statusName = null): array
+    {
+        if (filled($typeIdOrName) && is_numeric($typeIdOrName)) {
+            $name = self::nameForId($typeIdOrName);
+            if ($name !== null) {
+                return [
+                    'attendanceTypeId' => (int) $typeIdOrName,
+                    'name' => $name,
+                ];
+            }
+        }
+
+        $name = self::normalize(
+            filled($typeIdOrName) && ! is_numeric($typeIdOrName)
+                ? (string) $typeIdOrName
+                : $statusName
+        );
+
+        return [
+            'attendanceTypeId' => self::idForName($name),
+            'name' => $name,
+        ];
+    }
+
+    public static function requireTypeIdForName(?string $name): int
+    {
+        $id = self::idForName(self::normalize($name));
+        if ($id === null) {
+            throw new \RuntimeException('Attendance type "'.self::normalize($name).'" is not configured.');
+        }
+
+        return $id;
+    }
+
+    public static function requireTypeIdForCode(string $code): int
+    {
+        $id = self::idForCode($code);
+        if ($id === null) {
+            throw new \RuntimeException('Attendance type code "'.$code.'" is not configured.');
+        }
+
+        return $id;
     }
 
     public static function normalize(?string $raw): string
     {
         $value = trim((string) $raw);
         if ($value === '') {
-            return 'Absent';
+            return self::ABSENT;
         }
 
-        foreach (self::SHEET_STATUSES as $status) {
+        foreach (self::names() as $status) {
             if (strcasecmp($value, $status) === 0) {
                 return $status;
             }
         }
 
-        return $value;
+        $lower = strtolower($value);
+        if (in_array($lower, ['too late'], true)) {
+            return self::LATE;
+        }
+
+        if (in_array($lower, ['on_leave', 'on leave'], true)) {
+            return self::ABSENT;
+        }
+
+        if (in_array($lower, [
+            'on-duty',
+            'on duty',
+            'official duty',
+            'official tour',
+            'earned leave',
+            'other',
+            'half_day',
+            'half day',
+        ], true)) {
+            return self::PRESENT;
+        }
+
+        return self::ABSENT;
     }
 
     public static function isKnown(?string $status): bool
@@ -56,7 +228,7 @@ final class HrmsAttendanceStatuses
             return false;
         }
 
-        foreach (self::SHEET_STATUSES as $known) {
+        foreach (self::names() as $known) {
             if (strcasecmp($status, $known) === 0) {
                 return true;
             }
@@ -66,27 +238,26 @@ final class HrmsAttendanceStatuses
     }
 
     /**
-     * Distinct colors for dashboard / report charts (one per sheet status).
-     *
      * @return array<string, string>
      */
     public static function chartColors(): array
     {
         return [
-            'Absent' => '#f87171',
-            'Late' => '#fbbf24',
-            'On-Duty' => '#14b8a6',
-            'Too Late' => '#fb923c',
-            'Official Duty' => '#6366f1',
-            'Earned Leave' => '#a78bfa',
-            'Other' => '#94a3b8',
-            'Official Tour' => '#38bdf8',
+            self::PRESENT => '#22c55e',
+            self::ABSENT => '#f87171',
+            self::LATE => '#fbbf24',
         ];
     }
 
     public static function chartColorFor(string $status): string
     {
-        return self::chartColors()[$status] ?? '#64748b';
+        foreach (self::chartColors() as $name => $color) {
+            if (strcasecmp($name, $status) === 0) {
+                return $color;
+            }
+        }
+
+        return '#64748b';
     }
 
     public static function chartColumnAlias(string $status): string
@@ -95,45 +266,60 @@ final class HrmsAttendanceStatuses
     }
 
     /**
-     * SQL fragment: count rows matching a sheet status (case-insensitive).
+     * SQL fragment counting rows by attendance type id.
      */
+    public static function sqlCountCaseForTypeId(int $typeId, string $alias): string
+    {
+        $safeAlias = preg_replace('/[^a-z0-9_]+/i', '_', $alias) ?: 'type_count';
+
+        return "SUM(CASE WHEN attendanceTypeId = {$typeId} THEN 1 ELSE 0 END) as `{$safeAlias}`";
+    }
+
     public static function sqlCountCaseForStatus(string $status, string $column = 'status'): string
     {
-        $escaped = str_replace("'", "''", $status);
-        $alias = self::chartColumnAlias($status);
+        $typeId = self::idForName($status);
+        if ($typeId === null) {
+            $alias = self::chartColumnAlias($status);
 
-        return "SUM(CASE WHEN LOWER(TRIM({$column})) = LOWER('{$escaped}') THEN 1 ELSE 0 END) as `{$alias}`";
+            return "SUM(0) as `{$alias}`";
+        }
+
+        return self::sqlCountCaseForTypeId($typeId, self::chartColumnAlias($status));
     }
 
-    /** Whether a stored status counts toward the dashboard "Absent" series. */
     public static function isDashboardAbsent(?string $status): bool
     {
-        $value = strtolower(trim((string) $status));
-
-        return $value === 'absent';
+        return strtolower(trim((string) $status)) === 'absent';
     }
 
-    /** Whether a stored status counts toward the dashboard "Present" series. */
     public static function isDashboardPresent(?string $status): bool
     {
-        $value = trim((string) $status);
-
-        return $value !== '' && ! self::isDashboardAbsent($value);
+        return strtolower(trim((string) $status)) === 'present';
     }
 
-    /**
-     * SQL expression counting rows that belong on the dashboard "Absent" bar.
-     */
-    public static function dashboardAbsentSqlCase(string $column = 'status'): string
+    public static function isDashboardLate(?string $status): bool
     {
-        return "CASE WHEN LOWER({$column}) = 'absent' THEN 1 ELSE 0 END";
+        return strtolower(trim((string) $status)) === 'late';
     }
 
-    /**
-     * SQL expression counting rows that belong on the dashboard "Present" bar.
-     */
-    public static function dashboardPresentSqlCase(string $column = 'status'): string
+    public static function dashboardAbsentSqlCase(string $column = 'attendanceTypeId'): string
     {
-        return "CASE WHEN TRIM({$column}) <> '' AND LOWER({$column}) <> 'absent' THEN 1 ELSE 0 END";
+        $id = self::idForCode(HrmsAttendanceType::CODE_ABSENT) ?? 0;
+
+        return "CASE WHEN {$column} = {$id} THEN 1 ELSE 0 END";
+    }
+
+    public static function dashboardPresentSqlCase(string $column = 'attendanceTypeId'): string
+    {
+        $id = self::idForCode(HrmsAttendanceType::CODE_PRESENT) ?? 0;
+
+        return "CASE WHEN {$column} = {$id} THEN 1 ELSE 0 END";
+    }
+
+    public static function dashboardLateSqlCase(string $column = 'attendanceTypeId'): string
+    {
+        $id = self::idForCode(HrmsAttendanceType::CODE_LATE) ?? 0;
+
+        return "CASE WHEN {$column} = {$id} THEN 1 ELSE 0 END";
     }
 }

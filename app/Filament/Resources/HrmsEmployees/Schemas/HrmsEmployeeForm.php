@@ -771,11 +771,6 @@ class HrmsEmployeeForm
         $data['reportingManagerLabel'] = $label;
         $data['reportingManager'] = $label;
 
-        $suggestedManager = self::suggestManagerIdFromData($data, $excludeEmployeeId);
-        if ($suggestedManager) {
-            $data['managerId'] = $suggestedManager;
-        }
-
         return $data;
     }
 
@@ -784,7 +779,21 @@ class HrmsEmployeeForm
      */
     public static function stripVirtualFormFields(array $data): array
     {
-        unset($data['reportingManagerLabel'], $data['reportingManager']);
+        unset(
+            $data['reportingManagerLabel'],
+            $data['reportingManager'],
+            // Form-only term inputs — current end is dateOfRetirement; history in appointment_periods.
+            $data['deputationExtensionYears'],
+            $data['deputationExtendedFrom'],
+            $data['deputationExpiryDate'],
+            $data['initialContractPeriodMonths'],
+            $data['contractInitialExpiryDate'],
+            $data['contractExtensionMonths'],
+            $data['contractExtendedFrom'],
+            $data['contractExpiryDate'],
+            $data['resourcePersonTermDays'],
+            $data['resourcePersonExpiryDate'],
+        );
 
         return $data;
     }
@@ -802,9 +811,6 @@ class HrmsEmployeeForm
                 ->placeholder('Auto-selected from organogram')
                 ->visible(fn (callable $get): bool => self::usesHierarchyReportingManagerLabel($get('roleLevelCode'))),
             Hidden::make('reportingManager')
-                ->dehydrated()
-                ->visible(fn (callable $get): bool => self::usesHierarchyReportingManagerLabel($get('roleLevelCode'))),
-            Hidden::make('managerId')
                 ->dehydrated()
                 ->visible(fn (callable $get): bool => self::usesHierarchyReportingManagerLabel($get('roleLevelCode'))),
         ];
@@ -841,28 +847,6 @@ class HrmsEmployeeForm
 
         $set('reportingManagerLabel', $label);
         $set('reportingManager', $label);
-
-        if (! filled($label)) {
-            $set('managerId', null);
-
-            return;
-        }
-
-        $set('managerId', self::suggestManagerIdFromData([
-            'roleLevelCode' => $roleCode,
-            'officeScope' => $get('officeScope'),
-            'navttcWing' => $get('navttcWing'),
-            'navttcDirector' => $get('navttcDirector'),
-            'navttcDd' => $get('navttcDd'),
-            'navttcAdPost' => $get('navttcAdPost'),
-            'orgHeadId' => $get('orgHeadId'),
-            'orgRegionalOfficeId' => $get('orgRegionalOfficeId'),
-            'orgSubOfficeId' => $get('orgSubOfficeId'),
-            'orgWingId' => $get('orgWingId'),
-            'orgSectionId' => $get('orgSectionId'),
-            'orgSubSection1Id' => $get('orgSubSection1Id'),
-            'orgSubSection2Id' => $get('orgSubSection2Id'),
-        ], self::excludeEmployeeId($livewire)));
     }
 
     /**
@@ -1175,7 +1159,7 @@ class HrmsEmployeeForm
 
         $grade = filled($designation->payScaleGrade)
             ? (string) $designation->payScaleGrade
-            : (filled($designation->level) ? (string) $designation->level : null);
+            : null;
 
         $set('payScaleGrade', $grade);
     }
@@ -1194,6 +1178,7 @@ class HrmsEmployeeForm
         if ($joining && $months && $months > 0) {
             $initialExpiry = $joining->copy()->addMonths($months);
             $set('contractInitialExpiryDate', $initialExpiry->format('d-m-Y'));
+            $set('dateOfRetirement', $initialExpiry->format('d-m-Y'));
         } else {
             $set('contractInitialExpiryDate', null);
         }

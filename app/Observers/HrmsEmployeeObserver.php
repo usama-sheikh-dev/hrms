@@ -45,12 +45,6 @@ class HrmsEmployeeObserver
                 ]);
             }
         }
-
-        if ($employee->managerId && (int) $employee->managerId === (int) $employee->getKey()) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'managerId' => __('An employee cannot be their own manager.'),
-            ]);
-        }
     }
 
     public function saved(HrmsEmployee $employee): void

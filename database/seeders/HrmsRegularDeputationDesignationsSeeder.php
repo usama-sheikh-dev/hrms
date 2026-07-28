@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
+use App\Support\HrmsDesignationCatalogCleanup;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -44,31 +45,35 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
         }
 
         $designationIds = [];
+        $sanctionedNames = [];
 
-        DB::transaction(function () use ($rows, $typeIds, &$designationIds): void {
+        DB::transaction(function () use ($rows, $typeIds, &$designationIds, &$sanctionedNames): void {
+            $typeIdList = array_values($typeIds);
+            $regularTypeId = (int) ($typeIds['regular'] ?? array_values($typeIds)[0]);
+
             foreach ($rows as $row) {
                 $name = trim((string) $row['name']);
                 if ($name === '') {
                     continue;
                 }
 
+                $sanctionedNames[] = mb_strtolower($name);
                 $payScaleGrade = 'BPS-'.(int) $row['bps'];
-                $level = 'BPS '.(int) $row['bps'];
 
-                $designation = HrmsDesignation::query()
-                    ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+                // Prefer the earliest row as the canonical catalog entry for this post name.
+                $matches = HrmsDesignation::query()
+                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($name)])
                     ->orderBy('id')
-                    ->first();
+                    ->get();
+
+                $designation = $matches->first();
 
                 $payload = [
                     'name' => $name,
                     'payScaleGrade' => $payScaleGrade,
                     'allowsTimeScale' => (bool) ($row['allowsTimeScale'] ?? true),
-                    'level' => $level,
                     'status' => 'active',
-                    'employeeTypeId' => isset($typeIds['regular'])
-                        ? (int) $typeIds['regular']
-                        : ((int) (array_values($typeIds)[0] ?? 0) ?: null),
+                    'employeeTypeId' => $regularTypeId,
                 ];
 
                 if ($designation) {
@@ -77,11 +82,31 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
                     $designation = HrmsDesignation::query()->create($payload);
                 }
 
-                $designationIds[] = (int) $designation->getKey();
+                $canonicalId = (int) $designation->getKey();
+                $designationIds[] = $canonicalId;
+
+                // Extra rows with the same name must not also claim Regular/Deputation.
+                foreach ($matches as $duplicate) {
+                    if ((int) $duplicate->getKey() === $canonicalId) {
+                        continue;
+                    }
+
+                    if (in_array((int) $duplicate->employeeTypeId, $typeIdList, true)) {
+                        $duplicate->employeeTypeId = null;
+                        $duplicate->save();
+                    }
+                }
             }
 
             $designationIds = array_values(array_unique($designationIds));
-            $typeIdList = array_values($typeIds);
+            $sanctionedNames = array_values(array_unique($sanctionedNames));
+
+            // Any other designations tagged as Regular/Deputation that are not in the
+            // sanctioned 25-post list should not appear in those Create dropdowns.
+            HrmsDesignation::query()
+                ->whereIn('employeeTypeId', $typeIdList)
+                ->whereNotIn('id', $designationIds)
+                ->update(['employeeTypeId' => null]);
 
             if (
                 $designationIds === []
@@ -107,6 +132,12 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
 
             foreach (array_chunk($pivotRows, 100) as $chunk) {
                 DB::table('hrms_designation_employee_types')->insertOrIgnore($chunk);
+            }
+
+            // Remove leftover same-name catalog clones (untyped "—" rows in the list).
+            $removed = HrmsDesignationCatalogCleanup::mergeSameNameDuplicates();
+            if ($removed > 0) {
+                $this->command?->info("Merged {$removed} duplicate designation row(s).");
             }
         });
 

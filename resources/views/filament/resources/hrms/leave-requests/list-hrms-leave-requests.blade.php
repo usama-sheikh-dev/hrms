@@ -154,7 +154,7 @@
                                             <tr wire:key="hrms-leave-row-{{ $row->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                                 <td class="font-medium align-middle">
                                                     @php
-                                                        $lrEmpName = trim(($row->employee?->firstName ?? '').' '.($row->employee?->lastName ?? ''));
+                                                        $lrEmpName = $row->employee?->full_name ?? '';
                                                     @endphp
                                                     <div>{{ $lrEmpName !== '' ? $lrEmpName : '—' }}</div>
                                                     @if(filled($row->employee?->employeeCode))

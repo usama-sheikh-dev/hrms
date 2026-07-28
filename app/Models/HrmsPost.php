@@ -23,6 +23,9 @@ class HrmsPost extends Model
         'designationId',
         'payScaleGrade',
         'centreId',
+        'orgHeadId',
+        'orgRegionalOfficeId',
+        'orgSubOfficeId',
         'sectionId',
         'status',
         'quotaType',
@@ -34,6 +37,9 @@ class HrmsPost extends Model
         return [
             'designationId' => 'integer',
             'centreId' => 'integer',
+            'orgHeadId' => 'integer',
+            'orgRegionalOfficeId' => 'integer',
+            'orgSubOfficeId' => 'integer',
             'sectionId' => 'integer',
             'sanctionedDate' => 'date',
             'createdAt' => 'datetime',
@@ -44,6 +50,27 @@ class HrmsPost extends Model
     public function designation(): BelongsTo
     {
         return $this->belongsTo(HrmsDesignation::class, 'designationId');
+    }
+
+    /** Office type (Head / Regional / Sub) — not a physical location. */
+    public function centre(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOffice::class, 'centreId');
+    }
+
+    public function orgHead(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgHead::class, 'orgHeadId');
+    }
+
+    public function orgRegionalOffice(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgRegionalOffice::class, 'orgRegionalOfficeId');
+    }
+
+    public function orgSubOffice(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSubOffice::class, 'orgSubOfficeId');
     }
 
     public function postings(): HasMany

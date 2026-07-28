@@ -51,7 +51,7 @@ final class HrmsOrganogram
         self::LEVEL_REGIONAL_OFFICE => 'Regional Offices',
         self::LEVEL_SUB_OFFICE => 'Sub Office Directors',
         self::LEVEL_WING => 'Wings',
-        self::LEVEL_SECTION => 'Sections',
+        self::LEVEL_SECTION => 'Directors',
         self::LEVEL_SUB_SECTION_1 => 'Deputy Directors',
         self::LEVEL_SUB_SECTION_2 => 'Assistant Directors',
     ];
@@ -62,7 +62,7 @@ final class HrmsOrganogram
         self::LEVEL_REGIONAL_OFFICE => 'Regional Office',
         self::LEVEL_SUB_OFFICE => 'Sub Office',
         self::LEVEL_WING => 'Director General (wing)',
-        self::LEVEL_SECTION => 'Director (section)',
+        self::LEVEL_SECTION => 'Director',
         self::LEVEL_SUB_SECTION_1 => 'Deputy Director',
         self::LEVEL_SUB_SECTION_2 => 'Assistant Director',
     ];
@@ -73,7 +73,7 @@ final class HrmsOrganogram
         self::LEVEL_REGIONAL_OFFICE => 'Regional Office',
         self::LEVEL_SUB_OFFICE => 'Sub Office',
         self::LEVEL_WING => 'Wing',
-        self::LEVEL_SECTION => 'Section',
+        self::LEVEL_SECTION => 'Director',
         self::LEVEL_SUB_SECTION_1 => 'Deputy Director',
         self::LEVEL_SUB_SECTION_2 => 'Assistant Director',
     ];
@@ -91,7 +91,7 @@ final class HrmsOrganogram
         self::LEVEL_REGIONAL_OFFICE => 'regional-offices',
         self::LEVEL_SUB_OFFICE => 'sub-offices',
         self::LEVEL_WING => 'wings',
-        self::LEVEL_SECTION => 'sections',
+        self::LEVEL_SECTION => 'directors',
         self::LEVEL_SUB_SECTION_1 => 'deputy-directors',
         self::LEVEL_SUB_SECTION_2 => 'assistant-directors',
     ];
@@ -116,6 +116,8 @@ final class HrmsOrganogram
         'wings' => self::LEVEL_WING,
         'section' => self::LEVEL_SECTION,
         'sections' => self::LEVEL_SECTION,
+        'directors' => self::LEVEL_SECTION,
+        'director' => self::LEVEL_SECTION,
         'sub-section-1' => self::LEVEL_SUB_SECTION_1,
         'sub-section-2' => self::LEVEL_SUB_SECTION_2,
         'sub-sections' => self::LEVEL_SUB_SECTION_1,
@@ -194,7 +196,7 @@ final class HrmsOrganogram
 
         $resource = $segments[1] ?? null;
 
-        if ($resource === 'sections') {
+        if ($resource === 'sections' || $resource === 'directors') {
             $tier = $segments[2] ?? null;
 
             if ($tier === self::URL_SEGMENT_SUB_SECTION_2) {
@@ -608,9 +610,9 @@ final class HrmsOrganogram
             self::LEVEL_REGIONAL_OFFICE => 'org-ro-',
             self::LEVEL_SUB_OFFICE => 'org-so-',
             self::LEVEL_WING => 'org-wing-',
-            self::LEVEL_SECTION => 'org-sec-',
-            self::LEVEL_SUB_SECTION_1 => 'org-ss1-',
-            self::LEVEL_SUB_SECTION_2 => 'org-ss2-',
+            self::LEVEL_SECTION => 'org-dir-',
+            self::LEVEL_SUB_SECTION_1 => 'org-dd-',
+            self::LEVEL_SUB_SECTION_2 => 'org-ad-',
             default => 'org-node-',
         };
 

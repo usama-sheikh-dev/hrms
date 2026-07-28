@@ -119,9 +119,9 @@ class CreateHrmsOrgUnit extends CreateRecord
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'RO',
             HrmsOrganogram::LEVEL_SUB_OFFICE => 'SO',
             HrmsOrganogram::LEVEL_WING => 'WING',
-            HrmsOrganogram::LEVEL_SECTION => 'SEC',
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'SS1',
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'SS2',
+            HrmsOrganogram::LEVEL_SECTION => 'RO',
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'DD',
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'AD',
             default => 'ORG',
         };
 

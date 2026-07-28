@@ -39,7 +39,6 @@ class HrmsResourcePersonDesignationSeeder extends Seeder
                 'projectId' => null,
                 'payScaleGrade' => null,
                 'allowsTimeScale' => false,
-                'level' => null,
                 'status' => 'active',
                 'employeeTypeId' => $typeId,
             ];

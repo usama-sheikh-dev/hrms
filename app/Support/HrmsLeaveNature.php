@@ -12,6 +12,14 @@ use Illuminate\Support\Facades\Schema;
 
 final class HrmsLeaveNature
 {
+    public const CODE_CASUAL = 'casual';
+
+    public const CODE_SICK = 'sick';
+
+    public const CODE_ANNUAL = 'annual';
+
+    public const CODE_EMERGENCY = 'emergency';
+
     public const CODE_LFP = 'lfp';
 
     public const CODE_LHP = 'lhp';

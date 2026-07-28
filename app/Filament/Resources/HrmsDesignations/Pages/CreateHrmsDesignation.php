@@ -58,7 +58,6 @@ class CreateHrmsDesignation extends CreateRecord
             $data['timeScaleBps'] = null;
             $data['timeScaleDate'] = null;
         }
-        $data['level'] = $data['payScaleGrade'];
         $data['status'] = 'active';
         $data['roleLevelCode'] = null;
         $data['orgHeadId'] = null;

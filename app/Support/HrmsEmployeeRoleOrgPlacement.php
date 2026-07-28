@@ -32,16 +32,16 @@ final class HrmsEmployeeRoleOrgPlacement
             'hint' => 'Director General — select the HQ wing (DG post).',
         ],
         HrmsNavttcRoleLevels::ROLE_DIRECTOR => [
-            'hint' => 'Director — select wing, then pick the Director (section) post under that wing.',
+            'hint' => 'Director — select wing, then pick the Director post under that wing.',
         ],
         HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => [
-            'hint' => 'Deputy Director — select wing, then Director (section). Pick the DD post in Designation. Reports to that Director.',
+            'hint' => 'Deputy Director — select wing, then Director. Pick the DD post in Designation. Reports to that Director.',
         ],
         HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => [
-            'hint' => 'Assistant Director — wing → Director (section) → Deputy Director post, then pick AD designation. Reports to that DD.',
+            'hint' => 'Assistant Director — wing → Director → Deputy Director post, then pick AD designation. Reports to that DD.',
         ],
         HrmsNavttcRoleLevels::ROLE_ASSISTANT => [
-            'hint' => 'Assistant / AD post — select wing → Director (section) → Deputy Director (e.g. DD IC under Director IC), then pick the post.',
+            'hint' => 'Assistant / AD post — select wing → Director → Deputy Director (e.g. DD IC under Director IC), then pick the post.',
         ],
         HrmsNavttcRoleLevels::ROLE_EMPLOYEE => [
             'hint' => 'Employee role does not require organogram mapping.',
@@ -273,7 +273,7 @@ final class HrmsEmployeeRoleOrgPlacement
             if (blank($placement[$field] ?? null)) {
                 return match ($level) {
                     HrmsOrganogram::LEVEL_WING => 'Select a Director General (wing).',
-                    HrmsOrganogram::LEVEL_SECTION => 'Select the Director (section) under that wing.',
+                    HrmsOrganogram::LEVEL_SECTION => 'Select the Director under that wing.',
                     HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'Select the Deputy Director post under that Director.',
                     default => 'Complete the organogram placement for this role.',
                 };
@@ -289,7 +289,7 @@ final class HrmsEmployeeRoleOrgPlacement
         if (blank($placement[$targetField] ?? null)) {
             return match ($roleCode) {
                 HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => 'Select a Director General (wing).',
-                HrmsNavttcRoleLevels::ROLE_DIRECTOR => 'Select the Director (section) under that wing.',
+                HrmsNavttcRoleLevels::ROLE_DIRECTOR => 'Select the Director under that wing.',
                 HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => 'Select the Deputy Director post.',
                 HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
                 HrmsNavttcRoleLevels::ROLE_ASSISTANT => 'Select the Assistant Director post.',
@@ -314,7 +314,7 @@ final class HrmsEmployeeRoleOrgPlacement
             if (blank($placement[$field] ?? null)) {
                 return match ($level) {
                     HrmsOrganogram::LEVEL_WING => 'Select a Director General (wing).',
-                    HrmsOrganogram::LEVEL_SECTION => 'Select the Director (section) under that wing.',
+                    HrmsOrganogram::LEVEL_SECTION => 'Select the Director under that wing.',
                     HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'Select the Deputy Director post under that Director.',
                     default => 'Complete the organogram placement for this role.',
                 };

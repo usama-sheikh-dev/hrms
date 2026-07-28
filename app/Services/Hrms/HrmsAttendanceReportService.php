@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Hrms;
 
 use App\Models\HrmsAttendance;
+use App\Models\HrmsAttendanceType;
 use App\Models\HrmsEmployee;
+use App\Support\HrmsAttendanceStatuses;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,7 +19,7 @@ use Illuminate\Support\Collection;
 final class HrmsAttendanceReportService
 {
     /** @var list<string> */
-    private const STATUS_KEYS = ['present', 'absent', 'late', 'half_day', 'on_leave'];
+    private const STATUS_KEYS = ['present', 'absent', 'late'];
 
     public function countWeekdaysInRange(string $dateFrom, string $dateTo): int
     {
@@ -56,18 +58,28 @@ final class HrmsAttendanceReportService
      */
     public function employeeSummaryQuery(string $dateFrom, string $dateTo): Builder
     {
+        $presentIds = array_values(array_filter([
+            HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_PRESENT),
+            HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_LATE),
+        ]));
+
         return HrmsEmployee::query()
             ->where('isActive', true)
             ->withCount([
-                'attendances as presentDaysCount' => function (Builder $query) use ($dateFrom, $dateTo): void {
+                'attendances as presentDaysCount' => function (Builder $query) use ($dateFrom, $dateTo, $presentIds): void {
                     $query->whereDate('attendanceDate', '>=', $dateFrom)
                         ->whereDate('attendanceDate', '<=', $dateTo)
-                        ->whereIn('status', ['present', 'late', 'half_day']);
+                        ->when(
+                            $presentIds !== [],
+                            fn ($q) => $q->whereIn('attendanceTypeId', $presentIds),
+                            fn ($q) => $q->whereRaw('0 = 1'),
+                        );
                 },
                 'attendances as onLeaveDaysCount' => function (Builder $query) use ($dateFrom, $dateTo): void {
+                    // Leave is no longer a separate attendance type.
                     $query->whereDate('attendanceDate', '>=', $dateFrom)
                         ->whereDate('attendanceDate', '<=', $dateTo)
-                        ->where('status', 'on_leave');
+                        ->whereRaw('0 = 1');
                 },
             ]);
     }
@@ -78,6 +90,7 @@ final class HrmsAttendanceReportService
     public function dayRecordsForEmployee(int $employeeId, string $dateFrom, string $dateTo): Collection
     {
         return HrmsAttendance::query()
+            ->with('attendanceType')
             ->where('employeeId', $employeeId)
             ->whereDate('attendanceDate', '>=', $dateFrom)
             ->whereDate('attendanceDate', '<=', $dateTo)
@@ -94,7 +107,10 @@ final class HrmsAttendanceReportService
 
         $counts = $this->emptyStatusCounts();
         foreach (self::STATUS_KEYS as $status) {
-            $counts[$status] = (clone $base)->where('status', $status)->count();
+            $typeId = HrmsAttendanceStatuses::idForCode($status);
+            $counts[$status] = $typeId
+                ? (clone $base)->where('attendanceTypeId', $typeId)->count()
+                : 0;
         }
 
         return [
@@ -120,7 +136,10 @@ final class HrmsAttendanceReportService
 
         $counts = $this->emptyStatusCounts();
         foreach (self::STATUS_KEYS as $status) {
-            $counts[$status] = (clone $base)->where('status', $status)->count();
+            $typeId = HrmsAttendanceStatuses::idForCode($status);
+            $counts[$status] = $typeId
+                ? (clone $base)->where('attendanceTypeId', $typeId)->count()
+                : 0;
         }
 
         return [
@@ -136,9 +155,11 @@ final class HrmsAttendanceReportService
      */
     public function lateArrivals(string $dateFrom, string $dateTo): Collection
     {
+        $lateId = HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_LATE);
+
         return HrmsAttendance::query()
-            ->with(['employee'])
-            ->where('status', 'late')
+            ->with(['employee', 'attendanceType'])
+            ->when($lateId, fn ($q) => $q->where('attendanceTypeId', $lateId), fn ($q) => $q->whereRaw('0 = 1'))
             ->whereDate('attendanceDate', '>=', $dateFrom)
             ->whereDate('attendanceDate', '<=', $dateTo)
             ->orderByDesc('attendanceDate')
@@ -151,9 +172,11 @@ final class HrmsAttendanceReportService
      */
     public function absenteeReport(string $dateFrom, string $dateTo): Collection
     {
+        $absentId = HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_ABSENT);
+
         return HrmsAttendance::query()
-            ->with(['employee'])
-            ->where('status', 'absent')
+            ->with(['employee', 'attendanceType'])
+            ->when($absentId, fn ($q) => $q->where('attendanceTypeId', $absentId), fn ($q) => $q->whereRaw('0 = 1'))
             ->whereDate('attendanceDate', '>=', $dateFrom)
             ->whereDate('attendanceDate', '<=', $dateTo)
             ->orderByDesc('attendanceDate')
@@ -167,7 +190,7 @@ final class HrmsAttendanceReportService
     public function missingCheckOut(?string $dateYmd, ?string $dateFrom, ?string $dateTo): Collection
     {
         $query = HrmsAttendance::query()
-            ->with(['employee'])
+            ->with(['employee', 'attendanceType'])
             ->whereNotNull('checkInTime')
             ->whereNull('checkOutTime');
 
@@ -188,6 +211,11 @@ final class HrmsAttendanceReportService
      */
     private function emptyStatusCounts(): array
     {
-        return array_fill_keys(self::STATUS_KEYS, 0);
+        $counts = [];
+        foreach (self::STATUS_KEYS as $status) {
+            $counts[$status] = 0;
+        }
+
+        return $counts;
     }
 }

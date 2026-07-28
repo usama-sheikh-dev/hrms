@@ -328,7 +328,7 @@ final class NavttcHqHierarchy
                 $sectionPath = $wingName.'|'.$directorName;
                 $sectionChild = [
                     'id' => $meta['id'].'-'.self::slug($directorName),
-                    'code' => self::orgCode('SEC', $sectionPath),
+                    'code' => self::orgCode('RO', $sectionPath),
                     'name' => $directorName,
                     'level' => 'section',
                     'children' => [],
@@ -338,7 +338,7 @@ final class NavttcHqHierarchy
                     $ddPath = $sectionPath.'|'.$ddName;
                     $ddChild = [
                         'id' => $sectionChild['id'].'-'.self::slug($ddName),
-                        'code' => self::orgCode('SS1', $ddPath),
+                        'code' => self::orgCode('DD', $ddPath),
                         'name' => $ddName,
                         'level' => 'sub_section_1',
                         'children' => [],
@@ -347,7 +347,7 @@ final class NavttcHqHierarchy
                     foreach ($adPosts as $adName) {
                         $ddChild['children'][] = [
                             'id' => $ddChild['id'].'-'.self::slug($adName),
-                            'code' => self::orgCode('SS2', $ddPath.'|'.$adName),
+                            'code' => self::orgCode('AD', $ddPath.'|'.$adName),
                             'name' => $adName,
                             'level' => 'sub_section_2',
                         ];

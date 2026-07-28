@@ -380,6 +380,26 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
         initNvqfTextSizeControl();
         applyPaletteToRoot(getActivePalette());
         initNvqfColorPaletteControl();
+        // Chart/Table toggles for Attendance / Employees By Office / Leave Trends
+        // (do not depend on nvqf demo chart data).
+        makeChartTableToggle(
+            'registration-trends-view-chart',
+            'registration-trends-view-table',
+            'registration-trends-chart-view',
+            'registration-trends-table-view'
+        );
+        makeChartTableToggle(
+            'fee-collection-trends-view-chart',
+            'fee-collection-trends-view-table',
+            'fee-collection-trends-chart-view',
+            'fee-collection-trends-table-view'
+        );
+        makeChartTableToggle(
+            'qab-performance-overview-view-chart',
+            'qab-performance-overview-view-table',
+            'qab-performance-overview-chart-view',
+            'qab-performance-overview-table-view'
+        );
         if (typeof window.nvqfDashboardData !== 'undefined' && window.nvqfDashboardData) {
             dashboardData = window.nvqfDashboardData;
             // Initialize with aggregated data from all years (default)

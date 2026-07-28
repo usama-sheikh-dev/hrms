@@ -65,8 +65,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
         $defs = [
             [
                 'email' => 'regular.ahmed@hrms-employment.local',
-                'firstName' => 'Ahmed',
-                'lastName' => 'Khan',
+                'fullName' => 'Ahmed Khan',
                 'code' => 'EMP-REG-001',
                 'type' => 'regular',
                 'designation' => $regularDesignation,
@@ -80,8 +79,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ],
             [
                 'email' => 'regular.sana@hrms-employment.local',
-                'firstName' => 'Sana',
-                'lastName' => 'Malik',
+                'fullName' => 'Sana Malik',
                 'code' => 'EMP-REG-002',
                 'type' => 'regular',
                 'designation' => $regularDesignation,
@@ -95,8 +93,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ],
             [
                 'email' => 'deputation.imran@hrms-employment.local',
-                'firstName' => 'Imran',
-                'lastName' => 'Shah',
+                'fullName' => 'Imran Shah',
                 'code' => 'EMP-DEP-001',
                 'type' => 'deputation',
                 'designation' => $deputationDesignation,
@@ -113,8 +110,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ],
             [
                 'email' => 'deputation.nadia@hrms-employment.local',
-                'firstName' => 'Nadia',
-                'lastName' => 'Rauf',
+                'fullName' => 'Nadia Rauf',
                 'code' => 'EMP-DEP-002',
                 'type' => 'deputation',
                 'designation' => $deputationDesignation,
@@ -133,8 +129,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ],
             [
                 'email' => 'contract.psdp@hrms-employment.local',
-                'firstName' => 'Bilal',
-                'lastName' => 'Aslam',
+                'fullName' => 'Bilal Aslam',
                 'code' => 'EMP-CON-001',
                 'type' => 'contract_psdp',
                 'designation' => $contractDesignation,
@@ -149,8 +144,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ],
             [
                 'email' => 'contract.soon@hrms-employment.local',
-                'firstName' => 'Hina',
-                'lastName' => 'Qureshi',
+                'fullName' => 'Hina Qureshi',
                 'code' => 'EMP-CON-002',
                 'type' => 'contract_psdp',
                 'designation' => $contractDesignation,
@@ -166,8 +160,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ],
             [
                 'email' => 'contract.spps@hrms-employment.local',
-                'firstName' => 'Usman',
-                'lastName' => 'Javed',
+                'fullName' => 'Usman Javed',
                 'code' => 'EMP-CON-003',
                 'type' => 'contract_spps',
                 'designation' => $sppsDesignation ?? $contractDesignation,
@@ -182,8 +175,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ],
             [
                 'email' => 'shortterm.farah@hrms-employment.local',
-                'firstName' => 'Farah',
-                'lastName' => 'Iqbal',
+                'fullName' => 'Farah Iqbal',
                 'code' => 'EMP-ST-001',
                 'type' => 'short_term_expert',
                 'designation' => $shortDesignation,
@@ -198,8 +190,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ],
             [
                 'email' => 'shortterm.soon@hrms-employment.local',
-                'firstName' => 'Tariq',
-                'lastName' => 'Mehmood',
+                'fullName' => 'Tariq Mehmood',
                 'code' => 'EMP-ST-002',
                 'type' => 'short_term_expert',
                 'designation' => $shortDesignation,
@@ -215,8 +206,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             ],
             [
                 'email' => 'resource.asma@hrms-employment.local',
-                'firstName' => 'Asma',
-                'lastName' => 'Noor',
+                'fullName' => 'Asma Noor',
                 'code' => 'EMP-RP-001',
                 'type' => 'resource_person',
                 'designation' => $resourceDesignation,
@@ -255,9 +245,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             $payload = [
                 'employeeCode' => $def['code'],
                 'empNumber' => $def['code'],
-                'firstName' => $def['firstName'],
-                'lastName' => $def['lastName'],
-                'fullName' => trim($def['firstName'].' '.$def['lastName']),
+                'fullName' => $def['fullName'],
                 'fatherName' => 'Demo Father',
                 'email' => $def['email'],
                 'phone' => '0300-'.substr(preg_replace('/\D/', '', $def['code']) ?: '1000000', -7),
@@ -272,16 +260,15 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
                 'projectId' => filled($def['projectId'] ?? null) ? (int) $def['projectId'] : null,
                 'quotaId' => filled($def['quotaId'] ?? null) ? (int) $def['quotaId'] : null,
                 'contractScheme' => $def['contractScheme'] ?? null,
-                'initialContractPeriodMonths' => $def['contractMonths'] ?? null,
-                'contractInitialExpiryDate' => $def['contractExpiry'] ?? null,
-                'contractExpiryDate' => $def['contractExpiry'] ?? null,
                 'initialDeputationPeriodYears' => $def['deputationYears'] ?? null,
                 'deputationCompletionDate' => $def['deputationCompletion'] ?? null,
                 'firstTimePostingInNavttc' => $def['firstTimePosting'] ?? null,
                 'deputationTermNumber' => $def['deputationTerm'] ?? null,
-                'resourcePersonTermDays' => $def['termDays'] ?? null,
-                'resourcePersonExpiryDate' => $def['resourceExpiry'] ?? null,
-                'dateOfRetirement' => $def['retirement'] ?? null,
+                'dateOfRetirement' => $def['retirement']
+                    ?? $def['contractExpiry']
+                    ?? $def['resourceExpiry']
+                    ?? $def['deputationCompletion']
+                    ?? null,
                 'duration' => null,
                 'orgHeadId' => $headId,
                 'status' => 'active',
@@ -309,7 +296,9 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
 
         $childTables = [
             'hrms_employee_postings' => 'employeeId',
+            'hrms_employee_service_records' => 'employeeId',
             'hrms_employee_documents' => 'employeeId',
+            'hrms_employee_educations' => 'employeeId',
             'hrms_attendance' => 'employeeId',
             'hrms_leave_balances' => 'employeeId',
             'hrms_leave_requests' => 'employeeId',
@@ -320,7 +309,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
             'hrms_employee_medical_reimbursements' => 'employeeId',
             'hrms_employee_trainings' => 'employeeId',
             'hrms_employee_transfers' => 'employeeId',
-            'hrms_deputation_periods' => 'employeeId',
+            'hrms_deputations' => 'employeeId',
         ];
 
         DB::transaction(function () use ($ids, $childTables) {

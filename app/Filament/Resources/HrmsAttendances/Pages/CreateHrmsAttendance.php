@@ -16,7 +16,6 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Validation\Rule;
 
 class CreateHrmsAttendance extends CreateRecord
 {
@@ -41,7 +40,8 @@ class CreateHrmsAttendance extends CreateRecord
         parent::mount();
 
         $this->data['attendanceDate'] = $this->data['attendanceDate'] ?? now()->format('d-m-Y');
-        $this->data['status'] = $this->data['status'] ?? 'Absent';
+        $this->data['attendanceTypeId'] = $this->data['attendanceTypeId']
+            ?? (string) (HrmsAttendanceStatuses::idForName(HrmsAttendanceStatuses::ABSENT) ?? '');
         $this->data['wing'] = $this->data['wing'] ?? '';
         $this->data['employeeTitle'] = $this->data['employeeTitle'] ?? '';
     }
@@ -60,7 +60,7 @@ class CreateHrmsAttendance extends CreateRecord
             'data.attendanceDate' => ['required', 'string'],
             'data.checkInTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
             'data.checkOutTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
-            'data.status' => ['required', 'string', Rule::in(HrmsAttendanceStatuses::SHEET_STATUSES)],
+            'data.attendanceTypeId' => ['required', 'integer', 'exists:hrms_attendance_types,id'],
             'data.checkInNote' => ['nullable', 'string', 'max:65535'],
             'data.checkOutNote' => ['nullable', 'string', 'max:65535'],
         ]);

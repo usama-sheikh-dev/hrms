@@ -257,7 +257,7 @@ final class HrmsEmployeeReportFilterCatalog
 
     public static function resolveEmployeeBps(HrmsEmployee $employee): ?int
     {
-        $fromDesignation = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->designation?->level);
+        $fromDesignation = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->designation?->payScaleGrade);
         if ($fromDesignation !== null) {
             return $fromDesignation;
         }
@@ -478,9 +478,9 @@ final class HrmsEmployeeReportFilterCatalog
 
         return HrmsDesignation::query()
             ->active()
-            ->get(['id', 'level'])
+            ->get(['id', 'payScaleGrade'])
             ->filter(function (HrmsDesignation $designation) use ($bands): bool {
-                $bps = HrmsNavttcRoleLevels::parseBpsFromLevel($designation->level);
+                $bps = HrmsNavttcRoleLevels::parseBpsFromLevel($designation->payScaleGrade);
 
                 return self::bpsMatchesAnyBand($bps, $bands);
             })

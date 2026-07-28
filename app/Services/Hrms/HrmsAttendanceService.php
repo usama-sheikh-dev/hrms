@@ -46,7 +46,7 @@ final class HrmsAttendanceService
             $record->checkInTime = $at->format('H:i:s');
             $record->checkInNote = $note;
             $record->markedBy = $markedByLoginId;
-            $record->status = $this->statusAfterCheckIn($at);
+            $this->applyAttendanceType($record, $this->statusAfterCheckIn($at));
             $record->save();
 
             return $record->fresh();
@@ -91,7 +91,7 @@ final class HrmsAttendanceService
 
             $hours = $this->diffHoursDecimal((string) $record->checkInTime, $record->checkOutTime, $dateStr);
             $record->totalHours = $hours;
-            $record->status = $this->statusAfterCheckOut($hours, (string) $record->checkInTime, $dateStr);
+            $this->applyAttendanceType($record, $this->statusAfterCheckOut($hours, (string) $record->checkInTime, $dateStr));
             $record->save();
 
             return $record->fresh();
@@ -133,6 +133,11 @@ final class HrmsAttendanceService
                 ->lockForUpdate()
                 ->first() ?? new HrmsAttendance;
 
+            $statusFields = HrmsAttendanceStatuses::resolveTypeFields(
+                null,
+                (string) ($attributes['status'] ?? HrmsAttendanceStatuses::ABSENT),
+            );
+
             $record->fill([
                 'employeeId' => null,
                 'employeeName' => $name,
@@ -141,7 +146,7 @@ final class HrmsAttendanceService
                 'attendanceDate' => $date,
                 'checkInTime' => $attributes['checkInTime'] ?? null,
                 'checkOutTime' => $attributes['checkOutTime'] ?? null,
-                'status' => (string) ($attributes['status'] ?? 'Absent'),
+                'attendanceTypeId' => $statusFields['attendanceTypeId'],
                 'checkInNote' => null,
                 'checkOutNote' => null,
                 'totalHours' => null,
@@ -189,11 +194,15 @@ final class HrmsAttendanceService
                 ->lockForUpdate()
                 ->first() ?? new HrmsAttendance;
 
-            $requestedStatus = HrmsAttendanceStatuses::normalize((string) ($attributes['status'] ?? 'Absent'));
+            $statusFields = HrmsAttendanceStatuses::resolveTypeFields(
+                $attributes['attendanceTypeId'] ?? null,
+                (string) ($attributes['status'] ?? HrmsAttendanceStatuses::ABSENT),
+            );
+            $requestedStatus = $statusFields['name'];
             $preserveStatus = HrmsAttendanceStatuses::isKnown($requestedStatus);
             $employeeName = trim((string) ($attributes['employeeName'] ?? ''));
             if ($employeeName === '' && $employee) {
-                $employeeName = trim($employee->firstName.' '.$employee->lastName);
+                $employeeName = $employee->full_name;
             }
 
             $record->fill([
@@ -208,7 +217,7 @@ final class HrmsAttendanceService
                 'attendanceDate' => $date,
                 'checkInTime' => $attributes['checkInTime'] ?? null,
                 'checkOutTime' => $attributes['checkOutTime'] ?? null,
-                'status' => $requestedStatus,
+                'attendanceTypeId' => $statusFields['attendanceTypeId'],
                 'checkInNote' => $attributes['checkInNote'] ?? null,
                 'checkOutNote' => $attributes['checkOutNote'] ?? null,
             ]);
@@ -231,15 +240,21 @@ final class HrmsAttendanceService
                     (string) $record->checkOutTime,
                     $date
                 );
-                $record->status = $this->statusAfterCheckOut(
-                    (float) $record->totalHours,
-                    (string) $record->checkInTime,
-                    $date
+                $this->applyAttendanceType(
+                    $record,
+                    $this->statusAfterCheckOut(
+                        (float) $record->totalHours,
+                        (string) $record->checkInTime,
+                        $date
+                    )
                 );
             } elseif ($record->checkInTime) {
                 $record->totalHours = null;
-                $record->status = $this->statusAfterCheckIn(
-                    Carbon::parse($date.' '.(string) $record->checkInTime)
+                $this->applyAttendanceType(
+                    $record,
+                    $this->statusAfterCheckIn(
+                        Carbon::parse($date.' '.(string) $record->checkInTime)
+                    )
                 );
             } else {
                 $record->totalHours = null;
@@ -294,8 +309,8 @@ final class HrmsAttendanceService
                     'checkInTime' => null,
                     'checkOutTime' => null,
                     'totalHours' => null,
-                    'status' => 'on_leave',
                 ]);
+                $this->applyAttendanceType($record, HrmsAttendanceStatuses::ABSENT);
 
                 if ($markedByLoginId !== null) {
                     $record->markedBy = $markedByLoginId;
@@ -317,11 +332,11 @@ final class HrmsAttendanceService
         $base = HrmsAttendance::query()->whereDate('attendanceDate', $date);
 
         return [
-            'present' => (clone $base)->where('status', 'present')->count(),
-            'absent' => (clone $base)->where('status', 'absent')->count(),
-            'late' => (clone $base)->where('status', 'late')->count(),
-            'half_day' => (clone $base)->where('status', 'half_day')->count(),
-            'on_leave' => (clone $base)->where('status', 'on_leave')->count(),
+            'present' => (clone $base)->where('attendanceTypeId', HrmsAttendanceStatuses::idForCode(\App\Models\HrmsAttendanceType::CODE_PRESENT))->count(),
+            'absent' => (clone $base)->where('attendanceTypeId', HrmsAttendanceStatuses::idForCode(\App\Models\HrmsAttendanceType::CODE_ABSENT))->count(),
+            'late' => (clone $base)->where('attendanceTypeId', HrmsAttendanceStatuses::idForCode(\App\Models\HrmsAttendanceType::CODE_LATE))->count(),
+            'half_day' => 0,
+            'on_leave' => 0,
             'missing_check_out' => (clone $base)
                 ->whereNotNull('checkInTime')
                 ->whereNull('checkOutTime')
@@ -340,11 +355,11 @@ final class HrmsAttendanceService
             ->whereMonth('attendanceDate', $month);
 
         return [
-            'present' => (clone $base)->where('status', 'present')->count(),
-            'absent' => (clone $base)->where('status', 'absent')->count(),
-            'late' => (clone $base)->where('status', 'late')->count(),
-            'half_day' => (clone $base)->where('status', 'half_day')->count(),
-            'on_leave' => (clone $base)->where('status', 'on_leave')->count(),
+            'present' => (clone $base)->where('attendanceTypeId', HrmsAttendanceStatuses::idForCode(\App\Models\HrmsAttendanceType::CODE_PRESENT))->count(),
+            'absent' => (clone $base)->where('attendanceTypeId', HrmsAttendanceStatuses::idForCode(\App\Models\HrmsAttendanceType::CODE_ABSENT))->count(),
+            'late' => (clone $base)->where('attendanceTypeId', HrmsAttendanceStatuses::idForCode(\App\Models\HrmsAttendanceType::CODE_LATE))->count(),
+            'half_day' => 0,
+            'on_leave' => 0,
         ];
     }
 
@@ -360,18 +375,19 @@ final class HrmsAttendanceService
         }
     }
 
+    private function applyAttendanceType(HrmsAttendance $record, ?string $statusName): void
+    {
+        $fields = HrmsAttendanceStatuses::resolveTypeFields(null, $statusName);
+        $record->attendanceTypeId = $fields['attendanceTypeId'];
+    }
+
     private function statusAfterCheckIn(Carbon $checkInAt): string
     {
-        return 'present';
+        return HrmsAttendanceStatuses::PRESENT;
     }
 
     private function statusAfterCheckOut(float $totalHours, string $checkInHms, string $dateYmd): string
     {
-        $minFull = (float) config('hrms.attendance_minimum_full_day_hours', 4);
-        if ($totalHours < $minFull) {
-            return 'half_day';
-        }
-
-        return 'present';
+        return HrmsAttendanceStatuses::PRESENT;
     }
 }

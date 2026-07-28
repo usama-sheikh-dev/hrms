@@ -19,7 +19,7 @@
                 <div class="min-w-0">
                     <h3 class="text-lg font-semibold text-slate-900 mb-1">{{ __('Employee details') }}</h3>
                     <p class="text-sm text-slate-600 mb-0">
-                        {{ trim($employee->firstName.' '.$employee->lastName) }}
+                        {{ $employee->full_name }}
                         <span class="text-textmuted">({{ $employee->employeeCode }})</span>
                     </p>
                 </div>
@@ -42,14 +42,6 @@
                     <x-hrms.detail-field :label="__('Employment type')" :value="$employee->employeeType?->name ?? __('Unassigned')" />
                     <x-hrms.detail-field :label="__('Status')">
                         @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $employee->status])
-                    </x-hrms.detail-field>
-                    <x-hrms.detail-field :label="__('Reporting manager')" :colSpan="2">
-                        @if($employee->manager)
-                            {{ trim($employee->manager->firstName.' '.$employee->manager->lastName) }}
-                            <span class="text-textmuted text-sm">({{ $employee->manager->employeeCode }})</span>
-                        @else
-                            —
-                        @endif
                     </x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Email')" :colSpan="2">
                         @if(filled($employee->email))

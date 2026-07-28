@@ -1,12 +1,32 @@
 @push('styles')
     @vite('resources/assets/scss/pages/nvqf-dashboard.scss')
     <link rel="stylesheet" href="{{ asset('build/assets/libs/swiper/swiper-bundle.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('build/assets/libs/leaflet/leaflet.css') }}">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    {{-- Defeat custom-styles bottom padding that left a tall empty band above the footer --}}
+    <style>
+        .page:has(#nvqf-dashboard-root) { justify-content: flex-start !important; }
+        .page:has(#nvqf-dashboard-root) .main-content.app-content,
+        .main-content.app-content:has(#nvqf-dashboard-root) {
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
+            min-height: 0 !important;
+            height: auto !important;
+            flex: 0 0 auto !important;
+        }
+        .main-content .container-fluid#nvqf-dashboard-root,
+        #nvqf-dashboard-root.container-fluid {
+            padding-bottom: 1rem !important;
+            margin-bottom: 0 !important;
+            min-height: 0 !important;
+            height: auto !important;
+        }
+        .page:has(#nvqf-dashboard-root) > footer,
+        .page:has(#nvqf-dashboard-root) > footer.mt-auto {
+            margin-top: 1.25rem !important;
+        }
+    </style>
 @endpush
 
     <!-- Start::app-content -->
@@ -36,7 +56,7 @@
                     return [$id => ['id' => $id, 'label' => $preset['name'] ?? $id, 'colors' => $preset['colors'] ?? []]];
                 })->all();
                 $defaultColors = $dashboardPalettePresets[$dashboardPaletteDefaultId]['colors'] ?? ['#5c67f7', '#e354d4'];
-                $registrationGeoData = $this->getRegistrationGeoData();
+                $registrationGeoData = $registrationGeoData ?? $this->registrationGeoData ?? [];
                 $registrationGradeDistributionDemo = [];
                 $registrationNvqfLevelWiseDemo = [];
                 $registrationTradeWiseDemo = [];
@@ -333,7 +353,7 @@
 
             <!-- Section: Key Metrics (Overview) - all data from getKeyMetrics() -->
             @php
-                $keyMetrics = $this->getKeyMetrics();
+                $keyMetrics = $keyMetrics ?? $this->keyMetrics ?? [];
                 $regDashboardUserRole = $keyMetrics['regDashboardUserRole'] ?? null;
                 $regDashboardIsAdmin = $keyMetrics['regDashboardIsAdmin'] ?? false;
                 $isInstituteUser = $keyMetrics['isInstituteUser'] ?? false;
@@ -371,18 +391,40 @@
                 $widgetInstGovt = (int) ($registrationAdminApplicationData['govt_institutes'] ?? 0);
                 $widgetInstPrivate = (int) ($registrationAdminApplicationData['private_institutes'] ?? 0);
                 $widgetInstTotal = (int) ($registrationAdminApplicationData['total_institutes'] ?? 0);
+                $hrmsEmployeesOverview = $keyMetrics['hrmsEmployeesOverview'] ?? null;
+                if (is_array($hrmsEmployeesOverview)) {
+                    // Reuse institutes widget slots: govt → Active, private → Inactive.
+                    $widgetInstGovt = (int) ($hrmsEmployeesOverview['active'] ?? 0);
+                    $widgetInstPrivate = (int) ($hrmsEmployeesOverview['inactive'] ?? 0);
+                    $widgetInstTotal = (int) ($hrmsEmployeesOverview['total'] ?? ($widgetInstGovt + $widgetInstPrivate));
+                }
                 $widgetInstGovtPct = $widgetInstTotal > 0 ? (int) round($widgetInstGovt / $widgetInstTotal * 100) : 0;
                 $widgetInstPrivatePct = $widgetInstTotal > 0 ? 100 - $widgetInstGovtPct : 0;
                 $widgetCertReg = (int) ($registrationAdminApplicationData['registration_certificates'] ?? 0);
                 $widgetCertAff = (int) ($registrationAdminApplicationData['affiliation_certificates'] ?? 0);
                 $widgetCertPending = (int) (($registrationAdminApplicationData['registration_pending'] ?? 0) + ($registrationAdminApplicationData['affiliation_pending'] ?? 0));
                 $widgetCertTotal = $widgetCertReg + $widgetCertAff + $widgetCertPending;
+                $hrmsGenderOverview = $keyMetrics['hrmsGenderOverview'] ?? null;
+                if (is_array($hrmsGenderOverview)) {
+                    // Reuse certificates widget slots: registration → Male, affiliation → Female, pending → Others.
+                    $widgetCertReg = (int) ($hrmsGenderOverview['male'] ?? 0);
+                    $widgetCertAff = (int) ($hrmsGenderOverview['female'] ?? 0);
+                    $widgetCertPending = (int) ($hrmsGenderOverview['others'] ?? 0);
+                    $widgetCertTotal = (int) ($hrmsGenderOverview['total'] ?? ($widgetCertReg + $widgetCertAff + $widgetCertPending));
+                }
                 $widgetCertRegPct = $widgetCertTotal > 0 ? (int) round($widgetCertReg / $widgetCertTotal * 100) : 0;
                 $widgetCertAffPct = $widgetCertTotal > 0 ? (int) round($widgetCertAff / $widgetCertTotal * 100) : 0;
                 $widgetCertPendingPct = $widgetCertTotal > 0 ? 100 - $widgetCertRegPct - $widgetCertAffPct : 0;
                 $widgetFeePaid = (int) ($registrationAdminApplicationData['fee_paid'] ?? 0);
                 $widgetFeePending = (int) ($registrationAdminApplicationData['fee_pending'] ?? 0);
                 $widgetFeeTotal = (int) ($registrationAdminApplicationData['total_fees'] ?? 0);
+                $hrmsSanctionedStrengthOverview = $keyMetrics['hrmsSanctionedStrengthOverview'] ?? null;
+                if (is_array($hrmsSanctionedStrengthOverview)) {
+                    // Reuse fee-challans widget slots: paid → Filled, pending → Vacant.
+                    $widgetFeePaid = (int) ($hrmsSanctionedStrengthOverview['filled'] ?? 0);
+                    $widgetFeePending = (int) ($hrmsSanctionedStrengthOverview['vacant'] ?? 0);
+                    $widgetFeeTotal = (int) ($hrmsSanctionedStrengthOverview['total'] ?? ($widgetFeePaid + $widgetFeePending));
+                }
                 $widgetFeePaidPct = $widgetFeeTotal > 0 ? (int) round($widgetFeePaid / $widgetFeeTotal * 100) : 0;
                 $widgetFeePendingPct = $widgetFeeTotal > 0 ? 100 - $widgetFeePaidPct : 0;
                 $widgetInstitutesMetrics = ['govt' => $widgetInstGovt, 'private' => $widgetInstPrivate, 'total' => $widgetInstTotal];
@@ -393,55 +435,63 @@
                 $visitDetailsUrl = $dashboardUrl;
                 $qabVisitDetailsUrl = $dashboardUrl;
                 $affiliationsUrl = $dashboardUrl;
-                $kpiApplicationsUrl = $dashboardUrl;
-                $kpiAwaitingApprovalUrl = $dashboardUrl;
-                $kpiVisitDetailsBaseUrl = $dashboardUrl;
+                $kpiApplicationsUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index');
+                $kpiAwaitingApprovalUrl = \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('index');
                 $visitStatusViewAllUrl = $dashboardUrl;
                 $institutesListUrl = $dashboardUrl;
                 $tradeWiseInstituteReportUrl = $dashboardUrl;
                 $printedCertificatesUrl = $dashboardUrl;
                 $qabCertificatesUrl = $dashboardUrl;
                 $adminFeeDetailsUrl = $dashboardUrl;
+                $newEmployeesLast30Days = (int) ($registrationAdminKeyMetrics['applications'] ?? 0);
+                $hrmsJobsOverview = $keyMetrics['hrmsJobsOverview'] ?? [
+                    'total' => (int) ($registrationAdminKeyMetrics['visit_pending'] ?? 0),
+                    'published' => 0,
+                    'draft' => 0,
+                ];
                 $registrationAdminKpiCards = [
                     [
+                        'palette' => 1,
+                        'icon' => 'ti-user-plus',
+                        'iconType' => 'tabler',
+                        'trendKey' => 'applications',
+                        'value' => $newEmployeesLast30Days,
+                        'label' => 'New Employees In Last 30 Days',
+                        'dataId' => 'carousel-card-applications',
+                        'url' => $kpiApplicationsUrl,
+                    ],
+                    [
                         'palette' => 4,
-                        'icon' => 'ti-clock',
+                        'icon' => 'ti-briefcase',
                         'iconType' => 'tabler',
                         'trendKey' => 'visit_pending',
-                        'value' => $registrationAdminKeyMetrics['visit_pending'] ?? 0,
-                        'label' => 'Awaiting Approval',
+                        'value' => (int) ($hrmsJobsOverview['total'] ?? 0),
+                        'label' => '',
+                        'subline' => 'Total Jobs · Published '.number_format((int) ($hrmsJobsOverview['published'] ?? 0)).' | Draft '.number_format((int) ($hrmsJobsOverview['draft'] ?? 0)),
                         'dataId' => 'carousel-card-visit-pending',
                         'url' => $kpiAwaitingApprovalUrl,
                     ],
                     [
                         'palette' => 3,
-                        'icon' => 'ti-clipboard-check',
+                        'icon' => 'ti-user-share',
                         'iconType' => 'tabler',
-                        'trendKey' => 'visit_visited',
-                        'value' => $registrationAdminKeyMetrics['visit_visited'] ?? 0,
-                        'label' => 'Visited',
-                        'dataId' => 'carousel-card-visit-visited',
-                        'url' => $kpiVisitDetailsBaseUrl . '?tab=visited',
+                        'trendKey' => null,
+                        'hideTrend' => true,
+                        'value' => (int) ($registrationAdminKeyMetrics['on_deputation'] ?? 0),
+                        'label' => 'On Deputation',
+                        'dataId' => 'carousel-card-on-deputation',
+                        'url' => $kpiApplicationsUrl,
                     ],
                     [
                         'palette' => 5,
-                        'icon' => 'ti-thumb-up',
+                        'icon' => 'ti-briefcase-off',
                         'iconType' => 'tabler',
-                        'trendKey' => 'visit_recommended',
-                        'value' => $registrationAdminKeyMetrics['visit_recommended'] ?? 0,
-                        'label' => 'Recommended',
-                        'dataId' => 'carousel-card-visit-recommended',
-                        'url' => $kpiVisitDetailsBaseUrl . '?tab=recommended',
-                    ],
-                    [
-                        'palette' => 6,
-                        'icon' => 'ti-thumb-down',
-                        'iconType' => 'tabler',
-                        'trendKey' => 'visit_not_recommended',
-                        'value' => $registrationAdminKeyMetrics['visit_not_recommended'] ?? 0,
-                        'label' => 'Not Recommended',
-                        'dataId' => 'carousel-card-visit-not-recommended',
-                        'url' => $kpiVisitDetailsBaseUrl . '?tab=not_recommended',
+                        'trendKey' => null,
+                        'hideTrend' => true,
+                        'value' => (int) ($registrationAdminKeyMetrics['open_positions'] ?? 0),
+                        'label' => 'Open Vacancy Slots',
+                        'dataId' => 'carousel-card-open-positions',
+                        'url' => $kpiAwaitingApprovalUrl,
                     ],
                 ];
                 
@@ -682,12 +732,12 @@
                             <div class="swiper swiper-basic dashboard-cards-swiper">
                                 <div class="swiper-wrapper">
                                     @if($isRegistrationAdminView)
-                                        {{-- Registration admin: key metrics — Applications, Pending, Visited, Recommended, Not Recommended --}}
+                                        {{-- HRMS key metrics: New Employees, Jobs, On Deputation, Open Vacancy Slots --}}
                                         @foreach($registrationAdminKpiCards as $kpiCard)
                                         <div class="swiper-slide">
                                             <div class="box overflow-hidden">
                                                 <div class="box-body p-0">
-                                                    <a href="{{ $kpiCard['url'] }}" class="nvqf-ref-kpi-link block no-underline text-inherit cursor-pointer rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2" aria-label="{{ $kpiCard['label'] }}: {{ number_format($kpiCard['value']) }}">
+                                                    <a href="{{ $kpiCard['url'] }}" class="nvqf-ref-kpi-link block no-underline text-inherit cursor-pointer rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2" aria-label="{{ trim(($kpiCard['label'] ?? '').' '.($kpiCard['subline'] ?? '')) ?: 'KPI' }}: {{ number_format($kpiCard['value']) }}">
                                                         <div class="nvqf-palette-card nvqf-ref-kpi rounded-lg p-4 flex flex-col items-stretch text-left" data-palette-index="{{ $kpiCard['palette'] }}" data-palette-tint="true">
                                                             <div class="nvqf-ref-kpi-top flex w-full items-start justify-between gap-2">
                                                                 <div class="nvqf-ref-kpi-icon-wrap">
@@ -697,10 +747,17 @@
                                                                         @include('filament.resources.dashboard.partials.nvqf-kpi-icon', ['name' => $kpiCard['icon']])
                                                                     @endif
                                                                 </div>
+                                                                @if(empty($kpiCard['hideTrend']))
                                                                 @include('filament.resources.dashboard.partials.kpi-trend-chip', ['key' => $kpiCard['trendKey'], 'mom' => $mom])
+                                                                @endif
                                                             </div>
                                                             <h4 class="font-semibold text-2xl mb-1 text-defaulttextcolor dark:text-defaulttextcolor/70" data-id="{{ $kpiCard['dataId'] }}">{{ number_format($kpiCard['value']) }}</h4>
-                                                            <p class="text-textmuted dark:text-textmuted/50 text-sm mb-0">{{ $kpiCard['label'] }}</p>
+                                                            @if(($kpiCard['label'] ?? '') !== '')
+                                                                <p class="text-textmuted dark:text-textmuted/50 text-sm mb-0">{{ $kpiCard['label'] }}</p>
+                                                            @endif
+                                                            @if(! empty($kpiCard['subline']))
+                                                                <p class="text-textmuted dark:text-textmuted/50 text-xs mb-0 mt-1">{{ $kpiCard['subline'] }}</p>
+                                                            @endif
                                                         </div>
                                                     </a>
                                                 </div>
@@ -1165,25 +1222,25 @@
                             <div class="box overflow-hidden h-full flex flex-col mb-0">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
-                                        <i class="ti ti-building-community text-primary"></i>
-                                        Institutes (%)
+                                        <i class="ti ti-users text-primary"></i>
+                                        Employees
                                     </div>
                                     @unless($isQabManager)
-                                    <a href="{{ $institutesListUrl }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
+                                    <a href="{{ \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index') }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
                                     @endunless
                                 </div>
                                 <div class="box-body p-0 flex flex-col flex-1">
-                                    <div id="monthly-target" class="registration-admin-widget-chart flex flex-1 min-h-[232px] w-full items-center justify-center" data-widget-metrics='@json($widgetInstitutesMetrics)'>
+                                    <div id="monthly-target" class="registration-admin-widget-chart flex flex-1 min-h-[232px] w-full items-center justify-center" data-center-label="Employees" data-widget-metrics='@json($widgetInstitutesMetrics)'>
                                     </div>
                                     <div class="border-t border-dashed p-4 border-defaultborder dark:border-defaultborder/10">
                                         <div class="flex gap-4 items-center justify-between text-center p-4 bg-light rounded-md">
                                             <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-3 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Govt</span>
-                                                <h6 class="mb-0" data-widget-footer-pct="institutes-govt">{{ $widgetInstGovtPct }}%</h6>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-3 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Active</span>
+                                                <h6 class="mb-0" data-widget-footer-count="institutes-govt">{{ number_format($widgetInstGovt) }}</h6>
                                             </div>
                                             <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Private</span>
-                                                <h6 class="mb-0" data-widget-footer-pct="institutes-private">{{ $widgetInstPrivatePct }}%</h6>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Inactive</span>
+                                                <h6 class="mb-0" data-widget-footer-count="institutes-private">{{ number_format($widgetInstPrivate) }}</h6>
                                             </div>
                                         </div>
                                     </div>
@@ -1194,24 +1251,21 @@
                             <div class="box overflow-hidden h-full flex flex-col mb-0">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
-                                        <i class="ti ti-receipt text-primary"></i>
-                                        Fee Challans (%)
+                                        <i class="ti ti-building-bank text-primary"></i>
+                                        Sanctioned Strength
                                     </div>
-                                    @if($isQabManager)
-                                        <a href="{{ $adminFeeDetailsUrl }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
-                                    @endif
                                 </div>
                                 <div class="box-body p-0 flex flex-col flex-1">
-                                    <div id="balanceAnalysis" class="registration-admin-widget-chart flex flex-1 min-h-[232px] w-full items-center justify-center" data-widget-metrics='@json($widgetFeeChallansMetrics)'></div>
+                                    <div id="balanceAnalysis" class="registration-admin-widget-chart flex flex-1 min-h-[232px] w-full items-center justify-center" data-center-label="Total" data-widget-metrics='@json($widgetFeeChallansMetrics)'></div>
                                     <div class="border-t border-dashed p-4 border-defaultborder dark:border-defaultborder/10">
                                         <div class="flex gap-4 items-center justify-between text-center p-4 bg-light rounded-md">
                                             <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-1 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Paid</span>
-                                                <h6 class="mb-0" data-widget-footer-pct="fee-challans-paid">{{ $widgetFeePaidPct }}%</h6>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-1 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Filled</span>
+                                                <h6 class="mb-0" data-widget-footer-count="fee-challans-paid">{{ number_format($widgetFeePaid) }}</h6>
                                             </div>
                                             <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Pending</span>
-                                                <h6 class="mb-0" data-widget-footer-pct="fee-challans-pending">{{ $widgetFeePendingPct }}%</h6>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Vacant</span>
+                                                <h6 class="mb-0" data-widget-footer-count="fee-challans-pending">{{ number_format($widgetFeePending) }}</h6>
                                             </div>
                                         </div>
                                     </div>
@@ -1222,26 +1276,25 @@
                             <div class="box overflow-hidden h-full flex flex-col mb-0">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
-                                        <i class="ti ti-certificate text-primary"></i>
-                                        Certificates (%)
+                                        <i class="ti ti-gender-bigender text-primary"></i>
+                                        Gender
                                     </div>
-                                    <a href="{{ $isQabManager ? $qabCertificatesUrl : $printedCertificatesUrl }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
                                 </div>
                                 <div class="box-body p-0 flex flex-col flex-1 overflow-visible">
                                     <div id="orders" class="registration-admin-widget-chart flex flex-1 min-h-[232px] w-full items-center justify-center overflow-visible" data-widget-metrics='@json($widgetCertificatesMetrics)'></div>
                                     <div class="border-t border-dashed p-4 border-defaultborder dark:border-defaultborder/10">
                                         <div class="flex gap-4 items-center justify-between text-center p-4 bg-light rounded-md">
                                             <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-1 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Registration</span>
-                                                <h6 class="mb-0" data-widget-footer-pct="certificates-registration">{{ $widgetCertRegPct }}%</h6>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-1 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Male</span>
+                                                <h6 class="mb-0" data-widget-footer-count="certificates-registration">{{ number_format($widgetCertReg) }}</h6>
                                             </div>
                                             <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-5 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Affiliation</span>
-                                                <h6 class="mb-0" data-widget-footer-pct="certificates-affiliation">{{ $widgetCertAffPct }}%</h6>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-5 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Female</span>
+                                                <h6 class="mb-0" data-widget-footer-count="certificates-affiliation">{{ number_format($widgetCertAff) }}</h6>
                                             </div>
                                             <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Pending</span>
-                                                <h6 class="mb-0" data-widget-footer-pct="certificates-pending">{{ $widgetCertPendingPct }}%</h6>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Others</span>
+                                                <h6 class="mb-0" data-widget-footer-count="certificates-pending">{{ number_format($widgetCertPending) }}</h6>
                                             </div>
                                         </div>
                                     </div>
@@ -1250,85 +1303,66 @@
                         </div>
                         
                         <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
+                            @php
+                                $houseMedicalTotals = $keyMetrics['hrmsHouseMedicalTotals'] ?? [
+                                    'medicalTotal' => 0,
+                                    'medicalBalance' => 0,
+                                    'houseTotal' => 0,
+                                    'houseBalance' => 0,
+                                ];
+                                $houseMedicalTrends = $keyMetrics['hrmsHouseMedicalBalanceTrends'] ?? [
+                                    'medical' => ['labels' => [], 'series' => ['balance' => []]],
+                                    'house' => ['labels' => [], 'series' => ['balance' => []]],
+                                ];
+                                $medicalTotalAmount = (float) ($houseMedicalTotals['medicalTotal'] ?? 0);
+                                $medicalRemaining = (float) ($houseMedicalTotals['medicalBalance'] ?? 0);
+                                $houseTotalAmount = (float) ($houseMedicalTotals['houseTotal'] ?? 0);
+                                $houseRemaining = (float) ($houseMedicalTotals['houseBalance'] ?? 0);
+                                $medicalTrendPayload = [
+                                    'labels' => $houseMedicalTrends['medical']['labels'] ?? [],
+                                    'series' => ['total' => $houseMedicalTrends['medical']['series']['balance'] ?? []],
+                                ];
+                                $houseTrendPayload = [
+                                    'labels' => $houseMedicalTrends['house']['labels'] ?? [],
+                                    'series' => ['total' => $houseMedicalTrends['house']['series']['balance'] ?? []],
+                                ];
+                            @endphp
                             <div class="box overflow-hidden flex flex-col mb-5">
-                                <div class="box-header justify-between shrink-0">
-                                    <div class="box-title flex items-center gap-2">
-                                        <i class="ti ti-category text-primary"></i>
-                                        Application Type
-                                    </div>
-                                    @unless($isQabManager)
-                                    <a href="{{ '#' }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
-                                    @endunless
-                                </div>
-                                <div class="box-body p-0 flex flex-col">
-                                    @php
-                                        $totalApps = array_sum($appTypeDistribution ?? []);
-                                        $appTypePercentages = [];
-                                        foreach ($appTypeDistribution ?? [] as $type => $count) {
-                                            $appTypePercentages[$type] = $totalApps > 0 ? ($count / $totalApps) * 100 : 0;
-                                        }
-                                        $appTypePaletteMap = [
-                                            'New Registration' => 5,
-                                            'Renewal' => 3,
-                                            'Affiliation' => 4,
-                                            'RPL Assessment' => 6,
-                                        ];
-                                        $appTypePaletteFallback = [3, 4, 5, 6, 7, 8];
-                                        $appTypePaletteBg = [
-                                            1 => 'nvqf-palette-bg-1',
-                                            2 => 'nvqf-palette-bg-2',
-                                            3 => 'nvqf-palette-bg-3',
-                                            4 => 'nvqf-palette-bg-4',
-                                            5 => 'nvqf-palette-bg-5',
-                                            6 => 'nvqf-palette-bg-6',
-                                            7 => 'nvqf-palette-bg-7',
-                                            8 => 'nvqf-palette-bg-8',
-                                        ];
-                                    @endphp
-                                    <div
-                                        id="application-type-distribution-empty"
-                                        class="flex flex-1 items-center justify-center text-textmuted dark:text-textmuted/50 {{ $totalApps > 0 ? 'hidden' : '' }}"
-                                        style="min-height:232px">
-                                        No data available
-                                    </div>
-                                    <div id="application-type-distribution-content" class="{{ $totalApps > 0 ? '' : 'hidden' }}">
-                                    <div class="p-4 pb-0">
-                                        <div class="progress-stacked progress-sm mb-3 flex gap-1" id="application-type-distribution-progress">
-                                            @php $i = 0; @endphp
-                                            @foreach($appTypePercentages as $type => $percent)
-                                                @php
-                                                    $paletteIdx = $appTypePaletteMap[$type] ?? $appTypePaletteFallback[$i % count($appTypePaletteFallback)];
-                                                    $barClass = $appTypePaletteBg[$paletteIdx] ?? 'nvqf-palette-bg-1';
-                                                @endphp
-                                                <div class="progress-bar {{ $barClass }} {{ $i == 0 ? '' : '!rounded-none' }} {{ $i == count($appTypePercentages) - 1 ? '!rounded-tr-md !rounded-br-md' : '' }}" style="width: {{ $percent }}%" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                                @php $i++; @endphp
-                                            @endforeach
-                                        </div>
-                                        <div class="flex items-center justify-between mb-2">
-                                            <div class="text-sm font-medium">Total Applications</div>
-                                            <div class="h6 mb-0"><span class="text-success me-2 text-[14px] font-bold" id="application-type-distribution-total">{{ number_format($totalApps) }}</span></div>
+                                <div class="box-body pb-0 pe-0">
+                                    <div class="mb-5">
+                                        <div class="flex justify-between flex-wrap">
+                                            <span class="avatar avatar-rounded bg-danger svg-white">
+                                                <span class="font-semibold text-[0.6875rem]">PKR</span>
+                                            </span>
+                                            <span class="font-medium text-[13px] text-textmuted dark:text-textmuted/50 pe-3">Medical Reimbursement</span>
                                         </div>
                                     </div>
-                                    <div class="table-responsive top-categories">
-                                        <table class="table text-nowrap">
-                                            <tbody id="application-type-distribution-table-body">
-                                                @php $i = 0; @endphp
-                                                @foreach($appTypeDistribution ?? [] as $type => $count)
-                                                    @php
-                                                        $percent = $totalApps > 0 ? ($count / $totalApps) * 100 : 0;
-                                                        $isLast = $i == count($appTypeDistribution) - 1;
-                                                        $paletteIdx = $appTypePaletteMap[$type] ?? $appTypePaletteFallback[$i % count($appTypePaletteFallback)];
-                                                    @endphp
-                                                    <tr class="{{ !$isLast ? 'border-b border-defaultborder dark:border-defaultborder/10' : '' }}">
-                                                        <td><span class="font-medium">{{ $type }}</span></td>
-                                                        <td><span class="font-medium">{{ number_format($count) }}</span></td>
-                                                        <td class="!text-end"><span style="font-size: 13px; font-weight: bolder;" class="badge nvqf-distribution-badge" data-palette-index="{{ $paletteIdx }}">{{ number_format($percent, 1) }}%</span></td>
-                                                    </tr>
-                                                    @php $i++; @endphp
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                    <div class="flex items-end justify-between">
+                                        <div class="pb-3">
+                                            <span class="text-[20px] font-bold mb-0 flex items-center gap-2 pb-1 fees-collected-balance-row">
+                                                <span
+                                                    id="medical-reimbursement-balance-value"
+                                                    class="hrms-budget-balance-value"
+                                                    data-value="RS. {{ number_format($medicalRemaining, 2) }}"
+                                                    data-visible="false"
+                                                    aria-live="polite"
+                                                >RS. •••••••</span>
+                                                <button
+                                                    type="button"
+                                                    id="medical-reimbursement-balance-toggle"
+                                                    class="hrms-budget-balance-toggle inline-flex items-center justify-center border-0 bg-transparent p-0 ms-1 text-textmuted dark:text-textmuted/50 hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 rounded"
+                                                    aria-label="Show remaining medical reimbursement"
+                                                    aria-pressed="false"
+                                                    title="Show remaining"
+                                                    data-storage-key="hrms-medical-balance-visible"
+                                                >
+                                                    <i class="ri-eye-line text-[22px] leading-none" aria-hidden="true"></i>
+                                                </button>
+                                            </span>
+                                            <div class="text-textmuted dark:text-textmuted/50 text-[13px]">Total</div>
+                                            <span class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">RS. {{ number_format($medicalTotalAmount, 2) }}</span>
+                                        </div>
+                                        <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Medical Balance" data-spark-color="danger" data-trends='@json($medicalTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>
@@ -1340,40 +1374,35 @@
                                             <span class="avatar avatar-rounded nvqf-palette-bg-3 svg-white">
                                                 <span class="font-semibold text-[0.6875rem]">PKR</span>
                                             </span>
-                                            <span class="font-medium text-[13px] text-textmuted dark:text-textmuted/50 pe-3">Fees Collected</span>
+                                            <span class="font-medium text-[13px] text-textmuted dark:text-textmuted/50 pe-3">House Requisition</span>
                                         </div>
                                     </div>
                                     <div class="flex items-end justify-between">
                                         <div class="pb-3">
                                             <span class="text-[20px] font-bold mb-0 flex items-center gap-2 pb-1 fees-collected-balance-row">
                                                 <span
-                                                    id="fees-collected-balance-value"
-                                                    class="fees-collected-balance-value"
-                                                    data-value="RS. {{ number_format($coreMetrics['total_revenue']) }}"
+                                                    id="house-requisition-balance-value"
+                                                    class="hrms-budget-balance-value"
+                                                    data-value="RS. {{ number_format($houseRemaining, 2) }}"
                                                     data-visible="false"
                                                     aria-live="polite"
                                                 >RS. •••••••</span>
                                                 <button
                                                     type="button"
-                                                    id="fees-collected-balance-toggle"
-                                                    class="fees-collected-balance-toggle inline-flex items-center justify-center border-0 bg-transparent p-0 ms-1 text-textmuted dark:text-textmuted/50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
-                                                    aria-label="Show fees collected balance"
+                                                    id="house-requisition-balance-toggle"
+                                                    class="hrms-budget-balance-toggle inline-flex items-center justify-center border-0 bg-transparent p-0 ms-1 text-textmuted dark:text-textmuted/50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
+                                                    aria-label="Show remaining house requisition"
                                                     aria-pressed="false"
-                                                    title="Show balance"
+                                                    title="Show remaining"
+                                                    data-storage-key="hrms-house-balance-visible"
                                                 >
                                                     <i class="ri-eye-line text-[22px] leading-none" aria-hidden="true"></i>
                                                 </button>
                                             </span>
-                                            
-                                            @if($revenueChange >= 0)
-                                                <div class="text-textmuted dark:text-textmuted/50 text-[13px]">Increased By</div>
-                                                <span class="text-success">{{ number_format(abs($revenueChange), 2) }}%<i class="ti ti-arrow-narrow-up text-[16px]"></i></span>
-                                            @else
-                                                <div class="text-textmuted dark:text-textmuted/50 text-[13px]">Decreased By</div>
-                                                <span class="text-danger">{{ number_format(abs($revenueChange), 2) }}%<i class="ti ti-arrow-narrow-down text-[16px]"></i></span>
-                                            @endif
+                                            <div class="text-textmuted dark:text-textmuted/50 text-[13px]">Total</div>
+                                            <span class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">RS. {{ number_format($houseTotalAmount, 2) }}</span>
                                         </div>
-                                        <div id="conversion-rate-chart" data-trends='@json($feeCollectionTrends ?? [])'></div>
+                                        <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="House Balance" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>
@@ -1385,35 +1414,39 @@
                         <div class="{{ $showDistributionWidgets ? 'xxl:col-span-8 xl:col-span-8' : 'col-span-12' }} col-span-12">
                             <div class="grid grid-cols-12 gap-x-6 gap-y-3 items-stretch">
                             @php
-                                $visitStatusPaletteSlots = [
-                                    'Awaiting Approval' => 1,
-                                    'Pending' => 2,
-                                    'In Process' => 4,
-                                    'Recommended' => 3,
-                                    'Not Recommended' => 6,
-                                    'Visited' => 5,
-                                ];
+                                $visitStatusPaletteSlots = [];
+                                $__vsPaletteCycle = [1, 2, 3, 4, 5, 6];
+                                $__vsIdx = 0;
+                                foreach (array_keys($visitStatus) as $__vsLabel) {
+                                    $visitStatusPaletteSlots[$__vsLabel] = $__vsPaletteCycle[$__vsIdx % count($__vsPaletteCycle)];
+                                    $__vsIdx++;
+                                }
                                 $visitStatusBreakdownTotal = max(1, array_sum($visitStatus));
+                                // Donut center Total uses applicationsTotal when not employees-by-type;
+                                // for Employees By Type, keep the sum available as the chart total.
+                                $dashboardApplicationsTotal = (int) array_sum($visitStatus);
                                 $__rtSummary = ($registrationTrends ?? [])['summary'] ?? [];
-                                $__rtIsQabTrends = ($registrationTrends['qabTrends'] ?? false) || $isQabManager;
-                                $__rtTotalApps = $dashboardApplicationsTotal > 0
-                                    ? $dashboardApplicationsTotal
-                                    : (int) ($__rtSummary['totalApplications'] ?? 0);
-                                $__rtNewCount = (int) ($__rtSummary['newCount'] ?? 0);
-                                $__rtRenewCount = (int) ($__rtSummary['renewalCount'] ?? 0);
-                                $__rtNewAffCount = (int) ($__rtSummary['newAffiliationCount'] ?? 0);
-                                $__rtRenewAffCount = (int) ($__rtSummary['renewalAffiliationCount'] ?? 0);
-                                $__rtSubmittedCount = (int) ($__rtSummary['submittedCount'] ?? 0);
-                                $__rtNewPct = (float) ($__rtSummary['newPercent'] ?? 0);
-                                $__rtRenewPct = (float) ($__rtSummary['renewalPercent'] ?? 0);
-                                $__rtSubmittedPct = (float) ($__rtSummary['submittedPercent'] ?? 0);
+                                $__rtIsAttendanceTrends = (bool) (($registrationTrends['attendanceTrends'] ?? false));
+                                $__rtIsQabTrends = false;
+                                $__rtPresentCount = (int) ($__rtSummary['presentCount'] ?? 0);
+                                $__rtAbsentCount = (int) ($__rtSummary['absentCount'] ?? 0);
+                                $__rtLateCount = (int) ($__rtSummary['lateCount'] ?? 0);
+                                $__rtTotalApps = (int) ($__rtSummary['totalCount'] ?? 0);
+                                $__rtNewCount = $__rtPresentCount;
+                                $__rtRenewCount = $__rtAbsentCount;
+                                $__rtSubmittedCount = $__rtLateCount;
+                                $__rtNewPct = 0;
+                                $__rtRenewPct = 0;
+                                $__rtSubmittedPct = 0;
+                                $__rtNewAffCount = 0;
+                                $__rtRenewAffCount = 0;
                             @endphp
                                 <div class="xxl:col-span-8 xl:col-span-8 col-span-12 h-full" wire:ignore data-master-filter-exclude="true">
                             <div class="box overflow-hidden cedefop-bar-stack flex flex-col h-full mb-0">
                                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
                                     <div class="box-title flex items-center gap-2 mb-0">
                                         <i class="ri-line-chart-line text-primary"></i>
-                                        Application Trends
+                                        Attendance Trends
                                     </div>
                                     <div class="flex gap-1 items-center shrink-0">
                                         <button type="button" id="registration-trends-view-chart" class="ti-btn ti-btn-sm ti-btn-primary" aria-pressed="true" data-view="chart">
@@ -1427,118 +1460,52 @@
                                 <div class="box-body cedefop-bar-stack-body flex-1 min-h-0">
                                     <div class="cedefop-bar-block !pt-0 !border-b-0 !pb-0">
                                         <div id="registration-trends-chart-view" class="registration-trends-view">
-                                            <ul id="registration-trends-summary" class="registration-trends-summary flex flex-wrap mb-3 list-none gap-3 justify-around p-4 border rounded-sm border-dashed border-defaultborder dark:border-defaultborder/10" data-qab-trends="{{ $__rtIsQabTrends ? '1' : '0' }}">
-                                                @if($__rtIsQabTrends)
+                                            <ul id="registration-trends-summary" class="registration-trends-summary flex flex-wrap mb-3 list-none gap-3 justify-around p-4 border rounded-sm border-dashed border-defaultborder dark:border-defaultborder/10" data-attendance-trends="1" data-qab-trends="0">
                                                 <li>
                                                     <div class="flex items-start gap-3">
-                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="1">
-                                                            <i class="ri-user-add-line text-xl"></i>
+                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="3">
+                                                            <i class="ri-user-follow-line text-xl"></i>
                                                         </span>
                                                         <div>
-                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">New Regs</span>
-                                                            <h4 id="registration-trends-summary-new" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtNewCount) }}</h4>
-                                                        </div>
-                                                    </div>
-                                                </li>
-                                                <li>
-                                                    <div class="flex items-start gap-3">
-                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="4">
-                                                            <i class="ri-refresh-line text-xl"></i>
-                                                        </span>
-                                                        <div>
-                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Renewal Regs</span>
-                                                            <h4 id="registration-trends-summary-renewal" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtRenewCount) }}</h4>
-                                                        </div>
-                                                    </div>
-                                                </li>
-                                                <li>
-                                                    <div class="flex items-start gap-3">
-                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="2">
-                                                            <i class="ri-links-line text-xl"></i>
-                                                        </span>
-                                                        <div>
-                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">New Affs</span>
-                                                            <h4 id="registration-trends-summary-new-affiliation" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtNewAffCount) }}</h4>
+                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Present</span>
+                                                            <h4 id="registration-trends-summary-new" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtPresentCount) }}</h4>
                                                         </div>
                                                     </div>
                                                 </li>
                                                 <li>
                                                     <div class="flex items-start gap-3">
                                                         <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="6">
-                                                            <i class="ri-link-unlink-m text-xl"></i>
+                                                            <i class="ri-user-unfollow-line text-xl"></i>
                                                         </span>
                                                         <div>
-                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Renewal Affs</span>
-                                                            <h4 id="registration-trends-summary-renewal-affiliation" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtRenewAffCount) }}</h4>
-                                                        </div>
-                                                    </div>
-                                                </li>
-                                                @else
-                                                <li>
-                                                    <div class="flex items-start gap-3">
-                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="3">
-                                                            <i class="ri-file-list-3-line text-xl"></i>
-                                                        </span>
-                                                        <div>
-                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Total Apps</span>
-                                                            <h4 id="registration-trends-summary-total" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtTotalApps) }}</h4>
-                                                        </div>
-                                                    </div>
-                                                </li>
-                                                <li>
-                                                    <div class="flex items-start gap-3">
-                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="1">
-                                                            <i class="ri-user-add-line text-xl"></i>
-                                                        </span>
-                                                        <div>
-                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">New App</span>
-                                                            <h4 id="registration-trends-summary-new" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtNewPct, 1) }}%</h4>
+                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Absent</span>
+                                                            <h4 id="registration-trends-summary-renewal" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtAbsentCount) }}</h4>
                                                         </div>
                                                     </div>
                                                 </li>
                                                 <li>
                                                     <div class="flex items-start gap-3">
                                                         <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="4">
-                                                            <i class="ri-refresh-line text-xl"></i>
+                                                            <i class="ri-time-line text-xl"></i>
                                                         </span>
                                                         <div>
-                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Renewals</span>
-                                                            <h4 id="registration-trends-summary-renewal" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtRenewPct, 1) }}%</h4>
+                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Late</span>
+                                                            <h4 id="registration-trends-summary-submitted" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtLateCount) }}</h4>
                                                         </div>
                                                     </div>
                                                 </li>
-                                                <li>
-                                                    <div class="flex items-start gap-3">
-                                                        <span class="avatar avatar-lg avatar-rounded registration-trends-summary-icon" data-palette-slot="5">
-                                                            <i class="ri-file-check-line text-xl"></i>
-                                                        </span>
-                                                        <div>
-                                                            <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Submitted Apps</span>
-                                                            <h4 id="registration-trends-summary-submitted" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtSubmittedPct, 1) }}%</h4>
-                                                        </div>
-                                                    </div>
-                                                </li>
-                                                @endif
                                             </ul>
-                                            <div id="registration-trends" class="registration-trends-chart-tall" data-qab-trends="{{ $__rtIsQabTrends ? '1' : '0' }}" data-trends='@json($registrationTrends ?? [])' style="min-height: {{ $__rtIsQabTrends ? '400px' : '360px' }};"></div>
+                                            <div id="registration-trends" class="registration-trends-chart-tall" data-attendance-trends="1" data-qab-trends="0" data-trends='@json($registrationTrends ?? [])' style="min-height: 360px;"></div>
                                         </div>
                                         <div id="registration-trends-table-view" class="registration-trends-view hidden">
                                             <div class="table-responsive registration-trends-table-wrap overflow-y-auto" style="max-height: 335px !important;">
-                                                <table id="registration-trends-table" class="ti-custom-table ti-custom-table-head text-nowrap" data-qab-trends="{{ $__rtIsQabTrends ? '1' : '0' }}">
+                                                <table id="registration-trends-table" class="ti-custom-table ti-custom-table-head text-nowrap" data-attendance-trends="1" data-qab-trends="0">
                                                     <thead>
                                                         <tr class="border-b border-defaultborder dark:border-defaultborder/10">
                                                             <th scope="col" class="text-start">Period</th>
-                                                            @if($__rtIsQabTrends)
-                                                            <th scope="col" class="text-center">New Regs</th>
-                                                            <th scope="col" class="text-center">Renewal Regs</th>
-                                                            <th scope="col" class="text-center">New Affs</th>
-                                                            <th scope="col" class="text-center">Renewal Affs</th>
-                                                            @else
-                                                            <th scope="col" class="text-center">New registrations</th>
-                                                            <th scope="col" class="text-center">Renewals</th>
-                                                            <th scope="col" class="text-center">Total applications</th>
-                                                            <th scope="col" class="text-center">Submitted applications</th>
-                                                            @endif
+                                                            <th scope="col" class="text-center">Present</th>
+                                                            <th scope="col" class="text-center">Absent</th>
+                                                            <th scope="col" class="text-center">Late</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody id="registration-trends-table-body">
@@ -1547,28 +1514,18 @@
                                                             $__labels = $__rt['labels'] ?? [];
                                                             $__rtNew = $__rt['data'] ?? [];
                                                             $__rtRen = $__rt['renewalData'] ?? [];
-                                                            $__rtTot = $__rt['totalData'] ?? [];
                                                             $__rtSubmitted = $__rt['submittedData'] ?? [];
-                                                            $__rtNewAff = $__rt['newAffiliationData'] ?? [];
-                                                            $__rtRenewAff = $__rt['renewalAffiliationData'] ?? [];
-                                                            $__rtTableColspan = $__rtIsQabTrends ? 5 : 5;
                                                         @endphp
                                                         @forelse($__labels as $__idx => $__label)
                                                             <tr class="border-b border-defaultborder dark:border-defaultborder/10">
                                                                 <td>{{ $__label }}</td>
                                                                 <td class="text-center">{{ number_format($__rtNew[$__idx] ?? 0) }}</td>
                                                                 <td class="text-center">{{ number_format($__rtRen[$__idx] ?? 0) }}</td>
-                                                                @if($__rtIsQabTrends)
-                                                                <td class="text-center">{{ number_format($__rtNewAff[$__idx] ?? 0) }}</td>
-                                                                <td class="text-center">{{ number_format($__rtRenewAff[$__idx] ?? 0) }}</td>
-                                                                @else
-                                                                <td class="text-center">{{ number_format($__rtTot[$__idx] ?? 0) }}</td>
                                                                 <td class="text-center">{{ number_format($__rtSubmitted[$__idx] ?? 0) }}</td>
-                                                                @endif
                                                             </tr>
                                                         @empty
                                                             <tr>
-                                                                <td colspan="{{ $__rtTableColspan }}" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td>
+                                                                <td colspan="4" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td>
                                                             </tr>
                                                         @endforelse
                                                     </tbody>
@@ -1584,19 +1541,19 @@
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
                                         <i class="ri-pie-chart-2-line text-primary"></i>
-                                        Visit Status (%)
+                                        Employees By Type
                                     </div>
-                                    <a href="{{ $visitStatusViewAllUrl }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
                                 </div>
                                 <div class="box-body visit-status-card-body flex flex-col flex-1 min-h-0 items-center gap-3 pt-1 pb-3 px-3">
                                     <div
                                         id="visit-status-chart"
                                         class="visit-status-chart-wrap flex-shrink-0 w-full flex justify-center"
+                                        data-employees-by-type="1"
                                         data-visit-status='@json($visitStatus)'
                                     ></div>
                                     <div class="w-full flex-1 min-h-0 overflow-y-auto visit-status-breakdown-scroll" id="visit-status-breakdown">
                                         <ul class="list-none mb-0 p-0 space-y-2" id="visit-status-breakdown-list">
-                                            @foreach($visitStatus as $statusLabel => $statusCount)
+                                            @forelse($visitStatus as $statusLabel => $statusCount)
                                                 @php
                                                     $statusPct = ($statusCount / $visitStatusBreakdownTotal) * 100;
                                                     $paletteSlot = $visitStatusPaletteSlots[$statusLabel] ?? 1;
@@ -1608,8 +1565,7 @@
                                                             <span class="font-medium text-defaulttextcolor dark:text-defaulttextcolor/80">{{ $statusLabel }}</span>
                                                         </span>
                                                         <span class="shrink-0 text-defaulttextcolor dark:text-defaulttextcolor/80 text-xs">
-                                                            <span class="visit-status-breakdown-pct font-semibold">{{ number_format($statusPct, 1) }}%</span>
-                                                            <span class="text-textmuted dark:text-textmuted/50"> (<span class="visit-status-breakdown-count">{{ number_format($statusCount) }}</span>)</span>
+                                                            <span class="visit-status-breakdown-count font-semibold">{{ number_format($statusCount) }}</span>
                                                         </span>
                                                     </div>
                                                     <div class="visit-status-progress-track rounded-full">
@@ -1623,7 +1579,9 @@
                                                         ></div>
                                                     </div>
                                                 </li>
-                                            @endforeach
+                                            @empty
+                                                <li class="text-center text-textmuted dark:text-textmuted/50 text-xs py-4">No employment types found</li>
+                                            @endforelse
                                         </ul>
                                     </div>
                                 </div>
@@ -1716,14 +1674,14 @@
                         @endif
                     </div>
 
-                    <!-- Row-3: Fee Collection Trends (vertical bar chart) -->
+                    <!-- Row-3: Employees By Office (organogram × office) -->
                     <div class="grid grid-cols-12 gap-x-6 mb-0 mt-6">
                         <div class="{{ $isQabManager ? 'col-span-12' : 'xxl:col-span-6 col-span-12' }} flex flex-col min-h-0">
                             <div class="box overflow-hidden cedefop-bar-stack h-full flex flex-col min-h-0">
                                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
                                     <div class="box-title flex items-center gap-2 mb-0">
-                                        <i class="ri-bar-chart-box-line text-primary"></i>
-                                        Fee Collection Trends
+                                        <i class="ri-building-4-line text-primary"></i>
+                                        Employees By Office
                                     </div>
                                     <div class="flex gap-1 items-center shrink-0">
                                         <button type="button" id="fee-collection-trends-view-chart" class="ti-btn ti-btn-sm ti-btn-primary" aria-pressed="true" data-view="chart">
@@ -1740,6 +1698,7 @@
                                             <div
                                                 id="fee-collection-trends-chart"
                                                 class="fee-collection-trends-chart"
+                                                data-organization-chart="1"
                                                 data-trends='@json($feeCollectionTrends ?? [])'
                                                 style="min-height: 360px;"
                                             ></div>
@@ -1749,24 +1708,49 @@
                                                 <table id="fee-collection-trends-table" class="ti-custom-table ti-custom-table-head text-nowrap">
                                                     <thead>
                                                         <tr class="border-b border-defaultborder dark:border-defaultborder/10">
-                                                            <th scope="col" class="text-start">Period</th>
-                                                            <th scope="col" class="text-center">Total Fees Collected</th>
+                                                            <th scope="col" class="text-start">Role</th>
+                                                            <th scope="col" class="text-center">Head Office</th>
+                                                            <th scope="col" class="text-center">Regional Office</th>
+                                                            <th scope="col" class="text-center">Sub Office</th>
+                                                            <th scope="col" class="text-center">Admin Pool</th>
+                                                            <th scope="col" class="text-center">Total</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody id="fee-collection-trends-table-body">
                                                         @php
                                                             $__fct = $feeCollectionTrends ?? [];
                                                             $__fctLabels = $__fct['labels'] ?? [];
-                                                            $__fctTotal = $__fct['series']['total'] ?? [];
+                                                            $__fctSeries = $__fct['series'] ?? [];
+                                                            $__fctHo = $__fctSeries['head_office'] ?? [];
+                                                            $__fctRo = $__fctSeries['regional_office'] ?? [];
+                                                            $__fctSo = $__fctSeries['sub_office'] ?? [];
+                                                            $__fctAp = $__fctSeries['admin_pool'] ?? [];
                                                         @endphp
                                                         @forelse($__fctLabels as $__fctIdx => $__fctLabel)
+                                                            @php
+                                                                $__isHeadRow = $__fctLabel === 'Head';
+                                                                $__ho = $__fctHo[$__fctIdx] ?? null;
+                                                                $__ro = $__fctRo[$__fctIdx] ?? null;
+                                                                $__so = $__fctSo[$__fctIdx] ?? null;
+                                                                $__ap = $__fctAp[$__fctIdx] ?? null;
+                                                                $__headVal = (int) (($__fctSeries['head'][$__fctIdx] ?? null) ?? 0);
+                                                            @endphp
                                                             <tr class="border-b border-defaultborder dark:border-defaultborder/10">
                                                                 <td>{{ $__fctLabel }}</td>
-                                                                <td class="text-center">Rs. {{ number_format($__fctTotal[$__fctIdx] ?? 0) }}</td>
+                                                                @if($__isHeadRow)
+                                                                    <td class="text-center" colspan="4">Covers all offices</td>
+                                                                    <td class="text-center">{{ number_format($__headVal ?: 1) }}</td>
+                                                                @else
+                                                                    <td class="text-center">{{ number_format((int) ($__ho ?? 0)) }}</td>
+                                                                    <td class="text-center">{{ number_format((int) ($__ro ?? 0)) }}</td>
+                                                                    <td class="text-center">{{ number_format((int) ($__so ?? 0)) }}</td>
+                                                                    <td class="text-center">{{ number_format((int) ($__ap ?? 0)) }}</td>
+                                                                    <td class="text-center">{{ number_format((int) ($__ho ?? 0) + (int) ($__ro ?? 0) + (int) ($__so ?? 0) + (int) ($__ap ?? 0)) }}</td>
+                                                                @endif
                                                             </tr>
                                                         @empty
                                                             <tr>
-                                                                <td colspan="2" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td>
+                                                                <td colspan="6" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td>
                                                             </tr>
                                                         @endforelse
                                                     </tbody>
@@ -1782,8 +1766,8 @@
                             <div class="box overflow-hidden cedefop-bar-stack h-full flex flex-col min-h-0">
                                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
                                     <div class="box-title flex items-center gap-2 mb-0">
-                                        <i class="ri-line-chart-line text-primary"></i>
-                                        QAB Statistics
+                                        <i class="ri-calendar-check-line text-primary"></i>
+                                        Leave Trends
                                     </div>
                                     <div class="flex gap-1 items-center shrink-0">
                                         <button type="button" id="qab-performance-overview-view-chart" class="ti-btn ti-btn-sm ti-btn-primary" aria-pressed="true" data-view="chart">
@@ -1799,9 +1783,10 @@
                                         <div id="qab-performance-overview-chart-view" class="qab-performance-overview-view">
                                             <div
                                                 id="qab-performance-overview-chart"
-                                                class="qab-performance-overview-chart"
+                                                class="qab-performance-overview-chart registration-trends-chart-tall"
+                                                data-leave-trends="1"
                                                 data-overview='@json($qabPerformanceOverview ?? [])'
-                                                style="min-height: 330px;"
+                                                style="min-height: 360px;"
                                             ></div>
                                         </div>
                                         <div id="qab-performance-overview-table-view" class="qab-performance-overview-view hidden">
@@ -1809,21 +1794,36 @@
                                                 <table id="qab-performance-overview-table" class="ti-custom-table ti-custom-table-head text-nowrap">
                                                     <thead>
                                                         <tr class="border-b border-defaultborder dark:border-defaultborder/10">
-                                                            <th scope="col" class="text-start">QAB</th>
-                                                            <th scope="col" class="text-center">Total Institutes</th>
-                                                            <th scope="col" class="text-center">Fee Submission %</th>
+                                                            <th scope="col" class="text-start">Month</th>
+                                                            @foreach(($qabPerformanceOverview['series'] ?? []) as $__leaveSeries)
+                                                                <th scope="col" class="text-center">{{ $__leaveSeries['name'] ?? 'Leave' }}</th>
+                                                            @endforeach
+                                                            <th scope="col" class="text-center">Total</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody id="qab-performance-overview-table-body">
-                                                        @forelse($qabPerformanceOverview['items'] ?? [] as $qabItem)
+                                                        @php
+                                                            $__ltLabels = $qabPerformanceOverview['labels'] ?? [];
+                                                            $__ltSeries = $qabPerformanceOverview['series'] ?? [];
+                                                            $__ltColspan = max(2, count($__ltSeries) + 2);
+                                                        @endphp
+                                                        @forelse($__ltLabels as $__ltIdx => $__ltLabel)
+                                                            @php
+                                                                $__ltTotal = 0;
+                                                                foreach ($__ltSeries as $__ltS) {
+                                                                    $__ltTotal += (int) (($__ltS['data'][$__ltIdx] ?? 0));
+                                                                }
+                                                            @endphp
                                                             <tr class="border-b border-defaultborder dark:border-defaultborder/10">
-                                                                <td>{{ $qabItem['name'] }}</td>
-                                                                <td class="text-center">{{ number_format($qabItem['totalInstitutes'] ?? 0) }}</td>
-                                                                <td class="text-center">{{ number_format($qabItem['feeSubmissionPercent'] ?? 0, 1) }}%</td>
+                                                                <td>{{ $__ltLabel }}</td>
+                                                                @foreach($__ltSeries as $__ltS)
+                                                                    <td class="text-center">{{ number_format((int) ($__ltS['data'][$__ltIdx] ?? 0)) }}</td>
+                                                                @endforeach
+                                                                <td class="text-center">{{ number_format($__ltTotal) }}</td>
                                                             </tr>
                                                         @empty
                                                             <tr>
-                                                                <td colspan="3" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td>
+                                                                <td colspan="{{ $__ltColspan }}" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td>
                                                             </tr>
                                                         @endforelse
                                                     </tbody>
@@ -1837,248 +1837,12 @@
                         @endunless
                     </div>
 
-                    <!-- Geographic View: Interactive Map + Geographic Breakdown (database-driven) -->
-                    <div class="mb-2 mt-0" wire:ignore data-master-filter-exclude="true">
-                        <div class="grid grid-cols-12 gap-x-6 items-stretch" id="registration-geo-section">
-                            <div class="xxl:col-span-8 col-span-12 flex flex-col min-h-0">
-                                <div class="box overflow-hidden h-full flex flex-col min-h-0">
-                                    <div class="box-header justify-between flex-wrap gap-2 shrink-0">
-                                        <div>
-                                            <div class="box-title flex items-center gap-2 mb-0">
-                                                <i class="ri-map-2-line text-primary"></i>
-                                                Interactive Map
-                                            </div>
-                                            <!-- <p class="text-xs text-textmuted dark:text-textmuted/60 mb-0 mt-1">Colored by region · Numbers show institute count · Zoom in for pins</p> -->
-                                        </div>
-                                        <button type="button" id="registration-geo-clear-filter" class="ti-btn ti-btn-soft-secondary ti-btn-sm hidden" title="Reset map filters">
-                                            <i class="ri-filter-off-line me-1"></i>Clear filter
-                                        </button>
-                                    </div>
-                                    <div class="box-body p-1 flex-1 min-h-0">
-                                        <div class="registration-geo-map-box">
-                                            <div id="registration-geo-map"></div>
-                                            <div id="registration-geo-map-side" class="registration-geo-map-side"></div>
-                                            <div id="registration-geo-map-hint" class="registration-geo-map-hint">Zoom in to see institutes · Hover pin for summary · Click for full details</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="xxl:col-span-4 col-span-12 flex flex-col min-h-0">
-                                <div class="box h-full flex flex-col min-h-0">
-                                    <div class="box-header justify-between flex-wrap gap-2 shrink-0">
-                                        <div class="box-title flex items-center gap-2 mb-0">
-                                            <i class="ri-earth-line text-primary"></i>
-                                            Geographic
-                                        </div>
-                                        <div class="flex gap-1 flex-wrap" id="registration-geo-tabs" role="tablist">
-                                            <button type="button" class="ti-btn ti-btn-sm ti-btn-primary registration-geo-tab active" data-tab="region" aria-pressed="true">
-                                                <i class="ri-earth-line me-0"></i>Region
-                                            </button>
-                                            <button type="button" class="ti-btn ti-btn-sm ti-btn-light registration-geo-tab" data-tab="district" aria-pressed="false">
-                                                <i class="ri-map-pin-2-line me-0"></i>District
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="box-body p-0 flex-1 min-h-0 overflow-hidden">
-                                        <div class="registration-geo-table-wrap">
-                                            <table id="registration-geo-table" class="ti-custom-table ti-custom-table-head w-full text-nowrap mb-0">
-                                                <thead class="sticky top-0 bg-white dark:bg-bodybg z-10">
-                                                    <tr class="border-b border-defaultborder dark:border-defaultborder/10">
-                                                        <th scope="col" class="text-start">Name</th>
-                                                        <th scope="col" class="text-center">Institutes</th>
-                                                        <th scope="col" class="text-center">Apps</th>
-                                                        <th scope="col" class="text-center">Share</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody></tbody>
-                                            </table>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    @php
-                        $dashboardRowPaletteOrder = [3, 4, 5, 6, 7, 8];
-                        $dashboardDistrictPaletteOrder = [3, 4, 5, 6, 7, 8, 1];
-                        $applicationStatusPalette = [0 => 4, 1 => 3];
-                        $dashboardPaletteBg = [
-                            1 => 'nvqf-palette-bg-1',
-                            2 => 'nvqf-palette-bg-2',
-                            3 => 'nvqf-palette-bg-3',
-                            4 => 'nvqf-palette-bg-4',
-                            5 => 'nvqf-palette-bg-5',
-                            6 => 'nvqf-palette-bg-6',
-                            7 => 'nvqf-palette-bg-7',
-                            8 => 'nvqf-palette-bg-8',
-                        ];
-                    @endphp
-                    <!-- Row-4: Recent Applications, Pending Applications, Applications By District (equal height; scroll body when needed) -->
-                    <div class="grid grid-cols-12 gap-x-6 mb-0 items-stretch nvqf-dashboard-apps-row">
-                        <div class="xl:col-span-4 col-span-12 flex flex-col min-h-0" wire:ignore data-master-filter-exclude="true">
-                            <div class="box overflow-hidden h-full flex flex-col min-h-0">
-                                <div class="box-header justify-between shrink-0">
-                                    <div class="box-title flex items-center gap-2">
-                                        <i class="ri-file-text-line text-primary"></i>
-                                        Recent Applications
-                                    </div>
-                                    <a href="{{ '#' }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
-                                </div>
-                                <div class="box-body p-0 flex-1 flex flex-col min-h-0 overflow-auto" style="max-height: 270px;">
-                                    <div class="table-responsive nvqf-dashboard-apps-scroll flex-1 min-h-0 overflow-y-auto overflow-x-auto">
-                                        <table class="ti-custom-table text-nowrap">
-                                            <thead class="sticky top-0 bg-white dark:bg-bodybg z-10">
-                                                <tr><th>Institute</th><th>Type</th><th>Status</th></tr>
-                                            </thead>
-                                            <tbody>
-                                                @forelse($recentApplications ?? [] as $app)
-                                                    @php
-                                                        $app = is_array($app) ? $app : (array) $app;
-                                                        $appTypeNames = [1 => 'New Registration', 2 => 'Renewal', 3 => 'Affiliation', 4 => 'RPL Assessment'];
-                                                        $statusNames = [0 => 'Pending', 1 => 'Completed'];
-                                                        $rowPaletteIdx = $dashboardRowPaletteOrder[$loop->index % count($dashboardRowPaletteOrder)];
-                                                        $statusPaletteIdx = $applicationStatusPalette[$app['status'] ?? 0] ?? 4;
-                                                    @endphp
-                                                    <tr>
-                                                        <td>
-                                                            <div class="flex items-center gap-2">
-                                                                <span class="nvqf-dashboard-row-icon-wrap" data-palette-index="{{ $rowPaletteIdx }}" aria-hidden="true"><i class="ti ti-building text-[1rem]"></i></span>
-                                                                <span class="font-medium">{{ Str::limit($app['institute_name'] ?? '', 20) }}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td><span class="text-xs">{{ $appTypeNames[$app['application_type'] ?? 0] ?? 'N/A' }}</span></td>
-                                                        <td><span class="badge nvqf-status-badge" data-palette-index="{{ $statusPaletteIdx }}">{{ $statusNames[$app['status'] ?? -1] ?? 'Unknown' }}</span></td>
-                                                    </tr>
-                                                @empty
-                                                    <tr><td colspan="3" class="text-center text-textmuted dark:text-textmuted/50 py-4">No recent applications</td></tr>
-                                                @endforelse
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="xl:col-span-4 col-span-12 flex flex-col min-h-0">
-                            <div class="box overflow-hidden h-full flex flex-col min-h-0"
-                                id="users-waiting-approval-widget"
-                                data-users-waiting-clickable="{{ $isRegistrationSystemAdmin ? '1' : '0' }}"
-                                data-users-waiting-url="{{ $isRegistrationSystemAdmin ? '#' : '#' }}">
-                                <div class="box-header justify-between shrink-0">
-                                    <div class="box-title flex items-center gap-2">
-                                        <i class="ri-user-shared-line text-primary"></i>
-                                        @if($isQabManager)
-                                            Applications Waiting for Verification
-                                        @else
-                                            Users Waiting for Approval
-                                        @endif
-                                    </div>
-                                    @if($isRegistrationSystemAdmin)
-                                        <a href="{{ '#' }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
-                                    @elseif($isQabManager)
-                                        <a href="{{ '#' }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">More<i class="ti ti-arrow-narrow-right ms-1"></i></a>
-                                    @endif
-                                </div>
-                                <div class="box-body p-0 flex-1 flex flex-col min-h-0 overflow-auto" style="max-height: 270px;">
-                                    <div class="table-responsive nvqf-dashboard-apps-scroll flex-1 min-h-0 overflow-y-auto overflow-x-auto">
-                                        <table class="ti-custom-table text-nowrap">
-                                            <thead class="sticky top-0 bg-white dark:bg-bodybg z-10 border !border-defaultborder dark:!border-defaultborder/10">
-                                                <tr class="border !border-defaultborder dark:!border-defaultborder/10"><th>Institute</th><th>Type</th><th>Status</th></tr>
-                                            </thead>
-                                            <tbody id="users-waiting-approval-table-body">
-                                                @php
-                                                    $usersWaitingApprovalUrl = $isRegistrationSystemAdmin ? '#' : '#';
-                                                    $verificationQueueRows = $isQabManager ? ($applicationsWaitingForVerification ?? collect()) : ($usersWaitingForApproval ?? collect());
-                                                @endphp
-                                                @forelse($verificationQueueRows as $row)
-                                                    @php
-                                                        $row = is_array($row) ? $row : (array) $row;
-                                                        $rowPaletteIdx = $dashboardRowPaletteOrder[$loop->index % count($dashboardRowPaletteOrder)];
-                                                    @endphp
-                                                    <tr class="border !border-defaultborder dark:!border-defaultborder/10 {{ $isRegistrationSystemAdmin ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5' : '' }}"
-                                                        @if($isRegistrationSystemAdmin) onclick="window.location.href='{{ $usersWaitingApprovalUrl }}'" @endif>
-                                                        <td>
-                                                            <div class="flex items-center gap-2">
-                                                                <span class="nvqf-dashboard-row-icon-wrap" data-palette-index="{{ $rowPaletteIdx }}" aria-hidden="true"><i class="ti ti-building text-[1rem]"></i></span>
-                                                                <span class="font-medium">{{ Str::limit($row['institute_name'] ?? '', 20) }}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td><span class="text-xs">{{ $row['application_type_label'] ?? 'N/A' }}</span></td>
-                                                        <td><span class="badge nvqf-status-badge" data-palette-index="4">{{ $isQabManager ? 'Unverified' : 'Pending' }}</span></td>
-                                                    </tr>
-                                                @empty
-                                                    <tr><td colspan="3" class="text-center text-textmuted dark:text-textmuted/50 py-4">{{ $isQabManager ? 'No applications waiting for verification' : 'No users waiting for approval' }}</td></tr>
-                                                @endforelse
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="xl:col-span-4 col-span-12 flex flex-col min-h-0">
-                            <div class="box h-full flex flex-col min-h-0 overflow-auto" style="max-height: 345px;">
-                                <div class="box-header justify-between shrink-0">
-                                    <div class="box-title flex items-center gap-2">
-                                        <i class="ri-map-pin-2-line text-primary"></i>
-                                        Applications By District
-                                    </div>
-                                    @php
-                                        $districtDetailsUrlParams = array_filter([
-                                            'type' => 'district-wise',
-                                            'from_date' => ($this->canShowMasterFilter() && $this->isMasterFilterDateScoped()) ? $this->fromDate : null,
-                                            'to_date' => ($this->canShowMasterFilter() && $this->isMasterFilterDateScoped()) ? $this->toDate : null,
-                                        ], fn ($value) => filled($value));
-                                    @endphp
-                                    <a id="applications-by-district-view-all"
-                                        href="{{ '#' }}"
-                                        class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
-                                </div>
-                                <div class="box-body flex-1 flex flex-col min-h-0 overflow-hidden" style="padding-top: 10px;">
-                                    <ul id="applications-by-district-list" class="list-none sales-country-list nvqf-dashboard-apps-scroll flex-1 min-h-0 overflow-y-auto">
-                                        @php
-                                            $districtWiseApplications = $districtWiseApplications ?? [];
-                                            $totalAllDistricts = array_sum(array_column($districtWiseApplications, 'total'));
-                                        @endphp
-                                        @forelse(array_slice($districtWiseApplications, 0, 7) as $index => $district)
-                                            @php
-                                                $newReg = $district['new_registration'];
-                                                $renewal = $district['renewal'];
-                                                $total = $district['total'];
-                                                $percentage = $totalAllDistricts > 0 ? round(($total / $totalAllDistricts) * 100, 1) : 0;
-                                                $districtPaletteIdx = $dashboardDistrictPaletteOrder[$index % count($dashboardDistrictPaletteOrder)];
-                                                $districtBarClass = $dashboardPaletteBg[$districtPaletteIdx] ?? 'nvqf-palette-bg-3';
-                                            @endphp
-                                            <li>
-                                                <div class="flex items-start gap-4">
-                                                    <div class="leading-none">
-                                                        <span class="nvqf-dashboard-row-icon-wrap" data-palette-index="{{ $districtPaletteIdx }}" aria-hidden="true"><i class="ti ti-map-pin text-[1rem]"></i></span>
-                                                    </div>
-                                                    <div class="flex-auto w-full">
-                                                        <div class="flex items-center justify-between mb-2">
-                                                            <span class="block font-medium mb-0 leading-none">{{ $district['district_name'] }}</span>
-                                                            <span class="text-[14px] font-medium block leading-none">{{ number_format($total) }}</span>
-                                                        </div>
-                                                        <div class="mb-1">
-                                                            <div class="text-xs text-textmuted dark:text-textmuted/50 mb-1">New: {{ number_format($newReg) }} | Renewal: {{ number_format($renewal) }}</div>
-                                                        </div>
-                                                        <div class="progress progress-md p-1" role="progressbar" aria-valuenow="{{ $percentage }}" aria-valuemin="0" aria-valuemax="100">
-                                                            <div class="progress-bar {{ $districtBarClass }} !rounded-s-full" style="width: {{ $percentage }}%"></div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </li>
-                                        @empty
-                                            <li><div class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</div></li>
-                                        @endforelse
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
             @endif
 
+            {{-- Registration admin / QAB: leftover NVQF enrollment widgets are empty — skip the section to avoid footer gap --}}
+            @unless($isRegistrationAdminView)
             <!-- Section: Enrollment & Qualifications -->
             <div class="dashboard-section nvqf-ref-section mb-0" data-section="enrollment">
                 <div class="dashboard-section-header mb-4">
@@ -2090,7 +1854,7 @@
                             @elseif($isQabManager)
                                 Province wise Data
                             @else
-                                Performance Insights &amp; Live Activity
+                                Performance Insights
                             @endif
                         </h3>
                         <span class="nvqf-filter-summary-text hidden text-sm text-textmuted dark:text-textmuted/70" role="status" aria-live="polite">Year: All Years · Province: All · QAB: All · Stream: All · Date: —</span>
@@ -2408,93 +2172,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-12 mb-0 gap-x-6">
-                @php
-                    $gradeNvqfWidgetColClass = $isQabManager
-                        ? 'xxl:col-span-6 xl:col-span-6 col-span-12 mb-5'
-                        : 'xxl:col-span-4 xl:col-span-12 lg:col-span-12 col-span-12 mb-5';
-                @endphp
-                <div class="{{ $gradeNvqfWidgetColClass }}">
-                    <div class="box mb-0 h-full flex flex-col visit-status-card">
-                        <div class="box-header justify-between shrink-0">
-                            <div class="box-title flex items-center gap-2">
-                                <i class="ri-pie-chart-2-line text-primary"></i>
-                                Grade Distribution (%)
-                            </div>
-                            <a href="{{ '#' }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
-                        </div>
-                        <div class="box-body visit-status-card-body flex flex-col flex-1 min-h-0 items-center gap-3 pt-1 pb-3 px-3">
-                            <div
-                                id="registration-grade-distribution-chart"
-                                class="visit-status-chart-wrap flex-shrink-0 w-full flex justify-center"
-                                data-grade-distribution='@json($registrationGradeDistributionDemo)'
-                            ></div>
-                            <div class="w-full flex-1 min-h-0 overflow-y-auto visit-status-breakdown-scroll" id="registration-grade-distribution-breakdown">
-                                <ul class="list-none mb-0 p-0 space-y-2" id="registration-grade-distribution-breakdown-list"></ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="{{ $gradeNvqfWidgetColClass }}">
-                    <div class="box mb-0 h-full flex flex-col visit-status-card">
-                        <div class="box-header justify-between shrink-0">
-                            <div class="box-title flex items-center gap-2">
-                                <i class="ri-pie-chart-2-line text-primary"></i>
-                                NVQF Level-wise Institutes (%)
-                            </div>
-                            <a href="{{ $institutesListUrl }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
-                        </div>
-                        <div class="box-body visit-status-card-body flex flex-col flex-1 min-h-0 items-center gap-3 pt-1 pb-3 px-3">
-                            <div
-                                id="registration-nvqf-level-wise-chart"
-                                class="visit-status-chart-wrap flex-shrink-0 w-full flex justify-center"
-                                data-nvqf-level-wise='@json($registrationNvqfLevelWiseDemo)'
-                            ></div>
-                            <div class="w-full flex-1 min-h-0 overflow-y-auto visit-status-breakdown-scroll" id="registration-nvqf-level-wise-breakdown">
-                                <ul class="list-none mb-0 p-0 space-y-2" id="registration-nvqf-level-wise-breakdown-list"></ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                @if(!$isInstituteUser && !$isQabManager)
-                <div class="xxl:col-span-4 xl:col-span-12 lg:col-span-12 col-span-12 mb-5 flex flex-col min-h-0 min-h-[300px]" wire:ignore data-master-filter-exclude="true">
-                    @include('filament.resources.dashboard.partials.nvqf-live-activity-feed', [
-                        'liveActivities' => $this->getLiveDashboardActivities(),
-                    ])
-                </div>
-                @endif
-            </div>
 
-            <div class="mb-0 col-span-12" id="registration-trade-wise-section" data-livewire-id="{{ $this->getId() }}" wire:ignore data-master-filter-exclude="true">
-                <!-- data-trade-wise='@json($registrationTradeWiseDemo)' -->
-                <div class="box overflow-hidden mb-0">
-                    <div class="box-header justify-between shrink-0">
-                        <div class="box-title flex items-center gap-2 mb-0">
-                            <i class="ri-tools-line text-primary"></i>
-                            Top 10 Trades wise Institute
-                        </div>
-                        <a href="{{ $tradeWiseInstituteReportUrl }}" class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm">View All<i class="ti ti-arrow-narrow-right ms-1"></i></a>
-                    </div>
-                    <div class="box-body p-0">
-                        <div class="registration-trade-wise-table-wrap">
-                            <table id="registration-trade-wise-table" class="ti-custom-table ti-custom-table-head w-full mb-0 text-nowrap">
-                                <thead class="sticky top-0 bg-white dark:bg-bodybg z-10">
-                                    <tr class="border-b border-defaultborder dark:border-defaultborder/10">
-                                        <th scope="col" class="text-start">Trade / Qualification</th>
-                                        <th scope="col" class="text-center">Code</th>
-                                        <th scope="col" class="text-center">Institutes Running</th>
-                                        <th scope="col" class="text-center">Share %</th>
-                                        <th scope="col" class="text-center">Top District</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            @include('filament.resources.dashboard.partials.registration-trade-wise-modal')
 
             <!-- Top 15: independent cards (hidden for registration system admin) -->
             @if(!$isRegistrationAdminView)
@@ -2630,6 +2308,7 @@
                 </div>
             </div>
             @endif
+            @endunless
 
             @if($isInstituteUser)
             <!-- Section: Assessments (Institute User only: Certificates, Recent/Pending/District, Coming/Completed, CBT&A vs RPL) -->
@@ -3435,6 +3114,24 @@
                 }
                 var elNew = document.getElementById('registration-trends-summary-new');
                 var elRenew = document.getElementById('registration-trends-summary-renewal');
+                var isAttendanceTrends = !!(d && d.attendanceTrends);
+                if (isAttendanceTrends) {
+                    var elLate = document.getElementById('registration-trends-summary-submitted');
+                    if (!elNew || !elRenew || !elLate) return;
+                    var present = Number((summary && summary.presentCount) || 0);
+                    var absent = Number((summary && summary.absentCount) || 0);
+                    var late = Number((summary && summary.lateCount) || 0);
+                    if (!summary) {
+                        var pn = d.data || [], ab = d.renewalData || [], lt = d.submittedData || [], ai;
+                        for (ai = 0; ai < pn.length; ai++) { present += Number(pn[ai]) || 0; }
+                        for (ai = 0; ai < ab.length; ai++) { absent += Number(ab[ai]) || 0; }
+                        for (ai = 0; ai < lt.length; ai++) { late += Number(lt[ai]) || 0; }
+                    }
+                    elNew.textContent = present.toLocaleString();
+                    elRenew.textContent = absent.toLocaleString();
+                    elLate.textContent = late.toLocaleString();
+                    return;
+                }
                 if (isQabTrends) {
                     var elNewAff = document.getElementById('registration-trends-summary-new-affiliation');
                     var elRenewAff = document.getElementById('registration-trends-summary-renewal-affiliation');
@@ -3468,7 +3165,8 @@
                 var table = document.getElementById('registration-trends-table');
                 if (!tb) return;
                 var isQabTrends = !!(window.nvqfQabManagerDashboard || (d && d.qabTrends) || (table && table.getAttribute('data-qab-trends') === '1'));
-                var colSpan = isQabTrends ? 5 : 5;
+                var isAttendanceTrends = !!(d && d.attendanceTrends) || (table && table.getAttribute('data-attendance-trends') === '1');
+                var colSpan = isAttendanceTrends ? 4 : 5;
                 if (!d) {
                     tb.innerHTML = '<tr><td colspan="' + colSpan + '" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
                     return;
@@ -3487,14 +3185,17 @@
                     var td1 = document.createElement('td'); td1.className = 'text-center'; td1.textContent = String(n[i] != null ? n[i] : 0);
                     var td2 = document.createElement('td'); td2.className = 'text-center'; td2.textContent = String(r[i] != null ? r[i] : 0);
                     tr.appendChild(td0); tr.appendChild(td1); tr.appendChild(td2);
-                    if (isQabTrends) {
+                    if (isAttendanceTrends) {
+                        var tdLate = document.createElement('td'); tdLate.className = 'text-center'; tdLate.textContent = String(s[i] != null ? s[i] : 0);
+                        tr.appendChild(tdLate);
+                    } else if (isQabTrends) {
                         var td3 = document.createElement('td'); td3.className = 'text-center'; td3.textContent = String(na[i] != null ? na[i] : 0);
                         var td4 = document.createElement('td'); td4.className = 'text-center'; td4.textContent = String(ra[i] != null ? ra[i] : 0);
                         tr.appendChild(td3); tr.appendChild(td4);
                     } else {
-                        var td3 = document.createElement('td'); td3.className = 'text-center'; td3.textContent = String(t[i] != null ? t[i] : 0);
-                        var td4 = document.createElement('td'); td4.className = 'text-center'; td4.textContent = String(s[i] != null ? s[i] : 0);
-                        tr.appendChild(td3); tr.appendChild(td4);
+                        var td3b = document.createElement('td'); td3b.className = 'text-center'; td3b.textContent = String(t[i] != null ? t[i] : 0);
+                        var td4b = document.createElement('td'); td4b.className = 'text-center'; td4b.textContent = String(s[i] != null ? s[i] : 0);
+                        tr.appendChild(td3b); tr.appendChild(td4b);
                     }
                     tb.appendChild(tr);
                 }
@@ -3503,7 +3204,7 @@
             function fillVisitStatusBreakdown() {
                 var data = window.dashboardData && window.dashboardData.visitStatusBreakdown;
                 if (!data) return;
-                var labels = ['Awaiting Approval', 'Pending', 'In Process', 'Visited', 'Recommended', 'Not Recommended'];
+                var labels = Object.keys(data);
                 var total = 0;
                 var i;
                 for (i = 0; i < labels.length; i++) {
@@ -3512,6 +3213,8 @@
                 if (total <= 0) total = 1;
                 var list = document.getElementById('visit-status-breakdown-list');
                 if (!list) return;
+                var chartEl = document.querySelector('#visit-status-chart');
+                var countsOnly = chartEl && chartEl.getAttribute('data-employees-by-type') === '1';
                 var items = list.querySelectorAll('.visit-status-breakdown-item');
                 items.forEach(function (li) {
                     var label = li.getAttribute('data-status-label');
@@ -3520,8 +3223,13 @@
                     var pctEl = li.querySelector('.visit-status-breakdown-pct');
                     var countEl = li.querySelector('.visit-status-breakdown-count');
                     var bar = li.querySelector('.visit-status-progress-bar');
-                    if (pctEl) pctEl.textContent = pct.toFixed(1) + '%';
-                    if (countEl) countEl.textContent = count.toLocaleString();
+                    if (countsOnly) {
+                        if (pctEl) pctEl.textContent = '';
+                        if (countEl) countEl.textContent = count.toLocaleString();
+                    } else {
+                        if (pctEl) pctEl.textContent = pct.toFixed(1) + '%';
+                        if (countEl) countEl.textContent = count.toLocaleString();
+                    }
                     if (bar) {
                         bar.style.width = (count > 0 ? Math.max(pct, 4) : 0) + '%';
                         bar.setAttribute('aria-valuenow', String(pct));
@@ -3534,26 +3242,66 @@
                 var tb = document.getElementById('fee-collection-trends-table-body');
                 if (!tb) return;
                 if (!d) {
-                    tb.innerHTML = '<tr><td colspan="2" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
+                    tb.innerHTML = '<tr><td colspan="6" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
                     return;
                 }
-                var labels = d.labels || [], total = (d.series && d.series.total) ? d.series.total : [];
+                var labels = d.labels || [];
+                var series = d.series || {};
                 tb.innerHTML = '';
                 if (!labels.length) {
-                    tb.innerHTML = '<tr><td colspan="2" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
+                    tb.innerHTML = '<tr><td colspan="6" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
                     return;
                 }
-                for (var i = 0; i < labels.length; i++) {
-                    var tr = document.createElement('tr');
-                    tr.className = 'border-b border-defaultborder dark:border-defaultborder/10';
+                if (d.organizationChart) {
+                    var head = series.head || [];
+                    var ho = series.head_office || [];
+                    var ro = series.regional_office || [];
+                    var so = series.sub_office || [];
+                    var ap = series.admin_pool || [];
+                    for (var i = 0; i < labels.length; i++) {
+                        var tr = document.createElement('tr');
+                        tr.className = 'border-b border-defaultborder dark:border-defaultborder/10';
+                        var tdRole = document.createElement('td');
+                        tdRole.textContent = String(labels[i]);
+                        tr.appendChild(tdRole);
+                        if (labels[i] === 'Head') {
+                            var tdCover = document.createElement('td');
+                            tdCover.className = 'text-center';
+                            tdCover.colSpan = 4;
+                            tdCover.textContent = 'Covers all offices';
+                            var tdTotal = document.createElement('td');
+                            tdTotal.className = 'text-center';
+                            tdTotal.textContent = Number(head[i] != null ? head[i] : 1).toLocaleString();
+                            tr.appendChild(tdCover);
+                            tr.appendChild(tdTotal);
+                        } else {
+                            var a = Number(ho[i] != null ? ho[i] : 0);
+                            var b = Number(ro[i] != null ? ro[i] : 0);
+                            var c = Number(so[i] != null ? so[i] : 0);
+                            var e = Number(ap[i] != null ? ap[i] : 0);
+                            [a, b, c, e, a + b + c + e].forEach(function (val) {
+                                var td = document.createElement('td');
+                                td.className = 'text-center';
+                                td.textContent = Number(val).toLocaleString();
+                                tr.appendChild(td);
+                            });
+                        }
+                        tb.appendChild(tr);
+                    }
+                    return;
+                }
+                var total = series.total || [];
+                for (var j = 0; j < labels.length; j++) {
+                    var tr2 = document.createElement('tr');
+                    tr2.className = 'border-b border-defaultborder dark:border-defaultborder/10';
                     var td0 = document.createElement('td');
-                    td0.textContent = String(labels[i]);
+                    td0.textContent = String(labels[j]);
                     var td1 = document.createElement('td');
                     td1.className = 'text-center';
-                    td1.textContent = 'Rs. ' + Number(total[i] != null ? total[i] : 0).toLocaleString();
-                    tr.appendChild(td0);
-                    tr.appendChild(td1);
-                    tb.appendChild(tr);
+                    td1.textContent = 'Rs. ' + Number(total[j] != null ? total[j] : 0).toLocaleString();
+                    tr2.appendChild(td0);
+                    tr2.appendChild(td1);
+                    tb.appendChild(tr2);
                 }
             }
             window.fillFeeCollectionTrendsTable = fillFeeCollectionTrendsTable;
@@ -3561,7 +3309,43 @@
                 var d = window.dashboardData && window.dashboardData.qabPerformanceOverview;
                 var tb = document.getElementById('qab-performance-overview-table-body');
                 if (!tb) return;
-                if (!d || !d.items) {
+                if (!d) {
+                    tb.innerHTML = '<tr><td colspan="3" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
+                    return;
+                }
+                if (d.leaveTrends) {
+                    var labels = d.labels || [];
+                    var series = d.series || [];
+                    var colSpan = Math.max(2, series.length + 2);
+                    tb.innerHTML = '';
+                    if (!labels.length || !series.length) {
+                        tb.innerHTML = '<tr><td colspan="' + colSpan + '" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
+                        return;
+                    }
+                    for (var i = 0; i < labels.length; i++) {
+                        var tr = document.createElement('tr');
+                        tr.className = 'border-b border-defaultborder dark:border-defaultborder/10';
+                        var tdMonth = document.createElement('td');
+                        tdMonth.textContent = String(labels[i]);
+                        tr.appendChild(tdMonth);
+                        var rowTotal = 0;
+                        for (var s = 0; s < series.length; s++) {
+                            var val = Number((series[s].data && series[s].data[i] != null) ? series[s].data[i] : 0);
+                            rowTotal += val;
+                            var td = document.createElement('td');
+                            td.className = 'text-center';
+                            td.textContent = val.toLocaleString();
+                            tr.appendChild(td);
+                        }
+                        var tdTotal = document.createElement('td');
+                        tdTotal.className = 'text-center';
+                        tdTotal.textContent = rowTotal.toLocaleString();
+                        tr.appendChild(tdTotal);
+                        tb.appendChild(tr);
+                    }
+                    return;
+                }
+                if (!d.items) {
                     tb.innerHTML = '<tr><td colspan="3" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
                     return;
                 }
@@ -3571,10 +3355,10 @@
                     tb.innerHTML = '<tr><td colspan="3" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
                     return;
                 }
-                for (var i = 0; i < items.length; i++) {
-                    var item = items[i] || {};
-                    var tr = document.createElement('tr');
-                    tr.className = 'border-b border-defaultborder dark:border-defaultborder/10';
+                for (var j = 0; j < items.length; j++) {
+                    var item = items[j] || {};
+                    var tr2 = document.createElement('tr');
+                    tr2.className = 'border-b border-defaultborder dark:border-defaultborder/10';
                     var td0 = document.createElement('td');
                     td0.textContent = String(item.name || '');
                     var td1 = document.createElement('td');
@@ -3583,54 +3367,57 @@
                     var td2 = document.createElement('td');
                     td2.className = 'text-center';
                     td2.textContent = Number(item.feeSubmissionPercent || 0).toFixed(1) + '%';
-                    tr.appendChild(td0);
-                    tr.appendChild(td1);
-                    tr.appendChild(td2);
-                    tb.appendChild(tr);
+                    tr2.appendChild(td0);
+                    tr2.appendChild(td1);
+                    tr2.appendChild(td2);
+                    tb.appendChild(tr2);
                 }
             }
             window.fillQabPerformanceOverviewTable = fillQabPerformanceOverviewTable;
-            var FEES_COLLECTED_BALANCE_MASK = 'RS. •••••••';
-            var FEES_COLLECTED_BALANCE_VISIBLE_KEY = 'nvqf-fees-collected-balance-visible';
+            var HRMS_BUDGET_BALANCE_MASK = 'RS. •••••••';
 
-            function initFeesCollectedBalanceToggle() {
-                var toggle = document.getElementById('fees-collected-balance-toggle');
-                var valueEl = document.getElementById('fees-collected-balance-value');
-                if (!toggle || !valueEl) return;
+            function initHrmsBudgetBalanceToggles() {
+                document.querySelectorAll('.hrms-budget-balance-toggle').forEach(function (toggle) {
+                    var valueId = toggle.id.replace('-toggle', '-value');
+                    var valueEl = document.getElementById(valueId);
+                    if (!valueEl) return;
+                    var storageKey = toggle.getAttribute('data-storage-key') || (toggle.id + '-visible');
 
-                if (!toggle.dataset.bound) {
-                    toggle.dataset.bound = '1';
-                    toggle.addEventListener('click', function () {
-                        var visible = valueEl.getAttribute('data-visible') !== 'true';
-                        applyFeesCollectedBalanceVisibility(valueEl, toggle, visible);
-                    });
-                }
+                    if (!toggle.dataset.bound) {
+                        toggle.dataset.bound = '1';
+                        toggle.addEventListener('click', function () {
+                            var visible = valueEl.getAttribute('data-visible') !== 'true';
+                            applyHrmsBudgetBalanceVisibility(valueEl, toggle, visible, storageKey);
+                        });
+                    }
 
-                var savedVisible = false;
-                try {
-                    savedVisible = sessionStorage.getItem(FEES_COLLECTED_BALANCE_VISIBLE_KEY) === '1';
-                } catch (e) {}
-                applyFeesCollectedBalanceVisibility(valueEl, toggle, savedVisible);
+                    var savedVisible = false;
+                    try {
+                        savedVisible = sessionStorage.getItem(storageKey) === '1';
+                    } catch (e) {}
+                    applyHrmsBudgetBalanceVisibility(valueEl, toggle, savedVisible, storageKey);
+                });
             }
 
-            function applyFeesCollectedBalanceVisibility(valueEl, toggle, visible) {
-                var actualValue = valueEl.getAttribute('data-value') || FEES_COLLECTED_BALANCE_MASK;
-                valueEl.textContent = visible ? actualValue : FEES_COLLECTED_BALANCE_MASK;
+            function applyHrmsBudgetBalanceVisibility(valueEl, toggle, visible, storageKey) {
+                var actualValue = valueEl.getAttribute('data-value') || HRMS_BUDGET_BALANCE_MASK;
+                valueEl.textContent = visible ? actualValue : HRMS_BUDGET_BALANCE_MASK;
                 valueEl.setAttribute('data-visible', visible ? 'true' : 'false');
                 toggle.setAttribute('aria-pressed', visible ? 'true' : 'false');
-                toggle.setAttribute('aria-label', visible ? 'Hide fees collected balance' : 'Show fees collected balance');
-                toggle.setAttribute('title', visible ? 'Hide balance' : 'Show balance');
+                toggle.setAttribute('aria-label', visible ? 'Hide remaining amount' : 'Show remaining amount');
+                toggle.setAttribute('title', visible ? 'Hide remaining' : 'Show remaining');
                 var icon = toggle.querySelector('i');
                 if (icon) {
                     icon.classList.toggle('ri-eye-line', !visible);
                     icon.classList.toggle('ri-eye-off-line', visible);
                 }
                 try {
-                    sessionStorage.setItem(FEES_COLLECTED_BALANCE_VISIBLE_KEY, visible ? '1' : '0');
+                    sessionStorage.setItem(storageKey, visible ? '1' : '0');
                 } catch (e) {}
             }
 
-            window.initFeesCollectedBalanceToggle = initFeesCollectedBalanceToggle;
+            window.initFeesCollectedBalanceToggle = initHrmsBudgetBalanceToggles;
+            window.initHrmsBudgetBalanceToggles = initHrmsBudgetBalanceToggles;
 
             function updateChartAfterFilter(options) {
                 options = options || {};
@@ -3657,34 +3444,6 @@
                 }
                 if (typeof window.initVisitStatusChart === 'function') window.initVisitStatusChart();
                 if (typeof window.fillVisitStatusBreakdown === 'function') window.fillVisitStatusBreakdown();
-                var gradeDistEl = document.querySelector('#registration-grade-distribution-chart');
-                if (gradeDistEl && gradeDistEl.dataset.gradeDistribution) {
-                    try {
-                        var gradeRaw = gradeDistEl.getAttribute('data-grade-distribution');
-                        if (gradeRaw) { window.dashboardData.registrationGradeDistributionDemo = JSON.parse(gradeRaw); }
-                    } catch (e) {}
-                }
-                if (typeof window.initRegistrationGradeDistributionChart === 'function') window.initRegistrationGradeDistributionChart();
-                if (typeof window.fillRegistrationGradeDistributionBreakdown === 'function') window.fillRegistrationGradeDistributionBreakdown();
-                var nvqfLevelEl = document.querySelector('#registration-nvqf-level-wise-chart');
-                if (nvqfLevelEl && nvqfLevelEl.dataset.nvqfLevelWise) {
-                    try {
-                        var nvqfLevelRaw = nvqfLevelEl.getAttribute('data-nvqf-level-wise');
-                        if (nvqfLevelRaw) { window.dashboardData.registrationNvqfLevelWiseDemo = JSON.parse(nvqfLevelRaw); }
-                    } catch (e) {}
-                }
-                if (typeof window.initRegistrationNvqfLevelWiseChart === 'function') window.initRegistrationNvqfLevelWiseChart();
-                if (typeof window.fillRegistrationNvqfLevelWiseBreakdown === 'function') window.fillRegistrationNvqfLevelWiseBreakdown();
-                if (!skipExcluded) {
-                    var tradeWiseEl = document.querySelector('#registration-trade-wise-section');
-                    if (tradeWiseEl && tradeWiseEl.dataset.tradeWise) {
-                        try {
-                            var tradeWiseRaw = tradeWiseEl.getAttribute('data-trade-wise');
-                            if (tradeWiseRaw) { window.dashboardData.registrationTradeWiseDemo = JSON.parse(tradeWiseRaw); }
-                        } catch (e) {}
-                    }
-                    if (typeof window.initRegistrationTradeWiseReport === 'function') window.initRegistrationTradeWiseReport();
-                }
                 var feeEl = document.querySelector("#fee-collection-trends-chart");
                 if (feeEl && feeEl.dataset.trends) {
                     try {
@@ -3772,6 +3531,7 @@
             initFeesCollectedBalanceToggle();
         })();
     </script>
+    @vite('resources/assets/js/hrms-dashboard-filter.js')
     @vite('resources/assets/js/registration-master-filter.js')
     <!-- Apex Charts must load before sales-dashboard.js (chart inits use global ApexCharts) -->
     <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}"></script>
@@ -3789,12 +3549,6 @@
             }
         });
     </script>
-
-    <!-- Registration geographic map (Leaflet + dynamic geo dataset) -->
-    <script src="{{ asset('build/assets/libs/leaflet/leaflet.js') }}"></script>
-    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-    @vite('resources/assets/js/registration-geo-dashboard.js')
-    @vite('resources/assets/js/registration-trade-wise-dashboard.js')
 
     <!-- Swiper JS -->
     <script src="{{ asset('build/assets/libs/swiper/swiper-bundle.min.js') }}"></script>
@@ -3815,21 +3569,20 @@
                     var el = document.querySelector('.dashboard-cards-swiper');
                     if (el) {
                         var slideCount = el.querySelectorAll('.swiper-slide').length;
-                        // Swiper loop needs enough duplicated slides; registration admin has 5 slides only
-                        var useLoop = slideCount >= 8;
                         new Swiper('.dashboard-cards-swiper', {
-                            loop: useLoop,
+                            loop: false,
                             slidesPerView: 1,
                             spaceBetween: 14,
-                            autoplay: { delay: 2000, disableOnInteraction: false },
+                            autoplay: false,
+                            watchOverflow: true,
                             breakpoints: {
-                                500: { slidesPerView: 2, spaceBetween: 14 },
-                                768: { slidesPerView: 3, spaceBetween: 14 },
-                                1024: { slidesPerView: 3, spaceBetween: 14 },
-                                1200: { slidesPerView: 3, spaceBetween: 14 },
-                                1400: { slidesPerView: 4, spaceBetween: 14 },
-                                1600: { slidesPerView: 5, spaceBetween: 14 },
-                                1800: { slidesPerView: 5, spaceBetween: 14 },
+                                500: { slidesPerView: Math.min(2, slideCount), spaceBetween: 14 },
+                                768: { slidesPerView: Math.min(3, slideCount), spaceBetween: 14 },
+                                1024: { slidesPerView: Math.min(3, slideCount), spaceBetween: 14 },
+                                1200: { slidesPerView: Math.min(4, slideCount), spaceBetween: 14 },
+                                1400: { slidesPerView: Math.min(4, slideCount), spaceBetween: 14 },
+                                1600: { slidesPerView: Math.min(4, slideCount), spaceBetween: 14 },
+                                1800: { slidesPerView: Math.min(4, slideCount), spaceBetween: 14 },
                             },
                         });
                     }

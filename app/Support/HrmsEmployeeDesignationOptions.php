@@ -434,7 +434,7 @@ final class HrmsEmployeeDesignationOptions
                 return false;
             }
 
-            $bps = HrmsNavttcRoleLevels::parseBpsFromLevel($des->level);
+            $bps = HrmsNavttcRoleLevels::parseBpsFromLevel($des->payScaleGrade);
             if ($bps === null) {
                 return true;
             }

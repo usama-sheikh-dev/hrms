@@ -85,7 +85,7 @@ final class HrmsAttendanceHistoryReplicator
                         'checkInTime' => $row->checkInTime,
                         'checkOutTime' => $row->checkOutTime,
                         'totalHours' => $row->totalHours,
-                        'status' => $row->status,
+                        'attendanceTypeId' => $row->attendanceTypeId,
                         'checkInNote' => $row->checkInNote,
                         'checkOutNote' => $row->checkOutNote,
                         'markedBy' => $row->markedBy,

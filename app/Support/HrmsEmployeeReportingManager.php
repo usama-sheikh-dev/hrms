@@ -197,8 +197,7 @@ final class HrmsEmployeeReportingManager
             ->where('isActive', true)
             ->whereIn('roleLevelCode', $supervisorCodes)
             ->where($field, $unitId)
-            ->orderBy('firstName')
-            ->orderBy('lastName');
+            ->orderBy('fullName');
 
         if ($excludeEmployeeId) {
             $query->whereKeyNot($excludeEmployeeId);

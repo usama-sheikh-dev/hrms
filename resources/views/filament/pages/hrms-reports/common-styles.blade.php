@@ -93,12 +93,16 @@
     .hrms-report-page .hrms-list-box-header--toolbar .hrms-list-filter-toolbar {
         gap: 0.625rem 0.875rem;
         flex-wrap: wrap;
-        justify-content: flex-start;
+        justify-content: flex-end;
         width: 100%;
         margin-left: 0;
     }
     .hrms-report-page .hrms-list-box-header--stacked-toolbar .hrms-list-filter-toolbar__fields {
         flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+    .hrms-report-page .hrms-list-box-header--stacked-toolbar .hrms-list-filter-toolbar__actions {
+        justify-content: flex-end;
     }
     .hrms-report-filters__field {
         width: 100%;

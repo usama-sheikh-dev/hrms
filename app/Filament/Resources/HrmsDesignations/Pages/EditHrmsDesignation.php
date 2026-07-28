@@ -31,9 +31,9 @@ class EditHrmsDesignation extends EditRecord
 
         return [
             HrmsDeleteAction::make()
-                ->label('Mark as inactive')
-                ->modalHeading('Mark designation as inactive')
-                ->modalSubmitActionLabel('Mark as inactive')
+                ->label('Inactive')
+                ->modalHeading('Inactive')
+                ->modalSubmitActionLabel('Inactive')
                 ->successNotification(
                     fn (DeleteAction $action): Notification => HrmsDesignationResource::deleteSuccessNotification($action->getRecord())
                 )
@@ -102,7 +102,6 @@ class EditHrmsDesignation extends EditRecord
             $data['timeScaleBps'] = null;
             $data['timeScaleDate'] = null;
         }
-        $data['level'] = $data['payScaleGrade'];
 
         if (($this->record->status ?? '') === 'inactive') {
             $data['status'] = 'inactive';

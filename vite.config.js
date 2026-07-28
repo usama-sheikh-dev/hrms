@@ -118,6 +118,7 @@ export default defineConfig({
                 'resources/assets/js/registration-geo-dashboard.js',
                 'resources/assets/js/registration-trade-wise-dashboard.js',
                 'resources/assets/js/registration-master-filter.js',
+                'resources/assets/js/hrms-dashboard-filter.js',
                 'resources/assets/js/search-results.js',
                 'resources/assets/js/select.js',
                 'resources/assets/js/select2.js',

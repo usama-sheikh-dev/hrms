@@ -16,6 +16,7 @@ final class HrmsEmployeeEmploymentTypeChange
 {
     /**
      * Clear fields that do not apply to the selected employment type.
+     * Form-only term inputs (months/days/expiry snapshots) are stripped before persist.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -42,20 +43,12 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['deputationFileNo'] = null;
         }
 
-        $data['deputationExtensionYears'] = null;
-        $data['deputationExtendedFrom'] = null;
-        $data['deputationExpiryDate'] = null;
-
         if (! HrmsEmployeeForm::isContractEmploymentType($typeId)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
             $data['contractScheme'] = null;
             $data['projectId'] = null;
-            $data['initialContractPeriodMonths'] = null;
-            $data['contractInitialExpiryDate'] = null;
         } elseif (HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
             $data['contractScheme'] = null;
-            $data['initialContractPeriodMonths'] = null;
-            $data['contractInitialExpiryDate'] = null;
         } elseif (HrmsEmployeeForm::isContractSpps($typeId, $data['contractScheme'] ?? null)) {
             $data['contractScheme'] = 'spps';
             $data['projectId'] = null;
@@ -66,16 +59,11 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['projectId'] = null;
         }
 
-        $data['contractExtensionMonths'] = null;
-        $data['contractExtendedFrom'] = null;
-        $data['contractExpiryDate'] = null;
-
         if (
             ! HrmsEmployeeForm::isResourcePersonEmploymentType($typeId)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($typeId)
         ) {
-            $data['resourcePersonTermDays'] = null;
-            $data['resourcePersonExpiryDate'] = null;
+            unset($data['resourcePersonTermDays'], $data['resourcePersonExpiryDate']);
         } else {
             if (! filled($data['resourcePersonTermDays'] ?? null)) {
                 $data['resourcePersonTermDays'] = 89;
@@ -101,6 +89,7 @@ final class HrmsEmployeeEmploymentTypeChange
 
     /**
      * Recompute derived dates / duration from form state (dates as Y-m-d).
+     * Form-only keys (contractInitialExpiryDate, resourcePersonExpiryDate, months/days) may be set for UI.
      *
      * @param  array<string, mixed>  $form
      * @return array<string, mixed>
@@ -118,6 +107,7 @@ final class HrmsEmployeeEmploymentTypeChange
             $form['contractInitialExpiryDate'] = ($joining && $months && $months > 0)
                 ? $joining->copy()->addMonths($months)->toDateString()
                 : null;
+            $form['dateOfRetirement'] = $form['contractInitialExpiryDate'];
         }
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
@@ -127,6 +117,7 @@ final class HrmsEmployeeEmploymentTypeChange
             $form['deputationCompletionDate'] = ($joining && $years > 0)
                 ? $joining->copy()->addYears($years)->toDateString()
                 : null;
+            $form['dateOfRetirement'] = $form['deputationCompletionDate'];
         }
 
         if (
@@ -150,19 +141,42 @@ final class HrmsEmployeeEmploymentTypeChange
         $type = filled($typeId) ? HrmsEmployeeType::query()->find((int) $typeId) : null;
         if ($type instanceof HrmsEmployeeType) {
             $terms = HrmsEmployeeTypeTerms::resolve($type, $dob, $joining);
-            if (
-                HrmsEmployeeForm::isRegularEmploymentType($typeId)
-                || HrmsEmployeeForm::isDeputationEmploymentType($typeId)
-            ) {
+            if (HrmsEmployeeForm::isRegularEmploymentType($typeId)) {
                 $form['dateOfRetirement'] = $terms['dateOfRetirement'];
                 $form['duration'] = $terms['duration'];
-            } elseif (HrmsEmployeeForm::isContractEmploymentType($typeId)) {
-                $form['dateOfRetirement'] = $form['contractInitialExpiryDate'] ?? null;
+            } elseif (
+                HrmsEmployeeForm::isDeputationEmploymentType($typeId)
+                || HrmsEmployeeForm::isContractEmploymentType($typeId)
+            ) {
                 $form['duration'] = $terms['duration'];
             }
         }
 
         return $form;
+    }
+
+    /**
+     * Strip form-only term fields before mass-assignment on the employee.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function stripTermFormFields(array $data): array
+    {
+        unset(
+            $data['initialContractPeriodMonths'],
+            $data['contractInitialExpiryDate'],
+            $data['contractExtensionMonths'],
+            $data['contractExtendedFrom'],
+            $data['contractExpiryDate'],
+            $data['deputationExtensionYears'],
+            $data['deputationExtendedFrom'],
+            $data['deputationExpiryDate'],
+            $data['resourcePersonTermDays'],
+            $data['resourcePersonExpiryDate'],
+        );
+
+        return $data;
     }
 
     public static function payScaleGradeForDesignation(mixed $designationId): ?string
@@ -173,7 +187,7 @@ final class HrmsEmployeeEmploymentTypeChange
 
         $designation = HrmsDesignation::query()
             ->whereKey((int) $designationId)
-            ->first(['id', 'payScaleGrade', 'level']);
+            ->first(['id', 'payScaleGrade']);
 
         if (! $designation) {
             return null;
@@ -183,7 +197,7 @@ final class HrmsEmployeeEmploymentTypeChange
             return (string) $designation->payScaleGrade;
         }
 
-        return filled($designation->level) ? (string) $designation->level : null;
+        return null;
     }
 
     /**

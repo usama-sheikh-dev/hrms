@@ -79,15 +79,20 @@
 
                     @if($canHrms)
                         @php
+                            $isAdPortalUser = \App\Support\HrmsAdPortalAccess::isAssistantDirector($sidebarUser);
+                        @endphp
+
+                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser))
+                        @php
                             $orgMenuOpen = \App\Support\HrmsOrganogram::sidebarOrganizationMenuIsOpen();
                         @endphp
-                        <li class="slide has-sub {{ $orgMenuOpen ? 'open' : '' }}">
-                            <a href="javascript:void(0);" class="side-menu__item {{ $orgMenuOpen ? 'active' : '' }}">
+                        <li class="slide has-sub {{ $orgMenuOpen ? 'open' : '' }}" @if($orgMenuOpen) data-nvqf-keep-open="1" @endif data-nvqf-org-menu="1">
+                            <a href="javascript:void(0);" class="side-menu__item {{ $orgMenuOpen ? 'active' : '' }}" aria-expanded="{{ $orgMenuOpen ? 'true' : 'false' }}">
                                 <x-hrms.sidebar-icon name="organization" />
                                 <span class="side-menu__label">{{ __('Organization') }}</span>
                                 <i class="ri-arrow-right-s-line side-menu__angle" aria-hidden="true"></i>
                             </a>
-                            <ul class="slide-menu child1">
+                            <ul class="slide-menu child1" @if($orgMenuOpen) style="display: block;" @endif>
                                 @foreach(\App\Support\HrmsOrganogram::sidebarLevels() as $orgLevel)
                                     @php
                                         $orgActive = \App\Support\HrmsOrganogram::routeIsActiveLevel($orgLevel);
@@ -102,15 +107,35 @@
                                 @endforeach
                             </ul>
                         </li>
+                        @endif
 
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
+                        @if(\App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read'))
+                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && ! in_array(request()->query('focus'), ['house_requisition', 'medical_reimbursement'], true) ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && ! in_array(request()->query('focus'), ['house_requisition', 'medical_reimbursement'], true) ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
                                 <span class="side-menu__label">{{ __('Employee') }}</span>
                             </a>
                         </li>
+                        @endif
 
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_ATTENDANCE', 'read'))
+                        @if($isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageHouseRequisition($sidebarUser))
+                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'house_requisition' ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}?focus=house_requisition" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'house_requisition' ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="employee" />
+                                <span class="side-menu__label">{{ __('House Requisition') }}</span>
+                            </a>
+                        </li>
+                        @endif
+                        @if($isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement($sidebarUser))
+                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'medical_reimbursement' ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}?focus=medical_reimbursement" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'medical_reimbursement' ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="employee" />
+                                <span class="side-menu__label">{{ __('Medical Reimbursement') }}</span>
+                            </a>
+                        </li>
+                        @endif
+
+                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser))
                         <li class="slide {{ request()->routeIs('filament.admin.resources.attendances.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_ATTENDANCES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.attendances.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="attendance" />
@@ -118,7 +143,7 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_LEAVE', 'read'))
+                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser))
                         <li class="slide {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="leave" />
@@ -126,7 +151,7 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_RECRUITMENT', 'read'))
+                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser))
                         <li class="slide {{ request()->routeIs('filament.admin.resources.jobs.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_JOBS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.jobs.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="jobs" />

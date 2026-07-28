@@ -36,7 +36,6 @@
                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Accommodation') }}</th>
                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Paid From') }}</th>
                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Paid To') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Balance') }}</th>
                         <th class="px-3 py-2 text-end text-xs font-semibold text-slate-700 w-12"></th>
                     </tr>
                 </thead>
@@ -46,7 +45,6 @@
                             <td class="px-3 py-2 text-sm text-slate-800">{{ $row['typeOfAccommodation'] }}</td>
                             <td class="px-3 py-2 text-sm text-slate-600">{{ $row['paidFromDate'] }}</td>
                             <td class="px-3 py-2 text-sm text-slate-600">{{ $row['paidToDate'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['balance'] }}</td>
                             <td class="px-3 py-2 text-end">
                                 <button type="button" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger" wire:click="deleteHouseRequisitionAction({{ $row['id'] }})" wire:loading.attr="disabled" title="{{ __('Remove') }}">
                                     <i class="ri-delete-bin-line"></i>
@@ -182,23 +180,6 @@
         <x-reusable-text-field wireModel="houseRequisitionForm.amountPaidForThePeriod" :label="__('Amount paid for the period')" errorKey="houseRequisitionForm.amountPaidForThePeriod" type="number" :colSpan="$twoCol" />
     </div>
 @endif
-
-<h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('Budget Status') }}</h4>
-<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Budget allocated for the FY') }}</label>
-        <input type="number" step="0.01" wire:model.live="houseRequisitionForm.budgetAllocatedForTheFy" class="form-control w-full" />
-    </div>
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Reappropriation') }}</label>
-        <input type="number" step="0.01" wire:model.live="houseRequisitionForm.reappropriation" class="form-control w-full" />
-    </div>
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Expenditure') }}</label>
-        <input type="number" step="0.01" wire:model.live="houseRequisitionForm.expenditure" class="form-control w-full" />
-    </div>
-    <x-reusable-text-field wireModel="houseRequisitionForm.balance" :label="__('Balance')" :readonly="true" :colSpan="$twoCol" />
-</div>
 
 <div class="flex justify-end gap-2">
     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>

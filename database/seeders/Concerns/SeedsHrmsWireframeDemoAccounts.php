@@ -46,25 +46,10 @@ trait SeedsHrmsWireframeDemoAccounts
             'AF' => (int) (HrmsOrgWing::query()->where('externalId', 'org-wing-af')->value('id') ?? 0),
         ];
 
-        $managerIds = [];
-        $assistantDirectorEmployeeId = HrmsEmployee::query()
-            ->whereHas('user', fn ($q) => $q->where('username', 'assistant.director'))
-            ->value('id');
-
-        if (! $assistantDirectorEmployeeId) {
-            $assistantDirectorEmployeeId = HrmsEmployee::query()
-                ->where('email', 'assistant.director@hrms.demo')
-                ->value('id');
-        }
-
-        if ($assistantDirectorEmployeeId) {
-            $managerIds['assistant.director'] = (int) $assistantDirectorEmployeeId;
-        }
-
         foreach ($accounts as $row) {
             $loginId = $this->upsertDemoLogin(
                 (string) $row['username'],
-                $row['firstName'].' '.$row['lastName'],
+                $this->resolveDemoDisplayName($row),
                 $password,
                 $systemId,
             );
@@ -72,7 +57,11 @@ trait SeedsHrmsWireframeDemoAccounts
                 continue;
             }
 
-            $this->assignDemoUserRole($loginId, (string) $row['hrmsRole'], $systemId, $seederNotes);
+            $roleCode = trim((string) ($row['hrmsRole'] ?? ''));
+            if ($roleCode !== '') {
+                $this->assignDemoUserRole($loginId, $roleCode, $systemId, $seederNotes);
+            }
+
 
             $wingKey = (string) ($row['wingKey'] ?? 'PD');
             $fallbackWingId = $wings[$wingKey] ?? $wings['PD'];
@@ -80,20 +69,14 @@ trait SeedsHrmsWireframeDemoAccounts
                 (string) $row['designationTitle'],
                 $fallbackWingId,
             );
-            $managerId = isset($row['managerKey']) ? ($managerIds[$row['managerKey']] ?? null) : null;
 
-            $employeeId = $this->upsertDemoEmployee(
+            $this->upsertDemoEmployee(
                 $row,
                 $loginId,
                 $designationId,
                 $orgWingId,
                 $employeeTypeId,
-                $managerId,
             );
-
-            if ($employeeId > 0) {
-                $managerIds[$row['username']] = $employeeId;
-            }
         }
 
         if ($this->command) {
@@ -243,6 +226,14 @@ trait SeedsHrmsWireframeDemoAccounts
     }
 
     /**
+     * @param  array<string, mixed>  $row
+     */
+    private function resolveDemoDisplayName(array $row): string
+    {
+        return trim((string) ($row['fullName'] ?? ''));
+    }
+
+    /**
      * @return array{designationId: int, orgWingId: int}
      */
     private function resolveDemoDesignation(string $title, int $fallbackOrgWingId): array
@@ -259,7 +250,6 @@ trait SeedsHrmsWireframeDemoAccounts
             $des = HrmsDesignation::query()->create([
                 'name' => $title,
                 'orgWingId' => $fallbackOrgWingId > 0 ? $fallbackOrgWingId : null,
-                'level' => 'HQ',
                 'status' => 'active',
             ]);
         }
@@ -279,22 +269,19 @@ trait SeedsHrmsWireframeDemoAccounts
         int $designationId,
         int $orgWingId,
         int $employeeTypeId,
-        ?int $managerId,
     ): int {
         $email = strtolower($row['username']).'@hrms.demo';
-        $code = (string) ($row['employeeCode'] ?? 'DEMO-'.substr(strtoupper(preg_replace('/[^A-Z]/', '', $row['lastName'])), 0, 6));
+        $code = (string) ($row['employeeCode'] ?? 'DEMO-'.substr(strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) ($row['username'] ?? ''))), 0, 6));
 
         $attributes = [
             'employeeCode' => $code,
-            'firstName' => $row['firstName'],
-            'lastName' => $row['lastName'],
+            'fullName' => $this->resolveDemoDisplayName($row),
             'email' => $email,
             'phone' => '03001234567',
             'orgWingId' => $orgWingId > 0 ? $orgWingId : null,
             'designationId' => $designationId,
             'roleLevelCode' => $row['roleLevelCode'],
             'employeeTypeId' => $employeeTypeId,
-            'managerId' => $managerId,
             'joiningDate' => now()->subYears(2)->toDateString(),
             'status' => 'active',
             'isActive' => true,

@@ -26,10 +26,6 @@ class HrmsEmployeeMedicalReimbursement extends Model
         'reimbursementAmount',
         'dateOfSanction',
         'natureOfTreatment',
-        'budgetAllocatedForTheFy',
-        'reappropriation',
-        'expenditure',
-        'balance',
     ];
 
     protected function casts(): array
@@ -38,10 +34,6 @@ class HrmsEmployeeMedicalReimbursement extends Model
             'employeeId' => 'integer',
             'reimbursementAmount' => 'decimal:2',
             'dateOfSanction' => 'date',
-            'budgetAllocatedForTheFy' => 'decimal:2',
-            'reappropriation' => 'decimal:2',
-            'expenditure' => 'decimal:2',
-            'balance' => 'decimal:2',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];

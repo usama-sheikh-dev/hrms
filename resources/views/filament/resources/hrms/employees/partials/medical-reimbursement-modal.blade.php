@@ -32,7 +32,6 @@
                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Amount') }}</th>
                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Date of sanction') }}</th>
                         <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Nature') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Balance') }}</th>
                         <th class="px-3 py-2 text-end text-xs font-semibold text-slate-700 w-12"></th>
                     </tr>
                 </thead>
@@ -42,7 +41,6 @@
                             <td class="px-3 py-2 text-sm text-slate-800">{{ $row['amount'] }}</td>
                             <td class="px-3 py-2 text-sm text-slate-600">{{ $row['dateOfSanction'] }}</td>
                             <td class="px-3 py-2 text-sm text-slate-600">{{ $row['nature'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['balance'] }}</td>
                             <td class="px-3 py-2 text-end">
                                 <button type="button" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger" wire:click="deleteMedicalReimbursementAction({{ $row['id'] }})" wire:loading.attr="disabled" title="{{ __('Remove') }}">
                                     <i class="ri-delete-bin-line"></i>
@@ -79,23 +77,6 @@
             <option value="{{ $value }}">{{ $label }}</option>
         @endforeach
     </x-hrms.form-select-field>
-</div>
-
-<h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('Budget Status') }}</h4>
-<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Budget allocated for the FY') }}</label>
-        <input type="number" step="0.01" wire:model.live="medicalReimbursementForm.budgetAllocatedForTheFy" class="form-control w-full" />
-    </div>
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Reappropriation') }}</label>
-        <input type="number" step="0.01" wire:model.live="medicalReimbursementForm.reappropriation" class="form-control w-full" />
-    </div>
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Expenditure') }}</label>
-        <input type="number" step="0.01" wire:model.live="medicalReimbursementForm.expenditure" class="form-control w-full" />
-    </div>
-    <x-reusable-text-field wireModel="medicalReimbursementForm.balance" :label="__('Balance')" :readonly="true" :colSpan="$twoCol" />
 </div>
 
 <div class="flex justify-end gap-2">
