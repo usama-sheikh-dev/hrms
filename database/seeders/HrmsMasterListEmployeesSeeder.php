@@ -97,17 +97,17 @@ class HrmsMasterListEmployeesSeeder extends Seeder
             })
             ->where('email', 'not like', '%@hrms-analytics.local')
             ->where(function ($q): void {
-                $q->whereNull('userId')->orWhere('userId', 0);
+                $q->whereNull('uid')->orWhere('uid', 0);
             })
             ->update(['isActive' => false]);
 
-        // ESS demo logins (userId linked) must stay active for employee self-service.
+        // ESS demo logins (uid linked) must stay active for employee self-service.
         HrmsEmployee::query()
             ->where(function ($q): void {
                 $q->where('email', 'like', '%@hrms.demo')
                     ->orWhere('email', 'like', '%@hrms-sample.local');
             })
-            ->where('userId', '>', 0)
+            ->where('uid', '>', 0)
             ->update(['isActive' => true]);
 
         $this->command?->info('HrmsMasterListEmployeesSeeder: synced '.count($rows).' MasterList employees (unlinked demo accounts deactivated for analytics).');

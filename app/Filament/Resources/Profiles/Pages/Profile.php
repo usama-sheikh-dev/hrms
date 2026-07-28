@@ -215,7 +215,7 @@ class Profile extends Page
         }
 
         $employee = HrmsEmployee::query()
-            ->where('userId', (int) $user->getAuthIdentifier())
+            ->where('uid', (int) $user->getAuthIdentifier())
             ->first();
 
         if ($employee) {

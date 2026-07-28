@@ -62,7 +62,7 @@ class HrmsEssDemoDataSeeder extends Seeder
         $loginId = User::query()->where('username', self::DEMO_USERNAME)->value('loginId');
         if ($loginId) {
             $byUser = HrmsEmployee::query()
-                ->where('userId', $loginId)
+                ->where('uid', $loginId)
                 ->where('isActive', true)
                 ->first();
             if ($byUser) {

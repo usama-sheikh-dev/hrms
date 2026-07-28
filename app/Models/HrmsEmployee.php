@@ -88,7 +88,7 @@ class HrmsEmployee extends Model
         'domicileDistrictId',
         'placeOfBirth',
         'qualificationId',
-        'userId',
+        'uid',
     ];
 
     protected function casts(): array
@@ -108,7 +108,7 @@ class HrmsEmployee extends Model
             'domicileProvinceId' => 'integer',
             'domicileDistrictId' => 'integer',
             'qualificationId' => 'integer',
-            'userId' => 'integer',
+            'uid' => 'integer',
             'initialDeputationPeriodYears' => 'integer',
             'isActive' => 'boolean',
             'dateOfBirth' => 'date',
@@ -304,7 +304,7 @@ class HrmsEmployee extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'userId', 'loginId');
+        return $this->belongsTo(User::class, 'uid', 'loginId');
     }
 
     public function getFullNameAttribute(): string

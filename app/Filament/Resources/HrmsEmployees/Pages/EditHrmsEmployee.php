@@ -195,7 +195,7 @@ class EditHrmsEmployee extends EditRecord
     {
         $data['status'] = $this->record->status ?? 'active';
         $data['isActive'] = (bool) $this->record->isActive;
-        $data['userId'] = $this->record->userId;
+        $data['uid'] = $this->record->uid;
         unset($data['pendingDocuments']);
 
         if (! HrmsAdPortalAccess::canManageEmployeeTypeId($data['employeeTypeId'] ?? null)) {

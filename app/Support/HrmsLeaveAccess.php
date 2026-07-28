@@ -55,7 +55,7 @@ final class HrmsLeaveAccess
         }
 
         $id = HrmsEmployee::query()
-            ->where('userId', (int) $user->getAuthIdentifier())
+            ->where('uid', (int) $user->getAuthIdentifier())
             ->where('isActive', true)
             ->value('id');
 

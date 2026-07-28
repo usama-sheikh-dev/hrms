@@ -205,7 +205,7 @@ class User extends Authenticatable
 
         if (Schema::hasTable('hrms_employees')) {
             $fromEmployee = HrmsEmployee::query()
-                ->where('userId', (int) $this->getAuthIdentifier())
+                ->where('uid', (int) $this->getAuthIdentifier())
                 ->value('profilePhoto');
 
             if (filled($fromEmployee)) {

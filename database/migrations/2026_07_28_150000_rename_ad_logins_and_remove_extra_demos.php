@@ -119,9 +119,15 @@ return new class extends Migration
                     $employeeUpdate['lastName'] = 'II';
                 }
             }
-            DB::table('hrms_employees')
-                ->where('userId', $row->loginId)
-                ->update($employeeUpdate);
+            $loginFk = Schema::hasColumn('hrms_employees', 'uid')
+                ? 'uid'
+                : (Schema::hasColumn('hrms_employees', 'userId') ? 'userId' : null);
+
+            if ($loginFk) {
+                DB::table('hrms_employees')
+                    ->where($loginFk, $row->loginId)
+                    ->update($employeeUpdate);
+            }
         }
     }
 
@@ -155,9 +161,15 @@ return new class extends Migration
         }
 
         if (Schema::hasTable('hrms_employees')) {
-            $employeeIds = DB::table('hrms_employees')->where('userId', $loginId)->pluck('id');
-            foreach ($employeeIds as $employeeId) {
-                $this->deleteEmployeeCascade((int) $employeeId);
+            $loginFk = Schema::hasColumn('hrms_employees', 'uid')
+                ? 'uid'
+                : (Schema::hasColumn('hrms_employees', 'userId') ? 'userId' : null);
+
+            if ($loginFk) {
+                $employeeIds = DB::table('hrms_employees')->where($loginFk, $loginId)->pluck('id');
+                foreach ($employeeIds as $employeeId) {
+                    $this->deleteEmployeeCascade((int) $employeeId);
+                }
             }
         }
 

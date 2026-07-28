@@ -194,7 +194,7 @@ final class HrmsAdPortalAccess
         }
 
         $id = HrmsEmployee::query()
-            ->where('userId', (int) $user->getAuthIdentifier())
+            ->where('uid', (int) $user->getAuthIdentifier())
             ->where('isActive', true)
             ->value('id');
 

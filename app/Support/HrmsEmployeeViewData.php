@@ -48,7 +48,7 @@ final class HrmsEmployeeViewData
     {
         return HrmsEmployee::query()
             ->with(self::relations())
-            ->where('userId', $loginId)
+            ->where('uid', $loginId)
             ->where('isActive', true)
             ->first();
     }

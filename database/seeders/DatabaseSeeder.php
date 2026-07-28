@@ -44,6 +44,7 @@ class DatabaseSeeder extends Seeder
             HrmsDropEmployeeManagerIdSeeder::class, // drop legacy managerId (no reporting-manager concept)
             HrmsDropEmployeeTermColumnsSeeder::class, // drop term/extension snapshots (use dateOfRetirement + appointment_periods)
             HrmsDropEmployeeFirstLastNameSeeder::class, // drop firstName/lastName (use fullName only)
+            HrmsRenameEmployeeUserIdToUidSeeder::class, // rename userId → uid (login.loginId)
             HrmsEmployeeServiceRecordsTableSeeder::class, // service records table (split from postings)
             HrmsLeaveTypesSeeder::class,
             HrmsSanctionedStrengthSeeder::class,

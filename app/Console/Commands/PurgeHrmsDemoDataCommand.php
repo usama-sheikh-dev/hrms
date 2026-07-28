@@ -175,11 +175,11 @@ class PurgeHrmsDemoDataCommand extends Command
             ->map(fn ($id): int => (int) $id)
             ->all();
 
-        if ($employeeIds !== [] && Schema::hasColumn('hrms_employees', 'userId')) {
+        if ($employeeIds !== [] && Schema::hasColumn('hrms_employees', 'uid')) {
             $fromEmployees = DB::table('hrms_employees')
                 ->whereIn('id', $employeeIds)
-                ->whereNotNull('userId')
-                ->pluck('userId')
+                ->whereNotNull('uid')
+                ->pluck('uid')
                 ->map(fn ($id): int => (int) $id)
                 ->all();
             $ids = array_merge($ids, $fromEmployees);

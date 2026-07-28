@@ -285,7 +285,7 @@ trait SeedsHrmsWireframeDemoAccounts
             'joiningDate' => now()->subYears(2)->toDateString(),
             'status' => 'active',
             'isActive' => true,
-            'userId' => $loginId,
+            'uid' => $loginId,
             ...($row['placement'] ?? []),
         ];
 
