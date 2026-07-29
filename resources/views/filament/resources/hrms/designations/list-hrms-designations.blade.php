@@ -43,7 +43,7 @@
                                     />
                                 </x-slot:fields>
                                 <x-slot:actions>
-                                    <x-hrms.list-filter-search placeholder="Search name, level, or employment type..." :compact="true" />
+                                    <x-hrms.list-filter-search placeholder="Search name, pay scale, or employment type..." :compact="true" />
                                     <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all' || ($this->employeeTypeFilter ?? 'all') !== 'all'" />
                                 </x-slot:actions>
                             </x-hrms.list-filter-toolbar>
@@ -152,15 +152,15 @@
                                                                         window.addEventListener('confirmation-modal:result', handler);
                                                                         window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                             id: rid,
-                                                                            title: 'Mark designation as inactive',
+                                                                            title: 'Inactive',
                                                                             message: 'This will mark the designation as inactive. You can still see it when filtering by inactive or all.',
-                                                                            acceptText: 'Mark as inactive',
+                                                                            acceptText: 'Inactive',
                                                                             cancelText: 'Cancel',
                                                                             variant: 'danger',
                                                                         }}));
                                                                     "
                                                                 >
-                                                                    <i class="ri-forbid-line me-2"></i>Mark as inactive
+                                                                    <i class="ri-forbid-line me-2"></i>Inactive
                                                                 </a>
                                                             </li>
                                                         @endif

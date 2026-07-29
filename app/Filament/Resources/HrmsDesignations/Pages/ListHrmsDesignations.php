@@ -105,7 +105,29 @@ class ListHrmsDesignations extends ListRecords
     public function getTableRecords(): LengthAwarePaginator
     {
         $query = HrmsDesignation::query()
-            ->with(['employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name')]);
+            ->with(['employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name')])
+            // Hide untyped clone rows when another same-name designation already has employment types.
+            ->where(function ($q): void {
+                $q->whereHas('employeeTypes')
+                    ->orWhereNotNull('employeeTypeId')
+                    ->orWhereNotExists(function ($sub): void {
+                        $sub->selectRaw(1)
+                            ->from('hrms_designations as sibling')
+                            ->whereRaw('LOWER(TRIM(sibling.name)) = LOWER(TRIM(hrms_designations.name))')
+                            ->whereColumn('sibling.id', '!=', 'hrms_designations.id')
+                            ->where(function ($typed): void {
+                                $typed->whereNotNull('sibling.employeeTypeId')
+                                    ->orWhereExists(function ($pivot): void {
+                                        $pivot->selectRaw(1)
+                                            ->from('hrms_designation_employee_types')
+                                            ->whereColumn(
+                                                'hrms_designation_employee_types.designationId',
+                                                'sibling.id',
+                                            );
+                                    });
+                            });
+                    });
+            });
 
         if ($this->statusFilter === 'active') {
             $query->where('hrms_designations.status', 'active');
@@ -125,7 +147,6 @@ class ListHrmsDesignations extends ListRecords
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
                 $q->where('hrms_designations.name', 'LIKE', $search)
-                    ->orWhere('hrms_designations.level', 'LIKE', $search)
                     ->orWhere('hrms_designations.payScaleGrade', 'LIKE', $search)
                     ->orWhereHas('orgWing', function ($wq) use ($search): void {
                         $wq->where('name', 'LIKE', $search);
@@ -138,7 +159,7 @@ class ListHrmsDesignations extends ListRecords
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
-        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'level', 'status'], true)) {
+        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'payScaleGrade', 'status'], true)) {
             $query->orderBy('hrms_designations.'.$this->sortColumn, $dir);
         } else {
             $query->orderBy('hrms_designations.name', 'asc');

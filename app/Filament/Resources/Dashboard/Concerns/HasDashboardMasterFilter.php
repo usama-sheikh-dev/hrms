@@ -409,9 +409,8 @@ trait HasDashboardMasterFilter
             'carousel-card-private' => (int) ($keyMetrics['instituteTypePrivate'] ?? 0),
             'carousel-card-applications' => (int) ($adminKpis['applications'] ?? 0),
             'carousel-card-visit-pending' => (int) ($adminKpis['visit_pending'] ?? 0),
-            'carousel-card-visit-visited' => (int) ($adminKpis['visit_visited'] ?? 0),
-            'carousel-card-visit-recommended' => (int) ($adminKpis['visit_recommended'] ?? 0),
-            'carousel-card-visit-not-recommended' => (int) ($adminKpis['visit_not_recommended'] ?? 0),
+            'carousel-card-on-deputation' => (int) ($adminKpis['on_deputation'] ?? 0),
+            'carousel-card-open-positions' => (int) ($adminKpis['open_positions'] ?? 0),
         ];
 
         if (! empty($instituteKpis)) {

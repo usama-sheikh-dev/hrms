@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\Auth;
  *
  * AD-I: Regular, Deputation, Resource Person, Contract (SPPS)
  * AD-II: Short Term, Contract (PSDP), House Requisition, Medical Reimbursement
- * Both: Knowledge Hub, hierarchy-scoped Reports, own Dashboard
- * Settings: HRMS Administrator only
+ * Both: Knowledge Hub, hierarchy-scoped Reports, admin Dashboard (shared for now)
+ * Hidden from both ADs: Organization, Job Postings, Attendance, Leave, Settings
+ * Settings: Administrator (full) + Director (read-only via permissions)
  */
 final class HrmsAdPortalAccess
 {
@@ -51,6 +52,13 @@ final class HrmsAdPortalAccess
         return $user->hasRoleInSystem(['HRMS_ADMIN', 'admin'], $sid);
     }
 
+    public static function isDirector(?User $user = null): bool
+    {
+        $user = self::user($user);
+
+        return $user !== null && $user->hasRoleInSystem('HRMS_DIRECTOR', Hrms::systemId());
+    }
+
     public static function isAdI(?User $user = null): bool
     {
         $user = self::user($user);
@@ -71,11 +79,29 @@ final class HrmsAdPortalAccess
     }
 
     /**
-     * Settings master data — Administrator only (not AD-I / AD-II).
+     * Organization / Jobs / Attendance / Leave — never shown to AD-I / AD-II.
+     */
+    public static function canAccessAdminModuleNav(string $permissionCode, ?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user || self::isAssistantDirector($user)) {
+            return false;
+        }
+
+        return Hrms::can($user, $permissionCode, 'read');
+    }
+
+    /**
+     * Settings: Administrator + Director (read via seeded permissions). Hidden from ADs.
      */
     public static function canAccessSettings(?User $user = null): bool
     {
-        return self::isAdmin($user);
+        $user = self::user($user);
+        if (! $user || self::isAssistantDirector($user)) {
+            return false;
+        }
+
+        return self::isAdmin($user) || self::isDirector($user);
     }
 
     public static function canManageHouseRequisition(?User $user = null): bool
@@ -168,7 +194,7 @@ final class HrmsAdPortalAccess
         }
 
         $id = HrmsEmployee::query()
-            ->where('userId', (int) $user->getAuthIdentifier())
+            ->where('uid', (int) $user->getAuthIdentifier())
             ->where('isActive', true)
             ->value('id');
 
@@ -176,7 +202,7 @@ final class HrmsAdPortalAccess
     }
 
     /**
-     * Self + all recursive direct reports via managerId.
+     * Legacy managerId hierarchy removed — AD scope is employment-type only.
      *
      * @return list<int>|null null = unrestricted
      */
@@ -191,33 +217,8 @@ final class HrmsAdPortalAccess
             return null;
         }
 
-        $rootId = self::authEmployeeId($user);
-        if ($rootId === null) {
-            return [];
-        }
-
-        $ids = [$rootId];
-        $frontier = [$rootId];
-        $guard = 0;
-
-        while ($frontier !== [] && $guard < 50) {
-            $guard++;
-            $children = HrmsEmployee::query()
-                ->whereIn('managerId', $frontier)
-                ->pluck('id')
-                ->map(fn ($id): int => (int) $id)
-                ->all();
-
-            $new = array_values(array_diff($children, $ids));
-            if ($new === []) {
-                break;
-            }
-
-            $ids = [...$ids, ...$new];
-            $frontier = $new;
-        }
-
-        return array_values(array_unique($ids));
+        // No reporting-manager tree in current HRMS; do not restrict by managerId.
+        return null;
     }
 
     /**

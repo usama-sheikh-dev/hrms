@@ -7,7 +7,9 @@
 @php
     /** @var \App\Models\HrmsEmployee $employee */
     use App\Models\HrmsEmployeeTransfer;
-    $postings = $employee->relationLoaded('postings') ? $employee->postings : $employee->postings()->get();
+    $serviceRecords = $employee->relationLoaded('serviceRecords')
+        ? $employee->serviceRecords
+        : $employee->serviceRecords()->get();
     $disciplinary = $employee->relationLoaded('disciplinaryActions') ? $employee->disciplinaryActions : $employee->disciplinaryActions()->get();
     $houseRequisitions = $employee->relationLoaded('houseRequisitions') ? $employee->houseRequisitions : $employee->houseRequisitions()->get();
     $medicalReimbursements = $employee->relationLoaded('medicalReimbursements') ? $employee->medicalReimbursements : $employee->medicalReimbursements()->get();
@@ -17,10 +19,13 @@
     $appointmentPeriods = $employee->relationLoaded('appointmentPeriods')
         ? $employee->appointmentPeriods
         : $employee->appointmentPeriods()->with('employeeType')->get();
+    $deputations = $employee->relationLoaded('deputations')
+        ? $employee->deputations
+        : $employee->deputations()->with('deputationAgainstDesignation')->get();
     $formatDate = fn ($date) => $date?->format('M j, Y') ?? '—';
 @endphp
 
-@if($showServiceRecords && $postings->isNotEmpty())
+@if($showServiceRecords && $serviceRecords->isNotEmpty())
     <div class="mb-5">
         <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Service records') }}</h4>
         <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
@@ -35,7 +40,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach($postings as $row)
+                    @foreach($serviceRecords as $row)
                         <tr>
                             <td class="px-4 py-3">{{ $row->sanctionedDesignation ?: '—' }}</td>
                             <td class="px-4 py-3">{{ $row->workingAsDesignation ?: '—' }}</td>
@@ -56,7 +61,7 @@
     </div>
 @endif
 
-@if($showHrActions && ($disciplinary->isNotEmpty() || $houseRequisitions->isNotEmpty() || $medicalReimbursements->isNotEmpty() || $transfers->isNotEmpty() || $appointmentPeriods->isNotEmpty()))
+@if($showHrActions && ($disciplinary->isNotEmpty() || $houseRequisitions->isNotEmpty() || $medicalReimbursements->isNotEmpty() || $transfers->isNotEmpty() || $appointmentPeriods->isNotEmpty() || $deputations->isNotEmpty()))
     <div class="mb-2">
         <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('HR actions history') }}</h4>
     </div>
@@ -103,7 +108,6 @@
                     <tr>
                         <th class="text-start px-4 py-2">{{ __('Accommodation') }}</th>
                         <th class="text-start px-4 py-2">{{ __('Employment Type') }}</th>
-                        <th class="text-start px-4 py-2">{{ __('Balance') }}</th>
                         <th class="text-start px-4 py-2">{{ __('Recorded') }}</th>
                     </tr>
                 </thead>
@@ -112,7 +116,6 @@
                         <tr>
                             <td class="px-4 py-2">{{ \App\Support\HrmsHouseRequisitionOptions::accommodationLabel($row->typeOfAccommodation) }}</td>
                             <td class="px-4 py-2">{{ $row->employmentType ?: '—' }}</td>
-                            <td class="px-4 py-2">{{ filled($row->balance) ? number_format((float) $row->balance, 2) : '—' }}</td>
                             <td class="px-4 py-2">{{ $formatDate($row->createdAt) }}</td>
                         </tr>
                     @endforeach
@@ -132,7 +135,6 @@
                         <th class="text-start px-4 py-2">{{ __('Amount') }}</th>
                         <th class="text-start px-4 py-2">{{ __('Date of sanction') }}</th>
                         <th class="text-start px-4 py-2">{{ __('Nature') }}</th>
-                        <th class="text-start px-4 py-2">{{ __('Balance') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -141,7 +143,6 @@
                             <td class="px-4 py-2">{{ number_format((float) $row->reimbursementAmount, 2) }}</td>
                             <td class="px-4 py-2">{{ $formatDate($row->dateOfSanction) }}</td>
                             <td class="px-4 py-2">{{ \App\Support\HrmsMedicalReimbursementOptions::natureLabel($row->natureOfTreatment) }}</td>
-                            <td class="px-4 py-2">{{ filled($row->balance) ? number_format((float) $row->balance, 2) : '—' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -205,6 +206,38 @@
                                     —
                                 @endif
                             </td>
+                            <td class="px-4 py-2">{{ ucfirst((string) $row->status) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+@endif
+
+@if($showHrActions && $deputations->isNotEmpty())
+    <div class="mb-0 {{ $appointmentPeriods->isNotEmpty() ? 'mt-5' : '' }}">
+        <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Deputations') }}</h5>
+        <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
+            <table class="ti-custom-table ti-striped-table w-full mb-0 text-sm">
+                <thead class="bg-slate-50 border-b border-slate-100">
+                    <tr>
+                        <th class="text-start px-4 py-2">{{ __('Parent office') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Post in NAVTTC') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Joining') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Completion') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Expiry') }}</th>
+                        <th class="text-start px-4 py-2">{{ __('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($deputations as $row)
+                        <tr>
+                            <td class="px-4 py-2">{{ $row->parentOffice ?: '—' }}</td>
+                            <td class="px-4 py-2">{{ $row->deputationAgainstDesignation?->name ?: '—' }}</td>
+                            <td class="px-4 py-2">{{ $formatDate($row->dateOfJoiningInNavttc) }}</td>
+                            <td class="px-4 py-2">{{ $formatDate($row->dateOfCompletionOfDeputation) }}</td>
+                            <td class="px-4 py-2">{{ $formatDate($row->dateOfExpiryOfDeputation) }}</td>
                             <td class="px-4 py-2">{{ ucfirst((string) $row->status) }}</td>
                         </tr>
                     @endforeach

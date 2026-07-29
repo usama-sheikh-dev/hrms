@@ -10,7 +10,18 @@
                     const scope = root && root.querySelectorAll ? root : document;
                     scope.querySelectorAll('input.hrms-flatpickr-date-input').forEach(function (input) {
                         if (input._flatpickr) {
-                            return;
+                            // Re-bind if Livewire remorphed and left a stale instance.
+                            if (input._flatpickr.input === input && document.body.contains(input)) {
+                                if (! input.hasAttribute('readonly')) {
+                                    input.setAttribute('readonly', 'readonly');
+                                }
+                                return;
+                            }
+                            try {
+                                input._flatpickr.destroy();
+                            } catch (e) {
+                                // ignore
+                            }
                         }
 
                         const config = {
@@ -30,9 +41,7 @@
                             config.minDate = 'today';
                         }
 
-                        if (! input.hasAttribute('readonly')) {
-                            input.setAttribute('readonly', 'readonly');
-                        }
+                        input.setAttribute('readonly', 'readonly');
 
                         try {
                             flatpickr(input, Object.assign(config, {

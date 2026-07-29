@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
+use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployeeType;
 use App\Support\HrmsEmployeeTypeTerms;
 use Carbon\Carbon;
@@ -38,23 +39,53 @@ trait AppliesHrmsEmployeeTypeTerms
 
         $data['dateOfRetirement'] = $terms['dateOfRetirement'];
 
-        // Resource Person / Short Term: prefer explicit 89-day (or selected) term expiry.
-        if (filled($data['resourcePersonExpiryDate'] ?? null)) {
-            $expiry = $this->normalizeTermExpiryDate($data['resourcePersonExpiryDate']);
+        // Contract: form months / computed expiry → current end on dateOfRetirement.
+        if (HrmsEmployeeForm::isContractEmploymentType($typeId)) {
+            $expiry = $this->normalizeTermExpiryDate($data['contractInitialExpiryDate'] ?? null);
+            if ($expiry === null && filled($data['joiningDate'] ?? null) && filled($data['initialContractPeriodMonths'] ?? null)) {
+                try {
+                    $months = (int) $data['initialContractPeriodMonths'];
+                    if ($months > 0) {
+                        $expiry = Carbon::parse((string) $data['joiningDate'])->startOfDay()
+                            ->addMonths($months)
+                            ->toDateString();
+                    }
+                } catch (\Throwable) {
+                    $expiry = null;
+                }
+            }
             if ($expiry !== null) {
                 $data['dateOfRetirement'] = $expiry;
             }
-        } elseif (filled($data['resourcePersonTermDays'] ?? null) && filled($data['joiningDate'] ?? null)) {
-            try {
-                $joining = Carbon::parse((string) $data['joiningDate'])->startOfDay();
-                $days = (int) $data['resourcePersonTermDays'];
-                if ($days > 0) {
-                    $data['dateOfRetirement'] = $joining->copy()->addDays($days)->toDateString();
-                    $data['resourcePersonExpiryDate'] = $data['dateOfRetirement'];
-                    $data['duration'] = $days.' days from joining date';
+        }
+
+        // Deputation: completion date is the current employment end snapshot.
+        if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
+            $completion = $this->normalizeTermExpiryDate($data['deputationCompletionDate'] ?? null);
+            if ($completion !== null) {
+                $data['dateOfRetirement'] = $completion;
+            }
+        }
+
+        // Resource Person / Short Term: prefer explicit term expiry / days.
+        if (
+            HrmsEmployeeForm::isResourcePersonEmploymentType($typeId)
+            || HrmsEmployeeForm::isShortTermEmploymentType($typeId)
+        ) {
+            $expiry = $this->normalizeTermExpiryDate($data['resourcePersonExpiryDate'] ?? null);
+            if ($expiry !== null) {
+                $data['dateOfRetirement'] = $expiry;
+            } elseif (filled($data['resourcePersonTermDays'] ?? null) && filled($data['joiningDate'] ?? null)) {
+                try {
+                    $joining = Carbon::parse((string) $data['joiningDate'])->startOfDay();
+                    $days = (int) $data['resourcePersonTermDays'];
+                    if ($days > 0) {
+                        $data['dateOfRetirement'] = $joining->copy()->addDays($days)->toDateString();
+                        $data['duration'] = $days.' days from joining date';
+                    }
+                } catch (\Throwable) {
+                    // Keep type-based terms.
                 }
-            } catch (\Throwable) {
-                // Keep type-based terms.
             }
         }
 

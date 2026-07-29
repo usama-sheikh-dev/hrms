@@ -33,10 +33,10 @@ class EditHrmsAccommodationType extends EditRecord
 
         return [
             HrmsDeleteAction::make()
-                ->label('Mark as inactive')
-                ->modalHeading('Mark Accommodation type as inactive')
+                ->label('Inactive')
+                ->modalHeading('Inactive')
                 ->modalDescription('The accommodation type will be hidden from selection lists. Existing records keep their stored type.')
-                ->modalSubmitActionLabel('Mark as inactive')
+                ->modalSubmitActionLabel('Inactive')
                 ->successNotification(
                     fn (DeleteAction $action): Notification => HrmsAccommodationTypeResource::deleteSuccessNotification($action->getRecord())
                 )

@@ -88,10 +88,6 @@ class EditHrmsEmployee extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        if (! filled($data['fullName'] ?? null)) {
-            $data['fullName'] = trim(($data['firstName'] ?? '').' '.($data['lastName'] ?? ''));
-        }
-
         $data['maritalStatus'] = match ($data['maritalStatus'] ?? null) {
             'yes' => 'married',
             'no' => 'single',
@@ -152,6 +148,46 @@ class EditHrmsEmployee extends EditRecord
             $data['projectId'] = HrmsEmployeeForm::shortTermProjectId();
         }
 
+        // Hydrate form-only term inputs from joining + current end date.
+        if (
+            HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
+            && filled($data['joiningDate'] ?? null)
+            && filled($data['dateOfRetirement'] ?? null)
+        ) {
+            try {
+                $joining = \Carbon\Carbon::parse((string) $data['joiningDate'])->startOfDay();
+                $end = \Carbon\Carbon::parse((string) $data['dateOfRetirement'])->startOfDay();
+                $months = (int) $joining->diffInMonths($end);
+                if ($months > 0) {
+                    $data['initialContractPeriodMonths'] = $months;
+                }
+                $data['contractInitialExpiryDate'] = $end->toDateString();
+            } catch (\Throwable) {
+                // leave empty
+            }
+        }
+
+        if (
+            (
+                HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)
+                || HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
+            )
+            && filled($data['joiningDate'] ?? null)
+            && filled($data['dateOfRetirement'] ?? null)
+        ) {
+            try {
+                $joining = \Carbon\Carbon::parse((string) $data['joiningDate'])->startOfDay();
+                $end = \Carbon\Carbon::parse((string) $data['dateOfRetirement'])->startOfDay();
+                $days = (int) $joining->diffInDays($end);
+                if ($days > 0) {
+                    $data['resourcePersonTermDays'] = $days;
+                }
+                $data['resourcePersonExpiryDate'] = $end->toDateString();
+            } catch (\Throwable) {
+                // leave empty
+            }
+        }
+
         return $data;
     }
 
@@ -159,7 +195,7 @@ class EditHrmsEmployee extends EditRecord
     {
         $data['status'] = $this->record->status ?? 'active';
         $data['isActive'] = (bool) $this->record->isActive;
-        $data['userId'] = $this->record->userId;
+        $data['uid'] = $this->record->uid;
         unset($data['pendingDocuments']);
 
         if (! HrmsAdPortalAccess::canManageEmployeeTypeId($data['employeeTypeId'] ?? null)) {
@@ -188,9 +224,6 @@ class EditHrmsEmployee extends EditRecord
             $data['firstTimePostingInNavttc'] = null;
             $data['deputationTermNumber'] = null;
             $data['deputationFileNo'] = null;
-            $data['deputationExtensionYears'] = null;
-            $data['deputationExtendedFrom'] = null;
-            $data['deputationExpiryDate'] = null;
         } elseif (($data['firstTimePostingInNavttc'] ?? null) !== 'no') {
             $data['deputationTermNumber'] = null;
             $data['deputationFileNo'] = null;
@@ -200,30 +233,17 @@ class EditHrmsEmployee extends EditRecord
             && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
             $data['projectId'] = null;
-            $data['initialContractPeriodMonths'] = null;
-            $data['contractInitialExpiryDate'] = null;
-            $data['contractExtensionMonths'] = null;
-            $data['contractExtendedFrom'] = null;
-            $data['contractExpiryDate'] = null;
         } elseif (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
-            $data['initialContractPeriodMonths'] = null;
-            $data['contractInitialExpiryDate'] = null;
-            $data['contractExtensionMonths'] = null;
-            $data['contractExtendedFrom'] = null;
-            $data['contractExpiryDate'] = null;
             // Keep selected Short Term project.
         } elseif (($data['contractScheme'] ?? null) === 'spps') {
             $data['projectId'] = null;
         }
 
         if (
-            ! HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
+            HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)
+            || HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
         ) {
-            $data['resourcePersonTermDays'] = null;
-            $data['resourcePersonExpiryDate'] = null;
-        } else {
             if (! filled($data['resourcePersonTermDays'] ?? null)) {
                 $data['resourcePersonTermDays'] = 89;
             }
@@ -233,16 +253,6 @@ class EditHrmsEmployee extends EditRecord
                 $data['payScaleGrade'] = null;
             }
         }
-
-        // Extension fields are not on this form — keep existing DB values on edit.
-        unset(
-            $data['deputationExtensionYears'],
-            $data['deputationExtendedFrom'],
-            $data['deputationExpiryDate'],
-            $data['contractExtensionMonths'],
-            $data['contractExtendedFrom'],
-            $data['contractExpiryDate'],
-        );
 
         if (
             ! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)
@@ -268,7 +278,18 @@ class EditHrmsEmployee extends EditRecord
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        return $this->applyEmployeeTypeTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
+        // Preserve current end date on edit (extensions update it via Actions → Extension).
+        $existingEnd = $this->record instanceof HrmsEmployee
+            ? $this->record->dateOfRetirement?->toDateString()
+            : null;
+
+        $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
+
+        if (filled($existingEnd)) {
+            $data['dateOfRetirement'] = $existingEnd;
+        }
+
+        return $data;
     }
 
     protected function beforeValidate(): void

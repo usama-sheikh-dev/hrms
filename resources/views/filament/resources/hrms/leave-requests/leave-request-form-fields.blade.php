@@ -9,12 +9,11 @@
     $employeeOptions = HrmsEmployee::query()
         ->where('isActive', true)
         ->where('status', 'active')
-        ->orderBy('lastName')
-        ->orderBy('firstName')
-        ->get(['id', 'firstName', 'lastName', 'employeeCode'])
+        ->orderBy('fullName')
+        ->get(['id', 'fullName', 'employeeCode'])
         ->map(fn ($e) => [
             'id' => $e->id,
-            'name' => ($e->employeeCode ? $e->employeeCode.' — ' : '').trim($e->firstName.' '.$e->lastName),
+            'name' => ($e->employeeCode ? $e->employeeCode.' — ' : '').$e->full_name,
         ])
         ->values()
         ->all();

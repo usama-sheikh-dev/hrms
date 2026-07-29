@@ -42,7 +42,7 @@ final class NavttcRegionalHierarchy
             $sectionId = $externalId.'-sec-'.($i + 1);
             $section = [
                 'id' => $sectionId,
-                'code' => self::orgCode('SEC', $sectionId),
+                'code' => self::orgCode('RO', $sectionId),
                 'name' => $sectionDef['name'],
                 'level' => HrmsOrganogram::LEVEL_SECTION,
                 'officeScope' => $officeScope,
@@ -53,7 +53,7 @@ final class NavttcRegionalHierarchy
                 $ddId = $sectionId.'-dd-'.($j + 1);
                 $ddChild = [
                     'id' => $ddId,
-                    'code' => self::orgCode('SS1', $ddId),
+                    'code' => self::orgCode('DD', $ddId),
                     'name' => $branch['dd'],
                     'level' => HrmsOrganogram::LEVEL_SUB_SECTION_1,
                     'officeScope' => $officeScope,
@@ -63,7 +63,7 @@ final class NavttcRegionalHierarchy
                 if (filled($branch['ad'] ?? null)) {
                     $ddChild['children'][] = [
                         'id' => $ddId.'-ad',
-                        'code' => self::orgCode('SS2', $ddId.'-ad'),
+                        'code' => self::orgCode('AD', $ddId.'-ad'),
                         'name' => (string) $branch['ad'],
                         'level' => HrmsOrganogram::LEVEL_SUB_SECTION_2,
                         'officeScope' => $officeScope,
@@ -94,7 +94,7 @@ final class NavttcRegionalHierarchy
         $sectionId = $externalId.'-sec';
         $section = [
             'id' => $sectionId,
-            'code' => $code.'-SEC',
+            'code' => $code.'-RO',
             'name' => $sectionName,
             'level' => HrmsOrganogram::LEVEL_SECTION,
             'officeScope' => $officeScope,
@@ -105,7 +105,7 @@ final class NavttcRegionalHierarchy
             $ddId = $sectionId.'-dd-'.($i + 1);
             $ddChild = [
                 'id' => $ddId,
-                'code' => self::orgCode('SS1', $ddId),
+                'code' => self::orgCode('DD', $ddId),
                 'name' => $branch['dd'],
                 'level' => HrmsOrganogram::LEVEL_SUB_SECTION_1,
                 'officeScope' => $officeScope,
@@ -115,7 +115,7 @@ final class NavttcRegionalHierarchy
             if (filled($branch['ad'] ?? null)) {
                 $ddChild['children'][] = [
                     'id' => $ddId.'-ad',
-                    'code' => self::orgCode('SS2', $ddId.'-ad'),
+                    'code' => self::orgCode('AD', $ddId.'-ad'),
                     'name' => (string) $branch['ad'],
                     'level' => HrmsOrganogram::LEVEL_SUB_SECTION_2,
                     'officeScope' => $officeScope,

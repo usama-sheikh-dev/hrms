@@ -242,7 +242,7 @@ class ListHrmsOrgUnits extends ListRecords
             if (\App\Support\HrmsOrganogram::isCanonicalWing($unit)) {
                 $this->alertMessage = 'The four HQ directorate wings cannot be removed.';
             } elseif ($unit->hasActiveChildren()) {
-                $this->alertMessage = 'Remove or deactivate child sections before removing this wing.';
+                $this->alertMessage = 'Remove or deactivate child units before removing this wing.';
             } else {
                 $this->alertMessage = 'You do not have permission to remove this unit.';
             }

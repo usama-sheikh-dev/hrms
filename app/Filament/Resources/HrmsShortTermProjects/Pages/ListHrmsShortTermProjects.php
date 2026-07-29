@@ -252,7 +252,7 @@ class ListHrmsShortTermProjects extends ListRecords
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'emptyMessage' => 'No Short Term projects found.',
             'projectResourceClass' => HrmsShortTermProjectResource::class,
-            'disableModalTitle' => 'Mark Short Term project as inactive',
+            'disableModalTitle' => 'Inactive',
             'enableModalTitle' => 'Enable Short Term project',
         ];
     }

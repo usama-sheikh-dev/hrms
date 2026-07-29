@@ -84,6 +84,33 @@
         margin-bottom: 3rem !important;
         position: relative !important;
     }
+
+    /*
+     | HRMS dashboard v2 (#nvqf-dashboard-root): the padding/margin above creates a tall empty
+     | bluish band between the last cards and the footer. Keep only a modest 1rem under cards.
+     */
+    .page:has(#nvqf-dashboard-root) {
+        justify-content: flex-start !important;
+    }
+    .page:has(#nvqf-dashboard-root) .main-content.app-content,
+    .main-content.app-content:has(#nvqf-dashboard-root) {
+        padding-bottom: 0 !important;
+        margin-bottom: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        flex: 0 0 auto !important;
+    }
+    .main-content .container-fluid#nvqf-dashboard-root,
+    #nvqf-dashboard-root.container-fluid {
+        padding-bottom: 1rem !important;
+        margin-bottom: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+    }
+    .page:has(#nvqf-dashboard-root) > footer,
+    .page:has(#nvqf-dashboard-root) > footer.mt-auto {
+        margin-top: 1.25rem !important;
+    }
     
     /* Ensure page wrapper has proper spacing */
     .page {
@@ -1373,6 +1400,95 @@
 
     #hrms-app-shell .hrms-dashboard-page-header .nvqf-text-size-control .ti-btn {
         white-space: nowrap;
+    }
+
+    /* Dashboard Filters drawer — same open/close display rules as registration_sys */
+    .hrms-dashboard-filter-panel {
+        width: min(350px, 100vw) !important;
+        max-width: 100vw;
+        flex-direction: column !important;
+        height: 100% !important;
+        max-height: 100vh !important;
+        overflow: hidden !important;
+        z-index: 110 !important;
+        position: fixed !important;
+        top: 0 !important;
+        right: 0 !important;
+        inset-inline-end: 0 !important;
+        background: #fff !important;
+        box-shadow: -4px 0 24px rgba(15, 23, 42, 0.12) !important;
+    }
+
+    .hrms-dashboard-filter-panel.open,
+    .hrms-dashboard-filter-panel.opened {
+        display: flex !important;
+        transform: translateX(0) !important;
+    }
+
+    .hrms-dashboard-filter-panel:not(.open):not(.opened) {
+        display: none !important;
+    }
+
+    .hs-overlay-backdrop,
+    #hrms-dashboard-filter-panel-backdrop {
+        z-index: 109 !important;
+    }
+
+    .hrms-dashboard-filter-panel .ti-offcanvas-body {
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+    }
+
+    .hrms-dashboard-filter-content {
+        padding-bottom: 5.5rem;
+    }
+
+    .hrms-dashboard-filter-criteria__label {
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #5b6cb2;
+    }
+
+    .hrms-dashboard-filter-criteria__value {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #4b62be;
+    }
+
+    .hrms-dashboard-filter-select,
+    .hrms-dashboard-filter-date-input,
+    .hrms-dashboard-filter-month-input {
+        height: 42px !important;
+        min-height: 42px !important;
+    }
+
+    .hrms-dashboard-filter-month-input {
+        padding-right: 2.5rem !important;
+    }
+
+    .hrms-dashboard-filter-input-icon {
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        pointer-events: none;
+    }
+
+    .hrms-dashboard-filter-footer .ti-btn {
+        justify-content: center;
+    }
+
+    #hrms-app-shell .hrms-dashboard-filter-trigger {
+        border-color: #2f4798 !important;
+        color: #2f4798 !important;
+    }
+
+    #hrms-app-shell .hrms-dashboard-filter-trigger:hover {
+        background-color: rgba(47, 71, 152, 0.06) !important;
     }
 
     @keyframes hrms-dashboard-live-pulse {

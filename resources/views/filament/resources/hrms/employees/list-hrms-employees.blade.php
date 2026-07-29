@@ -56,12 +56,24 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('lastName')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('fullName')">
                                                 <div class="flex items-center gap-2">
                                                     <span>Employee</span>
-                                                    @if($this->getSortDirection('lastName') === 'asc')
+                                                    @if($this->getSortDirection('fullName') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('lastName') === 'desc')
+                                                    @elseif($this->getSortDirection('fullName') === 'desc')
+                                                        <i class="ri-arrow-down-s-line text-primary"></i>
+                                                    @else
+                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                    @endif
+                                                </div>
+                                            </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('empNumber')">
+                                                <div class="flex items-center gap-2">
+                                                    <span>{{ __('File Number') }}</span>
+                                                    @if($this->getSortDirection('empNumber') === 'asc')
+                                                        <i class="ri-arrow-up-s-line text-primary"></i>
+                                                    @elseif($this->getSortDirection('empNumber') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -111,7 +123,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveEmploymentTypeChangeAction,saveDocumentsAction,saveServiceRecordsAction,saveDeathCaseAction,deleteDeathCaseAction"
+                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveEducationAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveEmploymentTypeChangeAction,saveDocumentsAction,deleteEmployeeDocument,saveServiceRecordsAction,saveDeathCaseAction,deleteDeathCaseAction"
                                     >
                                         @forelse($employeesPaginator as $employee)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
@@ -121,10 +133,13 @@
                                                         {{ $employee->employeeCode ? 'Code: '.$employee->employeeCode : 'Code: —' }}
                                                     </div>
                                                 </td>
+                                                <td class="font-mono text-sm text-slate-700">
+                                                    {{ filled($employee->empNumber) ? $employee->empNumber : '—' }}
+                                                </td>
                                                 <td class="text-sm">{{ $employee->email }}</td>
                                                 <td>{{ $employee->designation ? \App\Support\HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
                                                 <td>
-                                                    @if($employee->isActive && $employee->status === 'active')
+                                                    @if($employee->isCurrentlyActive())
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
                                                     @else
                                                         <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
@@ -167,33 +182,44 @@
                                                                 </a>
                                                             </li>
                                                         @endif
-                                                        @if(\App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::canDelete($employee))
+                                                        @if(\App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::canToggleStatus($employee))
+                                                            @php
+                                                                $employeeIsActive = $employee->isCurrentlyActive();
+                                                                $statusActionLabel = $employeeIsActive ? __('Inactive') : __('Active');
+                                                                $statusActionTitle = $employeeIsActive ? __('Inactive') : __('Active');
+                                                                $statusActionMessage = $employeeIsActive
+                                                                    ? __('The employee will be marked inactive and removed from the active list. Their record is kept.')
+                                                                    : __('The employee will be marked active and shown in the active list again.');
+                                                                $statusActionIcon = $employeeIsActive ? 'ri-user-unfollow-line' : 'ri-user-follow-line';
+                                                                $statusActionClass = $employeeIsActive ? 'ti-dropdown-item text-danger' : 'ti-dropdown-item text-success';
+                                                                $statusActionVariant = $employeeIsActive ? 'danger' : 'primary';
+                                                            @endphp
                                                             <li>
                                                                 <a
                                                                     href="javascript:void(0);"
                                                                     role="button"
-                                                                    class="ti-dropdown-item text-danger"
-                                                                    x-data="{ id: 'delete-emp-{{ $employee->id }}', empId: {{ $employee->id }} }"
+                                                                    class="{{ $statusActionClass }}"
+                                                                    x-data="{ id: 'toggle-status-emp-{{ $employee->id }}', empId: {{ $employee->id }} }"
                                                                     @click.prevent.stop="
                                                                         const rid = id;
                                                                         const eid = empId;
                                                                         const handler = (e) => {
                                                                             if (e?.detail?.id !== rid) return;
                                                                             window.removeEventListener('confirmation-modal:result', handler);
-                                                                            if (e?.detail?.accepted) { $wire.disableEmployee(eid); }
+                                                                            if (e?.detail?.accepted) { $wire.toggleEmployeeStatus(eid); }
                                                                         };
                                                                         window.addEventListener('confirmation-modal:result', handler);
                                                                         window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                             id: rid,
-                                                                            title: 'Disable employee',
-                                                                            message: 'The employee will be removed from the active list. Their record is kept and linked login access is turned off.',
-                                                                            acceptText: 'Disable',
+                                                                            title: @js($statusActionTitle),
+                                                                            message: @js($statusActionMessage),
+                                                                            acceptText: @js($statusActionLabel),
                                                                             cancelText: 'Cancel',
-                                                                            variant: 'danger',
+                                                                            variant: @js($statusActionVariant),
                                                                         }}));
                                                                     "
                                                                 >
-                                                                    <i class="ri-user-unfollow-line me-2"></i>Disable
+                                                                    <i class="{{ $statusActionIcon }} me-2"></i>{{ $statusActionLabel }}
                                                                 </a>
                                                             </li>
                                                         @endif
@@ -212,7 +238,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableEmployee"
+                                    wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,disableEmployee"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

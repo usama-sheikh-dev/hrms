@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages\Reports\Concerns;
 
 use App\Models\HrmsEmployee;
+use App\Support\HrmsAdPortalAccess;
 use Illuminate\Database\Eloquent\Builder;
 
 trait InteractsWithHrmsAttendanceListFilters
@@ -19,14 +20,16 @@ trait InteractsWithHrmsAttendanceListFilters
     {
         $options = [['id' => '', 'name' => __('All')]];
 
-        foreach (HrmsEmployee::query()
+        $query = HrmsEmployee::query()
             ->where('isActive', true)
-            ->orderBy('lastName')
-            ->orderBy('firstName')
-            ->get(['id', 'firstName', 'lastName', 'employeeCode']) as $employee) {
+            ->orderBy('fullName');
+
+        HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query);
+
+        foreach ($query->get(['id', 'fullName', 'employeeCode']) as $employee) {
             $options[] = [
                 'id' => (string) $employee->id,
-                'name' => $employee->employeeCode.' — '.trim($employee->firstName.' '.$employee->lastName),
+                'name' => $employee->employeeCode.' — '.$employee->full_name,
             ];
         }
 

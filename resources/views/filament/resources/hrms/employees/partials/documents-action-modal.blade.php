@@ -14,26 +14,13 @@
             <i class="ri-arrow-left-line"></i>
         </button>
         <div class="min-w-0">
-            <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Service & Education & Training Documents') }}</h3>
+            <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Documents') }}</h3>
             <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
         </div>
     </div>
     <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors" wire:click="closeEmployeeActionModal" title="{{ __('Close') }}">
         <i class="ri-close-line text-xl"></i>
     </button>
-</div>
-
-<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-reusable-text-field wireModel="documentsForm.empNumber" :label="__('File Number')" errorKey="documentsForm.empNumber" :placeholder="__('e.g. F.NO 1-353/2026-Admin')" :colSpan="$twoCol" />
-    <x-hrms.form-select-field wireModel="documentsForm.qualificationId" :label="__('Highest Qualification')" errorKey="documentsForm.qualificationId" :colSpan="$twoCol">
-        <option value="">{{ __('Select highest qualification') }}</option>
-        @foreach($this->qualificationOptions as $id => $name)
-            <option value="{{ $id }}">{{ $name }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
-    <x-reusable-text-field wireModel="documentsForm.degreeName" :label="__('Name of Degree')" errorKey="documentsForm.degreeName" :placeholder="__('e.g. BS Computer Science')" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="documentsForm.specialization" :label="__('Specialization')" errorKey="documentsForm.specialization" :placeholder="__('Field of specialization')" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="documentsForm.technicalQualification" :label="__('Technical Qualification / Courses (If any)')" errorKey="documentsForm.technicalQualification" colSpan="col-span-12" />
 </div>
 
 <div class="hrms-pending-documents-field w-full mb-4">

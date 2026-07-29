@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
+use App\Models\HrmsOffice;
+use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsPayScaleGrades;
 use App\Support\HrmsSanctionedStrengthDataCheck;
@@ -109,6 +111,9 @@ class HrmsSanctionedStrengthSeeder extends Seeder
                 'designationId' => $designationId,
                 'payScaleGrade' => $payScaleGrade,
                 'centreId' => null,
+                'orgHeadId' => null,
+                'orgRegionalOfficeId' => null,
+                'orgSubOfficeId' => null,
                 'sectionId' => null,
                 'status' => $i < $filled ? 'filled' : 'vacant',
                 'quotaType' => $quotaSequence[$i] ?? null,
@@ -139,7 +144,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
                 continue;
             }
 
-            $centreId = $this->resolveCentreId($office);
+            $placement = $this->resolveOfficePlacement($office);
             $sanctioned = max(0, (int) ($row['sanctioned'] ?? 0));
             $filled = max(0, (int) ($row['filled'] ?? 0));
             $slug = strtoupper(preg_replace('/[^A-Z0-9]+/i', '-', $office) ?? 'OFFICE');
@@ -149,7 +154,10 @@ class HrmsSanctionedStrengthSeeder extends Seeder
                     'postCode' => 'SS-NQ-'.$slug.'-'.str_pad((string) ($i + 1), 3, '0', STR_PAD_LEFT),
                     'designationId' => $designationId,
                     'payScaleGrade' => null,
-                    'centreId' => $centreId,
+                    'centreId' => $placement['centreId'],
+                    'orgHeadId' => $placement['orgHeadId'],
+                    'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'],
+                    'orgSubOfficeId' => $placement['orgSubOfficeId'],
                     'sectionId' => null,
                     'status' => $i < $filled ? 'filled' : 'vacant',
                     'quotaType' => 'regular',
@@ -184,7 +192,6 @@ class HrmsSanctionedStrengthSeeder extends Seeder
 
         $created = HrmsDesignation::query()->create([
             'name' => mb_substr($postName, 0, 100),
-            'level' => null,
             'status' => 'active',
             'orgHeadId' => HrmsOrganogram::headUnitId(),
         ]);
@@ -192,25 +199,112 @@ class HrmsSanctionedStrengthSeeder extends Seeder
         return $cache[$key] = (int) $created->getKey();
     }
 
-    private function resolveCentreId(string $officeLabel): int
+    /**
+     * Map sanctioned-strength office label → office type id + organogram location FKs.
+     *
+     * @return array{centreId: ?int, orgHeadId: ?int, orgRegionalOfficeId: ?int, orgSubOfficeId: ?int}
+     */
+    private function resolveOfficePlacement(string $officeLabel): array
     {
-        $code = strtoupper(preg_replace('/[^A-Z0-9]+/i', '_', $officeLabel) ?? 'OFFICE');
-        $existingId = DB::table('hrms_offices')->where('code', $code)->value('id');
+        $headId = DB::table('hrms_org_heads')->orderBy('id')->value('id');
+        $headId = $headId ? (int) $headId : null;
 
-        if ($existingId) {
-            return (int) $existingId;
+        $label = mb_strtolower(trim($officeLabel));
+        $empty = [
+            'centreId' => HrmsOffice::idForType(HrmsOfficeScope::HEAD_OFFICE),
+            'orgHeadId' => $headId,
+            'orgRegionalOfficeId' => null,
+            'orgSubOfficeId' => null,
+        ];
+
+        if ($label === '' || str_contains($label, 'hq') || str_contains($label, 'head office')) {
+            return $empty;
         }
 
-        $type = str_contains(strtoupper($officeLabel), 'HQ') ? 'HQ' : 'RO';
+        // Legacy workbook labels: "RO, GB" / "RO, Multan" were Sub Offices.
+        $subAliases = [
+            'gb' => ['GB', 'GB & AJK', 'AJK'],
+            'multan' => ['Multan'],
+            'larkana' => ['Larkana'],
+            'fata' => ['FATA'],
+            'gwadar' => ['Gwadar', 'Gawadar'],
+            'gawadar' => ['Gwadar', 'Gawadar'],
+        ];
 
-        return (int) DB::table('hrms_offices')->insertGetId([
-            'code' => $code,
-            'name' => $officeLabel,
-            'type' => $type,
-            'provinceId' => null,
-            'isActive' => true,
-            'createdAt' => now(),
-            'updatedAt' => now(),
-        ]);
+        foreach ($subAliases as $needle => $nameHints) {
+            if (! str_contains($label, $needle)) {
+                continue;
+            }
+            $so = $this->findSubOfficeByHints($nameHints);
+            if ($so) {
+                $roId = (int) $so->regionalOfficeId;
+                $roHead = DB::table('hrms_org_regional_offices')->where('id', $roId)->value('headId');
+
+                return [
+                    'centreId' => HrmsOffice::idForType(HrmsOfficeScope::SUB_OFFICE),
+                    'orgHeadId' => $roHead ? (int) $roHead : $headId,
+                    'orgRegionalOfficeId' => $roId,
+                    'orgSubOfficeId' => (int) $so->id,
+                ];
+            }
+        }
+
+        $roHints = [
+            'islamabad' => ['ICT', 'Islamabad'],
+            'ict' => ['ICT', 'Islamabad'],
+            'lahore' => ['Lahore'],
+            'karachi' => ['Karachi'],
+            'peshawar' => ['Peshawar'],
+            'quetta' => ['Quetta'],
+        ];
+
+        foreach ($roHints as $needle => $nameHints) {
+            if (! str_contains($label, $needle)) {
+                continue;
+            }
+            $ro = $this->findRegionalOfficeByHints($nameHints);
+            if ($ro) {
+                return [
+                    'centreId' => HrmsOffice::idForType(HrmsOfficeScope::REGIONAL_OFFICE),
+                    'orgHeadId' => $ro->headId ? (int) $ro->headId : $headId,
+                    'orgRegionalOfficeId' => (int) $ro->id,
+                    'orgSubOfficeId' => null,
+                ];
+            }
+        }
+
+        return $empty;
+    }
+
+    /**
+     * @param  list<string>  $hints
+     */
+    private function findRegionalOfficeByHints(array $hints): ?object
+    {
+        $query = DB::table('hrms_org_regional_offices');
+        $query->where(function ($q) use ($hints): void {
+            foreach ($hints as $hint) {
+                $q->orWhere('name', 'like', '%'.$hint.'%')
+                    ->orWhere('code', 'like', '%'.$hint.'%');
+            }
+        });
+
+        return $query->orderBy('id')->first();
+    }
+
+    /**
+     * @param  list<string>  $hints
+     */
+    private function findSubOfficeByHints(array $hints): ?object
+    {
+        $query = DB::table('hrms_org_sub_offices');
+        $query->where(function ($q) use ($hints): void {
+            foreach ($hints as $hint) {
+                $q->orWhere('name', 'like', '%'.$hint.'%')
+                    ->orWhere('code', 'like', '%'.$hint.'%');
+            }
+        });
+
+        return $query->orderBy('id')->first();
     }
 }

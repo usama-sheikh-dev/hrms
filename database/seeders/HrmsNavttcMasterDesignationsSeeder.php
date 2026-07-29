@@ -33,8 +33,11 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
             }
 
             $title = mb_substr($title, 0, 100);
-            $level = $row['level'] ?? (isset($row['bps']) ? 'BPS '.$row['bps'] : null);
-            $orgWingId = $this->resolveOrgWingId($title, $level, $wings, $hqWingId);
+            $legacyLevel = $row['level'] ?? (isset($row['bps']) ? 'BPS '.$row['bps'] : null);
+            $payScaleGrade = isset($row['bps'])
+                ? 'BPS-'.(int) $row['bps']
+                : (is_string($legacyLevel) ? str_replace('BPS ', 'BPS-', $legacyLevel) : null);
+            $orgWingId = $this->resolveOrgWingId($title, $wings, $hqWingId);
 
             $designation = HrmsDesignation::query()
                 ->where('orgWingId', $orgWingId)
@@ -42,7 +45,7 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
                 ->first();
 
             if ($designation) {
-                $designation->level = $level;
+                $designation->payScaleGrade = $payScaleGrade;
                 $designation->status = 'active';
                 $designation->save();
                 $updated++;
@@ -53,7 +56,7 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
             HrmsDesignation::query()->create([
                 'name' => $title,
                 'orgWingId' => $orgWingId,
-                'level' => $level,
+                'payScaleGrade' => $payScaleGrade,
                 'status' => 'active',
             ]);
             $created++;
@@ -103,7 +106,6 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
      */
     private function resolveOrgWingId(
         string $title,
-        ?string $level,
         array $wings,
         ?int $hqWingId,
     ): ?int {

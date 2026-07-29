@@ -60,7 +60,7 @@
                     @forelse($records as $employee)
                         <tr wire:key="emp-analytics-{{ $employee->id }}" class="border-t border-slate-100">
                             <td class="px-4 py-3">
-                                <span class="font-medium text-slate-800">{{ trim($employee->firstName.' '.$employee->lastName) }}</span>
+                                <span class="font-medium text-slate-800">{{ $employee->full_name }}</span>
                                 <div class="text-xs text-textmuted truncate">{{ $employee->employeeCode }}</div>
                             </td>
                             <td class="px-4 py-3">

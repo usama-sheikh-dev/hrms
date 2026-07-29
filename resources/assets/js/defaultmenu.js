@@ -291,7 +291,6 @@ const defaultOpenMenus = document.querySelectorAll(".slide.has-sub.open");
 defaultOpenMenus.forEach((element) => {
   element.lastElementChild.style.display = "block";
 });
-
 /**
  * handle top level submenu click
  */
@@ -443,8 +442,36 @@ let headerToggleBtn, WindowPreSize;
   }
 
   nvqfSidebarRailPreferenceReady = true;
+
+  // Boot-time toggleSidemenu() closes every submenu (incl. Organization), then may
+  // clear data-toggled so the rail looks expanded again — restore active parents.
+  restoreActiveSidebarSubmenusAfterBoot();
 })();
 
+function isNvqfSidebarRailCollapsedState(toggledAttr) {
+  return (
+    toggledAttr === "icon-click-closed" ||
+    toggledAttr === "menu-click-closed" ||
+    toggledAttr === "icon-hover-closed" ||
+    toggledAttr === "menu-hover-closed" ||
+    toggledAttr === "close"
+  );
+}
+
+function restoreActiveSidebarSubmenusAfterBoot() {
+  const run = () => {
+    const t = document.documentElement.getAttribute("data-toggled");
+    if (isNvqfSidebarRailCollapsedState(t)) {
+      return;
+    }
+    setNavActive();
+    keepActiveSidebarSubmenusOpen();
+  };
+  run();
+  requestAnimationFrame(run);
+  window.setTimeout(run, 50);
+  window.setTimeout(run, 200);
+}
 function resizeMenuImpl() {
   let html = document.querySelector("html");
   let mainContent = document.querySelector(".main-content");
@@ -665,6 +692,8 @@ export function toggleSidemenu() {
         case "menu-click":
           if (html.getAttribute("data-toggled") === "menu-click-closed") {
             html.removeAttribute("data-toggled");
+            setNavActive();
+            keepActiveSidebarSubmenusOpen();
           } else {
             closeOpenNvqfSidebarSubmenus();
             html.setAttribute("data-toggled", "menu-click-closed");
@@ -674,6 +703,7 @@ export function toggleSidemenu() {
           if (html.getAttribute("data-toggled") === "menu-hover-closed") {
             html.removeAttribute("data-toggled");
             setNavActive();
+            keepActiveSidebarSubmenusOpen();
           } else {
             html.setAttribute("data-toggled", "menu-hover-closed");
             clearNavDropdown();
@@ -682,6 +712,8 @@ export function toggleSidemenu() {
         case "icon-click":
           if (html.getAttribute("data-toggled") === "icon-click-closed") {
             html.removeAttribute("data-toggled");
+            setNavActive();
+            keepActiveSidebarSubmenusOpen();
           } else {
             closeOpenNvqfSidebarSubmenus();
             html.setAttribute("data-toggled", "icon-click-closed");
@@ -691,6 +723,7 @@ export function toggleSidemenu() {
           if (html.getAttribute("data-toggled") === "icon-hover-closed") {
             html.removeAttribute("data-toggled");
             setNavActive();
+            keepActiveSidebarSubmenusOpen();
           } else {
             html.setAttribute("data-toggled", "icon-hover-closed");
             clearNavDropdown();
@@ -758,9 +791,22 @@ function isNvqfDesktopRailNav() {
 
 function closeOpenNvqfSidebarSubmenus() {
   document.querySelectorAll(".slide.has-sub.open").forEach((slide) => {
+    // Keep Organization (and any keep-open parents) marked so we can restore after rail expand.
+    if (slide.getAttribute("data-nvqf-keep-open") === "1") {
+      const menu = slide.querySelector(":scope > .slide-menu");
+      if (menu) {
+        menu.style.display = "none";
+      }
+      return;
+    }
     slide.classList.remove("open");
   });
   document.querySelectorAll(".slide-menu").forEach((menu) => {
+    const parentSlide = menu.closest(".slide.has-sub");
+    if (parentSlide && parentSlide.getAttribute("data-nvqf-keep-open") === "1") {
+      menu.style.display = "none";
+      return;
+    }
     menu.style.display = "none";
   });
 }
@@ -1045,7 +1091,14 @@ if (typeof document !== "undefined") {
   } else {
     scheduleNvqfSidebarCollapsedTooltips();
   }
-  document.addEventListener("livewire:navigated", scheduleNvqfSidebarCollapsedTooltips);
+  document.addEventListener("livewire:navigated", () => {
+    scheduleNvqfSidebarCollapsedTooltips();
+    // Re-open Organization (and other active parents) after Livewire/Filament navigates.
+    setTimeout(() => {
+      setNavActive();
+      keepActiveSidebarSubmenusOpen();
+    }, 0);
+  });
 }
 
 function mouseEntered() {
@@ -1164,64 +1217,103 @@ export function iconHoverFn() {
   clearNavDropdown();
 }
 export function setNavActive() {
-  let currentPath = window.location.pathname.split("/")[0];
+  const currentPath = (location.pathname || "/").replace(/\/+$/, "") || "/";
+  const sidemenuItems = document.querySelectorAll(".side-menu__item");
 
-  currentPath =
-    location.pathname == "/" ? "index" : location.pathname.substring(1);
-  currentPath = currentPath.substring(currentPath.lastIndexOf("/") + 1);
-  let sidemenuItems = document.querySelectorAll(".side-menu__item");
   sidemenuItems.forEach((e) => {
-    if (currentPath === "/") {
-      currentPath = "index";
+    const href = e.getAttribute("href");
+    if (!href || href.startsWith("javascript:") || href === "#") {
+      return;
     }
-    if (e.getAttribute("href") === window.location.href) {
-      e.classList.add("active");
+
+    let linkPath = "";
+    try {
+      linkPath = new URL(href, window.location.origin).pathname.replace(/\/+$/, "") || "/";
+    } catch (err) {
+      return;
+    }
+
+    // Exact match or nested route under this menu item (e.g. /admin/wings/12/edit).
+    const isMatch =
+      currentPath === linkPath ||
+      (linkPath !== "/" && currentPath.startsWith(linkPath + "/"));
+
+    if (!isMatch) {
+      return;
+    }
+
+    e.classList.add("active");
+    if (e.parentElement) {
       e.parentElement.classList.add("active");
-      let parent = e.closest("ul");
-      let parentNotMain = e.closest("ul:not(.main-menu)");
-      let hasParent = true;
-      // while (hasParent) {
-      if (parent) {
-        parent.classList.add("active");
-        parent.previousElementSibling.classList.add("active");
-        parent.parentElement.classList.add("active");
-
-        if (parent.parentElement.classList.contains("has-sub")) {
-          let elemrntRef = parent.parentElement.parentElement.parentElement;
-          elemrntRef.classList.add("open", "active");
-          elemrntRef.firstElementChild.classList.add("active");
-          elemrntRef.children[1].style.display = "block";
-          Array.from(elemrntRef.children[1].children).map((element) => {
-            if (element.classList.contains("active")) {
-              element.children[1].style.display = "block";
-            }
-          });
-        }
-
-        if (parent.classList.contains("child1")) {
-          slideDown(parent);
-        }
-        parent = parent.parentElement.closest("ul");
-        //
-        if (parent && parent.closest("ul:not(.main-menu)")) {
-          parentNotMain = parent.closest("ul:not(.main-menu)");
-        }
-        if (!parentNotMain) hasParent = false;
-      } else {
-        hasParent = false;
-      }
     }
-    // }
+
+    // Walk up and keep every parent submenu open (Organization → Wings, etc.).
+    let node = e.parentElement;
+    while (node && !node.classList.contains("main-menu")) {
+      if (node.classList.contains("has-sub")) {
+        node.classList.add("open", "active");
+        const trigger = node.querySelector(":scope > .side-menu__item");
+        if (trigger) {
+          trigger.classList.add("active");
+        }
+        const submenu = node.querySelector(":scope > .slide-menu");
+        if (submenu) {
+          submenu.style.display = "block";
+        }
+      }
+      if (node.classList.contains("slide-menu")) {
+        node.classList.add("active");
+        node.style.display = "block";
+        const prev = node.previousElementSibling;
+        if (prev) {
+          prev.classList.add("active");
+        }
+      }
+      node = node.parentElement;
+    }
+  });
+
+  keepActiveSidebarSubmenusOpen();
+}
+
+/**
+ * Force-open any has-sub whose child is active (server-rendered or JS-marked).
+ * Prevents Organization from auto-collapsing after selecting Wings/Sections/etc.
+ */
+export function keepActiveSidebarSubmenusOpen() {
+  document.querySelectorAll(".main-menu > .slide.has-sub").forEach((slide) => {
+    const hasActiveChild = !!slide.querySelector(
+      ":scope > .slide-menu .slide.active, :scope > .slide-menu .side-menu__item.active"
+    );
+    const keepOpenAttr = slide.getAttribute("data-nvqf-keep-open") === "1";
+    const alreadyOpen = slide.classList.contains("open");
+
+    if (!hasActiveChild && !keepOpenAttr && !alreadyOpen) {
+      return;
+    }
+
+    slide.classList.add("open", "active");
+    const trigger = slide.querySelector(":scope > .side-menu__item");
+    if (trigger) {
+      trigger.classList.add("active");
+      trigger.setAttribute("aria-expanded", "true");
+    }
+    const menu = slide.querySelector(":scope > .slide-menu");
+    if (menu) {
+      menu.style.display = "block";
+    }
   });
 }
+
 let element = document.querySelector(".slide.has-sub.open.active")
 if (element && document.querySelector(".child3 .side-menu__item.active")) {
   element.closest('ul.slide-menu').style.display = "block"
   element.closest('ul.slide-menu').closest('li.slide.has-sub').classList.add('open')
   element.closest('ul.slide-menu').closest('li.slide.has-sub').querySelector('.side-menu__item').classList.add('active')
-  element.closest('ul.slide-menu').closest('li.slide.has-sub').querySelector('.child2 .has-sub.active').classList.add("open")
+  element.closest('ul.slide-menu').closest('li.slide.has-sub').querySelector('.child2 .has-sub.active')?.classList.add("open")
 }
 document.querySelector(".slide.has-sub.active .slide.has-sub.active")?.classList.add("open")
+keepActiveSidebarSubmenusOpen();
 export function clearNavDropdown() {
   let sidemenus = document.querySelectorAll("ul.slide-menu");
   sidemenus.forEach((e) => {

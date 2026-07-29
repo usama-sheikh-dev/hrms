@@ -139,11 +139,25 @@ final class HrmsOfficeScope
     }
 
     /**
+     * Assistant Directors can sit under Head, Regional, or Sub Office.
+     *
      * @return list<string>
      */
     public static function assistantDirectorScopeValues(): array
     {
-        return self::hqRegionalScopeValues();
+        return [
+            self::HEAD_OFFICE,
+            self::REGIONAL_OFFICE,
+            self::SUB_OFFICE,
+        ];
+    }
+
+    /**
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function assistantDirectorDropdownOptions(): array
+    {
+        return self::dropdownOptions();
     }
 
     public static function label(?string $scope): string

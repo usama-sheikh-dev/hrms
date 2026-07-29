@@ -28,8 +28,6 @@ class HrmsEmployee extends Model
         'employeeCode',
         'empNumber',
         'fullName',
-        'firstName',
-        'lastName',
         'fatherName',
         'maritalStatus',
         'spouseName',
@@ -66,7 +64,6 @@ class HrmsEmployee extends Model
         'orgSubSection1Id',
         'orgSubSection2Id',
         'designationId',
-        'managerId',
         'employeeTypeId',
         'projectId',
         'contractScheme',
@@ -79,16 +76,6 @@ class HrmsEmployee extends Model
         'firstTimePostingInNavttc',
         'deputationTermNumber',
         'deputationFileNo',
-        'deputationExtensionYears',
-        'deputationExtendedFrom',
-        'deputationExpiryDate',
-        'initialContractPeriodMonths',
-        'contractInitialExpiryDate',
-        'contractExtensionMonths',
-        'contractExtendedFrom',
-        'contractExpiryDate',
-        'resourcePersonTermDays',
-        'resourcePersonExpiryDate',
         'joiningDate',
         'governmentServiceEntryDate',
         'status',
@@ -101,7 +88,7 @@ class HrmsEmployee extends Model
         'domicileDistrictId',
         'placeOfBirth',
         'qualificationId',
-        'userId',
+        'uid',
     ];
 
     protected function casts(): array
@@ -115,31 +102,20 @@ class HrmsEmployee extends Model
             'orgSubSection1Id' => 'integer',
             'orgSubSection2Id' => 'integer',
             'designationId' => 'integer',
-            'managerId' => 'integer',
             'employeeTypeId' => 'integer',
             'projectId' => 'integer',
             'quotaId' => 'integer',
             'domicileProvinceId' => 'integer',
             'domicileDistrictId' => 'integer',
             'qualificationId' => 'integer',
-            'userId' => 'integer',
+            'uid' => 'integer',
             'initialDeputationPeriodYears' => 'integer',
-            'deputationExtensionYears' => 'integer',
-            'initialContractPeriodMonths' => 'integer',
-            'contractExtensionMonths' => 'integer',
             'isActive' => 'boolean',
             'dateOfBirth' => 'date',
             'joiningDate' => 'date',
             'governmentServiceEntryDate' => 'date',
             'dateOfRetirement' => 'date',
             'deputationCompletionDate' => 'date',
-            'deputationExtendedFrom' => 'date',
-            'deputationExpiryDate' => 'date',
-            'contractInitialExpiryDate' => 'date',
-            'contractExtendedFrom' => 'date',
-            'contractExpiryDate' => 'date',
-            'resourcePersonTermDays' => 'integer',
-            'resourcePersonExpiryDate' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -209,16 +185,6 @@ class HrmsEmployee extends Model
         return $this->belongsTo(HrmsQuota::class, 'quotaId');
     }
 
-    public function manager(): BelongsTo
-    {
-        return $this->belongsTo(self::class, 'managerId');
-    }
-
-    public function directReports(): HasMany
-    {
-        return $this->hasMany(self::class, 'managerId');
-    }
-
     public function documents(): HasMany
     {
         return $this->hasMany(HrmsEmployeeDocument::class, 'employeeId');
@@ -227,6 +193,11 @@ class HrmsEmployee extends Model
     public function postings(): HasMany
     {
         return $this->hasMany(HrmsEmployeePosting::class, 'employeeId')->orderByDesc('dateFrom');
+    }
+
+    public function serviceRecords(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeServiceRecord::class, 'employeeId')->orderByDesc('dateFrom');
     }
 
     public function currentPosting(): HasOne
@@ -243,6 +214,11 @@ class HrmsEmployee extends Model
     public function trainings(): HasMany
     {
         return $this->hasMany(HrmsEmployeeTraining::class, 'employeeId')->orderByDesc('dateFrom');
+    }
+
+    public function educations(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeEducation::class, 'employeeId')->orderByDesc('id');
     }
 
     public function houseRequisitions(): HasMany
@@ -268,6 +244,11 @@ class HrmsEmployee extends Model
     public function appointmentPeriods(): HasMany
     {
         return $this->hasMany(HrmsEmployeeAppointmentPeriod::class, 'employeeId')->orderByDesc('periodFrom');
+    }
+
+    public function deputations(): HasMany
+    {
+        return $this->hasMany(HrmsDeputation::class, 'employeeId')->orderByDesc('dateOfJoiningInNavttc')->orderByDesc('id');
     }
 
     public function attendances(): HasMany
@@ -313,14 +294,6 @@ class HrmsEmployee extends Model
                     }
                 }
             }
-
-            if (! filled($employee->fullName)) {
-                return;
-            }
-
-            $parts = preg_split('/\s+/', trim((string) $employee->fullName), 2);
-            $employee->firstName = $parts[0] ?? '';
-            $employee->lastName = $parts[1] ?? '';
         });
     }
 
@@ -331,20 +304,18 @@ class HrmsEmployee extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'userId', 'loginId');
+        return $this->belongsTo(User::class, 'uid', 'loginId');
     }
 
     public function getFullNameAttribute(): string
     {
-        if (filled($this->attributes['fullName'] ?? null)) {
-            return trim((string) $this->attributes['fullName']);
-        }
-
-        return trim($this->firstName.' '.$this->lastName);
+        return filled($this->attributes['fullName'] ?? null)
+            ? trim((string) $this->attributes['fullName'])
+            : '';
     }
 
     /**
-     * HRMS "delete" keeps the row and only clears the active flag.
+     * HRMS "delete" keeps the row and marks the employee inactive.
      */
     public function delete()
     {
@@ -352,13 +323,36 @@ class HrmsEmployee extends Model
             return false;
         }
 
-        if (! $this->isActive) {
+        return $this->markInactive();
+    }
+
+    public function markInactive(): bool
+    {
+        if (! $this->isActive && $this->status === 'inactive') {
             return true;
         }
 
         $this->isActive = false;
+        $this->status = 'inactive';
 
         return $this->save();
+    }
+
+    public function markActive(): bool
+    {
+        if ($this->isActive && $this->status === 'active') {
+            return true;
+        }
+
+        $this->isActive = true;
+        $this->status = 'active';
+
+        return $this->save();
+    }
+
+    public function isCurrentlyActive(): bool
+    {
+        return (bool) $this->isActive && $this->status === 'active';
     }
 
     public function scopeActive($query)

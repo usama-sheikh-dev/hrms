@@ -18,7 +18,7 @@
                 <h3 class="text-lg font-semibold text-slate-900 mb-1">{{ __('Attendance details') }}</h3>
                 @if($employee)
                     <p class="text-sm text-slate-600 mb-0">
-                        {{ trim($employee->firstName.' '.$employee->lastName) }}
+                        {{ $employee->full_name }}
                         <span class="text-textmuted">({{ $employee->employeeCode }})</span>
                     </p>
                 @endif
@@ -59,7 +59,7 @@
                                 {{ $row->checkOutTime ? substr((string) $row->checkOutTime, 0, 5) : '—' }}
                             </td>
                             <td class="px-4 py-3">
-                                @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $row->status])
+                                @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $row->statusLabel()])
                             </td>
                         </tr>
                     @empty

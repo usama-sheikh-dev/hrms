@@ -39,7 +39,7 @@
                 </x-hrms.form-select-field>
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Extended from') }} <span class="text-danger">*</span></label>
-                    <input type="text" wire:model.live="extensionForm.deputationExtendedFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" />
+                    <input type="text" wire:model="extensionForm.deputationExtendedFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
                 </div>
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Date of Expiry') }}</label>
@@ -53,7 +53,7 @@
                 </x-hrms.form-select-field>
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Extended from') }} <span class="text-danger">*</span></label>
-                    <input type="text" wire:model.live="extensionForm.contractExtendedFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" />
+                    <input type="text" wire:model="extensionForm.contractExtendedFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
                 </div>
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Date of Expiry') }}</label>
@@ -67,7 +67,7 @@
                 </x-hrms.form-select-field>
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Extended from') }} <span class="text-danger">*</span></label>
-                    <input type="text" wire:model.live="extensionForm.resourcePersonExtendedFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" />
+                    <input type="text" wire:model="extensionForm.resourcePersonExtendedFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
                 </div>
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Date of Expiry') }}</label>
@@ -94,13 +94,13 @@
 
             <x-hrms.form-select-field
                 wireModel="extensionForm.chargeDesignationId"
-                :label="__('Position')"
+                :label="__('Designation')"
                 :required="$mode === 'charge'"
                 errorKey="extensionForm.chargeDesignationId"
                 :colSpan="$twoCol"
             >
-                <option value="">{{ __('Select position') }}</option>
-                @foreach($this->designationOptionsForActionModals() as $designation)
+                <option value="">{{ __('Select designation') }}</option>
+                @foreach($this->extensionChargeDesignationOptions() as $designation)
                     <option value="{{ $designation['id'] }}">{{ $designation['name'] }}</option>
                 @endforeach
             </x-hrms.form-select-field>
@@ -127,10 +127,11 @@
                 </label>
                 <input
                     type="text"
-                    wire:model.live="extensionForm.chargePeriodFrom"
+                    wire:model="extensionForm.chargePeriodFrom"
                     class="form-control w-full hrms-flatpickr-date-input @error('extensionForm.chargePeriodFrom') border-danger @enderror"
                     placeholder="dd-mm-yyyy"
                     autocomplete="off"
+                    readonly
                 />
                 @error('extensionForm.chargePeriodFrom')
                     <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
@@ -146,10 +147,11 @@
                 </label>
                 <input
                     type="text"
-                    wire:model.live="extensionForm.chargePeriodTo"
+                    wire:model="extensionForm.chargePeriodTo"
                     class="form-control w-full hrms-flatpickr-date-input @error('extensionForm.chargePeriodTo') border-danger @enderror"
                     placeholder="dd-mm-yyyy"
                     autocomplete="off"
+                    readonly
                 />
                 @error('extensionForm.chargePeriodTo')
                     <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>

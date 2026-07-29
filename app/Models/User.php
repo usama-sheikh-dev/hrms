@@ -205,7 +205,7 @@ class User extends Authenticatable
 
         if (Schema::hasTable('hrms_employees')) {
             $fromEmployee = HrmsEmployee::query()
-                ->where('userId', (int) $this->getAuthIdentifier())
+                ->where('uid', (int) $this->getAuthIdentifier())
                 ->value('profilePhoto');
 
             if (filled($fromEmployee)) {
@@ -251,24 +251,6 @@ class User extends Authenticatable
             'loginId', // Local key on User table
             'instituteUserId' // Local key on InstituteUser table
         );
-    }
-
-    /**
-     * Get the convenor info for this user.
-     * Note: tbl_conveners_info uses 'uid' (FK to login.loginId).
-     */
-    public function convenorInfo()
-    {
-        return $this->hasOne(ConvenorInfo::class, 'uid', 'loginId');
-    }
-
-    /**
-     * Get the assessor info for this user.
-     * Note: tbl_assessors_basic_profile uses 'uid' (FK to login.loginId).
-     */
-    public function assessorInfo()
-    {
-        return $this->hasOne(AssessorInfo::class, 'uid', 'loginId');
     }
 
     /**

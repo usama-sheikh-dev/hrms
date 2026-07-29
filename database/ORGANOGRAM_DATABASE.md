@@ -42,6 +42,19 @@ Section / DD / AD tier rows denormalize `officeScope` from their parent wing for
 
 Employee/designation forms use an **Office type** selector first, then cascade RO → SO (when sub-office scope) → Wing → Section → DD → AD.
 
+## Office types (`hrms_offices`)
+
+`hrms_offices` holds **exactly 3 rows** — office types, not physical locations:
+
+| code | name | type |
+|------|------|------|
+| `HEAD_OFFICE` | Head Office | `head_office` |
+| `REGIONAL_OFFICE` | Regional Office | `regional_office` |
+| `SUB_OFFICE` | Sub Office | `sub_office` |
+
+- **`centreId`** on `hrms_posts` / `hrms_employee_postings` points at one of these 3 type IDs.
+- **Physical location** is stored on organogram FKs: `orgHeadId` / `orgRegionalOfficeId` / `orgSubOfficeId` (on employees, designations, postings, and posts).
+
 ## Unified view (Filament admin)
 
 `hrms_org_units` is a flattened tree with extended `level` enum (`regional_office`, `sub_office`, …) and optional `officeScope` on wing-and-below rows.
@@ -86,6 +99,10 @@ erDiagram
     hrms_employees }o--o| hrms_org_regional_offices : orgRegionalOfficeId
     hrms_employees }o--o| hrms_org_sub_offices : orgSubOfficeId
     hrms_employees }o--|| hrms_org_wings : orgWingId
+    hrms_offices ||--o{ hrms_posts : centreId
+    hrms_posts }o--o| hrms_org_heads : orgHeadId
+    hrms_posts }o--o| hrms_org_regional_offices : orgRegionalOfficeId
+    hrms_posts }o--o| hrms_org_sub_offices : orgSubOfficeId
 ```
 
 ## Admin URLs

@@ -30,7 +30,8 @@
     $isDeputyDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_1;
     $isAssistantDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_2;
     $usesWingDirectorCascade = $isDeputyDirectorLevel || $isAssistantDirectorLevel;
-    $isHqRegionalOnly = $isWingLevel || $isSectionLevel || $usesWingDirectorCascade;
+    // Wings / Directors / DDs: Head + Regional only. ADs also allow Sub Office.
+    $isHqRegionalOnly = $isWingLevel || $isSectionLevel || $isDeputyDirectorLevel;
     if ($isHqRegionalOnly && $officeScope === HrmsOfficeScope::SUB_OFFICE) {
         $officeScope = HrmsOfficeScope::HEAD_OFFICE;
     }
@@ -98,9 +99,11 @@
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
 
-    $officeScopeOptions = $isHqRegionalOnly
-        ? HrmsOfficeScope::hqRegionalDropdownOptions()
-        : HrmsOfficeScope::dropdownOptions();
+    $officeScopeOptions = match (true) {
+        $isAssistantDirectorLevel => HrmsOfficeScope::assistantDirectorDropdownOptions(),
+        $isHqRegionalOnly => HrmsOfficeScope::hqRegionalDropdownOptions(),
+        default => HrmsOfficeScope::dropdownOptions(),
+    };
 @endphp
 
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">

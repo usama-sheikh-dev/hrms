@@ -86,6 +86,11 @@ class HrmsEmployeePosting extends Model
         return $this->belongsTo(HrmsDesignation::class, 'designationId');
     }
 
+    public function centre(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOffice::class, 'centreId');
+    }
+
     public function orgSection(): BelongsTo
     {
         return $this->belongsTo(HrmsOrgSection::class, 'orgSectionId');

@@ -52,14 +52,13 @@ class HrmsEmployeeDemoLoginSeeder extends Seeder
             $accounts[] = [
                 'username' => 'emp.'.$slug,
                 'employeeCode' => sprintf('DEMO-E%02d', $index + 1),
-                'firstName' => 'Demo',
-                'lastName' => $title,
+                'fullName' => 'Demo '.$title,
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_EMPLOYEE,
                 'designationTitle' => $title,
                 'wingKey' => 'PD',
-                'hrmsRole' => 'HRMS_AD_II',
+                'hrmsRole' => null, // no portal role — only 4 portal logins (see HrmsHierarchyDemoLoginSeeder)
                 'placement' => $placement,
-                'managerKey' => 'assistant.director',
+                'managerKey' => 'director.general',
             ];
         }
 

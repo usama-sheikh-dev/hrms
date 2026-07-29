@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages\Concerns;
 
 use App\Services\Hrms\HrmsAttendanceReportService;
+use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
 use App\Support\HrmsEss;
 use App\Support\HrmsLeaveAccess;
@@ -222,11 +223,7 @@ trait ManagesEssAttendanceTabs
      */
     protected function essAttendanceStatusFilterOptions(): array
     {
-        return [
-            ['id' => '', 'name' => __('All')],
-            ['id' => 'present', 'name' => __('Present')],
-            ['id' => 'absent', 'name' => __('Absent')],
-        ];
+        return HrmsAttendanceStatuses::filterOptions(includeAll: true);
     }
 
     public function updatedReportDay(): void

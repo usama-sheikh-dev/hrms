@@ -100,6 +100,26 @@ class HrmsEmployeeResource extends Resource
         return (bool) $record->isActive;
     }
 
+    /**
+     * Allow marking active employees inactive, or inactive employees active.
+     */
+    public static function canToggleStatus($record): bool
+    {
+        if (! $record instanceof HrmsEmployee) {
+            return false;
+        }
+
+        if (! HrmsAdPortalAccess::canAccessEmployee($record)) {
+            return false;
+        }
+
+        if ($record->isCurrentlyActive()) {
+            return static::canDelete($record) || static::canEdit($record);
+        }
+
+        return static::canEdit($record);
+    }
+
     public static function canDeleteAny(): bool
     {
         return Hrms::can(auth()->user(), 'HRMS_EMPLOYEES', 'delete');
@@ -115,7 +135,7 @@ class HrmsEmployeeResource extends Resource
         if ($record instanceof HrmsEmployee) {
             $name = $record->full_name;
         } elseif (is_array($record)) {
-            $name = trim(($record['firstName'] ?? '').' '.($record['lastName'] ?? '')) ?: null;
+            $name = filled($record['fullName'] ?? null) ? trim((string) $record['fullName']) : null;
         }
 
         $body = filled($name)

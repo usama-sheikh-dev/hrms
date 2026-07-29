@@ -185,20 +185,41 @@ final class HrmsSanctionedStrengthService
      */
     private static function naibQasidByOfficeRows(): array
     {
-        if (! Schema::hasTable('hrms_offices')) {
+        if (! Schema::hasTable('hrms_posts')) {
+            return HrmsSanctionedStrengthDataCheck::naibQasidRows();
+        }
+
+        $hasOrgCols = Schema::hasColumn('hrms_posts', 'orgHeadId')
+            && Schema::hasColumn('hrms_posts', 'orgRegionalOfficeId')
+            && Schema::hasColumn('hrms_posts', 'orgSubOfficeId');
+
+        if (! $hasOrgCols) {
             return HrmsSanctionedStrengthDataCheck::naibQasidRows();
         }
 
         $officeRows = DB::table('hrms_posts as p')
-            ->join('hrms_offices as c', 'c.id', '=', 'p.centreId')
+            ->leftJoin('hrms_org_heads as h', 'h.id', '=', 'p.orgHeadId')
+            ->leftJoin('hrms_org_regional_offices as ro', 'ro.id', '=', 'p.orgRegionalOfficeId')
+            ->leftJoin('hrms_org_sub_offices as so', 'so.id', '=', 'p.orgSubOfficeId')
             ->where('p.postCode', 'like', 'SS-NQ-%')
-            ->selectRaw('c.name as office, COUNT(*) as sanctioned')
+            ->selectRaw("CASE
+                WHEN p.orgSubOfficeId IS NOT NULL THEN COALESCE(so.name, 'Sub Office')
+                WHEN p.orgRegionalOfficeId IS NOT NULL THEN COALESCE(ro.name, 'Regional Office')
+                WHEN p.orgHeadId IS NOT NULL THEN COALESCE(h.name, 'Head Office')
+                ELSE 'Unknown'
+            END as office")
+            ->selectRaw('COUNT(*) as sanctioned')
             ->selectRaw("SUM(CASE WHEN p.status = 'filled' OR EXISTS (
                 SELECT 1 FROM hrms_employee_postings ep
                 WHERE ep.postId = p.id AND ep.isCurrent = 1
             ) THEN 1 ELSE 0 END) as filled")
-            ->groupBy('c.id', 'c.name')
-            ->orderBy('c.name')
+            ->groupByRaw("CASE
+                WHEN p.orgSubOfficeId IS NOT NULL THEN COALESCE(so.name, 'Sub Office')
+                WHEN p.orgRegionalOfficeId IS NOT NULL THEN COALESCE(ro.name, 'Regional Office')
+                WHEN p.orgHeadId IS NOT NULL THEN COALESCE(h.name, 'Head Office')
+                ELSE 'Unknown'
+            END")
+            ->orderBy('office')
             ->get();
 
         if ($officeRows->isEmpty()) {

@@ -296,7 +296,6 @@ final class HrmsEmployeeOrgPlacement
         $set('navttcDd', null);
         $set('navttcAdPost', null);
         $set('designationPick', null);
-        $set('managerId', null);
         $set('reportingManagerLabel', null);
         $set('reportingManager', null);
     }

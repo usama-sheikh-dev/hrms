@@ -18,22 +18,6 @@ final class HrmsEmployeeRecordStorage
         'image/png',
     ];
 
-    public static function storeDisciplinaryDocument(int $employeeId, mixed $file, ?string $existingPath = null): ?string
-    {
-        $resolved = HrmsEmployeeDocumentStorage::resolveUploadedFile($file);
-        if ($resolved === null) {
-            return $existingPath;
-        }
-
-        self::validateUpload($resolved);
-
-        if ($existingPath && Storage::disk('public')->exists($existingPath)) {
-            Storage::disk('public')->delete($existingPath);
-        }
-
-        return $resolved->store('hrms/employees/'.$employeeId.'/disciplinary', 'public');
-    }
-
     public static function storeDeathCaseDocument(int $employeeId, mixed $file, ?string $existingPath = null): ?string
     {
         $resolved = HrmsEmployeeDocumentStorage::resolveUploadedFile($file);

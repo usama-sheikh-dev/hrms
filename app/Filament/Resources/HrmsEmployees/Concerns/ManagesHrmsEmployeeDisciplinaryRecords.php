@@ -125,10 +125,6 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
                 'severity' => $type !== '' ? $type : null,
                 'actionDate' => $date,
                 'authority' => $authority !== '' ? $authority : null,
-                'status' => 'active',
-                'incidentDate' => null,
-                'orderReference' => null,
-                'description' => null,
                 'remarks' => null,
             ];
 

@@ -12,16 +12,24 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Wireframe leadership demo logins (username + password) with HQ roles, designations, and organogram placement.
+ * Wireframe portal demo logins — exactly one login per HRMS portal role.
  *
- * Employee ESS accounts: {@see HrmsEmployeeDemoLoginSeeder}.
- * Password: {@see DEMO_PASSWORD} (wireframe leadership default; employees use 112233344).
+ * Usernames: executive.director, director.general, AD1, AD2
+ * Password: {@see DEMO_PASSWORD}
  */
 class HrmsHierarchyDemoLoginSeeder extends Seeder
 {
     use SeedsHrmsWireframeDemoAccounts;
 
     public const DEMO_PASSWORD = '11223344';
+
+    /** Canonical portal usernames (one per role). */
+    public const PORTAL_USERNAMES = [
+        'executive.director',
+        'director.general',
+        'AD1',
+        'AD2',
+    ];
 
     public function run(): void
     {
@@ -46,8 +54,7 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
             [
                 'username' => 'executive.director',
                 'employeeCode' => 'DEMO-ED',
-                'firstName' => 'Demo',
-                'lastName' => 'Executive Director',
+                'fullName' => 'Executive Director',
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR,
                 'designationTitle' => 'Executive Director',
                 'wingKey' => 'HQ',
@@ -57,8 +64,7 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
             [
                 'username' => 'director.general',
                 'employeeCode' => 'DEMO-DG',
-                'firstName' => 'Demo',
-                'lastName' => 'Director General (P&D)',
+                'fullName' => 'Director General',
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL,
                 'designationTitle' => 'Director General (Planning & Development)',
                 'wingKey' => 'PD',
@@ -70,61 +76,9 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                 'managerKey' => 'executive.director',
             ],
             [
-                'username' => 'director',
-                'employeeCode' => 'DEMO-DIR',
-                'firstName' => 'Demo',
-                'lastName' => 'Director (NSIS)',
-                'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_DIRECTOR,
-                'designationTitle' => 'Director',
-                'wingKey' => 'PD',
-                'hrmsRole' => 'HRMS_DIRECTOR',
-                'placement' => [
-                    'orgHeadId' => $headId,
-                    'orgWingId' => $org['wingPd'],
-                    'orgSectionId' => $org['secNsis'],
-                ],
-                'managerKey' => 'director.general',
-            ],
-            [
-                'username' => 'deputy.director',
-                'employeeCode' => 'DEMO-DD',
-                'firstName' => 'Demo',
-                'lastName' => 'Deputy Director (NSIS)',
-                'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
-                'designationTitle' => 'Deputy Director',
-                'wingKey' => 'PD',
-                'hrmsRole' => 'HRMS_DIRECTOR',
-                'placement' => [
-                    'orgHeadId' => $headId,
-                    'orgWingId' => $org['wingPd'],
-                    'orgSectionId' => $org['secNsis'],
-                    'orgSubSection1Id' => $org['ddNsis'],
-                ],
-                'managerKey' => 'director',
-            ],
-            [
-                'username' => 'assistant.director',
-                'employeeCode' => 'DEMO-AD',
-                'firstName' => 'Demo',
-                'lastName' => 'Assistant Director (NSIS)',
-                'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
-                'designationTitle' => 'Assistant Director',
-                'wingKey' => 'PD',
-                'hrmsRole' => 'HRMS_DIRECTOR',
-                'placement' => [
-                    'orgHeadId' => $headId,
-                    'orgWingId' => $org['wingPd'],
-                    'orgSectionId' => $org['secNsis'],
-                    'orgSubSection1Id' => $org['ddNsis'],
-                    'orgSubSection2Id' => $org['adNsis'],
-                ],
-                'managerKey' => 'deputy.director',
-            ],
-            [
-                'username' => 'aao.accounts',
-                'employeeCode' => 'DEMO-AAO-A',
-                'firstName' => 'Demo',
-                'lastName' => 'AAO (Accounts)',
+                'username' => 'AD1',
+                'employeeCode' => 'DEMO-AD1',
+                'fullName' => 'AD I',
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_ASSISTANT,
                 'designationTitle' => 'Assistant Accounts Officer',
                 'wingKey' => 'AF',
@@ -134,13 +88,12 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                     'orgWingId' => $org['wingAf'],
                     'orgSectionId' => $org['secAfFin'],
                 ],
-                'managerKey' => 'director',
+                'managerKey' => 'director.general',
             ],
             [
-                'username' => 'aao.finance',
-                'employeeCode' => 'DEMO-AAO-F',
-                'firstName' => 'Demo',
-                'lastName' => 'AAO (Finance)',
+                'username' => 'AD2',
+                'employeeCode' => 'DEMO-AD2',
+                'fullName' => 'AD II',
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_ASSISTANT,
                 'designationTitle' => 'Assistant (Finance)',
                 'wingKey' => 'AF',
@@ -150,7 +103,7 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                     'orgWingId' => $org['wingAf'],
                     'orgSectionId' => $org['secAfFin'],
                 ],
-                'managerKey' => 'director',
+                'managerKey' => 'director.general',
             ],
         ];
 

@@ -45,14 +45,6 @@
             'available' => true,
         ],
         [
-            'key' => 'employment_type_change',
-            'title' => __('Change of Employment Type'),
-            'description' => __('Change the employee type and related terms.'),
-            'icon' => 'ri-user-settings-line',
-            'iconClass' => 'text-indigo-600 bg-indigo-50',
-            'available' => true,
-        ],
-        [
             'key' => 'death_case',
             'title' => __('Death Case'),
             'description' => __('Record death case details for the employee.'),
@@ -77,8 +69,16 @@
             'available' => true,
         ],
         [
+            'key' => 'education',
+            'title' => __('Education'),
+            'description' => __('Highest qualification, degree, specialization, and courses.'),
+            'icon' => 'ri-book-open-line',
+            'iconClass' => 'text-indigo-600 bg-indigo-50',
+            'available' => true,
+        ],
+        [
             'key' => 'education_training',
-            'title' => __('Education & Training'),
+            'title' => __('Training'),
             'description' => __('Add local or foreign training records.'),
             'icon' => 'ri-graduation-cap-line',
             'iconClass' => 'text-teal-600 bg-teal-50',
@@ -87,7 +87,7 @@
         [
             'key' => 'documents',
             'title' => __('Documents'),
-            'description' => __('File number, qualifications, and document uploads.'),
+            'description' => __('Upload and manage employee documents.'),
             'icon' => 'ri-folder-user-line',
             'iconClass' => 'text-orange-600 bg-orange-50',
             'available' => true,
@@ -115,8 +115,8 @@
     <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" wire:keydown.escape.window="$wire.closeEmployeeActionModal()">
         <div @class([
             'hrms-employee-action-modal hrms-ref-form-user-mgmt-layout w-full max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl',
-            'max-w-4xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records', 'death_case'], true),
-            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'service_records', 'death_case'], true),
+            'max-w-4xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case'], true),
+            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case'], true),
         ]) @click.stop>
             @if($modal === 'picker')
                 <div class="flex items-start justify-between gap-3 mb-1">
@@ -335,12 +335,12 @@
                         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
                             <x-hrms.form-select-field
                                 wireModel="postingForm.orgSectionId"
-                                :label="__('Section')"
+                                :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION])"
                                 :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SECTION)"
                                 errorKey="postingForm.orgSectionId"
                                 :colSpan="$twoCol"
                             >
-                                <option value="">{{ __('Select section') }}</option>
+                                <option value="">{{ __('Select director') }}</option>
                                 @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION) as $id => $name)
                                     <option value="{{ $id }}">{{ $name }}</option>
                                 @endforeach
@@ -466,48 +466,6 @@
                     </button>
                 </div>
 
-                @if(count($this->existingDisciplinaryActions) > 0)
-                    <div class="mb-4 rounded-lg border border-slate-200 overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="ti-custom-table mb-0 w-full min-w-[640px]">
-                                <thead class="bg-slate-50 border-b border-slate-100">
-                                    <tr>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Type of Penalty') }}</th>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Penalty') }}</th>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Date of Penalty') }}</th>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Authority') }}</th>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Remarks') }}</th>
-                                        <th class="px-3 py-2 text-end text-xs font-semibold text-slate-700 w-12"></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($this->existingDisciplinaryActions as $action)
-                                        <tr class="border-t border-slate-100" wire:key="existing-disciplinary-{{ $action['id'] }}">
-                                            <td class="px-3 py-2 text-sm text-slate-800">{{ $action['penaltyType'] }}</td>
-                                            <td class="px-3 py-2 text-sm text-slate-600">{{ $action['penalty'] }}</td>
-                                            <td class="px-3 py-2 text-sm text-slate-600">{{ $action['dateOfPenalty'] }}</td>
-                                            <td class="px-3 py-2 text-sm text-slate-600">{{ $action['authority'] }}</td>
-                                            <td class="px-3 py-2 text-sm text-slate-600 max-w-[220px] break-words">{{ $action['remarks'] ?? '—' }}</td>
-                                            <td class="px-3 py-2 text-end">
-                                                <button
-                                                    type="button"
-                                                    class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger"
-                                                    wire:click="deleteDisciplinaryAction({{ $action['id'] }})"
-                                                    wire:loading.attr="disabled"
-                                                    title="{{ __('Remove') }}"
-                                                >
-                                                    <i class="ri-delete-bin-line"></i>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                @endif
-
-                <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add disciplinary proceeding') }}</h4>
                 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
                     <x-hrms.form-select-field
                         wireModel="disciplinaryForm.penaltyType"
@@ -560,6 +518,8 @@
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
                     <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveDisciplinaryAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
                 </div>
+            @elseif($modal === 'education')
+                @include('filament.resources.hrms.employees.partials.education-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'education_training')
                 @php
                     $trainingLocationOptions = \App\Models\HrmsEmployeeTraining::locationTypeOptions();
@@ -698,8 +658,6 @@
                 @include('filament.resources.hrms.employees.partials.medical-reimbursement-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'extension')
                 @include('filament.resources.hrms.employees.partials.extension-action-modal', ['twoCol' => $twoCol])
-            @elseif($modal === 'employment_type_change')
-                @include('filament.resources.hrms.employees.partials.employment-type-change-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'documents')
                 @include('filament.resources.hrms.employees.partials.documents-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'service_records')
@@ -798,82 +756,146 @@
                     </button>
                 </div>
                 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-                    <x-hrms.form-select-field
-                        wireModel="deputationForm.direction"
-                        :label="__('Direction')"
-                        errorKey="deputationForm.direction"
-                        :colSpan="$twoCol"
-                    >
-                        <option value="outgoing">{{ __('Outgoing') }}</option>
-                        <option value="incoming">{{ __('Incoming') }}</option>
-                    </x-hrms.form-select-field>
-                    <x-hrms.form-select-field
-                        wireModel="deputationForm.status"
-                        :label="__('Status')"
-                        errorKey="deputationForm.status"
-                        :colSpan="$twoCol"
-                    >
-                        <option value="active">{{ __('Active') }}</option>
-                        <option value="extended">{{ __('Extended') }}</option>
-                        <option value="completed">{{ __('Completed') }}</option>
-                        <option value="cancelled">{{ __('Cancelled') }}</option>
-                    </x-hrms.form-select-field>
                     <x-reusable-text-field
-                        wireModel="deputationForm.positionAtDeparture"
-                        :label="__('Position at departure')"
-                        errorKey="deputationForm.positionAtDeparture"
-                        colSpan="col-span-12"
+                        wireModel="deputationForm.parentOffice"
+                        :label="__('Parent Office')"
+                        :required="true"
+                        errorKey="deputationForm.parentOffice"
+                        :colSpan="$twoCol"
+                    />
+                    <x-reusable-text-field
+                        wireModel="deputationForm.parentOfficeDesignation"
+                        :label="__('Designation in parent office')"
+                        :required="true"
+                        errorKey="deputationForm.parentOfficeDesignation"
+                        :colSpan="$twoCol"
+                    />
+                    <x-reusable-text-field
+                        wireModel="deputationForm.parentOfficePayScale"
+                        :label="__('Pay scale in parent office')"
+                        errorKey="deputationForm.parentOfficePayScale"
+                        :colSpan="$twoCol"
+                    />
+                    <x-reusable-text-field
+                        wireModel="deputationForm.occupationalGroupCtp"
+                        :label="__('Occupational Group & CTP (if any)')"
+                        errorKey="deputationForm.occupationalGroupCtp"
+                        :colSpan="$twoCol"
                     />
                     <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Initial period from') }} <span class="text-danger">*</span></label>
-                        <input
-                            type="text"
-                            wire:model.live="deputationForm.initialPeriodFrom"
-                            class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.initialPeriodFrom') border-danger @enderror"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                            readonly
-                        />
-                        @error('deputationForm.initialPeriodFrom')
+                        <label class="ti-form-label mb-2 block">{{ __('Date of Entry into Government Service') }} <span class="text-danger">*</span></label>
+                        <input type="text" wire:model.live="deputationForm.dateOfEntryIntoGovtService" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.dateOfEntryIntoGovtService') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+                        @error('deputationForm.dateOfEntryIntoGovtService')
                             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                         @enderror
                     </div>
                     <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Initial period to') }} <span class="text-danger">*</span></label>
-                        <input
-                            type="text"
-                            wire:model.live="deputationForm.initialPeriodTo"
-                            class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.initialPeriodTo') border-danger @enderror"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                            readonly
-                        />
-                        @error('deputationForm.initialPeriodTo')
+                        <label class="ti-form-label mb-2 block">{{ __('Date of Superannuation / Retirement') }}</label>
+                        <input type="text" wire:model.live="deputationForm.dateOfSuperannuation" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+                    </div>
+                    <x-reusable-text-field
+                        wireModel=""
+                        :label="__('Initial deputation period (in years)')"
+                        :required="true"
+                        errorKey="deputationForm.initialDeputationPeriodYears"
+                        :colSpan="$twoCol"
+                        type="number"
+                        :min="1"
+                        :max="10"
+                        :step="1"
+                        placeholder="e.g. 3"
+                        wire:model.live="deputationForm.initialDeputationPeriodYears"
+                    />
+                    <div class="{{ $twoCol }}">
+                        <label class="ti-form-label mb-2 block">{{ __('Date of joining in NAVTTC') }} <span class="text-danger">*</span></label>
+                        <input type="text" wire:model.live="deputationForm.dateOfJoiningInNavttc" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.dateOfJoiningInNavttc') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+                        @error('deputationForm.dateOfJoiningInNavttc')
                             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                         @enderror
                     </div>
                     <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Extended period from') }}</label>
-                        <input
-                            type="text"
-                            wire:model.live="deputationForm.extendedPeriodFrom"
-                            class="form-control w-full hrms-flatpickr-date-input"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                            readonly
+                        <label class="ti-form-label mb-2 block">{{ __('Date of Completion of deputation period') }} <span class="text-danger">*</span></label>
+                        <input type="text" wire:model.defer="deputationForm.dateOfCompletionOfDeputation" class="form-control w-full bg-slate-50 @error('deputationForm.dateOfCompletionOfDeputation') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+                        @error('deputationForm.dateOfCompletionOfDeputation')
+                            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <x-hrms.form-select-field
+                        wireModel="deputationForm.deputationAgainstDesignationId"
+                        :label="__('Deputation against the post of')"
+                        :required="true"
+                        errorKey="deputationForm.deputationAgainstDesignationId"
+                        :colSpan="$twoCol"
+                    >
+                        <option value="">{{ __('Select designation') }}</option>
+                        @foreach($this->deputationDesignationOptions() as $id => $name)
+                            <option value="{{ $id }}">{{ $name }}</option>
+                        @endforeach
+                    </x-hrms.form-select-field>
+                    <x-hrms.form-select-field
+                        wireModel="deputationForm.payScaleInNavttc"
+                        :label="__('Pay Scale in NAVTTC')"
+                        errorKey="deputationForm.payScaleInNavttc"
+                        :colSpan="$twoCol"
+                    >
+                        <option value="">{{ __('Select pay scale') }}</option>
+                        @foreach(\App\Support\HrmsPayScaleGrades::selectOptions() as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </x-hrms.form-select-field>
+                    <x-hrms.form-select-field
+                        wireModel="deputationForm.firstTimePostingInNavttc"
+                        :label="__('Whether it is first time posting in NAVTTC?')"
+                        :required="true"
+                        errorKey="deputationForm.firstTimePostingInNavttc"
+                        :colSpan="$twoCol"
+                    >
+                        <option value="">{{ __('Select') }}</option>
+                        @foreach(\App\Models\HrmsDeputation::firstTimeOptions() as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </x-hrms.form-select-field>
+                    @if(($this->deputationForm['firstTimePostingInNavttc'] ?? null) === 'no')
+                        <x-hrms.form-select-field
+                            wireModel="deputationForm.deputationTermNumber"
+                            :label="__('If No (Term: 2nd, 3rd..)')"
+                            :required="true"
+                            errorKey="deputationForm.deputationTermNumber"
+                            :colSpan="$twoCol"
+                        >
+                            <option value="">{{ __('Select term') }}</option>
+                            @foreach(\App\Models\HrmsDeputation::termOptions() as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </x-hrms.form-select-field>
+                        <x-reusable-text-field
+                            wireModel="deputationForm.deputationFileNo"
+                            :label="__('File No.')"
+                            :required="true"
+                            errorKey="deputationForm.deputationFileNo"
+                            :colSpan="$twoCol"
                         />
+                    @endif
+                    <x-reusable-text-field
+                        wireModel=""
+                        :label="__('Extension for further period of')"
+                        errorKey="deputationForm.extensionFurtherPeriodYears"
+                        :colSpan="$twoCol"
+                        type="number"
+                        :min="1"
+                        :max="10"
+                        :step="1"
+                        placeholder="e.g. 2"
+                        wire:model.live="deputationForm.extensionFurtherPeriodYears"
+                    />
+                    <div class="{{ $twoCol }}">
+                        <label class="ti-form-label mb-2 block">{{ __('Extended with effect from') }}</label>
+                        <input type="text" wire:model.live="deputationForm.extendedWithEffectFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
                     </div>
                     <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Extended period to') }}</label>
-                        <input
-                            type="text"
-                            wire:model.live="deputationForm.extendedPeriodTo"
-                            class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.extendedPeriodTo') border-danger @enderror"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                            readonly
-                        />
-                        @error('deputationForm.extendedPeriodTo')
+                        <label class="ti-form-label mb-2 block">{{ __('Date of Expiry of deputation period') }}</label>
+                        <input type="text" wire:model.live="deputationForm.dateOfExpiryOfDeputation" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.dateOfExpiryOfDeputation') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+                        @error('deputationForm.dateOfExpiryOfDeputation')
                             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                         @enderror
                     </div>

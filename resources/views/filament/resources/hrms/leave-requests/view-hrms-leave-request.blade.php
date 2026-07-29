@@ -9,7 +9,7 @@
         'cancelled' => 'badge bg-slate-200 text-slate-700',
         default => 'badge bg-secondary/10 text-secondary',
     };
-    $employeeName = trim(($leave->employee?->firstName ?? '').' '.($leave->employee?->lastName ?? ''));
+    $employeeName = $leave->employee?->full_name ?? '';
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page'], $this->getPageClasses()))>

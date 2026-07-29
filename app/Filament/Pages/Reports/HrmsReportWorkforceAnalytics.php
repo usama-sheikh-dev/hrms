@@ -20,6 +20,8 @@ use App\Models\HrmsEmployee;
 
 use App\Support\Hrms;
 
+use App\Support\HrmsAdPortalAccess;
+
 use App\Support\HrmsEmployeeReportFilterCatalog;
 
 use App\Support\HrmsReportCatalog;
@@ -185,9 +187,9 @@ class HrmsReportWorkforceAnalytics extends Page
 
         $query = HrmsEmployee::query()
 
-            ->with(['employeeType', 'designation', 'manager', 'orgRegionalOffice', 'hrQualification']);
+            ->with(['employeeType', 'designation', 'orgRegionalOffice', 'hrQualification']);
 
-
+        HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query);
 
         if ($this->appliedPostNameFilters !== []) {
 
@@ -283,9 +285,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
             $query->where(function (Builder $q) use ($search): void {
 
-                $q->where('firstName', 'LIKE', $search)
-
-                    ->orWhere('lastName', 'LIKE', $search)
+                $q->where('fullName', 'LIKE', $search)
 
                     ->orWhere('employeeCode', 'LIKE', $search)
 
@@ -305,7 +305,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
         if ($this->sortColumn === 'employee') {
 
-            $query->orderBy($table.'.lastName', $dir)->orderBy($table.'.firstName', $dir);
+            $query->orderBy($table.'.fullName', $dir);
 
         } elseif ($this->sortColumn === 'employeeCode') {
 
@@ -323,16 +323,6 @@ class HrmsReportWorkforceAnalytics extends Page
 
                 ->select($table.'.*');
 
-        } elseif ($this->sortColumn === 'manager') {
-
-            $query->leftJoin('hrms_employees as emp_mgr_sort', 'emp_mgr_sort.id', '=', $table.'.managerId')
-
-                ->orderBy('emp_mgr_sort.lastName', $dir)
-
-                ->orderBy('emp_mgr_sort.firstName', $dir)
-
-                ->select($table.'.*');
-
         } elseif ($this->sortColumn === 'employmentType') {
 
             $query->leftJoin('hrms_employee_types as emp_type_sort', 'emp_type_sort.id', '=', $table.'.employeeTypeId')
@@ -343,7 +333,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
         } else {
 
-            $query->orderBy($table.'.lastName')->orderBy($table.'.firstName');
+            $query->orderBy($table.'.fullName');
 
         }
 
@@ -444,7 +434,8 @@ class HrmsReportWorkforceAnalytics extends Page
         }
 
         return HrmsEmployee::query()
-            ->with(['employeeType', 'designation', 'manager', 'orgRegionalOffice'])
+            ->with(['employeeType', 'designation', 'orgRegionalOffice'])
+            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query))
             ->find($this->detailEmployeeId);
     }
 
@@ -456,7 +447,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
             $employee->employeeCode,
 
-            trim($employee->firstName.' '.$employee->lastName),
+            $employee->full_name,
 
             HrmsEmployeeReportFilterCatalog::centreLabel($employee),
 
@@ -467,14 +458,6 @@ class HrmsReportWorkforceAnalytics extends Page
             HrmsEmployeeReportFilterCatalog::appointmentModeLabel($employee),
 
             $employee->employeeType?->name ?? '',
-
-            $employee->manager
-
-                ? trim($employee->manager->firstName.' '.$employee->manager->lastName)
-
-                : '',
-
-            $employee->manager?->employeeCode ?? '',
 
             ucfirst((string) $employee->status),
 
@@ -503,10 +486,6 @@ class HrmsReportWorkforceAnalytics extends Page
                 __('Mode of appointment'),
 
                 __('Employment type'),
-
-                __('Reporting manager'),
-
-                __('Manager code'),
 
                 __('Status'),
 

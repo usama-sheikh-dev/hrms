@@ -45,7 +45,7 @@
                                 $projectsPaginator = $this->getTableRecords();
                                 $projectResource = $projectResourceClass
                                     ?? \App\Filament\Resources\HrmsPositionProjects\HrmsPositionProjectResource::class;
-                                $disableModalTitle = $disableModalTitle ?? 'Mark project as inactive';
+                                $disableModalTitle = $disableModalTitle ?? 'Inactive';
                                 $enableModalTitle = $enableModalTitle ?? 'Enable project';
                             @endphp
                             <div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
@@ -140,13 +140,13 @@
                                                                             id: rid,
                                                                             title: @js($disableModalTitle),
                                                                             message: 'This will hide the project from selection lists. Existing records keep their stored project.',
-                                                                            acceptText: 'Mark as inactive',
+                                                                            acceptText: 'Inactive',
                                                                             cancelText: 'Cancel',
                                                                             variant: 'danger',
                                                                         }}));
                                                                     "
                                                                 >
-                                                                    <i class="ri-forbid-line me-2"></i>Mark as inactive
+                                                                    <i class="ri-forbid-line me-2"></i>Inactive
                                                                 </a>
                                                             </li>
                                                         @endif

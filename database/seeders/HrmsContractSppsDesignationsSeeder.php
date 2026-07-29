@@ -63,7 +63,6 @@ class HrmsContractSppsDesignationsSeeder extends Seeder
                     'projectId' => null,
                     'payScaleGrade' => $payScaleGrade,
                     'allowsTimeScale' => false,
-                    'level' => $payScaleGrade,
                     'status' => 'active',
                     'employeeTypeId' => (int) $contractTypeId,
                 ];

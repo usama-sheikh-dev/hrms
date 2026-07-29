@@ -85,7 +85,7 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
         $status = HrmsAttendanceStatuses::normalize($statusRaw);
         if ($statusRaw !== '' && ! HrmsAttendanceStatuses::isKnown($status)) {
             throw new InvalidArgumentException(
-                'Status must be one of: '.implode(', ', HrmsAttendanceStatuses::SHEET_STATUSES).'.'
+                'Status must be one of: '.implode(', ', HrmsAttendanceStatuses::names()).'.'
             );
         }
 

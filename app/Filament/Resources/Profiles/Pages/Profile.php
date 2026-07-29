@@ -121,7 +121,7 @@ class Profile extends Page
         $employee = HrmsEmployeeViewData::forLoginUser((int) $user->getAuthIdentifier());
 
         if ($employee) {
-            $employee->load(['postings']);
+            $employee->load(['serviceRecords']);
             $this->hrmsEmployee = $employee;
             $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
             $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
@@ -135,7 +135,7 @@ class Profile extends Page
                 $this->linkedEmployeeUrl = null;
             }
 
-            if (filled($employee->firstName) || filled($employee->lastName)) {
+            if (filled($employee->full_name)) {
                 $this->name = $employee->full_name;
             }
             if (filled($employee->email)) {
@@ -215,7 +215,7 @@ class Profile extends Page
         }
 
         $employee = HrmsEmployee::query()
-            ->where('userId', (int) $user->getAuthIdentifier())
+            ->where('uid', (int) $user->getAuthIdentifier())
             ->first();
 
         if ($employee) {
@@ -243,7 +243,7 @@ class Profile extends Page
 
         $this->syncServiceRecordsForEmployee($this->hrmsEmployee);
 
-        $this->hrmsEmployee->load(['postings']);
+        $this->hrmsEmployee->load(['serviceRecords']);
         $this->hydrateServiceRecordsFromEmployee($this->hrmsEmployee);
 
         $this->profileTab = 'records';

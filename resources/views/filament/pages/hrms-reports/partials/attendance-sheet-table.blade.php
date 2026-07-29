@@ -30,7 +30,7 @@
         <tbody wire:loading.class="opacity-50" wire:target="tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,setActiveTab,gotoPage,nextPage,previousPage">
             @forelse($records as $row)
                 @php
-                    $displayName = $row->employeeName ?: trim(($row->employee?->firstName ?? '').' '.($row->employee?->lastName ?? ''));
+                    $displayName = $row->employeeName ?: ($row->employee?->full_name ?? '');
                     $formatTime = static function (?string $time): string {
                         if (! $time) {
                             return '—';
@@ -63,7 +63,7 @@
                     @if($showDate)
                         <td class="px-4 py-3 tabular-nums">{{ $formatDate($row->attendanceDate) }}</td>
                     @endif
-                    <td class="px-4 py-3">@include('filament.pages.hrms-reports.partials.status-badge', ['status' => $row->status])</td>
+                    <td class="px-4 py-3">@include('filament.pages.hrms-reports.partials.status-badge', ['status' => $row->statusLabel()])</td>
                     <td class="px-4 py-3 tabular-nums">{{ $formatTime($row->checkInTime ? (string) $row->checkInTime : null) }}</td>
                     <td class="px-4 py-3 tabular-nums">{{ $formatTime($row->checkOutTime ? (string) $row->checkOutTime : null) }}</td>
                 </tr>

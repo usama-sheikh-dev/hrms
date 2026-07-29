@@ -8,6 +8,7 @@
         'Welcome to NAVTTC Online Human Resource Management System'
     );
     $monthYear = now()->format('F Y');
+    $showDashboardFilterUi = request()->routeIs('filament.admin.pages.dashboard') && ! request()->has('v1');
 @endphp
 
 <div class="hrms-dashboard-page-header">
@@ -25,8 +26,141 @@
                 <span>{{ $monthYear }}</span>
             </p>
         </div>
-        <div class="hrms-dashboard-page-header__actions flex-shrink-0">
+        <div class="hrms-dashboard-page-header__actions flex-shrink-0 flex items-center gap-2">
+            @if ($showDashboardFilterUi)
+                <button type="button"
+                    id="hrms-dashboard-filter-trigger"
+                    class="hrms-dashboard-filter-trigger ti-btn ti-btn-sm ti-btn-outline-primary btn-wave waves-effect waves-light !my-0 whitespace-nowrap transition-colors bg-white dark:bg-bodybg inline-flex items-center gap-1 relative"
+                    aria-expanded="false"
+                    aria-controls="hrms-dashboard-filter-panel"
+                    aria-label="{{ __('Open dashboard filters') }}">
+                    <i class="ri-filter-3-line align-middle text-[0.9375rem] leading-none" aria-hidden="true"></i>
+                    <span>{{ __('Filter') }}</span>
+                </button>
+            @endif
             @include('layouts.components.nvqf-text-size-control')
         </div>
     </div>
 </div>
+
+@if ($showDashboardFilterUi)
+    @include('filament.resources.dashboard.partials.hrms-dashboard-filter-panel')
+    {{-- Inline: Livewire page @push('scripts') often never reaches the layout stack --}}
+    <script>
+        (function () {
+            if (window.__hrmsDashboardFilterInlineBound) return;
+            window.__hrmsDashboardFilterInlineBound = true;
+
+            var PANEL_ID = 'hrms-dashboard-filter-panel';
+            var TRIGGER_ID = 'hrms-dashboard-filter-trigger';
+            var BACKDROP_ID = PANEL_ID + '-backdrop';
+
+            function panel() { return document.getElementById(PANEL_ID); }
+            function trigger() { return document.getElementById(TRIGGER_ID); }
+
+            function isOpen() {
+                var el = panel();
+                return !!(el && (el.classList.contains('open') || el.classList.contains('opened')));
+            }
+
+            function moveToBody() {
+                var el = panel();
+                if (!el) return;
+                if (el.parentElement !== document.body) {
+                    document.body.appendChild(el);
+                }
+            }
+
+            function removeBackdrop() {
+                var bd = document.getElementById(BACKDROP_ID);
+                if (bd) bd.remove();
+                document.body.classList.remove('overflow-hidden', 'hs-overlay-open', 'overlay-open');
+                document.documentElement.classList.remove('overflow-hidden', 'hs-overlay-open', 'overlay-open');
+                document.body.style.overflow = '';
+            }
+
+            function ensureBackdrop() {
+                if (document.getElementById(BACKDROP_ID)) return;
+                var bd = document.createElement('div');
+                bd.id = BACKDROP_ID;
+                bd.className = 'hs-overlay-backdrop fixed inset-0 bg-gray-900/50';
+                bd.style.zIndex = '109';
+                bd.addEventListener('click', closePanel);
+                document.body.appendChild(bd);
+                document.body.classList.add('overflow-hidden', 'hs-overlay-open');
+            }
+
+            function openPanel() {
+                moveToBody();
+                var el = panel();
+                if (!el) return;
+                el.classList.remove('hidden');
+                el.classList.add('open', 'opened');
+                el.setAttribute('aria-hidden', 'false');
+                el.style.display = 'flex';
+                el.style.pointerEvents = '';
+                el.style.transform = 'translateX(0)';
+                el.style.zIndex = '110';
+                ensureBackdrop();
+                var btn = trigger();
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+            }
+
+            function closePanel() {
+                var el = panel();
+                if (!el) return;
+                el.classList.remove('open', 'opened');
+                el.classList.add('hidden');
+                el.setAttribute('aria-hidden', 'true');
+                el.style.display = 'none';
+                el.style.pointerEvents = 'none';
+                el.style.transform = '';
+                removeBackdrop();
+                var btn = trigger();
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+
+            function togglePanel(e) {
+                if (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+                if (isOpen()) closePanel();
+                else openPanel();
+            }
+
+            function onDocClick(e) {
+                var t = e.target;
+                if (!t || !t.closest) return;
+
+                if (t.closest('#' + TRIGGER_ID)) {
+                    togglePanel(e);
+                    return;
+                }
+                if (t.closest('[data-hrms-filter-close]')) {
+                    e.preventDefault();
+                    closePanel();
+                    return;
+                }
+                if (t.closest('#' + BACKDROP_ID)) {
+                    closePanel();
+                }
+            }
+
+            function onKey(e) {
+                if (e.key === 'Escape' && isOpen()) closePanel();
+            }
+
+            document.addEventListener('click', onDocClick, true);
+            document.addEventListener('keydown', onKey);
+            window.closeHrmsDashboardFilterPanel = closePanel;
+            window.openHrmsDashboardFilterPanel = openPanel;
+
+            moveToBody();
+            var el = panel();
+            if (el && !el.classList.contains('open')) {
+                el.style.display = 'none';
+            }
+        })();
+    </script>
+@endif

@@ -23,7 +23,8 @@ class HrmsDesignationsTable
                 TextColumn::make('orgWing.name')
                     ->label('Wing')
                     ->searchable(),
-                TextColumn::make('level')
+                TextColumn::make('payScaleGrade')
+                    ->label('Pay Scale Grade')
                     ->searchable(),
                 TextColumn::make('status')
                     ->badge(),
@@ -72,17 +73,17 @@ class HrmsDesignationsTable
             ->recordActions([
                 EditAction::make(),
                 HrmsDeleteAction::make()
-                    ->label('Mark as inactive')
-                    ->modalHeading('Mark designation as inactive')
-                    ->modalSubmitActionLabel('Mark as inactive'),
+                    ->label('Inactive')
+                    ->modalHeading('Inactive')
+                    ->modalSubmitActionLabel('Inactive'),
             ])
             ->recordActionsColumnLabel('Actions')
             ->toolbarActions([
                 BulkActionGroup::make([
                     HrmsDeleteBulkAction::make()
-                        ->label('Mark selected as inactive')
-                        ->modalHeading('Mark selected designations as inactive')
-                        ->modalSubmitActionLabel('Mark as inactive'),
+                        ->label('Inactive')
+                        ->modalHeading('Inactive')
+                        ->modalSubmitActionLabel('Inactive'),
                 ]),
             ]);
     }

@@ -7,6 +7,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsEmployeeAppointmentPeriodWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
@@ -93,21 +94,13 @@ class CreateHrmsEmployee extends CreateRecord
             $data['deputationFileNo'] = null;
         }
 
-        // Extension is handled via employee Actions → Extension card.
-        $data['deputationExtensionYears'] = null;
-        $data['deputationExtendedFrom'] = null;
-        $data['deputationExpiryDate'] = null;
-
+        // Extension is handled via employee Actions → Extension card (appointment_periods).
         if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
             $data['projectId'] = null;
-            $data['initialContractPeriodMonths'] = null;
-            $data['contractInitialExpiryDate'] = null;
         } elseif (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
-            $data['initialContractPeriodMonths'] = null;
-            $data['contractInitialExpiryDate'] = null;
             // Keep selected Short Term project (PMYSDP and future projects).
         } elseif (($data['contractScheme'] ?? null) === 'spps') {
             $data['projectId'] = null;
@@ -118,17 +111,10 @@ class CreateHrmsEmployee extends CreateRecord
             $data['projectId'] = null;
         }
 
-        $data['contractExtensionMonths'] = null;
-        $data['contractExtendedFrom'] = null;
-        $data['contractExpiryDate'] = null;
-
         if (
-            ! HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
+            HrmsEmployeeForm::isResourcePersonEmploymentType($data['employeeTypeId'] ?? null)
+            || HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
         ) {
-            $data['resourcePersonTermDays'] = null;
-            $data['resourcePersonExpiryDate'] = null;
-        } else {
             if (! filled($data['resourcePersonTermDays'] ?? null)) {
                 $data['resourcePersonTermDays'] = 89;
             }
@@ -159,7 +145,14 @@ class CreateHrmsEmployee extends CreateRecord
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        return $this->applyEmployeeTypeTerms(HrmsEmployeeForm::stripVirtualFormFields($data));
+        return HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
+    }
+
+    protected function afterCreate(): void
+    {
+        if ($this->record) {
+            HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
+        }
     }
 
     protected function beforeValidate(): void

@@ -34,6 +34,8 @@ class HrmsEmployeeTypeResource extends Resource
 
     protected static ?int $navigationSort = 12;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function form(Schema $schema): Schema
     {
         return HrmsEmployeeTypeForm::configure($schema, isCreate: false);
@@ -60,7 +62,7 @@ class HrmsEmployeeTypeResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_EMPLOYEE_TYPES', 'read');
+        return false;
     }
 
     public static function canCreate(): bool

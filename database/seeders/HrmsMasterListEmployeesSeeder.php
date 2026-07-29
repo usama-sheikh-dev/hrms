@@ -67,8 +67,9 @@ class HrmsMasterListEmployeesSeeder extends Seeder
             $attributes = [
                 'employeeCode' => (string) ($row['empNumber'] ?? ''),
                 'empNumber' => (string) ($row['empNumber'] ?? ''),
-                'firstName' => (string) ($row['firstName'] ?? 'Employee'),
-                'lastName' => (string) ($row['lastName'] ?? ''),
+                'fullName' => filled($row['fullName'] ?? null)
+                    ? trim((string) $row['fullName'])
+                    : trim(((string) ($row['firstName'] ?? 'Employee')).' '.((string) ($row['lastName'] ?? ''))),
                 'email' => $email,
                 'phone' => '0300-'.str_pad((string) ($row['serial'] ?? '0'), 7, '0', STR_PAD_LEFT),
                 'gender' => filled($row['gender'] ?? null) ? (string) $row['gender'] : null,
@@ -96,17 +97,17 @@ class HrmsMasterListEmployeesSeeder extends Seeder
             })
             ->where('email', 'not like', '%@hrms-analytics.local')
             ->where(function ($q): void {
-                $q->whereNull('userId')->orWhere('userId', 0);
+                $q->whereNull('uid')->orWhere('uid', 0);
             })
             ->update(['isActive' => false]);
 
-        // ESS demo logins (userId linked) must stay active for employee self-service.
+        // ESS demo logins (uid linked) must stay active for employee self-service.
         HrmsEmployee::query()
             ->where(function ($q): void {
                 $q->where('email', 'like', '%@hrms.demo')
                     ->orWhere('email', 'like', '%@hrms-sample.local');
             })
-            ->where('userId', '>', 0)
+            ->where('uid', '>', 0)
             ->update(['isActive' => true]);
 
         $this->command?->info('HrmsMasterListEmployeesSeeder: synced '.count($rows).' MasterList employees (unlinked demo accounts deactivated for analytics).');
@@ -127,15 +128,15 @@ class HrmsMasterListEmployeesSeeder extends Seeder
             return $cache[$key];
         }
 
-        $level = $bps !== null ? 'BPS '.$bps : null;
+        $payScaleGrade = $bps !== null ? 'BPS-'.$bps : null;
 
         $designation = HrmsDesignation::query()
             ->whereRaw('LOWER(name) = ?', [mb_strtolower($title)])
             ->first();
 
         if ($designation) {
-            if ($level !== null && $designation->level !== $level) {
-                $designation->level = $level;
+            if ($payScaleGrade !== null && $designation->payScaleGrade !== $payScaleGrade) {
+                $designation->payScaleGrade = $payScaleGrade;
                 $designation->save();
             }
 
@@ -144,7 +145,7 @@ class HrmsMasterListEmployeesSeeder extends Seeder
 
         $created = HrmsDesignation::query()->create([
             'name' => mb_substr($title, 0, 100),
-            'level' => $level,
+            'payScaleGrade' => $payScaleGrade,
             'status' => 'active',
             'orgHeadId' => HrmsOrganogram::headUnitId(),
         ]);

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\HrmsChargeType;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
+/**
+ * Extension / charge helpers. Charge type labels come from hrms_charge_types.
+ */
 final class HrmsPostingChargeTypes
 {
     public const ADDITIONAL = 'additional_charge';
@@ -24,7 +28,9 @@ final class HrmsPostingChargeTypes
      */
     public static function values(): array
     {
-        return [
+        $codes = HrmsChargeType::activeCodes();
+
+        return $codes !== [] ? $codes : [
             self::ADDITIONAL,
             self::CURRENT,
             self::ACTING,
@@ -37,6 +43,13 @@ final class HrmsPostingChargeTypes
      */
     public static function options(): array
     {
+        $options = HrmsChargeType::selectOptions();
+
+        if ($options !== []) {
+            return $options;
+        }
+
+        // Fallback before seeder/migration runs.
         return [
             self::ADDITIONAL => __('Additional Charge'),
             self::CURRENT => __('Current Charge'),
@@ -61,70 +74,301 @@ final class HrmsPostingChargeTypes
 
     public static function usesCurrentDesignation(?string $chargeType): bool
     {
+        $rule = HrmsChargeType::positionRuleFor($chargeType);
+        if ($rule !== null) {
+            return $rule === HrmsChargeType::POSITION_CURRENT;
+        }
+
         return $chargeType === self::ADDITIONAL;
     }
 
     public static function usesOneUpDesignation(?string $chargeType): bool
     {
+        $rule = HrmsChargeType::positionRuleFor($chargeType);
+        if ($rule !== null) {
+            return $rule === HrmsChargeType::POSITION_ONE_UP;
+        }
+
         return in_array($chargeType, [self::CURRENT, self::ACTING, self::LOOK_AFTER], true);
     }
 
     /**
-     * Additional Charge → current designation.
-     * Current / Acting / Look After → one role level above current designation.
+     * Designation choices for Extension → Type of Charge.
+     * Additional Charge: current + one level up.
+     * Other charge types: one level up only.
+     *
+     * @return list<array{id: string, name: string}>
      */
-    public static function resolvePositionDesignation(HrmsEmployee $employee, ?string $chargeType): ?HrmsDesignation
+    public static function designationOptionsForCharge(HrmsEmployee $employee, ?string $chargeType): array
     {
         if (! filled($chargeType) || ! in_array($chargeType, self::values(), true)) {
-            return null;
+            return [];
         }
 
         $employee->loadMissing('designation');
+        $options = [];
+        $seenIds = [];
 
-        if (self::usesCurrentDesignation($chargeType)) {
+        $push = static function (?HrmsDesignation $designation) use (&$options, &$seenIds): void {
+            if (! $designation) {
+                return;
+            }
+            $id = (string) $designation->getKey();
+            if (isset($seenIds[$id])) {
+                return;
+            }
+            $seenIds[$id] = true;
+            $options[] = [
+                'id' => $id,
+                'name' => (string) $designation->name,
+            ];
+        };
+
+        if ($chargeType === self::ADDITIONAL) {
+            $push(self::resolveCurrentDesignation($employee));
+        }
+
+        foreach (self::oneUpDesignations($employee) as $designation) {
+            $push($designation);
+        }
+
+        return $options;
+    }
+
+    /**
+     * Best match for the employee's current post (role-aware when designationId is wrong).
+     */
+    public static function resolveCurrentDesignation(HrmsEmployee $employee): ?HrmsDesignation
+    {
+        $employee->loadMissing('designation');
+
+        $roleCode = filled($employee->roleLevelCode) ? (string) $employee->roleLevelCode : null;
+        $roleTitle = $roleCode ? (string) (HrmsNavttcRoleLevels::get($roleCode)['title'] ?? '') : '';
+        $designationName = trim((string) ($employee->designation?->name ?? ''));
+
+        if ($employee->designation && $roleTitle !== '') {
+            $inferred = HrmsDesignationPlacement::inferRoleCodeFromName($designationName);
+            $designationLower = mb_strtolower($designationName);
+            $roleLower = mb_strtolower($roleTitle);
+
+            if ($inferred === $roleCode || $designationLower === $roleLower) {
+                return $employee->designation;
+            }
+
+            // Keep linked post when it is a more specific title than the role label
+            // (e.g. role "Assistant" vs designation "Assistant Director").
+            if ($roleLower !== '' && str_contains($designationLower, $roleLower) && $designationLower !== $roleLower) {
+                return $employee->designation;
+            }
+        } elseif ($employee->designation && ! filled($roleCode)) {
             return $employee->designation;
         }
 
-        if (! self::usesOneUpDesignation($chargeType)) {
-            return null;
+        if ($roleTitle !== '') {
+            $match = HrmsDesignation::query()
+                ->active()
+                ->where(function ($q) use ($roleCode, $roleTitle): void {
+                    if (filled($roleCode)) {
+                        $q->where('roleLevelCode', $roleCode);
+                    }
+                    $q->orWhereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($roleTitle)])
+                        ->orWhereRaw('LOWER(name) LIKE ?', [mb_strtolower($roleTitle).'%']);
+                })
+                ->orderBy('id')
+                ->first();
+            if ($match) {
+                return $match;
+            }
         }
 
-        $currentCode = filled($employee->roleLevelCode)
-            ? (string) $employee->roleLevelCode
-            : (filled($employee->designation?->roleLevelCode)
-                ? (string) $employee->designation->roleLevelCode
-                : HrmsDesignationPlacement::inferRoleCodeFromName((string) ($employee->designation?->name ?? '')));
+        return $employee->designation;
+    }
 
+    /**
+     * @return list<HrmsDesignation>
+     */
+    public static function oneUpDesignations(HrmsEmployee $employee): array
+    {
+        $employee->loadMissing('designation');
+
+        foreach (self::roleCodesToTryForOneUp($employee) as $roleCode) {
+            $byRole = self::oneUpDesignationsForRoleCode($roleCode, $employee->orgWingId);
+            if ($byRole !== []) {
+                return $byRole;
+            }
+        }
+
+        return self::oneUpDesignationsByPayScale($employee);
+    }
+
+    /**
+     * Try designation-derived level first, then employee roleLevelCode.
+     * Employee role is only a fallback when designation one-up is empty
+     * (e.g. DG employee wrongly linked to Executive Director — ED one-up is Chairman,
+     * which may be absent from the catalog, then DG → ED succeeds).
+     *
+     * @return list<string>
+     */
+    private static function roleCodesToTryForOneUp(HrmsEmployee $employee): array
+    {
+        $current = self::resolveCurrentDesignation($employee);
+        $fromCurrent = filled($current?->roleLevelCode)
+            ? (string) $current->roleLevelCode
+            : HrmsDesignationPlacement::inferRoleCodeFromName((string) ($current?->name ?? ''));
+
+        $fromLinkedDesignation = filled($employee->designation?->roleLevelCode)
+            ? (string) $employee->designation->roleLevelCode
+            : HrmsDesignationPlacement::inferRoleCodeFromName((string) ($employee->designation?->name ?? ''));
+
+        $fromEmployee = filled($employee->roleLevelCode)
+            ? (string) $employee->roleLevelCode
+            : null;
+
+        $codes = [];
+        foreach ([$fromCurrent, $fromLinkedDesignation, $fromEmployee] as $code) {
+            if (filled($code) && ! in_array($code, $codes, true)) {
+                $codes[] = (string) $code;
+            }
+        }
+
+        return $codes;
+    }
+
+    /**
+     * @return list<HrmsDesignation>
+     */
+    private static function oneUpDesignationsForRoleCode(string $currentCode, mixed $orgWingId = null): array
+    {
         $parentCode = HrmsNavttcRoleLevels::parentRoleCode($currentCode);
         if (! filled($parentCode)) {
+            return [];
+        }
+
+        $parentTitle = (string) (HrmsNavttcRoleLevels::get($parentCode)['title'] ?? '');
+        $query = HrmsDesignation::query()->active();
+        $query->where(function ($q) use ($parentCode, $parentTitle): void {
+            $q->where('roleLevelCode', $parentCode);
+            if ($parentTitle !== '') {
+                $q->orWhereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($parentTitle)])
+                    ->orWhereRaw('LOWER(name) LIKE ?', [mb_strtolower($parentTitle).'%']);
+            }
+        });
+
+        if (filled($orgWingId)) {
+            $wingMatches = (clone $query)
+                ->where('orgWingId', (int) $orgWingId)
+                ->orderBy('name')
+                ->orderBy('id')
+                ->get();
+            if ($wingMatches->isNotEmpty()) {
+                return self::uniqueDesignationsByName($wingMatches->all());
+            }
+        }
+
+        return self::uniqueDesignationsByName(
+            $query->orderBy('name')->orderBy('id')->get()->all()
+        );
+    }
+
+    /**
+     * Fallback when role hierarchy is missing on catalog posts: next higher BPS band.
+     *
+     * @return list<HrmsDesignation>
+     */
+    private static function oneUpDesignationsByPayScale(HrmsEmployee $employee): array
+    {
+        $currentGrade = filled($employee->payScaleGrade)
+            ? HrmsPayScaleGrades::normalize((string) $employee->payScaleGrade)
+            : HrmsPayScaleGrades::normalize((string) ($employee->designation?->payScaleGrade ?? ''));
+
+        $currentBps = self::bpsNumber($currentGrade);
+        if ($currentBps === null) {
+            return [];
+        }
+
+        $candidates = HrmsDesignation::query()
+            ->active()
+            ->whereNull('projectId')
+            ->whereNotNull('payScaleGrade')
+            ->when(
+                filled($employee->designationId),
+                fn ($q) => $q->where('id', '!=', (int) $employee->designationId),
+            )
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'payScaleGrade', 'roleLevelCode']);
+
+        $nextBps = null;
+        foreach ($candidates as $designation) {
+            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) $designation->payScaleGrade));
+            if ($bps === null || $bps <= $currentBps) {
+                continue;
+            }
+            if ($nextBps === null || $bps < $nextBps) {
+                $nextBps = $bps;
+            }
+        }
+
+        if ($nextBps === null) {
+            return [];
+        }
+
+        $matches = [];
+        foreach ($candidates as $designation) {
+            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) $designation->payScaleGrade));
+            if ($bps === $nextBps) {
+                $matches[] = $designation;
+            }
+        }
+
+        return self::uniqueDesignationsByName($matches);
+    }
+
+    private static function bpsNumber(?string $grade): ?int
+    {
+        if (! filled($grade)) {
             return null;
         }
 
-        $query = HrmsDesignation::query()
-            ->active()
-            ->where('roleLevelCode', $parentCode);
-
-        if (filled($employee->orgWingId)) {
-            $sameWing = (clone $query)
-                ->where('orgWingId', $employee->orgWingId)
-                ->orderBy('name')
-                ->first();
-            if ($sameWing) {
-                return $sameWing;
-            }
+        if (preg_match('/(\d{1,2})/', (string) $grade, $m)) {
+            return (int) $m[1];
         }
 
-        if (filled($employee->orgHeadId)) {
-            $sameHead = (clone $query)
-                ->where('orgHeadId', $employee->orgHeadId)
-                ->orderBy('name')
-                ->first();
-            if ($sameHead) {
-                return $sameHead;
+        return null;
+    }
+
+    /**
+     * @param  list<HrmsDesignation>  $designations
+     * @return list<HrmsDesignation>
+     */
+    private static function uniqueDesignationsByName(array $designations): array
+    {
+        $unique = [];
+        $seenNames = [];
+
+        foreach ($designations as $designation) {
+            $key = mb_strtolower(trim((string) $designation->name));
+            if ($key === '' || isset($seenNames[$key])) {
+                continue;
             }
+            $seenNames[$key] = true;
+            $unique[] = $designation;
         }
 
-        return $query->orderBy('name')->first();
+        return $unique;
+    }
+
+    /**
+     * Prefer first matching option for the charge type (current for Additional, else one-up).
+     */
+    public static function resolvePositionDesignation(HrmsEmployee $employee, ?string $chargeType): ?HrmsDesignation
+    {
+        $options = self::designationOptionsForCharge($employee, $chargeType);
+        if ($options === []) {
+            return null;
+        }
+
+        return HrmsDesignation::query()->find((int) $options[0]['id']);
     }
 
     public static function periodEndDate(?string $period, mixed $from): ?Carbon

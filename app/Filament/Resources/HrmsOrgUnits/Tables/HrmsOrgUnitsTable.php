@@ -81,12 +81,12 @@ class HrmsOrgUnitsTable
             $cols[] = TextColumn::make('parent.name')->label('Wing');
         }
         if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
-            $cols[] = TextColumn::make('parent.name')->label('Section');
+            $cols[] = TextColumn::make('parent.name')->label('Director');
             $cols[] = TextColumn::make('parent.parent.name')->label('Wing');
         }
         if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
-            $cols[] = TextColumn::make('parent.name')->label('Section 1 (DD)');
-            $cols[] = TextColumn::make('parent.parent.name')->label('Section');
+            $cols[] = TextColumn::make('parent.name')->label('Deputy Director');
+            $cols[] = TextColumn::make('parent.parent.name')->label('Director');
             $cols[] = TextColumn::make('parent.parent.parent.name')->label('Wing');
         }
 

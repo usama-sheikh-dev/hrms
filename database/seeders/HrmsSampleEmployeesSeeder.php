@@ -30,7 +30,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                 'name' => 'Software Engineer',
                 'orgWingId' => $wingIt->id,
             ],
-            ['level' => 'L2', 'status' => 'active']
+            ['status' => 'active']
         );
 
         $desigLead = HrmsDesignation::firstOrCreate(
@@ -38,7 +38,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                 'name' => 'Team Lead',
                 'orgWingId' => $wingIt->id,
             ],
-            ['level' => 'L3', 'status' => 'active']
+            ['status' => 'active']
         );
 
         $desigHrOfficer = HrmsDesignation::firstOrCreate(
@@ -46,7 +46,7 @@ class HrmsSampleEmployeesSeeder extends Seeder
                 'name' => 'HR Officer',
                 'orgWingId' => $wingHr->id,
             ],
-            ['level' => 'L1', 'status' => 'active']
+            ['status' => 'active']
         );
 
         $fullTimeTypeId = HrmsEmployeeType::query()->where('code', 'regular')->value('id');
@@ -61,48 +61,42 @@ class HrmsSampleEmployeesSeeder extends Seeder
 
         $definitions = [
             [
-                'firstName' => 'Sara',
-                'lastName' => 'Malik',
+                'fullName' => 'Sara Malik',
                 'email' => 'sara.malik@hrms-sample.local',
                 'empNumber' => 'OFF-1001',
                 'orgWingId' => $wingIt->id,
                 'designationId' => $desigEngineer->id,
             ],
             [
-                'firstName' => 'Omar',
-                'lastName' => 'Hassan',
+                'fullName' => 'Omar Hassan',
                 'email' => 'omar.hassan@hrms-sample.local',
                 'empNumber' => 'OFF-1002',
                 'orgWingId' => $wingIt->id,
                 'designationId' => $desigEngineer->id,
             ],
             [
-                'firstName' => 'Fatima',
-                'lastName' => 'Raza',
+                'fullName' => 'Fatima Raza',
                 'email' => 'fatima.raza@hrms-sample.local',
                 'empNumber' => 'OFF-1003',
                 'orgWingId' => $wingIt->id,
                 'designationId' => $desigLead->id,
             ],
             [
-                'firstName' => 'Bilal',
-                'lastName' => 'Ahmed',
+                'fullName' => 'Bilal Ahmed',
                 'email' => 'bilal.ahmed@hrms-sample.local',
                 'empNumber' => 'OFF-1004',
                 'orgWingId' => $wingHr->id,
                 'designationId' => $desigHrOfficer->id,
             ],
             [
-                'firstName' => 'Ayesha',
-                'lastName' => 'Khan',
+                'fullName' => 'Ayesha Khan',
                 'email' => 'ayesha.khan@hrms-sample.local',
                 'empNumber' => 'OFF-1005',
                 'orgWingId' => $wingHr->id,
                 'designationId' => $desigHrOfficer->id,
             ],
             [
-                'firstName' => 'Hassan',
-                'lastName' => 'Siddiqui',
+                'fullName' => 'Hassan Siddiqui',
                 'email' => 'hassan.siddiqui@hrms-sample.local',
                 'empNumber' => 'OFF-1006',
                 'orgWingId' => $wingIt->id,
@@ -117,16 +111,6 @@ class HrmsSampleEmployeesSeeder extends Seeder
             );
         }
 
-        $lead = HrmsEmployee::query()->where('email', 'fatima.raza@hrms-sample.local')->first();
-        if ($lead) {
-            HrmsEmployee::query()
-                ->whereIn('email', [
-                    'sara.malik@hrms-sample.local',
-                    'omar.hassan@hrms-sample.local',
-                    'hassan.siddiqui@hrms-sample.local',
-                ])
-                ->whereKeyNot($lead->getKey())
-                ->update(['managerId' => $lead->getKey()]);
-        }
+        // Legacy managerId wiring removed — no reporting-manager concept in current HRMS.
     }
 }

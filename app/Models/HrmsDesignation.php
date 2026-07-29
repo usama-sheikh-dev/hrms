@@ -25,7 +25,6 @@ class HrmsDesignation extends Model
         'timeScaleBps',
         'timeScaleDate',
         'roleLevelCode',
-        'level',
         'status',
         'orgHeadId',
         'orgRegionalOfficeId',
@@ -93,6 +92,7 @@ class HrmsDesignation extends Model
 
     /**
      * Designation options filtered by employment type (and optional project / SPPS).
+     * Unique by name so duplicate catalog rows (e.g. Regular + Deputation copies) do not appear twice.
      *
      * @return array<int, string>
      */
@@ -125,10 +125,16 @@ class HrmsDesignation extends Model
                 ! $withoutProject && filled($projectId),
                 fn ($query) => $query->where('projectId', (int) $projectId),
             )
+            ->orderBy('id')
             ->orderBy('payScaleGrade')
             ->orderBy('name')
-            ->get()
-            ->unique('id')
+            ->get(['id', 'name', 'payScaleGrade'])
+            ->unique(fn (self $designation): string => mb_strtolower(trim((string) $designation->name)))
+            ->sortBy([
+                fn (self $designation): string => (string) ($designation->payScaleGrade ?? ''),
+                fn (self $designation): string => mb_strtolower((string) $designation->name),
+            ])
+            ->values()
             ->mapWithKeys(fn (self $designation): array => [
                 (string) $designation->id => (string) $designation->name,
             ])

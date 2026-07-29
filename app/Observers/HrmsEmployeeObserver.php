@@ -45,17 +45,11 @@ class HrmsEmployeeObserver
                 ]);
             }
         }
-
-        if ($employee->managerId && (int) $employee->managerId === (int) $employee->getKey()) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'managerId' => __('An employee cannot be their own manager.'),
-            ]);
-        }
     }
 
     public function saved(HrmsEmployee $employee): void
     {
-        if (! $employee->userId) {
+        if (! $employee->uid) {
             return;
         }
 
@@ -65,7 +59,7 @@ class HrmsEmployeeObserver
 
         $shouldDisable = ! $employee->isActive || ! in_array((string) $employee->status, ['active'], true);
 
-        User::query()->where('loginId', $employee->userId)->update([
+        User::query()->where('loginId', $employee->uid)->update([
             'status' => $shouldDisable ? 0 : 1,
         ]);
     }
