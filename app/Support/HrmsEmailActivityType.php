@@ -68,28 +68,26 @@ final class HrmsEmailActivityType
         return self::labels()[$key] ?? $key;
     }
 
-    public static function subject(string $key, string $employeeName): string
+    public static function subject(string $key, string $employeeName = ''): string
     {
-        $name = trim($employeeName) !== '' ? trim($employeeName) : 'Employee';
-
         return match ($key) {
-            self::EMPLOYEE_CREATED => '[HRMS] Welcome — your employee profile has been created — '.$name,
-            self::TRANSFER => '[HRMS] Transfer recorded — '.$name,
-            self::DISCIPLINARY => '[HRMS] Disciplinary action recorded — '.$name,
-            self::EXTENSION => '[HRMS] Extension recorded — '.$name,
-            self::DEPUTATION => '[HRMS] Deputation update — '.$name,
-            self::POSTING => '[HRMS] Posting update — '.$name,
-            self::EMPLOYMENT_TYPE_CHANGE => '[HRMS] Employment type changed — '.$name,
-            self::DOCUMENTS => '[HRMS] Documents updated — '.$name,
-            self::EDUCATION => '[HRMS] Education records updated — '.$name,
-            self::TRAINING => '[HRMS] Training recorded — '.$name,
-            self::SERVICE_RECORDS => '[HRMS] Service records updated — '.$name,
-            self::HOUSE_REQUISITION => '[HRMS] House requisition recorded — '.$name,
-            self::MEDICAL_REIMBURSEMENT => '[HRMS] Medical reimbursement recorded — '.$name,
-            self::PROFILE_UPDATED => '[HRMS] Your profile details were updated — '.$name,
-            self::STATUS_CHANGED => '[HRMS] Your HRMS access status was updated — '.$name,
-            self::DEATH_CASE => '[HRMS] Death case recorded — '.$name,
-            default => '[HRMS] '.$name,
+            self::EMPLOYEE_CREATED => '[HRMS] Welcome — your employee profile has been created',
+            self::TRANSFER => '[HRMS] Transfer recorded',
+            self::DISCIPLINARY => '[HRMS] Disciplinary action recorded',
+            self::EXTENSION => '[HRMS] Extension recorded',
+            self::DEPUTATION => '[HRMS] Deputation update',
+            self::POSTING => '[HRMS] Posting update',
+            self::EMPLOYMENT_TYPE_CHANGE => '[HRMS] Employment type changed',
+            self::DOCUMENTS => '[HRMS] Documents updated',
+            self::EDUCATION => '[HRMS] Education records updated',
+            self::TRAINING => '[HRMS] Training recorded',
+            self::SERVICE_RECORDS => '[HRMS] Service records updated',
+            self::HOUSE_REQUISITION => '[HRMS] House requisition recorded',
+            self::MEDICAL_REIMBURSEMENT => '[HRMS] Medical reimbursement recorded',
+            self::PROFILE_UPDATED => '[HRMS] Your profile details were updated',
+            self::STATUS_CHANGED => '[HRMS] Your HRMS access status was updated',
+            self::DEATH_CASE => '[HRMS] Death case recorded',
+            default => '[HRMS] Notification',
         };
     }
 
