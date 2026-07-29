@@ -29,9 +29,8 @@ final class HrmsEmployeeNotificationService
         $employee->refresh();
 
         $detailRows = [
-            ['label' => 'File number', 'value' => filled($employee->empNumber) ? (string) $employee->empNumber : '—'],
-            ['label' => 'Registered email', 'value' => filled($employee->email) ? (string) $employee->email : '—'],
-            ['label' => 'Employee code', 'value' => filled($employee->employeeCode) ? (string) $employee->employeeCode : '—'],
+            ['label' => 'Employee/File Number', 'value' => filled($employee->empNumber) ? (string) $employee->empNumber : '—'],
+            ['label' => 'Registered Email Address', 'value' => filled($employee->email) ? (string) $employee->email : '—'],
         ];
 
         $username = trim((string) ($credentials['username'] ?? ''));
@@ -88,10 +87,9 @@ final class HrmsEmployeeNotificationService
             .($actor !== null ? ' by <strong>'.e($actor).'</strong>' : '')
             .'.');
 
-        // Avoid duplicating file/email rows already provided by caller (e.g. create).
-        $rows = $activityKey === HrmsEmailActivityType::EMPLOYEE_CREATED
-            ? $detailRows
-            : array_merge($this->baseEmployeeRows($employee), $detailRows);
+        // File number / registered email / login credentials only on create (caller-provided rows).
+        // Other activities send only their own detail rows.
+        $rows = $detailRows;
 
         $mail = new HrmsEmployeeActivityMail(
             subjectLine: HrmsEmailActivityType::subject($activityKey, $name),
@@ -118,27 +116,6 @@ final class HrmsEmployeeNotificationService
         } else {
             $dispatch();
         }
-    }
-
-    /**
-     * @return array<int, array{label: string, value: string}>
-     */
-    private function baseEmployeeRows(HrmsEmployee $employee): array
-    {
-        $rows = [
-            ['label' => 'Employee name', 'value' => $employee->full_name !== '' ? $employee->full_name : '—'],
-            ['label' => 'Employee code', 'value' => filled($employee->employeeCode) ? (string) $employee->employeeCode : '—'],
-        ];
-
-        if (filled($employee->empNumber)) {
-            $rows[] = ['label' => 'File number', 'value' => (string) $employee->empNumber];
-        }
-
-        if (filled($employee->email)) {
-            $rows[] = ['label' => 'Personal email', 'value' => (string) $employee->email];
-        }
-
-        return $rows;
     }
 
     private function resolveActorLabel(): ?string
@@ -298,9 +275,8 @@ final class HrmsEmployeeNotificationService
             HrmsEmailActivityType::EMPLOYEE_CREATED => [
                 'summary' => 'Your employee profile has been created in NAVTTC HRMS. Please keep this email for your records.',
                 'rows' => [
-                    ['label' => 'File number', 'value' => filled($employee->empNumber) ? (string) $employee->empNumber : 'F.NO 1-001/2026-Admin'],
-                    ['label' => 'Registered email', 'value' => filled($employee->email) ? (string) $employee->email : 'employee.demo@example.com'],
-                    ['label' => 'Employee code', 'value' => filled($employee->employeeCode) ? (string) $employee->employeeCode : 'EMP-DEMO'],
+                    ['label' => 'Employee/File Number', 'value' => filled($employee->empNumber) ? (string) $employee->empNumber : 'F.NO 1-001/2026-Admin'],
+                    ['label' => 'Registered Email Address', 'value' => filled($employee->email) ? (string) $employee->email : 'employee.demo@example.com'],
                     ['label' => 'Username', 'value' => 'demo.employee'],
                     ['label' => 'Initial password', 'value' => 'ChangeMe@123'],
                 ],
@@ -385,9 +361,7 @@ final class HrmsEmployeeNotificationService
             ],
         };
 
-        $rows = $activityKey === HrmsEmailActivityType::EMPLOYEE_CREATED
-            ? $samples['rows']
-            : array_merge($this->baseEmployeeRows($employee), $samples['rows']);
+        $rows = $samples['rows'];
 
         $loginUrl = rtrim((string) config('app.url'), '/').'/login';
         $mail = new HrmsEmployeeActivityMail(
