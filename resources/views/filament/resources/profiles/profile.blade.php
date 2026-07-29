@@ -245,6 +245,7 @@
     </div>
 </div>
 
+<x-hrms.flatpickr-date-init />
 
 @push('scripts')
 <script>

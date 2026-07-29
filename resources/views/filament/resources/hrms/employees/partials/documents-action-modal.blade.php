@@ -1,11 +1,5 @@
 @php
-    $employee = filled($this->actionEmployeeId ?? null)
-        ? \App\Models\HrmsEmployee::query()->with('documents')->find($this->actionEmployeeId)
-        : null;
-    $existingDocuments = $employee?->documents ?? collect();
     $hasPending = count($this->pendingDocumentTypes ?? []) > 0;
-    $hasExisting = $existingDocuments->isNotEmpty();
-    $showTable = $hasPending || $hasExisting;
 @endphp
 
 <div class="flex items-start justify-between gap-3 mb-4">
@@ -25,11 +19,11 @@
 
 <div class="hrms-pending-documents-field w-full mb-4">
     <div class="mb-3">
-        <p class="ti-form-label mb-0.5">{{ __('Documents') }}</p>
-        <p class="text-[11px] text-slate-500 mb-0">{{ __('Document Type and Document File are required for each row. PDF or image, max 5MB.') }}</p>
+        <p class="ti-form-label mb-0.5">{{ __('Add documents') }}</p>
+        <p class="text-[11px] text-slate-500 mb-0">{{ __('Document Type and Document File are required for each row. PDF or image, max 5MB. Saved documents appear on the employee profile / view page.') }}</p>
     </div>
 
-    @if($showTable)
+    @if($hasPending)
         <div class="rounded-lg border border-slate-200 overflow-hidden bg-white shadow-sm">
             <div class="overflow-x-auto">
                 <table class="ti-custom-table mb-0 w-full min-w-[520px]">
@@ -41,26 +35,6 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($existingDocuments as $document)
-                            <tr wire:key="existing-doc-{{ $document->id }}" class="border-t border-slate-100">
-                                <td class="px-4 py-3 align-middle">
-                                    <input type="text" class="form-control w-full bg-slate-50" value="{{ $document->documentType }}" readonly />
-                                </td>
-                                <td class="px-4 py-3 align-middle">
-                                    <div class="flex items-center gap-2 text-sm">
-                                        <span class="truncate" title="{{ $document->fileName }}">{{ $document->fileName }}</span>
-                                        @if(filled($document->filePath))
-                                            <button type="button" class="text-primary text-xs" onclick="window.openMediaPreview && window.openMediaPreview(@js($document->fileName), @js($document->filePath))">{{ __('View') }}</button>
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="px-4 py-3 align-middle text-end">
-                                    <button type="button" wire:click="deleteEmployeeDocument({{ $document->id }})" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger" title="{{ __('Remove document') }}">
-                                        <i class="ri-delete-bin-line"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        @endforeach
                         @foreach($this->pendingDocumentTypes as $key => $type)
                             <tr wire:key="pending-doc-{{ $key }}" class="border-t border-slate-100">
                                 <td class="px-4 py-3 align-middle">
@@ -82,7 +56,7 @@
         </div>
     @else
         <div class="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-center">
-            <p class="text-sm text-textmuted mb-0">{{ __('No documents added yet.') }}</p>
+            <p class="text-sm text-textmuted mb-0">{{ __('No documents added yet. Click “Add document” to upload.') }}</p>
         </div>
     @endif
 

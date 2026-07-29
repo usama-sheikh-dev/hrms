@@ -1,0 +1,408 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hrms;
+
+use App\Jobs\SendHrmsEmployeeActivityEmailJob;
+use App\Mail\HrmsEmployeeActivityMail;
+use App\Models\HrmsEmployee;
+use App\Models\User;
+use App\Support\Hrms\HrmsNotificationRecipients;
+use App\Support\HrmsEmailActivityType;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Dispatches employee-facing activity emails (registration_sys: Service → Job → Mailable → EmailActivityLog).
+ */
+final class HrmsEmployeeNotificationService
+{
+    /**
+     * Welcome / create — always to the employee's personal email (hrms_employees.email).
+     *
+     * @param  array{username?: string|null, password?: string|null}|null  $credentials
+     */
+    public function notifyEmployeeCreated(HrmsEmployee $employee, ?array $credentials = null): void
+    {
+        $employee->refresh();
+
+        $detailRows = [
+            ['label' => 'File number', 'value' => filled($employee->empNumber) ? (string) $employee->empNumber : '—'],
+            ['label' => 'Registered email', 'value' => filled($employee->email) ? (string) $employee->email : '—'],
+            ['label' => 'Employee code', 'value' => filled($employee->employeeCode) ? (string) $employee->employeeCode : '—'],
+        ];
+
+        $username = trim((string) ($credentials['username'] ?? ''));
+        $password = (string) ($credentials['password'] ?? '');
+        if ($username !== '') {
+            $detailRows[] = ['label' => 'Username', 'value' => $username];
+        }
+        if ($password !== '') {
+            $detailRows[] = ['label' => 'Initial password', 'value' => $password];
+        }
+
+        $summary = 'Your employee profile has been created in NAVTTC HRMS. Please keep this email for your records.';
+
+        $this->notifyActivity(
+            $employee,
+            HrmsEmailActivityType::EMPLOYEE_CREATED,
+            $detailRows,
+            $summary,
+            null,
+            personalEmailOnly: true,
+        );
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: string}>  $detailRows
+     */
+    public function notifyActivity(
+        HrmsEmployee $employee,
+        string $activityKey,
+        array $detailRows = [],
+        ?string $customSummary = null,
+        ?string $actorLabel = null,
+        bool $personalEmailOnly = false,
+    ): void {
+        if (! HrmsEmailActivityType::isEnabled($activityKey)) {
+            return;
+        }
+
+        $to = HrmsNotificationRecipients::employeeMailTarget($employee, $personalEmailOnly);
+        if ($to === null) {
+            Log::info('hrms.notification.skipped_no_email', [
+                'employeeId' => $employee->getKey(),
+                'activity' => $activityKey,
+                'personalOnly' => $personalEmailOnly,
+            ]);
+
+            return;
+        }
+
+        $name = $employee->full_name !== '' ? $employee->full_name : 'Employee';
+        $label = HrmsEmailActivityType::label($activityKey);
+        $actor = $actorLabel ?? $this->resolveActorLabel();
+        $summary = $customSummary ?? (e($label).' was recorded on your HRMS profile'
+            .($actor !== null ? ' by <strong>'.e($actor).'</strong>' : '')
+            .'.');
+
+        // Avoid duplicating file/email rows already provided by caller (e.g. create).
+        $rows = $activityKey === HrmsEmailActivityType::EMPLOYEE_CREATED
+            ? $detailRows
+            : array_merge($this->baseEmployeeRows($employee), $detailRows);
+
+        $mail = new HrmsEmployeeActivityMail(
+            subjectLine: HrmsEmailActivityType::subject($activityKey, $name),
+            activityKey: $activityKey,
+            emailTitle: $label,
+            preheaderText: strip_tags($summary),
+            greetingName: $name,
+            mainHtml: '<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#334155;">'.$summary.'</p>',
+            detailRows: $rows,
+            actorLabel: $actor,
+        );
+
+        $dispatch = function () use ($to, $mail, $activityKey, $employee): void {
+            SendHrmsEmployeeActivityEmailJob::dispatch(
+                $to,
+                $mail,
+                $activityKey,
+                (int) $employee->getKey(),
+            );
+        };
+
+        if (DB::transactionLevel() > 0) {
+            DB::afterCommit($dispatch);
+        } else {
+            $dispatch();
+        }
+    }
+
+    /**
+     * @return array<int, array{label: string, value: string}>
+     */
+    private function baseEmployeeRows(HrmsEmployee $employee): array
+    {
+        $rows = [
+            ['label' => 'Employee name', 'value' => $employee->full_name !== '' ? $employee->full_name : '—'],
+            ['label' => 'Employee code', 'value' => filled($employee->employeeCode) ? (string) $employee->employeeCode : '—'],
+        ];
+
+        if (filled($employee->empNumber)) {
+            $rows[] = ['label' => 'File number', 'value' => (string) $employee->empNumber];
+        }
+
+        if (filled($employee->email)) {
+            $rows[] = ['label' => 'Personal email', 'value' => (string) $employee->email];
+        }
+
+        return $rows;
+    }
+
+    private function resolveActorLabel(): ?string
+    {
+        $user = Auth::user();
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        $name = trim((string) ($user->getAttribute('Name') ?? $user->getAttribute('name') ?? $user->username ?? ''));
+
+        return $name !== '' ? $name : null;
+    }
+
+    /**
+     * Queue demo emails to a test inbox (Mailtrap) and optionally write HTML previews.
+     *
+     * @return list<array{type: string, status: string, subject?: string, preview?: string, error?: string, note?: string}>
+     */
+    public function sendDemoNotifications(
+        string $toEmail,
+        string $type = 'all',
+        ?int $employeeId = null,
+        bool $writePreviews = true,
+        bool $sync = false,
+        bool $previewOnly = false,
+    ): array {
+        $toEmail = trim($toEmail);
+        if (! $previewOnly && ($toEmail === '' || ! filter_var($toEmail, FILTER_VALIDATE_EMAIL))) {
+            throw new \InvalidArgumentException('A valid --to recipient email is required (unless using --preview-only).');
+        }
+
+        $employee = $this->resolveDemoEmployee($employeeId);
+        $types = $this->demoTypeList($type);
+        $results = [];
+        $previewDir = storage_path('app/hrms-mail-previews');
+
+        if ($writePreviews && ! is_dir($previewDir)) {
+            mkdir($previewDir, 0755, true);
+        }
+
+        foreach ($types as $activityKey) {
+            $previewPath = null;
+
+            try {
+                [$mail, $detailNote] = $this->buildDemoMail($employee, $activityKey);
+                $subject = $mail->envelope()->subject ?? HrmsEmailActivityType::subject($activityKey, $employee->full_name);
+
+                if ($writePreviews) {
+                    $html = $mail->render();
+                    $previewPath = $previewDir.DIRECTORY_SEPARATOR.$activityKey.'.html';
+                    file_put_contents($previewPath, $html);
+                }
+
+                if ($previewOnly) {
+                    $results[] = [
+                        'type' => $activityKey,
+                        'status' => 'preview',
+                        'subject' => $subject,
+                        'preview' => $previewPath,
+                        'note' => $detailNote,
+                    ];
+
+                    continue;
+                }
+
+                if ($sync) {
+                    \Illuminate\Support\Facades\Mail::to($toEmail)->send($mail);
+                } else {
+                    SendHrmsEmployeeActivityEmailJob::dispatch(
+                        $toEmail,
+                        $mail,
+                        $activityKey,
+                        (int) $employee->getKey(),
+                    );
+                }
+
+                $results[] = [
+                    'type' => $activityKey,
+                    'status' => $sync ? 'sent' : 'queued',
+                    'subject' => $subject,
+                    'preview' => $previewPath,
+                    'note' => $detailNote,
+                ];
+            } catch (\Throwable $e) {
+                $results[] = [
+                    'type' => $activityKey,
+                    'status' => 'failed',
+                    'error' => $e->getMessage(),
+                    'preview' => $previewPath,
+                ];
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function demoTypeList(string $type): array
+    {
+        $all = [
+            HrmsEmailActivityType::EMPLOYEE_CREATED,
+            HrmsEmailActivityType::TRANSFER,
+            HrmsEmailActivityType::DISCIPLINARY,
+            HrmsEmailActivityType::EXTENSION,
+            HrmsEmailActivityType::DEPUTATION,
+            HrmsEmailActivityType::POSTING,
+            HrmsEmailActivityType::SERVICE_RECORDS,
+            HrmsEmailActivityType::HOUSE_REQUISITION,
+            HrmsEmailActivityType::MEDICAL_REIMBURSEMENT,
+            HrmsEmailActivityType::STATUS_CHANGED,
+        ];
+
+        $type = strtolower(trim($type));
+        if ($type === '' || $type === 'all') {
+            return $all;
+        }
+
+        if (! in_array($type, $all, true)) {
+            throw new \InvalidArgumentException('Unknown type "'.$type.'". Use: all | '.implode(' | ', $all));
+        }
+
+        return [$type];
+    }
+
+    private function resolveDemoEmployee(?int $employeeId): HrmsEmployee
+    {
+        if ($employeeId !== null && $employeeId > 0) {
+            $employee = HrmsEmployee::query()->find($employeeId);
+            if (! $employee) {
+                throw new \InvalidArgumentException('Employee id '.$employeeId.' not found.');
+            }
+
+            return $employee;
+        }
+
+        $employee = HrmsEmployee::query()->orderByDesc('id')->first();
+        if ($employee) {
+            return $employee;
+        }
+
+        throw new \InvalidArgumentException('No employees found. Create an employee first or pass --employee=ID.');
+    }
+
+    /**
+     * @return array{0: HrmsEmployeeActivityMail, 1: string}
+     */
+    private function buildDemoMail(HrmsEmployee $employee, string $activityKey): array
+    {
+        $name = $employee->full_name !== '' ? $employee->full_name : 'Demo Employee';
+        $label = HrmsEmailActivityType::label($activityKey);
+        $actor = 'HRMS Admin (demo)';
+
+        $samples = match ($activityKey) {
+            HrmsEmailActivityType::EMPLOYEE_CREATED => [
+                'summary' => 'Your employee profile has been created in NAVTTC HRMS. Please keep this email for your records.',
+                'rows' => [
+                    ['label' => 'File number', 'value' => filled($employee->empNumber) ? (string) $employee->empNumber : 'F.NO 1-001/2026-Admin'],
+                    ['label' => 'Registered email', 'value' => filled($employee->email) ? (string) $employee->email : 'employee.demo@example.com'],
+                    ['label' => 'Employee code', 'value' => filled($employee->employeeCode) ? (string) $employee->employeeCode : 'EMP-DEMO'],
+                    ['label' => 'Username', 'value' => 'demo.employee'],
+                    ['label' => 'Initial password', 'value' => 'ChangeMe@123'],
+                ],
+                'note' => 'welcome sample (includes demo credentials)',
+            ],
+            HrmsEmailActivityType::TRANSFER => [
+                'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
+                'rows' => [
+                    ['label' => 'Status', 'value' => 'pending'],
+                    ['label' => 'Effective date', 'value' => now()->format('d-m-Y')],
+                ],
+                'note' => 'transfer sample',
+            ],
+            HrmsEmailActivityType::DISCIPLINARY => [
+                'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
+                'rows' => [
+                    ['label' => 'Penalty type', 'value' => 'minor'],
+                    ['label' => 'Penalty', 'value' => 'Warning'],
+                    ['label' => 'Date of penalty', 'value' => now()->format('d-m-Y')],
+                ],
+                'note' => 'disciplinary sample',
+            ],
+            HrmsEmailActivityType::EXTENSION => [
+                'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
+                'rows' => [
+                    ['label' => 'Extension', 'value' => 'Further period recorded (demo)'],
+                ],
+                'note' => 'extension sample',
+            ],
+            HrmsEmailActivityType::DEPUTATION => [
+                'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
+                'rows' => [
+                    ['label' => 'Parent office', 'value' => 'Parent Department (demo)'],
+                    ['label' => 'Date of joining in NAVTTC', 'value' => now()->subYear()->format('d-m-Y')],
+                    ['label' => 'Completion date', 'value' => now()->addYears(2)->format('d-m-Y')],
+                ],
+                'note' => 'deputation sample',
+            ],
+            HrmsEmailActivityType::POSTING => [
+                'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
+                'rows' => [
+                    ['label' => 'Date from', 'value' => now()->format('d-m-Y')],
+                    ['label' => 'Date to', 'value' => '—'],
+                    ['label' => 'Designation', 'value' => 'Demo Designation'],
+                ],
+                'note' => 'posting sample',
+            ],
+            HrmsEmailActivityType::SERVICE_RECORDS => [
+                'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
+                'rows' => [
+                    ['label' => 'Update', 'value' => 'Service history refreshed (demo)'],
+                ],
+                'note' => 'service records sample',
+            ],
+            HrmsEmailActivityType::HOUSE_REQUISITION => [
+                'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
+                'rows' => [
+                    ['label' => 'Type of accommodation', 'value' => 'Government accommodation'],
+                ],
+                'note' => 'house requisition sample',
+            ],
+            HrmsEmailActivityType::MEDICAL_REIMBURSEMENT => [
+                'summary' => e($label).' was recorded on your HRMS profile by <strong>'.e($actor).'</strong>.',
+                'rows' => [
+                    ['label' => 'Amount', 'value' => '15000'],
+                    ['label' => 'Nature of treatment', 'value' => 'Normal'],
+                    ['label' => 'Date of sanction', 'value' => now()->format('d-m-Y')],
+                ],
+                'note' => 'medical reimbursement sample',
+            ],
+            HrmsEmailActivityType::STATUS_CHANGED => [
+                'summary' => 'Your HRMS employee profile has been marked as <strong>inactive</strong> (demo).',
+                'rows' => [
+                    ['label' => 'Status', 'value' => 'Inactive'],
+                ],
+                'note' => 'status change sample',
+            ],
+            default => [
+                'summary' => e($label).' demo notification.',
+                'rows' => [],
+                'note' => 'generic',
+            ],
+        };
+
+        $rows = $activityKey === HrmsEmailActivityType::EMPLOYEE_CREATED
+            ? $samples['rows']
+            : array_merge($this->baseEmployeeRows($employee), $samples['rows']);
+
+        $loginUrl = rtrim((string) config('app.url'), '/').'/login';
+        $mail = new HrmsEmployeeActivityMail(
+            subjectLine: HrmsEmailActivityType::subject($activityKey, $name),
+            activityKey: $activityKey,
+            emailTitle: $label,
+            preheaderText: strip_tags($samples['summary']),
+            greetingName: $name,
+            mainHtml: '<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#334155;">'.$samples['summary'].'</p>',
+            detailRows: $rows,
+            actorLabel: $actor,
+            ctaUrl: $loginUrl,
+            ctaLabel: 'Open HRMS',
+        );
+
+        return [$mail, $samples['note']];
+    }
+}

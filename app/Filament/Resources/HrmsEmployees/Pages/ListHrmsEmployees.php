@@ -13,7 +13,9 @@ use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use Livewire\WithFileUploads;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsEmailActivityType;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
@@ -394,12 +396,24 @@ class ListHrmsEmployees extends ListRecords
             $this->alertMessage = filled($name)
                 ? '"'.$name.'" has been marked as inactive.'
                 : 'Employee has been marked as inactive.';
+            app(HrmsEmployeeNotificationService::class)->notifyActivity(
+                $employee->fresh() ?? $employee,
+                HrmsEmailActivityType::STATUS_CHANGED,
+                [['label' => 'Status', 'value' => 'Inactive']],
+                'Your HRMS employee profile has been marked as <strong>inactive</strong>.',
+            );
         } else {
             $employee->markActive();
             $this->alertType = 'success';
             $this->alertMessage = filled($name)
                 ? '"'.$name.'" has been marked as active.'
                 : 'Employee has been marked as active.';
+            app(HrmsEmployeeNotificationService::class)->notifyActivity(
+                $employee->fresh() ?? $employee,
+                HrmsEmailActivityType::STATUS_CHANGED,
+                [['label' => 'Status', 'value' => 'Active']],
+                'Your HRMS employee profile has been <strong>reactivated</strong>.',
+            );
         }
 
         $this->page = 1;

@@ -32,19 +32,28 @@
                         <div>
                             <label class="ti-form-label text-xs mb-1">{{ __('From') }}</label>
                             <input
-                                type="date"
-                                wire:model.blur="serviceRecordRows.{{ $key }}.dateFrom"
-                                class="form-control w-full text-sm"
+                                type="text"
+                                wire:model.live="serviceRecordRows.{{ $key }}.dateFrom"
+                                class="form-control w-full text-sm hrms-flatpickr-date-input"
+                                placeholder="dd-mm-yyyy"
+                                autocomplete="off"
+                                readonly
                             />
                         </div>
                         <div>
                             <label class="ti-form-label text-xs mb-1">{{ __('To') }}</label>
                             <input
-                                type="date"
-                                wire:model.blur="serviceRecordRows.{{ $key }}.dateTo"
-                                class="form-control w-full text-sm"
+                                type="text"
+                                wire:model.live="serviceRecordRows.{{ $key }}.dateTo"
+                                class="form-control w-full text-sm hrms-flatpickr-date-input @error('serviceRecordRows.'.$key.'.dateTo') border-danger @enderror"
+                                placeholder="dd-mm-yyyy"
+                                autocomplete="off"
+                                readonly
                             />
                             @error('serviceRecordRows.'.$key.'.dateTo')
+                                <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
+                            @enderror
+                            @error('serviceRecordRows.'.$key.'.dateFrom')
                                 <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                             @enderror
                         </div>

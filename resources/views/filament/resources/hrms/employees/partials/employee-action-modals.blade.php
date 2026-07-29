@@ -493,7 +493,14 @@
                     </x-hrms.form-select-field>
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('Date of Penalty') }} <span class="text-danger">*</span></label>
-                        <input type="date" wire:model.live="disciplinaryForm.dateOfPenalty" class="form-control w-full @error('disciplinaryForm.dateOfPenalty') border-danger @enderror" />
+                        <input
+                            type="text"
+                            wire:model.live="disciplinaryForm.dateOfPenalty"
+                            class="form-control w-full hrms-flatpickr-date-input @error('disciplinaryForm.dateOfPenalty') border-danger @enderror"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
+                            readonly
+                        />
                         @error('disciplinaryForm.dateOfPenalty')
                             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                         @enderror
@@ -544,49 +551,6 @@
                         <i class="ri-close-line text-xl"></i>
                     </button>
                 </div>
-
-                @if(count($this->existingTrainings) > 0)
-                    <div class="mb-4 rounded-lg border border-slate-200 overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="ti-custom-table mb-0 w-full min-w-[640px]">
-                                <thead class="bg-slate-50 border-b border-slate-100">
-                                    <tr>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Title') }}</th>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Local / Foreign') }}</th>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Organized by') }}</th>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Country / City') }}</th>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('From') }}</th>
-                                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('To') }}</th>
-                                        <th class="px-3 py-2 text-end text-xs font-semibold text-slate-700 w-12"></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($this->existingTrainings as $training)
-                                        <tr class="border-t border-slate-100" wire:key="existing-training-{{ $training['id'] }}">
-                                            <td class="px-3 py-2 text-sm text-slate-800">{{ $training['title'] }}</td>
-                                            <td class="px-3 py-2 text-sm text-slate-600">{{ $training['locationType'] }}</td>
-                                            <td class="px-3 py-2 text-sm text-slate-600">{{ $training['organizedBy'] }}</td>
-                                            <td class="px-3 py-2 text-sm text-slate-600">{{ $training['countryCity'] }}</td>
-                                            <td class="px-3 py-2 text-sm text-slate-600">{{ $training['dateFrom'] }}</td>
-                                            <td class="px-3 py-2 text-sm text-slate-600">{{ $training['dateTo'] }}</td>
-                                            <td class="px-3 py-2 text-end">
-                                                <button
-                                                    type="button"
-                                                    class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger"
-                                                    wire:click="deleteTrainingAction({{ $training['id'] }})"
-                                                    wire:loading.attr="disabled"
-                                                    title="{{ __('Remove') }}"
-                                                >
-                                                    <i class="ri-delete-bin-line"></i>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                @endif
 
                 <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add training') }}</h4>
                 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">

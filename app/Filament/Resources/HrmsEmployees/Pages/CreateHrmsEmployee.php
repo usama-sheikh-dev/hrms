@@ -6,6 +6,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeAppointmentPeriodWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
@@ -152,6 +153,8 @@ class CreateHrmsEmployee extends CreateRecord
     {
         if ($this->record) {
             HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
+
+            app(HrmsEmployeeNotificationService::class)->notifyEmployeeCreated($this->record);
         }
     }
 

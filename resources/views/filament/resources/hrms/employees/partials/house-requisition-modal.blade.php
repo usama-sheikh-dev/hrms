@@ -27,37 +27,6 @@
     </button>
 </div>
 
-@if(count($this->existingHouseRequisitions) > 0)
-    <div class="mb-4 rounded-lg border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="ti-custom-table mb-0 w-full min-w-[520px]">
-                <thead class="bg-slate-50 border-b border-slate-100">
-                    <tr>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Accommodation') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Paid From') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Paid To') }}</th>
-                        <th class="px-3 py-2 text-end text-xs font-semibold text-slate-700 w-12"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($this->existingHouseRequisitions as $row)
-                        <tr class="border-t border-slate-100" wire:key="existing-house-{{ $row['id'] }}">
-                            <td class="px-3 py-2 text-sm text-slate-800">{{ $row['typeOfAccommodation'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['paidFromDate'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['paidToDate'] }}</td>
-                            <td class="px-3 py-2 text-end">
-                                <button type="button" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger" wire:click="deleteHouseRequisitionAction({{ $row['id'] }})" wire:loading.attr="disabled" title="{{ __('Remove') }}">
-                                    <i class="ri-delete-bin-line"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-@endif
-
 <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add house requisition') }}</h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
     <x-reusable-text-field wireModel="houseRequisitionForm.nameOfEmployee" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />

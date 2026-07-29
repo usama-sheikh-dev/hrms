@@ -8,7 +8,9 @@ use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
+use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsEmailActivityType;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
@@ -49,6 +51,14 @@ class EditHrmsEmployee extends EditRecord
                 ->successNotification(
                     fn (DeleteAction $action): Notification => HrmsEmployeeResource::disableSuccessNotification($action->getRecord())
                 )
+                ->after(function (HrmsEmployee $record): void {
+                    app(HrmsEmployeeNotificationService::class)->notifyActivity(
+                        $record,
+                        HrmsEmailActivityType::STATUS_CHANGED,
+                        [['label' => 'Status', 'value' => 'Inactive']],
+                        'Your HRMS employee profile has been marked as <strong>inactive</strong>.',
+                    );
+                })
                 ->visible(fn (): bool => static::getResource()::canDelete($this->getRecord()))
                 ->button()
                 ->color('danger')

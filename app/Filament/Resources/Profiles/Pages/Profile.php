@@ -95,6 +95,10 @@ class Profile extends Page
         if (in_array($tab, ['account', 'employee', 'records'], true)) {
             $this->profileTab = $tab;
         }
+
+        if ($tab === 'records') {
+            $this->dispatch('hrms-flatpickr-refresh');
+        }
     }
 
     public function addServiceRecord(): void
@@ -121,7 +125,6 @@ class Profile extends Page
         $employee = HrmsEmployeeViewData::forLoginUser((int) $user->getAuthIdentifier());
 
         if ($employee) {
-            $employee->load(['serviceRecords']);
             $this->hrmsEmployee = $employee;
             $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
             $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
@@ -229,6 +232,13 @@ class Profile extends Page
         $this->alertType = '';
     }
 
+    public function hydrate(): void
+    {
+        if ($this->hrmsEmployee instanceof HrmsEmployee) {
+            $this->hrmsEmployee->loadMissing(HrmsEmployeeViewData::relations());
+        }
+    }
+
     public function saveMyEmployeeRecords(): void
     {
         if (! $this->hrmsEmployee instanceof HrmsEmployee) {
@@ -243,7 +253,7 @@ class Profile extends Page
 
         $this->syncServiceRecordsForEmployee($this->hrmsEmployee);
 
-        $this->hrmsEmployee->load(['serviceRecords']);
+        $this->hrmsEmployee->load(HrmsEmployeeViewData::relations());
         $this->hydrateServiceRecordsFromEmployee($this->hrmsEmployee);
 
         $this->profileTab = 'records';
