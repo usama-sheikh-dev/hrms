@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Drop legacy hrms_designations.level (use payScaleGrade only).
- * Prefer running HrmsDropDesignationLevelColumnSeeder; this keeps migrate path in sync.
+ * Schema change lives in migrations only (no Drop* seeder).
  */
 
 use Illuminate\Database\Migrations\Migration;
