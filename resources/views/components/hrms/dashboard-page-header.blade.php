@@ -36,6 +36,7 @@
                     aria-label="{{ __('Open dashboard filters') }}">
                     <i class="ri-filter-3-line align-middle text-[0.9375rem] leading-none" aria-hidden="true"></i>
                     <span>{{ __('Filter') }}</span>
+                    <span class="hrms-dashboard-filter-trigger__dot" aria-hidden="true"></span>
                 </button>
             @endif
             @include('layouts.components.nvqf-text-size-control')
@@ -44,8 +45,7 @@
 </div>
 
 @if ($showDashboardFilterUi)
-    @include('filament.resources.dashboard.partials.hrms-dashboard-filter-panel')
-    {{-- Inline: Livewire page @push('scripts') often never reaches the layout stack --}}
+    {{-- Inline open/close: Vite module can load after Alpine/Livewire; keep this always available --}}
     <script>
         (function () {
             if (window.__hrmsDashboardFilterInlineBound) return;
@@ -84,23 +84,26 @@
                 var bd = document.createElement('div');
                 bd.id = BACKDROP_ID;
                 bd.className = 'hs-overlay-backdrop fixed inset-0 bg-gray-900/50';
-                bd.style.zIndex = '109';
+                bd.style.zIndex = '10150';
                 bd.addEventListener('click', closePanel);
                 document.body.appendChild(bd);
-                document.body.classList.add('overflow-hidden', 'hs-overlay-open');
+                document.body.classList.add('overflow-hidden', 'hs-overlay-open', 'overlay-open');
             }
 
             function openPanel() {
                 moveToBody();
                 var el = panel();
-                if (!el) return;
+                if (!el) {
+                    console.warn('[HRMS Filter] Panel #' + PANEL_ID + ' not found in DOM');
+                    return;
+                }
                 el.classList.remove('hidden');
                 el.classList.add('open', 'opened');
                 el.setAttribute('aria-hidden', 'false');
                 el.style.display = 'flex';
                 el.style.pointerEvents = '';
                 el.style.transform = 'translateX(0)';
-                el.style.zIndex = '110';
+                el.style.zIndex = '10160';
                 ensureBackdrop();
                 var btn = trigger();
                 if (btn) btn.setAttribute('aria-expanded', 'true');
@@ -142,6 +145,24 @@
                     closePanel();
                     return;
                 }
+                if (t.closest('[data-hrms-filter-apply]')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (typeof window.applyHrmsDashboardFilters === 'function') {
+                        window.applyHrmsDashboardFilters();
+                    } else {
+                        console.warn('[HRMS Filter] apply helper not loaded yet');
+                    }
+                    return;
+                }
+                if (t.closest('[data-hrms-filter-reset]')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (typeof window.resetHrmsDashboardFilters === 'function') {
+                        window.resetHrmsDashboardFilters();
+                    }
+                    return;
+                }
                 if (t.closest('#' + BACKDROP_ID)) {
                     closePanel();
                 }
@@ -156,11 +177,22 @@
             window.closeHrmsDashboardFilterPanel = closePanel;
             window.openHrmsDashboardFilterPanel = openPanel;
 
-            moveToBody();
-            var el = panel();
-            if (el && !el.classList.contains('open')) {
-                el.style.display = 'none';
+            // Ensure closed on first paint if panel already in DOM
+            function ensureClosed() {
+                moveToBody();
+                var el = panel();
+                if (el && !el.classList.contains('open')) {
+                    el.style.display = 'none';
+                }
             }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', ensureClosed);
+            } else {
+                ensureClosed();
+            }
+            document.addEventListener('livewire:navigated', function () {
+                window.setTimeout(ensureClosed, 0);
+            });
         })();
     </script>
 @endif

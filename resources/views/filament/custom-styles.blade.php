@@ -1402,7 +1402,7 @@
         white-space: nowrap;
     }
 
-    /* Dashboard Filters drawer — same open/close display rules as registration_sys */
+    /* Dashboard Filters drawer — must sit ABOVE HRMS sidebar (z-index: 160) so the dim covers nav like registration_sys */
     .hrms-dashboard-filter-panel {
         width: min(350px, 100vw) !important;
         max-width: 100vw;
@@ -1410,7 +1410,7 @@
         height: 100% !important;
         max-height: 100vh !important;
         overflow: hidden !important;
-        z-index: 110 !important;
+        z-index: 10160 !important;
         position: fixed !important;
         top: 0 !important;
         right: 0 !important;
@@ -1429,9 +1429,17 @@
         display: none !important;
     }
 
-    .hs-overlay-backdrop,
     #hrms-dashboard-filter-panel-backdrop {
-        z-index: 109 !important;
+        z-index: 10150 !important;
+        position: fixed !important;
+        inset: 0 !important;
+        background: rgba(17, 24, 39, 0.5) !important;
+    }
+
+    body.hs-overlay-open .app-sidebar.nvqf-sidebar,
+    body.overlay-open .app-sidebar.nvqf-sidebar {
+        /* Keep rail under the filter dim while the drawer is open */
+        z-index: 100 !important;
     }
 
     .hrms-dashboard-filter-panel .ti-offcanvas-body {
@@ -1485,6 +1493,31 @@
     #hrms-app-shell .hrms-dashboard-filter-trigger {
         border-color: #2f4798 !important;
         color: #2f4798 !important;
+    }
+
+    #hrms-dashboard-filter-loading-overlay .nvqf-overlay-spin,
+    .hrms-dashboard-filter-panel .nvqf-overlay-spin {
+        animation: hrms-filter-spin 0.7s linear infinite;
+    }
+    @keyframes hrms-filter-spin {
+        to { transform: rotate(360deg); }
+    }
+
+    #hrms-app-shell .hrms-dashboard-filter-trigger.is-filter-active::after,
+    #hrms-app-shell .hrms-dashboard-filter-trigger.is-filter-active .hrms-dashboard-filter-trigger__dot {
+        content: '';
+        position: absolute;
+        top: 0.2rem;
+        right: 0.2rem;
+        width: 0.45rem;
+        height: 0.45rem;
+        border-radius: 999px;
+        background: var(--primary-color, #4f46e5);
+        display: inline-block;
+    }
+
+    #hrms-app-shell .hrms-dashboard-filter-trigger .hrms-dashboard-filter-trigger__dot {
+        display: none;
     }
 
     #hrms-app-shell .hrms-dashboard-filter-trigger:hover {

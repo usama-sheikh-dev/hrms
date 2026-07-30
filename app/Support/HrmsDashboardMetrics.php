@@ -193,10 +193,16 @@ final class HrmsDashboardMetrics
      *     newEmployees30: int,
      * }
      */
-    public static function overviewSummary(?Carbon $on = null, ?array $employeeIds = null): array
+    public static function overviewSummary(
+        ?Carbon $on = null,
+        ?array $employeeIds = null,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
+    ): array
     {
         $on = ($on ?? Carbon::today())->copy()->startOfDay();
-        $thirtyDaysAgo = $on->copy()->subDays(30);
+        $rangeStart = $from?->copy()->startOfDay() ?? $on->copy()->subDays(30);
+        $rangeEnd = $to?->copy()->startOfDay() ?? $on;
 
         $employees = self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds);
         $employeesActive = (clone $employees)->active()->count();
@@ -217,8 +223,8 @@ final class HrmsDashboardMetrics
             'jobsPublished' => $jobsPublished,
             'jobsDraft' => $jobsDraft,
             'newEmployees30' => (clone $employees)
-                ->whereDate('joiningDate', '>=', $thirtyDaysAgo->format('Y-m-d'))
-                ->whereDate('joiningDate', '<=', $on->format('Y-m-d'))
+                ->whereDate('joiningDate', '>=', $rangeStart->format('Y-m-d'))
+                ->whereDate('joiningDate', '<=', $rangeEnd->format('Y-m-d'))
                 ->count(),
         ];
     }
@@ -271,10 +277,32 @@ final class HrmsDashboardMetrics
      * @param  list<int>|null  $employeeIds
      * @return array{onDeputation: int, openPositions: int, onLeaveToday: int, pendingLeave: int}
      */
-    public static function carouselExtraKpis(?array $employeeIds = null): array
+    public static function carouselExtraKpis(
+        ?array $employeeIds = null,
+        ?Carbon $asOf = null,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
+    ): array
     {
         $employees = self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds);
-        $today = Carbon::today();
+        $today = ($asOf ?? Carbon::today())->copy()->startOfDay();
+
+        $pendingLeave = self::pendingLeaveCount($employeeIds);
+        if ($from !== null && $to !== null && Schema::hasTable('hrms_leave_requests')) {
+            $pendingQuery = HrmsLeaveRequest::query()
+                ->where('status', 'pending')
+                ->whereDate('createdAt', '>=', $from->format('Y-m-d'))
+                ->whereDate('createdAt', '<=', $to->format('Y-m-d'));
+            if ($employeeIds !== null) {
+                if ($employeeIds === []) {
+                    $pendingLeave = 0;
+                } else {
+                    $pendingLeave = $pendingQuery->whereIn('employeeId', $employeeIds)->count();
+                }
+            } else {
+                $pendingLeave = $pendingQuery->count();
+            }
+        }
 
         return [
             'onDeputation' => (clone $employees)
@@ -283,7 +311,7 @@ final class HrmsDashboardMetrics
                 ->count(),
             'openPositions' => (int) HrmsJob::query()->where('status', 'open')->sum('positionsCount'),
             'onLeaveToday' => self::onLeaveTodayCount($today, $employeeIds),
-            'pendingLeave' => self::pendingLeaveCount($employeeIds),
+            'pendingLeave' => $pendingLeave,
         ];
     }
 
@@ -323,24 +351,37 @@ final class HrmsDashboardMetrics
      *     }
      * }
      */
-    public static function attendanceTrendsCalendarYear(?Carbon $on = null, ?array $employeeIds = null): array
+    public static function attendanceTrendsCalendarYear(
+        ?Carbon $on = null,
+        ?array $employeeIds = null,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
+    ): array
     {
         $on = ($on ?? Carbon::today())->copy();
-        $year = (int) $on->year;
-        $start = Carbon::create($year, 1, 1)->startOfDay();
-        $end = Carbon::create($year, 12, 31)->endOfDay();
+        if ($from !== null && $to !== null) {
+            $start = $from->copy()->startOfMonth()->startOfDay();
+            $end = $to->copy()->endOfMonth()->endOfDay();
+        } else {
+            $year = (int) $on->year;
+            $start = Carbon::create($year, 1, 1)->startOfDay();
+            $end = Carbon::create($year, 12, 31)->endOfDay();
+        }
 
         $labels = [];
         $monthKeys = [];
-        for ($month = 1; $month <= 12; $month++) {
-            $cursor = Carbon::create($year, $month, 1);
+        for ($cursor = $start->copy()->startOfMonth(); $cursor->lte($end); $cursor->addMonth()) {
             $monthKeys[] = $cursor->format('Y-m');
             $labels[] = $cursor->format('M Y');
         }
+        if ($monthKeys === []) {
+            $monthKeys[] = $on->format('Y-m');
+            $labels[] = $on->format('M Y');
+        }
 
-        $present = array_fill(0, 12, 0);
-        $absent = array_fill(0, 12, 0);
-        $late = array_fill(0, 12, 0);
+        $present = array_fill(0, count($monthKeys), 0);
+        $absent = array_fill(0, count($monthKeys), 0);
+        $late = array_fill(0, count($monthKeys), 0);
 
         if (Schema::hasTable('hrms_attendance') && ! self::emptyEmployeeIds($employeeIds)) {
             $query = HrmsAttendance::query()
@@ -410,20 +451,34 @@ final class HrmsDashboardMetrics
      *     typeNames: list<string>
      * }
      */
-    public static function leaveTrendsCalendarYear(?Carbon $on = null, ?array $employeeIds = null): array
+    public static function leaveTrendsCalendarYear(
+        ?Carbon $on = null,
+        ?array $employeeIds = null,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
+    ): array
     {
         $on = ($on ?? Carbon::today())->copy();
-        $year = (int) $on->year;
-        $start = Carbon::create($year, 1, 1)->startOfDay();
-        $end = Carbon::create($year, 12, 31)->endOfDay();
+        if ($from !== null && $to !== null) {
+            $start = $from->copy()->startOfMonth()->startOfDay();
+            $end = $to->copy()->endOfMonth()->endOfDay();
+        } else {
+            $year = (int) $on->year;
+            $start = Carbon::create($year, 1, 1)->startOfDay();
+            $end = Carbon::create($year, 12, 31)->endOfDay();
+        }
 
         $labels = [];
         $monthKeys = [];
-        for ($month = 1; $month <= 12; $month++) {
-            $cursor = Carbon::create($year, $month, 1);
+        for ($cursor = $start->copy()->startOfMonth(); $cursor->lte($end); $cursor->addMonth()) {
             $monthKeys[] = $cursor->format('Y-m');
             $labels[] = $cursor->format('M Y');
         }
+        if ($monthKeys === []) {
+            $monthKeys[] = $on->format('Y-m');
+            $labels[] = $on->format('M Y');
+        }
+        $monthCount = count($monthKeys);
 
         $types = collect();
         if (Schema::hasTable('hrms_leave_types')) {
@@ -439,7 +494,7 @@ final class HrmsDashboardMetrics
         foreach ($types as $type) {
             $typeId = (int) $type->id;
             $typeNames[] = (string) $type->name;
-            $countsByType[$typeId] = array_fill(0, 12, 0);
+            $countsByType[$typeId] = array_fill(0, $monthCount, 0);
         }
 
         if ($types->isNotEmpty() && Schema::hasTable('hrms_leave_requests') && ! self::emptyEmployeeIds($employeeIds)) {
@@ -475,7 +530,7 @@ final class HrmsDashboardMetrics
             $typeId = (int) $type->id;
             $series[] = [
                 'name' => self::leaveTypeChartLabel((string) $type->name, (string) ($type->code ?? '')),
-                'data' => array_values($countsByType[$typeId] ?? array_fill(0, 12, 0)),
+                'data' => array_values($countsByType[$typeId] ?? array_fill(0, $monthCount, 0)),
             ];
         }
 
@@ -811,7 +866,7 @@ final class HrmsDashboardMetrics
      *     medicalCount: int,
      * }
      */
-    public static function houseMedicalTotals(): array
+    public static function houseMedicalTotals(?Carbon $from = null, ?Carbon $to = null): array
     {
         $empty = [
             'houseTotal' => 0.0,
@@ -829,13 +884,25 @@ final class HrmsDashboardMetrics
             return $empty;
         }
 
-        $house = HrmsEmployeeHouseRequisition::query()
+        $houseQuery = HrmsEmployeeHouseRequisition::query();
+        $medicalQuery = HrmsEmployeeMedicalReimbursement::query();
+
+        if ($from !== null && $to !== null) {
+            $houseQuery
+                ->whereDate('createdAt', '>=', $from->format('Y-m-d'))
+                ->whereDate('createdAt', '<=', $to->format('Y-m-d'));
+            $medicalQuery
+                ->whereRaw('DATE(COALESCE(dateOfSanction, createdAt)) >= ?', [$from->format('Y-m-d')])
+                ->whereRaw('DATE(COALESCE(dateOfSanction, createdAt)) <= ?', [$to->format('Y-m-d')]);
+        }
+
+        $house = $houseQuery
             ->selectRaw('COUNT(*) as aggregate_count')
             ->selectRaw('COALESCE(SUM(amountPaidForThePeriod), 0) as total_paid')
             ->selectRaw('COALESCE(SUM(standardRentRatePerMonth), 0) as total_rent')
             ->first();
 
-        $medical = HrmsEmployeeMedicalReimbursement::query()
+        $medical = $medicalQuery
             ->selectRaw('COUNT(*) as aggregate_count')
             ->selectRaw('COALESCE(SUM(reimbursementAmount), 0) as total_amount')
             ->first();
@@ -863,10 +930,19 @@ final class HrmsDashboardMetrics
      *     house: array{labels: list<string>, series: array{balance: list<float>}}
      * }
      */
-    public static function houseMedicalBalanceTrends(?Carbon $on = null): array
+    public static function houseMedicalBalanceTrends(
+        ?Carbon $on = null,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
+    ): array
     {
-        $on = ($on ?? Carbon::today())->copy()->endOfMonth();
-        $start = $on->copy()->subMonths(8)->startOfMonth();
+        if ($from !== null && $to !== null) {
+            $start = $from->copy()->startOfMonth();
+            $on = $to->copy()->endOfMonth();
+        } else {
+            $on = ($on ?? Carbon::today())->copy()->endOfMonth();
+            $start = $on->copy()->subMonths(8)->startOfMonth();
+        }
 
         $labels = [];
         $monthKeys = [];
@@ -933,11 +1009,21 @@ final class HrmsDashboardMetrics
      *     deputationEndingSoonTrend: array{labels: list<string>, series: array{balance: list<float>}}
      * }
      */
-    public static function adSubstituteBudgetColumn(?array $employeeIds = null, ?Carbon $on = null): array
+    public static function adSubstituteBudgetColumn(
+        ?array $employeeIds = null,
+        ?Carbon $on = null,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
+    ): array
     {
         $on = ($on ?? Carbon::today())->copy()->startOfDay();
-        $monthEnd = $on->copy()->endOfMonth();
-        $start = $monthEnd->copy()->subMonths(8)->startOfMonth();
+        if ($from !== null && $to !== null) {
+            $start = $from->copy()->startOfMonth();
+            $monthEnd = $to->copy()->endOfMonth();
+        } else {
+            $monthEnd = $on->copy()->endOfMonth();
+            $start = $monthEnd->copy()->subMonths(8)->startOfMonth();
+        }
         $endingHorizon = $on->copy()->addDays(90);
 
         $labels = [];

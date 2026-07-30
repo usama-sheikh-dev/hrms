@@ -30,6 +30,26 @@
         #nvqf-dashboard-root .hrms-metrics-equal-row {
             align-items: stretch;
         }
+        /* Keep Key Metrics KPI row stable (avoid full-width single card if Swiper resets) */
+        #nvqf-dashboard-root .dashboard-cards-swiper .swiper-wrapper {
+            display: flex;
+        }
+        #nvqf-dashboard-root .dashboard-cards-swiper .swiper-slide {
+            height: auto;
+            box-sizing: border-box;
+        }
+        @media (min-width: 1200px) {
+            #nvqf-dashboard-root .dashboard-cards-swiper:not(.swiper-initialized) .swiper-wrapper {
+                display: grid !important;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 14px;
+                transform: none !important;
+            }
+            #nvqf-dashboard-root .dashboard-cards-swiper:not(.swiper-initialized) .swiper-slide {
+                width: auto !important;
+                margin: 0 !important;
+            }
+        }
         #nvqf-dashboard-root .hrms-metrics-equal-row > [class*="col-span"] {
             display: flex;
             flex-direction: column;
@@ -80,6 +100,8 @@
     <!-- Start::app-content -->
     <div class="main-content app-content mt-3">
         <div class="container-fluid nvqf-dashboard nvqf-ref-ui" id="nvqf-dashboard-root">
+            <div id="hrms-dashboard-wire-anchor" class="hidden" data-wire-id="{{ $this->getId() }}" aria-hidden="true"></div>
+            @include('filament.resources.dashboard.partials.hrms-dashboard-filter-panel')
             @php
                 $userRole = $this->getUserRole();
                 $isConvenorOrAssessor = in_array($userRole, ['INST_REG_CONVENOR', 'INST_REG_ASSESSOR'], true);
@@ -510,7 +532,7 @@
                         'iconType' => 'tabler',
                         'trendKey' => 'applications',
                         'value' => $newEmployeesLast30Days,
-                        'label' => 'New Employees In Last 30 Days',
+                        'label' => (string) (($hrmsCarouselPack['newEmployeesLabel'] ?? null) ?: 'New Employees In Last 30 Days'),
                         'dataId' => 'carousel-card-applications',
                         'url' => $kpiApplicationsUrl,
                     ],
@@ -782,8 +804,8 @@
                     @else
                     <!-- Summary Cards Carousel (Registration admin / QAB manager: 5; other admins: 9) -->
                     <div class="grid grid-cols-12 gap-x-6 mb-0">
-                        <div class="xl:col-span-12 col-span-12">
-                            <div class="swiper swiper-basic dashboard-cards-swiper">
+                        <div class="xl:col-span-12 col-span-12" wire:ignore>
+                            <div class="swiper swiper-basic dashboard-cards-swiper" wire:ignore.self>
                                 <div class="swiper-wrapper">
                                     @if($isRegistrationAdminView)
                                         {{-- HRMS key metrics: New Employees, Jobs, On Deputation, Open Vacancy Slots --}}
@@ -1272,7 +1294,7 @@
 
                     <!-- Sanctioned Strength + Employees + Gender + House/Medical (single row) -->
                     <div class="grid grid-cols-12 gap-x-6 mb-2 mt-0 items-stretch hrms-metrics-equal-row">
-                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
+                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full" data-master-filter-exclude="true">
                             <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
@@ -1297,7 +1319,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
+                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full" data-master-filter-exclude="true">
                             <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
@@ -1326,7 +1348,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
+                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full" data-master-filter-exclude="true">
                             <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
@@ -1590,7 +1612,7 @@
                                 $__rtNewAffCount = 0;
                                 $__rtRenewAffCount = 0;
                             @endphp
-                                <div class="xxl:col-span-8 xl:col-span-8 col-span-12 h-full" wire:ignore data-master-filter-exclude="true">
+                                <div class="xxl:col-span-8 xl:col-span-8 col-span-12 h-full" wire:ignore>
                             <div class="box overflow-hidden cedefop-bar-stack flex flex-col h-full mb-0">
                                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
                                     <div class="box-title flex items-center gap-2 mb-0">
@@ -1685,7 +1707,7 @@
                                 </div>
                             </div>
                         </div>
-                                <div class="xxl:col-span-4 xl:col-span-4 col-span-12 h-full">
+                                <div class="xxl:col-span-4 xl:col-span-4 col-span-12 h-full" data-master-filter-exclude="true">
                             <div class="box mb-0 h-full flex flex-col visit-status-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
@@ -1825,7 +1847,7 @@
 
                     <!-- Row-3: Employees By Office (organogram × office) -->
                     <div class="grid grid-cols-12 gap-x-6 mb-0 mt-6">
-                        <div class="{{ $isQabManager ? 'col-span-12' : 'xxl:col-span-6 col-span-12' }} flex flex-col min-h-0">
+                        <div class="{{ $isQabManager ? 'col-span-12' : 'xxl:col-span-6 col-span-12' }} flex flex-col min-h-0" data-master-filter-exclude="true">
                             <div class="box overflow-hidden cedefop-bar-stack h-full flex flex-col min-h-0">
                                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
                                     <div class="box-title flex items-center gap-2 mb-0">
@@ -1911,7 +1933,7 @@
                             </div>
                         </div>
                         @unless($isQabManager)
-                        <div class="xxl:col-span-6 col-span-12 flex flex-col min-h-0" wire:ignore data-master-filter-exclude="true">
+                        <div class="xxl:col-span-6 col-span-12 flex flex-col min-h-0" wire:ignore>
                             <div class="box overflow-hidden cedefop-bar-stack h-full flex flex-col min-h-0">
                                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
                                     <div class="box-title flex items-center gap-2 mb-0">

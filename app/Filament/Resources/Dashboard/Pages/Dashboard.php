@@ -10,9 +10,11 @@ use App\Support\Hrms;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsDashboardMetrics;
 use App\Support\HrmsRegistrationDashboardDemo;
+use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Url;
 
 class Dashboard extends Page
@@ -68,24 +70,63 @@ class Dashboard extends Page
         $this->dashboardData = HrmsRegistrationDashboardDemo::nvqfDashboardData();
         $this->keyMetrics = HrmsRegistrationDashboardDemo::keyMetrics();
         $this->registrationGeoData = HrmsRegistrationDashboardDemo::registrationGeoData();
-        $this->applyLiveHrmsKpiMetrics();
 
-        if (empty($this->fromDate)) {
-            $this->fromDate = now()->subMonths(11)->startOfMonth()->format('Y-m-d');
-        }
-        if (empty($this->toDate)) {
-            $this->toDate = now()->endOfMonth()->format('Y-m-d');
+        // Master filter: dates apply only after user Applies a mode (All values = no date slice).
+        if (! filled($this->masterFilterActiveMode)) {
+            $this->fromDate = null;
+            $this->toDate = null;
+        } elseif (empty($this->fromDate) || empty($this->toDate)) {
+            [$from, $to] = $this->resolveMasterFilterDateRange();
+            $this->fromDate = $from;
+            $this->toDate = $to;
         }
 
         $this->hydrateMasterFilterDraft();
+        $this->applyLiveHrmsKpiMetrics();
     }
 
     /**
-     * Registration master filter is not used on the HRMS replica (demo data).
+     * Show dashboard filters for all HRMS portal roles (Admin / Director / AD-I / AD-II).
      */
     public function canShowMasterFilter(): bool
     {
-        return false;
+        if (! request()->routeIs('filament.admin.pages.dashboard') || request()->has('v1')) {
+            return false;
+        }
+
+        $user = Auth::user();
+
+        return $user !== null && Hrms::mayLoginToPanel($user);
+    }
+
+    protected function isDashboardDateFilterAtDefault(): bool
+    {
+        return empty($this->masterFilterActiveMode)
+            && empty($this->fromDate)
+            && empty($this->toDate);
+    }
+
+    /**
+     * @return array{quickRange: string, monthYear: string, customFrom: string, customTo: string}
+     */
+    public function getMasterFilterDraftPayload(): array
+    {
+        $customFrom = $this->masterFilterCustomFrom;
+        $customTo = $this->masterFilterCustomTo;
+
+        if (filled($customFrom) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $customFrom)) {
+            $customFrom = Carbon::parse($customFrom)->format('d-m-Y');
+        }
+        if (filled($customTo) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $customTo)) {
+            $customTo = Carbon::parse($customTo)->format('d-m-Y');
+        }
+
+        return [
+            'quickRange' => $this->masterFilterQuickRange ?? '',
+            'monthYear' => $this->masterFilterMonthYear ?? '',
+            'customFrom' => $customFrom ?? '',
+            'customTo' => $customTo ?? '',
+        ];
     }
 
     public function getUserRole(): string
@@ -115,8 +156,144 @@ class Dashboard extends Page
     }
 
     /**
+     * Rebuild live KPIs after filter apply/reset (clears cached metrics first).
+     */
+    public function refreshLiveHrmsKpiMetrics(): void
+    {
+        $this->keyMetrics = HrmsRegistrationDashboardDemo::keyMetrics();
+        $this->applyLiveHrmsKpiMetrics();
+    }
+
+    #[Renderless]
+    public function applyMasterFilterFromDraft(
+        ?string $quickRange = null,
+        ?string $monthYear = null,
+        ?string $customFrom = null,
+        ?string $customTo = null,
+    ): ?array {
+        $mode = $this->resolveMasterFilterModeFromDraft($quickRange, $monthYear, $customFrom, $customTo);
+
+        if ($mode === 'custom') {
+            if (empty($customFrom) || empty($customTo)) {
+                $this->dispatch('master-filter-validation-failed', errors: [
+                    'customFrom' => 'Please select both From Date and To Date.',
+                ]);
+
+                return null;
+            }
+
+            if (strtotime($customFrom) > strtotime($customTo)) {
+                $this->dispatch('master-filter-validation-failed', errors: [
+                    'customTo' => 'To Date must be on or after From Date.',
+                ]);
+
+                return null;
+            }
+        }
+
+        $this->resetErrorBag();
+
+        $this->masterFilterActiveMode = $mode;
+        $this->masterFilterQuickRange = $mode === 'quick' ? $quickRange : null;
+        $this->masterFilterMonthYear = $mode === 'month_year' ? $monthYear : null;
+        $this->masterFilterCustomFrom = $mode === 'custom' ? $customFrom : null;
+        $this->masterFilterCustomTo = $mode === 'custom' ? $customTo : null;
+
+        $this->hydrateMasterFilterDraft();
+
+        if ($mode === null) {
+            $this->fromDate = null;
+            $this->toDate = null;
+        } else {
+            [$from, $to] = $this->resolveMasterFilterDateRange();
+            $this->fromDate = $from;
+            $this->toDate = $to;
+        }
+
+        $this->refreshLiveHrmsKpiMetrics();
+
+        return $this->buildMasterFilterDashboardPayload();
+    }
+
+    #[Renderless]
+    public function resetMasterFilter(): array
+    {
+        $this->masterFilterActiveMode = null;
+        $this->masterFilterQuickRange = null;
+        $this->masterFilterMonthYear = null;
+        $this->masterFilterCustomFrom = null;
+        $this->masterFilterCustomTo = null;
+        $this->fromDate = null;
+        $this->toDate = null;
+
+        $this->hydrateMasterFilterDraft();
+        $this->resetErrorBag();
+        $this->refreshLiveHrmsKpiMetrics();
+
+        return $this->buildMasterFilterDashboardPayload();
+    }
+
+    /**
+     * HRMS payload for in-place KPI updates (suitable filterable cards only).
+     *
+     * @return array<string, mixed>
+     */
+    public function buildMasterFilterDashboardPayload(): array
+    {
+        $keyMetrics = $this->keyMetrics;
+        $adminKpis = $keyMetrics['registrationAdminKeyMetrics'] ?? [];
+        $budgetPack = $keyMetrics['hrmsBudgetColumnPack'] ?? [];
+        $houseMedicalTotals = $keyMetrics['hrmsHouseMedicalTotals'] ?? [];
+        $houseMedicalTrends = $keyMetrics['hrmsHouseMedicalBalanceTrends'] ?? [];
+        $isSubstitute = (($budgetPack['mode'] ?? '') === 'ad_substitutes');
+
+        $upperPrimary = $isSubstitute
+            ? number_format((int) ($houseMedicalTotals['medicalBalance'] ?? 0))
+            : 'RS. '.number_format((float) ($houseMedicalTotals['medicalBalance'] ?? 0), 2);
+        $lowerPrimary = $isSubstitute
+            ? number_format((int) ($houseMedicalTotals['houseBalance'] ?? 0))
+            : 'RS. '.number_format((float) ($houseMedicalTotals['houseBalance'] ?? 0), 2);
+
+        $medicalTrend = $houseMedicalTrends['medical'] ?? ['labels' => [], 'series' => ['balance' => []]];
+        $houseTrend = $houseMedicalTrends['house'] ?? ['labels' => [], 'series' => ['balance' => []]];
+
+        $filtered = $this->isMasterFilterDateScoped();
+
+        return [
+            'summary' => $this->getMasterFilterSummary(),
+            'isDefault' => $this->isMasterFilterAtDefault(),
+            'draft' => $this->getMasterFilterDraftPayload(),
+            'newEmployeesLabel' => $filtered
+                ? 'New Employees In Selected Range'
+                : 'New Employees In Last 30 Days',
+            'kpiValues' => [
+                'carousel-card-applications' => (int) ($adminKpis['applications'] ?? 0),
+                'carousel-card-on-deputation' => (int) ($adminKpis['on_deputation'] ?? 0),
+                'carousel-card-open-positions' => (int) ($adminKpis['open_positions'] ?? 0),
+                // Jobs / headcount snapshots stay unfiltered — omitted on purpose.
+            ],
+            'budget' => [
+                'upperPrimary' => $upperPrimary,
+                'lowerPrimary' => $lowerPrimary,
+                'medicalTrends' => [
+                    'labels' => $medicalTrend['labels'] ?? [],
+                    'series' => ['total' => $medicalTrend['series']['balance'] ?? []],
+                ],
+                'houseTrends' => [
+                    'labels' => $houseTrend['labels'] ?? [],
+                    'series' => ['total' => $houseTrend['series']['balance'] ?? []],
+                ],
+            ],
+            'charts' => [
+                'registrationTrends' => $keyMetrics['registrationTrends'] ?? [],
+                'qabPerformanceOverview' => $keyMetrics['qabPerformanceOverview'] ?? [],
+            ],
+        ];
+    }
+
+    /**
      * Replace demo KPIs with live HRMS counts, scoped to the portal role.
-     * Same card layout for all portals; AD roles swap content packs in shared slots.
+     * Date range from master filter applies only to suitable cards.
      */
     private function applyLiveHrmsKpiMetrics(): void
     {
@@ -124,8 +301,13 @@ class Dashboard extends Page
         $employeeIds = HrmsAdPortalAccess::scopedEmployeeIdsForDashboard();
         $this->keyMetrics['dashboardSections'] = $sections;
 
-        $overview = HrmsDashboardMetrics::overviewSummary(null, $employeeIds);
-        $extras = HrmsDashboardMetrics::carouselExtraKpis($employeeIds);
+        $bounds = $this->masterFilterDateBounds();
+        $from = $bounds[0] ?? null;
+        $to = $bounds[1] ?? null;
+        $asOf = $to?->copy()->startOfDay() ?? Carbon::today();
+
+        $overview = HrmsDashboardMetrics::overviewSummary($asOf, $employeeIds, $from, $to);
+        $extras = HrmsDashboardMetrics::carouselExtraKpis($employeeIds, $asOf, $from, $to);
         $carouselMode = (string) ($sections['carouselMode'] ?? 'admin');
         $budgetMode = (string) ($sections['budgetColumnMode'] ?? 'house_medical');
 
@@ -182,13 +364,13 @@ class Dashboard extends Page
         $this->keyMetrics['visitStatus'] = HrmsDashboardMetrics::employeesByEmployeeTypeMap($employeeIds);
 
         if ($budgetMode === 'house_medical') {
-            $this->keyMetrics['hrmsHouseMedicalTotals'] = HrmsDashboardMetrics::houseMedicalTotals();
-            $this->keyMetrics['hrmsHouseMedicalBalanceTrends'] = HrmsDashboardMetrics::houseMedicalBalanceTrends();
+            $this->keyMetrics['hrmsHouseMedicalTotals'] = HrmsDashboardMetrics::houseMedicalTotals($from, $to);
+            $this->keyMetrics['hrmsHouseMedicalBalanceTrends'] = HrmsDashboardMetrics::houseMedicalBalanceTrends($asOf, $from, $to);
             $this->keyMetrics['hrmsBudgetColumnPack'] = [
                 'mode' => 'house_medical',
             ];
         } else {
-            $subs = HrmsDashboardMetrics::adSubstituteBudgetColumn($employeeIds);
+            $subs = HrmsDashboardMetrics::adSubstituteBudgetColumn($employeeIds, $asOf, $from, $to);
             $this->keyMetrics['hrmsHouseMedicalTotals'] = [
                 'houseTotal' => (float) ($subs['deputationEndingSoonTotal'] ?? 0),
                 'houseBudget' => 0.0,
@@ -213,13 +395,16 @@ class Dashboard extends Page
             ];
         }
 
-        $this->keyMetrics['registrationTrends'] = HrmsDashboardMetrics::attendanceTrendsCalendarYear(null, $employeeIds);
+        $this->keyMetrics['registrationTrends'] = HrmsDashboardMetrics::attendanceTrendsCalendarYear($asOf, $employeeIds, $from, $to);
         $this->keyMetrics['feeCollectionTrends'] = HrmsDashboardMetrics::organizationByOfficeAndRole();
-        $this->keyMetrics['qabPerformanceOverview'] = HrmsDashboardMetrics::leaveTrendsCalendarYear(null, $employeeIds);
+        $this->keyMetrics['qabPerformanceOverview'] = HrmsDashboardMetrics::leaveTrendsCalendarYear($asOf, $employeeIds, $from, $to);
         $this->keyMetrics['hrmsCarouselPack'] = [
             'mode' => $carouselMode,
             'tile3Label' => $carouselMode === 'ad' ? 'On Leave Today' : 'On Deputation',
             'tile4Label' => $carouselMode === 'ad' ? 'Pending Leave Approvals' : 'Open Vacancy Slots',
+            'newEmployeesLabel' => $this->isMasterFilterDateScoped()
+                ? 'New Employees In Selected Range'
+                : 'New Employees In Last 30 Days',
         ];
     }
 
