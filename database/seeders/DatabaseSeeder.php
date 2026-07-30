@@ -11,13 +11,12 @@ class DatabaseSeeder extends Seeder
      * Full HRMS seed path for `php artisan db:seed` / `migrate:fresh --seed`.
      *
      * Order matters:
-     * 1) RBAC + reference data
-     * 2) Designations / leave / posts
-     * 3) Employment-type demo employees (purges non-demo employee rows)
-     * 4) Wireframe login employees (re-created after that purge)
-     * 5) Related demo modules (records, jobs, leave, ESS, knowledge hub)
+     * 1) RBAC + reference catalogs
+     * 2) Exactly 4 portal logins + linked employees (ED, DG, AD1, AD2)
+     * 3) Light module samples attached to those accounts
      *
-     * Schema changes belong in migrations — not Drop/Rename seeders.
+     * Extra employee demo seeders (employment-type, sample, master-list, etc.)
+     * are intentionally excluded — run them manually only if needed.
      */
     public function run(): void
     {
@@ -45,17 +44,11 @@ class DatabaseSeeder extends Seeder
             HrmsSanctionedStrengthSeeder::class,
         ]);
 
-        // Demo employee rows may attach catalog designations without full organogram wiring.
+        // Only 4 portal employees — purges other demo employee/login rows.
         HrmsEmployee::$skipDesignationPlacementValidation = true;
         try {
             $this->callSeeders([
-                HrmsEmploymentTypeDemoEmployeesSeeder::class,
                 HrmsHierarchyDemoLoginSeeder::class,
-                HrmsEmployeeDemoLoginSeeder::class,
-                HrmsSampleEmployeesSeeder::class,
-                HrmsMasterListEmployeesSeeder::class,
-                HrmsEmployeeProfileDemoDataSeeder::class,
-                HrmsEmployeeRecordDemoSeeder::class,
             ]);
         } finally {
             HrmsEmployee::$skipDesignationPlacementValidation = false;
@@ -65,8 +58,7 @@ class DatabaseSeeder extends Seeder
             HrmsRecruitmentDemoSeeder::class,
             HrmsKnowledgeHubDemoSeeder::class,
             HrmsLeaveBalancesBackfillSeeder::class,
-            HrmsDemoLeaveRequestsSeeder::class,
-            HrmsEssDemoDataSeeder::class,
+            HrmsEssDemoDataSeeder::class, // sample leave/attendance for AD1 only
         ]);
     }
 

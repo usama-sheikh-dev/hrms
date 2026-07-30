@@ -15,7 +15,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Wireframe-style ESS sample data for emp.driver (Dashboard, Leave, Attendance).
+ * Wireframe-style ESS sample data for AD1 (Dashboard, Leave, Attendance).
  * Safe to re-run: removes rows tagged with REASON_MARKER / attendance note marker.
  */
 class HrmsEssDemoDataSeeder extends Seeder
@@ -24,7 +24,7 @@ class HrmsEssDemoDataSeeder extends Seeder
 
     private const ATTENDANCE_NOTE = 'ESS demo attendance';
 
-    private const DEMO_USERNAME = 'emp.driver';
+    private const DEMO_USERNAME = 'AD1';
 
     public function run(): void
     {
@@ -34,7 +34,7 @@ class HrmsEssDemoDataSeeder extends Seeder
 
         $employee = $this->resolveDemoEmployee();
         if (! $employee) {
-            $this->command?->warn('HrmsEssDemoDataSeeder: run HrmsEmployeeDemoLoginSeeder first ('.self::DEMO_USERNAME.' missing).');
+            $this->command?->warn('HrmsEssDemoDataSeeder: run HrmsHierarchyDemoLoginSeeder first ('.self::DEMO_USERNAME.' missing).');
 
             return;
         }
@@ -71,7 +71,7 @@ class HrmsEssDemoDataSeeder extends Seeder
         }
 
         return HrmsEmployee::query()
-            ->where('employeeCode', 'DEMO-E13')
+            ->where('employeeCode', 'DEMO-AD1')
             ->where('isActive', true)
             ->first();
     }
