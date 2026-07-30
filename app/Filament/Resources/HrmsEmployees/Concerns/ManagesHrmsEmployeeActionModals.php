@@ -19,14 +19,17 @@ use App\Models\HrmsEmployeePosting;
 use App\Models\HrmsEmployeeTraining;
 use App\Models\HrmsEmployeeTransfer;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsProject;
 use App\Models\HrmsQualification;
 use App\Models\HrmsQuota;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\Hrms;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsDeathCaseOptions;
 use App\Support\HrmsDisciplinaryPenalties;
+use App\Support\HrmsEmailActivityType;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeEmploymentTypeChange;
 use App\Support\HrmsEmployeeAppointmentPeriodWriter;
@@ -561,8 +564,91 @@ trait ManagesHrmsEmployeeActionModals
             $employee->save();
         });
 
+        $emailRows = $this->postingEmailDetailRows($employee, $form, $designation, $officeScope, $timeScaleEnabled);
+
         $this->closeEmployeeActionModal();
+        $this->notifyEmployeeAction($employee, HrmsEmailActivityType::POSTING, $emailRows);
         $this->setEmployeeActionAlert('success', __('Posting details saved for :name.', ['name' => $employee->full_name]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $form
+     * @return array<int, array{label: string, value: string}>
+     */
+    protected function postingEmailDetailRows(
+        HrmsEmployee $employee,
+        array $form,
+        ?HrmsDesignation $designation,
+        string $officeScope,
+        bool $timeScaleEnabled,
+    ): array {
+        $employee->refresh()->loadMissing([
+            'employeeType',
+            'designation',
+            'project',
+            'orgHead',
+            'orgRegionalOffice',
+            'orgWing',
+            'orgSection',
+            'orgSubSection1',
+            'orgSubSection2',
+        ]);
+
+        $rows = [
+            ['label' => 'Employment type', 'value' => (string) ($employee->employeeType?->name ?: '—')],
+            ['label' => 'Designation', 'value' => (string) ($designation?->name ?? $employee->designation?->name ?? '—')],
+            ['label' => 'Office type / place of posting', 'value' => HrmsOfficeScope::label($officeScope)],
+        ];
+
+        if ($employee->project) {
+            $rows[] = ['label' => 'Project', 'value' => (string) $employee->project->name];
+        }
+
+        if ($employee->orgRegionalOffice) {
+            $rows[] = ['label' => 'Regional office', 'value' => (string) $employee->orgRegionalOffice->name];
+        }
+
+        $subOfficeId = filled($form['orgSubOfficeId'] ?? null) ? (int) $form['orgSubOfficeId'] : (int) ($employee->orgSubOfficeId ?? 0);
+        if ($subOfficeId > 0) {
+            $subOfficeName = (string) (HrmsOrgSubOffice::query()->whereKey($subOfficeId)->value('name') ?? '');
+            if ($subOfficeName !== '') {
+                $rows[] = ['label' => 'Sub office', 'value' => $subOfficeName];
+            }
+        }
+
+        if ($employee->orgWing) {
+            $rows[] = ['label' => 'Wing', 'value' => (string) $employee->orgWing->name];
+        }
+        if ($employee->orgSection) {
+            $rows[] = ['label' => 'Section / Director', 'value' => (string) $employee->orgSection->name];
+        }
+        if ($employee->orgSubSection1) {
+            $rows[] = ['label' => 'Deputy Director unit', 'value' => (string) $employee->orgSubSection1->name];
+        }
+        if ($employee->orgSubSection2) {
+            $rows[] = ['label' => 'Assistant Director unit', 'value' => (string) $employee->orgSubSection2->name];
+        }
+
+        $rows[] = ['label' => 'Joining date / period from', 'value' => (string) ($form['dateFrom'] ?? '—')];
+        $rows[] = ['label' => 'Period to', 'value' => (string) (($form['dateTo'] ?? null) ?: '—')];
+
+        $duration = trim((string) (($this->postingForm['duration'] ?? null) ?: ($form['duration'] ?? '')));
+        if ($duration !== '') {
+            $rows[] = ['label' => 'Duration', 'value' => $duration];
+        }
+
+        if ($timeScaleEnabled) {
+            $bps = filled($form['timeScaleBps'] ?? null) ? 'BPS-'.(int) $form['timeScaleBps'] : '—';
+            $rows[] = ['label' => 'Time scale BPS', 'value' => $bps];
+            $rows[] = ['label' => 'Time scale date', 'value' => (string) (($form['timeScaleDate'] ?? null) ?: '—')];
+        }
+
+        $remarks = trim((string) ($form['remarks'] ?? ''));
+        if ($remarks !== '') {
+            $rows[] = ['label' => 'Description / remarks', 'value' => $remarks];
+        }
+
+        return $rows;
     }
 
     /**
@@ -997,12 +1083,13 @@ trait ManagesHrmsEmployeeActionModals
         $this->disciplinaryForm = [
             'penaltyType' => HrmsDisciplinaryPenalties::TYPE_MINOR,
             'penalty' => '',
-            'dateOfPenalty' => now()->format('Y-m-d'),
+            'dateOfPenalty' => now()->format('d-m-Y'),
             'authority' => '',
             'remarks' => '',
         ];
 
         $this->activeEmployeeActionModal = 'disciplinary';
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function updatedDisciplinaryFormPenaltyType(): void
@@ -1061,7 +1148,13 @@ trait ManagesHrmsEmployeeActionModals
             'remarks' => $form['remarks'] ?: null,
         ]);
 
-        $this->initializeDisciplinaryForm();
+        $this->closeEmployeeActionModal();
+        $this->notifyEmployeeAction($employee, HrmsEmailActivityType::DISCIPLINARY, [
+            ['label' => 'Penalty type', 'value' => (string) ($form['penaltyType'] ?? '—')],
+            ['label' => 'Penalty', 'value' => (string) ($form['penalty'] ?? '—')],
+            ['label' => 'Date of penalty', 'value' => (string) ($form['dateOfPenalty'] ?? '—')],
+            ['label' => 'Authority', 'value' => (string) (($form['authority'] ?? null) ?: '—')],
+        ]);
         $this->setEmployeeActionAlert('success', __('Disciplinary proceeding recorded for :name.', ['name' => $employee->full_name]));
     }
 
@@ -1219,8 +1312,112 @@ trait ManagesHrmsEmployeeActionModals
 
         HrmsEmployeeHouseRequisition::query()->create($payload);
 
-        $this->initializeHouseRequisitionForm();
+        $emailRows = $this->houseRequisitionEmailDetailRows($snapshot, $form);
+
+        $this->closeEmployeeActionModal();
+        $this->notifyEmployeeAction($employee, HrmsEmailActivityType::HOUSE_REQUISITION, $emailRows);
         $this->setEmployeeActionAlert('success', __('House requisition recorded for :name.', ['name' => $employee->full_name]));
+    }
+
+    /**
+     * @param  array{employeeName: string, designation: string, payScale: string, employmentType: string, remainingPeriod: string}  $snapshot
+     * @param  array<string, mixed>  $form
+     * @return array<int, array{label: string, value: string}>
+     */
+    protected function houseRequisitionEmailDetailRows(array $snapshot, array $form): array
+    {
+        $rows = [
+            ['label' => 'Name of employee', 'value' => (string) ($snapshot['employeeName'] ?: '—')],
+            ['label' => 'Designation', 'value' => (string) ($snapshot['designation'] ?: '—')],
+            ['label' => 'Pay scale grade', 'value' => (string) ($snapshot['payScale'] ?: '—')],
+            ['label' => 'Employment type', 'value' => (string) ($snapshot['employmentType'] ?: '—')],
+            [
+                'label' => 'Remaining period of deputation / service',
+                'value' => (string) (($form['remainingPeriodOfDeputationService'] ?? null) ?: ($snapshot['remainingPeriod'] ?: '—')),
+            ],
+            [
+                'label' => 'Type of accommodation',
+                'value' => HrmsHouseRequisitionOptions::accommodationLabel($form['typeOfAccommodation'] ?? null) ?: '—',
+            ],
+        ];
+
+        if (($form['typeOfAccommodation'] ?? null) === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT) {
+            $allottedBy = (string) ($form['accommodationAllottedBy'] ?? '');
+            $rows[] = [
+                'label' => 'Accommodation allotted by',
+                'value' => HrmsHouseRequisitionOptions::allottedByOptions()[$allottedBy] ?? ($allottedBy !== '' ? $allottedBy : '—'),
+            ];
+            $rows[] = [
+                'label' => 'Allotted accommodation address',
+                'value' => (string) (($form['allottedAccommodationAddress'] ?? null) ?: '—'),
+            ];
+            $rows[] = [
+                'label' => 'Standard rent rate per month',
+                'value' => filled($form['standardRentRatePerMonth'] ?? null)
+                    ? (string) $form['standardRentRatePerMonth']
+                    : '—',
+            ];
+            $rows[] = [
+                'label' => 'Paid from',
+                'value' => (string) (($form['paidFromDate'] ?? null) ?: '—'),
+            ];
+            $rows[] = [
+                'label' => 'Paid to',
+                'value' => (string) (($form['paidToDate'] ?? null) ?: '—'),
+            ];
+            $rows[] = [
+                'label' => 'Standard rent paid period',
+                'value' => (string) (($form['standardRentPaidPeriod'] ?? null) ?: '—'),
+            ];
+        } else {
+            $hiringType = (string) ($form['hiringType'] ?? '');
+            $rows[] = [
+                'label' => 'Hiring type',
+                'value' => HrmsHouseRequisitionOptions::hiringTypeOptions()[$hiringType] ?? ($hiringType !== '' ? $hiringType : '—'),
+            ];
+            $rows[] = [
+                'label' => 'Name of owner',
+                'value' => (string) (($form['nameOfOwner'] ?? null) ?: '—'),
+            ];
+            $rows[] = [
+                'label' => 'Hired house address',
+                'value' => (string) (($form['hiredHouseAddress'] ?? null) ?: '—'),
+            ];
+            $rows[] = [
+                'label' => 'Period of lease agreement (years)',
+                'value' => filled($form['periodOfLeaseAgreementYears'] ?? null)
+                    ? (string) $form['periodOfLeaseAgreementYears']
+                    : '—',
+            ];
+            $rows[] = [
+                'label' => 'Lease start date',
+                'value' => (string) (($form['startDateOfLeaseAgreement'] ?? null) ?: '—'),
+            ];
+            $rows[] = [
+                'label' => 'Lease end date',
+                'value' => (string) (($form['endDateOfLeaseAgreement'] ?? null) ?: '—'),
+            ];
+            $rows[] = [
+                'label' => 'Hiring rate',
+                'value' => filled($form['hiringRate'] ?? null) ? (string) $form['hiringRate'] : '—',
+            ];
+            $rows[] = [
+                'label' => 'Hiring paid from',
+                'value' => (string) (($form['hiringPaidFromDate'] ?? null) ?: '—'),
+            ];
+            $rows[] = [
+                'label' => 'Hiring paid to',
+                'value' => (string) (($form['hiringPaidToDate'] ?? null) ?: '—'),
+            ];
+            $rows[] = [
+                'label' => 'Amount paid for the period',
+                'value' => filled($form['amountPaidForThePeriod'] ?? null)
+                    ? (string) $form['amountPaidForThePeriod']
+                    : '—',
+            ];
+        }
+
+        return $rows;
     }
 
     public function deleteHouseRequisitionAction(int $requisitionId): void
@@ -1320,7 +1517,16 @@ trait ManagesHrmsEmployeeActionModals
             'natureOfTreatment' => $form['natureOfTreatment'],
         ]);
 
-        $this->initializeMedicalReimbursementForm();
+        $this->closeEmployeeActionModal();
+        $this->notifyEmployeeAction($employee, HrmsEmailActivityType::MEDICAL_REIMBURSEMENT, [
+            ['label' => 'Name of employee', 'value' => (string) ($snapshot['employeeName'] ?: '—')],
+            ['label' => 'Designation', 'value' => (string) ($snapshot['designation'] ?: '—')],
+            ['label' => 'Pay scale grade', 'value' => (string) ($snapshot['payScale'] ?: '—')],
+            ['label' => 'Employment type', 'value' => (string) ($snapshot['employmentType'] ?: '—')],
+            ['label' => 'Reimbursement amount', 'value' => (string) $form['reimbursementAmount']],
+            ['label' => 'Date of sanction', 'value' => (string) (($form['dateOfSanction'] ?? null) ?: '—')],
+            ['label' => 'Nature of treatment', 'value' => HrmsMedicalReimbursementOptions::natureLabel($form['natureOfTreatment'] ?? null)],
+        ]);
         $this->setEmployeeActionAlert('success', __('Medical reimbursement recorded for :name.', ['name' => $employee->full_name]));
     }
 
@@ -1610,7 +1816,75 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->closeEmployeeActionModal();
+        $this->notifyEmployeeAction(
+            $employee,
+            HrmsEmailActivityType::EXTENSION,
+            $this->extensionEmailDetailRows($mode, $form),
+        );
         $this->setEmployeeActionAlert('success', __('Extension recorded for :name.', ['name' => $employee->full_name]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $form
+     * @return array<int, array{label: string, value: string}>
+     */
+    protected function extensionEmailDetailRows(string $mode, array $form): array
+    {
+        $rows = [
+            ['label' => 'Extension type', 'value' => match ($mode) {
+                'deputation' => 'Deputation extension',
+                'contract' => 'Contract extension',
+                'fixed_term' => 'Resource person / fixed-term extension',
+                'charge' => 'Charge period',
+                default => ucfirst(str_replace('_', ' ', $mode)),
+            }],
+        ];
+
+        if ($mode === 'deputation') {
+            $years = (int) ($form['deputationExtensionYears'] ?? 0);
+            $rows[] = ['label' => 'Extension period', 'value' => $years > 0 ? ($years === 1 ? '1 year' : $years.' years') : '—'];
+            $rows[] = ['label' => 'Extended from', 'value' => (string) ($form['deputationExtendedFrom'] ?? '—')];
+            $rows[] = ['label' => 'New expiry date', 'value' => (string) ($form['deputationExpiryDate'] ?? '—')];
+        } elseif ($mode === 'contract') {
+            $months = (int) ($form['contractExtensionMonths'] ?? 0);
+            $rows[] = ['label' => 'Extension period', 'value' => $months > 0 ? ($months === 1 ? '1 month' : $months.' months') : '—'];
+            $rows[] = ['label' => 'Extended from', 'value' => (string) ($form['contractExtendedFrom'] ?? '—')];
+            $rows[] = ['label' => 'New expiry date', 'value' => (string) ($form['contractExpiryDate'] ?? '—')];
+        } elseif ($mode === 'fixed_term') {
+            $days = (int) ($form['resourcePersonTermDays'] ?? 0);
+            $rows[] = ['label' => 'Term', 'value' => $days > 0 ? ($days === 1 ? '1 day' : $days.' days') : '—'];
+            $rows[] = ['label' => 'Extended from', 'value' => (string) ($form['resourcePersonExtendedFrom'] ?? '—')];
+            $rows[] = ['label' => 'New expiry date', 'value' => (string) ($form['resourcePersonExpiryDate'] ?? '—')];
+        } else {
+            $rows[] = ['label' => 'Period from', 'value' => (string) (($form['chargePeriodFrom'] ?? null) ?: '—')];
+            $rows[] = ['label' => 'Period to', 'value' => (string) (($form['chargePeriodTo'] ?? null) ?: '—')];
+            if (filled($form['chargeDuration'] ?? null)) {
+                $rows[] = ['label' => 'Duration', 'value' => (string) $form['chargeDuration']];
+            }
+        }
+
+        if (filled($form['chargeType'] ?? null)) {
+            $chargeOptions = HrmsPostingChargeTypes::options();
+            $chargeLabel = $chargeOptions[(string) $form['chargeType']] ?? (string) $form['chargeType'];
+            $rows[] = ['label' => 'Charge type', 'value' => $chargeLabel];
+
+            $designationName = trim((string) ($form['chargeDesignationName'] ?? ''));
+            if ($designationName === '' && filled($form['chargeDesignationId'] ?? null)) {
+                $designationName = (string) (HrmsDesignation::query()
+                    ->whereKey((int) $form['chargeDesignationId'])
+                    ->value('name') ?? '');
+            }
+            if ($designationName !== '') {
+                $rows[] = ['label' => 'Charge designation', 'value' => $designationName];
+            }
+
+            if ($mode !== 'charge' && filled($form['chargePeriodFrom'] ?? null)) {
+                $rows[] = ['label' => 'Charge period from', 'value' => (string) $form['chargePeriodFrom']];
+                $rows[] = ['label' => 'Charge period to', 'value' => (string) (($form['chargePeriodTo'] ?? null) ?: '—')];
+            }
+        }
+
+        return $rows;
     }
 
     /**
@@ -2310,6 +2584,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->activeEmployeeActionModal = 'service_records';
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function saveServiceRecordsAction(): void
@@ -2329,12 +2604,98 @@ trait ManagesHrmsEmployeeActionModals
             $this->validateServiceRecords();
         }
 
+        // Email only newly added rows (not previously saved service history).
+        $emailRows = $this->serviceRecordsEmailDetailRows(onlyNew: true);
+
         if (method_exists($this, 'syncServiceRecordsForEmployee')) {
             $this->syncServiceRecordsForEmployee($employee);
         }
 
         $this->closeEmployeeActionModal();
+        $this->notifyEmployeeAction($employee, HrmsEmailActivityType::SERVICE_RECORDS, $emailRows);
         $this->setEmployeeActionAlert('success', __('Service records updated for :name.', ['name' => $employee->full_name]));
+    }
+
+    /**
+     * @return array<int, array{label: string, value: string}>
+     */
+    protected function serviceRecordsEmailDetailRows(bool $onlyNew = false): array
+    {
+        $rows = [];
+        $index = 0;
+
+        foreach ($this->serviceRecordRows as $row) {
+            $dbId = trim((string) ($row['dbId'] ?? ''));
+            if ($onlyNew && $dbId !== '') {
+                continue;
+            }
+
+            $sanctioned = trim((string) ($row['sanctionedDesignation'] ?? ''));
+            $working = trim((string) ($row['workingAsDesignation'] ?? ''));
+            $from = trim((string) ($row['dateFrom'] ?? ''));
+            $to = trim((string) ($row['dateTo'] ?? ''));
+            $isCurrent = ! empty($row['isCurrent']);
+
+            if ($sanctioned === '' && $working === '' && $from === '' && $to === '') {
+                continue;
+            }
+
+            $index++;
+            $prefix = $index === 1 && $onlyNew
+                ? ''
+                : 'Record '.$index.' — ';
+
+            $rows[] = [
+                'label' => $prefix.'Designation',
+                'value' => $sanctioned !== '' ? $sanctioned : '—',
+            ];
+            $rows[] = [
+                'label' => $prefix.'Working as',
+                'value' => $working !== '' ? $working : '—',
+            ];
+            $rows[] = [
+                'label' => $prefix.'From',
+                'value' => $from !== '' ? $this->formatServiceRecordDateForEmail($from) : '—',
+            ];
+            $rows[] = [
+                'label' => $prefix.'To',
+                'value' => $to !== '' ? $this->formatServiceRecordDateForEmail($to) : 'Present',
+            ];
+            $rows[] = [
+                'label' => $prefix.'Current posting',
+                'value' => $isCurrent ? 'Yes' : 'No',
+            ];
+        }
+
+        if ($rows === []) {
+            return [['label' => 'Service records', 'value' => $onlyNew
+                ? 'No new service record added'
+                : 'All service records cleared']];
+        }
+
+        if (! $onlyNew) {
+            array_unshift($rows, ['label' => 'Total records', 'value' => (string) $index]);
+        }
+
+        return $rows;
+    }
+
+    protected function formatServiceRecordDateForEmail(string $date): string
+    {
+        $date = trim($date);
+        if ($date === '') {
+            return '—';
+        }
+
+        try {
+            if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $date)) {
+                return Carbon::createFromFormat('d-m-Y', $date)->format('d-m-Y');
+            }
+
+            return Carbon::parse($date)->format('d-m-Y');
+        } catch (\Throwable) {
+            return $date;
+        }
     }
 
     protected function initializeDeathCaseForm(): void
@@ -2342,11 +2703,11 @@ trait ManagesHrmsEmployeeActionModals
         $employee = HrmsEmployee::query()->with('deathCases')->find($this->actionEmployeeId);
 
         $this->deathCaseForm = [
-            'dateOfDeath' => now()->format('Y-m-d'),
+            'dateOfDeath' => now()->format('d-m-Y'),
             'placeOfDeath' => '',
             'causeOfDeath' => HrmsDeathCaseOptions::CAUSE_NATURAL,
             'deathCertificateNo' => '',
-            'intimationDate' => now()->format('Y-m-d'),
+            'intimationDate' => now()->format('d-m-Y'),
             'nextOfKinName' => '',
             'nextOfKinRelation' => '',
             'nextOfKinContact' => '',
@@ -2374,6 +2735,7 @@ trait ManagesHrmsEmployeeActionModals
             : [];
 
         $this->activeEmployeeActionModal = 'death_case';
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function saveDeathCaseAction(): void
@@ -2780,7 +3142,18 @@ trait ManagesHrmsEmployeeActionModals
                 : 'active',
         ]);
 
-        $this->initializeDeputationForm();
+        $this->closeEmployeeActionModal();
+        $this->notifyEmployeeAction($employee, HrmsEmailActivityType::DEPUTATION, [
+            ['label' => 'Parent office', 'value' => (string) $form['parentOffice']],
+            ['label' => 'Designation in parent office', 'value' => (string) ($form['parentOfficeDesignation'] ?? '—')],
+            ['label' => 'Initial deputation period', 'value' => ((int) ($form['initialDeputationPeriodYears'] ?? 0)).' year(s)'],
+            ['label' => 'Date of joining in NAVTTC', 'value' => (string) $form['dateOfJoiningInNavttc']],
+            ['label' => 'Completion date', 'value' => (string) $form['dateOfCompletionOfDeputation']],
+            ['label' => 'Deputation against the post of', 'value' => (string) (
+                HrmsDesignation::query()->whereKey((int) ($form['deputationAgainstDesignationId'] ?? 0))->value('name') ?: '—'
+            )],
+            ['label' => 'Pay scale in NAVTTC', 'value' => (string) (($form['payScaleInNavttc'] ?? null) ?: '—')],
+        ]);
         $this->setEmployeeActionAlert('success', __('Deputation recorded for :name.', ['name' => $employee->full_name]));
     }
 
@@ -2945,6 +3318,10 @@ trait ManagesHrmsEmployeeActionModals
         ));
 
         $this->closeEmployeeActionModal();
+        $this->notifyEmployeeAction($employee, HrmsEmailActivityType::TRANSFER, [
+            ['label' => 'Status', 'value' => (string) ($form['status'] ?? '—')],
+            ['label' => 'Effective date', 'value' => (string) (($form['effectiveDate'] ?? $form['transferDate'] ?? null) ?: '—')],
+        ]);
         $this->setEmployeeActionAlert('success', __('Transfer action recorded for :name.', ['name' => $employee->full_name]));
     }
 
@@ -3081,6 +3458,30 @@ trait ManagesHrmsEmployeeActionModals
         $this->actionEmployeeLabel = trim($employee->full_name.($employee->employeeCode ? ' · '.$employee->employeeCode : ''));
 
         return true;
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: string}>  $detailRows
+     */
+    /**
+     * @param  array<int, array{label: string, value: string}>  $detailRows
+     */
+    protected function notifyEmployeeAction(
+        HrmsEmployee $employee,
+        string $activityKey,
+        array $detailRows = [],
+        ?string $customSummary = null,
+    ): void {
+        try {
+            app(HrmsEmployeeNotificationService::class)->notifyActivity(
+                $employee,
+                $activityKey,
+                $detailRows,
+                $customSummary,
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     protected function setEmployeeActionAlert(string $type, string $message): void

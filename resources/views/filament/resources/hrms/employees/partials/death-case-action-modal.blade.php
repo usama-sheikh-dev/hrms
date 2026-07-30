@@ -24,57 +24,18 @@
     </button>
 </div>
 
-@if(count($this->existingDeathCases) > 0)
-    <div class="mb-4 rounded-lg border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="ti-custom-table mb-0 w-full min-w-[720px]">
-                <thead class="bg-slate-50 border-b border-slate-100">
-                    <tr>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Date of Death') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Cause') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Place') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Certificate No.') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Next of Kin') }}</th>
-                        <th class="px-3 py-2 text-end text-xs font-semibold text-slate-700 w-12"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($this->existingDeathCases as $case)
-                        <tr class="border-t border-slate-100" wire:key="existing-death-case-{{ $case['id'] }}">
-                            <td class="px-3 py-2 text-sm text-slate-800">{{ $case['dateOfDeath'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $case['causeOfDeath'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $case['placeOfDeath'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $case['deathCertificateNo'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">
-                                {{ $case['nextOfKinName'] }}
-                                @if(($case['nextOfKinRelation'] ?? '—') !== '—')
-                                    <span class="text-slate-400">({{ $case['nextOfKinRelation'] }})</span>
-                                @endif
-                            </td>
-                            <td class="px-3 py-2 text-end">
-                                <button
-                                    type="button"
-                                    class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger"
-                                    wire:click="deleteDeathCaseAction({{ $case['id'] }})"
-                                    wire:loading.attr="disabled"
-                                    title="{{ __('Remove') }}"
-                                >
-                                    <i class="ri-delete-bin-line"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-@endif
-
 <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Record death case') }}</h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Date of Death') }} <span class="text-danger">*</span></label>
-        <input type="date" wire:model.live="deathCaseForm.dateOfDeath" class="form-control w-full @error('deathCaseForm.dateOfDeath') border-danger @enderror" />
+        <input
+            type="text"
+            wire:model.live="deathCaseForm.dateOfDeath"
+            class="form-control w-full hrms-flatpickr-date-input @error('deathCaseForm.dateOfDeath') border-danger @enderror"
+            placeholder="dd-mm-yyyy"
+            autocomplete="off"
+            readonly
+        />
         @error('deathCaseForm.dateOfDeath')
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
         @enderror
@@ -107,7 +68,14 @@
     />
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Date of Intimation') }}</label>
-        <input type="date" wire:model.live="deathCaseForm.intimationDate" class="form-control w-full @error('deathCaseForm.intimationDate') border-danger @enderror" />
+        <input
+            type="text"
+            wire:model.live="deathCaseForm.intimationDate"
+            class="form-control w-full hrms-flatpickr-date-input @error('deathCaseForm.intimationDate') border-danger @enderror"
+            placeholder="dd-mm-yyyy"
+            autocomplete="off"
+            readonly
+        />
         @error('deathCaseForm.intimationDate')
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
         @enderror

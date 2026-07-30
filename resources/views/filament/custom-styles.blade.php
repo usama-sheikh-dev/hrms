@@ -3399,39 +3399,40 @@
         box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
     }
 
-    .hrms-ui-ref .flatpickr-calendar {
+    /* Flatpickr appends the calendar to <body>, so do not scope under .hrms-ui-ref only */
+    .flatpickr-calendar {
         border-radius: 0.5rem !important;
         border: 1px solid #d8e0ee !important;
         box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.35) !important;
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
     }
 
-    .hrms-ui-ref .flatpickr-months .flatpickr-monthDropdown-months,
-    .hrms-ui-ref .flatpickr-months input.cur-year {
+    .flatpickr-months .flatpickr-monthDropdown-months,
+    .flatpickr-months input.cur-year {
         font-weight: 600 !important;
         color: #0f172a !important;
     }
 
-    .hrms-ui-ref .flatpickr-months input.cur-year {
+    .flatpickr-months input.cur-year {
         min-width: 4.5rem !important;
         width: auto !important;
     }
 
-    .hrms-ui-ref .flatpickr-day.selected {
+    .flatpickr-day.selected {
         background: #2f4798 !important;
         border-color: #2f4798 !important;
     }
 
-    .hrms-ui-ref .flatpickr-calendar:not(.rangeMode) .flatpickr-day.startRange,
-    .hrms-ui-ref .flatpickr-calendar:not(.rangeMode) .flatpickr-day.endRange,
-    .hrms-ui-ref .flatpickr-calendar:not(.rangeMode) .flatpickr-day.inRange {
+    .flatpickr-calendar:not(.rangeMode) .flatpickr-day.startRange,
+    .flatpickr-calendar:not(.rangeMode) .flatpickr-day.endRange,
+    .flatpickr-calendar:not(.rangeMode) .flatpickr-day.inRange {
         background: transparent !important;
         border-color: transparent !important;
         box-shadow: none !important;
         color: inherit !important;
     }
 
-    .hrms-ui-ref .flatpickr-day.today {
+    .flatpickr-day.today {
         border-color: #4b62be !important;
     }
 

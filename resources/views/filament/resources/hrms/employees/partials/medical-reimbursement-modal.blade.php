@@ -23,37 +23,6 @@
     </button>
 </div>
 
-@if(count($this->existingMedicalReimbursements) > 0)
-    <div class="mb-4 rounded-lg border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="ti-custom-table mb-0 w-full min-w-[520px]">
-                <thead class="bg-slate-50 border-b border-slate-100">
-                    <tr>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Amount') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Date of sanction') }}</th>
-                        <th class="px-3 py-2 text-start text-xs font-semibold text-slate-700">{{ __('Nature') }}</th>
-                        <th class="px-3 py-2 text-end text-xs font-semibold text-slate-700 w-12"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($this->existingMedicalReimbursements as $row)
-                        <tr class="border-t border-slate-100" wire:key="existing-medical-{{ $row['id'] }}">
-                            <td class="px-3 py-2 text-sm text-slate-800">{{ $row['amount'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['dateOfSanction'] }}</td>
-                            <td class="px-3 py-2 text-sm text-slate-600">{{ $row['nature'] }}</td>
-                            <td class="px-3 py-2 text-end">
-                                <button type="button" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger" wire:click="deleteMedicalReimbursementAction({{ $row['id'] }})" wire:loading.attr="disabled" title="{{ __('Remove') }}">
-                                    <i class="ri-delete-bin-line"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-@endif
-
 <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Add medical reimbursement') }}</h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
     <x-reusable-text-field wireModel="medicalReimbursementForm.nameOfEmployee" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />

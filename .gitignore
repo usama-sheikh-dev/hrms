@@ -5,6 +5,7 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/app/hrms-mail-previews
 /vendor
 .env
 .env.backup

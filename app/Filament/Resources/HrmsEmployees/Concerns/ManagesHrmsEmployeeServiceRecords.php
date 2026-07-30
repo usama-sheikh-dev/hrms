@@ -6,6 +6,7 @@ namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeServiceRecord;
+use Carbon\Carbon;
 use Illuminate\Support\Str;
 
 trait ManagesHrmsEmployeeServiceRecords
@@ -26,6 +27,8 @@ trait ManagesHrmsEmployeeServiceRecords
             'dateTo' => '',
             'isCurrent' => false,
         ];
+
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function removeServiceRecord(string $key): void
@@ -47,8 +50,8 @@ trait ManagesHrmsEmployeeServiceRecords
                 'dbId' => (string) $record->id,
                 'sanctionedDesignation' => (string) ($record->sanctionedDesignation ?? ''),
                 'workingAsDesignation' => (string) ($record->workingAsDesignation ?? ''),
-                'dateFrom' => $record->dateFrom?->format('Y-m-d') ?? '',
-                'dateTo' => $record->dateTo?->format('Y-m-d') ?? '',
+                'dateFrom' => $record->dateFrom?->format('d-m-Y') ?? '',
+                'dateTo' => $record->dateTo?->format('d-m-Y') ?? '',
                 'isCurrent' => (bool) $record->isCurrent,
             ];
         }
@@ -70,7 +73,18 @@ trait ManagesHrmsEmployeeServiceRecords
                 $this->addError('serviceRecordRows.'.$key.'.sanctionedDesignation', __('Designation is required for a service record row.'));
             }
 
-            if ($from !== '' && $to !== '' && $to < $from) {
+            $fromDate = $this->parseServiceRecordDate($from);
+            $toDate = $this->parseServiceRecordDate($to);
+
+            if ($from !== '' && $fromDate === null) {
+                $this->addError('serviceRecordRows.'.$key.'.dateFrom', __('Enter a valid date (dd-mm-yyyy).'));
+            }
+
+            if ($to !== '' && $toDate === null) {
+                $this->addError('serviceRecordRows.'.$key.'.dateTo', __('Enter a valid date (dd-mm-yyyy).'));
+            }
+
+            if ($fromDate !== null && $toDate !== null && $toDate < $fromDate) {
                 $this->addError('serviceRecordRows.'.$key.'.dateTo', __('End date must be on or after start date.'));
             }
         }
@@ -105,8 +119,8 @@ trait ManagesHrmsEmployeeServiceRecords
                 'employeeId' => $employeeId,
                 'sanctionedDesignation' => $sanctioned !== '' ? $sanctioned : null,
                 'workingAsDesignation' => $working !== '' ? $working : null,
-                'dateFrom' => $from !== '' ? $from : null,
-                'dateTo' => $to !== '' ? $to : null,
+                'dateFrom' => $this->parseServiceRecordDate($from),
+                'dateTo' => $this->parseServiceRecordDate($to),
                 'isCurrent' => $isCurrent,
             ];
 
@@ -127,5 +141,28 @@ trait ManagesHrmsEmployeeServiceRecords
             ->where('employeeId', $employeeId)
             ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
             ->delete();
+    }
+
+    protected function parseServiceRecordDate(?string $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $value = trim((string) $value);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $value;
+        }
+
+        try {
+            return Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
+        } catch (\Throwable) {
+            try {
+                return Carbon::parse($value)->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        }
     }
 }

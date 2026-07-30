@@ -41,9 +41,12 @@
                         <div>
                             <label class="ti-form-label text-xs mb-1">{{ __('Date of Penalty') }} <span class="text-danger">*</span></label>
                             <input
-                                type="date"
-                                wire:model.blur="disciplinaryRows.{{ $key }}.dateOfPenalty"
-                                class="form-control w-full text-sm"
+                                type="text"
+                                wire:model.live="disciplinaryRows.{{ $key }}.dateOfPenalty"
+                                class="form-control w-full text-sm hrms-flatpickr-date-input"
+                                placeholder="dd-mm-yyyy"
+                                autocomplete="off"
+                                readonly
                             />
                             @error('disciplinaryRows.'.$key.'.dateOfPenalty')
                                 <span class="text-danger text-xs mt-1 block">{{ $message }}</span>

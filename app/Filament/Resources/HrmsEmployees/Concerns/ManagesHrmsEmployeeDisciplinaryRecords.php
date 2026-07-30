@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsEmployees\Concerns;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeDisciplinaryAction;
 use App\Support\HrmsDisciplinaryPenalties;
+use Carbon\Carbon;
 use Illuminate\Support\Str;
 
 trait ManagesHrmsEmployeeDisciplinaryRecords
@@ -26,6 +27,8 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
             'dateOfPenalty' => '',
             'authority' => '',
         ];
+
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function removeDisciplinaryRow(string $key): void
@@ -68,7 +71,7 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
                 'dbId' => (string) $row->id,
                 'penaltyType' => $penaltyType,
                 'penalty' => (string) ($row->actionType ?? ''),
-                'dateOfPenalty' => $row->actionDate?->format('Y-m-d') ?? '',
+                'dateOfPenalty' => $row->actionDate?->format('d-m-Y') ?? '',
                 'authority' => (string) ($row->authority ?? ''),
             ];
         }
@@ -96,6 +99,8 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
 
             if ($date === '') {
                 $this->addError('disciplinaryRows.'.$key.'.dateOfPenalty', __('Date of Penalty is required.'));
+            } elseif ($this->parseDisciplinaryDate($date) === null) {
+                $this->addError('disciplinaryRows.'.$key.'.dateOfPenalty', __('Enter a valid date (dd-mm-yyyy).'));
             }
         }
     }
@@ -115,7 +120,8 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
                 continue;
             }
 
-            if ($penalty === '' || $date === '') {
+            $parsedDate = $this->parseDisciplinaryDate($date);
+            if ($penalty === '' || $parsedDate === null) {
                 continue;
             }
 
@@ -123,7 +129,7 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
                 'employeeId' => $employeeId,
                 'actionType' => $penalty,
                 'severity' => $type !== '' ? $type : null,
-                'actionDate' => $date,
+                'actionDate' => $parsedDate,
                 'authority' => $authority !== '' ? $authority : null,
                 'remarks' => null,
             ];
@@ -145,6 +151,29 @@ trait ManagesHrmsEmployeeDisciplinaryRecords
             ->where('employeeId', $employeeId)
             ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
             ->delete();
+    }
+
+    protected function parseDisciplinaryDate(?string $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $value = trim((string) $value);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $value;
+        }
+
+        try {
+            return Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
+        } catch (\Throwable) {
+            try {
+                return Carbon::parse($value)->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        }
     }
 
     private function normalizeStoredPenaltyType(?string $severity, ?string $actionType): string

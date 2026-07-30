@@ -1149,7 +1149,7 @@ class HrmsEmployeeForm
 
         $designation = HrmsDesignation::query()
             ->whereKey((int) $designationId)
-            ->first(['id', 'payScaleGrade', 'level']);
+            ->first(['id', 'payScaleGrade']);
 
         if (! $designation) {
             $set('payScaleGrade', null);
@@ -1274,7 +1274,6 @@ class HrmsEmployeeForm
     ): TextInput {
         $attributes = [
             'class' => 'hrms-flatpickr-date-input',
-            'readonly' => 'readonly',
         ];
         if ($maxDate === 'today') {
             $attributes['data-max-date'] = 'today';
@@ -1287,7 +1286,6 @@ class HrmsEmployeeForm
             ->label($label)
             ->placeholder('dd-mm-yyyy')
             ->autocomplete('off')
-            ->readOnly()
             ->extraInputAttributes($attributes, merge: true)
             ->validationAttribute(__($label))
             ->validationMessages([

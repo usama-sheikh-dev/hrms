@@ -16,7 +16,7 @@ final class HrmsEmployeeViewData
     public static function relations(): array
     {
         return [
-            'position.project',
+            'project',
             'designation',
             'employeeType',
             'orgHead',

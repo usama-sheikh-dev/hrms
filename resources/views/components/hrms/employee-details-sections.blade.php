@@ -192,7 +192,17 @@
                 </div>
                 <div class="box-body px-4 py-4 md:px-5">
                     <x-hrms.employee-record-history-tables :employee="$employee" />
-                    @if($employee->serviceRecords->isEmpty() && $employee->disciplinaryActions->isEmpty() && $employee->transfers->isEmpty() && $employee->appointmentPeriods->isEmpty() && $employee->deputations->isEmpty())
+                    @php
+                        $historyEmpty = $employee->serviceRecords->isEmpty()
+                            && $employee->disciplinaryActions->isEmpty()
+                            && $employee->transfers->isEmpty()
+                            && $employee->appointmentPeriods->isEmpty()
+                            && $employee->deputations->isEmpty()
+                            && $employee->houseRequisitions->isEmpty()
+                            && $employee->medicalReimbursements->isEmpty()
+                            && $employee->postings->isEmpty();
+                    @endphp
+                    @if($historyEmpty)
                         <p class="text-sm text-slate-500 mb-0">{{ __('No service records recorded yet.') }}</p>
                     @endif
                 </div>
@@ -209,29 +219,20 @@
                         $educationRows = $employee->relationLoaded('educations')
                             ? $employee->educations
                             : $employee->educations()->with('qualification')->get();
+                        $recordCardClass = 'rounded-lg border border-slate-200 bg-white p-4 shadow-sm';
                     @endphp
                     @if($educationRows->isNotEmpty())
-                        <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0">
-                            <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full">
-                                <thead class="bg-light border-b border-defaultborder">
-                                    <tr>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Highest Qualification') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Name of Degree') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Specialization') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Technical Qualification / Courses') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($educationRows as $education)
-                                        <tr>
-                                            <td class="text-start font-medium text-slate-800">{{ $education->qualification?->name ?: '—' }}</td>
-                                            <td class="text-start text-slate-600">{{ $education->degreeName ?: '—' }}</td>
-                                            <td class="text-start text-slate-600">{{ $education->specialization ?: '—' }}</td>
-                                            <td class="text-start text-slate-600">{{ $education->technicalQualification ?: '—' }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                        <div class="space-y-3">
+                            @foreach($educationRows as $education)
+                                <div class="{{ $recordCardClass }}">
+                                    <dl class="{{ $fieldGrid }}">
+                                        <x-hrms.detail-field :label="__('Highest Qualification')" :value="$education->qualification?->name" />
+                                        <x-hrms.detail-field :label="__('Name of Degree')" :value="$education->degreeName" />
+                                        <x-hrms.detail-field :label="__('Specialization')" :value="$education->specialization" />
+                                        <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$education->technicalQualification" col-span="2" />
+                                    </dl>
+                                </div>
+                            @endforeach
                         </div>
                     @else
                         <dl class="{{ $fieldGrid }}">
@@ -252,25 +253,16 @@
                 </div>
                 <div class="box-body px-4 py-4 md:px-5">
                     @if($employee->documents->isNotEmpty())
-                        <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0">
-                            <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full">
-                                <thead class="bg-light border-b border-defaultborder">
-                                    <tr>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Document type') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('File name') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Uploaded') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($employee->documents as $doc)
-                                        <tr>
-                                            <td class="text-start font-medium text-slate-800">{{ $doc->documentType }}</td>
-                                            <td class="text-start text-slate-600">{{ $doc->fileName }}</td>
-                                            <td class="text-start text-slate-600">{{ $doc->createdAt?->format('M j, Y') ?? '—' }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                        <div class="space-y-3">
+                            @foreach($employee->documents as $doc)
+                                <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                                    <dl class="{{ $fieldGrid }}">
+                                        <x-hrms.detail-field :label="__('Document type')" :value="$doc->documentType" />
+                                        <x-hrms.detail-field :label="__('File name')" :value="$doc->fileName" />
+                                        <x-hrms.detail-field :label="__('Uploaded')" :value="$doc->createdAt?->format('d-m-Y')" />
+                                    </dl>
+                                </div>
+                            @endforeach
                         </div>
                     @else
                         <p class="text-sm text-slate-500 mb-0">{{ __('No documents uploaded.') }}</p>
@@ -286,31 +278,19 @@
                 </div>
                 <div class="box-body px-4 py-4 md:px-5">
                     @if($employee->trainings->isNotEmpty())
-                        <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0">
-                            <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full">
-                                <thead class="bg-light border-b border-defaultborder">
-                                    <tr>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Title') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Local / Foreign') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Organized by') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('Country / City') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('From') }}</th>
-                                        <th class="text-start text-defaulttextcolor">{{ __('To') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($employee->trainings as $training)
-                                        <tr>
-                                            <td class="text-start font-medium text-slate-800">{{ $training->title }}</td>
-                                            <td class="text-start text-slate-600">{{ $training->locationTypeLabel() }}</td>
-                                            <td class="text-start text-slate-600">{{ $training->organizedBy ?: '—' }}</td>
-                                            <td class="text-start text-slate-600">{{ $training->countryCity ?: '—' }}</td>
-                                            <td class="text-start text-slate-600">{{ $training->dateFrom?->format('d-m-Y') ?? '—' }}</td>
-                                            <td class="text-start text-slate-600">{{ $training->dateTo?->format('d-m-Y') ?? '—' }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                        <div class="space-y-3">
+                            @foreach($employee->trainings as $training)
+                                <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                                    <dl class="{{ $fieldGrid }}">
+                                        <x-hrms.detail-field :label="__('Title')" :value="$training->title" />
+                                        <x-hrms.detail-field :label="__('Local / Foreign')" :value="$training->locationTypeLabel()" />
+                                        <x-hrms.detail-field :label="__('Organized by')" :value="$training->organizedBy" />
+                                        <x-hrms.detail-field :label="__('Country / City')" :value="$training->countryCity" />
+                                        <x-hrms.detail-field :label="__('From')" :value="$training->dateFrom?->format('d-m-Y')" />
+                                        <x-hrms.detail-field :label="__('To')" :value="$training->dateTo?->format('d-m-Y')" />
+                                    </dl>
+                                </div>
+                            @endforeach
                         </div>
                     @else
                         <p class="text-sm text-slate-500 mb-0">{{ __('No trainings recorded.') }}</p>
@@ -408,7 +388,17 @@
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Service history') }}</h3>
             <x-hrms.employee-record-history-tables :employee="$employee" />
-            @if($employee->serviceRecords->isEmpty() && $employee->disciplinaryActions->isEmpty() && $employee->transfers->isEmpty() && $employee->appointmentPeriods->isEmpty() && $employee->deputations->isEmpty())
+            @php
+                $historyEmptyUnified = $employee->serviceRecords->isEmpty()
+                    && $employee->disciplinaryActions->isEmpty()
+                    && $employee->transfers->isEmpty()
+                    && $employee->appointmentPeriods->isEmpty()
+                    && $employee->deputations->isEmpty()
+                    && $employee->houseRequisitions->isEmpty()
+                    && $employee->medicalReimbursements->isEmpty()
+                    && $employee->postings->isEmpty();
+            @endphp
+            @if($historyEmptyUnified)
                 <p class="text-sm text-slate-500 mb-0">{{ __('No service records recorded yet.') }}</p>
             @endif
         </div>
@@ -422,27 +412,17 @@
                     : $employee->educations()->with('qualification')->get();
             @endphp
             @if($educationRowsUnified->isNotEmpty())
-                <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
-                    <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full mb-0">
-                        <thead class="bg-slate-50 border-b border-slate-100">
-                            <tr>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Highest Qualification') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Name of Degree') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Specialization') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Technical Qualification / Courses') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($educationRowsUnified as $education)
-                                <tr>
-                                    <td class="text-start font-medium text-slate-800 px-4 py-3">{{ $education->qualification?->name ?: '—' }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $education->degreeName ?: '—' }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $education->specialization ?: '—' }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $education->technicalQualification ?: '—' }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <div class="space-y-3">
+                    @foreach($educationRowsUnified as $education)
+                        <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                            <dl class="{{ $fieldGrid }}">
+                                <x-hrms.detail-field :label="__('Highest Qualification')" :value="$education->qualification?->name" />
+                                <x-hrms.detail-field :label="__('Name of Degree')" :value="$education->degreeName" />
+                                <x-hrms.detail-field :label="__('Specialization')" :value="$education->specialization" />
+                                <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$education->technicalQualification" col-span="2" />
+                            </dl>
+                        </div>
+                    @endforeach
                 </div>
             @else
                 <dl class="{{ $fieldGrid }}">
@@ -458,25 +438,16 @@
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Documents') }}</h3>
             @if($employee->documents->isNotEmpty())
-                <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
-                    <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full mb-0">
-                        <thead class="bg-slate-50 border-b border-slate-100">
-                            <tr>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Document type') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('File name') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Uploaded') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($employee->documents as $doc)
-                                <tr>
-                                    <td class="text-start font-medium text-slate-800 px-4 py-3">{{ $doc->documentType }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $doc->fileName }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $doc->createdAt?->format('M j, Y') ?? '—' }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <div class="space-y-3">
+                    @foreach($employee->documents as $doc)
+                        <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                            <dl class="{{ $fieldGrid }}">
+                                <x-hrms.detail-field :label="__('Document type')" :value="$doc->documentType" />
+                                <x-hrms.detail-field :label="__('File name')" :value="$doc->fileName" />
+                                <x-hrms.detail-field :label="__('Uploaded')" :value="$doc->createdAt?->format('d-m-Y')" />
+                            </dl>
+                        </div>
+                    @endforeach
                 </div>
             @else
                 <p class="text-sm text-slate-500 mb-0">{{ __('No documents uploaded.') }}</p>
@@ -486,31 +457,19 @@
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-t border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Trainings') }}</h3>
             @if($employee->trainings->isNotEmpty())
-                <div class="data-table-wrapper table-bordered overflow-auto relative min-h-0 rounded-lg border border-slate-100">
-                    <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full mb-0">
-                        <thead class="bg-slate-50 border-b border-slate-100">
-                            <tr>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Title') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Local / Foreign') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Organized by') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('Country / City') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('From') }}</th>
-                                <th class="text-start text-defaulttextcolor px-4 py-3">{{ __('To') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($employee->trainings as $training)
-                                <tr>
-                                    <td class="text-start font-medium text-slate-800 px-4 py-3">{{ $training->title }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $training->locationTypeLabel() }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $training->organizedBy ?: '—' }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $training->countryCity ?: '—' }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $training->dateFrom?->format('d-m-Y') ?? '—' }}</td>
-                                    <td class="text-start text-slate-600 px-4 py-3">{{ $training->dateTo?->format('d-m-Y') ?? '—' }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <div class="space-y-3">
+                    @foreach($employee->trainings as $training)
+                        <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                            <dl class="{{ $fieldGrid }}">
+                                <x-hrms.detail-field :label="__('Title')" :value="$training->title" />
+                                <x-hrms.detail-field :label="__('Local / Foreign')" :value="$training->locationTypeLabel()" />
+                                <x-hrms.detail-field :label="__('Organized by')" :value="$training->organizedBy" />
+                                <x-hrms.detail-field :label="__('Country / City')" :value="$training->countryCity" />
+                                <x-hrms.detail-field :label="__('From')" :value="$training->dateFrom?->format('d-m-Y')" />
+                                <x-hrms.detail-field :label="__('To')" :value="$training->dateTo?->format('d-m-Y')" />
+                            </dl>
+                        </div>
+                    @endforeach
                 </div>
             @else
                 <p class="text-sm text-slate-500 mb-0">{{ __('No trainings recorded.') }}</p>
