@@ -27,12 +27,18 @@ class HrmsEmployeeObserver
 
     public function saving(HrmsEmployee $employee): void
     {
+        if (HrmsEmployee::$skipDesignationPlacementValidation) {
+            return;
+        }
+
         if ($employee->designationId) {
             $designation = \App\Models\HrmsDesignation::query()->find($employee->designationId);
             if ($designation && ! HrmsDesignationPlacement::matchesEmployeePlacement(
                 $designation,
                 [
                     'orgHeadId' => $employee->orgHeadId,
+                    'orgRegionalOfficeId' => $employee->orgRegionalOfficeId,
+                    'orgSubOfficeId' => $employee->orgSubOfficeId,
                     'orgWingId' => $employee->orgWingId,
                     'orgSectionId' => $employee->orgSectionId,
                     'orgSubSection1Id' => $employee->orgSubSection1Id,

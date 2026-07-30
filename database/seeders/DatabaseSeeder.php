@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\HrmsEmployee;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -10,17 +11,16 @@ class DatabaseSeeder extends Seeder
      * Full HRMS seed path for `php artisan db:seed` / `migrate:fresh --seed`.
      *
      * Order matters:
-     * 1) RBAC + reference data
-     * 2) Designations / leave / posts
-     * 3) Employment-type demo employees (purges non-demo employee rows)
-     * 4) Wireframe login employees (re-created after that purge)
-     * 5) Related demo modules (records, jobs, leave, ESS, knowledge hub)
+     * 1) RBAC + reference catalogs
+     * 2) Exactly 4 portal logins + linked employees (ED, DG, AD1, AD2)
+     * 3) Light module samples attached to those accounts
      *
-     * Schema changes belong in migrations — not Drop*/Rename* seeders.
+     * Extra employee demo seeders (employment-type, sample, master-list, etc.)
+     * are intentionally excluded — run them manually only if needed.
      */
     public function run(): void
     {
-        foreach ([
+        $this->callSeeders([
             // --- Platform / RBAC foundation ---
             SysRolesSeeder::class,
             HrmsPermissionsSeeder::class, // stable permissionId 8001+
@@ -42,23 +42,32 @@ class DatabaseSeeder extends Seeder
             HrmsNavttcMasterDesignationsSeeder::class,
             HrmsLeaveTypesSeeder::class,
             HrmsSanctionedStrengthSeeder::class,
+        ]);
 
-            // --- Employees (demo purge, then wireframe logins) ---
-            HrmsEmploymentTypeDemoEmployeesSeeder::class,
-            HrmsHierarchyDemoLoginSeeder::class,
-            HrmsEmployeeDemoLoginSeeder::class,
-            HrmsSampleEmployeesSeeder::class,
-            HrmsMasterListEmployeesSeeder::class,
-            HrmsEmployeeProfileDemoDataSeeder::class,
-            HrmsEmployeeRecordDemoSeeder::class,
+        // Only 4 portal employees — purges other demo employee/login rows.
+        HrmsEmployee::$skipDesignationPlacementValidation = true;
+        try {
+            $this->callSeeders([
+                HrmsHierarchyDemoLoginSeeder::class,
+            ]);
+        } finally {
+            HrmsEmployee::$skipDesignationPlacementValidation = false;
+        }
 
-            // --- Module demos (need employees / org) ---
+        $this->callSeeders([
             HrmsRecruitmentDemoSeeder::class,
             HrmsKnowledgeHubDemoSeeder::class,
             HrmsLeaveBalancesBackfillSeeder::class,
-            HrmsDemoLeaveRequestsSeeder::class,
-            HrmsEssDemoDataSeeder::class,
-        ] as $seeder) {
+            HrmsEssDemoDataSeeder::class, // sample leave/attendance for AD1 only
+        ]);
+    }
+
+    /**
+     * @param  list<class-string<Seeder>>  $seeders
+     */
+    private function callSeeders(array $seeders): void
+    {
+        foreach ($seeders as $seeder) {
             if (class_exists($seeder)) {
                 $this->call($seeder);
             }
