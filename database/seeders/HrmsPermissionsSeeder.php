@@ -8,13 +8,18 @@ use Illuminate\Support\Facades\Schema;
 
 class HrmsPermissionsSeeder extends Seeder
 {
-    public function run(): void
+    /**
+     * Stable HRMS permission IDs start at 8001 (same order as portal grants expect).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function permissions(): array
     {
         $systemId = (int) config('hrms.system_id', 8);
-        $permissionColumns = collect(Schema::getColumnListing('sys_permissions'));
 
-        $permissions = [
+        return [
             [
+                'permissionId' => 8001,
                 'systemId' => $systemId,
                 'permissionName' => 'HRMS Dashboard',
                 'permissionCode' => 'HRMS_DASHBOARD',
@@ -24,10 +29,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Access HRMS area',
                 'displayOrder' => 1,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8002,
                 'systemId' => $systemId,
                 'permissionName' => 'HQ Organogram',
                 'permissionCode' => 'HRMS_ORG_UNITS',
@@ -37,10 +41,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage NAVTTC HQ organogram (Head, Wings, Sections, Section 1, Section 2)',
                 'displayOrder' => 25,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8003,
                 'systemId' => $systemId,
                 'permissionName' => 'Employee types',
                 'permissionCode' => 'HRMS_EMPLOYEE_TYPES',
@@ -50,10 +53,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage employee Employee types (admin only)',
                 'displayOrder' => 15,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8004,
                 'systemId' => $systemId,
                 'permissionName' => 'Designations',
                 'permissionCode' => 'HRMS_DESIGNATIONS',
@@ -63,10 +65,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage designations',
                 'displayOrder' => 3,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8005,
                 'systemId' => $systemId,
                 'permissionName' => 'PSDP Project List',
                 'permissionCode' => 'HRMS_PSDP_PROJECTS',
@@ -76,10 +77,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage PSDP project list',
                 'displayOrder' => 16,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8006,
                 'systemId' => $systemId,
                 'permissionName' => 'Short Term Project List',
                 'permissionCode' => 'HRMS_SHORT_TERM_PROJECTS',
@@ -89,10 +89,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage Short Term project list',
                 'displayOrder' => 17,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8007,
                 'systemId' => $systemId,
                 'permissionName' => 'Quotas',
                 'permissionCode' => 'HRMS_QUOTAS',
@@ -102,10 +101,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage recruitment quotas',
                 'displayOrder' => 18,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8008,
                 'systemId' => $systemId,
                 'permissionName' => 'Accommodation Types',
                 'permissionCode' => 'HRMS_ACCOMMODATION_TYPES',
@@ -115,10 +113,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage accommodation types',
                 'displayOrder' => 19,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8009,
                 'systemId' => $systemId,
                 'permissionName' => 'Employee',
                 'permissionCode' => 'HRMS_EMPLOYEES',
@@ -128,10 +125,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage employee',
                 'displayOrder' => 4,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8010,
                 'systemId' => $systemId,
                 'permissionName' => 'House Requisition',
                 'permissionCode' => 'HRMS_HOUSE_REQUISITION',
@@ -141,10 +137,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage employee house requisition (AD-II)',
                 'displayOrder' => 20,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8011,
                 'systemId' => $systemId,
                 'permissionName' => 'Medical Reimbursement',
                 'permissionCode' => 'HRMS_MEDICAL_REIMBURSEMENT',
@@ -154,10 +149,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage employee medical reimbursement (AD-II)',
                 'displayOrder' => 21,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8012,
                 'systemId' => $systemId,
                 'permissionName' => 'Employee documents',
                 'permissionCode' => 'HRMS_EMPLOYEE_DOCUMENTS',
@@ -167,10 +161,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Upload and manage employee documents',
                 'displayOrder' => 5,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8013,
                 'systemId' => $systemId,
                 'permissionName' => 'Attendance',
                 'permissionCode' => 'HRMS_ATTENDANCE',
@@ -180,10 +173,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'View and manage employee attendance',
                 'displayOrder' => 6,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8014,
                 'systemId' => $systemId,
                 'permissionName' => 'Leave',
                 'permissionCode' => 'HRMS_LEAVE',
@@ -193,10 +185,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'leave.view, leave.submit, leave.update (sys row; mapped in config/hrms_abilities.php)',
                 'displayOrder' => 7,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8015,
                 'systemId' => $systemId,
                 'permissionName' => 'Leave approve / reject',
                 'permissionCode' => 'HRMS_LEAVE_APPROVE',
@@ -206,10 +197,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'leave.approve — HR queue and approve/reject APIs',
                 'displayOrder' => 8,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8016,
                 'systemId' => $systemId,
                 'permissionName' => 'Payroll (view)',
                 'permissionCode' => 'HRMS_PAYROLL',
@@ -219,10 +209,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'payroll.view',
                 'displayOrder' => 9,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8017,
                 'systemId' => $systemId,
                 'permissionName' => 'Payroll (execute)',
                 'permissionCode' => 'HRMS_PAYROLL_EXECUTE',
@@ -232,10 +221,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'payroll.run',
                 'displayOrder' => 10,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8018,
                 'systemId' => $systemId,
                 'permissionName' => 'Job postings',
                 'permissionCode' => 'HRMS_RECRUITMENT',
@@ -245,10 +233,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage job postings',
                 'displayOrder' => 11,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8019,
                 'systemId' => $systemId,
                 'permissionName' => 'Knowledge Hub',
                 'permissionCode' => 'HRMS_KNOWLEDGE_HUB',
@@ -258,10 +245,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'Manage and publish organizational policies and office information',
                 'displayOrder' => 16,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8020,
                 'systemId' => $systemId,
                 'permissionName' => 'HRMS reports',
                 'permissionCode' => 'HRMS_REPORTS',
@@ -271,10 +257,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'reports.view',
                 'displayOrder' => 12,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8021,
                 'systemId' => $systemId,
                 'permissionName' => 'ESS — own profile',
                 'permissionCode' => 'HRMS_SELF_PROFILE',
@@ -284,10 +269,9 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'self.profile.view',
                 'displayOrder' => 13,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
             [
+                'permissionId' => 8022,
                 'systemId' => $systemId,
                 'permissionName' => 'ESS — own payslip',
                 'permissionCode' => 'HRMS_SELF_PAYSLIP',
@@ -297,23 +281,46 @@ class HrmsPermissionsSeeder extends Seeder
                 'description' => 'self.payslip.view',
                 'displayOrder' => 14,
                 'isActive' => 1,
-                'createdAt' => now(),
-                'updatedAt' => now(),
             ],
         ];
+    }
 
-        foreach ($permissions as $permission) {
-            $filteredPermission = collect($permission)
+    public function run(): void
+    {
+        $permissionColumns = collect(Schema::getColumnListing('sys_permissions'));
+        $now = now();
+
+        foreach (self::permissions() as $permission) {
+            $payload = collect($permission)
+                ->except(['permissionId'])
                 ->filter(fn ($value, $key) => $permissionColumns->contains($key))
                 ->all();
 
-            DB::table('sys_permissions')->updateOrInsert(
-                [
-                    'systemId' => $systemId,
-                    'permissionCode' => $permission['permissionCode'],
-                ],
-                $filteredPermission
-            );
+            $payload['createdAt'] = $payload['createdAt'] ?? $now;
+            $payload['updatedAt'] = $now;
+
+            $existing = DB::table('sys_permissions')
+                ->where('systemId', $permission['systemId'])
+                ->where('permissionCode', $permission['permissionCode'])
+                ->first();
+
+            if ($existing) {
+                DB::table('sys_permissions')
+                    ->where('permissionId', $existing->permissionId)
+                    ->update(collect($payload)->except(['createdAt'])->all());
+
+                continue;
+            }
+
+            $attrs = $payload;
+            if (
+                $permissionColumns->contains('permissionId')
+                && ! DB::table('sys_permissions')->where('permissionId', $permission['permissionId'])->exists()
+            ) {
+                $attrs['permissionId'] = $permission['permissionId'];
+            }
+
+            DB::table('sys_permissions')->insert($attrs);
         }
     }
 }

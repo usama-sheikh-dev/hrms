@@ -15,18 +15,18 @@ class DatabaseSeeder extends Seeder
      * 3) Employment-type demo employees (purges non-demo employee rows)
      * 4) Wireframe login employees (re-created after that purge)
      * 5) Related demo modules (records, jobs, leave, ESS, knowledge hub)
+     *
+     * Schema changes belong in migrations — not Drop*/Rename* seeders.
      */
     public function run(): void
     {
         foreach ([
             // --- Platform / RBAC foundation ---
             SysRolesSeeder::class,
-            HrmsPermissionsSeeder::class,
+            HrmsPermissionsSeeder::class, // stable permissionId 8001+
             HrmsOrgUnitsSeeder::class,
-            HrmsPurgeTestOrgSectionsSeeder::class, // drop manual test sections (SEC-TEST*)
+            HrmsPurgeTestOrgSectionsSeeder::class,
             HrmsPortalRbacCleanupSeeder::class, // includes HrmsRolesSeeder + HrmsRolePermissionsSeeder
-            HrmsRbacIdMigrationSeeder::class,
-            // HrmsHrLoginUserSeeder omitted — portal AD-I login is AD1 (hierarchy seeder)
 
             // --- Reference catalogs ---
             HrmsEmployeeTypesSeeder::class,
@@ -40,17 +40,10 @@ class DatabaseSeeder extends Seeder
             HrmsContractSppsDesignationsSeeder::class,
             HrmsResourcePersonDesignationSeeder::class,
             HrmsNavttcMasterDesignationsSeeder::class,
-            HrmsDropDesignationLevelColumnSeeder::class, // drop legacy level (use payScaleGrade)
-            HrmsDropEmployeeManagerIdSeeder::class, // drop legacy managerId (no reporting-manager concept)
-            HrmsDropEmployeeTermColumnsSeeder::class, // drop term/extension snapshots (use dateOfRetirement + appointment_periods)
-            HrmsDropEmployeeFirstLastNameSeeder::class, // drop firstName/lastName (use fullName only)
-            HrmsRenameEmployeeUserIdToUidSeeder::class, // rename userId → uid (login.loginId)
-            HrmsEmployeeServiceRecordsTableSeeder::class, // service records table (split from postings)
             HrmsLeaveTypesSeeder::class,
             HrmsSanctionedStrengthSeeder::class,
 
             // --- Employees (demo purge, then wireframe logins) ---
-            // EmploymentTypeDemo removes employees not in its demo set; hierarchy/ESS logins must run after.
             HrmsEmploymentTypeDemoEmployeesSeeder::class,
             HrmsHierarchyDemoLoginSeeder::class,
             HrmsEmployeeDemoLoginSeeder::class,
