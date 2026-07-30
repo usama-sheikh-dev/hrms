@@ -13,6 +13,12 @@ class HrmsEmployee extends Model
 
     public static $snakeAttributes = false;
 
+    /**
+     * When true, {@see \App\Observers\HrmsEmployeeObserver} skips designation/organogram match checks.
+     * Used by demo seeders so catalog designations can be attached without full placement wiring.
+     */
+    public static bool $skipDesignationPlacementValidation = false;
+
     const CREATED_AT = 'createdAt';
 
     const UPDATED_AT = 'updatedAt';

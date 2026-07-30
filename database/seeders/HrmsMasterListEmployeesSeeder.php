@@ -9,6 +9,7 @@ use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsOrgRegionalOffice;
+use App\Support\HrmsDesignationPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
 use Illuminate\Database\Seeder;
@@ -38,6 +39,21 @@ class HrmsMasterListEmployeesSeeder extends Seeder
             return;
         }
 
+        $previousSkip = HrmsEmployee::$skipDesignationPlacementValidation;
+        HrmsEmployee::$skipDesignationPlacementValidation = true;
+
+        try {
+            $this->seedRows($rows);
+        } finally {
+            HrmsEmployee::$skipDesignationPlacementValidation = $previousSkip;
+        }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function seedRows(array $rows): void
+    {
         $headId = HrmsOrganogram::headUnitId();
         $defaultTypeId = (int) (HrmsEmployeeType::query()->where('code', 'regular')->value('id') ?? 0);
         $designationCache = [];
@@ -78,11 +94,27 @@ class HrmsMasterListEmployeesSeeder extends Seeder
                 'employeeTypeId' => $employeeTypeId > 0 ? $employeeTypeId : null,
                 'qualificationId' => $qualificationId,
                 'orgHeadId' => $headId,
-                'orgRegionalOfficeId' => $regionalOfficeId,
                 'joiningDate' => now()->subYears(3)->toDateString(),
                 'status' => 'active',
                 'isActive' => true,
             ];
+
+            $designation = $designationId
+                ? HrmsDesignation::query()->find($designationId)
+                : null;
+
+            if ($designation && HrmsDesignationPlacement::hasStoredPlacement($designation)) {
+                foreach (HrmsDesignationPlacement::fromRecord($designation) as $field => $value) {
+                    if (filled($value)) {
+                        $attributes[$field] = $value;
+                    }
+                }
+                if (filled($designation->roleLevelCode)) {
+                    $attributes['roleLevelCode'] = $designation->roleLevelCode;
+                }
+            } elseif ($regionalOfficeId) {
+                $attributes['orgRegionalOfficeId'] = $regionalOfficeId;
+            }
 
             HrmsEmployee::query()->updateOrCreate(
                 ['email' => $email],

@@ -9,6 +9,7 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsProject;
 use App\Models\HrmsQuota;
+use App\Support\HrmsDesignationPlacement;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsPayScaleGrades;
 use Illuminate\Database\Seeder;
@@ -228,58 +229,75 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
         );
 
         $created = 0;
+        $previousSkip = HrmsEmployee::$skipDesignationPlacementValidation;
+        HrmsEmployee::$skipDesignationPlacementValidation = true;
 
-        foreach ($defs as $def) {
-            $type = $types->get($def['type']);
-            $designation = $def['designation'] ?? null;
-            if (! $type || ! $designation) {
-                $this->command?->warn("Skipped {$def['email']}: missing type or designation.");
+        try {
+            foreach ($defs as $def) {
+                $type = $types->get($def['type']);
+                $designation = $def['designation'] ?? null;
+                if (! $type || ! $designation) {
+                    $this->command?->warn("Skipped {$def['email']}: missing type or designation.");
 
-                continue;
+                    continue;
+                }
+
+                $payScaleGrade = HrmsPayScaleGrades::normalize(
+                    filled($designation->payScaleGrade) ? (string) $designation->payScaleGrade : null
+                );
+
+                $payload = [
+                    'employeeCode' => $def['code'],
+                    'empNumber' => $def['code'],
+                    'fullName' => $def['fullName'],
+                    'fatherName' => 'Demo Father',
+                    'email' => $def['email'],
+                    'phone' => '0300-'.substr(preg_replace('/\D/', '', $def['code']) ?: '1000000', -7),
+                    'gender' => 'male',
+                    'maritalStatus' => 'single',
+                    'dateOfBirth' => $def['dob'],
+                    'joiningDate' => $def['joining'],
+                    'governmentServiceEntryDate' => $def['govEntry'] ?? null,
+                    'employeeTypeId' => (int) $type->id,
+                    'designationId' => (int) $designation->id,
+                    'payScaleGrade' => $payScaleGrade,
+                    'projectId' => filled($def['projectId'] ?? null) ? (int) $def['projectId'] : null,
+                    'quotaId' => filled($def['quotaId'] ?? null) ? (int) $def['quotaId'] : null,
+                    'contractScheme' => $def['contractScheme'] ?? null,
+                    'initialDeputationPeriodYears' => $def['deputationYears'] ?? null,
+                    'deputationCompletionDate' => $def['deputationCompletion'] ?? null,
+                    'firstTimePostingInNavttc' => $def['firstTimePosting'] ?? null,
+                    'deputationTermNumber' => $def['deputationTerm'] ?? null,
+                    'dateOfRetirement' => $def['retirement']
+                        ?? $def['contractExpiry']
+                        ?? $def['resourceExpiry']
+                        ?? $def['deputationCompletion']
+                        ?? null,
+                    'duration' => null,
+                    'orgHeadId' => $headId,
+                    'status' => 'active',
+                    'isActive' => true,
+                ];
+
+                if (HrmsDesignationPlacement::hasStoredPlacement($designation)) {
+                    foreach (HrmsDesignationPlacement::fromRecord($designation) as $field => $value) {
+                        if (filled($value)) {
+                            $payload[$field] = $value;
+                        }
+                    }
+                    if (filled($designation->roleLevelCode)) {
+                        $payload['roleLevelCode'] = $designation->roleLevelCode;
+                    }
+                }
+
+                HrmsEmployee::query()->updateOrCreate(
+                    ['email' => $def['email']],
+                    $payload,
+                );
+                $created++;
             }
-
-            $payScaleGrade = HrmsPayScaleGrades::normalize(
-                filled($designation->payScaleGrade) ? (string) $designation->payScaleGrade : null
-            );
-
-            $payload = [
-                'employeeCode' => $def['code'],
-                'empNumber' => $def['code'],
-                'fullName' => $def['fullName'],
-                'fatherName' => 'Demo Father',
-                'email' => $def['email'],
-                'phone' => '0300-'.substr(preg_replace('/\D/', '', $def['code']) ?: '1000000', -7),
-                'gender' => 'male',
-                'maritalStatus' => 'single',
-                'dateOfBirth' => $def['dob'],
-                'joiningDate' => $def['joining'],
-                'governmentServiceEntryDate' => $def['govEntry'] ?? null,
-                'employeeTypeId' => (int) $type->id,
-                'designationId' => (int) $designation->id,
-                'payScaleGrade' => $payScaleGrade,
-                'projectId' => filled($def['projectId'] ?? null) ? (int) $def['projectId'] : null,
-                'quotaId' => filled($def['quotaId'] ?? null) ? (int) $def['quotaId'] : null,
-                'contractScheme' => $def['contractScheme'] ?? null,
-                'initialDeputationPeriodYears' => $def['deputationYears'] ?? null,
-                'deputationCompletionDate' => $def['deputationCompletion'] ?? null,
-                'firstTimePostingInNavttc' => $def['firstTimePosting'] ?? null,
-                'deputationTermNumber' => $def['deputationTerm'] ?? null,
-                'dateOfRetirement' => $def['retirement']
-                    ?? $def['contractExpiry']
-                    ?? $def['resourceExpiry']
-                    ?? $def['deputationCompletion']
-                    ?? null,
-                'duration' => null,
-                'orgHeadId' => $headId,
-                'status' => 'active',
-                'isActive' => true,
-            ];
-
-            HrmsEmployee::query()->updateOrCreate(
-                ['email' => $def['email']],
-                $payload,
-            );
-            $created++;
+        } finally {
+            HrmsEmployee::$skipDesignationPlacementValidation = $previousSkip;
         }
 
         $this->command?->info("Employment type demo employees: {$created} active records seeded; other employees removed.");

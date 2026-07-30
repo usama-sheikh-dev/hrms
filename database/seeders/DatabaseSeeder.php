@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\HrmsEmployee;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -16,11 +17,11 @@ class DatabaseSeeder extends Seeder
      * 4) Wireframe login employees (re-created after that purge)
      * 5) Related demo modules (records, jobs, leave, ESS, knowledge hub)
      *
-     * Schema changes belong in migrations — not Drop*/Rename* seeders.
+     * Schema changes belong in migrations — not Drop/Rename seeders.
      */
     public function run(): void
     {
-        foreach ([
+        $this->callSeeders([
             // --- Platform / RBAC foundation ---
             SysRolesSeeder::class,
             HrmsPermissionsSeeder::class, // stable permissionId 8001+
@@ -42,23 +43,39 @@ class DatabaseSeeder extends Seeder
             HrmsNavttcMasterDesignationsSeeder::class,
             HrmsLeaveTypesSeeder::class,
             HrmsSanctionedStrengthSeeder::class,
+        ]);
 
-            // --- Employees (demo purge, then wireframe logins) ---
-            HrmsEmploymentTypeDemoEmployeesSeeder::class,
-            HrmsHierarchyDemoLoginSeeder::class,
-            HrmsEmployeeDemoLoginSeeder::class,
-            HrmsSampleEmployeesSeeder::class,
-            HrmsMasterListEmployeesSeeder::class,
-            HrmsEmployeeProfileDemoDataSeeder::class,
-            HrmsEmployeeRecordDemoSeeder::class,
+        // Demo employee rows may attach catalog designations without full organogram wiring.
+        HrmsEmployee::$skipDesignationPlacementValidation = true;
+        try {
+            $this->callSeeders([
+                HrmsEmploymentTypeDemoEmployeesSeeder::class,
+                HrmsHierarchyDemoLoginSeeder::class,
+                HrmsEmployeeDemoLoginSeeder::class,
+                HrmsSampleEmployeesSeeder::class,
+                HrmsMasterListEmployeesSeeder::class,
+                HrmsEmployeeProfileDemoDataSeeder::class,
+                HrmsEmployeeRecordDemoSeeder::class,
+            ]);
+        } finally {
+            HrmsEmployee::$skipDesignationPlacementValidation = false;
+        }
 
-            // --- Module demos (need employees / org) ---
+        $this->callSeeders([
             HrmsRecruitmentDemoSeeder::class,
             HrmsKnowledgeHubDemoSeeder::class,
             HrmsLeaveBalancesBackfillSeeder::class,
             HrmsDemoLeaveRequestsSeeder::class,
             HrmsEssDemoDataSeeder::class,
-        ] as $seeder) {
+        ]);
+    }
+
+    /**
+     * @param  list<class-string<Seeder>>  $seeders
+     */
+    private function callSeeders(array $seeders): void
+    {
+        foreach ($seeders as $seeder) {
             if (class_exists($seeder)) {
                 $this->call($seeder);
             }
