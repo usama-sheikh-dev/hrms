@@ -2729,12 +2729,21 @@ if (document.querySelector("#registration-trends")) {
         : getNvqfPaletteRgb(3, "16, 185, 129");
     var sparkGradient = buildPaletteSparklineGradient(rgb);
     var chartName = chartElement.getAttribute("data-chart-name") || "Balance";
+    var isAdDeputationSpark = chartElement.classList.contains(
+      "hrms-ad-deputation-spark"
+    );
+    var parentWidth =
+      chartElement.clientWidth ||
+      (chartElement.parentElement ? chartElement.parentElement.clientWidth : 0) ||
+      160;
+    var sparkWidth = isAdDeputationSpark ? Math.max(120, parentWidth) : 100;
+    var sparkHeight = isAdDeputationSpark ? 56 : 85;
 
     var options = {
       series: [{ name: chartName, data: spark.values }],
       chart: {
-        height: 85,
-        width: 100,
+        height: sparkHeight,
+        width: sparkWidth,
         type: "area",
         zoom: { enabled: false },
         sparkline: { enabled: true },

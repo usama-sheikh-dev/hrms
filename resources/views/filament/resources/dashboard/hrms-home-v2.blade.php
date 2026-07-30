@@ -26,6 +26,54 @@
         .page:has(#nvqf-dashboard-root) > footer.mt-auto {
             margin-top: 1.25rem !important;
         }
+        /* Equal-height metrics row (Admin / Director / AD): donuts + budget/deputation stack */
+        #nvqf-dashboard-root .hrms-metrics-equal-row {
+            align-items: stretch;
+        }
+        #nvqf-dashboard-root .hrms-metrics-equal-row > [class*="col-span"] {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        #nvqf-dashboard-root .hrms-metrics-equal-row > [class*="col-span"] > .box.hrms-metrics-equal-card,
+        #nvqf-dashboard-root .hrms-metrics-equal-row .hrms-budget-column-stack {
+            flex: 1 1 auto;
+            width: 100%;
+            min-height: 380px; /* header + chart(232) + footer — same for every portal */
+            height: 100%;
+        }
+        #nvqf-dashboard-root .hrms-budget-column-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-self: stretch;
+        }
+        #nvqf-dashboard-root .hrms-budget-column-stack > .box {
+            flex: 1 1 0;
+            min-height: 0;
+            margin-bottom: 0 !important;
+            display: flex;
+            flex-direction: column;
+        }
+        #nvqf-dashboard-root .hrms-budget-column-stack > .box > .box-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        #nvqf-dashboard-root .hrms-ad-deputation-card {
+            height: 100%;
+            min-height: 0;
+            flex: 1 1 auto;
+        }
+        #nvqf-dashboard-root .hrms-ad-deputation-spark {
+            width: 100% !important;
+            max-width: 100%;
+            margin-inline-start: 0;
+        }
+        #nvqf-dashboard-root .hrms-ad-deputation-spark .apexcharts-canvas {
+            margin-inline-start: 0 !important;
+        }
     </style>
 @endpush
 
@@ -449,6 +497,12 @@
                     'published' => 0,
                     'draft' => 0,
                 ];
+                $hrmsCarouselPack = $keyMetrics['hrmsCarouselPack'] ?? [
+                    'mode' => 'admin',
+                    'tile3Label' => 'On Deputation',
+                    'tile4Label' => 'Open Vacancy Slots',
+                ];
+                $carouselIsAd = (($hrmsCarouselPack['mode'] ?? 'admin') === 'ad');
                 $registrationAdminKpiCards = [
                     [
                         'palette' => 1,
@@ -473,25 +527,25 @@
                     ],
                     [
                         'palette' => 3,
-                        'icon' => 'ti-user-share',
+                        'icon' => $carouselIsAd ? 'ti-calendar-off' : 'ti-user-share',
                         'iconType' => 'tabler',
                         'trendKey' => null,
                         'hideTrend' => true,
                         'value' => (int) ($registrationAdminKeyMetrics['on_deputation'] ?? 0),
-                        'label' => 'On Deputation',
+                        'label' => (string) ($hrmsCarouselPack['tile3Label'] ?? 'On Deputation'),
                         'dataId' => 'carousel-card-on-deputation',
                         'url' => $kpiApplicationsUrl,
                     ],
                     [
                         'palette' => 5,
-                        'icon' => 'ti-briefcase-off',
+                        'icon' => $carouselIsAd ? 'ti-clock-hour-4' : 'ti-briefcase-off',
                         'iconType' => 'tabler',
                         'trendKey' => null,
                         'hideTrend' => true,
                         'value' => (int) ($registrationAdminKeyMetrics['open_positions'] ?? 0),
-                        'label' => 'Open Vacancy Slots',
+                        'label' => (string) ($hrmsCarouselPack['tile4Label'] ?? 'Open Vacancy Slots'),
                         'dataId' => 'carousel-card-open-positions',
-                        'url' => $kpiAwaitingApprovalUrl,
+                        'url' => $carouselIsAd ? $kpiApplicationsUrl : $kpiAwaitingApprovalUrl,
                     ],
                 ];
                 
@@ -1216,10 +1270,35 @@
                     </div>
                     @endunless
 
-                    <!-- Institutes + Certificates + Fee Challans (single row) -->
-                    <div class="grid grid-cols-12 gap-x-6 mb-2 mt-0 items-stretch">
+                    <!-- Sanctioned Strength + Employees + Gender + House/Medical (single row) -->
+                    <div class="grid grid-cols-12 gap-x-6 mb-2 mt-0 items-stretch hrms-metrics-equal-row">
                         <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
-                            <div class="box overflow-hidden h-full flex flex-col mb-0">
+                            <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
+                                <div class="box-header justify-between shrink-0">
+                                    <div class="box-title flex items-center gap-2">
+                                        <i class="ti ti-building-bank text-primary"></i>
+                                        Sanctioned Strength
+                                    </div>
+                                </div>
+                                <div class="box-body p-0 flex flex-col flex-1">
+                                    <div id="balanceAnalysis" class="registration-admin-widget-chart flex flex-1 min-h-[232px] w-full items-center justify-center" data-center-label="Total" data-widget-metrics='@json($widgetFeeChallansMetrics)'></div>
+                                    <div class="border-t border-dashed p-4 border-defaultborder dark:border-defaultborder/10">
+                                        <div class="flex gap-4 items-center justify-between text-center p-4 bg-light rounded-md">
+                                            <div>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-1 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Filled</span>
+                                                <h6 class="mb-0" data-widget-footer-count="fee-challans-paid">{{ number_format($widgetFeePaid) }}</h6>
+                                            </div>
+                                            <div>
+                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Vacant</span>
+                                                <h6 class="mb-0" data-widget-footer-count="fee-challans-pending">{{ number_format($widgetFeePending) }}</h6>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
+                            <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
                                         <i class="ti ti-users text-primary"></i>
@@ -1248,32 +1327,7 @@
                             </div>
                         </div>
                         <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
-                            <div class="box overflow-hidden h-full flex flex-col mb-0">
-                                <div class="box-header justify-between shrink-0">
-                                    <div class="box-title flex items-center gap-2">
-                                        <i class="ti ti-building-bank text-primary"></i>
-                                        Sanctioned Strength
-                                    </div>
-                                </div>
-                                <div class="box-body p-0 flex flex-col flex-1">
-                                    <div id="balanceAnalysis" class="registration-admin-widget-chart flex flex-1 min-h-[232px] w-full items-center justify-center" data-center-label="Total" data-widget-metrics='@json($widgetFeeChallansMetrics)'></div>
-                                    <div class="border-t border-dashed p-4 border-defaultborder dark:border-defaultborder/10">
-                                        <div class="flex gap-4 items-center justify-between text-center p-4 bg-light rounded-md">
-                                            <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-1 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Filled</span>
-                                                <h6 class="mb-0" data-widget-footer-count="fee-challans-paid">{{ number_format($widgetFeePaid) }}</h6>
-                                            </div>
-                                            <div>
-                                                <span class="mb-1 block inline-flex items-center justify-center gap-1"><span class="nvqf-palette-swatch-4 w-2 h-2 rounded-full shrink-0 inline-block" aria-hidden="true"></span> Vacant</span>
-                                                <h6 class="mb-0" data-widget-footer-count="fee-challans-pending">{{ number_format($widgetFeePending) }}</h6>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
-                            <div class="box overflow-hidden h-full flex flex-col mb-0">
+                            <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
                                         <i class="ti ti-gender-bigender text-primary"></i>
@@ -1304,6 +1358,8 @@
                         
                         <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
                             @php
+                                $budgetPack = $keyMetrics['hrmsBudgetColumnPack'] ?? ['mode' => 'house_medical'];
+                                $budgetIsSubstitute = (($budgetPack['mode'] ?? 'house_medical') === 'ad_substitutes');
                                 $houseMedicalTotals = $keyMetrics['hrmsHouseMedicalTotals'] ?? [
                                     'medicalTotal' => 0,
                                     'medicalBalance' => 0,
@@ -1326,24 +1382,115 @@
                                     'labels' => $houseMedicalTrends['house']['labels'] ?? [],
                                     'series' => ['total' => $houseMedicalTrends['house']['series']['balance'] ?? []],
                                 ];
+                                $upperLabel = $budgetIsSubstitute
+                                    ? (string) ($budgetPack['upperLabel'] ?? 'Missing Documents')
+                                    : 'Medical Reimbursement';
+                                $lowerLabel = $budgetIsSubstitute
+                                    ? (string) ($budgetPack['lowerLabel'] ?? 'Deputation Ending Soon')
+                                    : 'House Requisition';
+                                $upperUnit = $budgetIsSubstitute
+                                    ? (string) ($budgetPack['upperUnit'] ?? '')
+                                    : 'PKR';
+                                $lowerUnit = $budgetIsSubstitute
+                                    ? (string) ($budgetPack['lowerUnit'] ?? '')
+                                    : 'PKR';
+                                $upperTotalLabel = $budgetIsSubstitute
+                                    ? (string) ($budgetPack['upperTotalLabel'] ?? 'Incomplete')
+                                    : 'Total';
+                                $lowerTotalLabel = $budgetIsSubstitute
+                                    ? (string) ($budgetPack['lowerTotalLabel'] ?? 'Within 90 Days')
+                                    : 'Total';
+                                $upperPrimaryDisplay = $budgetIsSubstitute
+                                    ? number_format((int) $medicalRemaining)
+                                    : 'RS. '.number_format($medicalRemaining, 2);
+                                $upperSecondaryDisplay = $budgetIsSubstitute
+                                    ? number_format((int) $medicalTotalAmount)
+                                    : 'RS. '.number_format($medicalTotalAmount, 2);
+                                $lowerPrimaryDisplay = $budgetIsSubstitute
+                                    ? number_format((int) $houseRemaining)
+                                    : 'RS. '.number_format($houseRemaining, 2);
+                                $lowerSecondaryDisplay = $budgetIsSubstitute
+                                    ? number_format((int) $houseTotalAmount)
+                                    : 'RS. '.number_format($houseTotalAmount, 2);
                             @endphp
-                            <div class="box overflow-hidden flex flex-col mb-5">
-                                <div class="box-body pb-0 pe-0">
+                            @if($budgetIsSubstitute)
+                            {{-- AD-I: same column height shell as Admin Medical/House stack --}}
+                            <div class="hrms-budget-column-stack hrms-ad-deputation-stack">
+                                <div class="box overflow-hidden flex flex-col flex-1 mb-0 min-h-0">
+                                    <div class="box-body p-0 flex flex-col flex-1 min-h-0">
+                                        <div class="nvqf-palette-card nvqf-ref-kpi hrms-ad-deputation-card rounded-lg p-4 flex flex-col flex-1 min-h-0 text-left" data-palette-index="6" data-palette-tint="true">
+                                            <div class="nvqf-ref-kpi-top flex w-full items-start justify-between gap-2 shrink-0">
+                                                <div class="nvqf-ref-kpi-icon-wrap">
+                                                    <i class="ti ti-file-x text-[1.25rem] nvqf-palette-icon" aria-hidden="true"></i>
+                                                </div>
+                                                <span class="text-[11px] font-medium uppercase tracking-wide text-textmuted dark:text-textmuted/50 pe-0">{{ $upperTotalLabel }}</span>
+                                            </div>
+                                            <div class="mt-3 flex-1 flex flex-col min-h-0">
+                                                <p class="text-textmuted dark:text-textmuted/50 text-sm mb-1">{{ $upperLabel }}</p>
+                                                <h4 class="font-semibold text-3xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80 leading-none">
+                                                    <span
+                                                        id="medical-reimbursement-balance-value"
+                                                        class="hrms-budget-balance-value"
+                                                        data-value="{{ $upperPrimaryDisplay }}"
+                                                        data-visible="true"
+                                                        aria-live="polite"
+                                                    >{{ $upperPrimaryDisplay }}</span>
+                                                </h4>
+                                                <div class="mt-auto pt-3">
+                                                    <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart hrms-ad-deputation-spark" data-chart-name="{{ $upperLabel }}" data-spark-color="danger" data-trends='@json($medicalTrendPayload)'></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="box overflow-hidden flex flex-col flex-1 mb-0 min-h-0">
+                                    <div class="box-body p-0 flex flex-col flex-1 min-h-0">
+                                        <div class="nvqf-palette-card nvqf-ref-kpi hrms-ad-deputation-card rounded-lg p-4 flex flex-col flex-1 min-h-0 text-left" data-palette-index="3" data-palette-tint="true">
+                                            <div class="nvqf-ref-kpi-top flex w-full items-start justify-between gap-2 shrink-0">
+                                                <div class="nvqf-ref-kpi-icon-wrap">
+                                                    <i class="ti ti-calendar-due text-[1.25rem] nvqf-palette-icon" aria-hidden="true"></i>
+                                                </div>
+                                                <span class="text-[11px] font-medium uppercase tracking-wide text-textmuted dark:text-textmuted/50 pe-0">{{ $lowerTotalLabel }}</span>
+                                            </div>
+                                            <div class="mt-3 flex-1 flex flex-col min-h-0">
+                                                <p class="text-textmuted dark:text-textmuted/50 text-sm mb-1">{{ $lowerLabel }}</p>
+                                                <h4 class="font-semibold text-3xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80 leading-none">
+                                                    <span
+                                                        id="house-requisition-balance-value"
+                                                        class="hrms-budget-balance-value"
+                                                        data-value="{{ $lowerPrimaryDisplay }}"
+                                                        data-visible="true"
+                                                        aria-live="polite"
+                                                    >{{ $lowerPrimaryDisplay }}</span>
+                                                </h4>
+                                                <div class="mt-auto pt-3">
+                                                    <div id="house-balance-trend-chart" class="hrms-budget-trend-chart hrms-ad-deputation-spark" data-chart-name="{{ $lowerLabel }}" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            @else
+                            <div class="hrms-budget-column-stack">
+                            <div class="box overflow-hidden flex flex-col flex-1 mb-0 min-h-0">
+                                <div class="box-body pb-0 pe-0 flex flex-col flex-1">
                                     <div class="mb-5">
                                         <div class="flex justify-between flex-wrap">
                                             <span class="avatar avatar-rounded bg-danger svg-white">
-                                                <span class="font-semibold text-[0.6875rem]">PKR</span>
+                                                <span class="font-semibold text-[0.6875rem]">{{ $upperUnit }}</span>
                                             </span>
-                                            <span class="font-medium text-[13px] text-textmuted dark:text-textmuted/50 pe-3">Medical Reimbursement</span>
+                                            <span class="font-medium text-[13px] text-textmuted dark:text-textmuted/50 pe-3">{{ $upperLabel }}</span>
                                         </div>
                                     </div>
-                                    <div class="flex items-end justify-between">
+                                    <div class="flex items-end justify-between mt-auto">
                                         <div class="pb-3">
                                             <span class="text-[20px] font-bold mb-0 flex items-center gap-2 pb-1 fees-collected-balance-row">
                                                 <span
                                                     id="medical-reimbursement-balance-value"
                                                     class="hrms-budget-balance-value"
-                                                    data-value="RS. {{ number_format($medicalRemaining, 2) }}"
+                                                    data-value="{{ $upperPrimaryDisplay }}"
                                                     data-visible="false"
                                                     aria-live="polite"
                                                 >RS. •••••••</span>
@@ -1359,31 +1506,31 @@
                                                     <i class="ri-eye-line text-[22px] leading-none" aria-hidden="true"></i>
                                                 </button>
                                             </span>
-                                            <div class="text-textmuted dark:text-textmuted/50 text-[13px]">Total</div>
-                                            <span class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">RS. {{ number_format($medicalTotalAmount, 2) }}</span>
+                                            <div class="text-textmuted dark:text-textmuted/50 text-[13px]">{{ $upperTotalLabel }}</div>
+                                            <span class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $upperSecondaryDisplay }}</span>
                                         </div>
-                                        <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Medical Balance" data-spark-color="danger" data-trends='@json($medicalTrendPayload)'></div>
+                                        <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="{{ $upperLabel }}" data-spark-color="danger" data-trends='@json($medicalTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="box overflow-hidden flex flex-col mb-0">
-                                <div class="box-body pb-0 pe-0">
+                            <div class="box overflow-hidden flex flex-col flex-1 mb-0 min-h-0">
+                                <div class="box-body pb-0 pe-0 flex flex-col flex-1">
                                     <div class="mb-5">
                                         <div class="flex justify-between flex-wrap">
                                             <span class="avatar avatar-rounded nvqf-palette-bg-3 svg-white">
-                                                <span class="font-semibold text-[0.6875rem]">PKR</span>
+                                                <span class="font-semibold text-[0.6875rem]">{{ $lowerUnit }}</span>
                                             </span>
-                                            <span class="font-medium text-[13px] text-textmuted dark:text-textmuted/50 pe-3">House Requisition</span>
+                                            <span class="font-medium text-[13px] text-textmuted dark:text-textmuted/50 pe-3">{{ $lowerLabel }}</span>
                                         </div>
                                     </div>
-                                    <div class="flex items-end justify-between">
+                                    <div class="flex items-end justify-between mt-auto">
                                         <div class="pb-3">
                                             <span class="text-[20px] font-bold mb-0 flex items-center gap-2 pb-1 fees-collected-balance-row">
                                                 <span
                                                     id="house-requisition-balance-value"
                                                     class="hrms-budget-balance-value"
-                                                    data-value="RS. {{ number_format($houseRemaining, 2) }}"
+                                                    data-value="{{ $lowerPrimaryDisplay }}"
                                                     data-visible="false"
                                                     aria-live="polite"
                                                 >RS. •••••••</span>
@@ -1399,13 +1546,15 @@
                                                     <i class="ri-eye-line text-[22px] leading-none" aria-hidden="true"></i>
                                                 </button>
                                             </span>
-                                            <div class="text-textmuted dark:text-textmuted/50 text-[13px]">Total</div>
-                                            <span class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">RS. {{ number_format($houseTotalAmount, 2) }}</span>
+                                            <div class="text-textmuted dark:text-textmuted/50 text-[13px]">{{ $lowerTotalLabel }}</div>
+                                            <span class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $lowerSecondaryDisplay }}</span>
                                         </div>
-                                        <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="House Balance" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
+                                        <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="{{ $lowerLabel }}" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>
+                            </div>
+                            @endif
                         </div>
                     </div>
 

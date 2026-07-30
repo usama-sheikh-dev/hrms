@@ -15,9 +15,11 @@ use Illuminate\Support\Facades\Auth;
  *
  * AD-I: Regular, Deputation, Resource Person, Contract (SPPS)
  * AD-II: Short Term, Contract (PSDP), House Requisition, Medical Reimbursement
- * Both: Knowledge Hub, hierarchy-scoped Reports, admin Dashboard (shared for now)
- * Hidden from both ADs: Organization, Job Postings, Attendance, Leave, Settings
+ * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard
+ * Hidden from both ADs (sidebar): Organization, Job Postings, Attendance, Leave, Settings
  * Settings: Administrator (full) + Director (read-only via permissions)
+ * Dashboard: same card layout for all portals; ADs get employment-type scoped KPIs;
+ * AD-I fills House/Medical slots with leave/headcount substitutes.
  */
 final class HrmsAdPortalAccess
 {
@@ -76,6 +78,41 @@ final class HrmsAdPortalAccess
     public static function isAssistantDirector(?User $user = null): bool
     {
         return self::isAdI($user) || self::isAdII($user);
+    }
+
+    /**
+     * Dashboard slot map — same layout for all portals; content packs differ by role.
+     *
+     * @return array{
+     *     employees: bool,
+     *     jobs: bool,
+     *     attendance: bool,
+     *     leave: bool,
+     *     organization: bool,
+     *     houseMedical: bool,
+     *     budgetColumnMode: 'house_medical'|'ad_substitutes',
+     *     carouselMode: 'admin'|'ad'
+     * }
+     */
+    public static function dashboardSections(?User $user = null): array
+    {
+        $user = self::user($user);
+        $isAd = $user !== null && self::isAssistantDirector($user);
+        $showHouseMedical = ! $isAd
+            || self::canManageHouseRequisition($user)
+            || self::canManageMedicalReimbursement($user);
+
+        return [
+            // Same sections visible for Admin, Director, and both ADs (layout preserved).
+            'employees' => true,
+            'jobs' => true,
+            'attendance' => true,
+            'leave' => true,
+            'organization' => true,
+            'houseMedical' => $showHouseMedical,
+            'budgetColumnMode' => $showHouseMedical ? 'house_medical' : 'ad_substitutes',
+            'carouselMode' => $isAd ? 'ad' : 'admin',
+        ];
     }
 
     /**

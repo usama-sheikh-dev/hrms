@@ -52,6 +52,7 @@ trait SeedsHrmsWireframeDemoAccounts
                 $this->resolveDemoDisplayName($row),
                 $password,
                 $systemId,
+                isset($row['email']) ? (string) $row['email'] : null,
             );
             if ($loginId < 1) {
                 continue;
@@ -121,9 +122,14 @@ trait SeedsHrmsWireframeDemoAccounts
         ];
     }
 
-    private function upsertDemoLogin(string $username, string $displayName, string $password, int $systemId): int
-    {
-        $email = strtolower($username).'@hrms.demo';
+    private function upsertDemoLogin(
+        string $username,
+        string $displayName,
+        string $password,
+        int $systemId,
+        ?string $email = null,
+    ): int {
+        $email = filled($email) ? strtolower(trim($email)) : strtolower($username).'@hrms.demo';
         $columns = collect(Schema::getColumnListing('login'));
 
         $payload = [
@@ -270,14 +276,23 @@ trait SeedsHrmsWireframeDemoAccounts
         int $orgWingId,
         int $employeeTypeId,
     ): int {
-        $email = strtolower($row['username']).'@hrms.demo';
-        $code = (string) ($row['employeeCode'] ?? 'DEMO-'.substr(strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) ($row['username'] ?? ''))), 0, 6));
+        $username = (string) ($row['username'] ?? '');
+        $email = filled($row['email'] ?? null)
+            ? strtolower(trim((string) $row['email']))
+            : strtolower($username).'@hrms.demo';
+        $legacyEmail = strtolower($username).'@hrms.demo';
+        $code = (string) ($row['employeeCode'] ?? 'DEMO-'.substr(strtoupper(preg_replace('/[^A-Z0-9]/', '', $username)), 0, 6));
+        $legacyCode = (string) ($row['legacyEmployeeCode'] ?? '');
+        $priorCodes = array_values(array_filter(array_unique([
+            $legacyCode,
+            ...array_map('strval', $row['priorEmployeeCodes'] ?? []),
+        ])));
 
         $attributes = [
             'employeeCode' => $code,
             'fullName' => $this->resolveDemoDisplayName($row),
             'email' => $email,
-            'phone' => '03001234567',
+            'phone' => filled($row['phone'] ?? null) ? (string) $row['phone'] : '03001234567',
             'orgWingId' => $orgWingId > 0 ? $orgWingId : null,
             'designationId' => $designationId,
             'roleLevelCode' => $row['roleLevelCode'],
@@ -289,7 +304,20 @@ trait SeedsHrmsWireframeDemoAccounts
             ...($row['placement'] ?? []),
         ];
 
-        $existing = HrmsEmployee::query()->where('email', $email)->first();
+        $existing = HrmsEmployee::query()
+            ->where(function ($q) use ($code, $email, $legacyEmail, $priorCodes, $loginId): void {
+                $q->where('employeeCode', $code)
+                    ->orWhere('email', $email)
+                    ->orWhere('uid', $loginId);
+                if ($legacyEmail !== $email) {
+                    $q->orWhere('email', $legacyEmail);
+                }
+                if ($priorCodes !== []) {
+                    $q->orWhereIn('employeeCode', $priorCodes);
+                }
+            })
+            ->first();
+
         if ($existing) {
             $existing->fill($attributes);
             $existing->save();

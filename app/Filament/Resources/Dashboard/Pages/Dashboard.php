@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Dashboard\Pages;
 use App\Enums\RegistrationRoleCode;
 use App\Filament\Resources\Dashboard\Concerns\HasDashboardMasterFilter;
 use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsDashboardMetrics;
 use App\Support\HrmsRegistrationDashboardDemo;
 use Filament\Pages\Page;
@@ -114,11 +115,19 @@ class Dashboard extends Page
     }
 
     /**
-     * Replace demo KPIs with live HRMS counts (new employees, jobs).
+     * Replace demo KPIs with live HRMS counts, scoped to the portal role.
+     * Same card layout for all portals; AD roles swap content packs in shared slots.
      */
     private function applyLiveHrmsKpiMetrics(): void
     {
-        $overview = HrmsDashboardMetrics::overviewSummary();
+        $sections = HrmsAdPortalAccess::dashboardSections();
+        $employeeIds = HrmsAdPortalAccess::scopedEmployeeIdsForDashboard();
+        $this->keyMetrics['dashboardSections'] = $sections;
+
+        $overview = HrmsDashboardMetrics::overviewSummary(null, $employeeIds);
+        $extras = HrmsDashboardMetrics::carouselExtraKpis($employeeIds);
+        $carouselMode = (string) ($sections['carouselMode'] ?? 'admin');
+        $budgetMode = (string) ($sections['budgetColumnMode'] ?? 'house_medical');
 
         if (! isset($this->keyMetrics['registrationAdminKeyMetrics']) || ! is_array($this->keyMetrics['registrationAdminKeyMetrics'])) {
             $this->keyMetrics['registrationAdminKeyMetrics'] = [];
@@ -127,9 +136,14 @@ class Dashboard extends Page
         $this->keyMetrics['registrationAdminKeyMetrics']['applications'] = (int) ($overview['newEmployees30'] ?? 0);
         $this->keyMetrics['registrationAdminKeyMetrics']['visit_pending'] = (int) ($overview['jobsTotal'] ?? 0);
 
-        $extras = HrmsDashboardMetrics::carouselExtraKpis();
-        $this->keyMetrics['registrationAdminKeyMetrics']['on_deputation'] = (int) ($extras['onDeputation'] ?? 0);
-        $this->keyMetrics['registrationAdminKeyMetrics']['open_positions'] = (int) ($extras['openPositions'] ?? 0);
+        if ($carouselMode === 'ad') {
+            $this->keyMetrics['registrationAdminKeyMetrics']['on_deputation'] = (int) ($extras['onLeaveToday'] ?? 0);
+            $this->keyMetrics['registrationAdminKeyMetrics']['open_positions'] = (int) ($extras['pendingLeave'] ?? 0);
+        } else {
+            $this->keyMetrics['registrationAdminKeyMetrics']['on_deputation'] = (int) ($extras['onDeputation'] ?? 0);
+            $this->keyMetrics['registrationAdminKeyMetrics']['open_positions'] = (int) ($extras['openPositions'] ?? 0);
+        }
+
         unset(
             $this->keyMetrics['registrationAdminKeyMetrics']['present_today'],
             $this->keyMetrics['registrationAdminKeyMetrics']['missing_documents'],
@@ -164,13 +178,49 @@ class Dashboard extends Page
             'filled' => $filled,
             'vacant' => $vacant,
         ];
-        $this->keyMetrics['hrmsGenderOverview'] = HrmsDashboardMetrics::employeesByGender();
-        $this->keyMetrics['hrmsHouseMedicalTotals'] = HrmsDashboardMetrics::houseMedicalTotals();
-        $this->keyMetrics['hrmsHouseMedicalBalanceTrends'] = HrmsDashboardMetrics::houseMedicalBalanceTrends();
-        $this->keyMetrics['registrationTrends'] = HrmsDashboardMetrics::attendanceTrendsCalendarYear();
-        $this->keyMetrics['visitStatus'] = HrmsDashboardMetrics::employeesByEmployeeTypeMap();
+        $this->keyMetrics['hrmsGenderOverview'] = HrmsDashboardMetrics::employeesByGender($employeeIds);
+        $this->keyMetrics['visitStatus'] = HrmsDashboardMetrics::employeesByEmployeeTypeMap($employeeIds);
+
+        if ($budgetMode === 'house_medical') {
+            $this->keyMetrics['hrmsHouseMedicalTotals'] = HrmsDashboardMetrics::houseMedicalTotals();
+            $this->keyMetrics['hrmsHouseMedicalBalanceTrends'] = HrmsDashboardMetrics::houseMedicalBalanceTrends();
+            $this->keyMetrics['hrmsBudgetColumnPack'] = [
+                'mode' => 'house_medical',
+            ];
+        } else {
+            $subs = HrmsDashboardMetrics::adSubstituteBudgetColumn($employeeIds);
+            $this->keyMetrics['hrmsHouseMedicalTotals'] = [
+                'houseTotal' => (float) ($subs['deputationEndingSoonTotal'] ?? 0),
+                'houseBudget' => 0.0,
+                'houseBalance' => (float) ($subs['deputationEndingSoonTotal'] ?? 0),
+                'houseCount' => (int) ($subs['deputationEndingSoonTotal'] ?? 0),
+                'medicalTotal' => (float) ($subs['missingDocumentsTotal'] ?? 0),
+                'medicalBudget' => 0.0,
+                'medicalBalance' => (float) ($subs['missingDocumentsTotal'] ?? 0),
+                'medicalCount' => (int) ($subs['missingDocumentsTotal'] ?? 0),
+            ];
+            $this->keyMetrics['hrmsHouseMedicalBalanceTrends'] = [
+                'medical' => $subs['missingDocumentsTrend'] ?? ['labels' => [], 'series' => ['balance' => []]],
+                'house' => $subs['deputationEndingSoonTrend'] ?? ['labels' => [], 'series' => ['balance' => []]],
+            ];
+            $this->keyMetrics['hrmsBudgetColumnPack'] = [
+                'mode' => 'ad_substitutes',
+                'upperLabel' => 'Missing Documents',
+                'upperTotalLabel' => 'Incomplete',
+                'lowerLabel' => 'Deputation Ending Soon',
+                'lowerTotalLabel' => 'Within 90 Days',
+                'hideUnitBadges' => true,
+            ];
+        }
+
+        $this->keyMetrics['registrationTrends'] = HrmsDashboardMetrics::attendanceTrendsCalendarYear(null, $employeeIds);
         $this->keyMetrics['feeCollectionTrends'] = HrmsDashboardMetrics::organizationByOfficeAndRole();
-        $this->keyMetrics['qabPerformanceOverview'] = HrmsDashboardMetrics::leaveTrendsCalendarYear();
+        $this->keyMetrics['qabPerformanceOverview'] = HrmsDashboardMetrics::leaveTrendsCalendarYear(null, $employeeIds);
+        $this->keyMetrics['hrmsCarouselPack'] = [
+            'mode' => $carouselMode,
+            'tile3Label' => $carouselMode === 'ad' ? 'On Leave Today' : 'On Deputation',
+            'tile4Label' => $carouselMode === 'ad' ? 'Pending Leave Approvals' : 'Open Vacancy Slots',
+        ];
     }
 
     /**
