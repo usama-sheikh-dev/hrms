@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Wireframe portal accounts only — exactly 4 logins + 4 linked employees.
  *
+ * Logins keep portal RBAC (Admin / Director / AD-I / AD-II).
+ * Linked employees use simple staff posts (not ED / DG / Director titles).
+ *
  * Usernames: executive.director, director.general, AD1, AD2
  * Password: {@see DEMO_PASSWORD}
  */
@@ -35,10 +38,18 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
 
     /** Linked employee codes for the four portal accounts. */
     public const PORTAL_EMPLOYEE_CODES = [
-        'DEMO-ED',
-        'DEMO-DG',
-        'DEMO-AD1',
-        'DEMO-AD2',
+        'EMP-2401',
+        'EMP-2402',
+        'EMP-2403',
+        'EMP-2404',
+    ];
+
+    /** Linked employee emails (also kept by purge). */
+    public const PORTAL_EMPLOYEE_EMAILS = [
+        'ali.ahmed@gmail.com',
+        'ahmad.khan@gmail.com',
+        'hassan.ali@gmail.com',
+        'usman.raza@gmail.com',
     ];
 
     public function run(): void
@@ -60,37 +71,54 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
         $employeeTypeId = (int) (HrmsEmployeeType::query()->where('code', 'regular')->value('id') ?? 1);
         $org = $this->resolveWireframeOrgIds();
 
+        // Same portal logins/roles; employees are ordinary HQ staff with real names/emails.
         $accounts = [
             [
                 'username' => 'executive.director',
-                'employeeCode' => 'DEMO-ED',
-                'fullName' => 'Executive Director',
-                'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR,
-                'designationTitle' => 'Executive Director',
-                'wingKey' => 'HQ',
+                'employeeCode' => 'EMP-2401',
+                'legacyEmployeeCode' => 'DEMO-ED',
+                'priorEmployeeCodes' => ['NAV-2401'],
+                'fullName' => 'Ali Ahmed',
+                'email' => 'ali.ahmed@gmail.com',
+                'phone' => '0300-5123401',
+                'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_ASSISTANT,
+                'designationTitle' => 'Assistant',
+                'wingKey' => 'AF',
                 'hrmsRole' => 'HRMS_ADMIN',
-                'placement' => ['orgHeadId' => $headId],
+                'placement' => [
+                    'orgHeadId' => $headId,
+                    'orgWingId' => $org['wingAf'],
+                    'orgSectionId' => $org['secAfFin'],
+                ],
             ],
             [
                 'username' => 'director.general',
-                'employeeCode' => 'DEMO-DG',
-                'fullName' => 'Director General',
-                'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL,
-                'designationTitle' => 'Director General (Planning & Development)',
+                'employeeCode' => 'EMP-2402',
+                'legacyEmployeeCode' => 'DEMO-DG',
+                'priorEmployeeCodes' => ['NAV-2402'],
+                'fullName' => 'Ahmad Khan',
+                'email' => 'ahmad.khan@gmail.com',
+                'phone' => '0300-5123402',
+                'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_ASSISTANT,
+                'designationTitle' => 'Stenotypist',
                 'wingKey' => 'PD',
                 'hrmsRole' => 'HRMS_DIRECTOR',
                 'placement' => [
                     'orgHeadId' => $headId,
                     'orgWingId' => $org['wingPd'],
+                    'orgSectionId' => $org['secNsis'],
                 ],
-                'managerKey' => 'executive.director',
             ],
             [
                 'username' => 'AD1',
-                'employeeCode' => 'DEMO-AD1',
-                'fullName' => 'AD I',
+                'employeeCode' => 'EMP-2403',
+                'legacyEmployeeCode' => 'DEMO-AD1',
+                'priorEmployeeCodes' => ['NAV-2403'],
+                'fullName' => 'Hassan Ali',
+                'email' => 'hassan.ali@gmail.com',
+                'phone' => '0300-5123403',
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_ASSISTANT,
-                'designationTitle' => 'Assistant Accounts Officer',
+                'designationTitle' => 'Assistant Accounts Officer (Accounts)',
                 'wingKey' => 'AF',
                 'hrmsRole' => 'HRMS_AD_I',
                 'placement' => [
@@ -98,14 +126,17 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                     'orgWingId' => $org['wingAf'],
                     'orgSectionId' => $org['secAfFin'],
                 ],
-                'managerKey' => 'director.general',
             ],
             [
                 'username' => 'AD2',
-                'employeeCode' => 'DEMO-AD2',
-                'fullName' => 'AD II',
+                'employeeCode' => 'EMP-2404',
+                'legacyEmployeeCode' => 'DEMO-AD2',
+                'priorEmployeeCodes' => ['NAV-2404'],
+                'fullName' => 'Usman Raza',
+                'email' => 'usman.raza@gmail.com',
+                'phone' => '0300-5123404',
                 'roleLevelCode' => HrmsNavttcRoleLevels::ROLE_ASSISTANT,
-                'designationTitle' => 'Assistant (Finance)',
+                'designationTitle' => 'Assistant Accounts Officer (Finance)',
                 'wingKey' => 'AF',
                 'hrmsRole' => 'HRMS_AD_II',
                 'placement' => [
@@ -113,7 +144,6 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                     'orgWingId' => $org['wingAf'],
                     'orgSectionId' => $org['secAfFin'],
                 ],
-                'managerKey' => 'director.general',
             ],
         ];
 
@@ -185,10 +215,7 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
      */
     private function purgeNonPortalEmployees(): void
     {
-        $keepEmails = array_map(
-            static fn (string $username): string => strtolower($username).'@hrms.demo',
-            self::PORTAL_USERNAMES,
-        );
+        $keepEmails = self::PORTAL_EMPLOYEE_EMAILS;
         $keepCodes = self::PORTAL_EMPLOYEE_CODES;
 
         $keepIds = HrmsEmployee::query()
