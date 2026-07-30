@@ -1,0 +1,184 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+/**
+ * HRMS URI conventions (aligned with Laravel Route::resource style):
+ * - Plural, kebab-case path segments (/admin/employees, /admin/wings)
+ * - Flat organogram tiers: /admin/head, /admin/deputy-directors, /admin/assistant-directors
+ * - snake_case route parameter names ({section}, {sub_section}, {application})
+ * - Filament named routes: filament.admin.resources.{slug}.* / filament.admin.pages.{slug-with-dots}.*
+ */
+final class HrmsRouting
+{
+    public const ADMIN_PREFIX = 'admin';
+
+    public const API_PREFIX = 'hrms-api';
+
+    /** Filament resource slugs (plural). */
+    public const RESOURCE_WINGS = 'wings';
+
+    public const RESOURCE_DEPUTY_DIRECTORS = 'deputy-directors';
+
+    public const RESOURCE_ASSISTANT_DIRECTORS = 'assistant-directors';
+
+    public const RESOURCE_DESIGNATIONS = 'designations';
+
+    public const RESOURCE_EMPLOYEE_TYPES = 'employee-types';
+
+    public const RESOURCE_PSDP_PROJECTS = 'psdp-projects';
+
+    public const RESOURCE_SHORT_TERM_PROJECTS = 'short-term-projects';
+
+    public const RESOURCE_QUOTAS = 'quotas';
+
+    public const RESOURCE_ACCOMMODATION_TYPES = 'accommodation-types';
+
+    public const RESOURCE_EMPLOYEES = 'employee';
+
+    public const RESOURCE_ATTENDANCES = 'attendances';
+
+    public const RESOURCE_LEAVE_REQUESTS = 'leave-management';
+
+    public const RESOURCE_JOBS = 'jobs';
+
+    public const RESOURCE_KNOWLEDGE_HUB = 'knowledge-hub';
+
+    /** Filament custom page slugs (plural / nested). */
+    public const PAGE_REPORTS = 'reports';
+
+    /** ESS (employee self-service) portal pages. */
+    public const PAGE_MY_LEAVE_REQUESTS = 'leave-requests';
+
+    public const PAGE_MY_ATTENDANCE = 'attendance';
+
+    public const PAGE_MY_KNOWLEDGE_HUB = 'knowledge';
+
+    public const PAGE_ONBOARDING_CHECKLISTS = 'onboarding-checklists';
+
+    /**
+     * @return array<string, string> old admin path (no /admin prefix) => new path (no /admin prefix)
+     */
+    public static function legacyAdminPathRedirects(): array
+    {
+        return [
+            'hrms/my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
+            'hrms/my-attendance' => self::PAGE_MY_ATTENDANCE,
+            'hrms/my-leave-requests' => self::PAGE_MY_LEAVE_REQUESTS,
+            'hrms/onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
+            'my-leave' => self::PAGE_MY_LEAVE_REQUESTS,
+            'my-leave-requests' => self::PAGE_MY_LEAVE_REQUESTS,
+            'my-attendance' => self::PAGE_MY_ATTENDANCE,
+            'hrms/knowledge' => self::PAGE_MY_KNOWLEDGE_HUB,
+            'onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
+            'recruitment/pipeline' => self::RESOURCE_JOBS,
+            'recruitment/schedule-interview' => self::RESOURCE_JOBS,
+            'recruitment' => self::RESOURCE_JOBS,
+            'recruitments/pipelines' => self::RESOURCE_JOBS,
+            'recruitments/interview-schedules' => self::RESOURCE_JOBS,
+            'hrms/recruitment/pipeline' => self::RESOURCE_JOBS,
+            'hrms/recruitment/schedule-interview' => self::RESOURCE_JOBS,
+            'hrms/recruitment' => self::RESOURCE_JOBS,
+            'hrms/attendance/import-template' => self::RESOURCE_ATTENDANCES.'/import-template',
+            'hrms/payroll' => 'payroll',
+            'hrms/payroll/run' => 'payroll/run',
+            'hrms/reports' => 'reports',
+            'hrms/ess/payslips' => 'ess/payslips',
+        ];
+    }
+
+    public static function adminPath(string $segment): string
+    {
+        return '/'.self::ADMIN_PREFIX.'/'.ltrim($segment, '/');
+    }
+
+    /** Canonical sidebar/index URL for a Filament resource slug (e.g. /admin/employees). */
+    public static function resourceIndexUrl(string $slug): string
+    {
+        return url(self::adminPath($slug));
+    }
+
+    /** Canonical sidebar URL for a Filament custom page slug (e.g. /admin/reports). */
+    public static function pageUrl(string $slug): string
+    {
+        return url(self::adminPath($slug));
+    }
+
+    public static function filamentPageRouteName(string $slug): string
+    {
+        $normalized = str_replace(['/', '{', '}'], ['.', '', ''], $slug);
+
+        return 'filament.admin.pages.'.$normalized;
+    }
+
+    public static function routeIsFilamentPage(string $slug): bool
+    {
+        $base = self::filamentPageRouteName($slug);
+
+        return request()->routeIs($base) || request()->routeIs($base.'.*');
+    }
+
+    public static function routeIsFilamentResource(string $slug): bool
+    {
+        return request()->routeIs('filament.admin.resources.'.$slug.'.*');
+    }
+
+    /**
+     * Path segments (admin/{segment}/…) for Filament pages that use the HRMS shell welcome bar.
+     *
+     * @return list<string>
+     */
+    public static function filamentShellPathSegments(): array
+    {
+        return array_values(array_unique(array_merge(
+            array_values(HrmsOrganogram::LEVEL_URL_SLUGS),
+            [
+                self::RESOURCE_EMPLOYEES,
+                self::RESOURCE_DESIGNATIONS,
+                self::RESOURCE_EMPLOYEE_TYPES,
+                self::RESOURCE_PSDP_PROJECTS,
+                self::RESOURCE_SHORT_TERM_PROJECTS,
+                self::RESOURCE_QUOTAS,
+                self::RESOURCE_ACCOMMODATION_TYPES,
+                self::RESOURCE_ATTENDANCES,
+                self::RESOURCE_LEAVE_REQUESTS,
+                self::RESOURCE_JOBS,
+                self::RESOURCE_KNOWLEDGE_HUB,
+                self::PAGE_REPORTS,
+                self::PAGE_MY_LEAVE_REQUESTS,
+                self::PAGE_MY_ATTENDANCE,
+                self::PAGE_MY_KNOWLEDGE_HUB,
+                self::PAGE_ONBOARDING_CHECKLISTS,
+                'profile',
+            ],
+        )));
+    }
+
+    /**
+     * Whether the current Filament request should show the HRMS welcome bar and shell header chrome.
+     */
+    public static function isFilamentHrmsShellRequest(?\App\Models\User $user = null): bool
+    {
+        $user = $user ?? auth()->user();
+        if (! $user || ! Hrms::can($user)) {
+            return false;
+        }
+
+        if (request()->routeIs('filament.admin.pages.dashboard')) {
+            return true;
+        }
+
+        $segment = request()->segment(2);
+        if (! is_string($segment) || $segment === '') {
+            return false;
+        }
+
+        if ($segment === self::PAGE_REPORTS) {
+            return true;
+        }
+
+        return in_array($segment, self::filamentShellPathSegments(), true);
+    }
+}

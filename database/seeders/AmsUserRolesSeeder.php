@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 class AmsUserRolesSeeder extends Seeder
 {
     /**
-     * Seed AMS user-role assignments in sys_user_roles.
+     * Seed user-role assignments in sys_user_roles (AMS_* codes).
      */
     public function run(): void
     {
@@ -31,7 +31,7 @@ class AmsUserRolesSeeder extends Seeder
                 ->where('roleCode', $roleCode)
                 ->value('roleId');
 
-            if (!$uid || !$roleId) {
+            if (! $uid || ! $roleId) {
                 continue;
             }
 
@@ -45,7 +45,7 @@ class AmsUserRolesSeeder extends Seeder
                 'assignedAt' => now(),
                 'expiresAt' => null,
                 'isActive' => 1,
-                'notes' => 'Seeded AMS default role mapping',
+                'notes' => 'Seeded default role mapping',
                 'createdAt' => now(),
                 'updatedAt' => now(),
             ];

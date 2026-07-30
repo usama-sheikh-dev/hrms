@@ -1,13 +1,14 @@
 
 
 :root {
-	--body-bg: 											249 250 252;
-	--primary: 											92 103 247;
-	--primary-rgb: 										92, 103, 247;
-	--primary-tint1-rgb: 								227 84 212;
+	--body-bg: 											240 244 252; /* #f0f4fc */
+	/* Align with registration theme --nvqf-reg-blue2 (#2F4798) */
+	--primary: 											47 71 152;
+	--primary-rgb: 										47, 71, 152;
+	--primary-tint1-rgb: 								56 80 164;
 	--primary-tint2-rgb: 								255 93 159;
 	--primary-tint3-rgb: 								255 142 111;
-	--secondary: 										158 92 247;
+	--secondary: 										47 71 152;
 	--warning: 											219 151 19;
 	--info: 											14 165 232;
 	--success: 											33 206 158;

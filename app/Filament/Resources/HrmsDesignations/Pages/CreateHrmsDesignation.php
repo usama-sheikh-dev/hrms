@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Filament\Resources\HrmsDesignations\Pages;
+
+use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+use App\Models\HrmsDesignation;
+use App\Support\HrmsPayScaleGrades;
+use Carbon\Carbon;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\CreateRecord;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
+
+class CreateHrmsDesignation extends CreateRecord
+{
+    use InteractsWithHrmsFilamentTheme;
+
+    protected static string $resource = HrmsDesignationResource::class;
+
+    protected static bool $canCreateAnother = false;
+
+    public static string|Alignment $formActionsAlignment = Alignment::End;
+
+    protected string $view = 'filament.resources.hrms.hrms-form-page';
+
+    public function getLayout(): string
+    {
+        return 'layouts.filament-master';
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return parent::defaultForm($schema)
+            ->columns(1);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $data['name'] = trim((string) ($data['name'] ?? ''));
+        $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
+            filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
+        );
+        $data['allowsTimeScale'] = (bool) ($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false);
+        if ($data['allowsTimeScale']) {
+            $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
+            $data['timeScaleBps'] = filled($bps) ? (int) $bps : null;
+            $data['timeScaleDate'] = self::normalizeTimeScaleDate(
+                $this->data['timeScaleDate'] ?? $data['timeScaleDate'] ?? null
+            );
+        } else {
+            $data['timeScaleBps'] = null;
+            $data['timeScaleDate'] = null;
+        }
+        $data['status'] = 'active';
+        $data['roleLevelCode'] = null;
+        $data['orgHeadId'] = null;
+        $data['orgRegionalOfficeId'] = null;
+        $data['orgSubOfficeId'] = null;
+        $data['orgWingId'] = null;
+        $data['orgSectionId'] = null;
+        $data['orgSubSection1Id'] = null;
+        $data['orgSubSection2Id'] = null;
+
+        $data['employeeTypeId'] = filled($data['employeeTypeId'] ?? null)
+            ? (int) $data['employeeTypeId']
+            : null;
+
+        return $data;
+    }
+
+    protected function beforeValidate(): void
+    {
+        if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
+            $this->data['timeScaleDate'] = self::normalizeTimeScaleDate($this->data['timeScaleDate'] ?? null);
+        }
+
+        $this->validate([
+            'data.name' => ['required', 'string', 'max:255'],
+            'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
+            'data.payScaleGrade' => ['nullable', 'string', 'max:50'],
+            'data.allowsTimeScale' => ['nullable', 'boolean'],
+            'data.timeScaleBps' => [
+                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
+                'integer',
+                'min:1',
+                'max:22',
+            ],
+            'data.timeScaleDate' => [
+                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
+                'date',
+            ],
+        ]);
+    }
+
+    public static function normalizeTimeScaleDate(mixed $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $value = trim((string) $value);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $value;
+        }
+
+        try {
+            return Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
+        } catch (\Throwable) {
+            try {
+                return Carbon::parse($value)->format('Y-m-d');
+            } catch (\Throwable) {
+                return $value;
+            }
+        }
+    }
+
+    protected function afterCreate(): void
+    {
+        /** @var HrmsDesignation $record */
+        $record = $this->record;
+        $typeId = (int) ($this->data['employeeTypeId'] ?? 0);
+
+        if ($typeId > 0) {
+            $record->employeeTypes()->sync([$typeId]);
+        }
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('index');
+    }
+
+    protected function getCreatedNotification(): ?Notification
+    {
+        return Notification::make()
+            ->success()
+            ->title(__('Designation created successfully.'))
+            ->seconds(6);
+    }
+
+    /**
+     * @return array<\Filament\Actions\Action | \Filament\Actions\ActionGroup>
+     */
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
+    public function getFormActionsContentComponent(): Component
+    {
+        return View::make('filament.resources.hrms.designations.partials.designation-create-form-footer')
+            ->extraAttributes([
+                'class' => 'fi-hrms-designation-form-footer w-full',
+            ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $resource = static::getResource();
+        $plural = $resource::getPluralModelLabel() ?? 'Designations';
+        $singular = $resource::getModelLabel() ?? 'Designation';
+
+        return [
+            'sectionLabel' => $plural,
+            'pageLabel' => 'Create '.$singular,
+            'listUrl' => $resource::getUrl('index'),
+            'boxTitle' => 'Create '.$singular,
+        ];
+    }
+}

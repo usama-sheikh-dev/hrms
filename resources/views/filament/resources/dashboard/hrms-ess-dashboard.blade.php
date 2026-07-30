@@ -1,0 +1,118 @@
+@php
+    use App\Support\HrmsEss;
+
+    $employee = HrmsEss::employeeForUser(auth()->user());
+    $employeeId = $employee ? (int) $employee->id : null;
+    $attendance = $employeeId ? HrmsEss::attendanceSummary($employeeId) : [];
+    $leaveSummary = $employeeId ? HrmsEss::leaveSummaryLast30Days($employeeId) : [];
+    $recentLeave = $employeeId ? HrmsEss::recentLeaveRows($employeeId, 4) : [];
+    $leaveUrl = \App\Filament\Pages\MyHrmsLeave::getUrl();
+    $recordCounts = $employeeId ? HrmsEss::employeeRecordCounts($employeeId) : ['serviceRecords' => 0];
+    $myRecordsUrl = \App\Filament\Resources\Profiles\Pages\Profile::recordsTabUrl();
+@endphp
+
+<div class="fi-hrms-shell hrms-ui-ref hrms-ess-dashboard">
+    <div class="main-content app-content hrms-ref-canvas">
+        <div class="container-fluid px-3 px-md-4 pb-8">
+            <x-reusable-page-breadcrumb :current="__('Dashboard')" class="mb-4 pt-1" />
+
+            @if(! $employee)
+                <div class="box hrms-ref-panel border border-amber-200/90 bg-amber-50 rounded-xl p-4 text-amber-800">
+                    {{ __('No active employee record is linked to this login. Re-run the employee demo seeder or contact HR.') }}
+                </div>
+            @else
+                <x-hrms.metric-grid :title="__('Leave')" variant="ref">
+                    <x-hrms.metric-card
+                        :label="__('Last 30 days')"
+                        :value="$leaveSummary['daysLast30'] ?? 0"
+                        :subline="trans_choice(':count approved request|:count approved requests', $leaveSummary['requestsLast30'] ?? 0, ['count' => $leaveSummary['requestsLast30'] ?? 0])"
+                        icon="ri-calendar-todo-line"
+                        tone="leave"
+                        colClass="col-span-12"
+                    />
+                </x-hrms.metric-grid>
+
+                <x-hrms.metric-grid :title="__('Attendance')" variant="ref">
+                    <x-hrms.metric-card
+                        :label="__('Today')"
+                        :value="$attendance['today'] ?? '—'"
+                        :subline="$attendance['todaySub'] ?? ''"
+                        icon="ri-calendar-check-line"
+                        tone="present"
+                        colClass="col-span-12 sm:col-span-6 xl:col-span-4"
+                    />
+                    <x-hrms.metric-card
+                        :label="__('Last 7 days')"
+                        :value="($attendance['rate7'] ?? 0).'%'"
+                        :subline="$attendance['rate7Sub'] ?? ''"
+                        icon="ri-bar-chart-grouped-line"
+                        tone="neutral"
+                        colClass="col-span-12 sm:col-span-6 xl:col-span-4"
+                    />
+                    <x-hrms.metric-card
+                        :label="__('Last 30 days')"
+                        :value="($attendance['rate30'] ?? 0).'%'"
+                        :subline="$attendance['rate30Sub'] ?? ''"
+                        icon="ri-line-chart-line"
+                        tone="neutral"
+                        colClass="col-span-12 sm:col-span-6 xl:col-span-4"
+                    />
+                </x-hrms.metric-grid>
+
+                <div class="grid grid-cols-12 gap-6">
+                    <x-hrms.list-data-panel :title="__('My service records')" class="col-span-12">
+                        <x-slot name="filters">
+                            <a href="{{ $myRecordsUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave shrink-0">
+                                <span class="font-semibold me-1" aria-hidden="true">+</span>{{ __('Manage records') }}
+                            </a>
+                        </x-slot>
+                        <div class="grid grid-cols-1 sm:grid-cols-1 gap-4 p-1">
+                            <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3">
+                                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">{{ __('Service records') }}</p>
+                                <p class="text-2xl font-semibold text-slate-800 tabular-nums mb-0">{{ $recordCounts['serviceRecords'] ?? 0 }}</p>
+                            </div>
+                        </div>
+                    </x-hrms.list-data-panel>
+
+                    <x-hrms.list-data-panel :title="__('Recent leave')" class="col-span-12">
+                        <x-slot name="filters">
+                            <a href="{{ $leaveUrl }}" class="ti-btn ti-btn-sm ti-btn-secondary btn-wave shrink-0">
+                                <i class="ri-arrow-right-line me-1"></i>{{ __('View all leave') }}
+                            </a>
+                        </x-slot>
+                        <table class="ti-custom-table ti-striped-table ti-custom-table-hover mb-0 w-full">
+                            <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
+                                <tr>
+                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Type') }}</th>
+                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Dates') }}</th>
+                                    <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Days') }}</th>
+                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Status') }}</th>
+                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Recorded') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($recentLeave as $req)
+                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                        <td class="font-medium">{{ $req['typeName'] }}</td>
+                                        <td class="text-sm">{{ $req['startDate'] }} → {{ $req['endDate'] }}</td>
+                                        <td class="text-end text-sm tabular-nums">{{ $req['totalDays'] }}</td>
+                                        <td>
+                                            <x-hrms.status-badge :status="$req['status'] ?? 'approved'" domain="leave" />
+                                        </td>
+                                        <td class="text-sm text-textmuted">{{ $req['recordedAt'] ?? '—' }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4">
+                                            <p class="text-muted mb-0">{{ __('No leave records yet.') }}</p>
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </x-hrms.list-data-panel>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>

@@ -2,24 +2,49 @@
 
 namespace App\Providers\Filament;
 
-use Filament\Http\Middleware\Authenticate;
-use Filament\Http\Middleware\AuthenticateSession;
+use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
+use App\Filament\Auth\Pages\Login as CustomLogin;
+use App\Filament\Pages\HrmsReports;
+use App\Filament\Pages\Reports\HrmsReportAttendance;
+use App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics;
+use App\Filament\Pages\MyHrmsAttendance;
+use App\Filament\Pages\MyHrmsLeave;
+use App\Filament\Pages\MyHrmsKnowledgeHub;
+use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
+use App\Filament\Resources\Dashboard\Pages\Dashboard;
+use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgHeadResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgRegionalOfficeResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSectionResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubOfficeResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
+use App\Filament\Resources\HrmsEmployeeTypes\HrmsEmployeeTypeResource;
+use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Filament\Resources\HrmsJobs\HrmsJobResource;
+use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
+use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
+use App\Filament\Resources\HrmsPositionProjects\HrmsPositionProjectResource;
+use App\Filament\Resources\HrmsShortTermProjects\HrmsShortTermProjectResource;
+use App\Filament\Resources\HrmsQuotas\HrmsQuotaResource;
+use App\Filament\Resources\HrmsAccommodationTypes\HrmsAccommodationTypeResource;
+use App\Filament\Resources\Profiles\Pages\Profile;
 use App\Http\Middleware\CustomAuthenticate;
+use App\Http\Middleware\EnsureHrmsPanelAccess;
 use App\Http\Middleware\LoadUserRoles;
 use App\Http\Middleware\PreventLoginPageCaching;
+use Filament\Enums\ThemeMode;
+use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use App\Filament\Resources\Dashboard\Pages\Dashboard;
-use App\Filament\Auth\Pages\Login as CustomLogin;
-use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -36,29 +61,49 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(CustomLogin::class)
+            ->brandName(fn (): string => (string) config('app.name', 'HRMS'))
+            ->defaultThemeMode(ThemeMode::Light)
+            ->darkMode(false)
             ->navigation(false)
-            ->profile(\App\Filament\Resources\Profiles\Pages\Profile::class)
+            ->profile(Profile::class)
             ->favicon(asset('images/navttcfavicon.png'))
             ->colors([
                 'primary' => Color::Amber,
             ])
             ->maxContentWidth(Width::Full)
             ->homeUrl('/admin/dashboard')
-            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
-            ->discoverPages(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
-            ->discoverPages(in: app_path('Filament/Auth/Pages'), for: 'App\Filament\Auth\Pages')
+            ->resources([
+                HrmsOrgHeadResource::class,
+                HrmsOrgRegionalOfficeResource::class,
+                HrmsOrgSubOfficeResource::class,
+                HrmsOrgWingResource::class,
+                HrmsOrgSectionResource::class,
+                HrmsOrgSubSection1Resource::class,
+                HrmsOrgSubSection2Resource::class,
+                HrmsDesignationResource::class,
+                HrmsEmployeeTypeResource::class,
+                HrmsPositionProjectResource::class,
+                HrmsShortTermProjectResource::class,
+                HrmsQuotaResource::class,
+                HrmsAccommodationTypeResource::class,
+                HrmsEmployeeResource::class,
+                HrmsAttendanceResource::class,
+                HrmsLeaveRequestResource::class,
+                HrmsJobResource::class,
+                HrmsKnowledgeHubResource::class,
+            ])
             ->pages([
                 Dashboard::class,
-                \App\Filament\Resources\Dashboard\Pages\DashboardDetails::class,
-                \App\Filament\Resources\Profiles\Pages\Profile::class,
-                \App\Filament\Resources\Settings\Pages\Settings::class,
-                \App\Filament\Resources\SmtpSetup\Pages\SmtpSetup::class,
+                Profile::class,
+                ChangePassword::class,
+                HrmsReports::class,
+                HrmsReportAttendance::class,
+                HrmsReportWorkforceAnalytics::class,
+                MyHrmsLeave::class,
+                MyHrmsAttendance::class,
+                MyHrmsKnowledgeHub::class,
             ])
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
+            ->widgets([])
             ->middleware([
                 PreventLoginPageCaching::class,
                 EncryptCookies::class,
@@ -75,6 +120,7 @@ class AdminPanelProvider extends PanelProvider
                 CustomAuthenticate::class,
                 \App\Http\Middleware\EnsureEmailVerified::class,
                 LoadUserRoles::class,
+                EnsureHrmsPanelAccess::class,
             ]);
     }
 
@@ -86,16 +132,10 @@ class AdminPanelProvider extends PanelProvider
             CustomLoginResponse::class
         );
 
-        // Register custom theme styles
+        // Inline overrides only (no duplicate CSS/JS — those ship from filament-master / layout.base)
         FilamentView::registerRenderHook(
             PanelsRenderHook::STYLES_AFTER,
             fn (): string => view('filament.custom-styles')->render(),
-        );
-
-        // Register custom theme scripts
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::SCRIPTS_AFTER,
-            fn (): string => view('filament.custom-scripts')->render(),
         );
     }
 }

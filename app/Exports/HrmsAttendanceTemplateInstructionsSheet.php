@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Exports;
+
+use App\Support\HrmsAttendanceStatuses;
+use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithTitle;
+
+final class HrmsAttendanceTemplateInstructionsSheet implements FromArray, WithTitle
+{
+    public function title(): string
+    {
+        return 'Instructions';
+    }
+
+    /**
+     * @return list<list<string>>
+     */
+    public function array(): array
+    {
+        return [
+            ['HRMS attendance import'],
+            [''],
+            ['Use the same column headers as the official attendance export: Name, Title, Wing, Date, In, Out, Status.'],
+            ['Name — required.'],
+            ['Title — optional.'],
+            ['Wing — optional text (e.g. Accreditation & Certification).'],
+            ['Date — required. Use DD/MM/YYYY or a normal Excel date cell.'],
+            ['In, Out — optional. 12-hour (e.g. 8:29:25 AM) or 24-hour, or Excel time cells.'],
+            ['Status — optional. One of: '.implode(', ', HrmsAttendanceStatuses::names()).' (default: Absent).'],
+            [''],
+            ['Re-importing the same Name + Date + Wing updates the existing row.'],
+        ];
+    }
+}

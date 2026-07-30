@@ -1,19 +1,23 @@
-{{-- Single root element wrapper for Livewire compliance --}}
-{{-- /admin/dashboard and /admin/dashboard?v2 both use the same view selection (legacy ?v2 no longer switches to NVQS-only layout). --}}
-{{-- registration/dashboard redirects to /admin/dashboard so both URLs show the same registration dashboard. --}}
+{{-- HRMS dashboards: v2 (registration_sys admin replica) is default; ?v1 = legacy HRMS dashboard. --}}
 <div>
     @php
-        $userRole = $this->getUserRole();
-        // Institute user: show legacy progress dashboard only when institute is NOT recommended/certificate_printed
-        $myCertStatus = $this->getMyCertificateStatusForNvqf();
-        $instituteIsRecommended = $myCertStatus && in_array($myCertStatus['status'] ?? '', ['recommended', 'certificate_printed'], true);
-        $showOldDashboardForInstituteUser = ($userRole === 'INST_REG_INST_USER' && !$instituteIsRecommended);
+        $user = auth()->user();
+        $showLegacyHrmsDashboard = request()->has('v1');
     @endphp
-    
-    @if($showOldDashboardForInstituteUser)
-        @include('filament.resources.dashboard.dashboard')
+
+    @if ($user && \App\Support\Hrms::isEssOnlyUser($user))
+        @include('filament.resources.dashboard.hrms-ess-dashboard')
+    @elseif ($user && \App\Support\Hrms::can($user))
+        @if ($showLegacyHrmsDashboard)
+            @include('filament.resources.dashboard.hrms-home-v1')
+        @else
+            @include('filament.resources.dashboard.hrms-home-v2', [
+                'dashboardData' => $this->dashboardData,
+                'keyMetrics' => $this->keyMetrics,
+                'registrationGeoData' => $this->registrationGeoData,
+            ])
+        @endif
     @else
-        @include('filament.resources.dashboard.registration-dashboard')
+        @include('filament.resources.dashboard.admin-home')
     @endif
 </div>
-

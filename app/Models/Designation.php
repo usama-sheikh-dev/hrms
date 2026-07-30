@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Designation extends Model
 {
@@ -35,20 +34,4 @@ class Designation extends Model
      */
     const CREATED_AT = 'createdAt';
     const UPDATED_AT = 'updatedAt';
-
-    /**
-     * Get the convenor infos for this designation.
-     * Note: Uses 'designationId' (camelCase) - maps to tbl_conveners_info.designationId
-     */
-    public function convenorInfos(): HasMany
-    {
-        return $this->hasMany(ConvenorInfo::class, 'designationId', 'id');
-    }
 }
-
-
-
-
-
-
-

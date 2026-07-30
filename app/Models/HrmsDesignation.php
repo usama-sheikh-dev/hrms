@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class HrmsDesignation extends Model
+{
+    protected $table = 'hrms_designations';
+
+    public static $snakeAttributes = false;
+
+    const CREATED_AT = 'createdAt';
+
+    const UPDATED_AT = 'updatedAt';
+
+    protected $fillable = [
+        'employeeTypeId',
+        'projectId',
+        'name',
+        'payScaleGrade',
+        'allowsTimeScale',
+        'timeScaleBps',
+        'timeScaleDate',
+        'roleLevelCode',
+        'status',
+        'orgHeadId',
+        'orgRegionalOfficeId',
+        'orgSubOfficeId',
+        'orgWingId',
+        'orgSectionId',
+        'orgSubSection1Id',
+        'orgSubSection2Id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'employeeTypeId' => 'integer',
+            'projectId' => 'integer',
+            'allowsTimeScale' => 'boolean',
+            'timeScaleBps' => 'integer',
+            'timeScaleDate' => 'date',
+            'orgHeadId' => 'integer',
+            'orgRegionalOfficeId' => 'integer',
+            'orgSubOfficeId' => 'integer',
+            'orgWingId' => 'integer',
+            'orgSectionId' => 'integer',
+            'orgSubSection1Id' => 'integer',
+            'orgSubSection2Id' => 'integer',
+            'createdAt' => 'datetime',
+            'updatedAt' => 'datetime',
+        ];
+    }
+
+    public function orgWing(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
+    }
+
+    public function employeeType(): BelongsTo
+    {
+        return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(HrmsProject::class, 'projectId');
+    }
+
+    public function employeeTypes(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(
+            HrmsEmployeeType::class,
+            'hrms_designation_employee_types',
+            'designationId',
+            'employeeTypeId',
+        );
+    }
+
+    public function employees(): HasMany
+    {
+        return $this->hasMany(HrmsEmployee::class, 'designationId');
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
+    }
+
+    /**
+     * Designation options filtered by employment type (and optional project / SPPS).
+     * Unique by name so duplicate catalog rows (e.g. Regular + Deputation copies) do not appear twice.
+     *
+     * @return array<int, string>
+     */
+    public static function selectOptionsForEmployeeType(
+        mixed $employeeTypeId,
+        mixed $projectId = null,
+        bool $withoutProject = false,
+    ): array {
+        if (! filled($employeeTypeId)) {
+            return [];
+        }
+
+        $typeId = (int) $employeeTypeId;
+
+        return static::query()
+            ->active()
+            ->where(function ($query) use ($typeId): void {
+                $query
+                    ->where('employeeTypeId', $typeId)
+                    ->orWhereHas(
+                        'employeeTypes',
+                        fn ($q) => $q->where('hrms_employee_types.id', $typeId),
+                    );
+            })
+            ->when(
+                $withoutProject,
+                fn ($query) => $query->whereNull('projectId'),
+            )
+            ->when(
+                ! $withoutProject && filled($projectId),
+                fn ($query) => $query->where('projectId', (int) $projectId),
+            )
+            ->orderBy('id')
+            ->orderBy('payScaleGrade')
+            ->orderBy('name')
+            ->get(['id', 'name', 'payScaleGrade'])
+            ->unique(fn (self $designation): string => mb_strtolower(trim((string) $designation->name)))
+            ->sortBy([
+                fn (self $designation): string => (string) ($designation->payScaleGrade ?? ''),
+                fn (self $designation): string => mb_strtolower((string) $designation->name),
+            ])
+            ->values()
+            ->mapWithKeys(fn (self $designation): array => [
+                (string) $designation->id => (string) $designation->name,
+            ])
+            ->all();
+    }
+
+    /**
+     * Designations are not removed from the database; delete marks them inactive.
+     */
+    public function delete()
+    {
+        if (! $this->exists) {
+            return null;
+        }
+
+        if ($this->status === 'inactive') {
+            return true;
+        }
+
+        $this->status = 'inactive';
+
+        return $this->save();
+    }
+}

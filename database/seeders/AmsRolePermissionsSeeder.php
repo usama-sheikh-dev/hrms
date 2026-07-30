@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 class AmsRolePermissionsSeeder extends Seeder
 {
     /**
-     * Seed AMS role-permission mappings in sys_role_permissions.
+     * Seed role-permission mappings in sys_role_permissions (AMS_* codes).
      */
     public function run(): void
     {
@@ -53,7 +53,7 @@ class AmsRolePermissionsSeeder extends Seeder
                 ->where('roleCode', $roleCode)
                 ->value('roleId');
 
-            if (!$roleId) {
+            if (! $roleId) {
                 continue;
             }
 
@@ -62,7 +62,7 @@ class AmsRolePermissionsSeeder extends Seeder
                     ->where('permissionCode', $permissionCode)
                     ->value('permissionId');
 
-                if (!$permissionId) {
+                if (! $permissionId) {
                     continue;
                 }
 

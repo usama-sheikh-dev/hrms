@@ -7,12 +7,12 @@
         <meta charset="UTF-8">
         <meta name='viewport' content='width=device-width, initial-scale=1.0'>
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="Description" content="Laravel Tailwind Responsive Admin Web Dashboard Template">
+        <meta name="Description" content="{{ config('app.name', 'HRMS') }} — {{ config('app.tagline', 'Human Resources Management System') }}">
         <meta name="Author" content="Spruko Technologies Private Limited">
         <meta name="keywords" content="template admin, dashboard, laravel template, admin panel laravel, admin dashboard template, template dashboard, laravel, laravel vite, admin, laravel framework, tailwind css, laravel dashboard, dashboard admin template, laravel tailwind, tailwind admin template, dashboard tailwind, tailwind dashboard, tailwind dashboard template">
         
         <!-- TITLE -->
-        <title> Registration System </title>
+        <title>{{ config('app.name', 'HRMS') }}</title>
 
         <!-- FAVICON -->
         <link rel="icon" href="{{asset('images/navttcfavicon.png')}}" type="image/png">

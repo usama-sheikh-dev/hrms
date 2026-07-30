@@ -13,6 +13,7 @@
     'id' => null, // Custom ID (auto-generated if not provided)
     'onChange' => null, // Optional callback function name
     'infoText' => null, // Optional help text for info icon tooltip
+    'reactive' => false, // If true, uses wire:model.live (for dependent calculated fields)
 ])
 
 @php
@@ -38,7 +39,13 @@
     <input
         type="text"
         id="{{ $fieldId }}"
-        @if(!empty($wireModel)) wire:model.defer="{{ $wireModel }}" @endif
+        @if(!empty($wireModel))
+            @if($reactive)
+                wire:model.live="{{ $wireModel }}"
+            @else
+                wire:model.defer="{{ $wireModel }}"
+            @endif
+        @endif
         @if(!empty($alpineModel)) x-model="{{ $alpineModel }}" @endif
         @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}"
         @elseif($name) name="{{ $name }}"
@@ -180,10 +187,13 @@
                     try {
                         // Build flatpickr config object
                         const flatpickrConfig = {
+                            mode: 'single',
                             dateFormat: 'd-m-Y',
                             altInput: false,
                             allowInput: true,
                             enableTime: false,
+                            closeOnSelect: true,
+                            disableMobile: true,
                             @if($shouldSetMaxDate && $maxDate === 'today')
                             maxDate: 'today',
                             @elseif($shouldSetMaxDate)
@@ -195,8 +205,13 @@
                             minDate: @js($minDate),
                             @endif
                             onChange: (selectedDates, dateStr) => {
+                                const rangeSep = ' to ';
+                                const singleValue = dateStr.includes(rangeSep)
+                                    ? dateStr.split(rangeSep)[0].trim()
+                                    : dateStr;
+
                                 // Update input value
-                                this.$el.value = dateStr;
+                                this.$el.value = singleValue;
                                 
                                 // Dispatch input event for validation
                                 this.$el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -204,7 +219,7 @@
                                 
                                 // Update Livewire in deferred mode
                                 if (this.$wire && this.wireModel) {
-                                    this.$wire.set(this.wireModel, dateStr, false);
+                                    this.$wire.set(this.wireModel, singleValue, false);
                                 }
                                 
                                 // Call custom onChange callback if provided
@@ -212,20 +227,53 @@
                                     window[this.onChangeCallback](selectedDates, dateStr);
                                 }
                             },
-                            // Calendar is appended to body; keep above high-z modals (see _plugins.scss .flatpickr-calendar.open)
                             onReady: (_dates, _str, instance) => {
+                                instance.config.mode = 'single';
                                 if (instance.calendarContainer) {
+                                    instance.calendarContainer.classList.remove('rangeMode');
                                     instance.calendarContainer.style.zIndex = '99998';
                                 }
+                                this._enforceSingleDate(instance);
                             },
                             onOpen: (_dates, _str, instance) => {
+                                instance.config.mode = 'single';
                                 if (instance.calendarContainer) {
+                                    instance.calendarContainer.classList.remove('rangeMode');
                                     instance.calendarContainer.style.zIndex = '99998';
+                                }
+                                this._enforceSingleDate(instance);
+                            },
+                            onClose: (_dates, _str, instance) => {
+                                this._enforceSingleDate(instance);
+                            }
+                        };
+
+                        this._enforceSingleDate = (instance) => {
+                            if (!instance) {
+                                return;
+                            }
+
+                            instance.config.mode = 'single';
+
+                            const raw = (instance.input?.value || '').trim();
+                            const rangeSep = instance.l10n?.rangeSeparator || ' to ';
+                            const singleValue = raw.includes(rangeSep) ? raw.split(rangeSep)[0].trim() : raw;
+
+                            if (instance.selectedDates.length > 1) {
+                                instance.setDate(singleValue || instance.selectedDates[0], false);
+                                return;
+                            }
+
+                            if (singleValue && instance.selectedDates.length === 1) {
+                                const formatted = instance.formatDate(instance.selectedDates[0], instance.config.dateFormat);
+                                if (formatted !== singleValue) {
+                                    instance.setDate(singleValue, false);
                                 }
                             }
                         };
                         
                         this.picker = flatpickr(this.$el, flatpickrConfig);
+                        this._enforceSingleDate(this.picker);
                     } catch (error) {
                         console.error('Error initializing flatpickr:', error);
                     }

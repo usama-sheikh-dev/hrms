@@ -1,210 +1,153 @@
-{{-- KPI + summary for Convenor/Assessor on registration NVQF shell (header + banner come from parent). --}}
+{{-- Key Metrics: Total chip = MoM on new visit rows (createdAt). In Progress / Completed chips = % of current workload (snapshot). --}}
+@php
+    $visitMom = $visitCarouselMom ?? [];
+@endphp
 @if($userRole === 'INST_REG_CONVENOR')
-    <div class="grid grid-cols-12 gap-x-6 mb-6">
-        <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-            <a href="{{ \App\Filament\Resources\VisitAssigned\Pages\VisitAssigned::getUrl() }}" class="text-decoration-none">
-                <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
-                    <div class="box-body">
-                        <div class="flex items-start justify-between mb-2">
-                            <div class="flex-auto">
-                                <div class="flex items-center gap-1 mb-1">
-                                    <span class="text-textmuted dark:text-textmuted/50 block">Active Visits</span>
-                                </div>
-                                <h4 class="font-medium mb-0 text-2xl">{{ number_format($visitStats['active_visits'] ?? 0) }}</h4>
-                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1">
-                                    Visits pending completion
-                                </div>
-                            </div>
-                            <div class="leading-none">
-                                <span class="avatar avatar-md avatar-rounded bg-warning/10 group-hover:bg-warning/20 transition-colors">
-                                    <i class="ti ti-calendar-check text-warning text-[1.5rem]"></i>
-                                </span>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between mt-3 pt-3 border-t border-defaultborder dark:border-defaultborder/10">
-                            <span class="text-textmuted dark:text-textmuted/50 text-[13px]">
-                                Click to view details
-                            </span>
-                            <i class="ti ti-arrow-narrow-right text-warning text-lg group-hover:translate-x-1 transition-transform"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
+    @php
+        $cvActive = (int) ($visitStats['active_visits'] ?? 0);
+        $cvCompleted = (int) ($visitStats['completed_visits'] ?? 0);
+        $cvTotal = $cvActive + $cvCompleted;
+        $cvActivePct = $cvTotal > 0 ? round(($cvActive / $cvTotal) * 100, 1) : 0.0;
+        $cvCompletionPct = $cvTotal > 0 ? round(($cvCompleted / $cvTotal) * 100, 1) : 0.0;
+    @endphp
 
-        <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-            <a href="{{ \App\Filament\Resources\VisitAssigned\Pages\VisitsCompleted::getUrl() }}" class="text-decoration-none">
-                <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
-                    <div class="box-body">
-                        <div class="flex items-start justify-between mb-2">
-                            <div class="flex-auto">
-                                <div class="flex items-center gap-1 mb-1">
-                                    <span class="text-textmuted dark:text-textmuted/50 block">Completed Visits</span>
-                                </div>
-                                <h4 class="font-medium mb-0 text-2xl">{{ number_format($visitStats['completed_visits'] ?? 0) }}</h4>
-                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1">
-                                    @php
-                                        $totalVisits = ($visitStats['active_visits'] ?? 0) + ($visitStats['completed_visits'] ?? 0);
-                                        $completionRate = $totalVisits > 0 ? round((($visitStats['completed_visits'] ?? 0) / $totalVisits) * 100, 1) : 0;
-                                    @endphp
-                                    @if($totalVisits > 0)
-                                        {{ $completionRate }}% completion rate
-                                    @else
-                                        No visits assigned yet
-                                    @endif
-                                </div>
-                            </div>
-                            <div class="leading-none">
-                                <span class="avatar avatar-md avatar-rounded bg-success/10 group-hover:bg-success/20 transition-colors">
-                                    <i class="ti ti-check-circle text-success text-[1.5rem]"></i>
-                                </span>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between mt-3 pt-3 border-t border-defaultborder dark:border-defaultborder/10">
-                            <span class="text-textmuted dark:text-textmuted/50 text-[13px]">
-                                Click to view details
-                            </span>
-                            <i class="ti ti-arrow-narrow-right text-success text-lg group-hover:translate-x-1 transition-transform"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
+    <div class="dashboard-section nvqf-ref-section mb-0" data-section="overview" style="padding-bottom: 0px !important;">
+        <div class="dashboard-section-header mb-4">
+            <div class="flex items-center justify-between gap-4 flex-wrap">
+                <h3 class="dashboard-section-title font-semibold text-lg text-defaulttextcolor dark:text-defaulttextcolor/90 flex items-center gap-2 mb-0">
+                    <i class="ri-dashboard-3-line text-primary"></i>
+                    Key Metrics
+                </h3>
+                <span class="nvqf-filter-summary-text hidden text-sm text-textmuted dark:text-textmuted/70" role="status" aria-live="polite">Year: All Years · Province: All · QAB: All · Stream: All · Date: —</span>
+            </div>
         </div>
-    </div>
-
+        <div class="dashboard-section-content">
     <div class="grid grid-cols-12 gap-x-6 mb-6">
-        <div class="col-span-12">
-            <div class="box">
-                <div class="box-header">
-                    <div class="box-title">Visit Statistics Summary</div>
-                </div>
-                <div class="box-body">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="text-center p-4 bg-light dark:bg-bodybg rounded-md">
-                            <div class="text-2xl font-semibold text-primary mb-1">
-                                {{ number_format(($visitStats['active_visits'] ?? 0) + ($visitStats['completed_visits'] ?? 0)) }}
-                            </div>
-                            <div class="text-sm text-textmuted dark:text-textmuted/50">Total Visits</div>
+        <div class="xxl:col-span-4 xl:col-span-4 lg:col-span-4 col-span-12">
+            <div class="box overflow-hidden">
+                <div class="box-body p-0">
+                    <div class="nvqf-palette-card nvqf-ref-kpi rounded-lg p-4 flex flex-col items-stretch text-left" data-palette-index="1" data-palette-tint="true">
+                        <div class="nvqf-ref-kpi-top flex w-full items-start justify-between gap-2">
+                            <div class="nvqf-ref-kpi-icon-wrap">@include('filament.resources.dashboard.partials.nvqf-kpi-icon', ['name' => 'visit-calendar'])</div>
+                            @include('filament.resources.dashboard.partials.kpi-trend-chip', ['key' => 'visitTotal', 'mom' => $visitMom])
                         </div>
-                        <div class="text-center p-4 bg-light dark:bg-bodybg rounded-md">
-                            <div class="text-2xl font-semibold text-warning mb-1">
-                                {{ number_format($visitStats['active_visits'] ?? 0) }}
-                            </div>
-                            <div class="text-sm text-textmuted dark:text-textmuted/50">In Progress</div>
-                        </div>
-                        <div class="text-center p-4 bg-light dark:bg-bodybg rounded-md">
-                            <div class="text-2xl font-semibold text-success mb-1">
-                                {{ number_format($visitStats['completed_visits'] ?? 0) }}
-                            </div>
-                            <div class="text-sm text-textmuted dark:text-textmuted/50">Completed</div>
-                        </div>
+                        <h4 class="font-semibold text-2xl mb-1 text-defaulttextcolor dark:text-defaulttextcolor/70" data-id="visit-stat-convenor-total">{{ number_format($cvTotal) }}</h4>
+                        <p class="text-textmuted dark:text-textmuted/50 text-sm mb-0">Total Visits</p>
                     </div>
                 </div>
             </div>
+        </div>
+        <div class="xxl:col-span-4 xl:col-span-4 lg:col-span-4 col-span-12">
+            <div class="box overflow-hidden">
+                <div class="box-body p-0">
+                    <div class="nvqf-palette-card nvqf-ref-kpi rounded-lg p-4 flex flex-col items-stretch text-left" data-palette-index="4" data-palette-tint="true">
+                        <div class="nvqf-ref-kpi-top flex w-full items-start justify-between gap-2">
+                            <div class="nvqf-ref-kpi-icon-wrap">@include('filament.resources.dashboard.partials.nvqf-kpi-icon', ['name' => 'visit-progress'])</div>
+                            @if($cvTotal > 0)
+                                <span class="kpi-trend-chip shrink-0 chip-up">▲ {{ number_format($cvActivePct, 1) }}%</span>
+                            @else
+                                @include('filament.resources.dashboard.partials.kpi-trend-chip', ['key' => null, 'mom' => []])
+                            @endif
+                        </div>
+                        <h4 class="font-semibold text-2xl mb-1 text-defaulttextcolor dark:text-defaulttextcolor/70" data-id="visit-stat-convenor-active">{{ number_format($cvActive) }}</h4>
+                        <p class="text-textmuted dark:text-textmuted/50 text-sm mb-0">In Progress</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="xxl:col-span-4 xl:col-span-4 lg:col-span-4 col-span-12">
+            <div class="box overflow-hidden">
+                <div class="box-body p-0">
+                    <div class="nvqf-palette-card nvqf-ref-kpi rounded-lg p-4 flex flex-col items-stretch text-left" data-palette-index="3" data-palette-tint="true">
+                        <div class="nvqf-ref-kpi-top flex w-full items-start justify-between gap-2">
+                            <div class="nvqf-ref-kpi-icon-wrap">@include('filament.resources.dashboard.partials.nvqf-kpi-icon', ['name' => 'visit-completed'])</div>
+                            @if($cvTotal > 0)
+                                <span class="kpi-trend-chip shrink-0 chip-up">▲ {{ number_format($cvCompletionPct, 1) }}%</span>
+                            @else
+                                @include('filament.resources.dashboard.partials.kpi-trend-chip', ['key' => null, 'mom' => []])
+                            @endif
+                        </div>
+                        <h4 class="font-semibold text-2xl mb-1 text-defaulttextcolor dark:text-defaulttextcolor/70" data-id="visit-stat-convenor-completed">{{ number_format($cvCompleted) }}</h4>
+                        <p class="text-textmuted dark:text-textmuted/50 text-sm mb-0">Completed</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
         </div>
     </div>
 @elseif($userRole === 'INST_REG_ASSESSOR')
-    <div class="grid grid-cols-12 gap-x-6 mb-6">
-        <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-            <a href="{{ \App\Filament\Resources\VisitAssigned\Pages\VisitAssigned::getUrl() }}" class="text-decoration-none">
-                <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
-                    <div class="box-body">
-                        <div class="flex items-start justify-between mb-2">
-                            <div class="flex-auto">
-                                <div class="flex items-center gap-1 mb-1">
-                                    <span class="text-textmuted dark:text-textmuted/50 block">Active Visits</span>
-                                </div>
-                                <h4 class="font-medium mb-0 text-2xl">{{ number_format($assessorVisitStats['active_visits'] ?? 0) }}</h4>
-                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1">
-                                    Visits pending completion
-                                </div>
-                            </div>
-                            <div class="leading-none">
-                                <span class="avatar avatar-md avatar-rounded bg-info/10 group-hover:bg-info/20 transition-colors">
-                                    <i class="ti ti-clipboard-list text-info text-[1.5rem]"></i>
-                                </span>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between mt-3 pt-3 border-t border-defaultborder dark:border-defaultborder/10">
-                            <span class="text-textmuted dark:text-textmuted/50 text-[13px]">
-                                Click to view details
-                            </span>
-                            <i class="ti ti-arrow-narrow-right text-info text-lg group-hover:translate-x-1 transition-transform"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
+    @php
+        $asActive = (int) ($assessorVisitStats['active_visits'] ?? 0);
+        $asCompleted = (int) ($assessorVisitStats['completed_visits'] ?? 0);
+        $asTotal = $asActive + $asCompleted;
+        $asActivePct = $asTotal > 0 ? round(($asActive / $asTotal) * 100, 1) : 0.0;
+        $asCompletionPct = $asTotal > 0 ? round(($asCompleted / $asTotal) * 100, 1) : 0.0;
+    @endphp
 
-        <div class="xxl:col-span-6 xl:col-span-6 lg:col-span-6 col-span-12">
-            <a href="{{ \App\Filament\Resources\AssessorProfile\Pages\CompletedAssessments::getUrl() }}" class="text-decoration-none">
-                <div class="box overflow-hidden main-content-card hover:shadow-xl transition-all duration-300 cursor-pointer group">
-                    <div class="box-body">
-                        <div class="flex items-start justify-between mb-2">
-                            <div class="flex-auto">
-                                <div class="flex items-center gap-1 mb-1">
-                                    <span class="text-textmuted dark:text-textmuted/50 block">Completed Visits</span>
-                                </div>
-                                <h4 class="font-medium mb-0 text-2xl">{{ number_format($assessorVisitStats['completed_visits'] ?? 0) }}</h4>
-                                <div class="text-xs text-textmuted dark:text-textmuted/50 mt-1">
-                                    @php
-                                        $totalVisits = ($assessorVisitStats['active_visits'] ?? 0) + ($assessorVisitStats['completed_visits'] ?? 0);
-                                        $completionRate = $totalVisits > 0 ? round((($assessorVisitStats['completed_visits'] ?? 0) / $totalVisits) * 100, 1) : 0;
-                                    @endphp
-                                    @if($totalVisits > 0)
-                                        {{ $completionRate }}% completion rate
-                                    @else
-                                        No visits assigned yet
-                                    @endif
-                                </div>
-                            </div>
-                            <div class="leading-none">
-                                <span class="avatar avatar-md avatar-rounded bg-success/10 group-hover:bg-success/20 transition-colors">
-                                    <i class="ti ti-check-circle text-success text-[1.5rem]"></i>
-                                </span>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between mt-3 pt-3 border-t border-defaultborder dark:border-defaultborder/10">
-                            <span class="text-textmuted dark:text-textmuted/50 text-[13px]">
-                                Click to view details
-                            </span>
-                            <i class="ti ti-arrow-narrow-right text-success text-lg group-hover:translate-x-1 transition-transform"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
+    <div class="dashboard-section nvqf-ref-section mb-0" data-section="overview" style="padding-bottom: 0px !important;">
+        <div class="dashboard-section-header mb-4">
+            <div class="flex items-center justify-between gap-4 flex-wrap">
+                <h3 class="dashboard-section-title font-semibold text-lg text-defaulttextcolor dark:text-defaulttextcolor/90 flex items-center gap-2 mb-0">
+                    <i class="ri-dashboard-3-line text-primary"></i>
+                    Key Metrics
+                </h3>
+                <span class="nvqf-filter-summary-text hidden text-sm text-textmuted dark:text-textmuted/70" role="status" aria-live="polite">Year: All Years · Province: All · QAB: All · Stream: All · Date: —</span>
+            </div>
         </div>
-    </div>
-
+        <div class="dashboard-section-content">
     <div class="grid grid-cols-12 gap-x-6 mb-6">
-        <div class="col-span-12">
-            <div class="box">
-                <div class="box-header">
-                    <div class="box-title">Visit Statistics Summary</div>
-                </div>
-                <div class="box-body">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="text-center p-4 bg-light dark:bg-bodybg rounded-md">
-                            <div class="text-2xl font-semibold text-primary mb-1">
-                                {{ number_format(($assessorVisitStats['active_visits'] ?? 0) + ($assessorVisitStats['completed_visits'] ?? 0)) }}
-                            </div>
-                            <div class="text-sm text-textmuted dark:text-textmuted/50">Total Visits</div>
+        <div class="xxl:col-span-4 xl:col-span-4 lg:col-span-4 col-span-12">
+            <div class="box overflow-hidden">
+                <div class="box-body p-0">
+                    <div class="nvqf-palette-card nvqf-ref-kpi rounded-lg p-4 flex flex-col items-stretch text-left" data-palette-index="1" data-palette-tint="true">
+                        <div class="nvqf-ref-kpi-top flex w-full items-start justify-between gap-2">
+                            <div class="nvqf-ref-kpi-icon-wrap">@include('filament.resources.dashboard.partials.nvqf-kpi-icon', ['name' => 'visit-calendar'])</div>
+                            @include('filament.resources.dashboard.partials.kpi-trend-chip', ['key' => 'visitTotal', 'mom' => $visitMom])
                         </div>
-                        <div class="text-center p-4 bg-light dark:bg-bodybg rounded-md">
-                            <div class="text-2xl font-semibold text-info mb-1">
-                                {{ number_format($assessorVisitStats['active_visits'] ?? 0) }}
-                            </div>
-                            <div class="text-sm text-textmuted dark:text-textmuted/50">In Progress</div>
-                        </div>
-                        <div class="text-center p-4 bg-light dark:bg-bodybg rounded-md">
-                            <div class="text-2xl font-semibold text-success mb-1">
-                                {{ number_format($assessorVisitStats['completed_visits'] ?? 0) }}
-                            </div>
-                            <div class="text-sm text-textmuted dark:text-textmuted/50">Completed</div>
-                        </div>
+                        <h4 class="font-semibold text-2xl mb-1 text-defaulttextcolor dark:text-defaulttextcolor/70" data-id="visit-stat-assessor-total">{{ number_format($asTotal) }}</h4>
+                        <p class="text-textmuted dark:text-textmuted/50 text-sm mb-0">Total Visits</p>
                     </div>
                 </div>
             </div>
+        </div>
+        <div class="xxl:col-span-4 xl:col-span-4 lg:col-span-4 col-span-12">
+            <div class="box overflow-hidden">
+                <div class="box-body p-0">
+                    <div class="nvqf-palette-card nvqf-ref-kpi rounded-lg p-4 flex flex-col items-stretch text-left" data-palette-index="4" data-palette-tint="true">
+                        <div class="nvqf-ref-kpi-top flex w-full items-start justify-between gap-2">
+                            <div class="nvqf-ref-kpi-icon-wrap">@include('filament.resources.dashboard.partials.nvqf-kpi-icon', ['name' => 'visit-progress'])</div>
+                            @if($asTotal > 0)
+                                <span class="kpi-trend-chip shrink-0 chip-up">▲ {{ number_format($asActivePct, 1) }}%</span>
+                            @else
+                                @include('filament.resources.dashboard.partials.kpi-trend-chip', ['key' => null, 'mom' => []])
+                            @endif
+                        </div>
+                        <h4 class="font-semibold text-2xl mb-1 text-defaulttextcolor dark:text-defaulttextcolor/70" data-id="visit-stat-assessor-active">{{ number_format($asActive) }}</h4>
+                        <p class="text-textmuted dark:text-textmuted/50 text-sm mb-0">In Progress</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="xxl:col-span-4 xl:col-span-4 lg:col-span-4 col-span-12">
+            <div class="box overflow-hidden">
+                <div class="box-body p-0">
+                    <div class="nvqf-palette-card nvqf-ref-kpi rounded-lg p-4 flex flex-col items-stretch text-left" data-palette-index="3" data-palette-tint="true">
+                        <div class="nvqf-ref-kpi-top flex w-full items-start justify-between gap-2">
+                            <div class="nvqf-ref-kpi-icon-wrap">@include('filament.resources.dashboard.partials.nvqf-kpi-icon', ['name' => 'visit-completed'])</div>
+                            @if($asTotal > 0)
+                                <span class="kpi-trend-chip shrink-0 chip-up">▲ {{ number_format($asCompletionPct, 1) }}%</span>
+                            @else
+                                @include('filament.resources.dashboard.partials.kpi-trend-chip', ['key' => null, 'mom' => []])
+                            @endif
+                        </div>
+                        <h4 class="font-semibold text-2xl mb-1 text-defaulttextcolor dark:text-defaulttextcolor/70" data-id="visit-stat-assessor-completed">{{ number_format($asCompleted) }}</h4>
+                        <p class="text-textmuted dark:text-textmuted/50 text-sm mb-0">Completed</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
         </div>
     </div>
 @endif

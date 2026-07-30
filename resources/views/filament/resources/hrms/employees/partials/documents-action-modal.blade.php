@@ -1,0 +1,71 @@
+@php
+    $hasPending = count($this->pendingDocumentTypes ?? []) > 0;
+@endphp
+
+<div class="flex items-start justify-between gap-3 mb-4">
+    <div class="flex items-center gap-2 min-w-0">
+        <button type="button" class="ti-btn ti-btn-sm ti-btn-soft-secondary" wire:click="backToEmployeeMoreActionsPicker" title="{{ __('Back') }}">
+            <i class="ri-arrow-left-line"></i>
+        </button>
+        <div class="min-w-0">
+            <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Documents') }}</h3>
+            <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
+        </div>
+    </div>
+    <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors" wire:click="closeEmployeeActionModal" title="{{ __('Close') }}">
+        <i class="ri-close-line text-xl"></i>
+    </button>
+</div>
+
+<div class="hrms-pending-documents-field w-full mb-4">
+    <div class="mb-3">
+        <p class="ti-form-label mb-0.5">{{ __('Add documents') }}</p>
+        <p class="text-[11px] text-slate-500 mb-0">{{ __('Document Type and Document File are required for each row. PDF or image, max 5MB. Saved documents appear on the employee profile / view page.') }}</p>
+    </div>
+
+    @if($hasPending)
+        <div class="rounded-lg border border-slate-200 overflow-hidden bg-white shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="ti-custom-table mb-0 w-full min-w-[520px]">
+                    <thead class="bg-slate-50 border-b border-slate-100">
+                        <tr>
+                            <th class="px-4 py-2.5 text-start text-sm font-semibold text-slate-700 w-[42%]">{{ __('Document Type') }} <span class="text-danger">*</span></th>
+                            <th class="px-4 py-2.5 text-start text-sm font-semibold text-slate-700">{{ __('Document File') }} <span class="text-danger">*</span></th>
+                            <th class="px-4 py-2.5 text-end text-sm font-semibold text-slate-700 w-14"><span class="sr-only">{{ __('Remove') }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($this->pendingDocumentTypes as $key => $type)
+                            <tr wire:key="pending-doc-{{ $key }}" class="border-t border-slate-100">
+                                <td class="px-4 py-3 align-middle">
+                                    <input type="text" wire:model.blur="pendingDocumentTypes.{{ $key }}" class="form-control w-full" placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}" maxlength="100" />
+                                    @error('pendingDocumentTypes.'.$key)<span class="text-danger text-xs mt-1 block">{{ $message }}</span>@enderror
+                                </td>
+                                <td class="px-4 py-3 align-middle">
+                                    <x-reusable-file-upload wireModel="pendingDocumentFiles.{{ $key }}" :hideLabel="true" :compact="true" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" maxSize="5MB" colSpan="" />
+                                    @error('pendingDocumentFiles.'.$key)<span class="text-danger text-xs mt-1 block">{{ $message }}</span>@enderror
+                                </td>
+                                <td class="px-4 py-3 align-middle text-end">
+                                    <button type="button" wire:click="removePendingDocument('{{ $key }}')" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger"><i class="ri-delete-bin-line"></i></button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @else
+        <div class="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-center">
+            <p class="text-sm text-textmuted mb-0">{{ __('No documents added yet. Click “Add document” to upload.') }}</p>
+        </div>
+    @endif
+
+    <button type="button" wire:click="addPendingDocument" class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3">
+        <i class="ri-add-line me-1"></i>{{ __('Add document') }}
+    </button>
+</div>
+
+<div class="flex justify-end gap-2">
+    <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveDocumentsAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+</div>

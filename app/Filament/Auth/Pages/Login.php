@@ -2,31 +2,32 @@
 
 namespace App\Filament\Auth\Pages;
 
-use Filament\Auth\Pages\Login as BaseLogin;
-use Filament\Schemas\Components\Component;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Checkbox;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
+use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Facades\Filament;
-use Illuminate\Validation\ValidationException;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Component;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class Login extends BaseLogin
 {
     protected string $view = 'filament.auth.login';
-    
+
     /**
      * Auth pages rely on Filament's "simple" layout wrappers.
      * Keep them on Filament's base layout, while we load our theme assets
      * globally via Filament render hooks (tracked for Livewire Navigate).
      */
     protected static string $layout = 'filament-panels::components.layout.base';
-    
+
     // Alert properties
     public $alertMessage = '';
+
     public $alertType = ''; // 'success' or 'error'
-    
+
     public function mount(): void
     {
         // Check if session expired and show alert
@@ -35,13 +36,19 @@ class Login extends BaseLogin
             $this->alertMessage = 'Your session has expired. Please log in again.';
             session()->forget('session_expired');
         }
+
+        if (session()->has('hrms_access_denied')) {
+            $this->alertType = 'error';
+            $this->alertMessage = (string) trans('auth.failed');
+            session()->forget('hrms_access_denied');
+        }
     }
-    
+
     protected function getLayoutData(): array
     {
         return [];
     }
-    
+
     public function closeAlert(): void
     {
         $this->alertMessage = '';
@@ -75,6 +82,7 @@ class Login extends BaseLogin
     {
         return Checkbox::make('remember')
             ->label('Remember me')
+            ->inline()
             ->extraInputAttributes(['tabindex' => 3]);
     }
 
@@ -93,8 +101,8 @@ class Login extends BaseLogin
         $data = $this->form->getState();
 
         // Rate limiting check
-        $throttleKey = Str::transliterate(Str::lower($data['login']) . '|' . request()->ip());
-        
+        $throttleKey = Str::transliterate(Str::lower($data['login']).'|'.request()->ip());
+
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
             throw ValidationException::withMessages([
@@ -111,39 +119,42 @@ class Login extends BaseLogin
         // Check if user exists
         $user = \App\Models\User::where($loginType, $data['login'])->first();
 
-        if (!$user) {
+        if (! $user) {
             RateLimiter::hit($throttleKey);
             throw ValidationException::withMessages([
-                'data.login' => $loginType === 'email' 
-                    ? 'The email you entered does not match our records.' 
+                'data.login' => $loginType === 'email'
+                    ? 'The email you entered does not match our records.'
                     : 'The username you entered does not match our records.',
             ]);
         }
 
-        // Load institute user to check status
-        $user->load('instituteUser');
-        
-        // Check if user account is suspended (status = 2 in tbl_institute_users)
-        $userStatus = $user->instituteUser?->status ?? $user->status ?? 1;
-        if ($userStatus == 2) {
+        if (($user->status ?? 1) == 2) {
             RateLimiter::hit($throttleKey);
             // Show alert instead of validation error
             $this->alertType = 'error';
             $this->alertMessage = 'Your account has been suspended.';
             $this->dispatch('alert-timeout');
+
             return null;
         }
 
         // Check password
-        if (!\Illuminate\Support\Facades\Hash::check($data['password'], $user->password)) {
+        if (! \Illuminate\Support\Facades\Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($throttleKey);
             throw ValidationException::withMessages([
                 'data.password' => 'The password you entered is incorrect.',
             ]);
         }
 
+        if (! \App\Support\Hrms::mayLoginToPanel($user)) {
+            RateLimiter::hit($throttleKey);
+            throw ValidationException::withMessages([
+                'data.login' => trans('auth.failed'),
+            ]);
+        }
+
         // Attempt login through Filament's panel guard so the session persists correctly.
-        if (!Filament::auth()->attempt([$loginType => $data['login'], 'password' => $data['password']], $data['remember'] ?? false)) {
+        if (! Filament::auth()->attempt([$loginType => $data['login'], 'password' => $data['password']], $data['remember'] ?? false)) {
             RateLimiter::hit($throttleKey);
             throw ValidationException::withMessages([
                 'data.login' => trans('auth.failed'),
@@ -152,7 +163,7 @@ class Login extends BaseLogin
 
         // Clear rate limiter on success
         RateLimiter::clear($throttleKey);
-        
+
         // Regenerate session
         request()->session()->regenerate();
 

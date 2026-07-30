@@ -2,51 +2,75 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\HrmsEmployee;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Full HRMS seed path for `php artisan db:seed` / `migrate:fresh --seed`.
+     *
+     * Order matters:
+     * 1) RBAC + reference catalogs
+     * 2) Exactly 4 portal logins + linked employees (ED, DG, AD1, AD2)
+     * 3) Light module samples attached to those accounts
+     *
+     * Extra employee demo seeders (employment-type, sample, master-list, etc.)
+     * are intentionally excluded — run them manually only if needed.
      */
     public function run(): void
     {
-        // Seed trades master list
-        //$this->call(TradesTableSeeder::class);
+        $this->callSeeders([
+            // --- Platform / RBAC foundation ---
+            SysRolesSeeder::class,
+            HrmsPermissionsSeeder::class, // stable permissionId 8001+
+            HrmsOrgUnitsSeeder::class,
+            HrmsPurgeTestOrgSectionsSeeder::class,
+            HrmsPortalRbacCleanupSeeder::class, // includes HrmsRolesSeeder + HrmsRolePermissionsSeeder
 
-        // Seed legal entity types (Firm, Company, Society, etc.)
-        $this->call(\Database\Seeders\LegalEntityTypeSeeder::class);
+            // --- Reference catalogs ---
+            HrmsEmployeeTypesSeeder::class,
+            HrmsQuotasSeeder::class,
+            PakistanDistrictsSeeder::class,
+            HrmsAccommodationTypesSeeder::class,
+            HrmsChargeTypesSeeder::class,
+            HrmsAttendanceTypesSeeder::class,
+            HrmsRegularDeputationDesignationsSeeder::class,
+            HrmsContractPsdpDesignationsSeeder::class,
+            HrmsContractSppsDesignationsSeeder::class,
+            HrmsResourcePersonDesignationSeeder::class,
+            HrmsNavttcMasterDesignationsSeeder::class,
+            HrmsLeaveTypesSeeder::class,
+            HrmsSanctionedStrengthSeeder::class,
+        ]);
 
-        // Seed ownership statuses (Owner, Leased/Rented) for Lease Agreement step
-        $this->call(\Database\Seeders\OwnershipStatusSeeder::class);
+        // Only 4 portal employees — purges other demo employee/login rows.
+        HrmsEmployee::$skipDesignationPlacementValidation = true;
+        try {
+            $this->callSeeders([
+                HrmsHierarchyDemoLoginSeeder::class,
+            ]);
+        } finally {
+            HrmsEmployee::$skipDesignationPlacementValidation = false;
+        }
 
-        // Seed issuing authorities (SECP, Registrar of Firms, etc.) for Firm Registration
-        $this->call(\Database\Seeders\IssuingAuthoritySeeder::class);
+        $this->callSeeders([
+            HrmsRecruitmentDemoSeeder::class,
+            HrmsKnowledgeHubDemoSeeder::class,
+            HrmsLeaveBalancesBackfillSeeder::class,
+            HrmsEssDemoDataSeeder::class, // sample leave/attendance for AD1 only
+        ]);
+    }
 
-        // Seed application types (New Registration, Renewal)
-        $this->call(\Database\Seeders\ApplicationTypeSeeder::class);
-        
-        // Seed evaluation rubric (Proforma v2)
-        $this->call(\Database\Seeders\EvaluationRubricSeeder::class);
-
-        // Seed employment types (tbl_ref_jobs) for Profile convenor and Administrative Staff
-        $this->call(\Database\Seeders\JobSeeder::class);
-
-        // Seed core sys_roles for institute registration RBAC
-        $this->call(\Database\Seeders\SysRolesSeeder::class);
-
-        // Seed AMS login users
-        $this->call(\Database\Seeders\AmsLoginUsersSeeder::class);
-
-        // Seed AMS permissions
-        $this->call(\Database\Seeders\AmsPermissionsSeeder::class);
-
-        // Seed AMS role-permission matrix
-        $this->call(\Database\Seeders\AmsRolePermissionsSeeder::class);
-
-        // Seed AMS user-role assignments
-        $this->call(\Database\Seeders\AmsUserRolesSeeder::class);
+    /**
+     * @param  list<class-string<Seeder>>  $seeders
+     */
+    private function callSeeders(array $seeders): void
+    {
+        foreach ($seeders as $seeder) {
+            if (class_exists($seeder)) {
+                $this->call($seeder);
+            }
+        }
     }
 }

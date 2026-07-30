@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsQuotas\Schemas;
+
+use App\Filament\Resources\Concerns\HrmsFormLayout;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+
+final class HrmsQuotaForm
+{
+    public static function configure(Schema $schema, bool $isCreate = false): Schema
+    {
+        $cols = HrmsFormLayout::sectionColumns();
+
+        return $schema
+            ->components([
+                Section::make('Quota')
+                    ->schema([
+                        TextInput::make('name')
+                            ->label('Name')
+                            ->required()
+                            ->maxLength(100)
+                            ->placeholder('Enter name'),
+                        Select::make('status')
+                            ->label('Status')
+                            ->options([
+                                'active' => 'Active',
+                                'inactive' => 'Inactive',
+                            ])
+                            ->native(true)
+                            ->required(! $isCreate)
+                            ->visible(! $isCreate),
+                    ])
+                    ->columns($cols),
+            ]);
+    }
+}

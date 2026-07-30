@@ -33,6 +33,18 @@ select {
   @apply py-3 px-4 pe-9 block w-full border-gray-200 rounded-sm text-sm focus:border-primary focus:ring-primary dark:dark:bg-bodybg dark:border-white/10 dark:text-white/70;
 }
 
+/* Table pagination “rows per page”: avoid native dropdown chevron overlapping digits when width is auto */
+select.ti-form-select--table-page-size {
+  min-width: 3.5rem !important;
+  width: auto !important;
+  max-width: 8rem;
+  min-height: 2rem !important;
+  height: 2rem !important;
+  padding: 0.25rem 2.75rem 0.25rem 0.625rem !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+}
+
 .ti-form-select-label {
   @apply block text-[0.8rem] font-medium mb-2 dark:text-white;
 }

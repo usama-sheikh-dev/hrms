@@ -1,11 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\ChangePassword\Pages;
 
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class ChangePassword extends Page
 {
@@ -19,29 +22,37 @@ class ChangePassword extends Page
 
     protected static ?string $slug = 'change-password';
 
-    protected string $view = 'filament.resources.changepassword.chage-password';
+    protected string $view = 'filament.resources.changepassword.change-password';
 
-    // Use custom layout like Dashboard
+    public string $current_password = '';
+
+    public string $new_password = '';
+
+    public string $new_password_confirmation = '';
+
+    public string $alertMessage = '';
+
+    public string $alertType = '';
+
     public function getLayout(): string
     {
         return 'layouts.filament-master';
     }
 
-    public $current_password = '';
-    public $new_password = '';
-    public $new_password_confirmation = '';
-    public $alertMessage = '';
-    public $alertType = ''; // 'success' or 'error'
+    public static function canAccess(): bool
+    {
+        return Auth::check();
+    }
 
-    public function updatePassword()
+    public function updatePassword(): void
     {
         try {
             $user = Auth::user();
 
             $validated = $this->validate([
-                'current_password' => ['required', 'string', function ($attribute, $value, $fail) use ($user) {
-                    if (!Hash::check($value, $user->password)) {
-                        $fail('The current password is incorrect.');
+                'current_password' => ['required', 'string', function ($attribute, $value, $fail) use ($user): void {
+                    if (! Hash::check($value, $user->password)) {
+                        $fail(__('The current password is incorrect.'));
                     }
                 }],
                 'new_password' => ['required', 'string', 'confirmed', Password::defaults()],
@@ -50,38 +61,26 @@ class ChangePassword extends Page
             $user->password = Hash::make($validated['new_password']);
             $user->save();
 
-            // Clear password fields
-            $this->current_password = '';
-            $this->new_password = '';
-            $this->new_password_confirmation = '';
+            $this->reset(['current_password', 'new_password', 'new_password_confirmation']);
 
             $this->alertType = 'success';
-            $this->alertMessage = 'Password changed successfully!';
-            
-            // Clear alert after 5 seconds
+            $this->alertMessage = __('Password changed successfully.');
             $this->dispatch('alert-timeout');
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            $this->alertType = 'error';
-            // Get first validation error message
+        } catch (ValidationException $e) {
             $errors = $e->errors();
-            $this->alertMessage = !empty($errors) ? reset($errors)[0] : 'Validation failed. Please check your input.';
-            $this->dispatch('alert-timeout');
-        } catch (\Exception $e) {
             $this->alertType = 'error';
-            $this->alertMessage = 'An error occurred while changing your password.';
+            $this->alertMessage = ! empty($errors) ? (string) reset($errors)[0] : __('Validation failed. Please check your input.');
+            $this->dispatch('alert-timeout');
+        } catch (\Throwable) {
+            $this->alertType = 'error';
+            $this->alertMessage = __('An error occurred while changing your password.');
             $this->dispatch('alert-timeout');
         }
     }
 
-    public function closeAlert()
+    public function closeAlert(): void
     {
         $this->alertMessage = '';
         $this->alertType = '';
     }
-
-    public static function canAccess(): bool
-    {
-        return Auth::check();
-    }
 }
-

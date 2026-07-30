@@ -29,9 +29,6 @@
 <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}" data-navigate-track="reload"></script>
 <script src="{{ asset('build/assets/sticky.js') }}" data-navigate-track="reload"></script>
 
-        <!-- Sales Dashboard --> 
-        <script type="module" src="{{ Vite::asset('resources/assets/js/sales-dashboard.js') }}" data-navigate-track="reload"></script>
-
 <!-- APP JS -->
 <script type="module" src="{{ Vite::asset('resources/js/app.js') }}" data-navigate-track="reload"></script>
 

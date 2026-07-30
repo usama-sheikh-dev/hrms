@@ -1,4 +1,4 @@
-{{-- Text size control for NVQF / registration dashboards (requires #nvqf-dashboard-root + nvqf-text-size-control.js) --}}
+{{-- Text size control for HRMS / NVQF dashboards (requires nvqf-text-size-control.js) --}}
 <div class="relative nvqf-text-size-control">
     <button type="button"
             id="nvqf-text-size-trigger"

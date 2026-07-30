@@ -12,7 +12,7 @@
     'required' => false,
     'errorKey' => null, // Error key for validation (e.g., 'data.field_name')
     'colSpan' => 'xl:col-span-12 col-span-12', // Default to full width
-    'helperText' => 'Hold Ctrl/Cmd to select multiple options.',
+    'helperText' => null,
     'defer' => true, // If true, uses wire:model.defer (no server calls on selection), if false uses $wire.set() (immediate sync)
 ])
 
@@ -113,11 +113,12 @@
                         :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
                         @click="toggleOption(option)"
                     >
-                        <input 
-                            type="checkbox" 
+                        <input
+                            type="checkbox"
                             :checked="isSelected(option[valueField])"
-                            class="form-check-input"
-                            @change.stop="toggleOption(option)"
+                            class="form-check-input pointer-events-none shrink-0"
+                            tabindex="-1"
+                            aria-hidden="true"
                         >
                         <span class="text-defaulttextcolor dark:text-white flex-1" x-text="option[displayField]"></span>
                     </li>
@@ -135,11 +136,12 @@
                                 :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
                                 @click="toggleOption(option)"
                             >
-                                <input 
-                                    type="checkbox" 
+                                <input
+                                    type="checkbox"
                                     :checked="isSelected(option[valueField])"
-                                    class="form-check-input"
-                                    @change.stop="toggleOption(option)"
+                                    class="form-check-input pointer-events-none shrink-0"
+                                    tabindex="-1"
+                                    aria-hidden="true"
                                 >
                                 <span class="text-defaulttextcolor dark:text-white flex-1" x-text="option[displayField]"></span>
                             </li>

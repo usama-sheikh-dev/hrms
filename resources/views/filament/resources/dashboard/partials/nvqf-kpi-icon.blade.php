@@ -11,6 +11,7 @@
 @endphp
 @switch($name)
     @case('institute')
+        {{-- Same paths as sidebar “Institutes” menu icon --}}
         <svg xmlns="http://www.w3.org/2000/svg" class="{{ $svgClass }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="3" width="20" height="14" rx="2" />
             <path d="M8 21h8M12 17v4" />
@@ -61,6 +62,44 @@
             <path d="M4 20a8 8 0 0 1 16 0" />
         </svg>
         @break
+    @case('enrollment-cap')
+        <svg xmlns="http://www.w3.org/2000/svg" class="{{ $svgClass }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5" />
+        </svg>
+        @break
+    @case('convenor-clipboard')
+        <svg xmlns="http://www.w3.org/2000/svg" class="{{ $svgClass }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+            <rect x="8" y="2" width="8" height="4" rx="1" />
+            <path d="M9 14h6M9 18h4" />
+        </svg>
+        @break
+    @case('staff-briefcase')
+        <svg xmlns="http://www.w3.org/2000/svg" class="{{ $svgClass }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="7" width="20" height="14" rx="2" />
+            <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+        </svg>
+        @break
+    @case('visit-calendar')
+        <svg xmlns="http://www.w3.org/2000/svg" class="{{ $svgClass }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+            <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" />
+        </svg>
+        @break
+    @case('visit-progress')
+        <svg xmlns="http://www.w3.org/2000/svg" class="{{ $svgClass }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 6v6l4 2" />
+        </svg>
+        @break
+    @case('visit-completed')
+        <svg xmlns="http://www.w3.org/2000/svg" class="{{ $svgClass }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9 12l2 2 4-4" />
+        </svg>
+        @break
     @case('qualifications-book')
         <svg xmlns="http://www.w3.org/2000/svg" class="{{ $svgClass }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -93,7 +132,7 @@
         @break
     @case('classroom')
         <svg xmlns="http://www.w3.org/2000/svg" class="{{ $svgClass }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 22V4a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v18" />
+            <path d="M4 22V4a1 1 0 0 1 1-1h14a1 1 0 0 1 1v18" />
             <path d="M4 12h16" />
             <path d="M10 8h4" />
         </svg>

@@ -3,12 +3,12 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Traits\HasUserRoles;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use App\Traits\HasUserRoles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * @method bool hasRole(string|int|array $role, ?string $scopeType = null, ?int $scopeId = null)
@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasUserRoles;
+    use HasFactory, HasUserRoles, Notifiable;
 
     /**
      * The table associated with the model (login table for authentication).
@@ -60,6 +60,7 @@ class User extends Authenticatable
         'username',
         'email',
         'password',
+        'profilePicture',
         'rememberToken',     // Maps from 'remember_token'
         'emailVerifiedAt',   // Maps from 'email_verified_at'
         'systemId',          // Maps from 'system_id'
@@ -96,8 +97,6 @@ class User extends Authenticatable
     /**
      * Get the name of the "remember me" token column.
      * Override Laravel's default 'remember_token' to use 'rememberToken' (camelCase).
-     *
-     * @return string
      */
     public function getRememberTokenName(): string
     {
@@ -108,6 +107,7 @@ class User extends Authenticatable
      * Custom timestamp column names (camelCase instead of snake_case).
      */
     const CREATED_AT = 'createdAt';
+
     const UPDATED_AT = 'updatedAt';
 
     /**
@@ -140,6 +140,10 @@ class User extends Authenticatable
      */
     public function getApproveAttribute()
     {
+        if (! Schema::hasTable('tbl_institute_users')) {
+            return null;
+        }
+
         return $this->instituteUser?->approve ?? null;
     }
 
@@ -148,6 +152,10 @@ class User extends Authenticatable
      */
     public function getOtpAttribute()
     {
+        if (! Schema::hasTable('tbl_institute_users')) {
+            return null;
+        }
+
         return $this->instituteUser?->otp ?? null;
     }
 
@@ -156,6 +164,10 @@ class User extends Authenticatable
      */
     public function getOtpExpiresAtAttribute()
     {
+        if (! Schema::hasTable('tbl_institute_users')) {
+            return null;
+        }
+
         return $this->instituteUser?->otpExpiresAt ?? null;
     }
 
@@ -164,15 +176,44 @@ class User extends Authenticatable
      */
     public function getOtpVerifiedAttribute()
     {
+        if (! Schema::hasTable('tbl_institute_users')) {
+            return false;
+        }
+
         return $this->instituteUser?->otpVerified ?? false;
     }
 
     /**
-     * Get the 'profilePicture' from tbl_institute_users.
+     * Profile picture path (institute user, login.profilePicture, or linked HRMS employee).
      */
-    public function getProfilePictureAttribute()
+    public function getProfilePictureAttribute(): ?string
     {
-        return $this->instituteUser?->profilePicture ?? null;
+        if (Schema::hasTable('tbl_institute_users')) {
+            $this->loadMissing('instituteUser');
+            $fromInstitute = $this->instituteUser?->profilePicture;
+            if (filled($fromInstitute)) {
+                return $fromInstitute;
+            }
+        }
+
+        if (Schema::hasColumn($this->getTable(), 'profilePicture')) {
+            $fromLogin = $this->attributes['profilePicture'] ?? null;
+            if (filled($fromLogin)) {
+                return $fromLogin;
+            }
+        }
+
+        if (Schema::hasTable('hrms_employees')) {
+            $fromEmployee = HrmsEmployee::query()
+                ->where('uid', (int) $this->getAuthIdentifier())
+                ->value('profilePhoto');
+
+            if (filled($fromEmployee)) {
+                return $fromEmployee;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -196,6 +237,7 @@ class User extends Authenticatable
      * Get the facilities compliance (consolidated basic info) for this user.
      * Note: This relationship is accessed through InstituteUser now.
      * Use: $user->instituteUser->regFacilitiesCompliance instead
+     *
      * @deprecated Access through InstituteUser instead
      */
     public function regFacilitiesCompliance()
@@ -212,27 +254,10 @@ class User extends Authenticatable
     }
 
     /**
-     * Get the convenor info for this user.
-     * Note: tbl_conveners_info uses 'uid' (FK to login.loginId).
-     */
-    public function convenorInfo()
-    {
-        return $this->hasOne(ConvenorInfo::class, 'uid', 'loginId');
-    }
-
-    /**
-     * Get the assessor info for this user.
-     * Note: tbl_assessors_basic_profile uses 'uid' (FK to login.loginId).
-     */
-    public function assessorInfo()
-    {
-        return $this->hasOne(AssessorInfo::class, 'uid', 'loginId');
-    }
-
-    /**
      * Get the applications for this user.
      * Note: This relationship is accessed through InstituteUser now.
      * Use: $user->instituteUser->applications instead
+     *
      * @deprecated Access through InstituteUser instead
      */
     public function applications()
@@ -265,16 +290,16 @@ class User extends Authenticatable
     public function save(array $options = [])
     {
         $saved = parent::save($options);
-        
+
         // If this is an institute user, also update tbl_institute_users
-        if ($saved && $this->instituteUser) {
+        if ($saved && Schema::hasTable('tbl_institute_users') && $this->instituteUser) {
             // Sync basic fields to institute user table
             $this->instituteUser->update([
                 'name' => $this->Name,
                 'email' => $this->email,
             ]);
         }
-        
+
         return $saved;
     }
 
@@ -285,17 +310,17 @@ class User extends Authenticatable
     public static function createWithInstituteUser(array $loginData, array $instituteUserData = [])
     {
         DB::beginTransaction();
-        
+
         try {
             // Create login record
             $login = static::create($loginData);
-            
+
             // Create institute user record
             $instituteUserData['uid'] = $login->loginId;
             $instituteUser = InstituteUser::create($instituteUserData);
-            
+
             DB::commit();
-            
+
             // Reload the login record with institute user relationship
             return $login->load('instituteUser');
         } catch (\Exception $e) {
@@ -303,5 +328,4 @@ class User extends Authenticatable
             throw $e;
         }
     }
-    
 }

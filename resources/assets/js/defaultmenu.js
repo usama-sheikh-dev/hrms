@@ -4,7 +4,32 @@ const ANIMATION_DURATION = 300;
 
 /** Persisted sidebar rail width (desktop): "1" = collapsed strip, "0"/missing = expanded (default). */
 const NVQF_SIDEBAR_RAIL_KEY = "nvqf.sidebar.railCollapsed";
+const NVQF_SIDEBAR_TRANSITION_MS = 300;
 let nvqfSidebarRailPreferenceReady = false;
+let nvqfSidebarTransitionLock = false;
+
+/** Throttle window resize work — avoids layout thrash / “Page unresponsive” */
+let resizeMenuRafId = null;
+
+function parseCssPx(val) {
+  const n = parseFloat(String(val ?? "").trim());
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Vertical icon/menu rail collapsed (narrow strip) — do not run horizontal main-menu scroll math */
+function isVerticalSidebarCollapsed() {
+  const html = document.documentElement;
+  if (html.getAttribute("data-nav-layout") !== "vertical") {
+    return false;
+  }
+  const t = html.getAttribute("data-toggled") || "";
+  return (
+    t === "icon-click-closed" ||
+    t === "menu-click-closed" ||
+    t === "icon-hover-closed" ||
+    t === "menu-hover-closed"
+  );
+}
 
 const sidebar = document.getElementById("sidebar");
 let mainContentDiv = document.querySelector(".main-content");
@@ -51,8 +76,20 @@ class PopperObject {
       false
     );
 
+    /* Coalesce Popper updates — ResizeObserver can fire many times during sidebar width transitions and freezes the tab. */
+    let popperRoRafId = null;
     const ro = new ResizeObserver(() => {
-      this.instance.update();
+      if (popperRoRafId != null) {
+        cancelAnimationFrame(popperRoRafId);
+      }
+      popperRoRafId = requestAnimationFrame(() => {
+        popperRoRafId = null;
+        try {
+          this.instance.update();
+        } catch (_) {
+          /* instance disposed */
+        }
+      });
     });
 
     ro.observe(this.popperTarget);
@@ -254,7 +291,6 @@ const defaultOpenMenus = document.querySelectorAll(".slide.has-sub.open");
 defaultOpenMenus.forEach((element) => {
   element.lastElementChild.style.display = "block";
 });
-
 /**
  * handle top level submenu click
  */
@@ -313,26 +349,6 @@ innerLevelItems.forEach((element) => {
  * menu styles
  */
 
-window.addEventListener("resize", () => {
-
-  let mainContent = document.querySelector(".main-content");
-
-  setTimeout(() => {
-
-    if (window.innerWidth <= 992) {
-
-      mainContent.addEventListener("click", menuClose);
-
-    } else {
-
-      mainContent.removeEventListener("click", menuClose);
-
-    }
-
-  }, 100);
-
-});
-
 let headerToggleBtn, WindowPreSize;
 (() => {
   let html = document.querySelector("html");
@@ -367,9 +383,6 @@ let headerToggleBtn, WindowPreSize;
   }
 
   window.addEventListener("resize", ResizeMenu);
-  window.addEventListener("resize", () => {
-    syncNvqfSidebarFooterToggle();
-  });
   switcherArrowFn();
 
   if (
@@ -395,13 +408,23 @@ let headerToggleBtn, WindowPreSize;
   
   toggleSidemenu();
 
-  /* Initial toggleSidemenu() flips icon/menu-click to "closed"; keep sidebar expanded on first paint for default vertical + click rails. */
+  /* Initial toggleSidemenu() flips icon/menu-click to "closed"; undo for first paint when using click rails without vertical theme branch. */
   if (
-    html.getAttribute("data-vertical-style") === "default" &&
+    (!html.getAttribute("data-vertical-style") ||
+      html.getAttribute("data-vertical-style") === "default") &&
     (html.getAttribute("data-nav-style") === "icon-click" ||
       html.getAttribute("data-nav-style") === "menu-click")
   ) {
     html.removeAttribute("data-toggled");
+  }
+
+  /* Prior sessions ran case "default" → iconOverayFn() and left overlay vertical style; strip it so rail toggle stays stable. */
+  if (
+    (html.getAttribute("data-nav-style") === "icon-click" ||
+      html.getAttribute("data-nav-style") === "menu-click") &&
+    html.getAttribute("data-vertical-style") === "overlay"
+  ) {
+    html.removeAttribute("data-vertical-style");
   }
 
   applyNvqfSidebarRailFromStorage();
@@ -419,9 +442,37 @@ let headerToggleBtn, WindowPreSize;
   }
 
   nvqfSidebarRailPreferenceReady = true;
+
+  // Boot-time toggleSidemenu() closes every submenu (incl. Organization), then may
+  // clear data-toggled so the rail looks expanded again — restore active parents.
+  restoreActiveSidebarSubmenusAfterBoot();
 })();
 
-export function ResizeMenu() {
+function isNvqfSidebarRailCollapsedState(toggledAttr) {
+  return (
+    toggledAttr === "icon-click-closed" ||
+    toggledAttr === "menu-click-closed" ||
+    toggledAttr === "icon-hover-closed" ||
+    toggledAttr === "menu-hover-closed" ||
+    toggledAttr === "close"
+  );
+}
+
+function restoreActiveSidebarSubmenusAfterBoot() {
+  const run = () => {
+    const t = document.documentElement.getAttribute("data-toggled");
+    if (isNvqfSidebarRailCollapsedState(t)) {
+      return;
+    }
+    setNavActive();
+    keepActiveSidebarSubmenusOpen();
+  };
+  run();
+  requestAnimationFrame(run);
+  window.setTimeout(run, 50);
+  window.setTimeout(run, 200);
+}
+function resizeMenuImpl() {
   let html = document.querySelector("html");
   let mainContent = document.querySelector(".main-content");
 
@@ -429,7 +480,7 @@ export function ResizeMenu() {
   if (WindowPreSize.length > 2) {
     WindowPreSize.shift();
   }
-  if (WindowPreSize.length > 1) {
+  if (mainContent && WindowPreSize.length > 1) {
     if (
       WindowPreSize[WindowPreSize.length - 1] < 992 &&
       WindowPreSize[WindowPreSize.length - 2] >= 992
@@ -469,19 +520,45 @@ export function ResizeMenu() {
     }
   }
   checkHoriMenu();
-  if(WindowPreSize[WindowPreSize.length - 1] >= 992 && localStorage.xintranavstyles == 'menu-click'){
-
-    html.removeAttribute("data-toggled")
-
+  if (
+    WindowPreSize[WindowPreSize.length - 1] >= 992 &&
+    localStorage.xintranavstyles == "menu-click"
+  ) {
+    html.removeAttribute("data-toggled");
   }
+}
+
+export function ResizeMenu() {
+  if (resizeMenuRafId != null) {
+    cancelAnimationFrame(resizeMenuRafId);
+  }
+  resizeMenuRafId = requestAnimationFrame(() => {
+    resizeMenuRafId = null;
+    resizeMenuImpl();
+    syncNvqfSidebarFooterToggle();
+  });
 }
 function menuClose() {
   let html = document.querySelector("html");
   html.setAttribute("data-toggled", "close");
-  document.querySelector("#responsive-overlay").classList.remove("active");
+  const overlay = document.querySelector("#responsive-overlay");
+  if (overlay) {
+    overlay.classList.remove("active");
+  }
 }
 export function toggleSidemenu() {
   let html = document.querySelector("html");
+  if (!sidebar || !html) {
+    return;
+  }
+
+  if (isNvqfDesktopRailNav()) {
+    if (nvqfSidebarTransitionLock) {
+      return;
+    }
+    beginNvqfSidebarTransition();
+  }
+
   let sidemenuType = html.getAttribute("data-nav-layout");
 
   if (window.innerWidth >= 992) {
@@ -489,7 +566,9 @@ export function toggleSidemenu() {
       sidebar.removeEventListener("mouseenter", mouseEntered);
       sidebar.removeEventListener("mouseleave", mouseLeave);
       sidebar.removeEventListener("click", icontextOpen);
-      mainContentDiv.removeEventListener("click", icontextClose);
+      if (mainContentDiv) {
+        mainContentDiv.removeEventListener("click", icontextClose);
+      }
       let sidemenulink = document.querySelectorAll(
         ".main-menu li > .side-menu__item"
       );
@@ -498,6 +577,16 @@ export function toggleSidemenu() {
       );
 
       let verticalStyle = html.getAttribute("data-vertical-style");
+      const navStyleEarly = html.getAttribute("data-nav-style");
+      /* icon-click / menu-click rail uses only data-toggled (*-closed). Running overlay/icontext/etc.
+         vertical branches first overwrites that state and breaks expand/collapse (and can thrash layout). */
+      const skipVerticalStyleBranch =
+        (navStyleEarly === "icon-click" || navStyleEarly === "menu-click") &&
+        (!verticalStyle ||
+          verticalStyle === "default" ||
+          verticalStyle === "overlay");
+
+      if (!skipVerticalStyleBranch) {
       switch (verticalStyle) {
         // closed
         case "closed":
@@ -597,12 +686,16 @@ export function toggleSidemenu() {
           html.removeAttribute("data-toggled");
           break;
       }
+      }
       let menuclickStyle = html.getAttribute("data-nav-style");
       switch (menuclickStyle) {
         case "menu-click":
           if (html.getAttribute("data-toggled") === "menu-click-closed") {
             html.removeAttribute("data-toggled");
+            setNavActive();
+            keepActiveSidebarSubmenusOpen();
           } else {
+            closeOpenNvqfSidebarSubmenus();
             html.setAttribute("data-toggled", "menu-click-closed");
           }
           break;
@@ -610,6 +703,7 @@ export function toggleSidemenu() {
           if (html.getAttribute("data-toggled") === "menu-hover-closed") {
             html.removeAttribute("data-toggled");
             setNavActive();
+            keepActiveSidebarSubmenusOpen();
           } else {
             html.setAttribute("data-toggled", "menu-hover-closed");
             clearNavDropdown();
@@ -618,7 +712,10 @@ export function toggleSidemenu() {
         case "icon-click":
           if (html.getAttribute("data-toggled") === "icon-click-closed") {
             html.removeAttribute("data-toggled");
+            setNavActive();
+            keepActiveSidebarSubmenusOpen();
           } else {
+            closeOpenNvqfSidebarSubmenus();
             html.setAttribute("data-toggled", "icon-click-closed");
           }
           break;
@@ -626,6 +723,7 @@ export function toggleSidemenu() {
           if (html.getAttribute("data-toggled") === "icon-hover-closed") {
             html.removeAttribute("data-toggled");
             setNavActive();
+            keepActiveSidebarSubmenusOpen();
           } else {
             html.setAttribute("data-toggled", "icon-hover-closed");
             clearNavDropdown();
@@ -644,29 +742,113 @@ export function toggleSidemenu() {
         if (
           document.querySelector("html").getAttribute("data-toggled") == "open"
         ) {
-          document.querySelector("#responsive-overlay").classList.add("active");
-          document
-            .querySelector("#responsive-overlay")
-            .addEventListener("click", () => {
-              document
-                .querySelector("#responsive-overlay")
-                .classList.remove("active");
-              menuClose();
-            });
-        }
-        window.addEventListener("resize", () => {
-          if (window.innerWidth >= 992) {
-            document
-              .querySelector("#responsive-overlay")
-              .classList.remove("active");
+          const ov = document.querySelector("#responsive-overlay");
+          if (ov) {
+            ov.classList.add("active");
+            ov.addEventListener(
+              "click",
+              () => {
+                ov.classList.remove("active");
+                menuClose();
+              },
+              { once: true }
+            );
           }
-        });
+        }
+        if (!window.__nvqfOverlayResizeBound) {
+          window.__nvqfOverlayResizeBound = true;
+          window.addEventListener("resize", function nvqfOverlayResizeToDesktop() {
+            if (window.innerWidth >= 992) {
+              const ov = document.querySelector("#responsive-overlay");
+              if (ov) {
+                ov.classList.remove("active");
+              }
+            }
+          });
+        }
       }, 100);
     } else {
       html.setAttribute("data-toggled", "close");
     }
   }
+  if (!isNvqfDesktopRailNav()) {
+    requestAnimationFrame(() => {
+      syncNvqfSidebarFooterToggle();
+    });
+  }
+}
+
+function isNvqfDesktopRailNav() {
+  const html = document.documentElement;
+  return (
+    window.innerWidth >= 992 &&
+    html.getAttribute("data-nav-layout") === "vertical" &&
+    ["icon-click", "menu-click", "icon-hover", "menu-hover"].includes(
+      html.getAttribute("data-nav-style") || ""
+    )
+  );
+}
+
+function closeOpenNvqfSidebarSubmenus() {
+  document.querySelectorAll(".slide.has-sub.open").forEach((slide) => {
+    // Keep Organization (and any keep-open parents) marked so we can restore after rail expand.
+    if (slide.getAttribute("data-nvqf-keep-open") === "1") {
+      const menu = slide.querySelector(":scope > .slide-menu");
+      if (menu) {
+        menu.style.display = "none";
+      }
+      return;
+    }
+    slide.classList.remove("open");
+  });
+  document.querySelectorAll(".slide-menu").forEach((menu) => {
+    const parentSlide = menu.closest(".slide.has-sub");
+    if (parentSlide && parentSlide.getAttribute("data-nvqf-keep-open") === "1") {
+      menu.style.display = "none";
+      return;
+    }
+    menu.style.display = "none";
+  });
+}
+
+function finalizeNvqfSidebarTransition() {
+  nvqfSidebarTransitionLock = false;
+  document.documentElement.classList.remove("nvqf-sidebar-transitioning");
   syncNvqfSidebarFooterToggle();
+}
+
+function beginNvqfSidebarTransition() {
+  if (!isNvqfDesktopRailNav()) {
+    return;
+  }
+
+  nvqfSidebarTransitionLock = true;
+  const html = document.documentElement;
+  const rail = document.querySelector(".app-sidebar.nvqf-sidebar");
+  html.classList.add("nvqf-sidebar-transitioning");
+
+  if (!rail) {
+    finalizeNvqfSidebarTransition();
+    return;
+  }
+
+  let finished = false;
+  const finish = () => {
+    if (finished) {
+      return;
+    }
+    finished = true;
+    rail.removeEventListener("transitionend", onTransitionEnd);
+    finalizeNvqfSidebarTransition();
+  };
+  const onTransitionEnd = (event) => {
+    if (event.target === rail && event.propertyName === "width") {
+      finish();
+    }
+  };
+
+  rail.addEventListener("transitionend", onTransitionEnd);
+  window.setTimeout(finish, NVQF_SIDEBAR_TRANSITION_MS + 50);
 }
 
 function applyNvqfSidebarRailFromStorage() {
@@ -719,10 +901,11 @@ function persistNvqfSidebarRailPreference() {
 
 function syncNvqfSidebarFooterToggle() {
   const btn = document.querySelector(".nvqf-sidebar-collapse-btn");
+  const html = document.documentElement;
   if (!btn) {
+    syncNvqfSidebarCollapsedTooltips();
     return;
   }
-  const html = document.documentElement;
   let collapsed = false;
   if (window.innerWidth < 992) {
     collapsed = html.getAttribute("data-toggled") === "close";
@@ -744,6 +927,178 @@ function syncNvqfSidebarFooterToggle() {
   btn.setAttribute("title", title);
   btn.setAttribute("aria-label", title);
   persistNvqfSidebarRailPreference();
+  syncNvqfSidebarCollapsedTooltips();
+}
+
+let nvqfSidebarTooltipEl = null;
+const nvqfSidebarTooltipBound = new WeakSet();
+
+function isNvqfSidebarRailCollapsed() {
+  if (window.innerWidth < 992) {
+    return false;
+  }
+  const t = document.documentElement.getAttribute("data-toggled");
+  if (
+    t === "menu-click-closed" ||
+    t === "icon-click-closed" ||
+    t === "menu-hover-closed" ||
+    t === "icon-hover-closed"
+  ) {
+    return true;
+  }
+  const rail = document.querySelector(".app-sidebar.nvqf-sidebar");
+  if (rail) {
+    const w = rail.getBoundingClientRect().width;
+    return w > 0 && w <= 96;
+  }
+  return false;
+}
+
+function ensureNvqfSidebarTooltip() {
+  if (!nvqfSidebarTooltipEl) {
+    nvqfSidebarTooltipEl = document.createElement("div");
+    nvqfSidebarTooltipEl.className = "nvqf-sidebar-menu-tooltip";
+    nvqfSidebarTooltipEl.setAttribute("role", "tooltip");
+    nvqfSidebarTooltipEl.setAttribute("aria-hidden", "true");
+    document.body.appendChild(nvqfSidebarTooltipEl);
+  }
+  return nvqfSidebarTooltipEl;
+}
+
+function hideNvqfSidebarTooltip() {
+  if (!nvqfSidebarTooltipEl) {
+    return;
+  }
+  nvqfSidebarTooltipEl.classList.remove("is-visible");
+  nvqfSidebarTooltipEl.setAttribute("aria-hidden", "true");
+}
+
+function showNvqfSidebarTooltip(anchor, label) {
+  const tip = ensureNvqfSidebarTooltip();
+  tip.textContent = label;
+  tip.classList.add("is-visible");
+  tip.setAttribute("aria-hidden", "false");
+  const rect = anchor.getBoundingClientRect();
+  const top = rect.top + rect.height / 2;
+  const left = rect.right + 10;
+  tip.style.top = `${Math.max(8, top)}px`;
+  tip.style.left = `${left}px`;
+  tip.style.transform = "translateY(-50%)";
+}
+
+function bindNvqfSidebarTooltip(item) {
+  if (nvqfSidebarTooltipBound.has(item)) {
+    return;
+  }
+  const labelEl = item.querySelector(".side-menu__label");
+  if (!labelEl) {
+    return;
+  }
+  const label = labelEl.textContent.trim();
+  if (!label) {
+    return;
+  }
+
+  nvqfSidebarTooltipBound.add(item);
+  item.addEventListener("mouseenter", () => {
+    if (!isNvqfSidebarRailCollapsed()) {
+      return;
+    }
+    showNvqfSidebarTooltip(item, label);
+  });
+  item.addEventListener("mouseleave", hideNvqfSidebarTooltip);
+  item.addEventListener("focus", () => {
+    if (!isNvqfSidebarRailCollapsed()) {
+      return;
+    }
+    showNvqfSidebarTooltip(item, label);
+  });
+  item.addEventListener("blur", hideNvqfSidebarTooltip);
+}
+
+let nvqfSidebarTooltipDelegationBound = false;
+
+function initNvqfSidebarCollapsedTooltips() {
+  const sidebar = document.querySelector(".app-sidebar.nvqf-sidebar");
+  if (!sidebar) {
+    return;
+  }
+
+  sidebar
+    .querySelectorAll(".main-menu .side-menu__item")
+    .forEach((item) => {
+      const labelEl = item.querySelector(".side-menu__label");
+      if (labelEl) {
+        const label = labelEl.textContent.trim();
+        if (label) {
+          item.setAttribute("data-nav-label", label);
+        }
+      }
+      bindNvqfSidebarTooltip(item);
+    });
+
+  if (!nvqfSidebarTooltipDelegationBound) {
+    nvqfSidebarTooltipDelegationBound = true;
+    sidebar.addEventListener("mouseover", (event) => {
+      const item = event.target.closest(".main-menu .side-menu__item");
+      if (!item || !sidebar.contains(item)) {
+        return;
+      }
+      if (!isNvqfSidebarRailCollapsed()) {
+        hideNvqfSidebarTooltip();
+        return;
+      }
+      const label =
+        item.getAttribute("data-nav-label") ||
+        item.querySelector(".side-menu__label")?.textContent.trim();
+      if (label) {
+        showNvqfSidebarTooltip(item, label);
+      }
+    });
+    sidebar.addEventListener("mouseleave", (event) => {
+      if (!event.relatedTarget || !sidebar.contains(event.relatedTarget)) {
+        hideNvqfSidebarTooltip();
+      }
+    });
+    const scrollEl = sidebar.querySelector("#sidebar-scroll");
+    if (scrollEl) {
+      scrollEl.addEventListener("scroll", hideNvqfSidebarTooltip, {
+        passive: true,
+      });
+    }
+  }
+
+  if (!isNvqfSidebarRailCollapsed()) {
+    hideNvqfSidebarTooltip();
+  }
+}
+
+function syncNvqfSidebarCollapsedTooltips() {
+  initNvqfSidebarCollapsedTooltips();
+  if (!isNvqfSidebarRailCollapsed()) {
+    hideNvqfSidebarTooltip();
+  }
+}
+
+function scheduleNvqfSidebarCollapsedTooltips() {
+  syncNvqfSidebarCollapsedTooltips();
+  requestAnimationFrame(syncNvqfSidebarCollapsedTooltips);
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scheduleNvqfSidebarCollapsedTooltips);
+  } else {
+    scheduleNvqfSidebarCollapsedTooltips();
+  }
+  document.addEventListener("livewire:navigated", () => {
+    scheduleNvqfSidebarCollapsedTooltips();
+    // Re-open Organization (and other active parents) after Livewire/Filament navigates.
+    setTimeout(() => {
+      setNavActive();
+      keepActiveSidebarSubmenusOpen();
+    }, 0);
+  });
 }
 
 function mouseEntered() {
@@ -862,78 +1217,126 @@ export function iconHoverFn() {
   clearNavDropdown();
 }
 export function setNavActive() {
-  let currentPath = window.location.pathname.split("/")[0];
+  const currentPath = (location.pathname || "/").replace(/\/+$/, "") || "/";
+  const sidemenuItems = document.querySelectorAll(".side-menu__item");
 
-  currentPath =
-    location.pathname == "/" ? "index" : location.pathname.substring(1);
-  currentPath = currentPath.substring(currentPath.lastIndexOf("/") + 1);
-  let sidemenuItems = document.querySelectorAll(".side-menu__item");
   sidemenuItems.forEach((e) => {
-    if (currentPath === "/") {
-      currentPath = "index";
+    const href = e.getAttribute("href");
+    if (!href || href.startsWith("javascript:") || href === "#") {
+      return;
     }
-    if (e.getAttribute("href") === window.location.href) {
-      e.classList.add("active");
+
+    let linkPath = "";
+    try {
+      linkPath = new URL(href, window.location.origin).pathname.replace(/\/+$/, "") || "/";
+    } catch (err) {
+      return;
+    }
+
+    // Exact match or nested route under this menu item (e.g. /admin/wings/12/edit).
+    const isMatch =
+      currentPath === linkPath ||
+      (linkPath !== "/" && currentPath.startsWith(linkPath + "/"));
+
+    if (!isMatch) {
+      return;
+    }
+
+    e.classList.add("active");
+    if (e.parentElement) {
       e.parentElement.classList.add("active");
-      let parent = e.closest("ul");
-      let parentNotMain = e.closest("ul:not(.main-menu)");
-      let hasParent = true;
-      // while (hasParent) {
-      if (parent) {
-        parent.classList.add("active");
-        parent.previousElementSibling.classList.add("active");
-        parent.parentElement.classList.add("active");
-
-        if (parent.parentElement.classList.contains("has-sub")) {
-          let elemrntRef = parent.parentElement.parentElement.parentElement;
-          elemrntRef.classList.add("open", "active");
-          elemrntRef.firstElementChild.classList.add("active");
-          elemrntRef.children[1].style.display = "block";
-          Array.from(elemrntRef.children[1].children).map((element) => {
-            if (element.classList.contains("active")) {
-              element.children[1].style.display = "block";
-            }
-          });
-        }
-
-        if (parent.classList.contains("child1")) {
-          slideDown(parent);
-        }
-        parent = parent.parentElement.closest("ul");
-        //
-        if (parent && parent.closest("ul:not(.main-menu)")) {
-          parentNotMain = parent.closest("ul:not(.main-menu)");
-        }
-        if (!parentNotMain) hasParent = false;
-      } else {
-        hasParent = false;
-      }
     }
-    // }
+
+    // Walk up and keep every parent submenu open (Organization → Wings, etc.).
+    let node = e.parentElement;
+    while (node && !node.classList.contains("main-menu")) {
+      if (node.classList.contains("has-sub")) {
+        node.classList.add("open", "active");
+        const trigger = node.querySelector(":scope > .side-menu__item");
+        if (trigger) {
+          trigger.classList.add("active");
+        }
+        const submenu = node.querySelector(":scope > .slide-menu");
+        if (submenu) {
+          submenu.style.display = "block";
+        }
+      }
+      if (node.classList.contains("slide-menu")) {
+        node.classList.add("active");
+        node.style.display = "block";
+        const prev = node.previousElementSibling;
+        if (prev) {
+          prev.classList.add("active");
+        }
+      }
+      node = node.parentElement;
+    }
+  });
+
+  keepActiveSidebarSubmenusOpen();
+}
+
+/**
+ * Force-open any has-sub whose child is active (server-rendered or JS-marked).
+ * Prevents Organization from auto-collapsing after selecting Wings/Sections/etc.
+ */
+export function keepActiveSidebarSubmenusOpen() {
+  document.querySelectorAll(".main-menu > .slide.has-sub").forEach((slide) => {
+    const hasActiveChild = !!slide.querySelector(
+      ":scope > .slide-menu .slide.active, :scope > .slide-menu .side-menu__item.active"
+    );
+    const keepOpenAttr = slide.getAttribute("data-nvqf-keep-open") === "1";
+    const alreadyOpen = slide.classList.contains("open");
+
+    if (!hasActiveChild && !keepOpenAttr && !alreadyOpen) {
+      return;
+    }
+
+    slide.classList.add("open", "active");
+    const trigger = slide.querySelector(":scope > .side-menu__item");
+    if (trigger) {
+      trigger.classList.add("active");
+      trigger.setAttribute("aria-expanded", "true");
+    }
+    const menu = slide.querySelector(":scope > .slide-menu");
+    if (menu) {
+      menu.style.display = "block";
+    }
   });
 }
+
 let element = document.querySelector(".slide.has-sub.open.active")
 if (element && document.querySelector(".child3 .side-menu__item.active")) {
   element.closest('ul.slide-menu').style.display = "block"
   element.closest('ul.slide-menu').closest('li.slide.has-sub').classList.add('open')
   element.closest('ul.slide-menu').closest('li.slide.has-sub').querySelector('.side-menu__item').classList.add('active')
-  element.closest('ul.slide-menu').closest('li.slide.has-sub').querySelector('.child2 .has-sub.active').classList.add("open")
+  element.closest('ul.slide-menu').closest('li.slide.has-sub').querySelector('.child2 .has-sub.active')?.classList.add("open")
 }
 document.querySelector(".slide.has-sub.active .slide.has-sub.active")?.classList.add("open")
+keepActiveSidebarSubmenusOpen();
 export function clearNavDropdown() {
   let sidemenus = document.querySelectorAll("ul.slide-menu");
   sidemenus.forEach((e) => {
     let parent = e.closest("ul");
-    let parentNotMain = e.closest("ul:not(.main-menu)");
     if (parent) {
       let hasParent = parent.closest("ul.main-menu");
-      while (hasParent) {
+      let guard = 0;
+      while (hasParent && parent && guard++ < 64) {
         parent.classList.add("active");
         slideUp(parent);
-        //
-        parent = parent.parentElement.closest("ul");
-        parentNotMain = parent.closest("ul:not(.main-menu)");
-        if (!parentNotMain) hasParent = false;
+        const next =
+          parent.parentElement && parent.parentElement.closest
+            ? parent.parentElement.closest("ul")
+            : null;
+        parent = next;
+        if (!parent) {
+          break;
+        }
+        const parentNotMain = parent.closest("ul:not(.main-menu)");
+        if (!parentNotMain) {
+          break;
+        }
+        hasParent = parent.closest("ul.main-menu");
       }
     }
   });
@@ -941,18 +1344,26 @@ export function clearNavDropdown() {
 function switcherArrowFn() {
   let slideLeft = document.querySelector(".slide-left");
   let slideRight = document.querySelector(".slide-right");
+  if (!slideLeft || !slideRight) {
+    return;
+  }
 
   // used to remove is-expanded class and remove class on clicking arrow buttons
   function slideClick() {
-    let slide = document.querySelectorAll(".slide");
-    let slideMenu = document.querySelectorAll(".slide-menu");
-    slide.forEach((element, index) => {
-      if (element.classList.contains("is-expanded") == true) {
+    const menuRoot =
+      document.querySelector("#sidebar .main-menu") ||
+      document.querySelector(".app-sidebar .main-menu") ||
+      document.querySelector(".main-menu");
+    if (!menuRoot) {
+      return;
+    }
+    menuRoot.querySelectorAll(".slide").forEach((element) => {
+      if (element.classList.contains("is-expanded")) {
         element.classList.remove("is-expanded");
       }
     });
-    slideMenu.forEach((element, index) => {
-      if (element.classList.contains("open") == true) {
+    menuRoot.querySelectorAll(".slide-menu").forEach((element) => {
+      if (element.classList.contains("open")) {
         element.classList.remove("open");
         element.style.display = "none";
       }
@@ -961,14 +1372,31 @@ function switcherArrowFn() {
 
   checkHoriMenu();
 
+  function verticalMenuHasNoHorizontalOverflow(menuNav, mainContainer1) {
+    const html = document.documentElement;
+    if (html.getAttribute("data-nav-layout") !== "vertical") {
+      return false;
+    }
+    return menuNav.scrollWidth <= mainContainer1.offsetWidth;
+  }
+
   slideLeft.addEventListener("click", () => {
+    if (window.innerWidth >= 992 && isVerticalSidebarCollapsed()) {
+      return;
+    }
     let menuNav = document.querySelector(".main-menu");
     let mainContainer1 = document.querySelector(".main-sidebar");
+    if (!menuNav || !mainContainer1) {
+      return;
+    }
+    if (verticalMenuHasNoHorizontalOverflow(menuNav, mainContainer1)) {
+      return;
+    }
     let marginLeftValue = Math.ceil(
-      Number(window.getComputedStyle(menuNav).marginLeft.split("px")[0])
+      parseCssPx(window.getComputedStyle(menuNav).marginLeft)
     );
     let marginRightValue = Math.ceil(
-      Number(window.getComputedStyle(menuNav).marginRight.split("px")[0])
+      parseCssPx(window.getComputedStyle(menuNav).marginRight)
     );
     let mainContainer1Width = mainContainer1.offsetWidth;
     if (menuNav.scrollWidth > mainContainer1.offsetWidth) {
@@ -977,11 +1405,10 @@ function switcherArrowFn() {
           marginLeftValue < 0 &&
           !(Math.abs(marginLeftValue) < mainContainer1Width)
         ) {
-          menuNav.style.marginRight = 0;
-          menuNav.style.marginLeft =
-            Number(menuNav.style.marginLeft.split("px")[0]) +
-            Math.abs(mainContainer1Width) +
-            "px";
+          menuNav.style.marginRight = "0px";
+          const nextLeft =
+            parseCssPx(menuNav.style.marginLeft) + Math.abs(mainContainer1Width);
+          menuNav.style.marginLeft = Number.isFinite(nextLeft) ? nextLeft + "px" : "0px";
           slideRight.classList.remove("hidden");
         } else if (marginLeftValue >= 0) {
           menuNav.style.marginLeft = "0px";
@@ -997,11 +1424,12 @@ function switcherArrowFn() {
           marginRightValue < 0 &&
           !(Math.abs(marginRightValue) < mainContainer1Width)
         ) {
-          menuNav.style.marginLeft = 0;
-          menuNav.style.marginRight =
-            Number(menuNav.style.marginRight.split("px")[0]) +
-            Math.abs(mainContainer1Width) +
-            "px";
+          menuNav.style.marginLeft = "0px";
+          const nextRight =
+            parseCssPx(menuNav.style.marginRight) + Math.abs(mainContainer1Width);
+          menuNav.style.marginRight = Number.isFinite(nextRight)
+            ? nextRight + "px"
+            : "0px";
           slideRight.classList.remove("hidden");
         } else if (marginRightValue >= 0) {
           menuNav.style.marginRight = "0px";
@@ -1014,8 +1442,8 @@ function switcherArrowFn() {
         }
       }
     } else {
-      document.querySelector(".main-menu").style.marginLeft = "0px";
-      document.querySelector(".main-menu").style.marginRight = "0px";
+      menuNav.style.marginLeft = "0px";
+      menuNav.style.marginRight = "0px";
       slideLeft.classList.add("hidden");
     }
 
@@ -1033,13 +1461,22 @@ function switcherArrowFn() {
     //
   });
   slideRight.addEventListener("click", () => {
+    if (window.innerWidth >= 992 && isVerticalSidebarCollapsed()) {
+      return;
+    }
     let menuNav = document.querySelector(".main-menu");
     let mainContainer1 = document.querySelector(".main-sidebar");
+    if (!menuNav || !mainContainer1) {
+      return;
+    }
+    if (verticalMenuHasNoHorizontalOverflow(menuNav, mainContainer1)) {
+      return;
+    }
     let marginLeftValue = Math.ceil(
-      Number(window.getComputedStyle(menuNav).marginLeft.split("px")[0])
+      parseCssPx(window.getComputedStyle(menuNav).marginLeft)
     );
     let marginRightValue = Math.ceil(
-      Number(window.getComputedStyle(menuNav).marginRight.split("px")[0])
+      parseCssPx(window.getComputedStyle(menuNav).marginRight)
     );
     let check = menuNav.scrollWidth - mainContainer1.offsetWidth;
     let mainContainer1Width = mainContainer1.offsetWidth;
@@ -1047,22 +1484,23 @@ function switcherArrowFn() {
     if (menuNav.scrollWidth > mainContainer1.offsetWidth) {
       if (!(document.querySelector("html").getAttribute("dir") === "rtl")) {
         if (Math.abs(check) > Math.abs(marginLeftValue)) {
-          menuNav.style.marginRight = 0;
+          menuNav.style.marginRight = "0px";
           if (
             !(Math.abs(check) > Math.abs(marginLeftValue) + mainContainer1Width)
           ) {
             mainContainer1Width = Math.abs(check) - Math.abs(marginLeftValue);
             slideRight.classList.add("hidden");
           }
-          menuNav.style.marginLeft =
-            Number(menuNav.style.marginLeft.split("px")[0]) -
-            Math.abs(mainContainer1Width) +
-            "px";
+          const nextLeft =
+            parseCssPx(menuNav.style.marginLeft) - Math.abs(mainContainer1Width);
+          menuNav.style.marginLeft = Number.isFinite(nextLeft)
+            ? nextLeft + "px"
+            : "0px";
           slideLeft.classList.remove("hidden");
         }
       } else {
         if (Math.abs(check) > Math.abs(marginRightValue)) {
-          menuNav.style.marginLeft = 0;
+          menuNav.style.marginLeft = "0px";
           if (
             !(
               Math.abs(check) >
@@ -1072,10 +1510,11 @@ function switcherArrowFn() {
             mainContainer1Width = Math.abs(check) - Math.abs(marginRightValue);
             slideRight.classList.add("hidden");
           }
-          menuNav.style.marginRight =
-            Number(menuNav.style.marginRight.split("px")[0]) -
-            Math.abs(mainContainer1Width) +
-            "px";
+          const nextRight =
+            parseCssPx(menuNav.style.marginRight) - Math.abs(mainContainer1Width);
+          menuNav.style.marginRight = Number.isFinite(nextRight)
+            ? nextRight + "px"
+            : "0px";
           slideLeft.classList.remove("hidden");
         }
       }
@@ -1099,11 +1538,25 @@ export function checkHoriMenu() {
   let mainContainer1 = document.querySelector(".main-sidebar");
   let slideLeft = document.querySelector(".slide-left");
   let slideRight = document.querySelector(".slide-right");
+  if (!menuNav || !mainContainer1 || !slideLeft || !slideRight) {
+    return;
+  }
+  if (
+    document.documentElement.getAttribute("data-nav-layout") === "vertical" &&
+    window.innerWidth >= 992 &&
+    isVerticalSidebarCollapsed()
+  ) {
+    menuNav.style.marginLeft = "0px";
+    menuNav.style.marginRight = "0px";
+    slideLeft.classList.add("hidden");
+    slideRight.classList.add("hidden");
+    return;
+  }
   let marginLeftValue = Math.ceil(
-    Number(window.getComputedStyle(menuNav).marginLeft.split("px")[0])
+    parseCssPx(window.getComputedStyle(menuNav).marginLeft)
   );
   let marginRightValue = Math.ceil(
-    Number(window.getComputedStyle(menuNav).marginRight.split("px")[0])
+    parseCssPx(window.getComputedStyle(menuNav).marginRight)
   );
   let check = menuNav.scrollWidth - mainContainer1.offsetWidth;
   // Show/Hide the arrows
@@ -1192,7 +1645,7 @@ export function checkHoriMenu() {
               document.documentElement.getAttribute("data-nav-style") == "icon-hover") ||
             window.innerWidth > 992
           ) {
-            e.classList.remove("force-left");
+            leftForceItem.classList.remove("force-left");
           }
         }
       } else {
@@ -1413,16 +1866,20 @@ setTimeout(() => {
 // for menu scroll to top active page
 
 // for menu click active close
-document.querySelector(".main-content").addEventListener("click", () => {
-  document.querySelectorAll(".slide-menu").forEach((ele) => {
-    if (
-      document.querySelector("html").getAttribute("data-toggled") ==
-      "menu-click-closed" ||
-      document.querySelector("html").getAttribute("data-toggled") ==
-      "icon-click-closed"
-    ) {
-      ele.style.display = "none";
+(function bindMainContentSlideMenuCloser() {
+  const main = document.querySelector(".main-content");
+  if (!main) {
+    return;
+  }
+  main.addEventListener("click", () => {
+    const html = document.documentElement;
+    const t = html.getAttribute("data-toggled");
+    if (t !== "menu-click-closed" && t !== "icon-click-closed") {
+      return;
     }
+    document.querySelectorAll(".slide-menu").forEach((ele) => {
+      ele.style.display = "none";
+    });
   });
-});
+})();
 // for menu click active close

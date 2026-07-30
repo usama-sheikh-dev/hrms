@@ -1,0 +1,427 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsEmployees\Pages;
+
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
+use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
+use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use Livewire\WithFileUploads;
+use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployee;
+use App\Services\Hrms\HrmsEmployeeNotificationService;
+use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsEmailActivityType;
+use App\Support\HrmsNavttcRoleLevels;
+use App\Support\HrmsOrganogram;
+use Filament\Resources\Pages\ListRecords;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Url;
+
+class ListHrmsEmployees extends ListRecords
+{
+    use DispatchesFilterReset;
+    use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsEmployeeActionModals;
+    use ManagesHrmsEmployeePendingDocuments;
+    use ManagesHrmsEmployeeServiceRecords;
+    use WithFileUploads;
+
+    protected static string $resource = HrmsEmployeeResource::class;
+
+    protected string $view = 'filament.resources.hrms.employees.list-hrms-employees';
+
+    public string $listSearch = '';
+
+    public string $designationFilter = '';
+
+    public string $statusFilter = 'active';
+
+    /** Employment-type code from AD sidebar (?employmentType=regular). */
+    #[Url(as: 'employmentType')]
+    public string $employmentTypeFilter = '';
+
+    /** Optional AD focus banner (?focus=house_requisition|medical_reimbursement). */
+    #[Url(as: 'focus')]
+    public string $actionFocus = '';
+
+    public ?string $sortColumn = null;
+
+    public ?string $sortDirection = null;
+
+    public int $page = 1;
+
+    public string $alertType = '';
+
+    public string $alertMessage = '';
+
+    protected function getHeaderActions(): array
+    {
+        return [];
+    }
+
+    public function getLayout(): string
+    {
+        return 'layouts.filament-master';
+    }
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        $this->tableSearch = '';
+        $this->tableSort = null;
+        $this->tableFilters = null;
+        $this->tableGrouping = null;
+        $this->activeTab = null;
+        $this->isTableReordering = false;
+
+        if (session()->has('alertType') && session()->has('alertMessage')) {
+            $this->alertType = (string) session('alertType');
+            $this->alertMessage = (string) session('alertMessage');
+            session()->forget(['alertType', 'alertMessage']);
+        }
+
+        if (session()->has('success')) {
+            $this->alertType = 'success';
+            $this->alertMessage = (string) session('success');
+            session()->forget('success');
+        }
+        if (session()->has('error')) {
+            $this->alertType = 'error';
+            $this->alertMessage = (string) session('error');
+            session()->forget('error');
+        }
+    }
+
+    public function closeAlert(): void
+    {
+        $this->alertMessage = '';
+        $this->alertType = '';
+    }
+
+    public function getTableRecords(): LengthAwarePaginator
+    {
+        $query = HrmsEmployee::query()
+            ->with([
+                'orgWing',
+                'designation',
+                'employeeType',
+                'domicileProvince',
+                'hrQualification',
+            ]);
+
+        HrmsAdPortalAccess::constrainEmployeesQuery($query);
+
+        $this->applyEmploymentTypeFilterToQuery($query);
+
+        $this->applyStatusFilterToQuery($query);
+
+        if ($this->listSearch !== '') {
+            $search = '%'.$this->listSearch.'%';
+            $query->where(function ($q) use ($search): void {
+                $q->where('hrms_employees.fullName', 'LIKE', $search)
+                    ->orWhere('hrms_employees.email', 'LIKE', $search)
+                    ->orWhere('hrms_employees.employeeCode', 'LIKE', $search)
+                    ->orWhere('hrms_employees.empNumber', 'LIKE', $search);
+            });
+        }
+
+        if ($this->designationFilter !== '') {
+            $selected = HrmsDesignation::query()->find((int) $this->designationFilter);
+            if ($selected) {
+                $matchingIds = HrmsDesignation::query()
+                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim((string) $selected->name))])
+                    ->pluck('id')
+                    ->map(fn ($id): int => (int) $id)
+                    ->all();
+
+                $query->whereIn(
+                    'hrms_employees.designationId',
+                    $matchingIds !== [] ? $matchingIds : [(int) $selected->id],
+                );
+            } else {
+                $query->where('hrms_employees.designationId', (int) $this->designationFilter);
+            }
+        }
+
+        $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+
+        if ($this->sortColumn === 'wing') {
+            $query->leftJoin('hrms_org_wings as emp_list_wing', 'emp_list_wing.id', '=', 'hrms_employees.orgWingId')
+                ->orderBy('emp_list_wing.name', $dir)
+                ->select('hrms_employees.*');
+        } elseif ($this->sortColumn === 'designation') {
+            $query->leftJoin('hrms_designations as emp_list_desig', 'emp_list_desig.id', '=', 'hrms_employees.designationId')
+                ->orderBy('emp_list_desig.name', $dir)
+                ->select('hrms_employees.*');
+        } elseif ($this->sortColumn === 'employeeType') {
+            $query->leftJoin('hrms_employee_types as emp_list_etype', 'emp_list_etype.id', '=', 'hrms_employees.employeeTypeId')
+                ->orderBy('emp_list_etype.name', $dir)
+                ->select('hrms_employees.*');
+        } elseif ($this->sortColumn === 'status') {
+            $query->orderBy('hrms_employees.isActive', $dir === 'asc' ? 'desc' : 'asc')
+                ->orderBy('hrms_employees.status', $dir);
+        } elseif ($this->sortColumn && in_array($this->sortColumn, ['employeeCode', 'empNumber', 'email', 'joiningDate', 'fullName'], true)) {
+            $query->orderBy('hrms_employees.'.$this->sortColumn, $dir);
+        } else {
+            $query->orderBy('hrms_employees.fullName', 'asc');
+        }
+
+        return $query->paginate(
+            $this->tableRecordsPerPage,
+            ['*'],
+            'page',
+            $this->page
+        );
+    }
+
+    public function sortTableColumn(string $column): void
+    {
+        if ($this->sortColumn === $column) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortColumn = $column;
+            $this->sortDirection = 'asc';
+        }
+        $this->page = 1;
+    }
+
+    public function getSortDirection(string $column): ?string
+    {
+        if ($this->sortColumn === $column) {
+            return $this->sortDirection;
+        }
+
+        return null;
+    }
+
+    public function gotoPage($page, $pageName = 'page'): void
+    {
+        $this->page = (int) $page;
+    }
+
+    public function nextPage($pageName = 'page'): void
+    {
+        $this->page++;
+    }
+
+    public function previousPage($pageName = 'page'): void
+    {
+        if ($this->page > 1) {
+            $this->page--;
+        }
+    }
+
+    public function updatedListSearch(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedDesignationFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedStatusFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedTableRecordsPerPage(): void
+    {
+        $this->page = 1;
+    }
+
+    public function resetFilters(): void
+    {
+        $this->listSearch = '';
+        $this->designationFilter = '';
+        $this->statusFilter = 'active';
+        $this->tableSearch = '';
+        $this->sortColumn = null;
+        $this->sortDirection = null;
+        $this->page = 1;
+        $this->dispatchFiltersReset();
+    }
+
+    /**
+     * All active designations (not limited by employment type), unique by name.
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public function designationFilterOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All designations')]];
+        $seenNames = [];
+
+        foreach (HrmsDesignation::query()
+            ->active()
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']) as $designation) {
+            $name = trim((string) $designation->name);
+            if ($name === '') {
+                continue;
+            }
+
+            if (HrmsNavttcRoleLevels::excludeFromDesignationFilter($name)) {
+                continue;
+            }
+
+            $nameKey = mb_strtolower($name);
+            if (isset($seenNames[$nameKey])) {
+                continue;
+            }
+            $seenNames[$nameKey] = true;
+
+            $options[] = [
+                'id' => (string) $designation->id,
+                'name' => HrmsNavttcRoleLevels::designationDisplayName($designation),
+            ];
+        }
+
+        return $options;
+    }
+
+    private function applyStatusFilterToQuery(Builder $query): void
+    {
+        if ($this->statusFilter === 'active') {
+            $query->where('hrms_employees.isActive', true)
+                ->where('hrms_employees.status', 'active');
+        } elseif ($this->statusFilter === 'inactive') {
+            $query->where(function (Builder $statusQuery): void {
+                $statusQuery->where('hrms_employees.isActive', false)
+                    ->orWhere('hrms_employees.status', '!=', 'active');
+            });
+        }
+    }
+
+    private function applyEmploymentTypeFilterToQuery(Builder $query): void
+    {
+        $code = $this->resolvedEmploymentTypeCode();
+        if ($code === null) {
+            return;
+        }
+
+        $query->whereHas(
+            'employeeType',
+            fn (Builder $typeQuery): Builder => $typeQuery->where('hrms_employee_types.code', $code),
+        );
+    }
+
+    private function resolvedEmploymentTypeCode(): ?string
+    {
+        $code = trim($this->employmentTypeFilter);
+        if ($code === '') {
+            return null;
+        }
+
+        if (! HrmsAdPortalAccess::canManageEmploymentTypeCode($code)) {
+            return null;
+        }
+
+        return $code;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $resource = static::getResource();
+        $typeCode = $this->resolvedEmploymentTypeCode();
+        $typeLabels = [
+            'regular' => 'Regular Employees',
+            'deputation' => 'Deputation',
+            'resource_person' => 'Resource Person',
+            'contract_spps' => 'SPPS',
+            'short_term_expert' => 'Short Term',
+            'contract_psdp' => 'PSDP',
+        ];
+        $focusLabels = [
+            'house_requisition' => 'House Requisition',
+            'medical_reimbursement' => 'Medical Reimbursement',
+        ];
+
+        $label = $resource::getNavigationLabel() ?? 'Employee';
+        if ($typeCode !== null && isset($typeLabels[$typeCode])) {
+            $label = $typeLabels[$typeCode];
+        } elseif ($this->actionFocus !== '' && isset($focusLabels[$this->actionFocus])) {
+            $label = $focusLabels[$this->actionFocus];
+        }
+
+        return [
+            'breadcrumbLabel' => $label,
+            'boxTitle' => HrmsOrganogram::listBoxTitle($label),
+            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Employee'),
+            'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
+        ];
+    }
+
+    public function disableEmployee(int $employeeId): void
+    {
+        $this->toggleEmployeeStatus($employeeId);
+    }
+
+    public function toggleEmployeeStatus(int $employeeId): void
+    {
+        $employee = HrmsEmployee::query()->find($employeeId);
+
+        if (! $employee) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'Employee not found.';
+
+            return;
+        }
+
+        if (! HrmsEmployeeResource::canToggleStatus($employee)) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'You do not have permission to change this employee status.';
+
+            return;
+        }
+
+        $name = $employee->full_name;
+        $wasActive = $employee->isCurrentlyActive();
+
+        if ($wasActive) {
+            $employee->markInactive();
+            $this->alertType = 'success';
+            $this->alertMessage = filled($name)
+                ? '"'.$name.'" has been marked as inactive.'
+                : 'Employee has been marked as inactive.';
+            app(HrmsEmployeeNotificationService::class)->notifyActivity(
+                $employee->fresh() ?? $employee,
+                HrmsEmailActivityType::STATUS_CHANGED,
+                [['label' => 'Status', 'value' => 'Inactive']],
+                'Your HRMS employee profile has been marked as <strong>inactive</strong>.',
+            );
+        } else {
+            $employee->markActive();
+            $this->alertType = 'success';
+            $this->alertMessage = filled($name)
+                ? '"'.$name.'" has been marked as active.'
+                : 'Employee has been marked as active.';
+            app(HrmsEmployeeNotificationService::class)->notifyActivity(
+                $employee->fresh() ?? $employee,
+                HrmsEmailActivityType::STATUS_CHANGED,
+                [['label' => 'Status', 'value' => 'Active']],
+                'Your HRMS employee profile has been <strong>reactivated</strong>.',
+            );
+        }
+
+        $this->page = 1;
+    }
+
+    /** @deprecated Use toggleEmployeeStatus() */
+    public function deleteEmployee(int $employeeId): void
+    {
+        $this->toggleEmployeeStatus($employeeId);
+    }
+}

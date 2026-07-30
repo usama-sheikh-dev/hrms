@@ -1,0 +1,288 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\HrmsDesignations\Pages;
+
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
+use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployeeType;
+use App\Support\HrmsOrganogram;
+use Filament\Resources\Pages\ListRecords;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+class ListHrmsDesignations extends ListRecords
+{
+    use DispatchesFilterReset;
+    use InteractsWithHrmsFilamentTheme;
+
+    protected static string $resource = HrmsDesignationResource::class;
+
+    protected string $view = 'filament.resources.hrms.designations.list-hrms-designations';
+
+    public string $listSearch = '';
+
+    public ?string $sortColumn = null;
+
+    public ?string $sortDirection = null;
+
+    public int $page = 1;
+
+    public string $statusFilter = 'all';
+
+    public string $employeeTypeFilter = 'all';
+
+    public string $alertType = '';
+
+    public string $alertMessage = '';
+
+    protected function getHeaderActions(): array
+    {
+        return [];
+    }
+
+    public function getLayout(): string
+    {
+        return 'layouts.filament-master';
+    }
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        $this->tableSearch = '';
+        $this->tableSort = null;
+        $this->tableFilters = null;
+        $this->tableGrouping = null;
+        $this->activeTab = null;
+        $this->isTableReordering = false;
+
+        if (session()->has('alertType') && session()->has('alertMessage')) {
+            $this->alertType = (string) session('alertType');
+            $this->alertMessage = (string) session('alertMessage');
+            session()->forget(['alertType', 'alertMessage']);
+        }
+
+        if (session()->has('success')) {
+            $this->alertType = 'success';
+            $this->alertMessage = (string) session('success');
+            session()->forget('success');
+        }
+        if (session()->has('error')) {
+            $this->alertType = 'error';
+            $this->alertMessage = (string) session('error');
+            session()->forget('error');
+        }
+    }
+
+    public function closeAlert(): void
+    {
+        $this->alertMessage = '';
+        $this->alertType = '';
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function employeeTypeFilterOptions(): array
+    {
+        $options = [
+            ['id' => 'all', 'name' => __('All employment types')],
+        ];
+
+        foreach (HrmsEmployeeType::employmentDetailSelectOptions() as $id => $name) {
+            $options[] = [
+                'id' => (string) $id,
+                'name' => (string) $name,
+            ];
+        }
+
+        return $options;
+    }
+
+    public function getTableRecords(): LengthAwarePaginator
+    {
+        $query = HrmsDesignation::query()
+            ->with(['employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name')])
+            // Hide untyped clone rows when another same-name designation already has employment types.
+            ->where(function ($q): void {
+                $q->whereHas('employeeTypes')
+                    ->orWhereNotNull('employeeTypeId')
+                    ->orWhereNotExists(function ($sub): void {
+                        $sub->selectRaw(1)
+                            ->from('hrms_designations as sibling')
+                            ->whereRaw('LOWER(TRIM(sibling.name)) = LOWER(TRIM(hrms_designations.name))')
+                            ->whereColumn('sibling.id', '!=', 'hrms_designations.id')
+                            ->where(function ($typed): void {
+                                $typed->whereNotNull('sibling.employeeTypeId')
+                                    ->orWhereExists(function ($pivot): void {
+                                        $pivot->selectRaw(1)
+                                            ->from('hrms_designation_employee_types')
+                                            ->whereColumn(
+                                                'hrms_designation_employee_types.designationId',
+                                                'sibling.id',
+                                            );
+                                    });
+                            });
+                    });
+            });
+
+        if ($this->statusFilter === 'active') {
+            $query->where('hrms_designations.status', 'active');
+        } elseif ($this->statusFilter === 'inactive') {
+            $query->where('hrms_designations.status', 'inactive');
+        }
+
+        if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
+            $employeeTypeId = (int) $this->employeeTypeFilter;
+            $query->whereHas(
+                'employeeTypes',
+                fn ($q) => $q->where('hrms_employee_types.id', $employeeTypeId),
+            );
+        }
+
+        if ($this->listSearch !== '') {
+            $search = '%'.$this->listSearch.'%';
+            $query->where(function ($q) use ($search): void {
+                $q->where('hrms_designations.name', 'LIKE', $search)
+                    ->orWhere('hrms_designations.payScaleGrade', 'LIKE', $search)
+                    ->orWhereHas('orgWing', function ($wq) use ($search): void {
+                        $wq->where('name', 'LIKE', $search);
+                    })
+                    ->orWhereHas('employeeTypes', function ($eq) use ($search): void {
+                        $eq->where('hrms_employee_types.name', 'LIKE', $search);
+                    });
+            });
+        }
+
+        $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+
+        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'payScaleGrade', 'status'], true)) {
+            $query->orderBy('hrms_designations.'.$this->sortColumn, $dir);
+        } else {
+            $query->orderBy('hrms_designations.name', 'asc');
+        }
+
+        return $query->paginate(
+            $this->tableRecordsPerPage,
+            ['*'],
+            'page',
+            $this->page
+        );
+    }
+
+    public function sortTableColumn(string $column): void
+    {
+        if ($this->sortColumn === $column) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortColumn = $column;
+            $this->sortDirection = 'asc';
+        }
+        $this->page = 1;
+    }
+
+    public function getSortDirection(string $column): ?string
+    {
+        if ($this->sortColumn === $column) {
+            return $this->sortDirection;
+        }
+
+        return null;
+    }
+
+    public function gotoPage($page, $pageName = 'page'): void
+    {
+        $this->page = (int) $page;
+    }
+
+    public function nextPage($pageName = 'page'): void
+    {
+        $this->page++;
+    }
+
+    public function previousPage($pageName = 'page'): void
+    {
+        if ($this->page > 1) {
+            $this->page--;
+        }
+    }
+
+    public function updatedListSearch(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedStatusFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedEmployeeTypeFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedTableRecordsPerPage(): void
+    {
+        $this->page = 1;
+    }
+
+    public function resetFilters(): void
+    {
+        $this->listSearch = '';
+        $this->tableSearch = '';
+        $this->sortColumn = null;
+        $this->sortDirection = null;
+        $this->statusFilter = 'all';
+        $this->employeeTypeFilter = 'all';
+        $this->page = 1;
+        $this->dispatchFiltersReset();
+    }
+
+    public function deleteDesignation(int $designationId): void
+    {
+        $designation = HrmsDesignation::query()->find($designationId);
+
+        if (! $designation) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'Designation not found.';
+
+            return;
+        }
+
+        if (! HrmsDesignationResource::canDelete($designation)) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'You do not have permission to delete this designation.';
+
+            return;
+        }
+
+        $name = $designation->name;
+
+        $designation->delete();
+
+        $this->alertType = 'success';
+        $this->alertMessage = filled($name)
+            ? 'You marked "'.$name.'" as inactive.'
+            : 'Designation was marked as inactive.';
+        $this->page = 1;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $resource = static::getResource();
+
+        return [
+            'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Designations',
+            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Designations'),
+            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Designation'),
+            'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
+        ];
+    }
+}

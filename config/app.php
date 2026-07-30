@@ -13,7 +13,20 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'HRMS'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application tagline (sidebar, banners, login secondary line)
+    |--------------------------------------------------------------------------
+    */
+
+    'tagline' => env('APP_TAGLINE', 'Human Resources Management System'),
+
+    'dashboard_welcome' => env(
+        'APP_DASHBOARD_WELCOME',
+        'Welcome to NAVTTC Online Human Resource Management System'
+    ),
 
     /*
     |--------------------------------------------------------------------------

@@ -8,9 +8,54 @@ return [
     | HRMS database table prefix
     |--------------------------------------------------------------------------
     |
-    | New HRMS tables in the unified NATTC database use this prefix (e.g. hrm_departments).
-    | Shared platform tables (sys_*, etc.) remain unprefixed, consistent with QDS / AMS / IRS.
+    | Sprint guide: all HR tables use hrms_* (shared unified DB).
     |
     */
-    'table_prefix' => 'hrm_',
+    'table_prefix' => 'hrms_',
+
+    /*
+    |--------------------------------------------------------------------------
+    | HRMS system id (sys_systems.systemId) for RBAC permissions & roles
+    |--------------------------------------------------------------------------
+    */
+    'system_id' => (int) env('HRMS_SYSTEM_ID', 8),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Login table `super` column values that imply full HRMS UI access
+    |--------------------------------------------------------------------------
+    |
+    | Platform admins often do not have sys_roles.roleCode = "admin"; they are
+    | identified by legacy login.super (see RoleUsersSeeder). RBAC checks alone
+    | would deny HRMS pages with 403 for those users unless listed here.
+    |
+    */
+    'platform_super_levels_full_access' => array_values(array_filter(array_map(
+        static fn (string $v): int => (int) trim($v),
+        explode(',', (string) env('HRMS_PLATFORM_SUPER_LEVELS', '1,4,6'))
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attendance (Sprint 2)
+    |--------------------------------------------------------------------------
+    |
+    | Late if check-in time is strictly after this clock time on the same date.
+    | Half-day if total worked hours is below the minimum full-day threshold.
+    |
+    */
+    'attendance_late_after' => (string) env('HRMS_ATTENDANCE_LATE_AFTER', '09:30:00'),
+
+    'attendance_minimum_full_day_hours' => (float) env('HRMS_ATTENDANCE_MIN_FULL_DAY_HOURS', 4),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Recruitment — interview overlap detection (Module 6)
+    |--------------------------------------------------------------------------
+    |
+    | Each scheduled interview occupies a fixed-length window starting at
+    | scheduledAt for conflict checks (same interviewer, overlapping time).
+    |
+    */
+    'recruitment_interview_slot_minutes' => (int) env('HRMS_RECRUITMENT_INTERVIEW_SLOT_MINUTES', 60),
 ];
