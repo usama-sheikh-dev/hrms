@@ -30,6 +30,8 @@ return new class extends Migration
             return;
         }
 
+        $this->ensureDefaultAttendanceTypes();
+
         $types = DB::table('hrms_attendance_types')
             ->where('status', 'active')
             ->get(['id', 'code', 'name']);
@@ -86,5 +88,30 @@ return new class extends Migration
         Schema::table('hrms_attendance', function (Blueprint $table): void {
             $table->dropConstrainedForeignId('attendanceTypeId');
         });
+    }
+
+    private function ensureDefaultAttendanceTypes(): void
+    {
+        $now = now();
+        $defaults = [
+            ['code' => 'present', 'name' => 'Present', 'sortOrder' => 1],
+            ['code' => 'absent', 'name' => 'Absent', 'sortOrder' => 2],
+            ['code' => 'late', 'name' => 'Late', 'sortOrder' => 3],
+        ];
+
+        foreach ($defaults as $type) {
+            if (DB::table('hrms_attendance_types')->where('code', $type['code'])->exists()) {
+                continue;
+            }
+
+            DB::table('hrms_attendance_types')->insert([
+                'code' => $type['code'],
+                'name' => $type['name'],
+                'sortOrder' => $type['sortOrder'],
+                'status' => 'active',
+                'createdAt' => $now,
+                'updatedAt' => $now,
+            ]);
+        }
     }
 };
