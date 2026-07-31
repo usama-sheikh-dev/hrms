@@ -22,7 +22,7 @@
 
     <div class="main-content app-content">
         <div class="container-fluid">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-2">
+            <x-reusable-page-breadcrumb :current="$breadcrumbLabel">
                 <x-slot name="actions">
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         @if(filled($createUrl ?? null))

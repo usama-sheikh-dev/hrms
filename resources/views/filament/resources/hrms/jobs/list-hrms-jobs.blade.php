@@ -1,8 +1,8 @@
 {{-- Job postings list --}}
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
+<div @class(array_merge(['fi-hrms-shell'], $this->getPageClasses()))>
     <div class="main-content app-content">
         <div class="container-fluid">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-2">
+            <x-reusable-page-breadcrumb :current="$breadcrumbLabel">
                 <x-slot name="actions">
                     @if(filled($createUrl ?? null))
                         <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
@@ -17,7 +17,7 @@
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-6">
+            <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
                         @php

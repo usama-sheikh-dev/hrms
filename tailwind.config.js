@@ -146,6 +146,10 @@ export default {
                 'light-to-blue': ['light 0%', '#D1D6DE 100%'],
                 'dark-to-blue': ['dark 0%', '#54505D 100%'],
             },
+            lineHeight: {
+                /** Default Tailwind `leading-none` is 1; override to `line-height: 2` project-wide (registration_sys parity — badges/tables). */
+                none: "2",
+            },
             boxShadow: {
                 defaultshadow:"0px 6px 16px 2px rgba(0, 0, 0, 0.05)",
             },

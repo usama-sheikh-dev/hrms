@@ -458,8 +458,9 @@
             @hasSection('content')
                 @yield('content')
             @elseif ($isHrmsShellPage)
-                {{-- Wrapper for Filament layout fixes only — text scale matches registration (dashboard root only) --}}
-                <div id="hrms-app-shell" class="hrms-app-shell hrms-ui-ref">
+                {{-- Shell wrapper for Filament layout fixes only — do not add hrms-ui-ref here
+                     (that class re-skins buttons/inputs; registration_sys theme must win). --}}
+                <div id="hrms-app-shell" class="hrms-app-shell">
                     <div class="hrms-app-shell__body">
                         {{ $slot ?? '' }}
                     </div>

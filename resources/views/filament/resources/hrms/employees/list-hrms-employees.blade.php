@@ -1,4 +1,4 @@
-{{-- Employee list — UI aligned with registration_sys institutes list --}}
+{{-- Employee list — same header/box pattern as registration_sys institutes + user-management --}}
 @php
     use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
     use App\Support\HrmsEmployeeEmploymentEnd;
@@ -9,18 +9,35 @@
         || filled($this->designationFilter)
         || filled($this->sortColumn)
         || ($this->statusFilter ?? 'active') !== 'active';
+
+    $statusOptions = [
+        ['id' => 'all', 'name' => 'All'],
+        ['id' => 'active', 'name' => 'Active'],
+        ['id' => 'inactive', 'name' => 'Inactive'],
+    ];
+    $designationOptions = $this->designationFilterOptions();
 @endphp
 
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
+<div @class(array_merge(['fi-hrms-shell'], $this->getPageClasses()))>
     <div class="main-content app-content">
         <div class="container-fluid">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-2">
-                <x-slot name="actions">
-                    @if (filled($createUrl ?? null))
-                        <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
-                    @endif
-                </x-slot>
-            </x-reusable-page-breadcrumb>
+            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
+                <div>
+                    <nav>
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
+                        </ol>
+                    </nav>
+                </div>
+                @if (filled($createUrl ?? null))
+                    <div class="btn-list">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave">
+                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
+                        </a>
+                    </div>
+                @endif
+            </div>
 
             <x-alert
                 type="{{ $this->alertType ?? '' }}"
@@ -29,7 +46,7 @@
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-6">
+            <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
@@ -37,28 +54,24 @@
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
                                 <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                     <x-reusable-dropdown
-                                        :options="[
-                                            ['id' => 'all', 'name' => __('All')],
-                                            ['id' => 'active', 'name' => __('Active')],
-                                            ['id' => 'inactive', 'name' => __('Inactive')],
-                                        ]"
+                                        :options="$statusOptions"
                                         valueField="id"
                                         displayField="name"
                                         wireModel="statusFilter"
-                                        placeholder="{{ __('Active') }}"
-                                        searchPlaceholder="{{ __('Search status...') }}"
+                                        placeholder="Active"
+                                        searchPlaceholder="Search status..."
                                         :reactive="true"
                                         colSpan=""
                                     />
                                 </div>
                                 <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                     <x-reusable-dropdown
-                                        :options="$this->designationFilterOptions()"
+                                        :options="$designationOptions"
                                         valueField="id"
                                         displayField="name"
                                         wireModel="designationFilter"
-                                        placeholder="{{ __('All designations') }}"
-                                        searchPlaceholder="{{ __('Search designations...') }}"
+                                        placeholder="All designations"
+                                        searchPlaceholder="Search designations..."
                                         :reactive="true"
                                         colSpan=""
                                     />
@@ -68,7 +81,7 @@
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="{{ __('Search name, email, code...') }}"
+                                        placeholder="Search employees..."
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
@@ -77,9 +90,9 @@
                                         type="button"
                                         wire:click="resetFilters"
                                         class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
-                                        title="{{ __('Reset all filters') }}"
+                                        title="Reset all filters"
                                     >
-                                        <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
+                                        <i class="ri-refresh-line me-1"></i>Reset Filters
                                     </button>
                                 @endif
                             </div>

@@ -9,9 +9,10 @@
     $dashboardHref ??= route('filament.admin.pages.dashboard');
 @endphp
 
-<div {{ $attributes->class('flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mt-3 mb-2 min-w-0') }}>
-    <div class="min-w-0">
-        <nav aria-label="Breadcrumb">
+{{-- Match registration_sys list pages: page-header-breadcrumb + mb-2 (no extra mt) --}}
+<div {{ $attributes->class('flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2') }}>
+    <div>
+        <nav>
             <ol class="breadcrumb mb-0">
                 <li class="breadcrumb-item">
                     <a href="{{ $dashboardHref }}">Dashboard</a>
@@ -28,7 +29,7 @@
     @isset($actions)
         @php($__breadcrumbActions = trim((string) $actions))
         @if($__breadcrumbActions !== '')
-            <div class="btn-list shrink-0">
+            <div class="btn-list">
                 {{ $actions }}
             </div>
         @endif

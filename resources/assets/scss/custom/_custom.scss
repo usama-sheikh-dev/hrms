@@ -1199,7 +1199,6 @@ button.btn.todo-handle {
     @apply relative;
     color: rgba(125, 127, 130, 1);
     background-color: rgba(255, 255, 255, 1);
-    min-height: 226px;
 
     &::before {
       @apply content-[""] absolute w-full h-full start-0 top-0;
