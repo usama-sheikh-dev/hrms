@@ -71,7 +71,7 @@ class HrmsEssDemoDataSeeder extends Seeder
         }
 
         return HrmsEmployee::query()
-            ->where('employeeCode', 'DEMO-AD1')
+            ->where('employeeCode', 'EMP-2403')
             ->where('isActive', true)
             ->first();
     }
