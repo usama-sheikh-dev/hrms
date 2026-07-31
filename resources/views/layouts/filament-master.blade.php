@@ -324,7 +324,7 @@
         <!-- ICONS CSS -->
         <link href="{{asset('build/assets/icon-fonts/icons.css')}}" rel="stylesheet">
 
-        {{-- Theme CSS — same load pattern as registration_sys (explicit Vite::asset + navigate-track) --}}
+        {{-- Theme CSS — same load pattern as registration_sys --}}
         <link
             rel="stylesheet"
             href="{{ Vite::asset('resources/sass/app.scss') }}"
@@ -333,12 +333,6 @@
         <link
             rel="stylesheet"
             href="{{ Vite::asset('resources/css/app.css') }}"
-            data-navigate-track="reload"
-        />
-        {{-- Filament/HRMS shell fixes (icons, Livewire, dashboard) — keep separate from theme SCSS --}}
-        <link
-            rel="stylesheet"
-            href="{{ Vite::asset('resources/css/filament-hrms.css') }}"
             data-navigate-track="reload"
         />
 
@@ -370,10 +364,20 @@
             }
         </style>
 
-        {{-- Filament panel hooks (AdminPanelProvider STYLES_AFTER: filament.custom-styles, etc.) — required when not using filament-panels layout base --}}
+        {{-- Filament panel hooks (AdminPanelProvider STYLES_AFTER) --}}
         {!! \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::STYLES_AFTER) !!}
 
         @livewireStyles
+
+        {{--
+          LAST stylesheet in <head>: must beat @filamentStyles, Filament theme HTML, and Livewire.
+          registration_sys intended the same “after Filament” win for layout chrome.
+        --}}
+        <link
+            rel="stylesheet"
+            href="{{ Vite::asset('resources/css/filament-hrms.css') }}"
+            data-navigate-track="reload"
+        />
 
     </head>
 

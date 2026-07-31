@@ -44,10 +44,8 @@
     
     /*
      | Content width vs sidebar offset
-     | registration custom-styles sets width:100%, but with margin-inline-start:230px that
-     | overflows the viewport. HRMS body.fi-body { overflow-x:hidden } then clips the RIGHT
-     | gutter so the page looks “merged” on the right. REG body has no .fi-body so it is less
-     | obvious. Use width:auto so the block fills only the remaining space (equal L/R gutters).
+     | width:auto + margin-inline-start fills remaining space (avoids right-edge clip under .fi-body).
+     | Top spacing: ONE source of truth — also reinforced in filament.custom-styles (STYLES_AFTER).
      */
     .main-content.app-content {
         width: 100% !important;
@@ -56,7 +54,7 @@
         box-sizing: border-box !important;
         min-height: auto !important;
         margin-top: 4.25rem !important;
-        padding-top: 0.75rem !important;
+        padding-top: 1.5rem !important;
         padding-bottom: 6rem !important;
         margin-bottom: 0 !important;
         position: relative !important;
@@ -141,10 +139,9 @@
         justify-content: flex-start !important;
     }
     
-    /* Main content area should take available space */
+    /* Main content grows; bottom padding lives on .main-content.app-content only */
     .main-content {
         flex: 1 !important;
-        padding-bottom: 6rem !important;
     }
     
     html.nvqf-filament-theme-blend .page .fi-page-content {
@@ -161,9 +158,13 @@
         padding-bottom: 4rem !important;
     }
     
-    /* Prevent horizontal page scroll, but do not clip layout that is correctly sized */
+    /* Prevent horizontal page scroll; theme body color wins over Filament gray-50 */
+    html.nvqf-filament-theme-blend body.fi-body,
+    html.fi body.fi-body,
     .fi-body {
         overflow-x: clip !important;
+        background-color: rgb(var(--body-bg, 240 244 252)) !important;
+        background-image: none !important;
     }
 
     /*
@@ -798,12 +799,6 @@
      */
     html.fi [wire\:partial^='action-modals'] {
         overflow: visible !important;
-    }
-
-    /* Ensure main content clears fixed header; slight air under bar like usable list pages */
-    .main-content.app-content {
-        margin-top: 4.25rem !important;
-        padding-top: 0.75rem !important;
     }
 
     /* Prevent page wrapper from affecting header */
@@ -3642,3 +3637,58 @@
     .hrms-employee-action-modal .form-control[readonly]:not(.hrms-flatpickr-date-input) {
         background-color: #f8fafc !important;
     }
+
+    /*
+     |----------------------------------------------------------------------
+     | FINAL layout parity (must stay last in this file)
+     | Matches registration_sys Institutes / User Management page chrome.
+     |----------------------------------------------------------------------
+     */
+    html.nvqf-filament-theme-blend body.fi-body,
+    html.fi body.fi-body {
+        background-color: rgb(var(--body-bg, 240 244 252)) !important;
+        background-image: none !important;
+        min-height: 100vh !important;
+    }
+
+    html.nvqf-filament-theme-blend .page,
+    .page {
+        justify-content: flex-start !important;
+        min-height: 100vh !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    html.nvqf-filament-theme-blend .page .main-content.app-content,
+    .page .main-content.app-content {
+        margin-top: 4.25rem !important;
+        padding-top: 1.5rem !important;
+        padding-bottom: 6rem !important;
+        margin-bottom: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    @media (min-width: 992px) {
+        html[data-nav-layout="vertical"] .page .main-content.app-content {
+            width: auto !important;
+            max-width: none !important;
+            margin-inline-start: 230px !important;
+        }
+
+        html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .main-content.app-content {
+            margin-inline-start: 5rem !important;
+        }
+
+        html[data-nav-layout="vertical"] .page .app-header {
+            padding-inline-start: 230px !important;
+            height: 4.25rem !important;
+            background-color: #fff !important;
+        }
+    }
+
+    html.nvqf-is-dashboard-page .main-content.app-content {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
