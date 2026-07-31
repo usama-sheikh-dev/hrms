@@ -4,7 +4,7 @@
     $records = $this->getEmployeeListRecords();
 @endphp
 
-<div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden col-span-12">
+<div class="box col-span-12">
     <div class="box-header border-b border-slate-100 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <h5 class="box-title mb-0 font-semibold">{{ __('Employee') }}</h5>
         <div class="flex flex-wrap items-center justify-end gap-2 ms-auto">

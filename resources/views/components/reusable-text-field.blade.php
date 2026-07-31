@@ -13,7 +13,6 @@
     'name' => null, // Optional HTML name attribute (auto-generated from wireModel)
     'infoText' => null, // Optional help text for info icon tooltip
     'readonly' => false, // Non-editable; prefer over disabled so Livewire wire:model still syncs
-    'hideLabel' => false,
 ])
 
 @php
@@ -22,22 +21,19 @@
 @endphp
 
 <div class="{{ $colSpan }}">
-    @if(! $hideLabel && filled($label))
-        <label class="ti-form-label">
-            {{ $label }}
-            @if($infoText)
-                <x-field-info-icon :text="$infoText" />
-            @endif
-            @if($required)
-                <span class="text-danger">*</span>
-            @endif
-        </label>
-    @endif
+    <label class="ti-form-label">
+        {{ $label }}
+        @if($infoText)
+            <x-field-info-icon :text="$infoText" />
+        @endif
+        @if($required)
+            <span class="text-danger">*</span>
+        @endif
+    </label>
     <input
         type="{{ $type }}"
         @if(!empty($wireModel)) wire:model.defer="{{ $wireModel }}" @endif
         @if(!$hasExplicitNameAttr && !empty($name)) name="{{ $name }}" @endif
-        aria-label="{{ $hideLabel ? ($placeholder ?: $label) : null }}"
         style="padding: 0.6rem 0.75rem !important;"
         @if($readonly) readonly @endif
         {{ $attributes->merge([

@@ -1,9 +1,5 @@
 {{-- Global styles: Preline action menus inside scrollable admin tables (Livewire + filament-master) --}}
 <style>
-    table tbody .hs-dropdown.ti-dropdown {
-        position: relative;
-    }
-
     table tbody .hs-dropdown-menu {
         z-index: 1055 !important;
     }

@@ -12,8 +12,9 @@
     'required' => false,
     'errorKey' => null, // Error key for validation (e.g., 'data.field_name')
     'colSpan' => 'xl:col-span-12 col-span-12', // Default to full width
-    'helperText' => null,
+    'helperText' => 'Hold Ctrl/Cmd to select multiple options.',
     'defer' => true, // If true, uses wire:model.defer (no server calls on selection), if false uses $wire.set() (immediate sync)
+    'optgroupHeaderClass' => 'px-3 py-2 text-xs font-semibold uppercase tracking-wide text-textmuted dark:text-white/60 bg-gray-50 dark:bg-gray-800/50 border-b border-defaultborder dark:border-defaultborder/10',
 ])
 
 @php
@@ -46,14 +47,14 @@
     })" x-init="init()">
         
         <div 
-            class="w-full form-control flex items-center justify-between bg-white border border-defaultborder dark:border-defaultborder/10 dark:bg-bodybg rounded"
-            style="min-height: 28px; padding: 2px 4px;"
+            class="w-full form-control flex items-center justify-between bg-white border border-defaultborder dark:border-defaultborder/10 dark:bg-bodybg rounded cursor-pointer"
+            style="min-height: 28px; padding: 2px 4px; cursor: pointer;"
             :class="{ 'border-primary': isOpen, 'border-danger': hasError }"
             @click.stop="toggleDropdown()"
         >
-            <div class="flex-1 flex flex-wrap items-center gap-1 min-h-[24px]">
+            <div class="flex-1 flex flex-wrap items-center gap-1 min-h-[24px] cursor-pointer">
                 <template x-if="selectedValues.length === 0">
-                    <span class="text-textmuted px-2 py-0.5 text-sm" x-text="placeholder"></span>
+                    <span class="text-textmuted px-2 py-0.5 text-sm cursor-pointer" x-text="placeholder"></span>
                 </template>
                 <template x-if="selectedValues.length > 0">
                     <template x-for="(value, index) in selectedValues" :key="index">
@@ -75,7 +76,7 @@
             </div>
             <button 
                 type="button"
-                class="flex-shrink-0 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors"
+                class="flex-shrink-0 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors cursor-pointer"
             >
                 <svg class="w-4 h-4 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
@@ -113,12 +114,11 @@
                         :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
                         @click="toggleOption(option)"
                     >
-                        <input
-                            type="checkbox"
+                        <input 
+                            type="checkbox" 
                             :checked="isSelected(option[valueField])"
-                            class="form-check-input pointer-events-none shrink-0"
-                            tabindex="-1"
-                            aria-hidden="true"
+                            class="form-check-input"
+                            @change.stop="toggleOption(option)"
                         >
                         <span class="text-defaulttextcolor dark:text-white flex-1" x-text="option[displayField]"></span>
                     </li>
@@ -127,21 +127,23 @@
                 <!-- Optgroups -->
                 <template x-for="(group, groupIndex) in filteredOptgroups" :key="groupIndex">
                     <li>
-                        <div class="px-3 py-2 font-semibold text-defaulttextcolor dark:text-white bg-gray-50 dark:bg-gray-800/50 border-b border-defaultborder dark:border-defaultborder/10">
+                        <div class="{{ $optgroupHeaderClass }}">
                             <span x-text="group.label"></span>
                         </div>
+                        <template x-if="!group.options || group.options.length === 0">
+                            <div class="px-6 py-2 text-sm text-textmuted dark:text-white/50 italic">No record found.</div>
+                        </template>
                         <template x-for="(option, index) in group.options" :key="index">
                             <li 
                                 class="px-6 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors flex items-center gap-2"
                                 :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
                                 @click="toggleOption(option)"
                             >
-                                <input
-                                    type="checkbox"
+                                <input 
+                                    type="checkbox" 
                                     :checked="isSelected(option[valueField])"
-                                    class="form-check-input pointer-events-none shrink-0"
-                                    tabindex="-1"
-                                    aria-hidden="true"
+                                    class="form-check-input"
+                                    @change.stop="toggleOption(option)"
                                 >
                                 <span class="text-defaulttextcolor dark:text-white flex-1" x-text="option[displayField]"></span>
                             </li>

@@ -1,11 +1,11 @@
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-report-page'], $this->getPageClasses()))>
     @include('filament.pages.hrms-reports.common-styles')
 
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
+    <div class="main-content app-content">
+        <div class="container-fluid">
             @include('filament.pages.hrms-reports.partials.header', ['reportTitle' => __('Employee Analytics')])
 
-            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible mb-6">
+            <div class="box mb-6">
                 @include('filament.pages.hrms-reports.partials.workforce-analytics-filters', [
                     'boxTitle' => __('Employee analytics'),
                     'postNameOptions' => $postNameOptions,

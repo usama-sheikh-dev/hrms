@@ -5,8 +5,8 @@
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
     @include('filament.pages.hrms-reports.common-styles')
 
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
+    <div class="main-content app-content">
+        <div class="container-fluid">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-4 pt-1">
                 <nav>
                     <ol class="breadcrumb mb-0">
@@ -24,7 +24,7 @@
                         <a href="{{ $card['pageClass']::getUrl() }}" class="hrms-report-card-link h-full">
                             <div @class([
                                 'hrms-reports-index-card hrms-reports-index-card--'.$card['variant'],
-                                'box hrms-ref-panel border border-slate-200/90 bg-white',
+                                'box bg-white',
                             ])>
                                 <div class="hrms-reports-index-card__body">
                                     <div class="flex items-start gap-3 mb-1">

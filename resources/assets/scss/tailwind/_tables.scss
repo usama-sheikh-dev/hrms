@@ -483,4 +483,56 @@ caption {
   @apply bg-light #{!important};
 }
 
+/* NVQF: Livewire table loading overlay + scroll shell (match registration_sys) */
+.nvqf-table-loading-shell {
+  @apply relative min-h-[120px];
+}
+
+.nvqf-table-loading-scroll {
+  @apply min-h-[120px];
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nvqf-table-loading-overlay {
+  @apply absolute inset-0 z-30 flex min-h-full w-full items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md;
+}
+
+.nvqf-table-loading-overlay--elevated {
+  @apply z-[1100] rounded-sm pointer-events-auto;
+}
+
+.nvqf-table-loading-card {
+  @apply flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary;
+}
+
+.nvqf-table-loading-shell .hs-dropdown-menu,
+.nvqf-table-loading-shell.table-bordered .hs-dropdown-menu {
+  z-index: 1050;
+}
+
+.nvqf-table-loading-shell td.data-table-actions-cell {
+  @apply relative overflow-visible;
+}
+
+[data-table-actions-dropdown] {
+  @apply relative inline-flex;
+}
+
+.nvqf-table-loading-scroll table tbody,
+.nvqf-table-loading-scroll table tr,
+.nvqf-table-loading-scroll td.data-table-actions-cell {
+  overflow: visible;
+}
+
+[data-table-actions-dropdown][data-table-actions-open] > .hs-dropdown-menu,
+[data-table-actions-dropdown][data-table-actions-open] > .ti-dropdown-menu,
+.table-actions-dropdown-menu--fixed {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  z-index: 1100;
+}
+
 /* End Table Styles */

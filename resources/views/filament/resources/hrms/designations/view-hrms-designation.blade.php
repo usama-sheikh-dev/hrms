@@ -4,8 +4,8 @@
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page'], $this->getPageClasses()))>
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
+    <div class="main-content app-content">
+        <div class="container-fluid">
             <x-reusable-page-breadcrumb
                 :current="$breadcrumbLabel"
                 :section-label="$sectionLabel"
@@ -15,7 +15,7 @@
 
             <div class="grid grid-cols-12 gap-5">
                 <div class="col-span-12">
-                    <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
+                    <div class="box">
                         <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
                             <h5 class="box-title mb-0 font-semibold">{{ __('Designation details') }}</h5>
                         </div>

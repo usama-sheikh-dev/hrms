@@ -11,7 +11,7 @@
 @endphp
 
 <div class="hrms-job-form-fields space-y-4">
-    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-hidden">
+    <div class="box">
         <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
             <div class="box-title font-semibold text-slate-800 mb-0">Position details</div>
         </div>
@@ -120,7 +120,7 @@
         </div>
     </div>
 
-    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-hidden">
+    <div class="box">
         <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
             <div class="box-title font-semibold text-slate-800 mb-0">Job description</div>
         </div>
@@ -146,7 +146,7 @@
         </div>
     </div>
 
-    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-hidden">
+    <div class="box">
         <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
             <div class="box-title font-semibold text-slate-800 mb-0">Publishing</div>
         </div>

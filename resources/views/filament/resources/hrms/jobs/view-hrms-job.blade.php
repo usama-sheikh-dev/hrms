@@ -12,9 +12,9 @@
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
 
-    <div class="main-content app-content hrms-ref-canvas">
+    <div class="main-content app-content">
 
-        <div class="container-fluid px-3 px-md-4 pb-8">
+        <div class="container-fluid">
 
             <x-reusable-page-breadcrumb
 
@@ -78,7 +78,7 @@
 
             <div class="space-y-5">
 
-                <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
+                <div class="box">
 
                     <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
 
@@ -204,7 +204,7 @@
 
 
 
-                <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
+                <div class="box">
 
                     <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
 
@@ -250,7 +250,7 @@
 
 
 
-                <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
+                <div class="box">
 
                     <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
 

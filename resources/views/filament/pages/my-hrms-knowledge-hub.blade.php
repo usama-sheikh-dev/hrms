@@ -4,15 +4,15 @@
 @endphp
 
 <div class="fi-hrms-shell hrms-ui-ref">
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
+    <div class="main-content app-content">
+        <div class="container-fluid">
             <x-reusable-page-breadcrumb :current="__('Knowledge Hub')" class="mb-4 pt-1" />
 
             <p class="text-sm text-slate-600 mb-4">{{ __('Browse office policies, procedures, and organizational information published by HR.') }}</p>
 
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
-                    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
+                    <div class="box">
                         <x-hrms.list-box-header :title="__('Policies & resources')" layout="toolbar" class="overflow-visible">
                             <x-hrms.list-filter-toolbar>
                                 <x-slot:fields>
@@ -30,7 +30,7 @@
                             </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
 
-                        <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
+                        <div class="box-body">
                             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                                 @forelse($articles as $article)
                                     <button

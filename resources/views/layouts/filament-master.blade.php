@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-nav-layout="vertical" data-nav-style="icon-click" class="light fi nvqf-filament-theme-blend{{ request()->routeIs('filament.admin.pages.dashboard') ? ' nvqf-is-dashboard-page' : '' }}" data-header-styles="light" data-menu-styles="color" data-width="fullwidth">
+<html lang="en" dir="ltr" data-nav-layout="vertical" data-vertical-style="default" data-nav-style="icon-click" class="light fi nvqf-filament-theme-blend{{ request()->routeIs('filament.admin.pages.dashboard') ? ' nvqf-is-dashboard-page' : '' }}" data-header-styles="light" data-menu-styles="color" data-width="fullwidth">
 
     <head>
 
@@ -12,8 +12,8 @@
                     var r = document.documentElement;
                     r.classList.remove('dark');
                     if (!r.classList.contains('light')) r.classList.add('light');
-                    r.style.setProperty('--body-bg', '249 250 252');
-                    r.style.setProperty('--default-body-bg-color', '249 250 252');
+                    r.style.setProperty('--body-bg', '240 244 252');
+                    r.style.setProperty('--default-body-bg-color', '240 244 252');
                     localStorage.setItem('theme', 'light');
                 } catch (e) {}
             })();
@@ -323,9 +323,24 @@
 
         <!-- ICONS CSS -->
         <link href="{{asset('build/assets/icon-fonts/icons.css')}}" rel="stylesheet">
-        
-        {{-- Theme CSS via Vite (same entries as layouts/master.blade.php) --}}
-        @vite(['resources/sass/app.scss', 'resources/css/app.css', 'resources/css/filament-hrms.css'])
+
+        {{-- Theme CSS — same load pattern as registration_sys (explicit Vite::asset + navigate-track) --}}
+        <link
+            rel="stylesheet"
+            href="{{ Vite::asset('resources/sass/app.scss') }}"
+            data-navigate-track="reload"
+        />
+        <link
+            rel="stylesheet"
+            href="{{ Vite::asset('resources/css/app.css') }}"
+            data-navigate-track="reload"
+        />
+        {{-- Filament/HRMS shell fixes (icons, Livewire, dashboard) — keep separate from theme SCSS --}}
+        <link
+            rel="stylesheet"
+            href="{{ Vite::asset('resources/css/filament-hrms.css') }}"
+            data-navigate-track="reload"
+        />
 
         @include('layouts.components.styles')
         
@@ -443,21 +458,8 @@
             @hasSection('content')
                 @yield('content')
             @elseif ($isHrmsShellPage)
+                {{-- Wrapper for Filament layout fixes only — text scale matches registration (dashboard root only) --}}
                 <div id="hrms-app-shell" class="hrms-app-shell hrms-ui-ref">
-                    <script>
-                        (function () {
-                            /* Dashboard pages scale #nvqf-dashboard-root (zoom); skip shell to avoid double cost. */
-                            if (document.documentElement.classList.contains('nvqf-is-dashboard-page')) return;
-                            var el = document.getElementById('hrms-app-shell');
-                            if (!el) return;
-                            var s = localStorage.getItem('nvqf-dashboard-text-scale') || '100';
-                            if (['90', '100', '112', '125'].indexOf(s) < 0) s = '100';
-                            ['nvqf-text-scale-90', 'nvqf-text-scale-100', 'nvqf-text-scale-112', 'nvqf-text-scale-125'].forEach(function (c) {
-                                el.classList.remove(c);
-                            });
-                            el.classList.add('nvqf-text-scale-' + s);
-                        })();
-                    </script>
                     <div class="hrms-app-shell__body">
                         {{ $slot ?? '' }}
                     </div>

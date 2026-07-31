@@ -1,5 +1,5 @@
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
+<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>    <div class="main-content app-content">
+        <div class="container-fluid">
             <x-reusable-page-breadcrumb
                 :current="$breadcrumbLabel"
                 :section-label="$sectionLabel"

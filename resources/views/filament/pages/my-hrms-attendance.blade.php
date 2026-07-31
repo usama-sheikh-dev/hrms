@@ -5,8 +5,8 @@
 <div class="fi-hrms-shell hrms-ui-ref hrms-report-page">
     @include('filament.pages.hrms-reports.common-styles')
 
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
+    <div class="main-content app-content">
+        <div class="container-fluid">
             <x-reusable-page-breadcrumb :current="__('My attendance')" class="mb-4 pt-1" />
 
             <x-hrms.module-tabs
@@ -19,7 +19,7 @@
                 :ariaLabel="__('Attendance views')"
             />
 
-            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
+            <div class="box">
                 @include('filament.pages.ess.partials.ess-attendance-report-filters', [
                     'boxTitle' => $this->attendanceViewTab === MyHrmsAttendance::TAB_DAILY
                         ? __('Daily attendance')
@@ -29,7 +29,7 @@
                     'showReset' => $showFiltersReset,
                 ])
 
-                <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white border-t border-slate-100" wire:key="ess-attendance-view-{{ $this->attendanceViewTab }}">
+                <div class="box-body border-t border-slate-100" wire:key="ess-attendance-view-{{ $this->attendanceViewTab }}">
                     @if($this->attendanceViewTab === MyHrmsAttendance::TAB_DAILY)
                         @include('filament.pages.ess.partials.ess-attendance-tab-daily')
                     @else

@@ -1,5 +1,5 @@
 {{--
-    Table row Actions dropdown — matches registration_sys-1 list tables (institutes, user-management, etc.).
+    Table row Actions dropdown — registration_sys pattern + fixed menu (tableRowActionsDropdown.js).
     Pass a unique dropdownId per row (e.g. 'dropdownRow'.$record->id). Slot = <li>...</li> items.
 --}}
 @props([
@@ -12,10 +12,10 @@
 @endphp
 
 <div
-    {{ $attributes->class(['hs-dropdown', 'ti-dropdown', 'relative']) }}
+    {{ $attributes->class(['hs-dropdown', 'ti-dropdown', '--prevent-on-load-init']) }}
     wire:key="{{ $resolvedWireKey }}"
-    data-hs-dropdown-strategy="absolute"
-    data-hs-dropdown-placement="bottom-end"
+    data-table-actions-dropdown
+    data-hs-dropdown-strategy="fixed"
 >
     <button
         type="button"

@@ -1,6 +1,6 @@
 /**
  * NVQF header dropdowns: System Switcher + Text size (mutual exclusivity).
- * Scales #hrms-app-shell (font-size) and/or #nvqf-dashboard-root (zoom) — one primary target.
+ * Text scale applies to #nvqf-dashboard-root only (same as registration_sys).
  */
 (function () {
   "use strict";
@@ -20,9 +20,6 @@
 
   const NVQF_TEXT_SCALE_KEY = "nvqf-dashboard-text-scale";
   const NVQF_TEXT_SCALE_VALUES = ["90", "100", "112", "125"];
-  const NVQF_TEXT_SCALE_CLASSES = NVQF_TEXT_SCALE_VALUES.map(function (v) {
-    return "nvqf-text-scale-" + v;
-  });
 
   function getDropdown(entry) {
     const wrap = document.querySelector(entry.wrapSelector);
@@ -76,44 +73,6 @@
     }
   }
 
-  /** Dashboard uses zoom on #nvqf-dashboard-root; other pages use font-size on shell. Never both. */
-  function nvqfTextScaleTargets() {
-    const dash = document.getElementById("nvqf-dashboard-root");
-    if (dash) {
-      return [dash];
-    }
-    const shell = document.getElementById("hrms-app-shell");
-    return shell ? [shell] : [];
-  }
-
-  function nvqfTextScaleTarget() {
-    return nvqfTextScaleTargets()[0] || null;
-  }
-
-  function nvqfClearTextScaleClasses() {
-    nvqfTextScaleTargets().forEach(function (el) {
-      el.classList.remove.apply(el.classList, NVQF_TEXT_SCALE_CLASSES);
-    });
-  }
-
-  function nvqfUpdateTextScaleChecks(valid) {
-    document.querySelectorAll(".nvqf-text-size-check").forEach(function (icon) {
-      var match = icon.getAttribute("data-scale-icon") === valid;
-      icon.classList.toggle("opacity-0", !match);
-      icon.classList.toggle("text-primary", match);
-    });
-  }
-
-  function nvqfApplyTextScale(scale) {
-    var valid = NVQF_TEXT_SCALE_VALUES.includes(scale) ? scale : "100";
-    nvqfClearTextScaleClasses();
-    nvqfTextScaleTargets().forEach(function (el) {
-      el.classList.add("nvqf-text-scale-" + valid);
-    });
-    nvqfUpdateTextScaleChecks(valid);
-    return valid;
-  }
-
   function nvqfNotifyLayoutScaled() {
     setTimeout(function () {
       try {
@@ -124,24 +83,22 @@
     }, 50);
   }
 
-  function nvqfSyncTextScaleFromStorage() {
-    var root = nvqfTextScaleTarget();
-    var wrap = document.querySelector(".nvqf-text-size-control");
-
+  function applyScale(root, scale) {
     if (!root) {
-      if (wrap) {
-        wrap.style.display = "none";
-      }
-      closeAllHeaderDropdowns();
       return;
     }
-
-    if (wrap) {
-      wrap.style.display = "";
-    }
-
-    var saved = localStorage.getItem(NVQF_TEXT_SCALE_KEY) || "100";
-    nvqfApplyTextScale(saved);
+    const valid = NVQF_TEXT_SCALE_VALUES.includes(scale) ? scale : "100";
+    root.classList.remove(
+      "nvqf-text-scale-90",
+      "nvqf-text-scale-100",
+      "nvqf-text-scale-112",
+      "nvqf-text-scale-125"
+    );
+    root.classList.add("nvqf-text-scale-" + valid);
+    document.querySelectorAll(".nvqf-text-size-check").forEach(function (icon) {
+      icon.classList.toggle("opacity-0", icon.getAttribute("data-scale-icon") !== valid);
+      icon.classList.toggle("text-primary", icon.getAttribute("data-scale-icon") === valid);
+    });
   }
 
   function bindInteractionsOnce() {
@@ -155,8 +112,9 @@
       if (opt) {
         e.preventDefault();
         e.stopPropagation();
+        const root = document.getElementById("nvqf-dashboard-root");
         const scale = opt.getAttribute("data-scale") || "100";
-        nvqfApplyTextScale(scale);
+        applyScale(root, scale);
         localStorage.setItem(NVQF_TEXT_SCALE_KEY, scale);
         closeAllHeaderDropdowns();
         nvqfNotifyLayoutScaled();
@@ -193,14 +151,31 @@
     });
   }
 
+  function syncDashboardScale() {
+    const root = document.getElementById("nvqf-dashboard-root");
+    const wrap = document.querySelector(".nvqf-text-size-control");
+
+    if (!wrap) {
+      return;
+    }
+
+    if (!root) {
+      wrap.style.display = "none";
+      closeAllHeaderDropdowns();
+      return;
+    }
+
+    wrap.style.display = "";
+    const saved = localStorage.getItem(NVQF_TEXT_SCALE_KEY) || "100";
+    applyScale(root, saved);
+  }
+
   function boot() {
     bindInteractionsOnce();
-    nvqfSyncTextScaleFromStorage();
+    syncDashboardScale();
   }
 
   window.nvqfCloseHeaderDropdowns = closeAllHeaderDropdowns;
-  window.HrmsApplyTextScaleFromStorage = nvqfSyncTextScaleFromStorage;
-  window.HrmsApplyTextScale = nvqfApplyTextScale;
 
   document.addEventListener("DOMContentLoaded", boot);
   document.addEventListener("livewire:navigated", boot);

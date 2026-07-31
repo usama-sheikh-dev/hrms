@@ -1,7 +1,7 @@
 {{-- Employee ESS leave — same shell / tables as HR leave list --}}
 <div class="fi-hrms-shell hrms-ui-ref">
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
+    <div class="main-content app-content">
+        <div class="container-fluid">
             <x-reusable-page-breadcrumb :current="__('My leave')" class="mb-4 pt-1">
                 <x-slot name="actions">
                     @if(filled($fullHistoryUrl ?? null))

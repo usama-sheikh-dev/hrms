@@ -4,7 +4,7 @@
     'loadingText' => 'Submitting...',
     'icon' => 'ri-save-line',
     'type' => 'submit',
-    'class' => 'ti-btn ti-btn-primary !border-0 btn-wave waves-effect waves-light inline-flex items-center justify-center shrink-0',
+    'class' => 'ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center',
 ])
 
 <button

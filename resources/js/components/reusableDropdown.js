@@ -1,7 +1,6 @@
 /**
- * Reusable single-select dropdown for Alpine.js.
- * Exposed globally so x-data="reusableDropdown({...})" works after Livewire DOM swaps.
- * Blade: resources/views/components/reusable-dropdown.blade.php
+ * Single source reusable dropdown runtime (module-only).
+ * Mirrors previously inlined logic from reusable-dropdown-runtime.blade.php.
  */
 function resolveWireFromElement(el) {
     if (!el || typeof window.Livewire === 'undefined' || !window.Livewire.find) return null;
@@ -16,48 +15,262 @@ function resolveWireFromElement(el) {
     }
 }
 
-function reusableDropdown(config) {
+window.reusableDropdown = function reusableDropdown(config) {
+    const generatedId = 'dropdown-' + Math.random().toString(36).substring(2, 11);
+    const resolvedId = config.componentId || config.domId || generatedId;
+
     return {
-        componentId: config.componentId || (function () {
-            window.__reusableDropdownUid = (window.__reusableDropdownUid || 0) + 1;
-            return 'dropdown-' + window.__reusableDropdownUid.toString(36) + '-' + Date.now().toString(36);
-        })(),
-        domId: (function () {
-            window.__reusableDropdownDomUid = (window.__reusableDropdownDomUid || 0) + 1;
-            return 'dropdownDom-' + window.__reusableDropdownDomUid.toString(36) + '-' + Date.now().toString(36);
-        })(),
+        componentId: resolvedId,
+        domId: config.domId || resolvedId,
+        alpineModel: config.alpineModel || null,
+        onSelect: typeof config.onSelect === 'function' ? config.onSelect : null,
         isOpen: false,
         searchQuery: '',
         selectedValue: config.selectedValue || null,
         selectedTitle: '',
         options: Array.isArray(config.options) ? config.options : [],
         filteredOptions: Array.isArray(config.options) ? [...config.options] : [],
+        optgroups: Array.isArray(config.optgroups) ? config.optgroups : [],
+        filteredOptgroups: Array.isArray(config.optgroups) ? [...config.optgroups] : [],
         valueField: config.valueField || 'id',
         displayField: config.displayField || 'name',
         subDisplayField: config.subDisplayField || null,
+        disabledField: config.disabledField || 'disabled',
+        badgeField: config.badgeField || 'badge',
         wireModel: config.wireModel || '',
-        alpineModel: config.alpineModel || null,
-        onSelect: typeof config.onSelect === 'function' ? config.onSelect : null,
         hasError: false,
         showAbove: false,
+        floatingMenu: false,
+        menuTop: 0,
+        menuLeft: 0,
+        menuWidth: 0,
         dropdownZIndex: 1050,
         initialDisabled: config.initialDisabled || false,
+        isViewOnly: false,
+        deferred: config.deferred || false,
+        /** When true, hidden input uses wire:model.live — sync via DOM input only so Livewire wire:loading targets match. */
+        reactive: !!config.reactive,
+        required: !!config.required,
+        fieldName: config.fieldName || '',
+        fieldId: config.fieldId || '',
+        validationType: config.validationType || null,
+        validationFunction: config.validationFunction || null,
+        errorCheckTrigger: 0,
 
         get isDisabled() {
-            return this.initialDisabled || !Array.isArray(this.options) || this.options.length === 0;
+            // Do not disable when options.length === 0 — user should open and see "No options found".
+            return this.initialDisabled || !Array.isArray(this.options);
+        },
+
+        get menuPanelStyle() {
+            if (this.floatingMenu) {
+                return [
+                    `z-index: ${this.dropdownZIndex}`,
+                    'position: fixed',
+                    `top: ${this.menuTop}px`,
+                    `left: ${this.menuLeft}px`,
+                    `width: ${this.menuWidth}px`,
+                    'right: auto',
+                ].join('; ');
+            }
+
+            return `z-index: ${this.dropdownZIndex}; position: absolute; left: 0; right: 0;`;
+        },
+
+        /** Refresh options from server-rendered data attribute after Livewire morph (Alpine x-data keeps stale @js). */
+        mergeOptionsFromDataset() {
+            try {
+                const raw = this.$el?.dataset?.dropdownOptions;
+                if (raw && typeof raw === 'string') {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        this.options = parsed;
+                        this.filteredOptions = [...parsed];
+                    }
+                }
+
+                const rawGroups = this.$el?.dataset?.dropdownOptgroups;
+                if (rawGroups && typeof rawGroups === 'string') {
+                    const parsedGroups = JSON.parse(rawGroups);
+                    if (Array.isArray(parsedGroups)) {
+                        this.optgroups = parsedGroups;
+                        this.filteredOptgroups = [...parsedGroups];
+                    }
+                }
+
+                if (this.searchQuery && this.searchQuery.trim()) {
+                    this.filterOptions();
+                } else if (!this.searchQuery.trim()) {
+                    this.filteredOptgroups = Array.isArray(this.optgroups) ? [...this.optgroups] : [];
+                }
+            } catch (_) {}
+        },
+
+        findOptionByValue(value) {
+            if (value === undefined || value === null || value === '') {
+                return null;
+            }
+
+            const match = (option) =>
+                option
+                && typeof option === 'object'
+                && String(option[this.valueField]) === String(value);
+
+            const flat = this.options.find(match);
+            if (flat) {
+                return flat;
+            }
+
+            for (const group of this.optgroups) {
+                const opt = group.options?.find(match);
+                if (opt) {
+                    return opt;
+                }
+            }
+
+            return null;
+        },
+
+        /**
+         * Resolve current value.
+         * Reactive (wire:model.live): Livewire is source of truth so resetFilters clears the UI.
+         * Deferred: hidden input first, then $wire.get.
+         */
+        getCurrentWireValue() {
+            const wire = this.$wire || resolveWireFromElement(this.$el);
+
+            if (!this.wireModel || !wire) {
+                try {
+                    const hidden = this.$refs?.hiddenInput;
+                    if (hidden) {
+                        return hidden.value;
+                    }
+                } catch (_) {}
+                return undefined;
+            }
+
+            let wireValue;
+            try {
+                if (typeof wire.get === 'function') {
+                    wireValue = wire.get(this.wireModel);
+                } else {
+                    wireValue = this.wireModel
+                        .split('.')
+                        .reduce((obj, key) => (obj == null ? undefined : obj[key]), wire);
+                }
+            } catch (_) {
+                wireValue = undefined;
+            }
+
+            if (this.reactive) {
+                return wireValue ?? '';
+            }
+
+            try {
+                const hidden = this.$refs?.hiddenInput;
+                if (hidden) {
+                    const hv = hidden.value;
+                    if (hv !== undefined && hv !== null && String(hv).trim() !== '') {
+                        return hv;
+                    }
+                }
+            } catch (_) {}
+
+            if (wireValue !== undefined && wireValue !== null) {
+                return wireValue;
+            }
+
+            return wireValue;
         },
 
         init() {
             this.isViewOnly = this.$el.closest('.view-only-mode') !== null;
 
             if (typeof window.dropdownZIndexCounter === 'undefined') {
-                window.dropdownZIndexCounter = 1050;
+                window.dropdownZIndexCounter = 9999;
             }
             this.dropdownZIndex = window.dropdownZIndexCounter++;
 
-            this.filteredOptions = Array.isArray(this.options) ? [...this.options] : [];
+            if (!Array.isArray(this.options)) this.options = [];
+            if (!Array.isArray(this.optgroups)) this.optgroups = [];
+            this.filteredOptions = [...this.options];
+            this.filteredOptgroups = [...this.optgroups];
+            this.mergeOptionsFromDataset();
 
-            // Alpine-only mode: sync selectedValue/title from hidden input (x-model) value, or from initial selectedValue when using onSelect
+            if (this.$wire) {
+                const updateOptions = () => {
+                    this.$nextTick(() => {
+                        this.mergeOptionsFromDataset();
+                        this.syncSelectedFromLivewire();
+                    });
+                };
+                document.addEventListener('livewire:update', updateOptions);
+                document.addEventListener('livewire:navigated', updateOptions);
+
+                const handleFiltersReset = () => {
+                    this.$nextTick(() => this.syncSelectedFromLivewire());
+                };
+                if (typeof Livewire !== 'undefined' && typeof Livewire.on === 'function') {
+                    Livewire.on('filters-reset', handleFiltersReset);
+                }
+                document.addEventListener('filters-reset', handleFiltersReset);
+
+                this.$el.addEventListener('alpine:destroyed', () => {
+                    document.removeEventListener('livewire:update', updateOptions);
+                    document.removeEventListener('livewire:navigated', updateOptions);
+                    document.removeEventListener('filters-reset', handleFiltersReset);
+                });
+            }
+
+            if (this.wireModel && !this.deferred) {
+                const runInitialSync = () => {
+                    this.syncSelectedFromLivewire();
+                };
+                this.$nextTick(() => {
+                    runInitialSync();
+                    requestAnimationFrame(runInitialSync);
+                    setTimeout(runInitialSync, 0);
+                    setTimeout(runInitialSync, 50);
+                    setTimeout(runInitialSync, 150);
+                });
+
+                this.$watch(
+                    () => {
+                        try {
+                            return this.getCurrentWireValue();
+                        } catch (_) {
+                            return undefined;
+                        }
+                    },
+                    (value) => {
+                        let resolved = value;
+                        if (
+                            !this.reactive
+                            && (resolved === undefined || resolved === null || String(resolved).trim() === '')
+                        ) {
+                            const hidden = this.$refs?.hiddenInput;
+                            const hv = hidden ? hidden.value : '';
+                            if (hv !== undefined && hv !== null && String(hv).trim() !== '') {
+                                resolved = hv;
+                            }
+                        }
+                        const empty = resolved === undefined || resolved === null || String(resolved).trim() === '';
+                        const prevEmpty =
+                            this.selectedValue === undefined || this.selectedValue === null || this.selectedValue === '';
+                        if (empty) {
+                            this.clearWireSelection();
+                            return;
+                        }
+                        if (String(resolved) !== String(this.selectedValue ?? '')) {
+                            this.selectedValue = resolved;
+                            this.setSelectedTitle(resolved);
+                        }
+                    },
+                );
+            } else if (this.deferred && this.selectedValue) {
+                this.setSelectedTitle(this.selectedValue);
+            }
+
             if (!this.wireModel && this.$refs && this.$refs.hiddenInput) {
                 const syncFromHiddenInput = () => {
                     const v = this.$refs.hiddenInput.value;
@@ -71,7 +284,6 @@ function reusableDropdown(config) {
                 };
                 this.$nextTick(() => {
                     syncFromHiddenInput();
-                    // When model is updated programmatically (e.g. CNIC lookup auto-fill), sync display
                     this.$refs.hiddenInput.addEventListener('input', syncFromHiddenInput);
                     this.$refs.hiddenInput.addEventListener('change', syncFromHiddenInput);
                 });
@@ -79,95 +291,74 @@ function reusableDropdown(config) {
                 this.setSelectedTitle(this.selectedValue);
             }
 
-            this.$watch('options', (newOptions) => {
-                this.filteredOptions = Array.isArray(newOptions) ? [...newOptions] : [];
-                if (this.searchQuery) {
-                    this.filterOptions();
-                }
-                if (this.selectedValue) {
-                    this.setSelectedTitle(this.selectedValue);
-                }
-            });
+            if (this.deferred && this.fieldName) {
+                this.lastError = '';
 
-            // Watch Livewire value to sync with Alpine ($wire missing inside some Alpine.data() roots)
-            const wire = this.$wire || resolveWireFromElement(this.$el);
-            if (this.wireModel && wire) {
-                const syncDisplayFromWireOrHidden = () => {
-                    let v = null;
-                    if (this.$refs.hiddenInput) {
-                        const hv = this.$refs.hiddenInput.value;
-                        if (hv !== undefined && hv !== null && String(hv).trim() !== '') {
-                            v = hv;
-                        }
-                    }
-                    if (v === null || v === '') {
-                        try {
-                            const w = wire.get(this.wireModel);
-                            if (w !== undefined && w !== null && String(w).trim() !== '') {
-                                v = w;
-                            }
-                        } catch (_) {}
-                    }
-                    if (v !== undefined && v !== null && v !== '') {
-                        this.selectedValue = v;
-                        this.setSelectedTitle(v);
-                    } else {
-                        this.selectedValue = null;
-                        this.selectedTitle = '';
+                const handleValidation = (event) => {
+                    if (event.detail && event.detail.fieldName === this.fieldName) {
+                        this.lastError = event.detail.error || '';
+                        this.errorCheckTrigger++;
                     }
                 };
+                document.addEventListener('dropdown-validation', handleValidation);
 
-                this.$watch(() => {
+                const errorCheckInterval = setInterval(() => {
                     try {
-                        return wire.get(this.wireModel);
-                    } catch (e) {
-                        return undefined;
-                    }
-                }, (value) => {
-                    if (value === undefined || value === null || String(value).trim() === '') {
-                        this.selectedValue = null;
-                        this.selectedTitle = '';
-                        return;
-                    }
-                    if (String(value) !== String(this.selectedValue)) {
-                        this.selectedValue = value;
-                        this.setSelectedTitle(value);
-                    }
-                });
+                        const parentScope = this.$el.closest('[x-data]');
+                        if (parentScope && parentScope._x_dataStack && parentScope._x_dataStack[0]) {
+                            const formData = parentScope._x_dataStack[0];
+                            if (formData && formData.errors) {
+                                const currentError = formData.errors[this.fieldName] || '';
+                                if (currentError !== this.lastError) {
+                                    this.lastError = currentError;
+                                    this.errorCheckTrigger++;
+                                }
+                            }
+                        }
+                    } catch (_) {}
+                }, 200);
 
-                this.$nextTick(() => {
-                    syncDisplayFromWireOrHidden();
-                    if (this.$refs.hiddenInput) {
-                        this.$refs.hiddenInput.addEventListener('input', syncDisplayFromWireOrHidden);
-                        this.$refs.hiddenInput.addEventListener('change', syncDisplayFromWireOrHidden);
-                    }
+                this.$el.addEventListener('alpine:destroyed', () => {
+                    document.removeEventListener('dropdown-validation', handleValidation);
+                    clearInterval(errorCheckInterval);
                 });
             }
 
-            // Handle clicks outside
+            const handleResize = () => {
+                if (!this.isOpen) return;
+                this.$nextTick(() => this.positionMenu());
+            };
+            window.addEventListener('resize', handleResize);
+
+            const handleScroll = () => {
+                if (this.isOpen) this.positionMenu();
+            };
+            window.addEventListener('scroll', handleScroll, true);
+
+            const handleCloseAll = (event) => {
+                if (event.detail && event.detail.except !== this.componentId && this.isOpen) {
+                    this.closeDropdown();
+                }
+            };
+            document.addEventListener('closeAllDropdowns', handleCloseAll);
+
             const handleClickOutside = (event) => {
                 if (!this.isOpen) return;
-                if (!this.$el.contains(event.target)) {
-                    this.closeDropdown();
+                const clicked = event.target;
+                const root = this.$el;
+                if (root && !root.contains(clicked)) {
+                    const other = clicked.closest('[x-data*="reusableDropdown"]');
+                    if (!other || other !== root) this.closeDropdown();
                 }
             };
-            document.addEventListener('click', handleClickOutside);
+            setTimeout(() => document.addEventListener('click', handleClickOutside, false), 100);
 
-            // Close when another dropdown (single or multi-select) is opened
-            const handleOtherOpened = (event) => {
-                if (!this.isOpen) return;
-                const openedId = event?.detail?.id;
-                if (openedId && openedId !== this.domId) {
-                    this.closeDropdown();
-                }
-            };
-            window.addEventListener('reusable-dropdown-opened', handleOtherOpened);
-
-            const handleReposition = () => {
-                if (this.isOpen) this.checkPosition();
-            };
-            window.addEventListener('scroll', handleReposition, true);
-            window.addEventListener('resize', handleReposition);
+            this.$el.addEventListener('alpine:destroyed', () => {
+                window.removeEventListener('resize', handleResize);
+                window.removeEventListener('scroll', handleScroll, true);
+                document.removeEventListener('closeAllDropdowns', handleCloseAll);
+                document.removeEventListener('click', handleClickOutside, false);
+            });
         },
 
         setSelectedTitle(value) {
@@ -175,117 +366,376 @@ function reusableDropdown(config) {
                 this.selectedTitle = '';
                 return;
             }
-            const option = this.options.find((opt) => String(opt[this.valueField]) === String(value));
-            if (option) {
-                this.selectedTitle = option[this.displayField];
-            } else {
-                this.selectedTitle = '';
+            const option = this.findOptionByValue(value);
+            this.selectedTitle = option ? option[this.displayField] : '';
+        },
+
+        /** Clear Alpine + hidden input when Livewire resets filter props (e.g. resetFilters). */
+        clearWireSelection() {
+            const h = this.$refs?.hiddenInput;
+            if (h && String(h.value).trim() !== '') {
+                h.value = '';
+                h.dispatchEvent(new Event('input', { bubbles: true }));
             }
+            this.selectedValue = null;
+            this.selectedTitle = '';
+            this.searchQuery = '';
+            this.filterOptions();
+        },
+
+        /** Keep button label in sync with Livewire (edit forms): $wire can hydrate after Alpine init. */
+        syncSelectedFromLivewire() {
+            if (!this.wireModel || this.deferred) {
+                return;
+            }
+            try {
+                let v = this.getCurrentWireValue();
+                const empty = v === undefined || v === null || String(v).trim() === '';
+                if (empty) {
+                    this.clearWireSelection();
+                    return;
+                }
+                if (String(v) !== String(this.selectedValue ?? '')) {
+                    this.selectedValue = v;
+                }
+                const h = this.$refs?.hiddenInput;
+                if (h && String(h.value) !== String(v)) {
+                    h.value = v;
+                    h.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                this.setSelectedTitle(v);
+            } catch (_) {}
         },
 
         toggleDropdown() {
-            if (this.isViewOnly || this.isDisabled) return;
+            if (this.isViewOnly || this.isDisabled || this.$el.closest('.view-only-mode') !== null) {
+                this.isViewOnly = true;
+                return;
+            }
 
             if (!this.isOpen) {
                 window.dispatchEvent(
                     new CustomEvent('reusable-dropdown-opened', {
-                        detail: { id: this.domId, type: 'single' },
+                        detail: { id: this.componentId, type: 'single' },
                     })
                 );
+
+                document.dispatchEvent(new CustomEvent('closeAllDropdowns', { detail: { except: this.componentId } }));
+
+                if (typeof window.dropdownZIndexCounter === 'undefined') window.dropdownZIndexCounter = 1050;
+                this.dropdownZIndex = window.dropdownZIndexCounter++;
+
                 this.isOpen = true;
                 this.$nextTick(() => {
-                    this.checkPosition();
-                    const searchInput = document.getElementById('searchInput-' + this.domId);
-                    if (searchInput) searchInput.focus();
+                    requestAnimationFrame(() => {
+                        this.positionMenu();
+                        const list = document.querySelector(`#dropdownMenu-${this.componentId} ul`);
+                        if (list) list.style.maxHeight = '240px';
+                        const searchInput = document.getElementById('searchInput-' + this.componentId);
+                        if (searchInput) searchInput.focus();
+                    });
                 });
             } else {
                 this.closeDropdown();
             }
         },
 
-        checkPosition() {
+        shouldUseFloatingMenu() {
+            if (this.$el.closest('.nvqf-table-loading-shell, .schedule-form-table-wrap, .data-table-wrapper, table')) {
+                return true;
+            }
+
+            let currentElement = this.$el.parentElement;
+            let depth = 0;
+            while (currentElement && currentElement !== document.body && depth < 15) {
+                const computedStyle = window.getComputedStyle(currentElement);
+                const overflowValues = [computedStyle.overflow, computedStyle.overflowX, computedStyle.overflowY];
+                if (overflowValues.some((value) => ['hidden', 'auto', 'scroll', 'clip'].includes(value))) {
+                    return true;
+                }
+                currentElement = currentElement.parentElement;
+                depth++;
+            }
+
+            return false;
+        },
+
+        positionMenu() {
             const button = this.$el.querySelector('button');
-            const dropdown = document.getElementById('dropdownMenu-' + this.domId);
-            if (!button || !dropdown) return;
+            const dropdown = document.getElementById('dropdownMenu-' + this.componentId);
+            if (!button || !dropdown) {
+                return;
+            }
+
+            const originalDisplay = dropdown.style.display;
+            const originalVisibility = dropdown.style.visibility;
+            dropdown.style.visibility = 'hidden';
+            dropdown.style.display = 'block';
 
             const buttonRect = button.getBoundingClientRect();
+            const dropdownRect = dropdown.getBoundingClientRect();
             const viewportHeight = window.innerHeight;
+            const dropdownHeight = dropdownRect.height || 280;
             const spaceBelow = viewportHeight - buttonRect.bottom;
-            const menuHeight = 280;
-            this.showAbove = spaceBelow < menuHeight && buttonRect.top > spaceBelow;
+            const spaceAbove = buttonRect.top;
 
-            // Fixed positioning escapes overflow:hidden/auto on list headers and table wrappers.
-            dropdown.style.position = 'fixed';
-            dropdown.style.left = `${buttonRect.left}px`;
-            dropdown.style.width = `${buttonRect.width}px`;
-            dropdown.style.right = 'auto';
-            dropdown.style.marginTop = '0';
-            dropdown.style.marginBottom = '0';
-            if (this.showAbove) {
-                dropdown.style.top = 'auto';
-                dropdown.style.bottom = `${viewportHeight - buttonRect.top + 4}px`;
-            } else {
-                dropdown.style.top = `${buttonRect.bottom + 4}px`;
-                dropdown.style.bottom = 'auto';
+            dropdown.style.display = originalDisplay;
+            dropdown.style.visibility = originalVisibility;
+
+            this.showAbove = spaceBelow < dropdownHeight + 20 && spaceAbove > spaceBelow && spaceAbove > dropdownHeight;
+            this.floatingMenu = this.shouldUseFloatingMenu();
+
+            if (this.floatingMenu) {
+                this.menuWidth = Math.max(buttonRect.width, 220);
+                this.menuLeft = buttonRect.left;
+                this.menuTop = this.showAbove
+                    ? Math.max(8, buttonRect.top - dropdownHeight - 8)
+                    : buttonRect.bottom + 8;
+
+                return;
             }
+
+            this.menuTop = 0;
+            this.menuLeft = 0;
+            this.menuWidth = 0;
+            this.relaxOverflowAncestors();
+        },
+
+        relaxOverflowAncestors() {
+            let currentElement = this.$el.parentElement;
+            let depth = 0;
+            const modifiedElements = [];
+            while (currentElement && currentElement !== document.body && depth < 12) {
+                const computedStyle = window.getComputedStyle(currentElement);
+                if (
+                    computedStyle.overflow === 'hidden'
+                    || computedStyle.overflowY === 'hidden'
+                    || computedStyle.overflowX === 'hidden'
+                ) {
+                    if (!currentElement.dataset.dropdownOverflowFixed) {
+                        currentElement.dataset.dropdownOverflowFixed = 'true';
+                        currentElement.dataset.originalOverflow = currentElement.style.overflow || '';
+                        currentElement.dataset.originalOverflowY = currentElement.style.overflowY || '';
+                        currentElement.style.overflow = 'visible';
+                        currentElement.style.overflowY = 'visible';
+                        modifiedElements.push(currentElement);
+                    }
+                }
+                currentElement = currentElement.parentElement;
+                depth++;
+            }
+
+            if (modifiedElements.length > 0) {
+                this.$el.dataset.modifiedOverflowElements = JSON.stringify(
+                    modifiedElements.map((el) => el.id || el.className),
+                );
+            }
+        },
+
+        /** @deprecated Use positionMenu() */
+        checkPosition() {
+            this.positionMenu();
         },
 
         closeDropdown() {
             this.isOpen = false;
             this.searchQuery = '';
-            this.filteredOptions = [...this.options];
+            this.filterOptions();
+            this.showAbove = false;
+            this.floatingMenu = false;
+            this.menuTop = 0;
+            this.menuLeft = 0;
+            this.menuWidth = 0;
 
-            const dropdown = document.getElementById('dropdownMenu-' + this.domId);
-            if (dropdown) {
-                dropdown.style.position = '';
-                dropdown.style.left = '';
-                dropdown.style.top = '';
-                dropdown.style.bottom = '';
-                dropdown.style.width = '';
-                dropdown.style.right = '';
+            setTimeout(() => {
+                let currentElement = this.$el.parentElement;
+                while (currentElement && currentElement !== document.body) {
+                    if (currentElement.dataset.dropdownOverflowFixed) {
+                        const originalOverflow = currentElement.dataset.originalOverflow || '';
+                        const originalOverflowY = currentElement.dataset.originalOverflowY || '';
+                        if (originalOverflow !== 'visible' || originalOverflowY !== 'visible') {
+                            currentElement.style.overflow = originalOverflow;
+                            currentElement.style.overflowY = originalOverflowY;
+                        }
+                        delete currentElement.dataset.dropdownOverflowFixed;
+                        delete currentElement.dataset.originalOverflow;
+                        delete currentElement.dataset.originalOverflowY;
+                    }
+                    currentElement = currentElement.parentElement;
+                }
+            }, 300);
+        },
+
+        optionIsDisabled(option) {
+            if (!option || typeof option !== 'object') {
+                return false;
             }
+            const flag = option[this.disabledField];
+            return flag === true || flag === 1 || flag === '1' || flag === 'true';
+        },
+
+        optionBadge(option) {
+            if (!option || typeof option !== 'object') {
+                return '';
+            }
+            const badge = option[this.badgeField];
+            return badge ? String(badge) : '';
         },
 
         filterOptions() {
-            if (!this.searchQuery.trim()) {
+            if (!Array.isArray(this.options)) this.options = [];
+            if (!Array.isArray(this.optgroups)) this.optgroups = [];
+
+            const query = this.searchQuery.toLowerCase().trim();
+            if (!query) {
                 this.filteredOptions = [...this.options];
+                this.filteredOptgroups = [...this.optgroups];
                 return;
             }
-            const query = this.searchQuery.toLowerCase();
-            this.filteredOptions = this.options.filter((option) => {
-                const text = String(option[this.displayField] || '').toLowerCase();
-                const subText = this.subDisplayField
-                    ? String(option[this.subDisplayField] || '').toLowerCase()
+
+            const matchesOption = (option) => {
+                if (!option || typeof option !== 'object') return false;
+                const displayText = String(option[this.displayField] || '').toLowerCase();
+                const subText = this.subDisplayField && option[this.subDisplayField]
+                    ? String(option[this.subDisplayField]).toLowerCase()
                     : '';
-                return text.includes(query) || subText.includes(query);
-            });
+                const badgeText = this.optionBadge(option).toLowerCase();
+                return displayText.includes(query) || subText.includes(query) || badgeText.includes(query);
+            };
+
+            this.filteredOptions = this.options.filter(matchesOption);
+            this.filteredOptgroups = this.optgroups
+                .map((group) => ({
+                    label: group.label,
+                    options: Array.isArray(group.options) ? group.options.filter(matchesOption) : [],
+                }));
+        },
+
+        hasFilteredResults() {
+            return this.filteredOptions.length > 0 || this.filteredOptgroups.length > 0;
         },
 
         selectOption(option) {
-            if (this.isViewOnly || this.isDisabled) return;
+            if (this.optionIsDisabled(option)) {
+                return;
+            }
 
-            const value = option[this.valueField];
-            this.selectedValue = value;
+            if (this.isViewOnly || this.isDisabled || this.$el.closest('.view-only-mode') !== null) {
+                this.isViewOnly = true;
+                this.closeDropdown();
+                return;
+            }
+
+            this.selectedValue = option[this.valueField];
             this.selectedTitle = option[this.displayField];
 
+            const hiddenInput = this.$refs.hiddenInput;
+            if (hiddenInput) {
+                hiddenInput.value = this.selectedValue;
+                hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+                if (this.deferred) {
+                    hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+
             const wire = this.$wire || resolveWireFromElement(this.$el);
-            if (this.wireModel && wire) {
+            if (this.wireModel && wire && !this.deferred && !this.reactive) {
                 try {
-                    wire.set(this.wireModel, value);
+                    if (typeof wire.set === 'function') {
+                        wire.set(this.wireModel, this.selectedValue);
+                    }
+                    if (typeof wire.$commit === 'function') {
+                        wire.$commit();
+                    }
                 } catch (_) {}
             }
 
-            if (this.$refs.hiddenInput) {
-                this.$refs.hiddenInput.value = value;
-                this.$refs.hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-                this.$refs.hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+            if (this.onSelect) {
+                this.onSelect(this.selectedValue);
             }
-            if (this.onSelect) this.onSelect(value);
+
+            if (this.deferred && this.fieldName) {
+                try {
+                    const parentScope = this.$el.closest('[x-data]');
+                    if (parentScope && parentScope._x_dataStack && parentScope._x_dataStack[0]) {
+                        const formData = parentScope._x_dataStack[0];
+                        if (formData && formData.errors && Object.prototype.hasOwnProperty.call(formData.errors, this.fieldName)) {
+                            formData.errors[this.fieldName] = '';
+                        }
+                    }
+                } catch (_) {}
+
+                this.$nextTick(() => {
+                    document.dispatchEvent(new CustomEvent('dropdown-validation', {
+                        detail: { fieldName: this.fieldName, error: '' },
+                    }));
+                });
+
+                this.runValidation();
+            }
 
             this.closeDropdown();
         },
-    };
-}
 
-// Expose globally so x-data="reusableDropdown({...})" works after Livewire morphs the DOM
-window.reusableDropdown = reusableDropdown;
+        getParentErrors() {
+            try {
+                const parentScope = this.$el.closest('[x-data]');
+                if (!parentScope || !parentScope._x_dataStack || parentScope._x_dataStack.length === 0) return {};
+
+                const formData = parentScope._x_dataStack[0];
+                if (formData && formData.errors) {
+                    return formData.errors;
+                }
+            } catch (_) {}
+            return {};
+        },
+
+        runValidation() {
+            if (!this.deferred || !this.fieldName) return;
+
+            if (!this.required) {
+                try {
+                    const parentScope = this.$el.closest('[x-data]');
+                    if (parentScope && parentScope._x_dataStack && parentScope._x_dataStack[0]) {
+                        const formData = parentScope._x_dataStack[0];
+                        if (formData && formData.errors) {
+                            formData.errors[this.fieldName] = '';
+                        }
+                    }
+                    document.dispatchEvent(new CustomEvent('dropdown-validation', {
+                        detail: { fieldName: this.fieldName, error: '' },
+                    }));
+                } catch (_) {}
+                return;
+            }
+
+            const parentScope = this.$el.closest('[x-data]');
+            if (!parentScope || !parentScope._x_dataStack || parentScope._x_dataStack.length === 0) return;
+
+            const formData = parentScope._x_dataStack[0];
+            if (!formData || !formData.errors) return;
+
+            let validationFn = null;
+            if (this.validationFunction && formData[this.validationFunction]) {
+                validationFn = formData[this.validationFunction];
+            } else if (this.validationType) {
+                const inferred = 'validate' + this.validationType.charAt(0).toUpperCase() + this.validationType.slice(1);
+                if (formData[inferred]) validationFn = formData[inferred];
+            }
+
+            if (validationFn && typeof validationFn === 'function') {
+                const valueToValidate = String(this.selectedValue || '').trim();
+                const error = validationFn(valueToValidate);
+                const errorMessage = error || '';
+                formData.errors[this.fieldName] = errorMessage;
+
+                requestAnimationFrame(() => {
+                    document.dispatchEvent(new CustomEvent('dropdown-validation', {
+                        detail: { fieldName: this.fieldName, error: errorMessage },
+                    }));
+                });
+            }
+        },
+    };
+};
+

@@ -20,9 +20,9 @@
         </div>
     </div>
 
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
+    <div class="main-content app-content">
+        <div class="container-fluid">
+            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-2">
                 <x-slot name="actions">
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         @if(filled($createUrl ?? null))
@@ -83,7 +83,7 @@
                 :ariaLabel="__('Attendance views')"
             />
 
-            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
+            <div class="box">
                 @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
                     'boxTitle' => $boxTitle,
                     'activeTab' => $this->attendanceViewTab,
@@ -92,7 +92,7 @@
                     'showExport' => true,
                 ])
 
-                <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white border-t border-slate-100" wire:key="attendance-view-{{ $this->attendanceViewTab }}">
+                <div class="box-body" wire:key="attendance-view-{{ $this->attendanceViewTab }}">
                     @if($this->attendanceViewTab === ListHrmsAttendances::TAB_DAILY)
                         @include('filament.pages.hrms-reports.partials.attendance-tab-daily')
                     @else
