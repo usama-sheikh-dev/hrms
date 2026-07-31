@@ -450,21 +450,9 @@
                 })();
             </script>
 
-            {{-- MAIN-CONTENT: @extends + @section('content'), or layout component $slot --}}
-            @php
-                $hrmsShellUser = auth()->user();
-                $isHrmsShellPage = \App\Support\HrmsRouting::isFilamentHrmsShellRequest($hrmsShellUser);
-            @endphp
+            {{-- MAIN-CONTENT: same as registration_sys — $slot sits directly under .page (no #hrms-app-shell) --}}
             @hasSection('content')
                 @yield('content')
-            @elseif ($isHrmsShellPage)
-                {{-- Shell wrapper for Filament layout fixes only — do not add hrms-ui-ref here
-                     (that class re-skins buttons/inputs; registration_sys theme must win). --}}
-                <div id="hrms-app-shell" class="hrms-app-shell">
-                    <div class="hrms-app-shell__body">
-                        {{ $slot ?? '' }}
-                    </div>
-                </div>
             @else
                 {{ $slot ?? '' }}
             @endif

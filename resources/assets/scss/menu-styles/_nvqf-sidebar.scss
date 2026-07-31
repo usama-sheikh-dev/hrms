@@ -49,6 +49,19 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     padding-bottom: 0 !important;
     box-shadow: none !important;
     background: transparent !important;
+
+    /* Match registration_sys: clear fixed .logo-area (min-height 9rem) */
+    @media (min-width: 992px) {
+      height: calc(100vh - 9rem) !important;
+      max-height: calc(100vh - 9rem) !important;
+    }
+
+    @media (max-width: 991.98px) {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      height: auto !important;
+      max-height: none !important;
+    }
   }
 
   .nvqf-sidebar__scroll {

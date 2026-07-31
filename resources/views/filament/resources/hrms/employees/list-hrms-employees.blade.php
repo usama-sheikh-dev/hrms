@@ -18,7 +18,8 @@
     $designationOptions = $this->designationFilterOptions();
 @endphp
 
-<div @class(array_merge(['fi-hrms-shell'], $this->getPageClasses()))>
+{{-- Same DOM as registration_sys institutes / user-management (no fi-hrms-shell layout wrapper) --}}
+<div>
     <div class="main-content app-content">
         <div class="container-fluid">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">

@@ -1,5 +1,5 @@
 {{-- Leave requests: employee-scoped list; HR sees all + approve/reject modal --}}
-<div @class(array_merge(['fi-hrms-shell'], $this->getPageClasses()))>
+<div>
     <div class="main-content app-content">
         <div class="container-fluid">
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel">

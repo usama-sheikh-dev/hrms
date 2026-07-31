@@ -43,14 +43,35 @@
     }
     
     /*
-     | main-content uses theme sidebar margin-inline-start; width:100% is laid out as 100% of the
-     | parent PLUS margin → horizontal overflow → .fi-body overflow-x:hidden clips the right edge.
+     | Content width vs sidebar offset
+     | registration custom-styles sets width:100%, but with margin-inline-start:230px that
+     | overflows the viewport. HRMS body.fi-body { overflow-x:hidden } then clips the RIGHT
+     | gutter so the page looks “merged” on the right. REG body has no .fi-body so it is less
+     | obvious. Use width:auto so the block fills only the remaining space (equal L/R gutters).
      */
     .main-content.app-content {
-        width: auto !important;
+        width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
         box-sizing: border-box !important;
+        min-height: auto !important;
+        margin-top: 4.25rem !important;
+        padding-top: 0.75rem !important;
+        padding-bottom: 6rem !important;
+        margin-bottom: 0 !important;
+        position: relative !important;
+    }
+
+    @media (min-width: 992px) {
+        html[data-nav-layout="vertical"] .page .main-content.app-content {
+            width: auto !important;
+            max-width: none !important;
+            margin-inline-start: 230px !important;
+        }
+
+        html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .main-content.app-content {
+            margin-inline-start: 5rem !important;
+        }
     }
 
     .main-content .container-fluid {
@@ -59,9 +80,12 @@
         min-width: 0 !important;
         padding-left: 1rem !important;
         padding-right: 1rem !important;
+        padding-bottom: 4rem !important;
+        margin-bottom: 3rem !important;
         box-sizing: border-box !important;
+        position: relative !important;
     }
-    
+
     html.nvqf-filament-theme-blend .page .fi-page {
         padding: 0 !important;
         min-height: calc(100vh - 200px) !important;
@@ -75,21 +99,6 @@
         padding-bottom: 4rem !important;
         margin-bottom: 0 !important;
         min-height: calc(100vh - 250px) !important;
-    }
-    
-    /* Proper spacing for main content */
-    .main-content.app-content {
-        min-height: auto !important;
-        padding-bottom: 6rem !important;
-        margin-bottom: 0 !important;
-        position: relative !important;
-    }
-    
-    /* Ensure container has proper spacing */
-    .main-content .container-fluid {
-        padding-bottom: 4rem !important;
-        margin-bottom: 3rem !important;
-        position: relative !important;
     }
 
     /*
@@ -119,11 +128,17 @@
         margin-top: 1.25rem !important;
     }
     
-    /* Ensure page wrapper has proper spacing */
+    /*
+     | CRITICAL: theme .page uses justify-center. Header/sidebar are position:fixed so they
+     | leave the flex flow — short list pages then vertically center and leave a huge gap
+     | above breadcrumbs. Always top-align admin pages (registration list pages need this too
+     | when row count is small).
+     */
     .page {
         min-height: 100vh !important;
         display: flex !important;
         flex-direction: column !important;
+        justify-content: flex-start !important;
     }
     
     /* Main content area should take available space */
@@ -146,9 +161,9 @@
         padding-bottom: 4rem !important;
     }
     
-    /* Prevent content overflow */
+    /* Prevent horizontal page scroll, but do not clip layout that is correctly sized */
     .fi-body {
-        overflow-x: hidden !important;
+        overflow-x: clip !important;
     }
 
     /*
@@ -551,7 +566,7 @@
         display: none !important;
     }
     
-    /* Fix header position - always stay at top - CRITICAL */
+    /* Fix header position - always stay at top - CRITICAL (match registration_sys) */
     .app-header {
         position: fixed !important;
         top: 0 !important;
@@ -561,7 +576,19 @@
         transform: translateZ(0) !important;
         will-change: auto !important;
         margin: 0 !important;
-        padding: 0 !important;
+        /* Do not use padding:0 — that kills theme ps-60 and collapses header chrome */
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        height: 4.25rem !important;
+        background-color: #fff !important;
+        border-bottom: 1px solid var(--header-border-color, #e2e8f5) !important;
+    }
+
+    @media (min-width: 992px) {
+        /* Align header actions with main content (sidebar is 230px; theme ps-60 is 15rem) */
+        html[data-nav-layout="vertical"] .page .app-header {
+            padding-inline-start: 230px !important;
+        }
     }
 
     /*
@@ -773,27 +800,12 @@
         overflow: visible !important;
     }
 
-    /* Ensure main content has proper spacing below fixed header */
+    /* Ensure main content clears fixed header; slight air under bar like usable list pages */
     .main-content.app-content {
         margin-top: 4.25rem !important;
-        /* Theme / registration list pages need air under the fixed bar (was 0 → breadcrumb looked merged into header) */
-        padding-top: 1rem !important;
+        padding-top: 0.75rem !important;
     }
 
-    /*
-     | Hybrid Filament shell: offset the whole slot once so every page (lists, forms, reports)
-     | clears the fixed .app-header — not only nodes that happen to use .main-content.
-     */
-    #hrms-app-shell {
-        padding-top: 4.25rem;
-        box-sizing: border-box;
-    }
-
-    #hrms-app-shell .main-content.app-content {
-        margin-top: 0 !important;
-        padding-top: 1rem !important;
-    }
-    
     /* Prevent page wrapper from affecting header */
     .page {
         padding-top: 0 !important;
@@ -949,10 +961,9 @@
     }
 
     /*
-     | HRMS / User Management–style shell: .page in app SCSS uses flex + justify-center,
-     | which breaks admin list/forms. :has(> .fi-hrms-shell) only checks direct children (cheap).
+     | Keep dashboard/forms top-aligned; list pages follow registration (theme justify-center on .page).
      */
-    html.nvqf-filament-theme-blend .page:has(> .fi-hrms-shell) {
+    html.nvqf-filament-theme-blend .page:has(.fi-hrms-shell) {
         justify-content: flex-start !important;
     }
 
@@ -976,13 +987,14 @@
         padding-bottom: 0 !important;
     }
 
+    /* Match registration_sys list spacing (do not shrink bottom padding under .fi-hrms-shell) */
     html.nvqf-filament-theme-blend .fi-hrms-shell .main-content.app-content {
-        padding-bottom: 1rem !important;
+        padding-bottom: 6rem !important;
     }
 
     html.nvqf-filament-theme-blend .fi-hrms-shell .main-content .container-fluid {
-        padding-bottom: 0 !important;
-        margin-bottom: 0 !important;
+        padding-bottom: 4rem !important;
+        margin-bottom: 3rem !important;
     }
 
     /*
@@ -2961,8 +2973,9 @@
      | Only when html.dark: Filament “dark:” utilities paint HRMS tables nearly black — lighten the
      | table/card shells only; never set inherited color on wrappers that contain inputs.
      */
-    html.fi body.fi-body {
-        background-color: rgb(var(--body-bg)) !important;
+    html.fi body.fi-body,
+    html.nvqf-filament-theme-blend body.fi-body {
+        background-color: rgb(var(--body-bg, 240 244 252)) !important;
     }
 
     html.fi.dark .fi-hrms-shell .fi-ta,

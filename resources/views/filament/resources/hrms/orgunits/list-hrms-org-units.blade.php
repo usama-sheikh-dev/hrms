@@ -1,5 +1,5 @@
 {{-- Organogram units list (Head, Wings, Directors, …) — immediate parent only; full hierarchy on View --}}
-<div @class(array_merge(['fi-hrms-shell'], $this->getPageClasses()))>
+<div>
     <div class="main-content app-content">
         <div class="container-fluid">
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel">
