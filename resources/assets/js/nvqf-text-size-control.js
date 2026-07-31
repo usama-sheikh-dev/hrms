@@ -1,9 +1,22 @@
 /**
- * HRMS text size control (header / welcome bar). Persists in localStorage.
- * Scales #hrms-app-shell on all Filament HRMS pages, or #nvqf-dashboard-root on standalone dashboards.
+ * NVQF header dropdowns: System Switcher + Text size (mutual exclusivity).
+ * Scales #hrms-app-shell (font-size) and/or #nvqf-dashboard-root (zoom) — one primary target.
  */
 (function () {
   "use strict";
+
+  const HEADER_DROPDOWNS = [
+    {
+      wrapSelector: ".nvqf-system-switcher-dropdown",
+      menuId: "nvqfSystemSwitcherMenu",
+      triggerId: "nvqfSystemSwitcherToggle",
+    },
+    {
+      wrapSelector: ".nvqf-text-size-control",
+      menuId: "nvqf-text-size-dropdown",
+      triggerId: "nvqf-text-size-trigger",
+    },
+  ];
 
   const NVQF_TEXT_SCALE_KEY = "nvqf-dashboard-text-scale";
   const NVQF_TEXT_SCALE_VALUES = ["90", "100", "112", "125"];
@@ -11,20 +24,70 @@
     return "nvqf-text-scale-" + v;
   });
 
+  function getDropdown(entry) {
+    const wrap = document.querySelector(entry.wrapSelector);
+    if (!wrap) {
+      return null;
+    }
+    const menu = document.getElementById(entry.menuId);
+    const trigger = document.getElementById(entry.triggerId);
+    if (!menu || !trigger) {
+      return null;
+    }
+    return { wrap, menu, trigger };
+  }
+
+  function closeDropdown(dd) {
+    if (!dd) {
+      return;
+    }
+    dd.menu.classList.add("hidden");
+    dd.trigger.setAttribute("aria-expanded", "false");
+  }
+
+  function openDropdown(dd) {
+    if (!dd) {
+      return;
+    }
+    dd.menu.classList.remove("hidden");
+    dd.trigger.setAttribute("aria-expanded", "true");
+  }
+
+  function closeAllHeaderDropdowns(exceptWrapSelector) {
+    HEADER_DROPDOWNS.forEach(function (entry) {
+      if (exceptWrapSelector && entry.wrapSelector === exceptWrapSelector) {
+        return;
+      }
+      closeDropdown(getDropdown(entry));
+    });
+  }
+
+  function toggleHeaderDropdown(entry) {
+    const dd = getDropdown(entry);
+    if (!dd) {
+      return;
+    }
+    const willOpen = dd.menu.classList.contains("hidden");
+    if (willOpen) {
+      closeAllHeaderDropdowns(entry.wrapSelector);
+      openDropdown(dd);
+    } else {
+      closeDropdown(dd);
+    }
+  }
+
+  /** Dashboard uses zoom on #nvqf-dashboard-root; other pages use font-size on shell. Never both. */
   function nvqfTextScaleTargets() {
-    return [
-      document.getElementById("hrms-app-shell"),
-      document.getElementById("nvqf-dashboard-root"),
-      document.querySelector(".hrms-app-shell__body"),
-    ].filter(Boolean);
+    const dash = document.getElementById("nvqf-dashboard-root");
+    if (dash) {
+      return [dash];
+    }
+    const shell = document.getElementById("hrms-app-shell");
+    return shell ? [shell] : [];
   }
 
   function nvqfTextScaleTarget() {
-    return (
-      document.getElementById("hrms-app-shell") ||
-      document.getElementById("nvqf-dashboard-root") ||
-      document.querySelector(".hrms-app-shell__body")
-    );
+    return nvqfTextScaleTargets()[0] || null;
   }
 
   function nvqfClearTextScaleClasses() {
@@ -44,10 +107,9 @@
   function nvqfApplyTextScale(scale) {
     var valid = NVQF_TEXT_SCALE_VALUES.includes(scale) ? scale : "100";
     nvqfClearTextScaleClasses();
-    var root = nvqfTextScaleTarget();
-    if (root) {
-      root.classList.add("nvqf-text-scale-" + valid);
-    }
+    nvqfTextScaleTargets().forEach(function (el) {
+      el.classList.add("nvqf-text-scale-" + valid);
+    });
     nvqfUpdateTextScaleChecks(valid);
     return valid;
   }
@@ -58,9 +120,6 @@
         window.dispatchEvent(
           new CustomEvent("nvqf-text-scale-changed", { bubbles: true })
         );
-      } catch (_) {}
-      try {
-        window.dispatchEvent(new Event("resize"));
       } catch (_) {}
     }, 50);
   }
@@ -73,6 +132,7 @@
       if (wrap) {
         wrap.style.display = "none";
       }
+      closeAllHeaderDropdowns();
       return;
     }
 
@@ -82,59 +142,66 @@
 
     var saved = localStorage.getItem(NVQF_TEXT_SCALE_KEY) || "100";
     nvqfApplyTextScale(saved);
-    nvqfNotifyLayoutScaled();
   }
 
-  var nvqfTextSizeControlsBound = false;
-
-  function nvqfBindTextSizeControls() {
-    if (nvqfTextSizeControlsBound) {
+  function bindInteractionsOnce() {
+    if (window.__nvqfHeaderDropdownsBound) {
       return;
     }
-    nvqfTextSizeControlsBound = true;
+    window.__nvqfHeaderDropdownsBound = true;
 
     document.addEventListener("click", function (e) {
-      var trigger = e.target.closest("#nvqf-text-size-trigger");
-      if (trigger) {
-        e.stopPropagation();
-        var dropdown = document.getElementById("nvqf-text-size-dropdown");
-        if (dropdown) {
-          dropdown.classList.toggle("hidden");
-        }
-        return;
-      }
-
-      var opt = e.target.closest(".nvqf-text-size-opt");
+      const opt = e.target.closest(".nvqf-text-size-opt");
       if (opt) {
+        e.preventDefault();
         e.stopPropagation();
-        var scale = opt.getAttribute("data-scale") || "100";
-        var valid = nvqfApplyTextScale(scale);
-        localStorage.setItem(NVQF_TEXT_SCALE_KEY, valid);
-        var menu = document.getElementById("nvqf-text-size-dropdown");
-        if (menu) {
-          menu.classList.add("hidden");
-        }
+        const scale = opt.getAttribute("data-scale") || "100";
+        nvqfApplyTextScale(scale);
+        localStorage.setItem(NVQF_TEXT_SCALE_KEY, scale);
+        closeAllHeaderDropdowns();
         nvqfNotifyLayoutScaled();
         return;
       }
 
-      if (!e.target.closest(".nvqf-text-size-control")) {
-        var panel = document.getElementById("nvqf-text-size-dropdown");
-        if (panel) {
-          panel.classList.add("hidden");
+      for (let i = 0; i < HEADER_DROPDOWNS.length; i++) {
+        const entry = HEADER_DROPDOWNS[i];
+        const dd = getDropdown(entry);
+        if (!dd) {
+          continue;
         }
+        if (e.target === dd.trigger || dd.trigger.contains(e.target)) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleHeaderDropdown(entry);
+          return;
+        }
+      }
+
+      const insideAny = HEADER_DROPDOWNS.some(function (entry) {
+        const dd = getDropdown(entry);
+        return dd && dd.wrap.contains(e.target);
+      });
+      if (!insideAny) {
+        closeAllHeaderDropdowns();
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        closeAllHeaderDropdowns();
       }
     });
   }
 
-  function nvqfInitTextSizeControl() {
-    nvqfBindTextSizeControls();
+  function boot() {
+    bindInteractionsOnce();
     nvqfSyncTextScaleFromStorage();
   }
 
+  window.nvqfCloseHeaderDropdowns = closeAllHeaderDropdowns;
   window.HrmsApplyTextScaleFromStorage = nvqfSyncTextScaleFromStorage;
   window.HrmsApplyTextScale = nvqfApplyTextScale;
 
-  document.addEventListener("DOMContentLoaded", nvqfInitTextSizeControl);
-  document.addEventListener("livewire:navigated", nvqfSyncTextScaleFromStorage);
+  document.addEventListener("DOMContentLoaded", boot);
+  document.addEventListener("livewire:navigated", boot);
 })();

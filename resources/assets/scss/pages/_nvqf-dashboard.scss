@@ -96,7 +96,7 @@
     }
 }
 
-// Text size scaling — standalone NVQF pages only (#hrms-app-shell uses font-size in custom-styles)
+// Text size scaling — standalone NVQF pages (#nvqf-dashboard-root zoom; shell uses font-size in filament-hrms.css)
 #nvqf-dashboard-root.nvqf-text-scale-90 {
     zoom: 0.9;
 }

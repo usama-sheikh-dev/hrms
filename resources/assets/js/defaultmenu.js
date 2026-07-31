@@ -11,6 +11,11 @@ let nvqfSidebarTransitionLock = false;
 /** Throttle window resize work — avoids layout thrash / “Page unresponsive” */
 let resizeMenuRafId = null;
 
+/** Sidebar collapsed-rail tooltips — must be declared before boot IIFE (TDZ). */
+let nvqfSidebarTooltipEl = null;
+const nvqfSidebarTooltipBound = new WeakSet();
+let nvqfSidebarTooltipDelegationBound = false;
+
 function parseCssPx(val) {
   const n = parseFloat(String(val ?? "").trim());
   return Number.isFinite(n) ? n : 0;
@@ -351,6 +356,11 @@ innerLevelItems.forEach((element) => {
 
 let headerToggleBtn, WindowPreSize;
 (() => {
+  if (window.__nvqfDefaultMenuBooted) {
+    return;
+  }
+  window.__nvqfDefaultMenuBooted = true;
+
   let html = document.querySelector("html");
   if (!html) return;
   
@@ -930,9 +940,6 @@ function syncNvqfSidebarFooterToggle() {
   syncNvqfSidebarCollapsedTooltips();
 }
 
-let nvqfSidebarTooltipEl = null;
-const nvqfSidebarTooltipBound = new WeakSet();
-
 function isNvqfSidebarRailCollapsed() {
   if (window.innerWidth < 992) {
     return false;
@@ -1015,8 +1022,6 @@ function bindNvqfSidebarTooltip(item) {
   });
   item.addEventListener("blur", hideNvqfSidebarTooltip);
 }
-
-let nvqfSidebarTooltipDelegationBound = false;
 
 function initNvqfSidebarCollapsedTooltips() {
   const sidebar = document.querySelector(".app-sidebar.nvqf-sidebar");

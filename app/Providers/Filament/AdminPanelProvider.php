@@ -132,7 +132,7 @@ class AdminPanelProvider extends PanelProvider
             CustomLoginResponse::class
         );
 
-        // Inline overrides only (no duplicate CSS/JS — those ship from filament-master / layout.base)
+        // Hook kept for compatibility; CSS lives in Vite (_filament-hrms.scss), not inline Blade.
         FilamentView::registerRenderHook(
             PanelsRenderHook::STYLES_AFTER,
             fn (): string => view('filament.custom-styles')->render(),

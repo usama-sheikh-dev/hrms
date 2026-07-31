@@ -15,6 +15,8 @@ export default {
         "./resources/**/*.css",
         "./resources/**/*.scss",
         "./node_modules/preline/dist/*.js",
+        // Exclude compiled Filament override sheet (selectors mention utility names like text-xs)
+        "!./resources/css/filament-hrms.css",
     ],
     theme: {
         screens: {

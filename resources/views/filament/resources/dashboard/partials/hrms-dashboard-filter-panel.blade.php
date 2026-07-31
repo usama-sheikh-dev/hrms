@@ -1,6 +1,6 @@
 {{-- UI-only dashboard filter drawer (open/close mirrors registration_sys). --}}
 <div id="hrms-dashboard-filter-panel"
-    class="hs-overlay hidden ti-offcanvas ti-offcanvas-right hrms-dashboard-filter-panel !z-[110]"
+    class="hs-overlay hidden ti-offcanvas ti-offcanvas-right hrms-dashboard-filter-panel !z-[210]"
     tabindex="-1"
     aria-labelledby="hrms-dashboard-filter-panel-title"
     aria-hidden="true"

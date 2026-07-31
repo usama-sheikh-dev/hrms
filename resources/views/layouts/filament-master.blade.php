@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-nav-layout="vertical" data-nav-style="icon-click" class="light fi nvqf-filament-theme-blend" data-header-styles="light" data-menu-styles="color" data-width="fullwidth">
+<html lang="en" dir="ltr" data-nav-layout="vertical" data-nav-style="icon-click" class="light fi nvqf-filament-theme-blend{{ request()->routeIs('filament.admin.pages.dashboard') ? ' nvqf-is-dashboard-page' : '' }}" data-header-styles="light" data-menu-styles="color" data-width="fullwidth">
 
     <head>
 
@@ -325,7 +325,7 @@
         <link href="{{asset('build/assets/icon-fonts/icons.css')}}" rel="stylesheet">
         
         {{-- Theme CSS via Vite (same entries as layouts/master.blade.php) --}}
-        @vite(['resources/sass/app.scss', 'resources/css/app.css'])
+        @vite(['resources/sass/app.scss', 'resources/css/app.css', 'resources/css/filament-hrms.css'])
 
         @include('layouts.components.styles')
         
@@ -435,84 +435,6 @@
                 })();
             </script>
 
-            {{-- Collapsed sidebar tooltips: inline so they work even if Vite bundle is cached/missing --}}
-            <script>
-                (function () {
-                    var tipEl = null;
-
-                    function railCollapsed() {
-                        if (window.innerWidth < 992) return false;
-                        var t = document.documentElement.getAttribute('data-toggled') || '';
-                        if (t === 'icon-click-closed' || t === 'menu-click-closed' || t === 'icon-hover-closed' || t === 'menu-hover-closed') {
-                            return true;
-                        }
-                        var rail = document.querySelector('.app-sidebar.nvqf-sidebar');
-                        if (!rail) return false;
-                        var w = rail.getBoundingClientRect().width;
-                        return w > 0 && w <= 96;
-                    }
-
-                    function hideTip() {
-                        if (!tipEl) return;
-                        tipEl.classList.remove('is-visible');
-                        tipEl.setAttribute('aria-hidden', 'true');
-                    }
-
-                    function showTip(item, label) {
-                        if (!tipEl) {
-                            tipEl = document.createElement('div');
-                            tipEl.className = 'nvqf-sidebar-menu-tooltip';
-                            tipEl.setAttribute('role', 'tooltip');
-                            document.body.appendChild(tipEl);
-                        }
-                        tipEl.textContent = label;
-                        tipEl.classList.add('is-visible');
-                        tipEl.setAttribute('aria-hidden', 'false');
-                        var rect = item.getBoundingClientRect();
-                        tipEl.style.top = Math.max(8, rect.top + rect.height / 2) + 'px';
-                        tipEl.style.left = (rect.right + 10) + 'px';
-                        tipEl.style.transform = 'translateY(-50%)';
-                    }
-
-                    function bind() {
-                        var sidebar = document.getElementById('sidebar');
-                        if (!sidebar || sidebar.dataset.nvqfTooltipBound === '1') return;
-                        sidebar.dataset.nvqfTooltipBound = '1';
-
-                        sidebar.querySelectorAll('.main-menu .side-menu__item').forEach(function (item) {
-                            var labelEl = item.querySelector('.side-menu__label');
-                            if (labelEl) {
-                                var label = labelEl.textContent.trim();
-                                if (label) item.setAttribute('data-nav-label', label);
-                            }
-                        });
-
-                        sidebar.addEventListener('mouseover', function (e) {
-                            var item = e.target.closest('.main-menu .side-menu__item');
-                            if (!item || !sidebar.contains(item)) return;
-                            if (!railCollapsed()) { hideTip(); return; }
-                            var label = item.getAttribute('data-nav-label') || (item.querySelector('.side-menu__label') && item.querySelector('.side-menu__label').textContent.trim());
-                            if (label) showTip(item, label);
-                        });
-
-                        sidebar.addEventListener('mouseleave', function (e) {
-                            if (!e.relatedTarget || !sidebar.contains(e.relatedTarget)) hideTip();
-                        });
-
-                        var scrollEl = sidebar.querySelector('#sidebar-scroll');
-                        if (scrollEl) scrollEl.addEventListener('scroll', hideTip, { passive: true });
-                    }
-
-                    function init() { bind(); if (!railCollapsed()) hideTip(); }
-                    if (document.readyState === 'loading') {
-                        document.addEventListener('DOMContentLoaded', init);
-                    } else {
-                        init();
-                    }
-                    document.addEventListener('livewire:navigated', init);
-                })();
-            </script>
-
             {{-- MAIN-CONTENT: @extends + @section('content'), or layout component $slot --}}
             @php
                 $hrmsShellUser = auth()->user();
@@ -524,6 +446,8 @@
                 <div id="hrms-app-shell" class="hrms-app-shell hrms-ui-ref">
                     <script>
                         (function () {
+                            /* Dashboard pages scale #nvqf-dashboard-root (zoom); skip shell to avoid double cost. */
+                            if (document.documentElement.classList.contains('nvqf-is-dashboard-page')) return;
                             var el = document.getElementById('hrms-app-shell');
                             if (!el) return;
                             var s = localStorage.getItem('nvqf-dashboard-text-scale') || '100';
@@ -534,9 +458,6 @@
                             el.classList.add('nvqf-text-scale-' + s);
                         })();
                     </script>
-                    <div class="main-content app-content hrms-ref-canvas hrms-shell-welcome-band">
-                        <x-hrms.dashboard-page-header />
-                    </div>
                     <div class="hrms-app-shell__body">
                         {{ $slot ?? '' }}
                     </div>
@@ -571,17 +492,22 @@
         <!-- STICKY JS -->
         <script src="{{ asset('build/assets/sticky.js') }}" data-navigate-track="reload"></script>
 
-        @vite(['resources/js/app.js', 'resources/assets/js/custom-switcher.js'])
+        <!-- APP JS + CUSTOM-SWITCHER (match registration: navigate-track prevents listener stacking) -->
+        <script type="module" src="{{ Vite::asset('resources/js/app.js') }}" data-navigate-track="reload"></script>
+        <script type="module" src="{{ Vite::asset('resources/assets/js/custom-switcher.js') }}" data-navigate-track="reload"></script>
 
         @auth
-            @if (\App\Support\HrmsRouting::isFilamentHrmsShellRequest())
+            <script type="module" src="{{ Vite::asset('resources/assets/js/nvqf-text-size-control.js') }}" data-navigate-track="reload"></script>
+            @if (request()->routeIs('filament.admin.pages.dashboard') && ! request()->has('v1'))
                 @php
-                    $viteManifestPath = public_path('build/manifest.json');
-                    $hasNvqfTextSizeEntry = is_file($viteManifestPath)
-                        && str_contains(file_get_contents($viteManifestPath), '"resources/assets/js/nvqf-text-size-control.js"');
+                    try {
+                        $hrmsFilterUrl = Vite::asset('resources/assets/js/hrms-dashboard-filter.js');
+                    } catch (\Throwable $e) {
+                        $hrmsFilterUrl = null;
+                    }
                 @endphp
-                @if ($hasNvqfTextSizeEntry)
-                    <script type="module" src="{{ Vite::asset('resources/assets/js/nvqf-text-size-control.js') }}" data-navigate-track="reload"></script>
+                @if ($hrmsFilterUrl)
+                    <script type="module" src="{{ $hrmsFilterUrl }}" data-navigate-track="reload"></script>
                 @endif
             @endif
         @endauth
