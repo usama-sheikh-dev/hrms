@@ -152,7 +152,7 @@
                 class="ti-form-select w-full"
                 required
             >
-                <option value="">— {{ __('Select') }} —</option>
+                <option value="">{{ __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING]]) }}</option>
                 @foreach($wingOptions as $wingId => $wingName)
                     <option value="{{ $wingId }}">{{ $wingName }}</option>
                 @endforeach
@@ -175,7 +175,7 @@
                     required
                     @disabled(! filled($cascadeWingId))
                 >
-                    <option value="">— {{ __('Select') }} —</option>
+                    <option value="">{{ __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]]) }}</option>
                     @foreach($directorOptions as $directorId => $directorName)
                         <option value="{{ $directorId }}">{{ $directorName }}</option>
                     @endforeach
@@ -197,7 +197,7 @@
                     required
                     @disabled(! filled($cascadeWingId))
                 >
-                    <option value="">— {{ __('Select') }} —</option>
+                    <option value="">{{ __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]]) }}</option>
                     @foreach($directorOptions as $directorId => $directorName)
                         <option value="{{ $directorId }}">{{ $directorName }}</option>
                     @endforeach
@@ -221,7 +221,7 @@
                     required
                     @disabled(! filled($cascadeSectionId))
                 >
-                    <option value="">— {{ __('Select') }} —</option>
+                    <option value="">{{ __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1]]) }}</option>
                     @foreach($deputyDirectorOptions as $deputyDirectorId => $deputyDirectorName)
                         <option value="{{ $deputyDirectorId }}">{{ $deputyDirectorName }}</option>
                     @endforeach
@@ -243,7 +243,7 @@
                 class="ti-form-select w-full"
                 required
             >
-                <option value="">— {{ __('Select') }} —</option>
+                <option value="">{{ __('Select :label', ['label' => $parentLabel]) }}</option>
                 @foreach($parentOptions as $parentId => $parentName)
                     <option value="{{ $parentId }}">{{ $parentName }}</option>
                 @endforeach
