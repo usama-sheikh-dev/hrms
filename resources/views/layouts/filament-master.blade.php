@@ -275,17 +275,6 @@
                 .main-header-container .nvqf-header-sidemenu-toggle {
                     display: none !important;
                 }
-
-                /*
-                 * Keep Organization submenu open on organogram pages.
-                 * Boot JS (toggleSidemenu) forces display:none; !important beats that
-                 * while the rail is expanded.
-                 */
-                html[data-nav-layout="vertical"]:not([data-toggled$="-closed"]):not([data-toggled="close"])
-                    .app-sidebar.nvqf-sidebar
-                    .slide.has-sub[data-nvqf-keep-open="1"] > .slide-menu.child1 {
-                    display: block !important;
-                }
             }
         </style>
 
@@ -537,47 +526,6 @@
             @include('layouts.components.sidebar')
 
             <!-- END SIDEBAR -->
-
-            {{-- Keep Organization open after boot JS collapses submenus (no Vite dependency) --}}
-            <script>
-                (function () {
-                    function restoreOrgMenu() {
-                        var html = document.documentElement;
-                        var t = html.getAttribute('data-toggled') || '';
-                        if (t === 'icon-click-closed' || t === 'menu-click-closed' || t === 'icon-hover-closed' || t === 'menu-hover-closed' || t === 'close') {
-                            return;
-                        }
-                        var slide = document.querySelector('.app-sidebar .slide.has-sub[data-nvqf-org-menu="1"][data-nvqf-keep-open="1"]');
-                        if (!slide) {
-                            slide = document.querySelector('.app-sidebar .slide.has-sub[data-nvqf-org-menu="1"] .slide.active, .app-sidebar .slide.has-sub[data-nvqf-org-menu="1"] .side-menu__item.active');
-                            if (slide) {
-                                slide = slide.closest('.slide.has-sub[data-nvqf-org-menu="1"]');
-                            }
-                        }
-                        if (!slide) return;
-                        slide.classList.add('open', 'active');
-                        var trigger = slide.querySelector(':scope > .side-menu__item');
-                        if (trigger) {
-                            trigger.classList.add('active');
-                            trigger.setAttribute('aria-expanded', 'true');
-                        }
-                        var menu = slide.querySelector(':scope > .slide-menu');
-                        if (menu) {
-                            menu.style.setProperty('display', 'block', 'important');
-                        }
-                    }
-                    restoreOrgMenu();
-                    document.addEventListener('DOMContentLoaded', restoreOrgMenu);
-                    window.addEventListener('load', restoreOrgMenu);
-                    document.addEventListener('livewire:navigated', function () {
-                        setTimeout(restoreOrgMenu, 0);
-                        setTimeout(restoreOrgMenu, 100);
-                    });
-                    setTimeout(restoreOrgMenu, 0);
-                    setTimeout(restoreOrgMenu, 100);
-                    setTimeout(restoreOrgMenu, 400);
-                })();
-            </script>
 
             {{-- MAIN-CONTENT: same as registration_sys — $slot sits directly under .page (no #hrms-app-shell) --}}
             @hasSection('content')

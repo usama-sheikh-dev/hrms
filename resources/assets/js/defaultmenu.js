@@ -801,22 +801,9 @@ function isNvqfDesktopRailNav() {
 
 function closeOpenNvqfSidebarSubmenus() {
   document.querySelectorAll(".slide.has-sub.open").forEach((slide) => {
-    // Keep Organization (and any keep-open parents) marked so we can restore after rail expand.
-    if (slide.getAttribute("data-nvqf-keep-open") === "1") {
-      const menu = slide.querySelector(":scope > .slide-menu");
-      if (menu) {
-        menu.style.display = "none";
-      }
-      return;
-    }
     slide.classList.remove("open");
   });
   document.querySelectorAll(".slide-menu").forEach((menu) => {
-    const parentSlide = menu.closest(".slide.has-sub");
-    if (parentSlide && parentSlide.getAttribute("data-nvqf-keep-open") === "1") {
-      menu.style.display = "none";
-      return;
-    }
     menu.style.display = "none";
   });
 }
@@ -1282,18 +1269,16 @@ export function setNavActive() {
 }
 
 /**
- * Force-open any has-sub whose child is active (server-rendered or JS-marked).
- * Prevents Organization from auto-collapsing after selecting Wings/Sections/etc.
+ * Open has-sub parents that have an active child (boot / Livewire navigate restore).
+ * Same idea as registration_sys setNavActive — does not lock the menu open after the user toggles it.
  */
 export function keepActiveSidebarSubmenusOpen() {
   document.querySelectorAll(".main-menu > .slide.has-sub").forEach((slide) => {
     const hasActiveChild = !!slide.querySelector(
       ":scope > .slide-menu .slide.active, :scope > .slide-menu .side-menu__item.active"
     );
-    const keepOpenAttr = slide.getAttribute("data-nvqf-keep-open") === "1";
-    const alreadyOpen = slide.classList.contains("open");
 
-    if (!hasActiveChild && !keepOpenAttr && !alreadyOpen) {
+    if (!hasActiveChild) {
       return;
     }
 

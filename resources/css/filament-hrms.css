@@ -914,11 +914,7 @@
         overflow: visible !important;
     }
 
-    /* Prevent page wrapper from affecting header */
-    .page {
-        padding-top: 0 !important;
-        margin-top: 0 !important;
-    }
+    /* Do not zero .page padding-top — header clearance (4.25rem) is required above. */
     
     /* Ensure body doesn't cause shifts */
     body {

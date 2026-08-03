@@ -103,7 +103,7 @@
                         @php
                             $orgMenuOpen = \App\Support\HrmsOrganogram::sidebarOrganizationMenuIsOpen();
                         @endphp
-                        <li class="slide has-sub {{ $orgMenuOpen ? 'open active' : '' }}" @if($orgMenuOpen) data-nvqf-keep-open="1" @endif data-nvqf-org-menu="1">
+                        <li class="slide has-sub {{ $orgMenuOpen ? 'open active' : '' }}">
                             <a href="javascript:void(0);" class="side-menu__item {{ $orgMenuOpen ? 'active' : '' }}" aria-expanded="{{ $orgMenuOpen ? 'true' : 'false' }}">
                                 <x-hrms.sidebar-icon name="organization" />
                                 <span class="side-menu__label">{{ __('Organization') }}</span>
