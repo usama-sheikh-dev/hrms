@@ -50,8 +50,10 @@
         @elseif(!empty($wireModel)) name="{{ $fieldName }}"
         @endif
         style="padding: 0.6rem 0.75rem !important;"
-        class="form-control @error($errorKey ?? $wireModel) border-danger ring-2 ring-red-500 @enderror"
+        class="form-control hrms-flatpickr-date-input @error($errorKey ?? $wireModel) border-danger ring-2 ring-red-500 @enderror"
         placeholder="{{ $placeholder }}"
+        readonly
+        autocomplete="off"
         x-bind:disabled="isViewOnly"
         x-bind:class="{ 'opacity-70 cursor-not-allowed': isViewOnly }"
         @if($required) required @endif
@@ -223,8 +225,11 @@
                         const flatpickrConfig = {
                             dateFormat: 'd-m-Y',
                             altInput: false,
-                            allowInput: true,
+                            allowInput: false,
+                            clickOpens: true,
+                            disableMobile: true,
                             enableTime: false,
+                            monthSelectorType: 'dropdown',
                             @if($shouldSetMaxDate && $maxDate === 'today')
                             maxDate: 'today',
                             @elseif($shouldSetMaxDate)
@@ -257,6 +262,7 @@
                             onReady: (_dates, _str, instance) => {
                                 if (instance.calendarContainer) {
                                     instance.calendarContainer.style.zIndex = '99998';
+                                    instance.calendarContainer.classList.add('hrms-flatpickr-calendar');
                                 }
                             },
                             onOpen: (_dates, _str, instance) => {

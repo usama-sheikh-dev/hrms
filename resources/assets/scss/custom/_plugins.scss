@@ -536,6 +536,43 @@
   @apply bg-white dark:bg-bodybg shadow-defaultshadow border border-defaultborder dark:border-defaultborder/10 text-defaultsize border-solid #{!important};
 }
 
+/*
+ * Month/year dropdown + year input: global _forms.scss applies min-h-[2.875rem] to all
+ * select and [type=number]. Flatpickr lives outside .ti-form-* but still matches those
+ * selectors — restore compact header row inside the calendar only.
+ */
+.flatpickr-calendar .flatpickr-current-month select.flatpickr-monthDropdown-months,
+.flatpickr-calendar .flatpickr-current-month input.numInput.cur-year {
+  min-height: 2rem !important;
+  height: 2rem !important;
+  max-height: 2rem !important;
+  padding-top: 0.125rem !important;
+  padding-bottom: 0.125rem !important;
+  line-height: 1.25rem !important;
+  font-size: 0.8125rem !important;
+  vertical-align: middle !important;
+}
+
+.flatpickr-calendar .flatpickr-current-month .numInputWrapper {
+  height: 2rem !important;
+  min-height: 2rem !important;
+  max-height: 2rem !important;
+}
+
+.flatpickr-calendar .flatpickr-current-month .numInputWrapper span.arrowUp,
+.flatpickr-calendar .flatpickr-current-month .numInputWrapper span.arrowDown {
+  height: 50% !important;
+}
+
+.flatpickr-calendar.hasTime .flatpickr-time input[type="number"],
+.flatpickr-calendar.hasTime .flatpickr-time .flatpickr-am-pm {
+  min-height: 2rem !important;
+  height: 2rem !important;
+  max-height: 2rem !important;
+  padding-top: 0.125rem !important;
+  padding-bottom: 0.125rem !important;
+}
+
 .flatpickr-months .flatpickr-prev-month,
 .flatpickr-months .flatpickr-next-month {
   @apply text-black/90 fill-black/90;
@@ -584,11 +621,15 @@
 }
 
 .flatpickr-current-month .flatpickr-monthDropdown-months {
-  @apply rounded-md border border-primary/30 border-dashed #{!important};
+  @apply rounded-md border border-defaultborder dark:border-defaultborder/20 border-solid bg-white dark:bg-bodybg #{!important};
+  outline: none !important;
+  box-shadow: none !important;
 }
 
-.flatpickr-current-month .flatpickr-monthDropdown-months:hover {
-  @apply bg-transparent #{!important};
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.flatpickr-current-month .flatpickr-monthDropdown-months:focus {
+  @apply border-primary/40 bg-transparent #{!important};
+  outline: none !important;
 }
 
 .flatpickr-current-month .numInputWrapper span.arrowDown:after,
@@ -718,7 +759,7 @@
 }
 .flatpickr-current-month .flatpickr-monthDropdown-months,
 .flatpickr-current-month input.cur-year {
-  @apply text-sm font-medium ps-[5px] pe-[0.5ch] py-0 #{!important};
+  @apply text-sm font-normal ps-[5px] pe-[0.5ch] py-0 #{!important};
 }
 .flatpickr-months .flatpickr-prev-month:hover,
 .flatpickr-months .flatpickr-next-month:hover {

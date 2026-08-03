@@ -3214,52 +3214,14 @@
     }
 
     /*
-     | Premium skin for Create Employee form only.
+     | Create Employee form — use shared .hrms-ref-form-user-mgmt-layout .box-matching
+     | section styles (same as organogram / deputy-directors create). Premium skin removed.
      */
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section {
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 0.9rem !important;
-        background: #ffffff !important;
-        box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.35) !important;
-        overflow: visible !important;
-    }
-
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header {
-        padding: 0.95rem 1.1rem 0.65rem 1.1rem !important;
-        border-bottom: 1px solid #eef2f7 !important;
-        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%) !important;
-    }
-
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-heading {
-        font-size: 1rem !important;
-        font-weight: 600 !important;
-        color: #0f172a !important;
-    }
-
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-description {
-        display: none !important;
-    }
-
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content-ctn {
-        padding: 1.1rem !important;
-    }
-
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content {
-        row-gap: 0.95rem !important;
-        column-gap: 1.1rem !important;
-    }
-
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-fo-field-wrp label {
-        font-size: 0.78rem !important;
-        font-weight: 600 !important;
-        color: #475569 !important;
-        letter-spacing: 0.01em;
-    }
-
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-input-wrp {
-        border: 1px solid #d8e0ee !important;
-        border-radius: 0.65rem !important;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-top: 0 !important;
+        padding: 0 !important;
     }
 
     /*
@@ -3299,34 +3261,28 @@
         --tw-ring-offset-shadow: 0 0 #0000 !important;
     }
 
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-input,
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap select.fi-select-input {
-        min-height: 2.65rem !important;
-    }
-
     /* Pending documents table (employee create) */
-    .hrms-employee-create-premium .hrms-pending-documents-field {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field {
         margin-top: 0.25rem;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field > .mb-3 .ti-form-label {
-        font-weight: 600;
-        color: #334155;
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field > .mb-3 .ti-form-label {
+        font-weight: 500;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field table tbody td {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field table tbody td {
         vertical-align: middle !important;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-input-cell,
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-action-cell {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-pending-doc-input-cell,
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-pending-doc-action-cell {
         display: flex;
         flex-direction: column;
         justify-content: center;
-        min-height: 2.65rem;
+        min-height: 2.5rem;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-action-cell {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-pending-doc-action-cell {
         align-items: flex-end;
     }
 
@@ -3366,39 +3322,39 @@
         margin: 0;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-pending-doc-text-input,
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
-        height: 2.65rem !important;
-        min-height: 2.65rem !important;
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-pending-doc-text-input,
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
+        height: 2.5rem !important;
+        min-height: 2.5rem !important;
         margin: 0 !important;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field {
         width: 100%;
         max-width: none;
         padding: 0;
         margin: 0;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact > .relative {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact > .relative {
         margin: 0;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"] {
         padding: 0 !important;
         font-size: 0.8125rem;
-        line-height: 2.65rem;
+        line-height: 2.5rem;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-saved-doc-file-input {
-        height: 2.65rem !important;
-        min-height: 2.65rem !important;
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-saved-doc-file-input {
+        height: 2.5rem !important;
+        min-height: 2.5rem !important;
         margin: 0 !important;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button {
-        height: 2.65rem !important;
-        min-height: 2.65rem !important;
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .form-control[type="file"]::file-selector-button {
+        height: 2.5rem !important;
+        min-height: 2.5rem !important;
         padding: 0 1rem !important;
         margin: 0 0.75rem 0 0 !important;
         border: 0;
@@ -3408,7 +3364,7 @@
         vertical-align: middle;
     }
 
-    .hrms-employee-create-premium .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1 {
+    .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-file-upload-field--compact .mt-1 {
         margin-top: 0.35rem !important;
     }
 
@@ -3419,14 +3375,17 @@
         background-size: 12px 12px;
     }
 
-    /* Flatpickr date fields (employee create/edit) — readonly only blocks typing, still pickable */
+    /* Flatpickr date fields — calendar icon + pointer (reusable-date-picker + legacy class) */
     .hrms-ui-ref .hrms-flatpickr-date-input,
+    .hrms-employee-form .hrms-flatpickr-date-input,
     .hrms-employee-action-modal .hrms-flatpickr-date-input,
     .hrms-employee-action-modal .form-control.hrms-flatpickr-date-input[readonly],
     .hrms-employee-create-form-wrap input.hrms-flatpickr-date-input,
     .hrms-employee-create-form-wrap input.hrms-flatpickr-date-input[readonly],
     .hrms-ref-form-user-mgmt-layout input.hrms-flatpickr-date-input,
-    .hrms-ref-form-user-mgmt-layout input.hrms-flatpickr-date-input[readonly] {
+    .hrms-ref-form-user-mgmt-layout input.hrms-flatpickr-date-input[readonly],
+    html.fi .hrms-ui-ref input.form-control.hrms-flatpickr-date-input,
+    html.fi .hrms-employee-form input.form-control.hrms-flatpickr-date-input {
         cursor: pointer !important;
         background-color: #fff !important;
         color: #0f172a !important;
@@ -3436,6 +3395,13 @@
         background-position: right 0.75rem center !important;
         background-size: 1rem 1rem !important;
         padding-right: 2.25rem !important;
+    }
+
+    html.fi .hrms-ui-ref input.form-control.hrms-flatpickr-date-input:focus,
+    html.fi .hrms-employee-form input.form-control.hrms-flatpickr-date-input:focus {
+        border-color: #4b62be !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(75, 98, 190, 0.15) !important;
     }
 
     /* Required-field errors under inputs (employee create/edit) */
@@ -3467,28 +3433,129 @@
         box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
     }
 
-    /* Flatpickr appends the calendar to <body>, so do not scope under .hrms-ui-ref only */
-    .flatpickr-calendar {
+    /* Flatpickr calendar (appended to body) — clean header, solid controls, balanced nav */
+    .flatpickr-calendar,
+    .flatpickr-calendar.hrms-flatpickr-calendar {
         border-radius: 0.5rem !important;
-        border: 1px solid #d8e0ee !important;
+        border: 1px solid #e2e8f0 !important;
         box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.35) !important;
-        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+        width: 307px !important;
     }
 
-    .flatpickr-months .flatpickr-monthDropdown-months,
-    .flatpickr-months input.cur-year {
-        font-weight: 600 !important;
+    .flatpickr-calendar .flatpickr-months {
+        align-items: center !important;
+        padding: 0.35rem 0.25rem 0.15rem !important;
+        background: #f8fafc !important;
+        border-bottom: 1px solid #eef2f7 !important;
+    }
+
+    .flatpickr-calendar .flatpickr-month {
+        height: 2.5rem !important;
+        overflow: visible !important;
+    }
+
+    .flatpickr-calendar .flatpickr-current-month {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.35rem !important;
+        width: 75% !important;
+        left: 12.5% !important;
+        padding-top: 0 !important;
+        height: 2.5rem !important;
+    }
+
+    .flatpickr-calendar .flatpickr-prev-month,
+    .flatpickr-calendar .flatpickr-next-month {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: 2.5rem !important;
+        width: 2rem !important;
+        padding: 0 !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    .flatpickr-calendar .flatpickr-prev-month.flatpickr-disabled,
+    .flatpickr-calendar .flatpickr-next-month.flatpickr-disabled {
+        opacity: 0.35 !important;
+        visibility: visible !important;
+        pointer-events: none !important;
+    }
+
+    .flatpickr-calendar .flatpickr-prev-month svg,
+    .flatpickr-calendar .flatpickr-next-month svg {
+        width: 1rem !important;
+        height: 1rem !important;
+        padding: 0 !important;
+        fill: #475569 !important;
+    }
+
+    .flatpickr-calendar .flatpickr-current-month select.flatpickr-monthDropdown-months,
+    .flatpickr-calendar .flatpickr-current-month input.numInput.cur-year {
+        border: 1px solid #e2e8f0 !important;
+        border-style: solid !important;
+        border-radius: 0.375rem !important;
+        background: #fff !important;
         color: #0f172a !important;
+        font-weight: 400 !important;
+        font-size: 0.8125rem !important;
+        min-height: 2rem !important;
+        height: 2rem !important;
+        max-height: 2rem !important;
+        line-height: 1.25rem !important;
+        outline: none !important;
+        box-shadow: none !important;
     }
 
-    .flatpickr-months input.cur-year {
-        min-width: 4.5rem !important;
-        width: auto !important;
+    .flatpickr-calendar .flatpickr-current-month select.flatpickr-monthDropdown-months {
+        padding: 0 0.35rem !important;
+        margin: 0 !important;
     }
 
-    .flatpickr-day.selected {
+    .flatpickr-calendar .flatpickr-current-month select.flatpickr-monthDropdown-months:focus,
+    .flatpickr-calendar .flatpickr-current-month input.numInput.cur-year:focus {
+        border-color: #4b62be !important;
+        box-shadow: 0 0 0 2px rgba(75, 98, 190, 0.15) !important;
+        outline: none !important;
+    }
+
+    .flatpickr-calendar .flatpickr-current-month .numInputWrapper {
+        width: 4.25rem !important;
+    }
+
+    .flatpickr-calendar .flatpickr-weekdays {
+        background: #eef2ff !important;
+        height: 1.75rem !important;
+    }
+
+    .flatpickr-calendar span.flatpickr-weekday {
+        color: #2f4798 !important;
+        font-weight: 600 !important;
+        font-size: 0.75rem !important;
+    }
+
+    .flatpickr-calendar .dayContainer {
+        padding: 0.35rem 0.25rem 0.5rem !important;
+        min-width: 307px !important;
+        max-width: 307px !important;
+    }
+
+    .flatpickr-calendar .flatpickr-day {
+        border-radius: 0.375rem !important;
+        max-width: 2.25rem !important;
+        height: 2.25rem !important;
+        line-height: 2.25rem !important;
+        margin: 0.1rem 0 !important;
+    }
+
+    .flatpickr-calendar .flatpickr-day.selected {
         background: #2f4798 !important;
         border-color: #2f4798 !important;
+        color: #fff !important;
     }
 
     .flatpickr-calendar:not(.rangeMode) .flatpickr-day.startRange,
@@ -3500,8 +3567,22 @@
         color: inherit !important;
     }
 
-    .flatpickr-day.today {
+    .flatpickr-calendar .flatpickr-day.today {
         border-color: #4b62be !important;
+        background: transparent !important;
+        color: #2f4798 !important;
+        font-weight: 700 !important;
+    }
+
+    .flatpickr-calendar .flatpickr-day.today.selected {
+        background: #2f4798 !important;
+        border-color: #2f4798 !important;
+        color: #fff !important;
+    }
+
+    .flatpickr-calendar .flatpickr-day:hover:not(.selected):not(.flatpickr-disabled) {
+        background: #f1f5f9 !important;
+        border-color: #e2e8f0 !important;
     }
 
     /* Employee-by-type chart — left-align appointment labels, avoid clipped/centred text */
@@ -3536,9 +3617,9 @@
         opacity: 0.65;
     }
 
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions,
-    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
+    .hrms-employee-create-form-wrap .fi-sc-actions,
+    .hrms-employee-create-form-wrap .fi-form-actions,
+    .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
         position: static !important;
         bottom: auto !important;
         z-index: auto !important;
@@ -3547,16 +3628,16 @@
         border-radius: 0 !important;
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
-        padding: 0.75rem 0 0 0 !important;
-        margin-top: 0.5rem !important;
+        padding: 0 !important;
+        margin-top: 0 !important;
         box-shadow: none !important;
         width: 100% !important;
         max-width: 100% !important;
     }
 
-    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-actions,
-    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-form-actions,
-    html.dark .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
+    html.dark .hrms-employee-create-form-wrap .fi-sc-actions,
+    html.dark .hrms-employee-create-form-wrap .fi-form-actions,
+    html.dark .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
         background: transparent !important;
         border-color: transparent !important;
     }
@@ -3716,7 +3797,7 @@
     .fi-hrms-shell .form-text,
     .hrms-ui-ref .form-text,
     .hrms-employee-form .form-text,
-    .hrms-employee-create-premium .form-text,
+    .hrms-employee-create-form-wrap .form-text,
     .hrms-job-form-page .form-text,
     .hrms-ref-form-user-mgmt-layout .form-text,
     html.nvqf-filament-theme-blend .fi-fo-section-header-description,

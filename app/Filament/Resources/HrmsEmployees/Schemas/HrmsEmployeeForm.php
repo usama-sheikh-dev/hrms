@@ -263,6 +263,8 @@ class HrmsEmployeeForm
                             ->searchable()
                             ->placeholder('Select blood group')
                             ->required(),
+                        View::make('filament.resources.hrms.employees.partials.profile-photo-upload')
+                            ->columnSpanFull(),
                         Textarea::make('address')
                             ->label('Residential/Postal Address')
                             ->placeholder('Street, city, province')
@@ -289,8 +291,6 @@ class HrmsEmployeeForm
                             ->label('Title of Account')
                             ->maxLength(150)
                             ->nullable(),
-                        View::make('filament.resources.hrms.employees.partials.profile-photo-upload')
-                            ->columnSpanFull(),
                     ])
                     ->columns($cols),
 
@@ -919,7 +919,10 @@ class HrmsEmployeeForm
     /**
      * @return array<string, string>
      */
-    private static function maritalStatusOptions(): array
+    /**
+     * @return array<string, string>
+     */
+    public static function maritalStatusOptions(): array
     {
         return [
             'single' => 'Single',
@@ -1024,7 +1027,7 @@ class HrmsEmployeeForm
         return $id ? (string) $id : null;
     }
 
-    private static function syncFixedTermDates(callable $set, callable $get): void
+    public static function syncFixedTermDates(callable $set, callable $get): void
     {
         if (! self::isResourcePersonEmploymentType($get('employeeTypeId'))
             && ! self::isShortTermEmploymentType($get('employeeTypeId'))) {
@@ -1085,7 +1088,7 @@ class HrmsEmployeeForm
         return $code === 'contract' && ($contractScheme ?? null) === 'spps';
     }
 
-    private static function canSelectContractDesignation(callable $get): bool
+    public static function canSelectContractDesignation(callable $get): bool
     {
         if (! self::isContractEmploymentType($get('employeeTypeId'))) {
             return false;
@@ -1099,7 +1102,7 @@ class HrmsEmployeeForm
             && filled($get('projectId'));
     }
 
-    private static function contractDesignationPlaceholder(callable $get): string
+    public static function contractDesignationPlaceholder(callable $get): string
     {
         if (! filled($get('employeeTypeId'))) {
             return 'Select type of employment first';
@@ -1130,7 +1133,7 @@ class HrmsEmployeeForm
     /**
      * @return array<int, string>
      */
-    private static function monthPeriodOptions(int $maxMonths): array
+    public static function monthPeriodOptions(int $maxMonths): array
     {
         $options = [];
         for ($month = 1; $month <= $maxMonths; $month++) {
@@ -1140,7 +1143,7 @@ class HrmsEmployeeForm
         return $options;
     }
 
-    private static function syncPayScaleGradeFromDesignation(callable $set, mixed $designationId): void
+    public static function syncPayScaleGradeFromDesignation(callable $set, mixed $designationId): void
     {
         if (! filled($designationId)) {
             $set('payScaleGrade', null);
@@ -1165,7 +1168,7 @@ class HrmsEmployeeForm
         $set('payScaleGrade', $grade);
     }
 
-    private static function syncContractDates(callable $set, callable $get): void
+    public static function syncContractDates(callable $set, callable $get): void
     {
         if (! self::isContractEmploymentType($get('employeeTypeId'))) {
             return;
@@ -1185,7 +1188,7 @@ class HrmsEmployeeForm
         }
     }
 
-    private static function syncDeputationDates(callable $set, callable $get): void
+    public static function syncDeputationDates(callable $set, callable $get): void
     {
         if (! self::isDeputationEmploymentType($get('employeeTypeId'))) {
             return;
@@ -1204,7 +1207,7 @@ class HrmsEmployeeForm
         }
     }
 
-    private static function syncDeputationSuperannuation(callable $set, callable $get): void
+    public static function syncDeputationSuperannuation(callable $set, callable $get): void
     {
         if (! self::isDeputationEmploymentType($get('employeeTypeId'))) {
             return;
@@ -1241,7 +1244,10 @@ class HrmsEmployeeForm
     /**
      * @return array<int|string, string>
      */
-    private static function domicileDistrictOptions(mixed $provinceId): array
+    /**
+     * @return array<int|string, string>
+     */
+    public static function domicileDistrictOptions(mixed $provinceId): array
     {
         if (! filled($provinceId)) {
             return [];
@@ -1258,12 +1264,33 @@ class HrmsEmployeeForm
     /**
      * @return array<string, string>
      */
-    private static function yesNoOptions(): array
+    public static function yesNoOptions(): array
     {
         return [
             'yes' => 'Yes',
             'no' => 'No',
         ];
+    }
+
+    /**
+     * Convert UI date (d-m-Y) to storage date (Y-m-d).
+     */
+    public static function toStorageDate(mixed $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $raw = trim((string) $value);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+            return $raw;
+        }
+
+        try {
+            return Carbon::createFromFormat('d-m-Y', $raw)->format('Y-m-d');
+        } catch (\Throwable) {
+            return $raw;
+        }
     }
 
     private static function hrmsDateField(
@@ -1327,7 +1354,7 @@ class HrmsEmployeeForm
         return $field;
     }
 
-    private static function syncAppointmentTerms(callable $set, callable $get): void
+    public static function syncAppointmentTerms(callable $set, callable $get): void
     {
         $typeId = $get('employeeTypeId');
         if (! filled($typeId)) {
