@@ -78,15 +78,9 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     padding: 0;
   }
 
-  /* Section labels — match registration_sys */
-  $nvqf-green: #10b981;
-  $nvqf-amber: #f59e0b;
-  $nvqf-blue2: #2f4798;
-
   .slide__category {
     padding: 1rem 1rem 0.375rem !important;
     margin: 0 !important;
-    list-style: none;
     font-size: 12px !important;
     line-height: 1.25;
     font-weight: 800 !important;
@@ -94,31 +88,36 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     text-transform: uppercase !important;
     color: #9aabbf !important;
     opacity: 1 !important;
-
-    .category-name {
-      color: inherit !important;
-      font-weight: 800 !important;
-      letter-spacing: inherit !important;
-      text-transform: inherit !important;
-      opacity: 1 !important;
-    }
   }
 
-  .slide__category--accent-overview,
-  .slide__category--accent-overview .category-name,
-  .slide__category--ess,
+  .slide__category .category-name {
+    font-weight: 800 !important;
+    opacity: 1 !important;
+  }
+
+  .slide__category--accent-overview .category-name {
+    color: #10b981 !important;
+    font-weight: 800 !important;
+  }
+
   .slide__category--ess .category-name {
-    color: $nvqf-green !important;
+    color: #10b981 !important;
+    font-weight: 800 !important;
   }
 
-  .slide__category--accent-administration,
   .slide__category--accent-administration .category-name {
-    color: $nvqf-blue2 !important;
+    color: #2f4798 !important;
+    font-weight: 800 !important;
   }
 
-  .slide__category--accent-analytics,
+  .slide__category--accent-talent .category-name {
+    color: #0d9488 !important;
+    font-weight: 800 !important;
+  }
+
   .slide__category--accent-analytics .category-name {
-    color: $nvqf-amber !important;
+    color: #f59e0b !important;
+    font-weight: 800 !important;
   }
 
   .main-menu > .slide {
