@@ -105,7 +105,7 @@ class EditHrmsOrgUnit extends EditRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.orgunits.edit-hrms-org-unit';
 
     public function form(Schema $schema): Schema
     {
@@ -118,6 +118,48 @@ class EditHrmsOrgUnit extends EditRecord
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (registration_sys form-action-row pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        /** @var HrmsOrgUnit $record */
+        $record = $this->getRecord();
+        $level = $record->level;
+        $singular = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$level] ?? 'Unit';
+
+        $fields = [
+            'name' => $singular.' name',
+            'status' => 'Status',
+        ];
+
+        if (! HrmsOrganogram::isCanonicalWing($record)) {
+            $fields['code'] = 'Code';
+        }
+
+        if (HrmsOrganogram::usesOfficeScope($level)) {
+            $fields['officeScope'] = 'Office type';
+        }
+
+        if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
+            $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
+            $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
+        } elseif ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
+            $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
+            $fields['cascadeSectionId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
+            $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Deputy Director';
+        } elseif (HrmsOrganogram::requiresParentPicker($level) && $level !== HrmsOrganogram::LEVEL_WING) {
+            $parentLevel = HrmsOrganogram::parentLevelFor($level);
+            $fields['parentId'] = $parentLevel
+                ? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$parentLevel] ?? 'Parent')
+                : 'Parent';
+        }
+
+        return $fields;
     }
 
     protected function getHeaderActions(): array
@@ -306,8 +348,9 @@ class EditHrmsOrgUnit extends EditRecord
 
     public function getFormActionsContentComponent(): Component
     {
+        // Actions are rendered in the custom Blade (Cancel / Update + Missing:).
         return View::make('filament.resources.hrms.orgunits.partials.org-unit-edit-form-footer')
-            ->extraAttributes(['class' => 'fi-hrms-org-unit-form-footer w-full']);
+            ->extraAttributes(['class' => 'fi-hrms-org-unit-form-footer w-full hidden']);
     }
 
     /**

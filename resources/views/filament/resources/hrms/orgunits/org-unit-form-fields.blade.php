@@ -106,7 +106,7 @@
     };
 @endphp
 
-<div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
+<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
     @if($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE)
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
             <label class="ti-form-label mb-1">{{ __('Head') }}</label>
