@@ -114,7 +114,7 @@
         </div>
 
         <div class="col-span-12">
-            <div class="box mt-4">
+            <div class="box mt-0">
                 <div class="box-header">
                     <div class="box-title">{{ __('Personal information') }}</div>
                 </div>
@@ -133,7 +133,7 @@
         </div>
 
         <div class="col-span-12">
-            <div class="box mt-4">
+            <div class="box mt-0">
                 <div class="box-header">
                     <div class="box-title">{{ __('Employment information') }}</div>
                 </div>
@@ -174,7 +174,7 @@
 
         @if(filled($placementPath) && count($placementSteps) > 0)
             <div class="col-span-12">
-                <div class="box mt-4">
+                <div class="box mt-0">
                     <div class="box-header">
                         <div class="box-title">{{ __('Hierarchy') }}</div>
                     </div>
@@ -186,7 +186,7 @@
         @endif
 
         <div class="col-span-12">
-            <div class="box mt-4">
+            <div class="box mt-0">
                 <div class="box-header">
                     <div class="box-title">{{ __('Service history') }}</div>
                 </div>
@@ -210,7 +210,7 @@
         </div>
 
         <div class="col-span-12">
-            <div class="box mt-4">
+            <div class="box mt-0">
                 <div class="box-header">
                     <div class="box-title">{{ __('Education') }}</div>
                 </div>
@@ -247,7 +247,7 @@
         </div>
 
         <div class="col-span-12">
-            <div class="box mt-4">
+            <div class="box mt-0">
                 <div class="box-header">
                     <div class="box-title">{{ __('Documents') }}</div>
                 </div>
@@ -272,7 +272,7 @@
         </div>
 
         <div class="col-span-12">
-            <div class="box mt-4">
+            <div class="box mt-0">
                 <div class="box-header">
                     <div class="box-title">{{ __('Trainings') }}</div>
                 </div>
