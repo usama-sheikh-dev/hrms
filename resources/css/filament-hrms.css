@@ -360,6 +360,7 @@
 
     html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category .category-name,
     html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category .category-name {
+        color: inherit !important;
         font-size: inherit !important;
         font-weight: 800 !important;
         letter-spacing: inherit !important;
@@ -367,24 +368,58 @@
         opacity: 1 !important;
     }
 
-    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--accent-overview .category-name,
-    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--accent-overview .category-name,
-    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--ess .category-name,
-    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--ess .category-name {
+    /* Section accents — match registration_sys (_nvqf-sidebar.scss) */
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-overview,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-overview,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--ess,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--ess,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-overview .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-overview .category-name,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--ess .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--ess .category-name {
         color: #10b981 !important;
         font-weight: 800 !important;
     }
 
-    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--accent-administration .category-name,
-    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--accent-administration .category-name {
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-administration,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-administration,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-administration .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-administration .category-name {
         color: #2f4798 !important;
         font-weight: 800 !important;
     }
 
-    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--accent-analytics .category-name,
-    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--accent-analytics .category-name {
-        color: #f59e0b !important;
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-analytics,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-analytics,
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-analytics .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-analytics .category-name {
+        color: #f59e0b !important; /* registration $nvqf-amber */
         font-weight: 800 !important;
+    }
+
+    html.dark.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-overview,
+    html.dark[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-overview,
+    html.dark.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--ess,
+    html.dark[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--ess,
+    html.dark.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-overview .category-name,
+    html.dark[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-overview .category-name,
+    html.dark.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--ess .category-name,
+    html.dark[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--ess .category-name {
+        color: #34d399 !important;
+    }
+
+    html.dark.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-administration,
+    html.dark[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-administration,
+    html.dark.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-administration .category-name,
+    html.dark[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-administration .category-name {
+        color: #93c5fd !important;
+    }
+
+    html.dark.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-analytics,
+    html.dark[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-analytics,
+    html.dark.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-analytics .category-name,
+    html.dark[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category.slide__category--accent-analytics .category-name {
+        color: #fbbf24 !important; /* registration dark Insights & Tools */
     }
 
     html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .side-menu__item,
