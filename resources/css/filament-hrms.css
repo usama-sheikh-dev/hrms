@@ -993,67 +993,115 @@
     }
 
     /*
-     | Breadcrumbs — match registration_sys (no forced top margin; lists use mb-2 only)
+     | Breadcrumbs — match registration_sys theme (_breadcrumb.scss) after Filament CSS.
+     | Use theme tokens (not hardcoded #4b62be) and theme type size/family.
      */
     html.fi .page-header-breadcrumb,
     .hrms-ui-ref .page-header-breadcrumb,
-    .fi-hrms-shell .page-header-breadcrumb {
+    .fi-hrms-shell .page-header-breadcrumb,
+    .main-content .page-header-breadcrumb {
         margin-top: 0 !important;
-    }
-
-    html.nvqf-filament-theme-blend .fi-hrms-shell .page-header-breadcrumb {
         align-items: center !important;
+        /* Theme defaultfont + defaultsize — Filament body fonts must not win here */
+        font-family: Poppins, sans-serif !important;
+        font-size: 0.8125rem !important;
+        line-height: 1.5 !important;
     }
 
-    html.fi .page-header-breadcrumb .breadcrumb {
+    html.fi .page-header-breadcrumb .breadcrumb,
+    .main-content .page-header-breadcrumb .breadcrumb {
         display: flex !important;
         flex-wrap: wrap !important;
         align-items: center !important;
         margin-bottom: 0 !important;
         padding: 0 !important;
         list-style: none !important;
+        font-family: inherit !important;
+        font-size: inherit !important;
     }
 
-    html.fi .page-header-breadcrumb .breadcrumb-item {
-        display: flex !important;
+    html.fi .page-header-breadcrumb .breadcrumb-item,
+    .main-content .page-header-breadcrumb .breadcrumb-item {
+        display: inline-flex !important;
         align-items: center !important;
-        font-size: 0.875rem !important;
+        font-family: inherit !important;
+        font-size: inherit !important;
+        line-height: inherit !important;
     }
 
-    html.fi .page-header-breadcrumb .breadcrumb-item a {
-        color: #4b62be !important;
-        font-weight: 500 !important;
+    /* registration: color: rgb(var(--primary)) !important — navy #2F4798 */
+    html.fi .page-header-breadcrumb .breadcrumb-item a,
+    .main-content .page-header-breadcrumb .breadcrumb-item a {
+        color: rgb(var(--primary-rgb, var(--primary))) !important;
+        font-weight: 400 !important;
         text-decoration: none !important;
+        font-family: inherit !important;
+        font-size: inherit !important;
     }
 
-    html.fi .page-header-breadcrumb .breadcrumb-item a:hover {
-        color: #2f4798 !important;
-        text-decoration: underline !important;
+    html.fi .page-header-breadcrumb .breadcrumb-item a:hover,
+    .main-content .page-header-breadcrumb .breadcrumb-item a:hover {
+        color: rgb(var(--primary-rgb, var(--primary))) !important;
+        text-decoration: none !important;
+        opacity: 0.85;
     }
 
-    html.fi .page-header-breadcrumb .breadcrumb-item.active {
-        color: #213345 !important;
+    /* registration: font-weight:500; color: rgb(var(--default-text-color)) */
+    html.fi .page-header-breadcrumb .breadcrumb-item.active,
+    .main-content .page-header-breadcrumb .breadcrumb-item.active {
+        color: rgb(var(--default-text-color)) !important;
         font-weight: 500 !important;
+        font-family: inherit !important;
+        font-size: inherit !important;
     }
 
-    html.fi .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item {
+    html.fi .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item,
+    .main-content .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item {
         padding-inline-start: 0.5rem !important;
     }
 
-    html.fi .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
-        content: "\ea1c" !important;
+    /*
+     | Tabler arrow separator \ea1c (registration page-header-breadcrumb).
+     | Color = theme --text-muted (#6E829F), not slate #94a3b8.
+     */
+    html.fi .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item::before,
+    .main-content .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
         font-family: tabler-icons !important;
+        --tw-content: "\ea1c" !important;
+        content: var(--tw-content) !important;
+        color: rgb(var(--text-muted)) !important;
+        margin-inline-end: 0.5rem !important;
+        float: none !important;
+        padding: 0 !important;
         speak: never;
         font-style: normal;
         font-weight: normal;
         font-variant: normal;
         text-transform: none;
         line-height: 1;
+        display: inline-block !important;
         -webkit-font-smoothing: antialiased;
-        color: #94a3b8 !important;
-        margin-inline-end: 0.5rem !important;
-        float: none !important;
-        padding-right: 0 !important;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    [dir="rtl"] html.fi .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item::before,
+    [dir="rtl"] .main-content .page-header-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+        display: inline-flex !important;
+        transform: rotate(180deg);
+    }
+
+    /* Action buttons on the right — theme .btn-list + ti-btn shadow like registration */
+    html.fi .page-header-breadcrumb .btn-list,
+    .main-content .page-header-breadcrumb .btn-list {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 0.5rem !important;
+    }
+
+    html.fi .page-header-breadcrumb .ti-btn,
+    .main-content .page-header-breadcrumb .ti-btn {
+        box-shadow: 0px 6px 16px 2px rgba(0, 0, 0, 0.05) !important;
     }
 
     /*

@@ -11,7 +11,7 @@
     $dashboardHref ??= route('filament.admin.pages.dashboard');
 @endphp
 
-{{-- Match registration_sys: page-header-breadcrumb + mb-2 --}}
+{{-- Exact registration_sys list/view header markup --}}
 <div {{ $attributes->class('flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2') }}>
     <div>
         <nav>
@@ -31,7 +31,8 @@
     @isset($actions)
         @php($__breadcrumbActions = trim((string) $actions))
         @if($__breadcrumbActions !== '')
-            <div class="btn-list flex gap-2">
+            {{-- registration_sys uses .btn-list only (theme handles layout) --}}
+            <div class="btn-list">
                 {{ $actions }}
             </div>
         @endif
