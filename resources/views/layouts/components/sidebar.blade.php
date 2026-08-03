@@ -245,40 +245,16 @@
                         <div class="user-chip">
                             <div class="avatar" aria-hidden="true">{{ $sidebarInitials }}</div>
                             <div class="user-chip-text">
-                                <div class="user-name">{{ $sidebarUser->name }}</div>
+                                <div class="user-name" id="sidebar-profile-name">{{ $sidebarUser->name }}</div>
                                 <div class="user-role">{{ $sidebarRoleLabel }}</div>
                             </div>
                         </div>
                     </button>
-                    <ul
-                        class="main-header-dropdown hs-dropdown-menu ti-dropdown-menu pt-0 overflow-hidden header-profile-dropdown hidden border border-defaultborder dark:border-defaultborder/10 rounded-md shadow-lg nvqf-sidebar-profile-menu min-w-[13rem] max-w-[min(20rem,calc(100vw-6rem))] z-[1060]"
-                        aria-labelledby="nvqfSidebarProfileToggle"
-                        role="menu">
-                        <li>
-                            <a class="ti-dropdown-item flex items-center gap-0" href="{{ \App\Filament\Resources\Profiles\Pages\Profile::getUrl() }}">
-                                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary me-2">P</span>
-                                <span>Profile</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="ti-dropdown-item flex items-center gap-0" href="{{ \App\Filament\Resources\ChangePassword\Pages\ChangePassword::getUrl() }}">
-                                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary me-2">C</span>
-                                <span>Change Password</span>
-                            </a>
-                        </li>
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        <li>
-                            <form action="{{ filament()->getLogoutUrl() }}" method="post" class="inline-block w-full">
-                                @csrf
-                                <button type="submit" class="ti-dropdown-item flex w-full items-center gap-0 text-left">
-                                    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary me-2">L</span>
-                                    <span>Log Out</span>
-                                </button>
-                            </form>
-                        </li>
-                    </ul>
+                    @include('layouts.components.profile-dropdown-menu', [
+                        'idPrefix' => 'sidebar',
+                        'ariaLabelledBy' => 'nvqfSidebarProfileToggle',
+                        'menuClass' => 'nvqf-sidebar-profile-menu min-w-[13rem] max-w-[min(20rem,calc(100vw-6rem))] z-[1060]',
+                    ])
                 </div>
                 <div class="nvqf-sidebar-footer-collapse flex shrink-0 items-stretch border-s border-defaultborder dark:border-white/10 bg-[#f1f5f9] dark:bg-slate-900/50">
                     <button
