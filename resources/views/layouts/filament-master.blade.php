@@ -379,6 +379,131 @@
             data-navigate-track="reload"
         />
 
+        {{-- Final has-sub submenu chrome — exact registration_sys Settings dropdown rules --}}
+        <style>
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item .side-menu__angle,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item .side-menu__angle,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item .side-menu__angle,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item.active .side-menu__angle,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.active > .side-menu__item .side-menu__angle {
+                position: relative !important;
+                inset: auto !important;
+                margin-inline-start: auto !important;
+                flex-shrink: 0 !important;
+                align-self: center !important;
+                display: inline-block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                color: inherit !important;
+                -webkit-text-fill-color: currentColor !important;
+                font-size: 0.875rem !important;
+                line-height: 1 !important;
+                z-index: 1 !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .fe-chevron-right,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .fe-chevron-right {
+                transform: rotate(90deg) !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 {
+                transform: translate(0, 0) !important;
+                position: relative !important;
+                left: 0 !important;
+                top: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                border-inline-start: none !important;
+                list-style: none !important;
+                inset: auto !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide {
+                padding-inline-start: 1.125rem !important;
+                margin: 0 !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide > .side-menu__item,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide > .side-menu__item,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide > .side-menu__item {
+                padding: 8px 14px 8px 1.5rem !important;
+                border-radius: 10px !important;
+                border: 1px solid transparent !important;
+                font-size: 13px !important;
+                font-weight: 500 !important;
+                line-height: 1.35 !important;
+                color: #526080 !important;
+                background: transparent !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item {
+                position: relative !important;
+            }
+
+            /* registration_sys: en-dash via ::before (overrides theme remix bullet) */
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item::before,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item:before,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item::before,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item:before,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item::before,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item:before {
+                display: block !important;
+                content: "\2013" !important;
+                font-family: inherit !important;
+                position: absolute !important;
+                opacity: 0.6 !important;
+                font-size: 0.9rem !important;
+                font-weight: 400 !important;
+                line-height: 1 !important;
+                inset-inline-start: 0.5rem !important;
+                left: 0.5rem !important;
+                right: auto !important;
+                top: 50% !important;
+                bottom: auto !important;
+                transform: translateY(calc(-50% + 0.11em)) !important;
+                color: inherit !important;
+                -webkit-text-fill-color: currentColor !important;
+                border: 0 !important;
+                width: auto !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: none !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item:hover,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item:focus-visible,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item:hover,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item:focus-visible {
+                background-color: #f7f9fe !important;
+                color: #0f1729 !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item.active,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide.active > .side-menu__item,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item.active,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide.active > .side-menu__item {
+                background-color: rgba(75, 98, 190, 0.08) !important;
+                color: #4b62be !important;
+                border-color: rgba(75, 98, 190, 0.18) !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.active .slide-menu .slide:not(.active) > .side-menu__item,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu .side-menu__item:not(.active),
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.active .slide-menu .slide:not(.active) > .side-menu__item,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu .side-menu__item:not(.active) {
+                background-color: transparent !important;
+                color: #526080 !important;
+                border-color: transparent !important;
+            }
+        </style>
+
     </head>
 
     <body @class([

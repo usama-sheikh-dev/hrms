@@ -121,7 +121,8 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     width: 100%;
     box-sizing: border-box;
     gap: 10px !important;
-    padding: 9px 18px !important;
+    /* Match registration_sys so submenu indent lines up under parent label */
+    padding: 9px 14px !important;
     margin: 0 !important;
     border-radius: 10px !important;
     font-size: 13px !important;
@@ -131,6 +132,23 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     border: 1px solid transparent !important;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
     background: transparent !important;
+  }
+
+  /* Theme positions .side-menu__angle absolute — flow layout keeps chevron at end (registration) */
+  .side-menu__item .side-menu__angle {
+    position: relative !important;
+    inset: auto !important;
+    margin-inline-start: auto !important;
+    flex-shrink: 0 !important;
+    align-self: center;
+    color: inherit !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transition: transform 0.2s ease;
+    -webkit-text-fill-color: currentColor !important;
+    z-index: 1 !important;
+    line-height: 1 !important;
+    font-size: 0.875rem !important;
   }
 
   .side-menu__item:hover {
@@ -214,9 +232,20 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
 
   .slide.active .side-menu__item .side-menu__label,
   .slide.active .side-menu__item .side-menu__icon,
+  .slide.active .side-menu__item .side-menu__angle,
   .side-menu__item.active .side-menu__label,
-  .side-menu__item.active .side-menu__icon {
+  .side-menu__item.active .side-menu__icon,
+  .side-menu__item.active .side-menu__angle {
     color: #4b62be !important;
+  }
+
+  /* data-menu-styles=color theme forces white angles — keep NVQF soft-active look */
+  [data-menu-styles="color"] & .side-menu__item .side-menu__angle,
+  [data-menu-styles="color"] & .side-menu__item.active .side-menu__angle,
+  [data-menu-styles="color"] & .slide.active > .side-menu__item .side-menu__angle {
+    color: inherit !important;
+    opacity: 1 !important;
+    -webkit-text-fill-color: currentColor !important;
   }
 
   .slide.active .side-menu__item .side-menu__icon,
@@ -256,23 +285,13 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
   }
 
   /*
-   * Settings / Organization has-sub — match registration_sys Settings dropdown
-   * (chevron in flow, child1 leaf dash, open rotate, selected child only).
+   * Settings / Organization has-sub — copied from registration_sys Settings dropdown
+   * (chevron in flow, child1 leaf dash via ::before, open rotate, selected child only).
    */
   .slide.has-sub {
     grid-template-columns: minmax(0, 1fr) !important;
     min-width: 0 !important;
     max-width: 100% !important;
-
-    .side-menu__angle {
-      margin-inline-start: auto;
-      flex-shrink: 0;
-      font-size: 1.125rem;
-      line-height: 1;
-      opacity: 0.55;
-      transition: transform 0.2s ease;
-      position: static !important;
-    }
   }
 
   .slide-menu {
@@ -306,6 +325,7 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     position: relative !important;
   }
 
+  /* Replace theme remix bullet with registration en-dash */
   .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item::before {
     display: block !important;
     content: "\2013" !important;
@@ -316,9 +336,19 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     font-weight: 400 !important;
     line-height: 1 !important;
     inset-inline-start: 0.5rem !important;
+    left: 0.5rem !important;
+    right: auto !important;
     top: 50% !important;
+    bottom: auto !important;
     transform: translateY(calc(-50% + 0.11em)) !important;
     color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+    border: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
   }
 
   .slide-menu.child1 .side-menu__item {
@@ -338,9 +368,12 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     border-color: rgba(75, 98, 190, 0.18) !important;
   }
 
-  .slide.has-sub.open > .side-menu__item .fe-chevron-right,
-  .slide.has-sub.open > .side-menu__item .side-menu__angle {
+  .slide.has-sub.open > .side-menu__item .fe-chevron-right {
     transform: rotate(90deg);
+  }
+
+  .slide.has-sub.open > .side-menu__item .fe-chevron-down {
+    transform: rotate(180deg);
   }
 
   /* Parent stays open for active child; non-active submenu rows stay neutral */

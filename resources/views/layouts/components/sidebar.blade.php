@@ -38,6 +38,7 @@
                             <a href="{{ \App\Support\HrmsRouting::pageUrl('dashboard') }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.dashboard') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="dashboard" />
                                 <span class="side-menu__label">{{ __('Dashboard') }}</span>
+                                <span class="nav-count">{{ __('Live') }}</span>
                             </a>
                         </li>
 
@@ -74,6 +75,7 @@
                         <a href="{{ \App\Support\HrmsRouting::pageUrl('dashboard') }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.dashboard') ? 'active' : '' }}">
                             <x-hrms.sidebar-icon name="dashboard" />
                             <span class="side-menu__label">{{ __('Dashboard') }}</span>
+                            <span class="nav-count">{{ __('Live') }}</span>
                         </a>
                     </li>
 
