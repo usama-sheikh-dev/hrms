@@ -376,6 +376,7 @@ class EditHrmsOrgUnit extends EditRecord
             HrmsOrganogram::routeParametersForRecord($record)
         );
         return [
+            'pageMode' => 'edit',
             'sectionLabel' => $levelLabel,
             'pageLabel' => __('Edit'),
             'listUrl' => $listUrl,

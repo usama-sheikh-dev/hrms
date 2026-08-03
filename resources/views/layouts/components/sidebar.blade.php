@@ -82,9 +82,23 @@
                     @if($canHrms)
                         @php
                             $isAdPortalUser = \App\Support\HrmsAdPortalAccess::isAssistantDirector($sidebarUser);
+                            $showOrgNav = \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser);
+                            $showEmployees = \App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read');
+                            $showHouseRequisition = $isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageHouseRequisition($sidebarUser);
+                            $showMedicalReimbursement = $isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement($sidebarUser);
+                            $showAttendance = \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser);
+                            $showLeave = \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser);
+                            $showJobs = \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser);
+                            $showKnowledgeHubAdmin = ! $isEssOnly && \App\Support\Hrms::can($sidebarUser, 'HRMS_KNOWLEDGE_HUB', 'read');
+                            $showKnowledgeHubSelf = ! $showKnowledgeHubAdmin && \App\Filament\Pages\MyHrmsKnowledgeHub::canAccess();
+                            $showReports = \App\Support\Hrms::can($sidebarUser, 'HRMS_REPORTS', 'read');
+                            $showSettings = \App\Support\HrmsSettingsNav::userCanSeeAny();
+                            $showAdministration = $showEmployees || $showHouseRequisition || $showMedicalReimbursement || $showAttendance || $showLeave || $showJobs;
+                            $showInsights = $showKnowledgeHubAdmin || $showKnowledgeHubSelf || $showReports || $showSettings;
                         @endphp
 
-                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser))
+                        {{-- Overview: Organization --}}
+                        @if($showOrgNav)
                         @php
                             $orgMenuOpen = \App\Support\HrmsOrganogram::sidebarOrganizationMenuIsOpen();
                         @endphp
@@ -109,7 +123,11 @@
                         </li>
                         @endif
 
-                        @if(\App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read'))
+                        {{-- Administration --}}
+                        @if($showAdministration)
+                        <li class="slide__category slide__category--accent-administration"><span class="category-name">{{ __('Administration') }}</span></li>
+
+                        @if($showEmployees)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && ! in_array(request()->query('focus'), ['house_requisition', 'medical_reimbursement'], true) ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && ! in_array(request()->query('focus'), ['house_requisition', 'medical_reimbursement'], true) ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
@@ -118,7 +136,7 @@
                         </li>
                         @endif
 
-                        @if($isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageHouseRequisition($sidebarUser))
+                        @if($showHouseRequisition)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'house_requisition' ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}?focus=house_requisition" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'house_requisition' ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
@@ -126,7 +144,7 @@
                             </a>
                         </li>
                         @endif
-                        @if($isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement($sidebarUser))
+                        @if($showMedicalReimbursement)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'medical_reimbursement' ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}?focus=medical_reimbursement" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'medical_reimbursement' ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
@@ -135,7 +153,7 @@
                         </li>
                         @endif
 
-                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser))
+                        @if($showAttendance)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.attendances.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_ATTENDANCES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.attendances.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="attendance" />
@@ -143,7 +161,7 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser))
+                        @if($showLeave)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="leave" />
@@ -151,7 +169,7 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser))
+                        @if($showJobs)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.jobs.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_JOBS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.jobs.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="jobs" />
@@ -159,17 +177,20 @@
                             </a>
                         </li>
                         @endif
-                        @if(
-                            ! $isEssOnly
-                            && \App\Support\Hrms::can(auth()->user(), 'HRMS_KNOWLEDGE_HUB', 'read')
-                        )
+                        @endif
+
+                        {{-- Insights & Tools --}}
+                        @if($showInsights)
+                        <li class="slide__category slide__category--accent-analytics"><span class="category-name">{{ __('Insights & Tools') }}</span></li>
+
+                        @if($showKnowledgeHubAdmin)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.knowledge-hub.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_KNOWLEDGE_HUB) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.knowledge-hub.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="knowledge_hub" />
                                 <span class="side-menu__label">{{ __('Knowledge Hub') }}</span>
                             </a>
                         </li>
-                        @elseif(\App\Filament\Pages\MyHrmsKnowledgeHub::canAccess())
+                        @elseif($showKnowledgeHubSelf)
                         <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="knowledge_hub" />
@@ -177,7 +198,7 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_REPORTS', 'read'))
+                        @if($showReports)
                         <li class="slide {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_REPORTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="reports" />
@@ -186,7 +207,7 @@
                         </li>
                         @endif
 
-                        @if(\App\Support\HrmsSettingsNav::userCanSeeAny())
+                        @if($showSettings)
                         @php
                             $settingsMenuOpen = \App\Support\HrmsSettingsNav::sidebarMenuIsOpen();
                         @endphp
@@ -211,6 +232,7 @@
                                 @endforeach
                             </ul>
                         </li>
+                        @endif
                         @endif
                     @endif
                     @endif

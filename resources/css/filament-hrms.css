@@ -381,6 +381,12 @@
         font-weight: 800 !important;
     }
 
+    html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category--accent-analytics .category-name,
+    html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category--accent-analytics .category-name {
+        color: #f59e0b !important;
+        font-weight: 800 !important;
+    }
+
     html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .side-menu__item,
     html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .side-menu__item {
         font-size: 13px !important;

@@ -32,7 +32,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.orgunits.create-hrms-org-unit';
 
     public string $orgLevel = HrmsOrganogram::LEVEL_WING;
 
@@ -102,6 +102,43 @@ class CreateHrmsOrgUnit extends CreateRecord
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (registration_sys form-action-row pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        $level = $this->orgLevel;
+        $singular = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$level] ?? 'Unit';
+
+        $fields = [
+            'name' => $singular.' name',
+            'code' => 'Code',
+            'status' => 'Status',
+        ];
+
+        if (HrmsOrganogram::usesOfficeScope($level)) {
+            $fields['officeScope'] = 'Office type';
+        }
+
+        if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
+            $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
+            $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
+        } elseif ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
+            $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
+            $fields['cascadeSectionId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
+            $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Deputy Director';
+        } elseif (HrmsOrganogram::requiresParentPicker($level) && $level !== HrmsOrganogram::LEVEL_WING) {
+            $parentLevel = HrmsOrganogram::parentLevelFor($level);
+            $fields['parentId'] = $parentLevel
+                ? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$parentLevel] ?? 'Parent')
+                : 'Parent';
+        }
+
+        return $fields;
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -272,8 +309,9 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     public function getFormActionsContentComponent(): Component
     {
+        // Actions are rendered in the custom Blade (Cancel / Save + Missing:).
         return View::make('filament.resources.hrms.orgunits.partials.org-unit-create-form-footer')
-            ->extraAttributes(['class' => 'fi-hrms-org-unit-form-footer w-full']);
+            ->extraAttributes(['class' => 'fi-hrms-org-unit-form-footer w-full hidden']);
     }
 
     /**
@@ -289,6 +327,7 @@ class CreateHrmsOrgUnit extends CreateRecord
         );
 
         return [
+            'pageMode' => 'create',
             'sectionLabel' => $levelLabel,
             'pageLabel' => __('Create'),
             'listUrl' => $listUrl,
