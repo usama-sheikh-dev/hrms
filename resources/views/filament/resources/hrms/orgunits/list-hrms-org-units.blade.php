@@ -246,15 +246,25 @@
                                                                     </li>
                                                                 @endif
                                                                 @if ($canDelete)
+                                                                    @php
+                                                                        $deleteSingular = \App\Support\HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->level]
+                                                                            ?? __('unit');
+                                                                    @endphp
                                                                     <li>
-                                                                        <a
-                                                                            href="javascript:void(0);"
-                                                                            role="button"
-                                                                            class="ti-dropdown-item text-danger"
-                                                                            x-data="{ id: 'delete-org-{{ $unit->id }}', unitId: {{ $unit->id }} }"
-                                                                            @click.prevent.stop="
-                                                                                const rid = id;
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-danger text-start w-full"
+                                                                            x-data="{ confirmId: 'delete-org-{{ $unit->id }}', unitId: {{ $unit->id }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
                                                                                 const uid = unitId;
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
                                                                                 const handler = (e) => {
                                                                                     if (e?.detail?.id !== rid) return;
                                                                                     window.removeEventListener('confirmation-modal:result', handler);
@@ -263,16 +273,16 @@
                                                                                 window.addEventListener('confirmation-modal:result', handler);
                                                                                 window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                                     id: rid,
-                                                                                    title: 'Remove organogram unit',
-                                                                                    message: 'This will mark the unit as inactive.',
-                                                                                    acceptText: 'Remove',
+                                                                                    title: @js('Delete '.$deleteSingular),
+                                                                                    message: @js('Are you sure you want to delete this '.strtolower($deleteSingular).'? This will mark it as inactive.'),
+                                                                                    acceptText: 'Delete',
                                                                                     cancelText: 'Cancel',
                                                                                     variant: 'danger',
                                                                                 }}));
                                                                             "
                                                                         >
-                                                                            <i class="ri-delete-bin-line me-2"></i>{{ __('Remove') }}
-                                                                        </a>
+                                                                            <i class="ri-delete-bin-6-line me-2"></i>Delete
+                                                                        </button>
                                                                     </li>
                                                                 @endif
                                                             </ul>
