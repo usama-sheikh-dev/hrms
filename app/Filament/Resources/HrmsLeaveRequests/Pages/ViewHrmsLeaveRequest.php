@@ -43,7 +43,7 @@ class ViewHrmsLeaveRequest extends ViewRecord
         return [
             'leave' => $leave,
             'leaveTypeSummary' => $leaveTypeSummary,
-            'breadcrumbLabel' => __('View'),
+            'breadcrumbLabel' => __('View Leave Request'),
             'sectionLabel' => $resource::getNavigationLabel() ?? __('Leave Management'),
             'listUrl' => $resource::getUrl('index'),
             'editUrl' => $resource::canEdit($leave)

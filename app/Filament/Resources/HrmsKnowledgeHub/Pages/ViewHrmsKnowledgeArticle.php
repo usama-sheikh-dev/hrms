@@ -32,7 +32,10 @@ class ViewHrmsKnowledgeArticle extends ViewRecord
             'article' => $this->getRecord(),
             'sectionLabel' => $resource::getPluralModelLabel() ?? __('Knowledge Hub'),
             'listUrl' => $resource::getUrl('index'),
-            'breadcrumbLabel' => __('View'),
+            'editUrl' => $resource::canEdit($this->getRecord())
+                ? $resource::getUrl('edit', ['record' => $this->getRecord()])
+                : null,
+            'breadcrumbLabel' => __('View Article'),
         ];
     }
 }

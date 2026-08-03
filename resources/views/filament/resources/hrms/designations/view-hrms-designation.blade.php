@@ -1,26 +1,30 @@
 @php
     /** @var \App\Models\HrmsDesignation $designation */
-    $fieldGrid = 'hrms-detail-dl grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5';
 @endphp
 
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page'], $this->getPageClasses()))>
+{{-- Match registration_sys view pages: Home crumb, Edit/Back, stacked box sections, label/p fields --}}
+<div>
     <div class="main-content app-content">
         <div class="container-fluid">
             <x-reusable-page-breadcrumb
+                root-label="Home"
                 :current="$breadcrumbLabel"
                 :section-label="$sectionLabel"
                 :section-url="$listUrl"
-                class="mb-4 pt-1"
-            />
+            >
+                <x-slot name="actions">
+                    <x-hrms.view-page-actions :edit-url="$editUrl ?? null" :list-url="$listUrl" />
+                </x-slot>
+            </x-reusable-page-breadcrumb>
 
-            <div class="grid grid-cols-12 gap-5">
+            <div class="grid grid-cols-12 gap-x-6">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                            <h5 class="box-title mb-0 font-semibold">{{ __('Designation details') }}</h5>
+                        <div class="box-header">
+                            <div class="box-title">{{ __('Designation details') }}</div>
                         </div>
-                        <div class="box-body px-4 py-4 md:px-5">
-                            <dl class="{{ $fieldGrid }}">
+                        <div class="box-body">
+                            <div class="grid grid-cols-12 gap-4">
                                 <x-hrms.detail-field :label="__('Designation name')" :value="$designation->name" />
                                 <x-hrms.detail-field :label="__('Employment Type')" :value="$employmentTypes" />
                                 <x-hrms.detail-field :label="__('Pay Scale Grade')" :value="$designation->payScaleGrade" />
@@ -38,7 +42,7 @@
                                         <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
                                     @endif
                                 </x-hrms.detail-field>
-                            </dl>
+                            </div>
                         </div>
                     </div>
                 </div>

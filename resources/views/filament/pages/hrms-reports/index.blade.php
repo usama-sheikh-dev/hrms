@@ -7,7 +7,7 @@
 
     <div class="main-content app-content">
         <div class="container-fluid">
-            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-4 pt-1">
+            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
                 <nav>
                     <ol class="breadcrumb mb-0">
                         <li class="breadcrumb-item">

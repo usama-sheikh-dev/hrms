@@ -6,7 +6,7 @@
 <div class="fi-hrms-shell hrms-ui-ref">
     <div class="main-content app-content">
         <div class="container-fluid">
-            <x-reusable-page-breadcrumb :current="__('Knowledge Hub')" class="mb-4 pt-1" />
+            <x-reusable-page-breadcrumb :current="__('Knowledge Hub')" />
 
             <p class="text-sm text-slate-600 mb-4">{{ __('Browse office policies, procedures, and organizational information published by HR.') }}</p>
 

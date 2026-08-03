@@ -1,33 +1,50 @@
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>    <div class="main-content app-content">
+{{-- Match registration_sys view pages: Home crumb, Back, stacked box --}}
+<div>
+    <div class="main-content app-content">
         <div class="container-fluid">
             <x-reusable-page-breadcrumb
+                root-label="Home"
                 :current="$breadcrumbLabel"
                 :section-label="$sectionLabel"
                 :section-url="$listUrl"
-                class="mb-4 pt-1"
-            />
+            >
+                <x-slot name="actions">
+                    <x-hrms.view-page-actions :edit-url="$editUrl ?? null" :list-url="$listUrl" />
+                </x-slot>
+            </x-reusable-page-breadcrumb>
 
-            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white">
-                <div class="box-body px-4 py-5 md:px-6 md:py-6">
-                    <div class="flex flex-wrap items-center gap-2 mb-3">
-                        <span class="badge bg-primary/10 text-primary">{{ $article->categoryLabel() }}</span>
-                        @if($article->status === 'published')
-                            <span class="badge bg-success/10 text-success">{{ __('Published') }}</span>
-                        @else
-                            <span class="badge bg-secondary/10 text-secondary">{{ __('Draft') }}</span>
-                        @endif
-                        @if($article->publishedAt)
-                            <span class="text-xs text-muted">{{ __('Published on :date', ['date' => $article->publishedAt->format('d M Y')]) }}</span>
-                        @endif
+            <div class="grid grid-cols-12 gap-x-6">
+                <div class="col-span-12">
+                    <div class="box">
+                        <div class="box-header">
+                            <div class="box-title">{{ __('Article details') }}</div>
+                        </div>
+                        <div class="box-body">
+                            <div class="grid grid-cols-12 gap-4 mb-4">
+                                <x-hrms.detail-field :label="__('Category')" :value="$article->categoryLabel()" />
+                                <x-hrms.detail-field :label="__('Status')">
+                                    @if($article->status === 'published')
+                                        <span class="badge bg-success/10 text-success">{{ __('Published') }}</span>
+                                    @else
+                                        <span class="badge bg-secondary/10 text-secondary">{{ __('Draft') }}</span>
+                                    @endif
+                                </x-hrms.detail-field>
+                                @if($article->publishedAt)
+                                    <x-hrms.detail-field :label="__('Published on')">
+                                        {{ $article->publishedAt->format('d M Y') }}
+                                    </x-hrms.detail-field>
+                                @endif
+                                <x-hrms.detail-field :label="__('Title')" col-span="2" :value="$article->title" />
+                                @if(filled($article->summary))
+                                    <x-hrms.detail-field :label="__('Summary')" col-span="2">{{ $article->summary }}</x-hrms.detail-field>
+                                @endif
+                            </div>
+                            <div>
+                                <label class="ti-form-label text-xs font-semibold text-textmuted mb-1">{{ __('Body') }}</label>
+                                <div class="mt-1 whitespace-pre-wrap">{{ $article->body }}</div>
+                            </div>
+                        </div>
                     </div>
-
-                    <h1 class="text-xl font-semibold text-slate-900 mb-2">{{ $article->title }}</h1>
-
-                    @if(filled($article->summary))
-                        <p class="text-sm text-slate-600 mb-4">{{ $article->summary }}</p>
-                    @endif
-
-                    <div class="prose prose-sm max-w-none text-slate-800 whitespace-pre-wrap">{{ $article->body }}</div>
                 </div>
             </div>
         </div>

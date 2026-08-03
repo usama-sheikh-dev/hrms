@@ -8,7 +8,7 @@
 <div class="fi-hrms-shell hrms-ui-ref hrms-account-page">
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="$pageTitle" class="mb-4 pt-1" />
+            <x-reusable-page-breadcrumb :current="$pageTitle" />
 
             <x-alert
                 type="{{ $alertType ?? '' }}"

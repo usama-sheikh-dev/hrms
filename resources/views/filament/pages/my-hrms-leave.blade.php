@@ -2,7 +2,7 @@
 <div class="fi-hrms-shell hrms-ui-ref">
     <div class="main-content app-content">
         <div class="container-fluid">
-            <x-reusable-page-breadcrumb :current="__('My leave')" class="mb-4 pt-1">
+            <x-reusable-page-breadcrumb :current="__('My leave')">
                 <x-slot name="actions">
                     @if(filled($fullHistoryUrl ?? null))
                         <a href="{{ $fullHistoryUrl }}" class="ti-btn ti-btn-secondary btn-wave shadow-sm">

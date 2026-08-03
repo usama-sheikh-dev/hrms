@@ -2320,19 +2320,22 @@
         color: var(--primary-color, rgb(var(--primary))) !important;
     }
 
-    /* Record view fields — gray bold label, normal dark value (institute view pattern). */
+    /* Record view fields — match registration_sys (ti-form-label + value paragraph). */
     .hrms-ui-ref .hrms-detail-dl dt,
-    .hrms-ui-ref .hrms-detail-field__label {
+    .hrms-ui-ref .hrms-detail-field__label,
+    .main-content .ti-form-label.text-textmuted {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
         font-size: 0.75rem;
         font-weight: 700;
         line-height: 1.35;
         color: #64748b;
-        margin-bottom: 0;
+        margin-bottom: 0.25rem;
     }
 
     .hrms-ui-ref .hrms-detail-dl dd,
-    .hrms-ui-ref .hrms-detail-field__value {
+    .hrms-ui-ref .hrms-detail-field__value,
+    .main-content .box-body > .grid > div > p.mt-1,
+    .main-content .box-body .hrms-detail-field__value {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
         font-size: 0.875rem;
         font-weight: 400;
@@ -2343,19 +2346,22 @@
     }
 
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value a,
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a {
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a,
+    .main-content .box-body .hrms-detail-field__value a {
         font-size: inherit;
         font-weight: inherit;
         color: var(--primary-color, rgb(var(--primary)));
     }
 
     .hrms-ui-ref.hrms-record-view-page .hrms-detail-field__value a:hover,
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a:hover {
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-dl dd a:hover,
+    .main-content .box-body .hrms-detail-field__value a:hover {
         color: var(--primary-color, rgb(var(--primary)));
         opacity: 0.85;
     }
 
-    .hrms-ui-ref.hrms-record-view-page .hrms-detail-value-meta {
+    .hrms-ui-ref.hrms-record-view-page .hrms-detail-value-meta,
+    .main-content .hrms-detail-value-meta {
         font-size: 0.6875rem;
         font-weight: 500;
         line-height: 1.35;

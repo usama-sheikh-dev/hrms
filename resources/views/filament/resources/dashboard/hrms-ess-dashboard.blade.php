@@ -14,7 +14,7 @@
 <div class="fi-hrms-shell hrms-ui-ref hrms-ess-dashboard">
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="__('Dashboard')" class="mb-4 pt-1" />
+            <x-reusable-page-breadcrumb :current="__('Dashboard')" />
 
             @if(! $employee)
                 <div class="box hrms-ref-panel border border-amber-200/90 bg-amber-50 rounded-xl p-4 text-amber-800">

@@ -65,8 +65,8 @@
         $employee->orgSubSection1Id,
         $employee->orgSubSection2Id,
     );
-    $fieldGrid = 'hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-5';
-    $fieldGridBasic = 'hrms-detail-dl grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5';
+    $fieldGrid = 'grid grid-cols-12 gap-4';
+    $fieldGridBasic = 'grid grid-cols-12 gap-4';
     $heroName = filled($headingName) ? $headingName : ($employee->full_name ?: '—');
     $employeeTypeTerms = \App\Support\HrmsEmployeeTypeTerms::resolveForEmployee($employee);
     $employeeTypeDuration = $employeeTypeTerms['duration'] ?? $employee->duration;
@@ -79,14 +79,14 @@
 @endphp
 
 @if($layout === 'cards')
-    <div class="grid grid-cols-12 gap-5 hrms-employee-view-sections">
+    <div class="grid grid-cols-12 gap-x-6 hrms-employee-view-sections">
         <div class="col-span-12">
-            <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
-                <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                    <h5 class="box-title mb-0 font-semibold">{{ __('Basic Information') }}</h5>
+            <div class="box">
+                <div class="box-header">
+                    <div class="box-title">{{ __('Basic Information') }}</div>
                 </div>
-                <div class="box-body px-4 py-4 md:px-5">
-                    <dl class="{{ $fieldGridBasic }}">
+                <div class="box-body">
+                    <div class="{{ $fieldGridBasic }}">
                         <x-hrms.detail-field :label="__('Name')" col-span="2">
                             <div class="break-words">{{ $heroName }}</div>
                             @if(filled($employee->employeeCode))
@@ -108,18 +108,18 @@
                         <x-hrms.detail-field :label="__('Joining date')">
                             {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
                         </x-hrms.detail-field>
-                    </dl>
+                    </div>
                 </div>
             </div>
         </div>
 
         <div class="col-span-12">
-            <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
-                <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                    <h5 class="box-title mb-0 font-semibold">{{ __('Personal information') }}</h5>
+            <div class="box mt-4">
+                <div class="box-header">
+                    <div class="box-title">{{ __('Personal information') }}</div>
                 </div>
-                <div class="box-body px-4 py-4 md:px-5">
-                    <dl class="{{ $fieldGrid }}">
+                <div class="box-body">
+                    <div class="{{ $fieldGrid }}">
                         @foreach($personalFields as $field)
                             @if(! array_key_exists('visible', $field) || $field['visible'])
                                 <x-hrms.detail-field :label="$field['label']" :value="$field['value']" />
@@ -127,18 +127,18 @@
                         @endforeach
                         <x-hrms.detail-field :label="__('Residential / postal address')" col-span="2">{{ $employee->address ?: '—' }}</x-hrms.detail-field>
                         <x-hrms.detail-field :label="__('Permanent address')" col-span="2">{{ $employee->permanentAddress ?: '—' }}</x-hrms.detail-field>
-                    </dl>
+                    </div>
                 </div>
             </div>
         </div>
 
         <div class="col-span-12">
-            <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
-                <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                    <h5 class="box-title mb-0 font-semibold">{{ __('Employment information') }}</h5>
+            <div class="box mt-4">
+                <div class="box-header">
+                    <div class="box-title">{{ __('Employment information') }}</div>
                 </div>
-                <div class="box-body px-4 py-4 md:px-5">
-                    <dl class="{{ $fieldGrid }} mb-4">
+                <div class="box-body">
+                    <div class="{{ $fieldGrid }} mb-4">
                         <x-hrms.detail-field :label="__('Employee code')" :value="$employee->employeeCode" />
                         <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                         <x-hrms.detail-field :label="__('Designation / post')" :value="$positionLabel" />
@@ -155,7 +155,7 @@
                         </x-hrms.detail-field>
                         <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$employeeTypeDuration" />
                         <x-hrms.detail-field :label="__('End date')">{{ $employeeTypeEndDate }}</x-hrms.detail-field>
-                    </dl>
+                    </div>
                     @if(filled($placementPath))
                         <p class="hrms-hierarchy-path mb-0 break-words">{{ $placementPath }}</p>
                     @elseif(count($placementSteps) > 0)
@@ -174,11 +174,11 @@
 
         @if(filled($placementPath) && count($placementSteps) > 0)
             <div class="col-span-12">
-                <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
-                    <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                        <h5 class="box-title mb-0 font-semibold">{{ __('Hierarchy') }}</h5>
+                <div class="box mt-4">
+                    <div class="box-header">
+                        <div class="box-title">{{ __('Hierarchy') }}</div>
                     </div>
-                    <div class="box-body px-4 py-4 md:px-5">
+                    <div class="box-body">
                         <p class="hrms-hierarchy-path mb-0 break-words">{{ $placementPath }}</p>
                     </div>
                 </div>
@@ -186,11 +186,11 @@
         @endif
 
         <div class="col-span-12">
-            <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
-                <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                    <h5 class="box-title mb-0 font-semibold">{{ __('Service history') }}</h5>
+            <div class="box mt-4">
+                <div class="box-header">
+                    <div class="box-title">{{ __('Service history') }}</div>
                 </div>
-                <div class="box-body px-4 py-4 md:px-5">
+                <div class="box-body">
                     <x-hrms.employee-record-history-tables :employee="$employee" />
                     @php
                         $historyEmpty = $employee->serviceRecords->isEmpty()
@@ -210,11 +210,11 @@
         </div>
 
         <div class="col-span-12">
-            <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
-                <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                    <h5 class="box-title mb-0 font-semibold">{{ __('Education') }}</h5>
+            <div class="box mt-4">
+                <div class="box-header">
+                    <div class="box-title">{{ __('Education') }}</div>
                 </div>
-                <div class="box-body px-4 py-4 md:px-5">
+                <div class="box-body">
                     @php
                         $educationRows = $employee->relationLoaded('educations')
                             ? $employee->educations
@@ -225,42 +225,42 @@
                         <div class="space-y-3">
                             @foreach($educationRows as $education)
                                 <div class="{{ $recordCardClass }}">
-                                    <dl class="{{ $fieldGrid }}">
+                                    <div class="{{ $fieldGrid }}">
                                         <x-hrms.detail-field :label="__('Highest Qualification')" :value="$education->qualification?->name" />
                                         <x-hrms.detail-field :label="__('Name of Degree')" :value="$education->degreeName" />
                                         <x-hrms.detail-field :label="__('Specialization')" :value="$education->specialization" />
                                         <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$education->technicalQualification" col-span="2" />
-                                    </dl>
+                                    </div>
                                 </div>
                             @endforeach
                         </div>
                     @else
-                        <dl class="{{ $fieldGrid }}">
+                        <div class="{{ $fieldGrid }}">
                             <x-hrms.detail-field :label="__('Highest Qualification')" :value="$employee->hrQualification?->name" />
                             <x-hrms.detail-field :label="__('Name of Degree')" :value="$employee->degreeName" />
                             <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
                             <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$employee->technicalQualification" col-span="2" />
-                        </dl>
+                        </div>
                     @endif
                 </div>
             </div>
         </div>
 
         <div class="col-span-12">
-            <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
-                <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                    <h5 class="box-title mb-0 font-semibold">{{ __('Documents') }}</h5>
+            <div class="box mt-4">
+                <div class="box-header">
+                    <div class="box-title">{{ __('Documents') }}</div>
                 </div>
-                <div class="box-body px-4 py-4 md:px-5">
+                <div class="box-body">
                     @if($employee->documents->isNotEmpty())
                         <div class="space-y-3">
                             @foreach($employee->documents as $doc)
                                 <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                                    <dl class="{{ $fieldGrid }}">
+                                    <div class="{{ $fieldGrid }}">
                                         <x-hrms.detail-field :label="__('Document type')" :value="$doc->documentType" />
                                         <x-hrms.detail-field :label="__('File name')" :value="$doc->fileName" />
                                         <x-hrms.detail-field :label="__('Uploaded')" :value="$doc->createdAt?->format('d-m-Y')" />
-                                    </dl>
+                                    </div>
                                 </div>
                             @endforeach
                         </div>
@@ -272,23 +272,23 @@
         </div>
 
         <div class="col-span-12">
-            <div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden">
-                <div class="box-header border-b border-slate-100 px-4 py-3 md:px-5">
-                    <h5 class="box-title mb-0 font-semibold">{{ __('Trainings') }}</h5>
+            <div class="box mt-4">
+                <div class="box-header">
+                    <div class="box-title">{{ __('Trainings') }}</div>
                 </div>
-                <div class="box-body px-4 py-4 md:px-5">
+                <div class="box-body">
                     @if($employee->trainings->isNotEmpty())
                         <div class="space-y-3">
                             @foreach($employee->trainings as $training)
                                 <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                                    <dl class="{{ $fieldGrid }}">
+                                    <div class="{{ $fieldGrid }}">
                                         <x-hrms.detail-field :label="__('Title')" :value="$training->title" />
                                         <x-hrms.detail-field :label="__('Local / Foreign')" :value="$training->locationTypeLabel()" />
                                         <x-hrms.detail-field :label="__('Organized by')" :value="$training->organizedBy" />
                                         <x-hrms.detail-field :label="__('Country / City')" :value="$training->countryCity" />
                                         <x-hrms.detail-field :label="__('From')" :value="$training->dateFrom?->format('d-m-Y')" />
                                         <x-hrms.detail-field :label="__('To')" :value="$training->dateTo?->format('d-m-Y')" />
-                                    </dl>
+                                    </div>
                                 </div>
                             @endforeach
                         </div>
@@ -334,7 +334,7 @@
         {{-- Personal --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Personal information') }}</h3>
-            <dl class="{{ $fieldGrid }}">
+            <div class="{{ $fieldGrid }}">
                 @foreach($personalFields as $field)
                     @if(! array_key_exists('visible', $field) || $field['visible'])
                         <x-hrms.detail-field :label="$field['label']" :value="$field['value']" />
@@ -342,13 +342,13 @@
                 @endforeach
                 <x-hrms.detail-field :label="__('Residential / postal address')" col-span="2">{{ $employee->address ?: '—' }}</x-hrms.detail-field>
                 <x-hrms.detail-field :label="__('Permanent address')" col-span="2">{{ $employee->permanentAddress ?: '—' }}</x-hrms.detail-field>
-            </dl>
+            </div>
         </div>
 
         {{-- Employment --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Employment information') }}</h3>
-            <dl class="{{ $fieldGrid }} mb-4">
+            <div class="{{ $fieldGrid }} mb-4">
                 <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                 <x-hrms.detail-field :label="__('Designation')" :value="$positionLabel" />
                 <x-hrms.detail-field :label="__('Employee type')" :value="$employee->employeeType?->name" />
@@ -364,11 +364,11 @@
                 </x-hrms.detail-field>
                 <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$employeeTypeDuration" />
                 <x-hrms.detail-field :label="__('End date')">{{ $employeeTypeEndDate }}</x-hrms.detail-field>
-            </dl>
+            </div>
             @if(filled($placementPath))
-                <dl class="{{ $fieldGrid }} mb-4">
+                <div class="{{ $fieldGrid }} mb-4">
                     <x-hrms.detail-field :label="__('Organogram path')" col-span="2">{{ $placementPath }}</x-hrms.detail-field>
-                </dl>
+                </div>
             @endif
             @if(count($placementSteps) > 0)
                 <ol class="hrms-employee-org-steps list-none ps-0 mb-0 max-w-3xl">
@@ -415,22 +415,22 @@
                 <div class="space-y-3">
                     @foreach($educationRowsUnified as $education)
                         <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                            <dl class="{{ $fieldGrid }}">
+                            <div class="{{ $fieldGrid }}">
                                 <x-hrms.detail-field :label="__('Highest Qualification')" :value="$education->qualification?->name" />
                                 <x-hrms.detail-field :label="__('Name of Degree')" :value="$education->degreeName" />
                                 <x-hrms.detail-field :label="__('Specialization')" :value="$education->specialization" />
                                 <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$education->technicalQualification" col-span="2" />
-                            </dl>
+                            </div>
                         </div>
                     @endforeach
                 </div>
             @else
-                <dl class="{{ $fieldGrid }}">
+                <div class="{{ $fieldGrid }}">
                     <x-hrms.detail-field :label="__('Highest Qualification')" :value="$employee->hrQualification?->name" />
                     <x-hrms.detail-field :label="__('Name of Degree')" :value="$employee->degreeName" />
                     <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
                     <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$employee->technicalQualification" />
-                </dl>
+                </div>
             @endif
         </div>
 
@@ -441,11 +441,11 @@
                 <div class="space-y-3">
                     @foreach($employee->documents as $doc)
                         <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                            <dl class="{{ $fieldGrid }}">
+                            <div class="{{ $fieldGrid }}">
                                 <x-hrms.detail-field :label="__('Document type')" :value="$doc->documentType" />
                                 <x-hrms.detail-field :label="__('File name')" :value="$doc->fileName" />
                                 <x-hrms.detail-field :label="__('Uploaded')" :value="$doc->createdAt?->format('d-m-Y')" />
-                            </dl>
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -460,14 +460,14 @@
                 <div class="space-y-3">
                     @foreach($employee->trainings as $training)
                         <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                            <dl class="{{ $fieldGrid }}">
+                            <div class="{{ $fieldGrid }}">
                                 <x-hrms.detail-field :label="__('Title')" :value="$training->title" />
                                 <x-hrms.detail-field :label="__('Local / Foreign')" :value="$training->locationTypeLabel()" />
                                 <x-hrms.detail-field :label="__('Organized by')" :value="$training->organizedBy" />
                                 <x-hrms.detail-field :label="__('Country / City')" :value="$training->countryCity" />
                                 <x-hrms.detail-field :label="__('From')" :value="$training->dateFrom?->format('d-m-Y')" />
                                 <x-hrms.detail-field :label="__('To')" :value="$training->dateTo?->format('d-m-Y')" />
-                            </dl>
+                            </div>
                         </div>
                     @endforeach
                 </div>

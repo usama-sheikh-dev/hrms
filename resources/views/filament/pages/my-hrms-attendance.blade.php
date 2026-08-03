@@ -7,7 +7,7 @@
 
     <div class="main-content app-content">
         <div class="container-fluid">
-            <x-reusable-page-breadcrumb :current="__('My attendance')" class="mb-4 pt-1" />
+            <x-reusable-page-breadcrumb :current="__('My attendance')" />
 
             <x-hrms.module-tabs
                 wireMethod="setActiveTab"
