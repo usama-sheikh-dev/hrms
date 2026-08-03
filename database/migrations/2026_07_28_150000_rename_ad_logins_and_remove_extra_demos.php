@@ -99,24 +99,24 @@ return new class extends Migration
             if ($to === 'AD1') {
                 $employeeUpdate['employeeCode'] = 'DEMO-AD1';
                 if (Schema::hasColumn('hrms_employees', 'fullName')) {
-                    $employeeUpdate['fullName'] = 'AD I';
+                    $employeeUpdate['fullName'] = 'Hassan Ali';
                 }
                 if (Schema::hasColumn('hrms_employees', 'firstName')) {
-                    $employeeUpdate['firstName'] = 'AD';
+                    $employeeUpdate['firstName'] = 'Hassan';
                 }
                 if (Schema::hasColumn('hrms_employees', 'lastName')) {
-                    $employeeUpdate['lastName'] = 'I';
+                    $employeeUpdate['lastName'] = 'Ali';
                 }
             } elseif ($to === 'AD2') {
                 $employeeUpdate['employeeCode'] = 'DEMO-AD2';
                 if (Schema::hasColumn('hrms_employees', 'fullName')) {
-                    $employeeUpdate['fullName'] = 'AD II';
+                    $employeeUpdate['fullName'] = 'Usman Raza';
                 }
                 if (Schema::hasColumn('hrms_employees', 'firstName')) {
-                    $employeeUpdate['firstName'] = 'AD';
+                    $employeeUpdate['firstName'] = 'Usman';
                 }
                 if (Schema::hasColumn('hrms_employees', 'lastName')) {
-                    $employeeUpdate['lastName'] = 'II';
+                    $employeeUpdate['lastName'] = 'Raza';
                 }
             }
             $loginFk = Schema::hasColumn('hrms_employees', 'uid')

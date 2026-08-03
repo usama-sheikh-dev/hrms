@@ -6,12 +6,14 @@ namespace App\Support;
 
 use App\Models\HrmsEmployee;
 use App\Models\User;
+use App\Support\HrmsAdPortalAccess;
 use InvalidArgumentException;
 
 final class HrmsLeaveAccess
 {
     /**
-     * HR / admin roles that may see and act on all employees' leave data.
+     * HR / admin roles that may see and act on all employees' leave data
+     * (AD portals remain employment-type scoped at the query/UI layer).
      */
     public static function isHrOrAdmin(?User $user): bool
     {
@@ -21,7 +23,7 @@ final class HrmsLeaveAccess
 
         $sid = Hrms::systemId();
 
-        if ($user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_AD_I'], $sid)) {
+        if ($user->hasRoleInSystem(['HRMS_ADMIN', 'HRMS_AD_I', 'HRMS_AD_II'], $sid)) {
             return true;
         }
 
@@ -37,7 +39,7 @@ final class HrmsLeaveAccess
 
     /**
      * When false, UI/API must scope leave requests to {@see self::authEmployeeId()}.
-     * HR/Admin and Directors & Senior Officials may view all (directors remain write-restricted).
+     * HR/Admin, AD portals, and Directors & Senior Officials may view all (directors remain write-restricted).
      */
     public static function canViewAllLeaveRequests(?User $user): bool
     {
@@ -64,11 +66,17 @@ final class HrmsLeaveAccess
 
     public static function canActOnBehalfOfEmployee(?User $user, int $employeeId): bool
     {
-        if (self::isHrOrAdmin($user)) {
+        if (! self::isHrOrAdmin($user)) {
+            return self::authEmployeeId($user) === $employeeId;
+        }
+
+        if (! HrmsAdPortalAccess::isAssistantDirector($user)) {
             return true;
         }
 
-        return self::authEmployeeId($user) === $employeeId;
+        $employee = HrmsEmployee::query()->find($employeeId);
+
+        return $employee !== null && HrmsAdPortalAccess::canAccessEmployee($employee, $user);
     }
 
     /**
@@ -96,7 +104,7 @@ final class HrmsLeaveAccess
     }
 
     /**
-     * HR / admin may record leave on behalf of employees (wireframe: manual entry, auto-approved).
+     * HR / admin / AD-II may record leave on behalf of employees (wireframe: manual entry, auto-approved).
      */
     public static function maySubmitLeaveOnBehalfOfOthers(?User $user): bool
     {
@@ -148,6 +156,10 @@ final class HrmsLeaveAccess
         if (self::maySubmitLeaveOnBehalfOfOthers($user)) {
             if ($employeeId < 1) {
                 throw new InvalidArgumentException('Select an employee for this leave request.');
+            }
+
+            if (! self::canActOnBehalfOfEmployee($user, $employeeId)) {
+                throw new InvalidArgumentException('You can only record leave for employees in your portal scope.');
             }
 
             return;

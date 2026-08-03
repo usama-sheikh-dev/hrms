@@ -37,6 +37,6 @@ final class HrmsEmployeeScopedOrgTierForm
 
         $scope = $get('officeScope') ?? HrmsOfficeScope::HEAD_OFFICE;
 
-        return $scope !== HrmsOfficeScope::HEAD_OFFICE;
+        return ! HrmsOfficeScope::isHeadOfficeLike($scope);
     }
 }

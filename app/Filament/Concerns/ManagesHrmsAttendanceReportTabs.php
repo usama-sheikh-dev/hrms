@@ -176,7 +176,7 @@ trait ManagesHrmsAttendanceReportTabs
         }
 
         return HrmsEmployee::query()
-            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query))
+            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQuery($query))
             ->find($this->detailEmployeeId);
     }
 
@@ -475,12 +475,22 @@ trait ManagesHrmsAttendanceReportTabs
     }
 
     /**
-     * AD reports: only attendance rows for employees in the manager hierarchy.
+     * AD portals: attendance rows for employment-type scoped employees.
      *
      * @param  Builder<HrmsAttendance>  $query
      */
     protected function applyAttendanceHierarchyScope(Builder $query): void
     {
+        $typeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
+        if ($typeCodes !== null) {
+            $query->whereHas(
+                'employee.employeeType',
+                fn (Builder $tq) => $tq->whereIn('hrms_employee_types.code', $typeCodes),
+            );
+
+            return;
+        }
+
         $hierarchyIds = HrmsAdPortalAccess::hierarchyEmployeeIds();
         if ($hierarchyIds === null) {
             return;
@@ -542,7 +552,7 @@ trait ManagesHrmsAttendanceReportTabs
      */
     protected function applyEmployeeSummaryFilters(Builder $query, string $dateFrom, string $dateTo): Builder
     {
-        HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query);
+        HrmsAdPortalAccess::constrainEmployeesQuery($query);
 
         if ($this->employeeFilter !== '') {
             $query->where('id', (int) $this->employeeFilter);

@@ -7,6 +7,9 @@
 
   var PANEL_ID = "hrms-dashboard-filter-panel";
   var TRIGGER_ID = "hrms-dashboard-filter-trigger";
+  var OVERLAY_ID = "hrms-dashboard-filter-loading-overlay";
+  var DEFAULT_CRITERIA_SUMMARY = "All values";
+  var isApplyingFilter = false;
 
   function $(id) {
     return document.getElementById(id);
@@ -16,6 +19,13 @@
     var trigger = $(TRIGGER_ID);
     if (!trigger) return;
     trigger.setAttribute("aria-expanded", expanded ? "true" : "false");
+    trigger.classList.toggle("is-filter-active", !!expanded === false ? false : trigger.classList.contains("is-filter-active"));
+  }
+
+  function setTriggerActiveDot(active) {
+    var trigger = $(TRIGGER_ID);
+    if (!trigger) return;
+    trigger.classList.toggle("is-filter-active", !!active);
   }
 
   function removeFilterPanelBackdrop() {
@@ -77,14 +87,25 @@
   function movePanelToBody() {
     var panels = document.querySelectorAll("#" + PANEL_ID);
     if (!panels.length) return;
-
     var keep = panels[panels.length - 1];
     panels.forEach(function (el) {
       if (el !== keep) el.remove();
     });
+    if (keep.parentElement === document.body) return;
 
-    if (keep.parentElement !== document.body) {
-      document.body.appendChild(keep);
+    // Moving an Alpine root without re-init leaves nested dropdowns non-reactive
+    // (selectedTitle stays empty â†’ UI stuck on "Select preset").
+    var hadAlpine = !!(keep._x_dataStack && keep._x_dataStack.length);
+    if (hadAlpine && window.Alpine && typeof window.Alpine.destroyTree === "function") {
+      try {
+        window.Alpine.destroyTree(keep);
+      } catch (e) {}
+    }
+    document.body.appendChild(keep);
+    if (hadAlpine && window.Alpine && typeof window.Alpine.initTree === "function") {
+      try {
+        window.Alpine.initTree(keep);
+      } catch (e) {}
     }
   }
 
@@ -182,6 +203,9 @@
   }
 
   function bindTrigger() {
+    // Header inline script owns open/close (capture-phase). Avoid double-toggle.
+    if (window.__hrmsDashboardFilterInlineBound) return;
+
     var trigger = $(TRIGGER_ID);
     if (!trigger) return;
 
@@ -205,7 +229,6 @@
   function bindDocumentHandlers() {
     if (window.__hrmsDashboardFilterDocBound) return;
     window.__hrmsDashboardFilterDocBound = true;
-
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && isPanelOpen()) {
         closeFilterPanel();
@@ -233,9 +256,34 @@
   window.openHrmsDashboardFilterPanel = openFilterPanel;
 
   function init() {
-    if (!$(PANEL_ID) && !$(TRIGGER_ID)) return;
-    bindEvents();
+    registerAlpine();
+    movePanelToBody();
+    upgradePanelAlpine();
+    bindApplyResetButtons();
+    bindMutualExclusivity();
+    bindLivewireFilterEvent();
+    // Prefer header inline open/close; only bind as fallback.
+    if (!window.__hrmsDashboardFilterInlineBound) {
+      bindTrigger();
+      bindDocumentCloseHandlers();
+    }
   }
+
+  window.applyHrmsDashboardFilters = applyFiltersFromDom;
+  window.resetHrmsDashboardFilters = resetFiltersFromDom;
+
+  // Keep module open/close available, but do not overwrite inline handlers.
+  if (!window.closeHrmsDashboardFilterPanel) {
+    window.closeHrmsDashboardFilterPanel = closeFilterPanel;
+  }
+  if (!window.openHrmsDashboardFilterPanel) {
+    window.openHrmsDashboardFilterPanel = openFilterPanel;
+  }
+  window.hrmsDashboardFilterPanel = function () {
+    return buildPanelState({});
+  };
+
+  document.addEventListener("alpine:init", registerAlpine);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

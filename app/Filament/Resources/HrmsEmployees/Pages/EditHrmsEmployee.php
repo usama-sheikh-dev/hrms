@@ -5,6 +5,9 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 use App\Filament\Actions\HrmsDisableAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
@@ -15,6 +18,7 @@ use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsEmployeeViewData;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
@@ -34,6 +38,9 @@ class EditHrmsEmployee extends EditRecord
 {
     use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsEmployeeActionModals;
+    use ManagesHrmsEmployeePendingDocuments;
+    use ManagesHrmsEmployeeServiceRecords;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
@@ -41,6 +48,72 @@ class EditHrmsEmployee extends EditRecord
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
     protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
+
+    public string $alertType = '';
+
+    public string $alertMessage = '';
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+        $this->getRecord()->loadMissing(HrmsEmployeeViewData::relations());
+
+        $this->employeeModulesInline = true;
+        $employeeId = (int) $this->getRecord()->getKey();
+
+        if ($this->prepareEmployeeActionModal($employeeId)) {
+            $this->initializePostingForm();
+            $this->initializeServiceRecordsForm();
+            $this->initializeExtensionForm();
+            $this->initializeTransferForm();
+            $this->initializeDeathCaseForm();
+            $this->initializeDisciplinaryForm();
+            $this->initializeDeputationForm();
+            $this->initializeEducationForm();
+            $this->initializeTrainingForm();
+            $this->initializeDocumentsForm();
+            $this->initializeHouseRequisitionForm();
+            $this->initializeMedicalReimbursementForm();
+
+            // Keep forms hydrated but do not open the list-style action modal overlay.
+            $this->activeEmployeeActionModal = null;
+        }
+    }
+
+    public function openEmployeeModuleAction(string $action): void
+    {
+        $employeeId = (int) $this->getRecord()->getKey();
+
+        if (! $this->prepareEmployeeActionModal($employeeId)) {
+            if (filled($this->alertMessage)) {
+                Notification::make()
+                    ->danger()
+                    ->title($this->alertMessage)
+                    ->send();
+            }
+
+            return;
+        }
+
+        $this->selectEmployeeMoreAction($action);
+    }
+
+    public function refreshEmployeeModulesAfterAction(): void
+    {
+        $record = $this->getRecord();
+        if (! $record instanceof HrmsEmployee) {
+            return;
+        }
+
+        $record->unsetRelations();
+        $record->load(HrmsEmployeeViewData::relations());
+    }
+
+    public function clearAlert(): void
+    {
+        $this->alertMessage = '';
+        $this->alertType = '';
+    }
 
     protected function getHeaderActions(): array
     {
@@ -85,17 +158,6 @@ class EditHrmsEmployee extends EditRecord
         return array_merge(parent::getPageClasses(), ['hrms-employee-form']);
     }
 
-    /**
-     * Status, active flag, and login link are not on the form; keep stored values on save.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    public function mount(int|string $record): void
-    {
-        parent::mount($record);
-    }
-
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $data['maritalStatus'] = match ($data['maritalStatus'] ?? null) {
@@ -106,6 +168,42 @@ class EditHrmsEmployee extends EditRecord
 
         if (filled($data['spouseDepartment'] ?? null) && filled($data['spouseCity'] ?? null)) {
             $data['spouseDepartment'] = trim((string) $data['spouseDepartment']).', '.trim((string) $data['spouseCity']);
+        }
+
+        // Keep dropdown state types aligned with option keys so create-time selections stay selected.
+        foreach ([
+            'employeeTypeId',
+            'quotaId',
+            'domicileProvinceId',
+            'domicileDistrictId',
+            'initialDeputationPeriodYears',
+            'initialContractPeriodMonths',
+            'resourcePersonTermDays',
+        ] as $intKey) {
+            if (array_key_exists($intKey, $data) && filled($data[$intKey])) {
+                $data[$intKey] = (int) $data[$intKey];
+            }
+        }
+
+        foreach (['designationId', 'projectId'] as $stringIdKey) {
+            if (array_key_exists($stringIdKey, $data) && filled($data[$stringIdKey])) {
+                $data[$stringIdKey] = (string) $data[$stringIdKey];
+            }
+        }
+
+        foreach ([
+            'maritalStatus',
+            'spouseInService',
+            'dualNationality',
+            'gender',
+            'bloodGroup',
+            'contractScheme',
+            'firstTimePostingInNavttc',
+            'deputationTermNumber',
+        ] as $stringKey) {
+            if (array_key_exists($stringKey, $data) && $data[$stringKey] !== null && $data[$stringKey] !== '') {
+                $data[$stringKey] = (string) $data[$stringKey];
+            }
         }
 
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
@@ -314,7 +412,7 @@ class EditHrmsEmployee extends EditRecord
         $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+            if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
                 $message = NavttcHqHierarchy::validateSelection(
                     $roleCode,
                     $this->data['navttcWing'] ?? null,
@@ -356,7 +454,7 @@ class EditHrmsEmployee extends EditRecord
 
             if (! filled($mapped['designationId'] ?? null)) {
                 $this->addError(
-                    $officeScope === HrmsOfficeScope::HEAD_OFFICE ? 'navttcWing' : 'orgWingId',
+                    HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null) ? 'navttcWing' : 'orgWingId',
                     'Could not resolve the designation for the selected post. Sync the organogram and designation catalog.',
                 );
             }

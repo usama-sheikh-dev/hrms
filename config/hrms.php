@@ -58,4 +58,33 @@ return [
     |
     */
     'recruitment_interview_slot_minutes' => (int) env('HRMS_RECRUITMENT_INTERVIEW_SLOT_MINUTES', 60),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Financial year (Pakistan federal: 1 July – 30 June)
+    |--------------------------------------------------------------------------
+    */
+    'fy' => [
+        'start_month' => (int) env('HRMS_FY_START_MONTH', 7),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Medical reimbursement — default FY budget (overridden by hrms_fy_budgets)
+    |--------------------------------------------------------------------------
+    */
+    'medical_budget' => [
+        'allocated_for_fy' => (float) env('HRMS_MEDICAL_BUDGET_ALLOCATED', 5_000_000),
+        'reappropriation' => (float) env('HRMS_MEDICAL_BUDGET_REAPPROPRIATION', 0),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | House requisition — default FY budget (overridden by hrms_fy_budgets)
+    |--------------------------------------------------------------------------
+    */
+    'house_budget' => [
+        'allocated_for_fy' => (float) env('HRMS_HOUSE_BUDGET_ALLOCATED', 5_000_000),
+        'reappropriation' => (float) env('HRMS_HOUSE_BUDGET_REAPPROPRIATION', 0),
+    ],
 ];

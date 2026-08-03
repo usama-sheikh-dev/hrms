@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Pages\Reports;
+
+use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsReportPage;
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
+use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Models\HrmsLeaveRequest;
+use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsLeaveAccess;
+use App\Support\HrmsLeaveNature;
+use App\Support\HrmsOrganogram;
+use App\Support\HrmsReportCatalog;
+use Filament\Pages\Page;
+use Filament\Panel;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class HrmsReportLeave extends Page
+{
+    use DispatchesFilterReset;
+    use InteractsWithHrmsFilamentTheme;
+    use InteractsWithHrmsReportPage;
+
+    protected static ?string $title = 'Leave Reports';
+
+    protected static bool $shouldRegisterNavigation = false;
+
+    protected string $view = 'filament.pages.hrms-reports.leave-report';
+
+    public string $leaveTypeFilter = '';
+
+    public static function getSlug(?Panel $panel = null): string
+    {
+        return HrmsReportCatalog::SLUG_LEAVE;
+    }
+
+    public static function canAccess(): bool
+    {
+        return Hrms::can(auth()->user(), 'HRMS_REPORTS', 'read');
+    }
+
+    public function mount(): void
+    {
+        $this->resetReportDateDefaults();
+    }
+
+    public function getListBoxTitle(): string
+    {
+        return HrmsOrganogram::listBoxTitle(__('Leave'));
+    }
+
+    /**
+     * @return array<int, array{id: string, name: string}>
+     */
+    public function leaveTypeFilterOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All leave types')]];
+        foreach (HrmsLeaveNature::primaryLeaveTypeDropdownOptions() as $row) {
+            $options[] = [
+                'id' => (string) $row['id'],
+                'name' => (string) $row['name'],
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<int, array{id: string, name: string}>
+     */
+    public function leaveStatusFilterOptions(): array
+    {
+        return [
+            ['id' => '', 'name' => __('All statuses')],
+            ['id' => 'pending', 'name' => __('Pending')],
+            ['id' => 'approved', 'name' => __('Approved')],
+            ['id' => 'rejected', 'name' => __('Rejected')],
+            ['id' => 'cancelled', 'name' => __('Cancelled')],
+        ];
+    }
+
+    public function updatedLeaveTypeFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function resetFilters(): void
+    {
+        $this->tableSearch = '';
+        $this->statusFilter = '';
+        $this->employeeTypeFilter = '';
+        $this->leaveTypeFilter = '';
+        $this->sortColumn = null;
+        $this->sortDirection = null;
+        $this->page = 1;
+        $this->resetReportDateDefaults();
+        $this->dispatchFiltersReset();
+    }
+
+    public function hasLeaveReportFiltersActive(): bool
+    {
+        $today = now();
+        $defaultFrom = $today->copy()->startOfMonth()->format('d-m-Y');
+        $defaultTo = $today->format('d-m-Y');
+
+        return filled($this->tableSearch)
+            || filled($this->statusFilter)
+            || filled($this->employeeTypeFilter)
+            || filled($this->leaveTypeFilter)
+            || filled($this->sortColumn)
+            || $this->dateFrom !== $defaultFrom
+            || $this->dateTo !== $defaultTo;
+    }
+
+    protected function scopedLeaveQuery()
+    {
+        $query = HrmsLeaveRequest::query()->with(['employee.employeeType', 'employee.designation', 'leaveType']);
+        $user = auth()->user();
+
+        if (! HrmsLeaveAccess::canViewAllLeaveRequests($user)) {
+            $empId = HrmsLeaveAccess::authEmployeeId($user);
+            if ($empId !== null) {
+                $query->where('employeeId', $empId);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        } else {
+            $typeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes($user);
+            if ($typeCodes !== null) {
+                $query->whereHas(
+                    'employee.employeeType',
+                    fn ($q) => $q->whereIn('hrms_employee_types.code', $typeCodes),
+                );
+            }
+        }
+
+        $from = $this->resolvedDateFromYmd();
+        $to = $this->resolvedDateToYmd();
+        $query->where(function ($q) use ($from, $to): void {
+            $q->whereDate('startDate', '<=', $to)
+                ->whereDate('endDate', '>=', $from);
+        });
+
+        if ($this->leaveTypeFilter !== '') {
+            $query->where('leaveTypeId', (int) $this->leaveTypeFilter);
+        }
+
+        if ($this->statusFilter !== '') {
+            $query->where('status', $this->statusFilter);
+        }
+
+        if ($this->employeeTypeFilter !== '') {
+            $query->whereHas(
+                'employee',
+                fn ($q) => $q->where('employeeTypeId', (int) $this->employeeTypeFilter),
+            );
+        }
+
+        if ($this->tableSearch !== '') {
+            $search = '%'.$this->tableSearch.'%';
+            $query->where(function ($q) use ($search): void {
+                $q->whereHas('employee', function ($eq) use ($search): void {
+                    $eq->where('fullName', 'LIKE', $search)
+                        ->orWhere('employeeCode', 'LIKE', $search)
+                        ->orWhere('email', 'LIKE', $search);
+                })->orWhereHas('leaveType', function ($tq) use ($search): void {
+                    $tq->where('name', 'LIKE', $search);
+                })->orWhere('reason', 'LIKE', $search);
+            });
+        }
+
+        return $query;
+    }
+
+    public function getTableRecords(): LengthAwarePaginator
+    {
+        $query = $this->scopedLeaveQuery();
+        $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+        $table = (new HrmsLeaveRequest)->getTable();
+
+        if ($this->sortColumn === 'employee') {
+            $query->leftJoin('hrms_employees as lr_emp_sort', 'lr_emp_sort.id', '=', $table.'.employeeId')
+                ->orderBy('lr_emp_sort.fullName', $dir)
+                ->select($table.'.*');
+        } elseif ($this->sortColumn && in_array($this->sortColumn, ['startDate', 'endDate', 'totalDays', 'status', 'createdAt', 'id'], true)) {
+            $query->orderBy($table.'.'.$this->sortColumn, $dir);
+        } else {
+            $query->orderByDesc($table.'.startDate')
+                ->orderByDesc($table.'.id');
+        }
+
+        return $query->paginate(
+            $this->tableRecordsPerPage,
+            ['*'],
+            'page',
+            $this->page
+        );
+    }
+
+    public function exportCsv(): StreamedResponse
+    {
+        $rows = $this->scopedLeaveQuery()
+            ->orderByDesc('startDate')
+            ->orderByDesc('id')
+            ->limit(5000)
+            ->get();
+
+        $csvRows = [];
+        foreach ($rows as $leave) {
+            $csvRows[] = [
+                $leave->employee?->full_name ?? '',
+                $leave->employee?->employeeCode ?? '',
+                $leave->employee?->employeeType?->name ?? '',
+                $leave->leaveType?->name ?? '',
+                $leave->startDate?->format('Y-m-d') ?? '',
+                $leave->endDate?->format('Y-m-d') ?? '',
+                (string) ($leave->totalDays ?? ''),
+                (string) ($leave->status ?? ''),
+                (string) ($leave->reason ?? ''),
+            ];
+        }
+
+        return $this->downloadCsv(
+            'leave-report-'.now()->format('Y-m-d').'.csv',
+            [
+                'Employee',
+                'Code',
+                'Employment type',
+                'Leave type',
+                'Start date',
+                'End date',
+                'Days',
+                'Status',
+                'Reason',
+            ],
+            $csvRows,
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        return [
+            'listBoxTitle' => $this->getListBoxTitle(),
+            'leaveTypeOptions' => $this->leaveTypeFilterOptions(),
+            'statusOptions' => $this->leaveStatusFilterOptions(),
+            'employeeTypeOptions' => $this->employeeTypeFilterOptions(),
+            'showFiltersReset' => $this->hasLeaveReportFiltersActive(),
+            'leavePaginator' => $this->getTableRecords(),
+        ];
+    }
+}

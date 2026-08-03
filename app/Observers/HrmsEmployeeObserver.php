@@ -78,5 +78,17 @@ class HrmsEmployeeObserver
         } catch (\Throwable) {
             // Leave tables may not exist yet during early migrations.
         }
+
+        if (! filled($employee->uid)) {
+            try {
+                app(\App\Services\Hrms\HrmsEmployeeLoginProvisioner::class)
+                    ->provisionIfNeeded($employee);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('hrms.employee.login_provision.observer_failed', [
+                    'employeeId' => $employee->getKey(),
+                    'message' => $e->getMessage(),
+                ]);
+            }
+        }
     }
 }

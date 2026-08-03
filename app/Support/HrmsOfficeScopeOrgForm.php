@@ -34,7 +34,7 @@ final class HrmsOfficeScopeOrgForm
         return [
             Select::make('officeScope')
                 ->label(__('Office type'))
-                ->options(collect(HrmsOfficeScope::hqRegionalDropdownOptions())->pluck('name', 'id')->all())
+                ->options(collect(HrmsOfficeScope::organogramDropdownOptions())->pluck('name', 'id')->all())
                 ->default(HrmsOfficeScope::HEAD_OFFICE)
                 ->searchable()
                 ->placeholder(__('Select office type'))
@@ -64,10 +64,33 @@ final class HrmsOfficeScopeOrgForm
                 ->nullable()
                 ->live()
                 ->visible(fn (callable $get): bool => $usesLegacyOrg($get)
-                    && $get('officeScope') === HrmsOfficeScope::REGIONAL_OFFICE)
+                    && in_array($get('officeScope'), [
+                        HrmsOfficeScope::REGIONAL_OFFICE,
+                        HrmsOfficeScope::SUB_OFFICE,
+                    ], true))
                 ->afterStateUpdated(function (callable $set) use ($resetHierarchy): void {
                     $set('orgSubOfficeId', null);
                     HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_SUB_OFFICE);
+
+                    if ($resetHierarchy) {
+                        HrmsEmployeeOrgPlacement::clearHierarchySelections($set);
+                    }
+                }),
+
+            Select::make('orgSubOfficeId')
+                ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE])
+                ->options(fn (callable $get): array => HrmsEmployeeOrgPlacement::optionsForLevel(
+                    HrmsOrganogram::LEVEL_SUB_OFFICE,
+                    filled($get('orgRegionalOfficeId')) ? (int) $get('orgRegionalOfficeId') : null,
+                ))
+                ->native(true)
+                ->nullable()
+                ->live()
+                ->visible(fn (callable $get): bool => $usesLegacyOrg($get)
+                    && $get('officeScope') === HrmsOfficeScope::SUB_OFFICE)
+                ->disabled(fn (callable $get): bool => ! filled($get('orgRegionalOfficeId')))
+                ->afterStateUpdated(function (callable $set) use ($resetHierarchy): void {
+                    HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_WING);
 
                     if ($resetHierarchy) {
                         HrmsEmployeeOrgPlacement::clearHierarchySelections($set);
@@ -84,13 +107,21 @@ final class HrmsOfficeScopeOrgForm
             HrmsOfficeScope::REGIONAL_OFFICE => filled($get('orgRegionalOfficeId'))
                 ? (int) $get('orgRegionalOfficeId')
                 : null,
+            HrmsOfficeScope::SUB_OFFICE => filled($get('orgSubOfficeId'))
+                ? (int) $get('orgSubOfficeId')
+                : null,
             default => HrmsOrganogram::headUnitId(),
         };
     }
 
     public static function wingDisabled(callable $get): bool
     {
-        return ($get('officeScope') ?? HrmsOfficeScope::HEAD_OFFICE) === HrmsOfficeScope::REGIONAL_OFFICE
-            && ! $get('orgRegionalOfficeId');
+        $scope = $get('officeScope') ?? HrmsOfficeScope::HEAD_OFFICE;
+
+        return match ($scope) {
+            HrmsOfficeScope::REGIONAL_OFFICE => ! $get('orgRegionalOfficeId'),
+            HrmsOfficeScope::SUB_OFFICE => ! $get('orgSubOfficeId'),
+            default => false,
+        };
     }
 }

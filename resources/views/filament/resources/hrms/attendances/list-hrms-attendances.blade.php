@@ -67,8 +67,8 @@
             @enderror
 
             <x-alert
-                type="{{ $this->alertType ?? '' }}"
-                message="{{ $this->alertMessage ?? '' }}"
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />

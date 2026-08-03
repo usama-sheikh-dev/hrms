@@ -56,7 +56,7 @@ class EditHrmsOrgUnit extends EditRecord
             HrmsOrganogram::LEVEL_SUB_SECTION_1,
             HrmsOrganogram::LEVEL_SUB_SECTION_2,
         ], true)) {
-            $this->data['officeScope'] = $this->normalizeHqRegionalOfficeScope($unit->officeScope);
+            $this->data['officeScope'] = $this->normalizeOrganogramOfficeScope($unit->officeScope);
         } else {
             $this->data['officeScope'] = $unit->officeScope ?? HrmsOfficeScope::HEAD_OFFICE;
         }
@@ -79,9 +79,7 @@ class EditHrmsOrgUnit extends EditRecord
 
     public function updatedDataOfficeScope(?string $value): void
     {
-        if ($this->getRecord()->level !== HrmsOrganogram::LEVEL_WING) {
-            $this->data['parentId'] = null;
-        }
+        $this->data['parentId'] = null;
         $this->data['branchRegionalOfficeId'] = null;
         $this->data['cascadeWingId'] = null;
         $this->data['cascadeSectionId'] = null;
@@ -199,30 +197,30 @@ class EditHrmsOrgUnit extends EditRecord
         }
 
         if ($record->level === HrmsOrganogram::LEVEL_WING) {
-            $scope = $this->normalizeHqRegionalOfficeScope(
+            $scope = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $record->officeScope ?? HrmsOfficeScope::HEAD_OFFICE
             );
             $data['officeScope'] = $scope;
-            $data['parentId'] = HrmsOrganogram::headUnit()?->id;
+            $data['parentId'] = $this->resolveWingParentId($scope, $record->parentId);
         } elseif ($record->level === HrmsOrganogram::LEVEL_SECTION) {
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : $record->parentId;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $record->officeScope ?? HrmsOfficeScope::HEAD_OFFICE
             );
         } elseif ($record->level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : $record->parentId;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $record->officeScope ?? HrmsOfficeScope::HEAD_OFFICE
             );
         } elseif ($record->level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : $record->parentId;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $record->officeScope ?? HrmsOfficeScope::HEAD_OFFICE
             );
         } elseif ($record->level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
@@ -279,6 +277,10 @@ class EditHrmsOrgUnit extends EditRecord
 
         if ($record->level === HrmsOrganogram::LEVEL_WING) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingScopeValues())];
+            $wingScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            if (in_array($wingScope, [HrmsOfficeScope::REGIONAL_OFFICE, HrmsOfficeScope::SUB_OFFICE], true)) {
+                $rules['data.parentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
+            }
         } elseif ($record->level === HrmsOrganogram::LEVEL_SECTION) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::sectionScopeValues())];
         } elseif ($record->level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
@@ -353,16 +355,26 @@ class EditHrmsOrgUnit extends EditRecord
             ->extraAttributes(['class' => 'fi-hrms-org-unit-form-footer w-full hidden']);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function normalizeHqRegionalOfficeScope(?string $scope): string
+    private function normalizeOrganogramOfficeScope(?string $scope): string
     {
         $scope = (string) ($scope ?? HrmsOfficeScope::HEAD_OFFICE);
 
-        return in_array($scope, HrmsOfficeScope::hqRegionalScopeValues(), true)
+        return in_array($scope, HrmsOfficeScope::organogramScopeValues(), true)
             ? $scope
             : HrmsOfficeScope::HEAD_OFFICE;
+    }
+
+    private function resolveWingParentId(string $scope, mixed $fallbackParentId = null): ?int
+    {
+        if ($scope === HrmsOfficeScope::HEAD_OFFICE || $scope === HrmsOfficeScope::ADMIN_POOL) {
+            return HrmsOrganogram::headUnit()?->id;
+        }
+
+        if (filled($this->data['parentId'] ?? null)) {
+            return (int) $this->data['parentId'];
+        }
+
+        return filled($fallbackParentId) ? (int) $fallbackParentId : null;
     }
 
     protected function getViewData(): array

@@ -272,12 +272,15 @@ window.reusableDropdown = function reusableDropdown(config) {
             }
 
             if (!this.wireModel && this.$refs && this.$refs.hiddenInput) {
+                if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue) !== '') {
+                    this.setSelectedTitle(this.selectedValue);
+                }
                 const syncFromHiddenInput = () => {
                     const v = this.$refs.hiddenInput.value;
                     if (v !== undefined && v !== null && String(v) !== '') {
                         this.selectedValue = v;
                         this.setSelectedTitle(v);
-                    } else {
+                    } else if (!this.alpineModel) {
                         this.selectedValue = null;
                         this.selectedTitle = '';
                     }

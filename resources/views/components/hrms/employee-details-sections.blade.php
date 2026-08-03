@@ -41,6 +41,17 @@
         ['label' => __('Date of Birth'), 'value' => $employee->dateOfBirth?->format('d-m-Y') ?? '—'],
         ['label' => __('Gender'), 'value' => $employee->gender ? ucfirst($employee->gender) : '—'],
         ['label' => __('Blood group'), 'value' => $employee->bloodGroup],
+        ['label' => __('Chronic Disease (if any)'), 'value' => $employee->chronicDisease],
+        [
+            'label' => __('Inactive Reason'),
+            'value' => $employee->inactiveReason,
+            'visible' => ! $employee->isCurrentlyActive() && filled($employee->inactiveReason),
+        ],
+        [
+            'label' => __('Inactive Date'),
+            'value' => $employee->inactiveDate?->format('d-m-Y'),
+            'visible' => ! $employee->isCurrentlyActive() && filled($employee->inactiveDate),
+        ],
         ['label' => __('Bank / Branch Name'), 'value' => $employee->bankBranchName],
         ['label' => __('Title of Account'), 'value' => $employee->accountTitle],
         ['label' => __('Account Number (IBAN)'), 'value' => $employee->accountNumberIban],
@@ -296,8 +307,42 @@
                         <p class="text-sm text-slate-500 mb-0">{{ __('No trainings recorded.') }}</p>
                     @endif
                 </div>
-            </div>
-        </div>
+            @else
+                <p class="text-sm text-slate-500 mb-0">{{ __('No documents uploaded.') }}</p>
+            @endif
+        </x-hrms.collapsible-section>
+
+        {{-- 12. House Requisition --}}
+        <x-hrms.collapsible-section
+            variant="numbered"
+            :index="12"
+            :title="__('House Requisition')"
+            :count="$moduleCounts['house_requisition']"
+            :count-label="$recordsLabel($moduleCounts['house_requisition'])"
+        >
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="house_requisition"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </x-hrms.collapsible-section>
+
+        {{-- 13. Medical Reimbursement --}}
+        <x-hrms.collapsible-section
+            variant="numbered"
+            :index="13"
+            :title="__('Medical Reimbursement')"
+            :count="$moduleCounts['medical_reimbursement']"
+            :count-label="$recordsLabel($moduleCounts['medical_reimbursement'])"
+        >
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="medical_reimbursement"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </x-hrms.collapsible-section>
     </div>
 @else
     <div class="hrms-employee-details-unified box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-hidden">

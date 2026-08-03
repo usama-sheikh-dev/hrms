@@ -5,7 +5,11 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
 use App\Filament\Auth\Pages\Login as CustomLogin;
 use App\Filament\Pages\HrmsReports;
+use App\Filament\Pages\HrmsBudgetSettings;
+use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
+use App\Filament\Pages\Reports\HrmsReportLeave;
+use App\Filament\Pages\Reports\HrmsReportSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics;
 use App\Filament\Pages\MyHrmsAttendance;
 use App\Filament\Pages\MyHrmsLeave;
@@ -98,7 +102,11 @@ class AdminPanelProvider extends PanelProvider
                 ChangePassword::class,
                 HrmsReports::class,
                 HrmsReportAttendance::class,
+                HrmsReportLeave::class,
                 HrmsReportWorkforceAnalytics::class,
+                HrmsSanctionedStrength::class,
+                HrmsBudgetSettings::class,
+                HrmsReportSanctionedStrength::class,
                 MyHrmsLeave::class,
                 MyHrmsAttendance::class,
                 MyHrmsKnowledgeHub::class,

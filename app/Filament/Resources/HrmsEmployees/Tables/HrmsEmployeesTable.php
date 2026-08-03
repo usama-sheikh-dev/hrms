@@ -22,7 +22,6 @@ class HrmsEmployeesTable
             ->recordTitleAttribute('employeeCode')
             ->columnManager(false)
             ->modifyQueryUsing(fn ($query) => $query
-                ->where('isActive', true)
                 ->with([
                     'orgWing',
                     'position',
@@ -31,6 +30,7 @@ class HrmsEmployeesTable
                     'domicileProvince',
                     'hrQualification',
                 ])
+                ->orderByDesc('isActive')
                 ->orderBy('fullName'))
             ->emptyStateHeading('No employee yet')
             ->emptyStateDescription('Add an employee to see them listed here.')
@@ -68,8 +68,17 @@ class HrmsEmployeesTable
                     ->searchable(),
                 TextColumn::make('empNumber')
                     ->label('File Number')
-                    ->searchable()
-                    ->placeholder('—'),
+                    ->getStateUsing(fn (HrmsEmployee $record): string => filled($record->empNumber)
+                        ? (string) $record->empNumber
+                        : '—')
+                    ->description(fn (HrmsEmployee $record): string => $record->full_name)
+                    ->searchable(query: function ($query, string $search): void {
+                        $query->where(function ($nested) use ($search): void {
+                            $nested
+                                ->where('empNumber', 'LIKE', "%{$search}%")
+                                ->orWhere('fullName', 'LIKE', "%{$search}%");
+                        });
+                    }),
                 TextColumn::make('orgWing.name')
                     ->label('Wing'),
                 TextColumn::make('position.name')

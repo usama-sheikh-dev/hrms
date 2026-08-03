@@ -202,7 +202,7 @@ class ListHrmsJobs extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($title)
-            ? 'You deleted "'.$title.'" successfully.'
+            ? 'You deleted '.$title.' successfully.'
             : 'You deleted this job posting successfully.';
         $this->page = 1;
     }

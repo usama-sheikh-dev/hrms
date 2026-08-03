@@ -202,7 +202,7 @@ class ListHrmsPositionProjects extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was disabled.'
+            ? $name.' was disabled.'
             : 'PSDP project was disabled.';
         $this->page = 1;
     }
@@ -233,7 +233,7 @@ class ListHrmsPositionProjects extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was enabled.'
+            ? $name.' was enabled.'
             : 'PSDP project was enabled.';
         $this->page = 1;
     }

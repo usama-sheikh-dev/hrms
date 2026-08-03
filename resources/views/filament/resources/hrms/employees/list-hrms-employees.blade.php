@@ -9,13 +9,6 @@
         || filled($this->designationFilter)
         || filled($this->sortColumn)
         || ($this->statusFilter ?? 'all') !== 'all';
-
-    $statusOptions = [
-        ['id' => 'all', 'name' => 'All Status'],
-        ['id' => 'active', 'name' => 'Active'],
-        ['id' => 'inactive', 'name' => 'Inactive'],
-    ];
-    $designationOptions = $this->designationFilterOptions();
 @endphp
 
 {{-- Same DOM as registration_sys institutes / user-management (no fi-hrms-shell layout wrapper) --}}
@@ -41,8 +34,8 @@
             </div>
 
             <x-alert
-                type="{{ $this->alertType ?? '' }}"
-                message="{{ $this->alertMessage ?? '' }}"
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />
@@ -50,55 +43,34 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
-                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                    <x-reusable-dropdown
-                                        :options="$statusOptions"
-                                        valueField="id"
-                                        displayField="name"
+                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
+                            <x-hrms.list-filter-toolbar>
+                                <x-slot:fields>
+                                    <x-hrms.list-filter-dropdown
+                                        :options="[
+                                            ['id' => 'all', 'name' => __('All')],
+                                            ['id' => 'active', 'name' => __('Active')],
+                                            ['id' => 'inactive', 'name' => __('Inactive')],
+                                        ]"
                                         wireModel="statusFilter"
-                                        placeholder="All Status"
-                                        searchPlaceholder="Search status..."
-                                        :reactive="true"
-                                        colSpan=""
+                                        placeholder="{{ __('All') }}"
+                                        searchPlaceholder="{{ __('Search status...') }}"
+                                        :compact="true"
                                     />
-                                </div>
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                    <x-reusable-dropdown
-                                        :options="$designationOptions"
-                                        valueField="id"
-                                        displayField="name"
+                                    <x-hrms.list-filter-dropdown
+                                        :options="$this->designationFilterOptions()"
                                         wireModel="designationFilter"
-                                        placeholder="All designations"
-                                        searchPlaceholder="Search designations..."
-                                        :reactive="true"
-                                        colSpan=""
+                                        placeholder="{{ __('All designations') }}"
+                                        searchPlaceholder="{{ __('Search designations...') }}"
+                                        :compact="true"
                                     />
-                                </div>
-                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
-                                    <input
-                                        type="search"
-                                        wire:model.live.debounce.300ms="listSearch"
-                                        class="form-control pr-12 w-full"
-                                        placeholder="Search employees..."
-                                        style="padding: 0.6rem 0.75rem !important;"
-                                    >
-                                </div>
-                                @if ($hasActiveFilters)
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
-                                        title="Reset all filters"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>Reset Filters
-                                    </button>
-                                @endif
-                            </div>
-                        </div>
-
+                                </x-slot:fields>
+                                <x-slot:actions>
+                                    <x-hrms.list-filter-search placeholder="Search name, email, code..." :compact="true" />
+                                    <x-hrms.list-filter-reset :show="$hasActiveFilters" />
+                                </x-slot:actions>
+                            </x-hrms.list-filter-toolbar>
+                        </x-hrms.list-box-header>
                         <div class="box-body" id="hrms-employees-list-box-body">
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
@@ -171,7 +143,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveEducationAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveEmploymentTypeChangeAction,saveDocumentsAction,deleteEmployeeDocument,saveServiceRecordsAction,saveDeathCaseAction,deleteDeathCaseAction"
+                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveEducationAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveEmploymentTypeChangeAction,saveDocumentsAction,deleteEmployeeDocument,saveServiceRecordsAction,saveDeathCaseAction,deleteDeathCaseAction"
                                     >
                                         @forelse ($employeesPaginator as $employee)
                                             @php
@@ -184,8 +156,7 @@
                                             <tr
                                                 wire:key="employee-row-{{ $employee->id }}"
                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer"
-                                                onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
-                                                style="cursor: pointer;"
+                                                onclick="if (event.target.closest('.hs-dropdown, .ti-dropdown')) return; window.location.href='{{ $viewUrl }}'"
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $employee->full_name }}</div>
@@ -211,60 +182,56 @@
                                                     @endif
                                                 </td>
                                                 <td onclick="event.stopPropagation()">
-                                                    <div
-                                                        class="hs-dropdown ti-dropdown"
-                                                        wire:key="employee-dd-{{ $employee->id }}"
-                                                        data-hs-dropdown-strategy="fixed"
+                                                    <x-hrms.table-row-actions
+                                                        :dropdown-id="'dropdownEmp'.$employee->id"
+                                                        wire-key="employee-dd-{{ $employee->id }}"
                                                     >
-                                                        <button
-                                                            type="button"
-                                                            class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
-                                                            id="dropdownEmp{{ $employee->id }}"
-                                                            aria-expanded="false"
-                                                        >
-                                                            {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
-                                                        </button>
-                                                        <ul
-                                                            class="hs-dropdown-menu ti-dropdown-menu hidden"
-                                                            aria-labelledby="dropdownEmp{{ $employee->id }}"
-                                                        >
+                                                        <li>
+                                                            <a href="{{ $viewUrl }}" class="ti-dropdown-item">
+                                                                <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                            </a>
+                                                        </li>
+                                                        @if ($editUrl)
                                                             <li>
-                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
-                                                                    <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                                <a href="{{ $editUrl }}" class="ti-dropdown-item">
+                                                                    <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
                                                                 </a>
                                                             </li>
-                                                            @if ($editUrl)
-                                                                <li>
-                                                                    <a href="{{ $editUrl }}" class="ti-dropdown-item">
-                                                                        <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
-                                                                    </a>
-                                                                </li>
-                                                            @endif
-                                                            @if (HrmsEmployeeResource::canEdit($employee))
-                                                                <li><hr class="dropdown-divider my-1"></li>
-                                                                <li>
+                                                        @endif
+                                                        @if (HrmsEmployeeResource::canEdit($employee))
+                                                            <li><hr class="dropdown-divider my-1"></li>
+                                                            <li>
+                                                                <button
+                                                                    type="button"
+                                                                    class="ti-dropdown-item text-start w-full"
+                                                                    wire:click.stop="openMoreActionsModal({{ $employee->id }})"
+                                                                >
+                                                                    <i class="ri-more-2-line me-2"></i>{{ __('More') }}
+                                                                </button>
+                                                            </li>
+                                                        @endif
+                                                        @if (HrmsEmployeeResource::canToggleStatus($employee))
+                                                            @php
+                                                                $employeeIsActive = $employee->isCurrentlyActive();
+                                                                $statusActionLabel = $employeeIsActive ? __('Inactive') : __('Active');
+                                                                $statusActionTitle = $employeeIsActive ? __('Inactive') : __('Active');
+                                                                $statusActionMessage = $employeeIsActive
+                                                                    ? __('The employee will be marked inactive. Their record stays visible in the list.')
+                                                                    : __('The employee will be marked active again.');
+                                                                $statusActionIcon = $employeeIsActive ? 'ri-user-unfollow-line' : 'ri-user-follow-line';
+                                                                $statusActionClass = $employeeIsActive ? 'ti-dropdown-item text-danger text-start w-full' : 'ti-dropdown-item text-success text-start w-full';
+                                                                $statusActionVariant = $employeeIsActive ? 'danger' : 'primary';
+                                                            @endphp
+                                                            <li>
+                                                                @if ($employeeIsActive)
                                                                     <button
                                                                         type="button"
-                                                                        class="ti-dropdown-item text-start w-full"
-                                                                        wire:click="openMoreActionsModal({{ $employee->id }})"
+                                                                        class="{{ $statusActionClass }}"
+                                                                        wire:click.stop="openInactiveModal({{ $employee->id }})"
                                                                     >
-                                                                        <i class="ri-more-2-line me-2"></i>{{ __('More') }}
+                                                                        <i class="{{ $statusActionIcon }} me-2"></i>{{ $statusActionLabel }}
                                                                     </button>
-                                                                </li>
-                                                            @endif
-                                                            @if (HrmsEmployeeResource::canToggleStatus($employee))
-                                                                @php
-                                                                    $employeeIsActive = $employee->isCurrentlyActive();
-                                                                    $statusActionLabel = $employeeIsActive ? __('Inactive') : __('Active');
-                                                                    $statusActionTitle = $employeeIsActive ? __('Inactive') : __('Active');
-                                                                    $statusActionMessage = $employeeIsActive
-                                                                        ? __('The employee will be marked inactive and removed from the active list. Their record is kept.')
-                                                                        : __('The employee will be marked active and shown in the active list again.');
-                                                                    $statusActionIcon = $employeeIsActive ? 'ri-user-unfollow-line' : 'ri-user-follow-line';
-                                                                    $statusActionClass = $employeeIsActive ? 'ti-dropdown-item text-danger text-start w-full' : 'ti-dropdown-item text-success text-start w-full';
-                                                                    $statusActionVariant = $employeeIsActive ? 'danger' : 'primary';
-                                                                @endphp
-                                                                <li>
+                                                                @else
                                                                     <button
                                                                         type="button"
                                                                         class="{{ $statusActionClass }}"
@@ -290,10 +257,10 @@
                                                                     >
                                                                         <i class="{{ $statusActionIcon }} me-2"></i>{{ $statusActionLabel }}
                                                                     </button>
-                                                                </li>
-                                                            @endif
-                                                        </ul>
-                                                    </div>
+                                                                @endif
+                                                            </li>
+                                                        @endif
+                                                    </x-hrms.table-row-actions>
                                                 </td>
                                             </tr>
                                         @empty
@@ -308,7 +275,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,disableEmployee"
+                                    wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
@@ -330,6 +297,7 @@
     </div>
 
     @include('filament.resources.hrms.employees.partials.employee-action-modals')
+    @include('filament.resources.hrms.employees.partials.inactive-employee-modal')
     <x-hrms.flatpickr-date-init />
 
     @include('filament.resources.hrms.partials.livewire-page-tail')

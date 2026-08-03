@@ -31,7 +31,7 @@ return new class extends Migration
         'hrms_performence_goals',
         'hrms_performence_review',
         'hrms_external_depts',
-        'tbl_ref_gender',
+        // Do not drop shared platform refs (e.g. tbl_ref_gender) — other systems FK to them.
     ];
 
     public function up(): void

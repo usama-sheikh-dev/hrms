@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Models\HrmsLeaveRequest;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
 use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsLeaveNature;
 use App\Support\HrmsOrganogram;
@@ -202,13 +203,22 @@ class ListHrmsLeaveRequests extends ListRecords
     protected function scopedLeaveQuery()
     {
         $query = HrmsLeaveRequest::query()->with(['employee', 'leaveType']);
+        $user = auth()->user();
 
-        if (! HrmsLeaveAccess::canViewAllLeaveRequests(auth()->user())) {
-            $empId = HrmsLeaveAccess::authEmployeeId(auth()->user());
+        if (! HrmsLeaveAccess::canViewAllLeaveRequests($user)) {
+            $empId = HrmsLeaveAccess::authEmployeeId($user);
             if ($empId !== null) {
                 $query->where('employeeId', $empId);
             } else {
                 $query->whereRaw('1 = 0');
+            }
+        } else {
+            $typeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes($user);
+            if ($typeCodes !== null) {
+                $query->whereHas(
+                    'employee.employeeType',
+                    fn ($q) => $q->whereIn('hrms_employee_types.code', $typeCodes),
+                );
             }
         }
 

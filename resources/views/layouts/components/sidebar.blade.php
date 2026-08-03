@@ -202,13 +202,15 @@
                             </a>
                         </li>
                         @endif
-                    @endif
-
-                    {{-- Insights & Tools: Reports, Settings --}}
-                    @if($showInsightsSection)
-                        <li class="slide__category slide__category--accent-analytics"><span class="category-name">{{ __('Insights & Tools') }}</span></li>
-
-                        @if($showReportsNav)
+                        @if(\App\Filament\Pages\HrmsSanctionedStrength::canAccess())
+                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="sanctioned_strength" />
+                                <span class="side-menu__label">{{ __('Sanctioned Strength') }}</span>
+                            </a>
+                        </li>
+                        @endif
+                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_REPORTS', 'read'))
                         <li class="slide {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_REPORTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="reports" />
@@ -233,7 +235,6 @@
                                         @php
                                             $settingsActive = \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
                                             $settingsUrl = \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);
-                                            $settingsLabel = __($settingsItem['label']);
                                         @endphp
                                         <li class="slide {{ $settingsActive ? 'active' : '' }}">
                                             <a href="{{ $settingsUrl }}" class="side-menu__item {{ $settingsActive ? 'active' : '' }}" aria-label="{{ $settingsLabel }}">{{ $settingsLabel }}</a>

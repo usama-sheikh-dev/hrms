@@ -143,12 +143,16 @@
             <input type="hidden" wire:model.defer="{{ $wireModel }}" name="{{ $name }}" x-ref="hiddenInput">
         @endif
     @else
+        {{-- alpineModel: x-model only (avoid :value fighting nested parent bindings). --}}
         <input
             type="hidden"
             x-ref="hiddenInput"
-            @if(!empty($alpineModel)) x-model="{{ $alpineModel }}" @endif
+            @if(!empty($alpineModel))
+                x-model="{{ $alpineModel }}"
+            @else
+                :value="selectedValue"
+            @endif
             @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}" @elseif(!empty($name)) name="{{ $name }}" @endif
-            :value="selectedValue"
         >
     @endif
     </div>
