@@ -456,8 +456,9 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     transition: $nvqf-sidebar-content-transition;
   }
 
+  /* registration_sys: do not inset .app-header — keep full-bleed so Switch System is flush right */
   [data-nav-layout="vertical"] .page .app-header {
-    padding-inline-start: $nvqf-sidebar-w !important;
+    padding-inline-start: 0 !important;
     transition: $nvqf-sidebar-content-transition;
   }
 
@@ -668,7 +669,7 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     }
 
     .page .app-header {
-      padding-inline-start: $nvqf-sidebar-collapsed-w !important;
+      padding-inline-start: 0 !important;
     }
 
     .page .main-content,

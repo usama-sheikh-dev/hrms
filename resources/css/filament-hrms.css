@@ -54,7 +54,8 @@
         box-sizing: border-box !important;
         min-height: auto !important;
         margin-top: 4.25rem !important;
-        padding-top: 1.5rem !important;
+        /* Match registration_sys custom-styles (padding-top: 0) */
+        padding-top: 0 !important;
         padding-bottom: 6rem !important;
         margin-bottom: 0 !important;
         position: relative !important;
@@ -76,11 +77,12 @@
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
-        padding-left: 1rem !important;
-        padding-right: 1rem !important;
+        box-sizing: border-box !important;
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+        padding-top: 18px !important;
         padding-bottom: 4rem !important;
         margin-bottom: 3rem !important;
-        box-sizing: border-box !important;
         position: relative !important;
     }
 
@@ -577,18 +579,17 @@
         transform: translateZ(0) !important;
         will-change: auto !important;
         margin: 0 !important;
-        /* Do not use padding:0 — that kills theme ps-60 and collapses header chrome */
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
+        /* registration custom-styles: padding: 0 — full-bleed header, no right gutter */
+        padding: 0 !important;
         height: 4.25rem !important;
         background-color: #fff !important;
         border-bottom: 1px solid var(--header-border-color, #e2e8f5) !important;
     }
 
     @media (min-width: 992px) {
-        /* Align header actions with main content (sidebar is 230px; theme ps-60 is 15rem) */
+        /* registration does not inset .app-header for the sidebar; keep padding:0 */
         html[data-nav-layout="vertical"] .page .app-header {
-            padding-inline-start: 230px !important;
+            padding-inline-start: 0 !important;
         }
     }
 
@@ -3698,11 +3699,25 @@
      | Matches registration_sys Institutes / User Management page chrome.
      |----------------------------------------------------------------------
      */
+
+    /*
+     | Filament sets html.fi { scrollbar-gutter: stable } which reserves a permanent
+     | empty strip on the RIGHT of the viewport (header + content). Registration's
+     | <html> has no .fi class, so it never gets that gutter. Kill it here.
+     */
+    html.fi,
+    html.nvqf-filament-theme-blend {
+        scrollbar-gutter: auto !important;
+    }
+
     html.nvqf-filament-theme-blend body.fi-body,
     html.fi body.fi-body {
         background-color: rgb(var(--body-bg, 240 244 252)) !important;
         background-image: none !important;
         min-height: 100vh !important;
+        /* Theme defaultfont — match registration_sys (not Filament Inter) */
+        font-family: Poppins, sans-serif !important;
+        font-size: 0.8125rem !important;
     }
 
     html.nvqf-filament-theme-blend .page,
@@ -3711,15 +3726,65 @@
         min-height: 100vh !important;
         display: flex !important;
         flex-direction: column !important;
+        font-family: Poppins, sans-serif !important;
+    }
+
+    /*
+     | Header: registration uses padding:0 on .app-header (full-bleed, Switch System
+     | flush to the right). Keep height/border; zero all padding including the HRMS-only
+     | 230px start inset so chrome matches registration.
+     */
+    .app-header {
+        padding: 0 !important;
+        padding-inline-start: 0 !important;
+        padding-inline-end: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        box-sizing: border-box !important;
+    }
+
+    .main-header-container.container-fluid {
+        width: 100% !important;
+        max-width: none !important;
+        padding-inline: 1rem !important;
+        box-sizing: border-box !important;
+    }
+
+    .main-header-container .header-content-right {
+        padding-inline-end: 0 !important;
+        margin-inline-end: 0 !important;
     }
 
     html.nvqf-filament-theme-blend .page .main-content.app-content,
     .page .main-content.app-content {
         margin-top: 4.25rem !important;
-        padding-top: 1.5rem !important;
+        /* registration custom-styles: padding-top: 0 */
+        padding-top: 0 !important;
         padding-bottom: 6rem !important;
         margin-bottom: 0 !important;
         box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .main-content .container-fluid {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+        padding-top: 18px !important;
+    }
+
+    /* List tables: fill box width; avoid needless H-scroll when columns fit */
+    .main-content .box-body .table-bordered {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .main-content .box-body .table-bordered > table.ti-custom-table {
+        width: 100% !important;
+        min-width: 100% !important;
     }
 
     @media (min-width: 992px) {
@@ -3733,8 +3798,9 @@
             margin-inline-start: 5rem !important;
         }
 
+        /* Do NOT re-apply 230px header start inset — registration keeps header padding:0 */
         html[data-nav-layout="vertical"] .page .app-header {
-            padding-inline-start: 230px !important;
+            padding-inline-start: 0 !important;
             height: 4.25rem !important;
             background-color: #fff !important;
         }

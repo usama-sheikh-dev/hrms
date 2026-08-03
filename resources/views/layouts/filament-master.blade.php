@@ -263,7 +263,7 @@
                  | on large Filament/Livewire trees. This layout always uses vertical nav + NVQF rail.
                  */
                 html[data-nav-layout="vertical"][data-toggled$="-closed"] .app-header {
-                    padding-inline-start: 5rem !important;
+                    padding-inline-start: 0 !important;
                 }
 
                 html[data-nav-layout="vertical"][data-toggled$="-closed"] .main-content,
@@ -355,7 +355,7 @@
 
         <style>
             :root {
-                --font-family: '{!! filament()->getFontFamily() !!}';
+                --font-family: 'Poppins', sans-serif;
                 --mono-font-family: '{!! filament()->getMonoFontFamily() !!}';
                 --serif-font-family: '{!! filament()->getSerifFontFamily() !!}';
                 --sidebar-width: {{ filament()->getSidebarWidth() }};
