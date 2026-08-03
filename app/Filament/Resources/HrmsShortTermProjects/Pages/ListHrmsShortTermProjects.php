@@ -28,7 +28,7 @@ class ListHrmsShortTermProjects extends ListRecords
 
     public int $page = 1;
 
-    public string $statusFilter = 'active';
+    public string $statusFilter = 'all';
 
     public string $alertType = '';
 

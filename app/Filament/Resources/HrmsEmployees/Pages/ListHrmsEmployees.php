@@ -40,7 +40,7 @@ class ListHrmsEmployees extends ListRecords
 
     public string $designationFilter = '';
 
-    public string $statusFilter = 'active';
+    public string $statusFilter = 'all';
 
     /** Employment-type code from AD sidebar (?employmentType=regular). */
     #[Url(as: 'employmentType')]
@@ -242,7 +242,7 @@ class ListHrmsEmployees extends ListRecords
     {
         $this->listSearch = '';
         $this->designationFilter = '';
-        $this->statusFilter = 'active';
+        $this->statusFilter = 'all';
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;

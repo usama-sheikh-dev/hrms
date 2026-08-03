@@ -86,23 +86,21 @@
                         @php
                             $orgMenuOpen = \App\Support\HrmsOrganogram::sidebarOrganizationMenuIsOpen();
                         @endphp
-                        <li class="slide has-sub {{ $orgMenuOpen ? 'open' : '' }}" @if($orgMenuOpen) data-nvqf-keep-open="1" @endif data-nvqf-org-menu="1">
+                        <li class="slide has-sub {{ $orgMenuOpen ? 'open active' : '' }}" @if($orgMenuOpen) data-nvqf-keep-open="1" @endif data-nvqf-org-menu="1">
                             <a href="javascript:void(0);" class="side-menu__item {{ $orgMenuOpen ? 'active' : '' }}" aria-expanded="{{ $orgMenuOpen ? 'true' : 'false' }}">
                                 <x-hrms.sidebar-icon name="organization" />
                                 <span class="side-menu__label">{{ __('Organization') }}</span>
-                                <i class="ri-arrow-right-s-line side-menu__angle" aria-hidden="true"></i>
+                                <i class="fe fe-chevron-right side-menu__angle" aria-hidden="true"></i>
                             </a>
                             <ul class="slide-menu child1" @if($orgMenuOpen) style="display: block;" @endif>
                                 @foreach(\App\Support\HrmsOrganogram::sidebarLevels() as $orgLevel)
                                     @php
                                         $orgActive = \App\Support\HrmsOrganogram::routeIsActiveLevel($orgLevel);
                                         $orgUrl = \App\Support\HrmsOrganogram::sidebarUrlForLevel($orgLevel);
+                                        $orgLabel = __(\App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel);
                                     @endphp
                                     <li class="slide {{ $orgActive ? 'active' : '' }}">
-                                        <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}">
-                                            <x-hrms.sidebar-icon :name="$orgLevel" />
-                                            <span class="side-menu__label">{{ __( \App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel) }}</span>
-                                        </a>
+                                        <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}" aria-label="{{ $orgLabel }}">{{ $orgLabel }}</a>
                                     </li>
                                 @endforeach
                             </ul>
@@ -190,24 +188,22 @@
                         @php
                             $settingsMenuOpen = \App\Support\HrmsSettingsNav::sidebarMenuIsOpen();
                         @endphp
-                        <li class="slide has-sub {{ $settingsMenuOpen ? 'open' : '' }}">
+                        <li class="slide has-sub {{ $settingsMenuOpen ? 'open active' : '' }}">
                             <a href="javascript:void(0);" class="side-menu__item {{ $settingsMenuOpen ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="settings" />
                                 <span class="side-menu__label">{{ __('Settings') }}</span>
-                                <i class="ri-arrow-right-s-line side-menu__angle" aria-hidden="true"></i>
+                                <i class="fe fe-chevron-right side-menu__angle" aria-hidden="true"></i>
                             </a>
-                            <ul class="slide-menu child1">
+                            <ul class="slide-menu child1" @if($settingsMenuOpen) style="display: block;" @endif>
                                 @foreach(\App\Support\HrmsSettingsNav::items() as $settingsItem)
                                     @if(\App\Support\Hrms::can(auth()->user(), $settingsItem['permission'], 'read'))
                                         @php
                                             $settingsActive = \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
                                             $settingsUrl = \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);
+                                            $settingsLabel = __($settingsItem['label']);
                                         @endphp
                                         <li class="slide {{ $settingsActive ? 'active' : '' }}">
-                                            <a href="{{ $settingsUrl }}" class="side-menu__item {{ $settingsActive ? 'active' : '' }}">
-                                                <x-hrms.sidebar-icon :name="$settingsItem['icon']" />
-                                                <span class="side-menu__label">{{ __($settingsItem['label']) }}</span>
-                                            </a>
+                                            <a href="{{ $settingsUrl }}" class="side-menu__item {{ $settingsActive ? 'active' : '' }}" aria-label="{{ $settingsLabel }}">{{ $settingsLabel }}</a>
                                         </li>
                                     @endif
                                 @endforeach

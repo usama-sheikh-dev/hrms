@@ -32,12 +32,12 @@
                                     />
                                     <x-hrms.list-filter-dropdown
                                         :options="[
-                                            ['id' => 'all', 'name' => 'All'],
+                                            ['id' => 'all', 'name' => 'All Status'],
                                             ['id' => 'active', 'name' => 'Active'],
                                             ['id' => 'inactive', 'name' => 'Inactive'],
                                         ]"
                                         wireModel="statusFilter"
-                                        placeholder="All"
+                                        placeholder="All Status"
                                         searchPlaceholder="Search status..."
                                         :compact="true"
                                     />

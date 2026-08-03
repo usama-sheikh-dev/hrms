@@ -8,10 +8,10 @@
     $hasActiveFilters = filled($this->listSearch)
         || filled($this->designationFilter)
         || filled($this->sortColumn)
-        || ($this->statusFilter ?? 'active') !== 'active';
+        || ($this->statusFilter ?? 'all') !== 'all';
 
     $statusOptions = [
-        ['id' => 'all', 'name' => 'All'],
+        ['id' => 'all', 'name' => 'All Status'],
         ['id' => 'active', 'name' => 'Active'],
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
@@ -59,7 +59,7 @@
                                         valueField="id"
                                         displayField="name"
                                         wireModel="statusFilter"
-                                        placeholder="Active"
+                                        placeholder="All Status"
                                         searchPlaceholder="Search status..."
                                         :reactive="true"
                                         colSpan=""

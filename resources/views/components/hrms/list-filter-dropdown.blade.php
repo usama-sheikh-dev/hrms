@@ -4,6 +4,7 @@
     'placeholder' => 'Select option',
     'searchPlaceholder' => 'Search...',
     'subDisplayField' => null,
+    /** Kept for BC; institutes-style widths are always used (registration_sys list filters). */
     'compact' => false,
     'fullWidth' => false,
     'label' => '',
@@ -26,10 +27,8 @@
         />
     </div>
 @else
-    <div @class([
-        'hrms-list-filter-dropdown relative shrink-0 z-[1]',
-        $compact ? 'w-[10.5rem] min-w-[10rem] max-w-[11rem]' : 'w-[220px] min-w-[200px] max-w-[260px]',
-    ])>
+    {{-- Match registration_sys institutes: w-[220px] min-w-[200px] max-w-[260px] --}}
+    <div class="hrms-list-filter-dropdown relative shrink-0 z-[1] w-[220px] min-w-[200px] max-w-[260px]">
         <x-reusable-dropdown
             :options="$options"
             valueField="id"
