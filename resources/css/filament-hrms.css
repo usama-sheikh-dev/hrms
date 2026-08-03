@@ -435,6 +435,55 @@
         transform: rotate(90deg);
     }
 
+    /*
+     | Collapsed rail (match registration_sys icon-click): icon only —
+     | hide labels, section titles, and dropdown chevron/open indicator.
+     */
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__label,
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .nav-count,
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .category-name,
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__angle,
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .fe-chevron-right,
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .side-menu__angle,
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item .side-menu__angle,
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__label,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .nav-count,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .category-name,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__angle,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .fe-chevron-right,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .side-menu__angle,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item .side-menu__angle,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle,
+    html[data-menu-styles="color"][data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .side-menu__angle,
+    html[data-menu-styles="color"][data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item.active .side-menu__angle,
+    html[data-menu-styles="color"][data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.active > .side-menu__item .side-menu__angle {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        width: 0 !important;
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+    }
+
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__item,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__item {
+        justify-content: center !important;
+        gap: 0 !important;
+        padding: 10px 6px !important;
+    }
+
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__item .side-menu__icon,
+    html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__item svg.side-menu__icon,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__item .side-menu__icon,
+    html.nvqf-filament-theme-blend[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__item svg.side-menu__icon {
+        margin-inline-end: 0 !important;
+        display: block !important;
+    }
+
     html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .slide-menu.child1,
     html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .slide-menu.child1 {
         display: block !important;
