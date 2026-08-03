@@ -30,7 +30,7 @@ final class HrmsEmployeeTypeForm
                             ->options(fn (): array => $isCreate
                                 ? HrmsEmployeeTypeCatalog::categoryOptions()
                                 : [])
-                            ->native(true)
+                            ->searchable()
                             ->required($isCreate)
                             ->live()
                             ->visible($isCreate)
@@ -75,7 +75,8 @@ final class HrmsEmployeeTypeForm
                                 HrmsEmployeeTypeTerms::BASIS_DOB_RETIREMENT_AGE => 'Till retirement age (from date of birth)',
                                 HrmsEmployeeTypeTerms::BASIS_JOINING_DURATION => 'Fixed term (from joining date)',
                             ])
-                            ->native(true)
+                            ->searchable()
+                            ->placeholder('Select term calculation')
                             ->required()
                             ->live()
                             ->disabled(fn (callable $get): bool => HrmsEmployeeTypeCatalog::isCanonical($get('code'))),

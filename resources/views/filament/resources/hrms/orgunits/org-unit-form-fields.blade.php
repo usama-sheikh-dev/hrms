@@ -115,22 +115,14 @@
     @endif
 
     @if($usesOfficeScope)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="org-unit-office-scope" class="ti-form-label mb-1">{{ __('Office type') }} <span class="text-danger">*</span></label>
-            <select
-                id="org-unit-office-scope"
-                wire:model.live="data.officeScope"
-                class="ti-form-select w-full"
-                required
-            >
-                @foreach($officeScopeOptions as $option)
-                    <option value="{{ $option['id'] }}">{{ $option['name'] }}</option>
-                @endforeach
-            </select>
-            @error('data.officeScope')
-                <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-            @enderror
-        </div>
+        <x-hrms.form-select-field
+            wireModel="data.officeScope"
+            :label="__('Office type')"
+            :required="true"
+            errorKey="data.officeScope"
+            colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+            :options="$officeScopeOptions"
+        />
     @endif
 
     @if($isWingLevel)
@@ -141,117 +133,70 @@
     @endif
 
     @if($usesWingDirectorCascade)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="org-unit-cascade-wing" class="ti-form-label mb-1">
-                {{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] }}
-                <span class="text-danger">*</span>
-            </label>
-            <select
-                id="org-unit-cascade-wing"
-                wire:model.live="data.cascadeWingId"
-                class="ti-form-select w-full"
-                required
-            >
-                <option value="">{{ __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING]]) }}</option>
-                @foreach($wingOptions as $wingId => $wingName)
-                    <option value="{{ $wingId }}">{{ $wingName }}</option>
-                @endforeach
-            </select>
-            @error('data.cascadeWingId')
-                <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-            @enderror
+        <div wire:key="org-unit-wing-{{ md5((string) ($officeScope ?? '')) }}" class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
+            <x-hrms.form-select-field
+                wireModel="data.cascadeWingId"
+                :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING]"
+                :required="true"
+                errorKey="data.cascadeWingId"
+                colSpan="col-span-12"
+                :placeholder="__('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING]])"
+                :options="$wingOptions"
+            />
         </div>
 
         @if($isAssistantDirectorLevel)
-            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-                <label for="org-unit-cascade-section" class="ti-form-label mb-1">
-                    {{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] }}
-                    <span class="text-danger">*</span>
-                </label>
-                <select
-                    id="org-unit-cascade-section"
-                    wire:model.live="data.cascadeSectionId"
-                    class="ti-form-select w-full"
-                    required
-                    @disabled(! filled($cascadeWingId))
-                >
-                    <option value="">{{ __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]]) }}</option>
-                    @foreach($directorOptions as $directorId => $directorName)
-                        <option value="{{ $directorId }}">{{ $directorName }}</option>
-                    @endforeach
-                </select>
-                @error('data.cascadeSectionId')
-                    <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-                @enderror
+            <div wire:key="org-unit-director-{{ md5((string) ($cascadeWingId ?? '')) }}" class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
+                <x-hrms.form-select-field
+                    wireModel="data.cascadeSectionId"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]"
+                    :required="true"
+                    errorKey="data.cascadeSectionId"
+                    colSpan="col-span-12"
+                    :placeholder="filled($cascadeWingId) ? __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]]) : __('Select wing first')"
+                    :disabled="! filled($cascadeWingId)"
+                    :options="$directorOptions"
+                />
             </div>
         @else
-            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-                <label for="org-unit-parent" class="ti-form-label mb-1">
-                    {{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] }}
-                    <span class="text-danger">*</span>
-                </label>
-                <select
-                    id="org-unit-parent"
-                    wire:model="data.parentId"
-                    class="ti-form-select w-full"
-                    required
-                    @disabled(! filled($cascadeWingId))
-                >
-                    <option value="">{{ __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]]) }}</option>
-                    @foreach($directorOptions as $directorId => $directorName)
-                        <option value="{{ $directorId }}">{{ $directorName }}</option>
-                    @endforeach
-                </select>
-                @error('data.parentId')
-                    <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-                @enderror
+            <div wire:key="org-unit-parent-director-{{ md5((string) ($cascadeWingId ?? '')) }}" class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
+                <x-hrms.form-select-field
+                    wireModel="data.parentId"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]"
+                    :required="true"
+                    errorKey="data.parentId"
+                    colSpan="col-span-12"
+                    :placeholder="filled($cascadeWingId) ? __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]]) : __('Select wing first')"
+                    :disabled="! filled($cascadeWingId)"
+                    :options="$directorOptions"
+                />
             </div>
         @endif
 
         @if($isAssistantDirectorLevel)
-            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-                <label for="org-unit-parent" class="ti-form-label mb-1">
-                    {{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] }}
-                    <span class="text-danger">*</span>
-                </label>
-                <select
-                    id="org-unit-parent"
-                    wire:model="data.parentId"
-                    class="ti-form-select w-full"
-                    required
-                    @disabled(! filled($cascadeSectionId))
-                >
-                    <option value="">{{ __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1]]) }}</option>
-                    @foreach($deputyDirectorOptions as $deputyDirectorId => $deputyDirectorName)
-                        <option value="{{ $deputyDirectorId }}">{{ $deputyDirectorName }}</option>
-                    @endforeach
-                </select>
-                @error('data.parentId')
-                    <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-                @enderror
+            <div wire:key="org-unit-parent-deputy-{{ md5((string) ($cascadeSectionId ?? '')) }}" class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
+                <x-hrms.form-select-field
+                    wireModel="data.parentId"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1]"
+                    :required="true"
+                    errorKey="data.parentId"
+                    colSpan="col-span-12"
+                    :placeholder="filled($cascadeSectionId) ? __('Select :label', ['label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1]]) : __('Select director first')"
+                    :disabled="! filled($cascadeSectionId)"
+                    :options="$deputyDirectorOptions"
+                />
             </div>
         @endif
     @elseif(HrmsOrganogram::requiresParentPicker($level) && ! $isWingLevel)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="org-unit-parent" class="ti-form-label mb-1">
-                {{ $parentLabel }}
-                <span class="text-danger">*</span>
-            </label>
-            <select
-                id="org-unit-parent"
-                wire:model="data.parentId"
-                class="ti-form-select w-full"
-                required
-            >
-                <option value="">{{ __('Select :label', ['label' => $parentLabel]) }}</option>
-                @foreach($parentOptions as $parentId => $parentName)
-                    <option value="{{ $parentId }}">{{ $parentName }}</option>
-                @endforeach
-            </select>
-            @error('data.parentId')
-                <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-            @enderror
-        </div>
+        <x-hrms.form-select-field
+            wireModel="data.parentId"
+            :label="$parentLabel"
+            :required="true"
+            errorKey="data.parentId"
+            colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+            :placeholder="__('Select :label', ['label' => $parentLabel])"
+            :options="$parentOptions"
+        />
     @endif
 
     <x-reusable-text-field

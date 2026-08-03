@@ -90,21 +90,15 @@
                     wireModel="data.employmentType"
                     label="Appointment mode"
                     :colSpan="$twoCol"
-                >
-                    @foreach(HrmsJobPosting::EMPLOYMENT_TYPES as $opt)
-                        <option value="{{ $opt }}">{{ $opt }}</option>
-                    @endforeach
-                </x-hrms.form-select-field>
+                    :options="collect(HrmsJobPosting::EMPLOYMENT_TYPES)->mapWithKeys(fn ($opt) => [$opt => $opt])->all()"
+                />
 
                 <x-hrms.form-select-field
                     wireModel="data.experienceLevel"
                     label="Experience level"
                     :colSpan="$twoCol"
-                >
-                    @foreach(HrmsJobPosting::EXPERIENCE_LEVELS as $opt)
-                        <option value="{{ $opt }}">{{ $opt }}</option>
-                    @endforeach
-                </x-hrms.form-select-field>
+                    :options="collect(HrmsJobPosting::EXPERIENCE_LEVELS)->mapWithKeys(fn ($opt) => [$opt => $opt])->all()"
+                />
 
                 <x-reusable-text-field
                     wireModel="data.minimumExperienceYears"

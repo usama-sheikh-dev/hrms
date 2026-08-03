@@ -41,11 +41,14 @@
             readonly
         />
     </div>
-    <x-hrms.form-select-field wireModel="medicalReimbursementForm.natureOfTreatment" :label="__('Nature of treatment')" :required="true" errorKey="medicalReimbursementForm.natureOfTreatment" :colSpan="$twoCol">
-        @foreach(HrmsMedicalReimbursementOptions::natureOfTreatmentOptions() as $value => $label)
-            <option value="{{ $value }}">{{ $label }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
+    <x-hrms.form-select-field
+        wireModel="medicalReimbursementForm.natureOfTreatment"
+        :label="__('Nature of treatment')"
+        :required="true"
+        errorKey="medicalReimbursementForm.natureOfTreatment"
+        :colSpan="$twoCol"
+        :options="HrmsMedicalReimbursementOptions::natureOfTreatmentOptions()"
+    />
 </div>
 
 <div class="flex justify-end gap-2">

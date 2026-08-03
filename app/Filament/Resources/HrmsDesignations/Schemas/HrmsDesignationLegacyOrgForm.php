@@ -49,7 +49,8 @@ final class HrmsDesignationLegacyOrgForm
                     null,
                 ))
                 ->default($headDefault)
-                ->native(true)
+                ->searchable()
+                ->placeholder('Select Head')
                 ->disabled()
                 ->dehydrated()
                 ->visible(fn (callable $get): bool => $usesLegacyOrg($get)
@@ -70,7 +71,12 @@ final class HrmsDesignationLegacyOrgForm
                     $get('roleLevelCode'),
                     $get('officeScope'),
                 ))
-                ->native(true)
+                ->searchable()
+                ->placeholder(fn (callable $get): string => 'Select '.($usesScopedHqPost($get)
+                    ? ($get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL
+                        ? 'Director General (designation)'
+                        : 'Director General (wing)')
+                    : HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING]))
                 ->nullable()
                 ->live()
                 ->visible(fn (callable $get): bool => $usesTierCascade($get)
@@ -100,7 +106,12 @@ final class HrmsDesignationLegacyOrgForm
                     $get('roleLevelCode'),
                     $get('officeScope'),
                 ))
-                ->native(true)
+                ->searchable()
+                ->placeholder(fn (callable $get): string => 'Select '.($usesScopedHqPost($get)
+                    ? ($get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DIRECTOR
+                        ? 'Director (designation)'
+                        : 'Director (section)')
+                    : HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]))
                 ->nullable()
                 ->live()
                 ->visible(fn (callable $get): bool => $usesTierCascade($get)
@@ -133,7 +144,12 @@ final class HrmsDesignationLegacyOrgForm
                     $get('roleLevelCode'),
                     $get('officeScope'),
                 ))
-                ->native(true)
+                ->searchable()
+                ->placeholder(fn (callable $get): string => 'Select '.($usesScopedHqPost($get)
+                    ? ($get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR
+                        ? 'designation'
+                        : 'Deputy Director')
+                    : HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1]))
                 ->nullable()
                 ->live()
                 ->visible(fn (callable $get): bool => $usesTierCascade($get)
@@ -173,7 +189,7 @@ final class HrmsDesignationLegacyOrgForm
                     $get('roleLevelCode'),
                     $get('officeScope'),
                 ))
-                ->native(true)
+                ->searchable()
                 ->nullable()
                 ->live()
                 ->visible(fn (callable $get): bool => $usesTierCascade($get)

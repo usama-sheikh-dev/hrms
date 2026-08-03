@@ -14,6 +14,21 @@
     $designationLabel = $isDeputation
         ? __('Deputation against the post of')
         : __('Designation');
+
+    $contractSchemeOptions = [
+        'psdp' => __('Project Pay Scales (Under PSDP)'),
+        'spps' => __('Special Professional Pay Scales'),
+    ];
+    $yesNoOptions = ['yes' => __('Yes'), 'no' => __('No')];
+    $deputationYearOptions = collect(range(1, 5))->mapWithKeys(fn (int $y) => [
+        $y => $y.' '.($y === 1 ? __('year') : __('years')),
+    ])->all();
+    $contractMonthOptions = collect(range(1, 36))->mapWithKeys(fn (int $m) => [
+        $m => $m.' '.($m === 1 ? __('month') : __('months')),
+    ])->all();
+    $resourceTermDayOptions = collect([15, 30, 45, 60, 75, 89, 90, 120, 180])->mapWithKeys(fn (int $day) => [
+        $day => $day.' '.__('days'),
+    ])->all();
 @endphp
 
 <div class="flex items-start justify-between gap-3 mb-4">
@@ -42,12 +57,8 @@
         :required="true"
         errorKey="employmentTypeChangeForm.employeeTypeId"
         :colSpan="$twoCol"
-    >
-        <option value="">{{ __('Select type of employment') }}</option>
-        @foreach($this->employmentTypeChangeTypeOptions() as $id => $name)
-            <option value="{{ $id }}">{{ $name }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
+        :options="$this->employmentTypeChangeTypeOptions()"
+    />
 
     @if($isContract)
         <x-hrms.form-select-field
@@ -56,11 +67,8 @@
             :required="true"
             errorKey="employmentTypeChangeForm.contractScheme"
             :colSpan="$twoCol"
-        >
-            <option value="">{{ __('Select contract type') }}</option>
-            <option value="psdp">{{ __('Project Pay Scales (Under PSDP)') }}</option>
-            <option value="spps">{{ __('Special Professional Pay Scales') }}</option>
-        </x-hrms.form-select-field>
+            :options="$contractSchemeOptions"
+        />
     @endif
 
     @if($showProject)
@@ -70,12 +78,9 @@
             :required="true"
             errorKey="employmentTypeChangeForm.projectId"
             :colSpan="$twoCol"
-        >
-            <option value="">{{ __('Select project') }}</option>
-            @foreach($this->employmentTypeChangeProjectOptions() as $id => $name)
-                <option value="{{ $id }}">{{ $name }}</option>
-            @endforeach
-        </x-hrms.form-select-field>
+            :placeholder="__('Select project')"
+            :options="$this->employmentTypeChangeProjectOptions()"
+        />
     @endif
 
     <x-hrms.form-select-field
@@ -85,12 +90,9 @@
         errorKey="employmentTypeChangeForm.designationId"
         :colSpan="$twoCol"
         :disabled="$isResource || ! $canSelectDesignation"
-    >
-        <option value="">{{ __('Select designation') }}</option>
-        @foreach($this->employmentTypeChangeDesignationOptions() as $id => $name)
-            <option value="{{ $id }}">{{ $name }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
+        :placeholder="__('Select designation')"
+        :options="$this->employmentTypeChangeDesignationOptions()"
+    />
 
     @if(! $isResource)
         <x-reusable-text-field
@@ -123,12 +125,8 @@
             :label="__('Quota')"
             errorKey="employmentTypeChangeForm.quotaId"
             :colSpan="$twoCol"
-        >
-            <option value="">{{ __('Select quota') }}</option>
-            @foreach($this->employmentTypeChangeQuotaOptions() as $id => $name)
-                <option value="{{ $id }}">{{ $name }}</option>
-            @endforeach
-        </x-hrms.form-select-field>
+            :options="$this->employmentTypeChangeQuotaOptions()"
+        />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Previous Department') }}</label>
             <input type="text" wire:model.blur="employmentTypeChangeForm.previousDepartmentName" class="form-control w-full" />
@@ -153,11 +151,8 @@
             :required="true"
             errorKey="employmentTypeChangeForm.initialDeputationPeriodYears"
             :colSpan="$twoCol"
-        >
-            @for($y = 1; $y <= 5; $y++)
-                <option value="{{ $y }}">{{ $y }} {{ $y === 1 ? __('year') : __('years') }}</option>
-            @endfor
-        </x-hrms.form-select-field>
+            :options="$deputationYearOptions"
+        />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Deputation Completion Date') }}</label>
             <input type="text" value="{{ $this->employmentTypeChangeForm['deputationCompletionDate'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
@@ -168,11 +163,8 @@
             :required="true"
             errorKey="employmentTypeChangeForm.firstTimePostingInNavttc"
             :colSpan="$twoCol"
-        >
-            <option value="">{{ __('Select') }}</option>
-            <option value="yes">{{ __('Yes') }}</option>
-            <option value="no">{{ __('No') }}</option>
-        </x-hrms.form-select-field>
+            :options="$yesNoOptions"
+        />
         @if(($this->employmentTypeChangeForm['firstTimePostingInNavttc'] ?? null) === 'no')
             <div class="{{ $twoCol }}">
                 <label class="ti-form-label mb-2 block">{{ __('Deputation Term Number') }} <span class="text-danger">*</span></label>
@@ -195,11 +187,8 @@
             :required="true"
             errorKey="employmentTypeChangeForm.initialContractPeriodMonths"
             :colSpan="$twoCol"
-        >
-            @for($m = 1; $m <= 36; $m++)
-                <option value="{{ $m }}">{{ $m }} {{ $m === 1 ? __('month') : __('months') }}</option>
-            @endfor
-        </x-hrms.form-select-field>
+            :options="$contractMonthOptions"
+        />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Contract Expiry Date') }}</label>
             <input type="text" value="{{ $this->employmentTypeChangeForm['contractInitialExpiryDate'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
@@ -213,11 +202,8 @@
             :required="true"
             errorKey="employmentTypeChangeForm.resourcePersonTermDays"
             :colSpan="$twoCol"
-        >
-            @foreach([15, 30, 45, 60, 75, 89, 90, 120, 180] as $day)
-                <option value="{{ $day }}">{{ $day }} {{ __('days') }}</option>
-            @endforeach
-        </x-hrms.form-select-field>
+            :options="$resourceTermDayOptions"
+        />
         <div class="{{ $twoCol }}">
             <label class="ti-form-label mb-2 block">{{ __('Expiry Date') }}</label>
             <input type="text" value="{{ $this->employmentTypeChangeForm['resourcePersonExpiryDate'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />

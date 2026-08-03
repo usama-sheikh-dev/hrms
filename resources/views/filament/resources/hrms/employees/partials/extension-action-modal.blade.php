@@ -2,6 +2,15 @@
     $mode = $this->extensionForm['mode'] ?? 'unsupported';
     $chargeTypes = \App\Support\HrmsPostingChargeTypes::options();
     $chargePeriods = \App\Support\HrmsPostingChargeTypes::periodOptions();
+    $deputationYearOptions = collect(range(1, 5))->mapWithKeys(fn (int $y) => [
+        $y => $y.' '.($y === 1 ? __('year') : __('years')),
+    ])->all();
+    $contractMonthOptions = collect(range(1, 36))->mapWithKeys(fn (int $m) => [
+        $m => $m.' '.($m === 1 ? __('month') : __('months')),
+    ])->all();
+    $resourceTermDayOptions = collect([15, 30, 45, 60, 75, 89, 90, 120, 180])->mapWithKeys(fn (int $day) => [
+        $day => $day.' '.__('days'),
+    ])->all();
 @endphp
 
 <div class="flex items-start justify-between gap-3 mb-4">
@@ -32,11 +41,14 @@
     @if(in_array($mode, ['deputation', 'contract', 'fixed_term'], true))
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
             @if($mode === 'deputation')
-                <x-hrms.form-select-field wireModel="extensionForm.deputationExtensionYears" :label="__('Extension period (years)')" :required="true" errorKey="extensionForm.deputationExtensionYears" :colSpan="$twoCol">
-                    @for($y = 1; $y <= 5; $y++)
-                        <option value="{{ $y }}">{{ $y }} {{ $y === 1 ? __('year') : __('years') }}</option>
-                    @endfor
-                </x-hrms.form-select-field>
+                <x-hrms.form-select-field
+                    wireModel="extensionForm.deputationExtensionYears"
+                    :label="__('Extension period (years)')"
+                    :required="true"
+                    errorKey="extensionForm.deputationExtensionYears"
+                    :colSpan="$twoCol"
+                    :options="$deputationYearOptions"
+                />
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Extended from') }} <span class="text-danger">*</span></label>
                     <input type="text" wire:model="extensionForm.deputationExtendedFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
@@ -46,11 +58,14 @@
                     <input type="text" value="{{ $this->extensionForm['deputationExpiryDate'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
                 </div>
             @elseif($mode === 'contract')
-                <x-hrms.form-select-field wireModel="extensionForm.contractExtensionMonths" :label="__('Extension period (months)')" :required="true" errorKey="extensionForm.contractExtensionMonths" :colSpan="$twoCol">
-                    @for($m = 1; $m <= 36; $m++)
-                        <option value="{{ $m }}">{{ $m }} {{ $m === 1 ? __('month') : __('months') }}</option>
-                    @endfor
-                </x-hrms.form-select-field>
+                <x-hrms.form-select-field
+                    wireModel="extensionForm.contractExtensionMonths"
+                    :label="__('Extension period (months)')"
+                    :required="true"
+                    errorKey="extensionForm.contractExtensionMonths"
+                    :colSpan="$twoCol"
+                    :options="$contractMonthOptions"
+                />
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Extended from') }} <span class="text-danger">*</span></label>
                     <input type="text" wire:model="extensionForm.contractExtendedFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
@@ -60,11 +75,14 @@
                     <input type="text" value="{{ $this->extensionForm['contractExpiryDate'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
                 </div>
             @else
-                <x-hrms.form-select-field wireModel="extensionForm.resourcePersonTermDays" :label="__('Further term (days)')" :required="true" errorKey="extensionForm.resourcePersonTermDays" :colSpan="$twoCol">
-                    @foreach([15, 30, 45, 60, 75, 89, 90, 120, 180] as $day)
-                        <option value="{{ $day }}">{{ $day }} {{ __('days') }}</option>
-                    @endforeach
-                </x-hrms.form-select-field>
+                <x-hrms.form-select-field
+                    wireModel="extensionForm.resourcePersonTermDays"
+                    :label="__('Further term (days)')"
+                    :required="true"
+                    errorKey="extensionForm.resourcePersonTermDays"
+                    :colSpan="$twoCol"
+                    :options="$resourceTermDayOptions"
+                />
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Extended from') }} <span class="text-danger">*</span></label>
                     <input type="text" wire:model="extensionForm.resourcePersonExtendedFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
@@ -85,12 +103,8 @@
                 :required="$mode === 'charge'"
                 errorKey="extensionForm.chargeType"
                 :colSpan="$twoCol"
-            >
-                <option value="">{{ __('Select type') }}</option>
-                @foreach($chargeTypes as $value => $label)
-                    <option value="{{ $value }}">{{ $label }}</option>
-                @endforeach
-            </x-hrms.form-select-field>
+                :options="$chargeTypes"
+            />
 
             <x-hrms.form-select-field
                 wireModel="extensionForm.chargeDesignationId"
@@ -98,12 +112,9 @@
                 :required="$mode === 'charge'"
                 errorKey="extensionForm.chargeDesignationId"
                 :colSpan="$twoCol"
-            >
-                <option value="">{{ __('Select designation') }}</option>
-                @foreach($this->extensionChargeDesignationOptions() as $designation)
-                    <option value="{{ $designation['id'] }}">{{ $designation['name'] }}</option>
-                @endforeach
-            </x-hrms.form-select-field>
+                :placeholder="__('Select designation')"
+                :options="$this->extensionChargeDesignationOptions()"
+            />
 
             <x-hrms.form-select-field
                 wireModel="extensionForm.chargePeriod"
@@ -111,12 +122,8 @@
                 :required="$mode === 'charge'"
                 errorKey="extensionForm.chargePeriod"
                 :colSpan="$twoCol"
-            >
-                <option value="">{{ __('Select period') }}</option>
-                @foreach($chargePeriods as $value => $label)
-                    <option value="{{ $value }}">{{ $label }}</option>
-                @endforeach
-            </x-hrms.form-select-field>
+                :options="$chargePeriods"
+            />
 
             <div class="{{ $twoCol }}">
                 <label class="ti-form-label mb-2 block">

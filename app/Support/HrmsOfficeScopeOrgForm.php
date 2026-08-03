@@ -36,7 +36,8 @@ final class HrmsOfficeScopeOrgForm
                 ->label(__('Office type'))
                 ->options(collect(HrmsOfficeScope::hqRegionalDropdownOptions())->pluck('name', 'id')->all())
                 ->default(HrmsOfficeScope::HEAD_OFFICE)
-                ->native(true)
+                ->searchable()
+                ->placeholder(__('Select office type'))
                 ->live()
                 ->dehydrated(false)
                 ->visible(fn (callable $get): bool => $usesLegacyOrg($get))
@@ -56,7 +57,10 @@ final class HrmsOfficeScopeOrgForm
                     HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
                     $headDefault(),
                 ))
-                ->native(true)
+                ->searchable()
+                ->placeholder(__('Select :label', [
+                    'label' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE],
+                ]))
                 ->nullable()
                 ->live()
                 ->visible(fn (callable $get): bool => $usesLegacyOrg($get)

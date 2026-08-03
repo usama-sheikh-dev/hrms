@@ -19,12 +19,8 @@
         :label="__('Highest Qualification')"
         errorKey="educationForm.qualificationId"
         :colSpan="$twoCol"
-    >
-        <option value="">{{ __('Select highest qualification') }}</option>
-        @foreach($this->qualificationOptions as $id => $name)
-            <option value="{{ $id }}">{{ $name }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
+        :options="$this->qualificationOptions"
+    />
     <x-reusable-text-field
         wireModel="educationForm.degreeName"
         :label="__('Name of Degree')"

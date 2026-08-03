@@ -53,12 +53,8 @@
         :required="true"
         errorKey="deathCaseForm.causeOfDeath"
         :colSpan="$twoCol"
-    >
-        <option value="">{{ __('Select cause') }}</option>
-        @foreach($causeOptions as $value => $label)
-            <option value="{{ $value }}">{{ $label }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
+        :options="$causeOptions"
+    />
     <x-reusable-text-field
         wireModel="deathCaseForm.deathCertificateNo"
         :label="__('Death Certificate No.')"
@@ -92,12 +88,8 @@
         :label="__('Next of Kin Relation')"
         errorKey="deathCaseForm.nextOfKinRelation"
         :colSpan="$twoCol"
-    >
-        <option value="">{{ __('Select relation') }}</option>
-        @foreach($relationOptions as $value => $label)
-            <option value="{{ $value }}">{{ $label }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
+        :options="$relationOptions"
+    />
     <x-reusable-text-field
         wireModel="deathCaseForm.nextOfKinContact"
         :label="__('Next of Kin Contact')"

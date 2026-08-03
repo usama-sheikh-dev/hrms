@@ -34,22 +34,27 @@
     <x-reusable-text-field wireModel="houseRequisitionForm.payScaleGrade" :label="__('Pay Scale Grade')" :readonly="true" :colSpan="$twoCol" />
     <x-reusable-text-field wireModel="houseRequisitionForm.employmentType" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
     <x-reusable-text-field wireModel="houseRequisitionForm.remainingPeriodOfDeputationService" :label="__('Remaining period of deputation / Service')" errorKey="houseRequisitionForm.remainingPeriodOfDeputationService" :placeholder="__('D/M/Y or remaining duration')" :colSpan="$twoCol" />
-    <x-hrms.form-select-field wireModel="houseRequisitionForm.typeOfAccommodation" :label="__('Type of Accommodation')" :required="true" errorKey="houseRequisitionForm.typeOfAccommodation" :colSpan="$twoCol">
-        @foreach(HrmsHouseRequisitionOptions::accommodationTypeOptions() as $value => $label)
-            <option value="{{ $value }}">{{ $label }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
+    <x-hrms.form-select-field
+        wireModel="houseRequisitionForm.typeOfAccommodation"
+        :label="__('Type of Accommodation')"
+        :required="true"
+        errorKey="houseRequisitionForm.typeOfAccommodation"
+        :colSpan="$twoCol"
+        :options="HrmsHouseRequisitionOptions::accommodationTypeOptions()"
+    />
 </div>
 
 @if($isGovt)
     <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('In case of Government Owned') }}</h4>
     <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-        <x-hrms.form-select-field wireModel="houseRequisitionForm.accommodationAllottedBy" :label="__('Accommodation allotted by')" :required="true" errorKey="houseRequisitionForm.accommodationAllottedBy" :colSpan="$twoCol">
-            <option value="">{{ __('Select') }}</option>
-            @foreach(HrmsHouseRequisitionOptions::allottedByOptions() as $value => $label)
-                <option value="{{ $value }}">{{ $label }}</option>
-            @endforeach
-        </x-hrms.form-select-field>
+        <x-hrms.form-select-field
+            wireModel="houseRequisitionForm.accommodationAllottedBy"
+            :label="__('Accommodation allotted by')"
+            :required="true"
+            errorKey="houseRequisitionForm.accommodationAllottedBy"
+            :colSpan="$twoCol"
+            :options="HrmsHouseRequisitionOptions::allottedByOptions()"
+        />
         <x-reusable-text-field wireModel="houseRequisitionForm.allottedAccommodationAddress" :label="__('Allotted accommodation Address')" errorKey="houseRequisitionForm.allottedAccommodationAddress" :colSpan="$twoCol" />
         <x-reusable-text-field wireModel="houseRequisitionForm.standardRentRatePerMonth" :label="__('Standard Rent rate (Per month)')" errorKey="houseRequisitionForm.standardRentRatePerMonth" type="number" :colSpan="$twoCol" />
         <div class="{{ $twoCol }}">
@@ -85,12 +90,14 @@
 @if($isHired)
     <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('In case of Hiring') }}</h4>
     <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-        <x-hrms.form-select-field wireModel="houseRequisitionForm.hiringType" :label="__('Type')" :required="true" errorKey="houseRequisitionForm.hiringType" :colSpan="$twoCol">
-            <option value="">{{ __('Select') }}</option>
-            @foreach(HrmsHouseRequisitionOptions::hiringTypeOptions() as $value => $label)
-                <option value="{{ $value }}">{{ $label }}</option>
-            @endforeach
-        </x-hrms.form-select-field>
+        <x-hrms.form-select-field
+            wireModel="houseRequisitionForm.hiringType"
+            :label="__('Type')"
+            :required="true"
+            errorKey="houseRequisitionForm.hiringType"
+            :colSpan="$twoCol"
+            :options="HrmsHouseRequisitionOptions::hiringTypeOptions()"
+        />
         <x-reusable-text-field wireModel="houseRequisitionForm.nameOfOwner" :label="__('Name of Owner')" errorKey="houseRequisitionForm.nameOfOwner" :colSpan="$twoCol" />
         <x-reusable-text-field wireModel="houseRequisitionForm.hiredHouseAddress" :label="__('Hired house Address')" errorKey="houseRequisitionForm.hiredHouseAddress" :colSpan="$twoCol" />
         <x-reusable-text-field wireModel="houseRequisitionForm.periodOfLeaseAgreementYears" :label="__('Period of Lease agreement (Years)')" errorKey="houseRequisitionForm.periodOfLeaseAgreementYears" type="number" :colSpan="$twoCol" />

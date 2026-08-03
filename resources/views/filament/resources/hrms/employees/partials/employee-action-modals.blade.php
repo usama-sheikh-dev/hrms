@@ -210,12 +210,9 @@
                                 :label="__('Project Name')"
                                 errorKey="postingForm.projectId"
                                 :colSpan="$twoCol"
-                            >
-                                <option value="">{{ __('Select project') }}</option>
-                                @foreach($postingProjectOptions as $id => $name)
-                                    <option value="{{ $id }}">{{ $name }}</option>
-                                @endforeach
-                            </x-hrms.form-select-field>
+                                :placeholder="__('Select project')"
+                                :options="$postingProjectOptions"
+                            />
                         @endif
 
                         <x-hrms.form-select-field
@@ -224,14 +221,9 @@
                             :required="true"
                             errorKey="postingForm.designationId"
                             :colSpan="$twoCol"
-                        >
-                            <option value="">
-                                {{ filled($this->postingForm['employeeTypeId'] ?? null) ? __('Select role') : __('Employment type missing on employee') }}
-                            </option>
-                            @foreach($postingDesignations as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                            :placeholder="filled($this->postingForm['employeeTypeId'] ?? null) ? __('Select role') : __('Employment type missing on employee')"
+                            :options="$postingDesignations"
+                        />
 
                         @if($postingAllowsTimeScale)
                             <div class="col-span-12 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
@@ -282,12 +274,8 @@
                             :required="false"
                             errorKey="postingForm.officeScope"
                             :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select office type') }}</option>
-                            @foreach($officeScopeOptions as $option)
-                                <option value="{{ $option['id'] }}">{{ $option['name'] }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                            :options="$officeScopeOptions"
+                        />
 
                         @if($postingScope === HrmsOfficeScope::REGIONAL_OFFICE || $postingScope === HrmsOfficeScope::SUB_OFFICE)
                             <x-hrms.form-select-field
@@ -295,12 +283,8 @@
                                 :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE])"
                                 errorKey="postingForm.orgRegionalOfficeId"
                                 :colSpan="$twoCol"
-                            >
-                                <option value="">{{ __('Select') }}</option>
-                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_REGIONAL_OFFICE) as $id => $name)
-                                    <option value="{{ $id }}">{{ $name }}</option>
-                                @endforeach
-                            </x-hrms.form-select-field>
+                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
+                            />
                         @endif
 
                         @if($postingScope === HrmsOfficeScope::SUB_OFFICE)
@@ -309,12 +293,8 @@
                                 :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE])"
                                 errorKey="postingForm.orgSubOfficeId"
                                 :colSpan="$twoCol"
-                            >
-                                <option value="">{{ __('Select') }}</option>
-                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_OFFICE) as $id => $name)
-                                    <option value="{{ $id }}">{{ $name }}</option>
-                                @endforeach
-                            </x-hrms.form-select-field>
+                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_OFFICE)"
+                            />
                         @endif
 
                         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
@@ -324,12 +304,9 @@
                                 :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_WING)"
                                 errorKey="postingForm.orgWingId"
                                 :colSpan="$twoCol"
-                            >
-                                <option value="">{{ __('Select wing') }}</option>
-                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_WING) as $id => $name)
-                                    <option value="{{ $id }}">{{ $name }}</option>
-                                @endforeach
-                            </x-hrms.form-select-field>
+                                :placeholder="__('Select wing')"
+                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_WING)"
+                            />
                         @endif
 
                         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
@@ -339,12 +316,8 @@
                                 :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SECTION)"
                                 errorKey="postingForm.orgSectionId"
                                 :colSpan="$twoCol"
-                            >
-                                <option value="">{{ __('Select director') }}</option>
-                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION) as $id => $name)
-                                    <option value="{{ $id }}">{{ $name }}</option>
-                                @endforeach
-                            </x-hrms.form-select-field>
+                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION)"
+                            />
                         @endif
 
                         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
@@ -354,12 +327,9 @@
                                 :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)"
                                 errorKey="postingForm.orgSubSection1Id"
                                 :colSpan="$twoCol"
-                            >
-                                <option value="">{{ __('Select deputy director') }}</option>
-                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1) as $id => $name)
-                                    <option value="{{ $id }}">{{ $name }}</option>
-                                @endforeach
-                            </x-hrms.form-select-field>
+                                :placeholder="__('Select deputy director')"
+                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
+                            />
                         @endif
 
                         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
@@ -369,12 +339,9 @@
                                 :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)"
                                 errorKey="postingForm.orgSubSection2Id"
                                 :colSpan="$twoCol"
-                            >
-                                <option value="">{{ __('Select assistant director') }}</option>
-                                @foreach($this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2) as $id => $name)
-                                    <option value="{{ $id }}">{{ $name }}</option>
-                                @endforeach
-                            </x-hrms.form-select-field>
+                                :placeholder="__('Select assistant director')"
+                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2)"
+                            />
                         @endif
 
                         @if($this->postingUsesPeriodFields())
@@ -473,24 +440,18 @@
                         :required="true"
                         errorKey="disciplinaryForm.penaltyType"
                         :colSpan="$twoCol"
-                    >
-                        <option value="">{{ __('Select type') }}</option>
-                        @foreach($penaltyTypeOptions as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </x-hrms.form-select-field>
-                    <x-hrms.form-select-field
-                        wireModel="disciplinaryForm.penalty"
-                        :label="__('Penalty')"
-                        :required="true"
-                        errorKey="disciplinaryForm.penalty"
-                        :colSpan="$twoCol"
-                    >
-                        <option value="">{{ __('Select penalty') }}</option>
-                        @foreach($penaltyOptions as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </x-hrms.form-select-field>
+                        :options="$penaltyTypeOptions"
+                    />
+                    <div wire:key="disciplinary-penalty-{{ md5((string) ($this->disciplinaryForm['penaltyType'] ?? '')) }}" class="{{ $twoCol }}">
+                        <x-hrms.form-select-field
+                            wireModel="disciplinaryForm.penalty"
+                            :label="__('Penalty')"
+                            :required="true"
+                            errorKey="disciplinaryForm.penalty"
+                            colSpan="col-span-12"
+                            :options="$penaltyOptions"
+                        />
+                    </div>
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('Date of Penalty') }} <span class="text-danger">*</span></label>
                         <input
@@ -567,11 +528,8 @@
                         :label="__('Local / Foreign')"
                         errorKey="trainingForm.locationType"
                         :colSpan="$twoCol"
-                    >
-                        @foreach($trainingLocationOptions as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </x-hrms.form-select-field>
+                        :options="$trainingLocationOptions"
+                    />
                     <x-reusable-text-field
                         wireModel="trainingForm.organizedBy"
                         :label="__('Organized by')"
@@ -677,13 +635,17 @@
                         @error('transferForm.toOrgWingId')<span class="text-danger text-xs block">{{ $message }}</span>@enderror
                     </div>
                     <div>
-                        <label class="ti-form-label text-xs mb-1">{{ __('Status') }}</label>
-                        <select wire:model.live="transferForm.status" class="form-control w-full text-sm">
-                            <option value="pending">{{ __('Pending') }}</option>
-                            <option value="approved">{{ __('Approved') }}</option>
-                            <option value="completed">{{ __('Completed') }}</option>
-                            <option value="cancelled">{{ __('Cancelled') }}</option>
-                        </select>
+                        <x-hrms.form-select-field
+                            wireModel="transferForm.status"
+                            :label="__('Status')"
+                            colSpan="col-span-12"
+                            :options="[
+                                'pending' => __('Pending'),
+                                'approved' => __('Approved'),
+                                'completed' => __('Completed'),
+                                'cancelled' => __('Cancelled'),
+                            ]"
+                        />
                     </div>
                     <div class="md:col-span-2">
                         <label class="ti-form-label text-xs mb-1">{{ __('Reason') }}</label>
@@ -790,35 +752,25 @@
                         :required="true"
                         errorKey="deputationForm.deputationAgainstDesignationId"
                         :colSpan="$twoCol"
-                    >
-                        <option value="">{{ __('Select designation') }}</option>
-                        @foreach($this->deputationDesignationOptions() as $id => $name)
-                            <option value="{{ $id }}">{{ $name }}</option>
-                        @endforeach
-                    </x-hrms.form-select-field>
+                        :placeholder="__('Select designation')"
+                        :options="$this->deputationDesignationOptions()"
+                    />
                     <x-hrms.form-select-field
                         wireModel="deputationForm.payScaleInNavttc"
                         :label="__('Pay Scale in NAVTTC')"
                         errorKey="deputationForm.payScaleInNavttc"
                         :colSpan="$twoCol"
-                    >
-                        <option value="">{{ __('Select pay scale') }}</option>
-                        @foreach(\App\Support\HrmsPayScaleGrades::selectOptions() as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </x-hrms.form-select-field>
+                        :placeholder="__('Select pay scale')"
+                        :options="\App\Support\HrmsPayScaleGrades::selectOptions()"
+                    />
                     <x-hrms.form-select-field
                         wireModel="deputationForm.firstTimePostingInNavttc"
                         :label="__('Whether it is first time posting in NAVTTC?')"
                         :required="true"
                         errorKey="deputationForm.firstTimePostingInNavttc"
                         :colSpan="$twoCol"
-                    >
-                        <option value="">{{ __('Select') }}</option>
-                        @foreach(\App\Models\HrmsDeputation::firstTimeOptions() as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </x-hrms.form-select-field>
+                        :options="\App\Models\HrmsDeputation::firstTimeOptions()"
+                    />
                     @if(($this->deputationForm['firstTimePostingInNavttc'] ?? null) === 'no')
                         <x-hrms.form-select-field
                             wireModel="deputationForm.deputationTermNumber"
@@ -826,12 +778,9 @@
                             :required="true"
                             errorKey="deputationForm.deputationTermNumber"
                             :colSpan="$twoCol"
-                        >
-                            <option value="">{{ __('Select term') }}</option>
-                            @foreach(\App\Models\HrmsDeputation::termOptions() as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-hrms.form-select-field>
+                            :placeholder="__('Select term')"
+                            :options="\App\Models\HrmsDeputation::termOptions()"
+                        />
                         <x-reusable-text-field
                             wireModel="deputationForm.deputationFileNo"
                             :label="__('File No.')"
