@@ -1327,6 +1327,88 @@
         padding-bottom: 0 !important;
     }
 
+    /*
+     | HRMS shell layout: apply sidebar offset ONCE on #hrms-app-shell.
+     | Nested .main-content inside list/create pages previously also got the sidebar
+     | margin, so collapsing/expanding the rail caused double-offset + broken table scroll.
+     */
+    @media (min-width: 992px) {
+        html[data-nav-layout="vertical"] .page #hrms-app-shell {
+            margin-inline-start: 230px !important;
+            width: auto !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+            transition: margin-inline-start 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        html[data-nav-layout="vertical"][data-toggled$="-closed"] .page #hrms-app-shell {
+            margin-inline-start: 5rem !important;
+        }
+
+        html[data-nav-layout="vertical"] .page #hrms-app-shell .main-content.app-content,
+        html[data-nav-layout="vertical"] .page #hrms-app-shell .app-content {
+            margin-inline-start: 0 !important;
+        }
+    }
+
+    #hrms-app-shell .hrms-app-shell__body {
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    /*
+     | Employee (and other HRMS) list tables — keep horizontal scroll inside the wrapper
+     | when the sidebar width changes (CSS grid defaults to min-width:auto otherwise).
+     */
+    .fi-hrms-shell.hrms-ui-ref,
+    .fi-hrms-shell.hrms-ui-ref .main-content.app-content,
+    .fi-hrms-shell.hrms-ui-ref .container-fluid,
+    .fi-hrms-shell.hrms-ui-ref .grid,
+    .fi-hrms-shell.hrms-ui-ref .col-span-12,
+    .fi-hrms-shell.hrms-ui-ref .hrms-ref-panel,
+    .fi-hrms-shell.hrms-ui-ref .hrms-ref-panel-body {
+        min-width: 0 !important;
+        max-width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-employees-table-wrap.data-table-wrapper {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+    }
+
+    .hrms-ui-ref .hrms-employees-table-wrap.data-table-wrapper::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .hrms-ui-ref .hrms-employees-table-wrap.data-table-wrapper::-webkit-scrollbar-thumb {
+        background-color: rgba(148, 163, 184, 0.55);
+        border-radius: 4px;
+    }
+
+    .hrms-ui-ref .hrms-employees-table {
+        width: 100%;
+        table-layout: auto;
+    }
+
+    .hrms-ui-ref .hrms-employees-table-wrap .hs-dropdown-menu {
+        z-index: 1050;
+    }
+
+    @media (max-width: 1279px) {
+        .hrms-ui-ref .hrms-employees-table {
+            min-width: 56rem;
+        }
+    }
+
     #hrms-app-shell .hrms-dashboard-page-header {
         background: #ffffff !important;
         border-bottom: 1px solid #e2e8f5 !important;
@@ -1471,6 +1553,16 @@
     .hrms-dashboard-filter-month-input {
         height: 42px !important;
         min-height: 42px !important;
+        cursor: pointer !important;
+        background-color: #fff !important;
+    }
+
+    /* Native date/month pickers must stay clickable above the filter dim */
+    #hrms-dashboard-filter-panel input[type="date"],
+    #hrms-dashboard-filter-panel input[type="month"] {
+        pointer-events: auto !important;
+        position: relative;
+        z-index: 2;
     }
 
     .hrms-dashboard-filter-month-input {
@@ -2588,6 +2680,14 @@
         background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
     }
 
+    .profile-employee-details .hrms-employee-panels {
+        gap: 0.5rem !important;
+    }
+
+    .profile-employee-details .hrms-emp-hero {
+        margin-bottom: 0.15rem;
+    }
+
     .hrms-ui-ref .fi-fo-section-header-heading,
     .hrms-ui-ref .fi-section-header-heading {
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
@@ -3189,16 +3289,46 @@
         overflow: visible !important;
     }
 
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section.fi-collapsed {
+        overflow: hidden !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section.fi-collapsed > .fi-section-content-ctn,
+    .hrms-ref-form-user-mgmt-layout .fi-section.fi-collapsed > .fi-section-content-ctn {
+        display: none !important;
+        padding: 0 !important;
+        height: 0 !important;
+        max-height: 0 !important;
+        margin: 0 !important;
+        overflow: hidden !important;
+        visibility: hidden !important;
+        border: none !important;
+    }
+
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header {
-        padding: 0.95rem 1.1rem 0.65rem 1.1rem !important;
+        padding: 0.55rem 0.85rem !important;
         border-bottom: 1px solid #eef2f7 !important;
         background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%) !important;
+        cursor: pointer;
+        min-height: 0 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section.fi-collapsible > .fi-section-header {
+        cursor: pointer;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-collapse-btn {
+        display: inline-flex !important;
+        pointer-events: auto !important;
+        margin-inline-start: auto;
+        color: #64748b !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-heading {
-        font-size: 1rem !important;
+        font-size: 0.95rem !important;
         font-weight: 600 !important;
         color: #0f172a !important;
+        line-height: 1.25 !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-description {
@@ -3206,12 +3336,366 @@
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content-ctn {
-        padding: 1.1rem !important;
+        padding: 0.75rem 0.85rem !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content {
-        row-gap: 0.95rem !important;
-        column-gap: 1.1rem !important;
+        row-gap: 0.65rem !important;
+        column-gap: 0.85rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-section {
+        margin-bottom: 0 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section {
+        margin-bottom: 0 !important;
+    }
+
+    /* Match module panel spacing (Personal / Employment vs Posting Details, etc.) */
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-form > .fi-sc.fi-sc-has-gap {
+        gap: 0.5rem !important;
+        row-gap: 0.5rem !important;
+    }
+
+    .hrms-employee-edit-modules {
+        gap: 0.5rem !important;
+    }
+
+    .hrms-employee-edit-modules .box-body > .space-y-5,
+    .hrms-employee-edit-modules .box-body > .space-y-3 {
+        gap: 0.75rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .hrms-employee-edit-modules .box-body > .space-y-5 > :not([hidden]) ~ :not([hidden]),
+    .hrms-employee-edit-modules .box-body > .space-y-3 > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0.75rem;
+    }
+
+    /* Shared View + Edit employee accordion panels */
+    .hrms-employee-panels {
+        gap: 0.4rem !important;
+    }
+
+    .hrms-emp-panel-wrap {
+        min-width: 0;
+    }
+
+    .hrms-emp-panel {
+        position: relative;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.65rem;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hrms-emp-panel:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.12);
+    }
+
+    .hrms-emp-panel--open {
+        border-color: rgba(47, 71, 152, 0.35);
+        box-shadow: 0 6px 16px -8px rgba(47, 71, 152, 0.22);
+    }
+
+    .hrms-emp-panel--open::before {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 3px;
+        background: #2f4798;
+    }
+
+    .hrms-emp-panel__header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+        padding-inline-end: 0.55rem;
+    }
+
+    .hrms-emp-panel--open > .hrms-emp-panel__header {
+        border-bottom: 1px solid #eef2f7;
+        background: linear-gradient(180deg, #f1f5fb 0%, #ffffff 100%);
+    }
+
+    .hrms-emp-panel__toggle {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 0.65rem;
+        min-height: 2.55rem;
+        padding: 0.55rem 0.35rem 0.55rem 0.85rem;
+        text-align: start;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .hrms-emp-panel__manage {
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.45rem;
+        background: rgba(47, 71, 152, 0.08);
+        color: #2f4798;
+        font-size: 0.95rem;
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel__title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.25;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .hrms-emp-panel__count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.25rem;
+        height: 1.25rem;
+        padding: 0 0.35rem;
+        border-radius: 999px;
+        background: #e2e8f0;
+        color: #475569;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel--open .hrms-emp-panel__count {
+        background: rgba(47, 71, 152, 0.12);
+        color: #2f4798;
+    }
+
+    .hrms-emp-panel__chevron {
+        display: inline-flex;
+        color: #94a3b8;
+        font-size: 1.15rem;
+        line-height: 1;
+        transition: transform 0.15s ease;
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel__chevron i {
+        display: inline-block;
+        transition: transform 0.15s ease;
+    }
+
+    .hrms-emp-panel__actions {
+        display: flex;
+        justify-content: flex-end;
+        padding: 0 0.85rem 0.55rem;
+        background: #ffffff;
+    }
+
+    .hrms-emp-panel__body {
+        padding: 0.75rem 0.85rem 0.9rem;
+        background: #ffffff;
+    }
+
+    /* Numbered accordion (Employee View) — matches reference: index badge + subtitle + Click to expand */
+    .hrms-emp-panel--numbered {
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .hrms-emp-panel--numbered::before {
+        display: none;
+    }
+
+    .hrms-emp-panel--numbered > .hrms-emp-panel__header {
+        background: #ffffff;
+        padding-inline-end: 0.75rem;
+    }
+
+    .hrms-emp-panel--numbered.hrms-emp-panel--open > .hrms-emp-panel__header {
+        border-bottom: 1px solid #eef2f7;
+        background: #ffffff;
+    }
+
+    .hrms-emp-panel--numbered .hrms-emp-panel__toggle {
+        gap: 0.75rem;
+        min-height: 3.15rem;
+        padding: 0.65rem 0.5rem 0.65rem 0.75rem;
+    }
+
+    .hrms-emp-panel__index {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.35rem;
+        background: #dbeafe;
+        color: #1e40af;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel--numbered.hrms-emp-panel--open .hrms-emp-panel__index {
+        background: #bfdbfe;
+        color: #1e3a8a;
+    }
+
+    .hrms-emp-panel__text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        min-width: 0;
+        text-align: start;
+    }
+
+    .hrms-emp-panel--numbered .hrms-emp-panel__title {
+        white-space: normal;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .hrms-emp-panel__subtitle {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #94a3b8;
+        line-height: 1.2;
+    }
+
+    .hrms-emp-panel__expand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-shrink: 0;
+        color: #64748b;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .hrms-emp-panel__expand-label {
+        display: none;
+    }
+
+    @media (min-width: 640px) {
+        .hrms-emp-panel__expand-label {
+            display: inline;
+        }
+    }
+
+    .hrms-emp-panel__chevron-icon {
+        display: inline-block;
+        font-size: 1.15rem;
+        line-height: 1;
+        color: #94a3b8;
+        transition: transform 0.15s ease;
+    }
+
+    .hrms-emp-panel--numbered .hrms-emp-panel__body {
+        padding: 0.7rem 0.85rem 0.85rem;
+    }
+
+    .hrms-employee-view-sections.hrms-employee-panels {
+        gap: 0.5rem !important;
+    }
+
+    .hrms-emp-hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem 1.25rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background:
+            linear-gradient(135deg, rgba(47, 71, 152, 0.06) 0%, rgba(255, 255, 255, 0.9) 42%),
+            #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .hrms-emp-hero__main {
+        min-width: 0;
+        flex: 1 1 14rem;
+    }
+
+    .hrms-emp-hero__meta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem 1.25rem;
+        margin: 0;
+        min-width: 0;
+        flex: 1 1 16rem;
+    }
+
+    .hrms-emp-hero__meta dt {
+        margin: 0;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: #64748b;
+    }
+
+    .hrms-emp-hero__meta dd {
+        margin: 0.15rem 0 0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #0f172a;
+        word-break: break-word;
+    }
+
+    .hrms-employee-view-page .hrms-employee-view-sections,
+    .hrms-employee-view-page .hrms-employee-panels {
+        gap: 0.4rem !important;
+    }
+
+    .hrms-ui-ref .hrms-employee-view-summary__name {
+        font-size: 1.2rem;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section {
+        border-radius: 0.65rem !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+        margin-bottom: 0 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-section {
+        margin-bottom: 0 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-form > .fi-sc.fi-sc-has-gap {
+        gap: 0.5rem !important;
+        row-gap: 0.5rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header {
+        padding: 0.55rem 0.85rem !important;
+        min-height: 2.55rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content-ctn {
+        padding: 0.75rem 0.85rem !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-fo-field-wrp label {

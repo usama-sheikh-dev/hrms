@@ -12,7 +12,7 @@
         wire:click="closeEmployeeDetail"
     >
         <div
-            class="w-full max-w-2xl rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden"
+            class="w-full max-w-3xl rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden"
             wire:click.stop
         >
             <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
@@ -33,13 +33,23 @@
                 </button>
             </div>
 
-            <div class="px-5 py-4">
+            <div class="px-5 py-4 max-h-[70vh] overflow-y-auto">
                 <dl class="hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
-                    <x-hrms.detail-field :label="__('Centre')" :value="HrmsEmployeeReportFilterCatalog::centreLabel($employee)" />
+                    <x-hrms.detail-field :label="__('Organization path')" :value="HrmsEmployeeReportFilterCatalog::officePathLabel($employee)" :colSpan="2" />
+                    <x-hrms.detail-field :label="__('Head')" :value="$employee->orgHead?->name" />
+                    <x-hrms.detail-field :label="__('Regional office')" :value="$employee->orgRegionalOffice?->name" />
+                    <x-hrms.detail-field :label="__('Sub office')" :value="$employee->orgSubOffice?->name" />
+                    <x-hrms.detail-field :label="__('Wing')" :value="$employee->orgWing?->name" />
+                    <x-hrms.detail-field :label="__('Section')" :value="$employee->orgSection?->name" />
+                    <x-hrms.detail-field :label="__('Sub-section 1')" :value="$employee->orgSubSection1?->name" />
+                    <x-hrms.detail-field :label="__('Sub-section 2')" :value="$employee->orgSubSection2?->name" />
                     <x-hrms.detail-field :label="__('Designation')" :value="$employee->designation?->name" />
                     <x-hrms.detail-field :label="__('BPS')" :value="HrmsEmployeeReportFilterCatalog::bpsLabel($employee)" />
-                    <x-hrms.detail-field :label="__('Mode of appointment')" :value="HrmsEmployeeReportFilterCatalog::appointmentModeLabel($employee)" />
                     <x-hrms.detail-field :label="__('Employment type')" :value="$employee->employeeType?->name ?? __('Unassigned')" />
+                    <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" />
+                    <x-hrms.detail-field :label="__('Gender')" :value="filled($employee->gender) ? ucfirst((string) $employee->gender) : null" />
+                    <x-hrms.detail-field :label="__('Phone')" :value="$employee->phone" />
+                    <x-hrms.detail-field :label="__('Joining date')" :value="filled($employee->joiningDate) ? \Illuminate\Support\Carbon::parse($employee->joiningDate)->format('d M Y') : null" />
                     <x-hrms.detail-field :label="__('Status')">
                         @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $employee->status])
                     </x-hrms.detail-field>

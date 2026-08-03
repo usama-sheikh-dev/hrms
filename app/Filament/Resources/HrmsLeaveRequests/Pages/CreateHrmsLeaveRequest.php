@@ -139,6 +139,8 @@ class CreateHrmsLeaveRequest extends CreateRecord
         unset($merged['supportingDocument'], $merged['existingAttachmentPath'], $merged['existingAttachmentName']);
 
         try {
+            HrmsLeaveAccess::assertEmployeeMaySubmitLeaveFor($user, (int) ($merged['employeeId'] ?? 0));
+
             if (HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers($user)) {
                 $record = app(HrmsLeaveWorkflowService::class)->recordManualLeave($merged, (int) auth()->id());
             } else {

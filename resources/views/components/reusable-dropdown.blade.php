@@ -18,6 +18,8 @@
     'alpineName' => null,  // Alpine expression for dynamic name (e.g., `classrooms[${index}][classroom_floor]`)
     'infoText' => null, // Optional help text for info icon tooltip
     'size' => 'default', // default | toolbar (matches HRMS list filter multiselect height)
+    /** Server-side value so Alpine shows the label before the model hydrates */
+    'initialValue' => null,
 ])
 
 @php
@@ -48,7 +50,7 @@
         x-data="reusableDropdown({
             componentId: @js($wireModel ? $componentId : null),
             wireModel: @js($wireModel),
-            selectedValue: null,
+            selectedValue: @js($initialValue),
             alpineModel: @js($alpineModel),
             options: @js($options),
             valueField: @js($valueField),
@@ -157,12 +159,16 @@
             <input type="hidden" wire:model.defer="{{ $wireModel }}" name="{{ $name }}" x-ref="hiddenInput">
         @endif
     @else
+        {{-- alpineModel: x-model only (avoid :value fighting nested parent bindings). --}}
         <input
             type="hidden"
             x-ref="hiddenInput"
-            @if(!empty($alpineModel)) x-model="{{ $alpineModel }}" @endif
+            @if(!empty($alpineModel))
+                x-model="{{ $alpineModel }}"
+            @else
+                :value="selectedValue"
+            @endif
             @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}" @elseif(!empty($name)) name="{{ $name }}" @endif
-            :value="selectedValue"
         >
     @endif
     </div>

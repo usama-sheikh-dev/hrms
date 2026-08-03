@@ -49,6 +49,10 @@ final class HrmsRouting
     /** Filament custom page slugs (plural / nested). */
     public const PAGE_REPORTS = 'reports';
 
+    public const PAGE_SANCTIONED_STRENGTH = 'sanctioned-strength';
+
+    public const PAGE_BUDGET_SETTINGS = 'budget-settings';
+
     /** ESS (employee self-service) portal pages. */
     public const PAGE_MY_LEAVE_REQUESTS = 'leave-requests';
 
@@ -85,6 +89,7 @@ final class HrmsRouting
             'hrms/payroll' => 'payroll',
             'hrms/payroll/run' => 'payroll/run',
             'hrms/reports' => 'reports',
+            'reports/sanctioned-strength' => self::PAGE_SANCTIONED_STRENGTH,
             'hrms/ess/payslips' => 'ess/payslips',
         ];
     }
@@ -142,11 +147,13 @@ final class HrmsRouting
                 self::RESOURCE_SHORT_TERM_PROJECTS,
                 self::RESOURCE_QUOTAS,
                 self::RESOURCE_ACCOMMODATION_TYPES,
+                self::PAGE_BUDGET_SETTINGS,
                 self::RESOURCE_ATTENDANCES,
                 self::RESOURCE_LEAVE_REQUESTS,
                 self::RESOURCE_JOBS,
                 self::RESOURCE_KNOWLEDGE_HUB,
                 self::PAGE_REPORTS,
+                self::PAGE_SANCTIONED_STRENGTH,
                 self::PAGE_MY_LEAVE_REQUESTS,
                 self::PAGE_MY_ATTENDANCE,
                 self::PAGE_MY_KNOWLEDGE_HUB,

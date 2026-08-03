@@ -297,7 +297,7 @@ trait SeedsHrmsWireframeDemoAccounts
             'designationId' => $designationId,
             'roleLevelCode' => $row['roleLevelCode'],
             'employeeTypeId' => $employeeTypeId,
-            'joiningDate' => now()->subYears(2)->toDateString(),
+            'joiningDate' => now()->subWeek()->toDateString(),
             'status' => 'active',
             'isActive' => true,
             'uid' => $loginId,

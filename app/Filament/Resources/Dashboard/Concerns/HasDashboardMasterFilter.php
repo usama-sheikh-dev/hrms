@@ -4,23 +4,19 @@ namespace App\Filament\Resources\Dashboard\Concerns;
 
 use Carbon\Carbon;
 use Livewire\Attributes\Renderless;
-use Livewire\Attributes\Url;
 
 trait HasDashboardMasterFilter
 {
-    #[Url]
+    // Keep filter state on the Livewire component only.
+    // #[Url] sync was remorphing the dashboard after Apply and resetting charts/selects.
     public ?string $masterFilterActiveMode = null;
 
-    #[Url]
     public ?string $masterFilterQuickRange = null;
 
-    #[Url]
     public ?string $masterFilterMonthYear = null;
 
-    #[Url]
     public ?string $masterFilterCustomFrom = null;
 
-    #[Url]
     public ?string $masterFilterCustomTo = null;
 
     public ?string $draftMasterFilterMode = null;

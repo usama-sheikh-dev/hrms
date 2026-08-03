@@ -66,8 +66,17 @@
             function moveToBody() {
                 var el = panel();
                 if (!el) return;
-                if (el.parentElement !== document.body) {
-                    document.body.appendChild(el);
+                if (el.parentElement === document.body) return;
+
+                // Moving an Alpine root breaks nested reactivity (dropdown label stuck).
+                // Destroy → move → re-init so x-model / selectedTitle keep working.
+                var hadAlpine = !!(el._x_dataStack && el._x_dataStack.length);
+                if (hadAlpine && window.Alpine && typeof window.Alpine.destroyTree === 'function') {
+                    try { window.Alpine.destroyTree(el); } catch (e) {}
+                }
+                document.body.appendChild(el);
+                if (hadAlpine && window.Alpine && typeof window.Alpine.initTree === 'function') {
+                    try { window.Alpine.initTree(el); } catch (e) {}
                 }
             }
 

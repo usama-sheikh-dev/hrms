@@ -64,9 +64,9 @@
 
             <x-alert
 
-                type="{{ $this->alertType ?? '' }}"
+                :type="$this->alertType ?? ''"
 
-                message="{{ $this->alertMessage ?? '' }}"
+                :message="$this->alertMessage ?? ''"
 
                 :dismissible="true"
 

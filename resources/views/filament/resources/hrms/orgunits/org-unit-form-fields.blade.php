@@ -25,16 +25,17 @@
         ->orderBy('name')
         ->pluck('name', 'id');
 
+    $subOfficeOptions = HrmsOrgUnit::query()
+        ->active()
+        ->where('level', HrmsOrganogram::LEVEL_SUB_OFFICE)
+        ->orderBy('name')
+        ->pluck('name', 'id');
+
     $isWingLevel = $level === HrmsOrganogram::LEVEL_WING;
     $isSectionLevel = $level === HrmsOrganogram::LEVEL_SECTION;
     $isDeputyDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_1;
     $isAssistantDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_2;
     $usesWingDirectorCascade = $isDeputyDirectorLevel || $isAssistantDirectorLevel;
-    // Wings / Directors / DDs: Head + Regional only. ADs also allow Sub Office.
-    $isHqRegionalOnly = $isWingLevel || $isSectionLevel || $isDeputyDirectorLevel;
-    if ($isHqRegionalOnly && $officeScope === HrmsOfficeScope::SUB_OFFICE) {
-        $officeScope = HrmsOfficeScope::HEAD_OFFICE;
-    }
 
     $cascadeWingId = $this->data['cascadeWingId'] ?? null;
     $cascadeSectionId = $this->data['cascadeSectionId'] ?? null;
@@ -74,7 +75,13 @@
     $parentOptions = collect();
     if ($level === HrmsOrganogram::LEVEL_SUB_OFFICE) {
         $parentOptions = $regionalOfficeOptions;
-    } elseif ($usesOfficeScope && ! $isWingLevel && ! $usesWingDirectorCascade) {
+    } elseif ($isWingLevel) {
+        $parentOptions = match ($officeScope) {
+            HrmsOfficeScope::REGIONAL_OFFICE => $regionalOfficeOptions,
+            HrmsOfficeScope::SUB_OFFICE => $subOfficeOptions,
+            default => collect(),
+        };
+    } elseif ($usesOfficeScope && ! $usesWingDirectorCascade) {
         $parentOptions = HrmsOrgUnit::query()
             ->active()
             ->where('level', HrmsOrganogram::parentLevelFor($level))
@@ -99,10 +106,15 @@
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
 
-    $officeScopeOptions = match (true) {
-        $isAssistantDirectorLevel => HrmsOfficeScope::assistantDirectorDropdownOptions(),
-        $isHqRegionalOnly => HrmsOfficeScope::hqRegionalDropdownOptions(),
-        default => HrmsOfficeScope::dropdownOptions(),
+    $officeScopeOptions = HrmsOfficeScope::organogramDropdownOptions();
+    $wingNeedsParentPicker = $isWingLevel && in_array($officeScope, [
+        HrmsOfficeScope::REGIONAL_OFFICE,
+        HrmsOfficeScope::SUB_OFFICE,
+    ], true);
+    $wingParentLabel = match ($officeScope) {
+        HrmsOfficeScope::REGIONAL_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE],
+        HrmsOfficeScope::SUB_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE],
+        default => __('Parent'),
     };
 @endphp
 
@@ -133,10 +145,33 @@
         </div>
     @endif
 
-    @if($isWingLevel)
+    @if($isWingLevel && \App\Support\HrmsOfficeScope::isHeadOfficeLike($officeScope))
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
             <label class="ti-form-label mb-1">{{ __('Head') }}</label>
             <input type="text" class="form-control bg-slate-50" value="{{ $headName }}" readonly disabled>
+        </div>
+    @endif
+
+    @if($wingNeedsParentPicker)
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
+            <label for="org-unit-wing-parent" class="ti-form-label mb-1">
+                {{ $wingParentLabel }}
+                <span class="text-danger">*</span>
+            </label>
+            <select
+                id="org-unit-wing-parent"
+                wire:model="data.parentId"
+                class="ti-form-select w-full"
+                required
+            >
+                <option value="">— {{ __('Select') }} —</option>
+                @foreach($parentOptions as $parentId => $parentName)
+                    <option value="{{ $parentId }}">{{ $parentName }}</option>
+                @endforeach
+            </select>
+            @error('data.parentId')
+                <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
+            @enderror
         </div>
     @endif
 

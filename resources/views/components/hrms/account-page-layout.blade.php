@@ -11,8 +11,8 @@
             <x-reusable-page-breadcrumb :current="$pageTitle" class="mb-4 pt-1" />
 
             <x-alert
-                type="{{ $alertType ?? '' }}"
-                message="{{ $alertMessage ?? '' }}"
+                :type="$alertType ?? ''"
+                :message="$alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />

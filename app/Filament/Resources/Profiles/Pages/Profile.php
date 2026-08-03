@@ -83,11 +83,14 @@ class Profile extends Page
     public function mount(): void
     {
         $this->hydrateFromUser(Auth::user());
+        $this->refreshHrmsEmployeeForProfile();
 
         $tab = request()->query('tab');
         if (in_array($tab, ['account', 'employee', 'records'], true)) {
             $this->profileTab = $tab;
         }
+
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function setProfileTab(string $tab): void
@@ -96,9 +99,40 @@ class Profile extends Page
             $this->profileTab = $tab;
         }
 
-        if ($tab === 'records') {
-            $this->dispatch('hrms-flatpickr-refresh');
+        $this->refreshHrmsEmployeeForProfile();
+        $this->dispatch('hrms-flatpickr-refresh');
+    }
+
+    /**
+     * Employee record with the same relations used on View Employee (13 modules).
+     */
+    public function profileEmployee(): ?HrmsEmployee
+    {
+        if (! $this->hrmsEmployee instanceof HrmsEmployee) {
+            return null;
         }
+
+        $this->hrmsEmployee->loadMissing(HrmsEmployeeViewData::relations());
+
+        return $this->hrmsEmployee;
+    }
+
+    protected function refreshHrmsEmployeeForProfile(): void
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return;
+        }
+
+        $employee = HrmsEmployeeViewData::forLoginUser((int) $user->getAuthIdentifier());
+        if (! $employee) {
+            return;
+        }
+
+        $this->hrmsEmployee = $employee;
+        $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
+        $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
+        $this->showHrmsEmployeeDetails = true;
     }
 
     public function addServiceRecord(): void

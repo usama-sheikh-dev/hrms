@@ -15,7 +15,6 @@ use Filament\Pages\Page;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Renderless;
-use Livewire\Attributes\Url;
 
 class Dashboard extends Page
 {
@@ -42,10 +41,9 @@ class Dashboard extends Page
     /** @var array<string, mixed> */
     public array $registrationGeoData = [];
 
-    #[Url]
+    // Not URL-bound — URL sync remorphed the dashboard and reset filtered charts.
     public ?string $fromDate = null;
 
-    #[Url]
     public ?string $toDate = null;
 
     protected static string $routePath = 'dashboard';
@@ -87,10 +85,11 @@ class Dashboard extends Page
 
     /**
      * Show dashboard filters for all HRMS portal roles (Admin / Director / AD-I / AD-II).
+     * Do not gate on the named dashboard route — Livewire AJAX uses livewire.update.
      */
     public function canShowMasterFilter(): bool
     {
-        if (! request()->routeIs('filament.admin.pages.dashboard') || request()->has('v1')) {
+        if (request()->has('v1')) {
             return false;
         }
 
@@ -115,10 +114,11 @@ class Dashboard extends Page
         $customTo = $this->masterFilterCustomTo;
 
         if (filled($customFrom) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $customFrom)) {
-            $customFrom = Carbon::parse($customFrom)->format('d-m-Y');
+            // Keep ISO for native <input type="date"> hydration.
+            $customFrom = Carbon::parse($customFrom)->format('Y-m-d');
         }
         if (filled($customTo) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $customTo)) {
-            $customTo = Carbon::parse($customTo)->format('d-m-Y');
+            $customTo = Carbon::parse($customTo)->format('Y-m-d');
         }
 
         return [
@@ -212,7 +212,11 @@ class Dashboard extends Page
 
         $this->refreshLiveHrmsKpiMetrics();
 
-        return $this->buildMasterFilterDashboardPayload();
+        $payload = $this->buildMasterFilterDashboardPayload();
+        // Browser event is more reliable than relying only on $wire.call() return value.
+        $this->dispatch('hrms-dashboard-filter-updated', payload: $payload);
+
+        return $payload;
     }
 
     #[Renderless]
@@ -230,7 +234,10 @@ class Dashboard extends Page
         $this->resetErrorBag();
         $this->refreshLiveHrmsKpiMetrics();
 
-        return $this->buildMasterFilterDashboardPayload();
+        $payload = $this->buildMasterFilterDashboardPayload();
+        $this->dispatch('hrms-dashboard-filter-updated', payload: $payload);
+
+        return $payload;
     }
 
     /**
@@ -249,15 +256,33 @@ class Dashboard extends Page
 
         $upperPrimary = $isSubstitute
             ? number_format((int) ($houseMedicalTotals['medicalBalance'] ?? 0))
-            : 'RS. '.number_format((float) ($houseMedicalTotals['medicalBalance'] ?? 0), 2);
+            : number_format((float) ($houseMedicalTotals['medicalBalance'] ?? 0), 2);
         $lowerPrimary = $isSubstitute
             ? number_format((int) ($houseMedicalTotals['houseBalance'] ?? 0))
-            : 'RS. '.number_format((float) ($houseMedicalTotals['houseBalance'] ?? 0), 2);
+            : number_format((float) ($houseMedicalTotals['houseBalance'] ?? 0), 2);
 
         $medicalTrend = $houseMedicalTrends['medical'] ?? ['labels' => [], 'series' => ['balance' => []]];
         $houseTrend = $houseMedicalTrends['house'] ?? ['labels' => [], 'series' => ['balance' => []]];
 
         $filtered = $this->isMasterFilterDateScoped();
+        $employeesOverview = $keyMetrics['hrmsEmployeesOverview'] ?? [];
+        $genderOverview = $keyMetrics['hrmsGenderOverview'] ?? [];
+        $sanctionedOverview = $keyMetrics['hrmsSanctionedStrengthOverview'] ?? [];
+        $jobsOverview = $keyMetrics['hrmsJobsOverview'] ?? [];
+        $visitStatus = $keyMetrics['visitStatus'] ?? [];
+
+        $widgetInstGovt = (int) ($employeesOverview['active'] ?? 0);
+        $widgetInstPrivate = (int) ($employeesOverview['inactive'] ?? 0);
+        $widgetInstTotal = (int) ($employeesOverview['total'] ?? ($widgetInstGovt + $widgetInstPrivate));
+        $widgetCertReg = (int) ($genderOverview['male'] ?? 0);
+        $widgetCertAff = (int) ($genderOverview['female'] ?? 0);
+        $widgetCertPending = (int) ($genderOverview['others'] ?? 0);
+        $widgetCertTotal = (int) ($genderOverview['total'] ?? ($widgetCertReg + $widgetCertAff + $widgetCertPending));
+        $widgetFeePaid = (int) ($sanctionedOverview['filled'] ?? 0);
+        $widgetFeePending = (int) ($sanctionedOverview['vacant'] ?? 0);
+        $widgetFeeTotal = (int) ($sanctionedOverview['total'] ?? ($widgetFeePaid + $widgetFeePending));
+        $jobsPublished = (int) ($jobsOverview['published'] ?? 0);
+        $jobsDraft = (int) ($jobsOverview['draft'] ?? 0);
 
         return [
             'summary' => $this->getMasterFilterSummary(),
@@ -268,13 +293,20 @@ class Dashboard extends Page
                 : 'New Employees In Last 30 Days',
             'kpiValues' => [
                 'carousel-card-applications' => (int) ($adminKpis['applications'] ?? 0),
+                'carousel-card-visit-pending' => (int) ($jobsOverview['total'] ?? 0),
                 'carousel-card-on-deputation' => (int) ($adminKpis['on_deputation'] ?? 0),
                 'carousel-card-open-positions' => (int) ($adminKpis['open_positions'] ?? 0),
-                // Jobs / headcount snapshots stay unfiltered — omitted on purpose.
             ],
+            'jobsSubline' => 'Total Jobs · Published '.number_format($jobsPublished).' | Draft '.number_format($jobsDraft),
             'budget' => [
                 'upperPrimary' => $upperPrimary,
                 'lowerPrimary' => $lowerPrimary,
+                'upperSecondary' => $isSubstitute
+                    ? number_format((int) ($houseMedicalTotals['medicalTotal'] ?? 0))
+                    : number_format((float) ($houseMedicalTotals['medicalBudget'] ?? 0), 2),
+                'lowerSecondary' => $isSubstitute
+                    ? number_format((int) ($houseMedicalTotals['houseTotal'] ?? 0))
+                    : number_format((float) ($houseMedicalTotals['houseBudget'] ?? 0), 2),
                 'medicalTrends' => [
                     'labels' => $medicalTrend['labels'] ?? [],
                     'series' => ['total' => $medicalTrend['series']['balance'] ?? []],
@@ -284,9 +316,29 @@ class Dashboard extends Page
                     'series' => ['total' => $houseTrend['series']['balance'] ?? []],
                 ],
             ],
+            'widgetMetrics' => [
+                'institutes' => [
+                    'govt' => $widgetInstGovt,
+                    'private' => $widgetInstPrivate,
+                    'total' => $widgetInstTotal,
+                ],
+                'certificates' => [
+                    'registration' => $widgetCertReg,
+                    'affiliation' => $widgetCertAff,
+                    'pending' => $widgetCertPending,
+                    'total' => $widgetCertTotal,
+                ],
+                'feeChallans' => [
+                    'paid' => $widgetFeePaid,
+                    'pending' => $widgetFeePending,
+                    'total' => $widgetFeeTotal,
+                ],
+            ],
             'charts' => [
                 'registrationTrends' => $keyMetrics['registrationTrends'] ?? [],
                 'qabPerformanceOverview' => $keyMetrics['qabPerformanceOverview'] ?? [],
+                'visitStatus' => $visitStatus,
+                'feeCollectionTrends' => $keyMetrics['feeCollectionTrends'] ?? [],
             ],
         ];
     }
@@ -348,20 +400,30 @@ class Dashboard extends Page
         ];
 
         $strength = HrmsDashboardMetrics::sanctionedStrengthDataCheck();
+        $dataRows = collect($strength['rows'] ?? [])->filter(
+            static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'data'
+        );
         $grand = collect($strength['rows'] ?? [])->first(
             static fn ($row): bool => is_array($row) && ($row['rowType'] ?? '') === 'grand_total'
         );
-        $filled = (int) (is_array($grand) ? ($grand['filled'] ?? 0) : 0);
-        $vacant = (int) (is_array($grand) ? ($grand['vacant'] ?? 0) : 0);
+
+        // Same formula as the sanctioned-strength table (all posts):
+        // Filled = Regular + Deputation, Vacant = Sanctioned − Filled.
+        $regular = (int) (is_array($grand) ? ($grand['regular'] ?? $dataRows->sum('regular')) : $dataRows->sum('regular'));
+        $deputation = (int) (is_array($grand) ? ($grand['deputation'] ?? $dataRows->sum('deputation')) : $dataRows->sum('deputation'));
+        $filled = (int) (is_array($grand) ? ($grand['filled'] ?? ($regular + $deputation)) : ($regular + $deputation));
+        $vacant = (int) (is_array($grand) ? ($grand['vacant'] ?? $dataRows->sum('vacant')) : $dataRows->sum('vacant'));
         $sanctioned = (int) (is_array($grand) ? ($grand['sanctioned'] ?? ($filled + $vacant)) : ($filled + $vacant));
 
         $this->keyMetrics['hrmsSanctionedStrengthOverview'] = [
             'total' => $sanctioned,
+            'regular' => $regular,
+            'deputation' => $deputation,
             'filled' => $filled,
             'vacant' => $vacant,
         ];
-        $this->keyMetrics['hrmsGenderOverview'] = HrmsDashboardMetrics::employeesByGender($employeeIds);
-        $this->keyMetrics['visitStatus'] = HrmsDashboardMetrics::employeesByEmployeeTypeMap($employeeIds);
+        $this->keyMetrics['hrmsGenderOverview'] = HrmsDashboardMetrics::employeesByGender($employeeIds, $from, $to);
+        $this->keyMetrics['visitStatus'] = HrmsDashboardMetrics::employeesByEmployeeTypeMap($employeeIds, $from, $to);
 
         if ($budgetMode === 'house_medical') {
             $this->keyMetrics['hrmsHouseMedicalTotals'] = HrmsDashboardMetrics::houseMedicalTotals($from, $to);

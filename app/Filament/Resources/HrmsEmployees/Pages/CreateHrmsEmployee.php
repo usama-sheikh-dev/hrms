@@ -6,6 +6,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeAppointmentPeriodWriter;
@@ -151,11 +152,31 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected function afterCreate(): void
     {
-        if ($this->record) {
-            HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
-
-            app(HrmsEmployeeNotificationService::class)->notifyEmployeeCreated($this->record);
+        if (! $this->record) {
+            return;
         }
+
+        HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
+
+        $credentials = HrmsEmployeeLoginProvisioner::pullLastCredentials();
+        if ($credentials === null && ! filled($this->record->uid)) {
+            try {
+                $credentials = app(HrmsEmployeeLoginProvisioner::class)
+                    ->provisionIfNeeded($this->record);
+            } catch (\Throwable) {
+                $credentials = null;
+            }
+        }
+
+        app(HrmsEmployeeNotificationService::class)->notifyEmployeeCreated(
+            $this->record,
+            $credentials !== null
+                ? [
+                    'username' => $credentials['username'],
+                    'password' => $credentials['password'],
+                ]
+                : null,
+        );
     }
 
     protected function beforeValidate(): void
@@ -170,7 +191,7 @@ class CreateHrmsEmployee extends CreateRecord
         $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+            if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
                 $message = NavttcHqHierarchy::validateSelection(
                     $roleCode,
                     $this->data['navttcWing'] ?? null,
@@ -188,7 +209,7 @@ class CreateHrmsEmployee extends CreateRecord
             return;
         }
 
-        if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+        if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
             $message = HrmsEmployeeRoleOrgPlacement::validateSelection(
                 $roleCode,
                 $this->data['orgWingId'] ?? null,

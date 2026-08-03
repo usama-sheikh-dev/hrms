@@ -14,9 +14,11 @@ use Illuminate\Support\Facades\Auth;
  * AD-I / AD-II portal access: employment-type ownership + manager hierarchy scoping.
  *
  * AD-I: Regular, Deputation, Resource Person, Contract (SPPS)
- * AD-II: Short Term, Contract (PSDP), House Requisition, Medical Reimbursement
+ * AD-II: Short Term, Contract (PSDP), House Requisition, Medical Reimbursement,
+ *        Leave Management + Attendance (employment-type scoped; no leave approve)
  * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard
- * Hidden from both ADs (sidebar): Organization, Job Postings, Attendance, Leave, Settings
+ * Hidden from both ADs (sidebar): Organization, Job Postings, Settings
+ * Hidden from AD-I only: Attendance, Leave (AD-II has these modules)
  * Settings: Administrator (full) + Director (read-only via permissions)
  * Dashboard: same card layout for all portals; ADs get employment-type scoped KPIs;
  * AD-I fills House/Medical slots with leave/headcount substitutes.
@@ -116,12 +118,29 @@ final class HrmsAdPortalAccess
     }
 
     /**
-     * Organization / Jobs / Attendance / Leave — never shown to AD-I / AD-II.
+     * Organization / Jobs — never shown to AD-I / AD-II.
+     * Attendance / Leave — available to AD-II (and Admin/Director) when permission allows; hidden from AD-I.
      */
     public static function canAccessAdminModuleNav(string $permissionCode, ?User $user = null): bool
     {
         $user = self::user($user);
-        if (! $user || self::isAssistantDirector($user)) {
+        if (! $user) {
+            return false;
+        }
+
+        if (Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        if (in_array($permissionCode, ['HRMS_ATTENDANCE', 'HRMS_LEAVE'], true)) {
+            if (self::isAdI($user)) {
+                return false;
+            }
+
+            return Hrms::can($user, $permissionCode, 'read');
+        }
+
+        if (self::isAssistantDirector($user)) {
             return false;
         }
 

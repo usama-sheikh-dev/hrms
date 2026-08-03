@@ -282,6 +282,18 @@ class HrmsPermissionsSeeder extends Seeder
                 'displayOrder' => 14,
                 'isActive' => 1,
             ],
+            [
+                'permissionId' => 8023,
+                'systemId' => $systemId,
+                'permissionName' => 'Budget Settings',
+                'permissionCode' => 'HRMS_BUDGET_SETTINGS',
+                'resourceType' => 'module',
+                'resourcePath' => '/admin/budget-settings',
+                'parentPermissionId' => null,
+                'description' => 'Manage Medical Reimbursement and House Requisition FY budgets',
+                'displayOrder' => 22,
+                'isActive' => 1,
+            ],
         ];
     }
 

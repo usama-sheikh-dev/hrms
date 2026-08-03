@@ -22,7 +22,7 @@ final class HrmsEmployeeNavttcHierarchyForm
     public static function schema(): array
     {
         $usesHeadOfficeNavttc = fn (callable $get): bool => NavttcHqHierarchy::isHqPostRole($get('roleLevelCode'))
-            && ($get('officeScope') ?? HrmsOfficeScope::HEAD_OFFICE) === HrmsOfficeScope::HEAD_OFFICE;
+            && HrmsOfficeScope::isHeadOfficeLike($get('officeScope') ?? HrmsOfficeScope::HEAD_OFFICE);
 
         return [
             ...HrmsOfficeScopeOrgForm::employeeCascadeFields(),

@@ -1,13 +1,17 @@
 @php
     use App\Models\HrmsEmployee;
+    use App\Support\HrmsAdPortalAccess;
     use App\Support\HrmsAttendanceFormOptions;
     use App\Support\HrmsAttendanceStatuses;
 
     $isAttendanceEdit = isset($this->record) && $this->record && $this->record->exists;
 
-    $employeeOptions = HrmsEmployee::query()
+    $employeeQuery = HrmsEmployee::query()
         ->where('isActive', true)
-        ->where('status', 'active')
+        ->where('status', 'active');
+    HrmsAdPortalAccess::constrainEmployeesQuery($employeeQuery);
+
+    $employeeOptions = $employeeQuery
         ->orderBy('fullName')
         ->get(['id', 'fullName', 'employeeCode'])
         ->map(fn ($e) => [

@@ -149,15 +149,15 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['officeScope'] = null;
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
-            $scope = $this->normalizeHqRegionalOfficeScope($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            $scope = $this->normalizeOrganogramOfficeScope($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
             $data['officeScope'] = $scope;
-            $data['parentId'] = HrmsOrganogram::headUnit()?->id;
+            $data['parentId'] = $this->resolveWingParentId($scope);
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
             );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
@@ -165,7 +165,7 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
             );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
@@ -173,7 +173,7 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
             );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
@@ -214,6 +214,10 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingScopeValues())];
+            $wingScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            if (in_array($wingScope, [HrmsOfficeScope::REGIONAL_OFFICE, HrmsOfficeScope::SUB_OFFICE], true)) {
+                $rules['data.parentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
+            }
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::sectionScopeValues())];
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
@@ -311,13 +315,24 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_HEAD));
     }
 
-    private function normalizeHqRegionalOfficeScope(?string $scope): string
+    private function normalizeOrganogramOfficeScope(?string $scope): string
     {
         $scope = (string) ($scope ?? HrmsOfficeScope::HEAD_OFFICE);
 
-        return in_array($scope, HrmsOfficeScope::hqRegionalScopeValues(), true)
+        return in_array($scope, HrmsOfficeScope::organogramScopeValues(), true)
             ? $scope
             : HrmsOfficeScope::HEAD_OFFICE;
+    }
+
+    private function resolveWingParentId(string $scope): ?int
+    {
+        if ($scope === HrmsOfficeScope::HEAD_OFFICE || $scope === HrmsOfficeScope::ADMIN_POOL) {
+            return HrmsOrganogram::headUnit()?->id;
+        }
+
+        return filled($this->data['parentId'] ?? null)
+            ? (int) $this->data['parentId']
+            : null;
     }
 
     private function resolveInheritedOfficeScope(?int $parentId): string

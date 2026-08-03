@@ -2,11 +2,22 @@
     use App\Support\HrmsEmployeeReportFilterCatalog;
 
     $records = $this->getEmployeeListRecords();
+    $catalogByKey = collect(HrmsEmployeeReportFilterCatalog::exportColumnCatalog())->keyBy('key');
+    $visibleColumns = collect($this->selectedExportColumns)
+        ->map(fn (string $key) => $catalogByKey->get($key))
+        ->filter(fn ($col) => is_array($col))
+        ->values();
+    $colspan = $visibleColumns->count() + 1; // + Actions
 @endphp
 
-<div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-hidden col-span-12">
+<div class="box hrms-ref-panel border border-slate-200/90 rounded-xl bg-white overflow-visible col-span-12">
     <div class="box-header border-b border-slate-100 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <h5 class="box-title mb-0 font-semibold">{{ __('Employee') }}</h5>
+        <div class="min-w-0">
+            <h5 class="box-title mb-0 font-semibold">{{ __('Employee report') }}</h5>
+            <p class="text-xs text-slate-500 mb-0 mt-1">
+                {{ __(':count matching employees', ['count' => number_format($records->total())]) }}
+            </p>
+        </div>
         <div class="flex flex-wrap items-center justify-end gap-2 ms-auto">
             <x-hrms.list-filter-search
                 :placeholder="__('Search employee name, code, email...')"
@@ -22,53 +33,40 @@
             >
                 <i class="ri-file-excel-2-line me-1" wire:loading.remove wire:target="exportCsv"></i>
                 <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="exportCsv"></i>
-                <span wire:loading.remove wire:target="exportCsv">{{ __('Excel') }}</span>
+                <span wire:loading.remove wire:target="exportCsv">{{ __('Download Excel Report') }}</span>
                 <span wire:loading wire:target="exportCsv">{{ __('Exporting…') }}</span>
             </button>
         </div>
     </div>
     <div class="box-body p-0">
-        <div class="data-table-wrapper relative min-h-[120px]">
-            <table class="ti-custom-table ti-striped-table data-table-component mb-0 w-full table-fixed">
+        <div class="data-table-wrapper relative min-h-[120px] overflow-x-auto">
+            <table class="ti-custom-table ti-striped-table data-table-component mb-0 w-full">
                 <thead class="bg-slate-50 border-b border-slate-100">
                     <tr>
-                        <th class="w-[38%] px-4 py-3 text-start cursor-pointer" wire:click="sortTableColumn('employee')">
-                            <div class="flex items-center gap-2">{{ __('Employee') }}
-                                @if($this->getSortDirection('employee') === 'asc')<i class="ri-arrow-up-s-line text-primary"></i>
-                                @elseif($this->getSortDirection('employee') === 'desc')<i class="ri-arrow-down-s-line text-primary"></i>
-                                @else<i class="ri-arrow-up-down-line text-gray-400"></i>@endif
-                            </div>
-                        </th>
-                        <th class="w-[32%] px-4 py-3 text-start cursor-pointer" wire:click="sortTableColumn('designation')">
-                            <div class="flex items-center gap-2">{{ __('Designation') }}
-                                @if($this->getSortDirection('designation') === 'asc')<i class="ri-arrow-up-s-line text-primary"></i>
-                                @elseif($this->getSortDirection('designation') === 'desc')<i class="ri-arrow-down-s-line text-primary"></i>
-                                @else<i class="ri-arrow-up-down-line text-gray-400"></i>@endif
-                            </div>
-                        </th>
-                        <th class="w-[18%] px-4 py-3 text-start cursor-pointer" wire:click="sortTableColumn('status')">
-                            <div class="flex items-center gap-2">{{ __('Status') }}
-                                @if($this->getSortDirection('status') === 'asc')<i class="ri-arrow-up-s-line text-primary"></i>
-                                @elseif($this->getSortDirection('status') === 'desc')<i class="ri-arrow-down-s-line text-primary"></i>
-                                @else<i class="ri-arrow-up-down-line text-gray-400"></i>@endif
-                            </div>
-                        </th>
-                        <th class="w-[12%] px-4 py-3 text-start">{{ __('Actions') }}</th>
+                        @foreach($visibleColumns as $column)
+                            <th class="px-4 py-3 text-start whitespace-nowrap">{{ $column['label'] }}</th>
+                        @endforeach
+                        <th class="px-4 py-3 text-start whitespace-nowrap">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
-                <tbody wire:loading.class="opacity-50" wire:target="searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,gotoPage,nextPage,previousPage,openEmployeeDetail,closeEmployeeDetail">
+                <tbody wire:loading.class="opacity-50" wire:target="searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,gotoPage,nextPage,previousPage,openEmployeeDetail,closeEmployeeDetail,selectedExportColumns">
                     @forelse($records as $employee)
                         <tr wire:key="emp-analytics-{{ $employee->id }}" class="border-t border-slate-100">
-                            <td class="px-4 py-3">
-                                <span class="font-medium text-slate-800">{{ $employee->full_name }}</span>
-                                <div class="text-xs text-textmuted truncate">{{ $employee->employeeCode }}</div>
-                            </td>
-                            <td class="px-4 py-3">
-                                <span class="block truncate" title="{{ $employee->designation?->name }}">{{ $employee->designation?->name ?? '—' }}</span>
-                            </td>
-                            <td class="px-4 py-3">
-                                @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $employee->status])
-                            </td>
+                            @foreach($visibleColumns as $column)
+                                @php
+                                    $key = $column['key'];
+                                    $value = HrmsEmployeeReportFilterCatalog::exportCellValue($employee, $key);
+                                @endphp
+                                <td class="px-4 py-3 {{ in_array($key, ['fullName', 'address', 'permanentAddress'], true) ? 'max-w-[16rem]' : '' }}">
+                                    @if($key === 'status')
+                                        @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $employee->status])
+                                    @elseif($key === 'fullName')
+                                        <span class="font-medium text-slate-800 whitespace-nowrap">{{ $value !== '' ? $value : '—' }}</span>
+                                    @else
+                                        <span class="block truncate whitespace-nowrap" title="{{ $value }}">{{ $value !== '' ? $value : '—' }}</span>
+                                    @endif
+                                </td>
+                            @endforeach
                             <td class="px-4 py-3">
                                 <x-hrms.table-row-actions
                                     :dropdown-id="'emp-analytics-actions-'.$employee->id"
@@ -88,8 +86,8 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-4 py-10 text-center text-slate-500">
-                                {{ __('No employee matches the selected filters.') }}
+                            <td colspan="{{ max($colspan, 1) }}" class="px-4 py-10 text-center text-slate-500">
+                                {{ __('No employees match the selected filters.') }}
                             </td>
                         </tr>
                     @endforelse

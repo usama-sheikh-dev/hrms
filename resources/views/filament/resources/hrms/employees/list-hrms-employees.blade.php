@@ -11,15 +11,15 @@
             </x-reusable-page-breadcrumb>
 
             <x-alert
-                type="{{ $this->alertType ?? '' }}"
-                message="{{ $this->alertMessage ?? '' }}"
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />
 
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
-                    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
+                    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible min-w-0 max-w-full">
                         <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
                             <x-hrms.list-filter-toolbar>
                                 <x-slot:fields>
@@ -30,7 +30,7 @@
                                             ['id' => 'inactive', 'name' => __('Inactive')],
                                         ]"
                                         wireModel="statusFilter"
-                                        placeholder="{{ __('Active') }}"
+                                        placeholder="{{ __('All') }}"
                                         searchPlaceholder="{{ __('Search status...') }}"
                                         :compact="true"
                                     />
@@ -44,36 +44,24 @@
                                 </x-slot:fields>
                                 <x-slot:actions>
                                     <x-hrms.list-filter-search placeholder="Search name, email, code..." :compact="true" />
-                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->designationFilter) || filled($this->sortColumn) || ($this->statusFilter ?? 'active') !== 'active'" />
+                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->designationFilter) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all'" />
                                 </x-slot:actions>
                             </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
-                        <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
+                        <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white min-w-0 max-w-full">
                             @php
                                 $employeesPaginator = $this->getTableRecords();
                             @endphp
-                            <div class="data-table-wrapper table-bordered overflow-x-auto relative min-h-[120px]">
-                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
+                            <div class="data-table-wrapper hrms-employees-table-wrap table-bordered overflow-x-auto overflow-y-visible relative min-h-[120px] w-full max-w-full min-w-0">
+                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-employees-table w-full">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('fullName')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Employee</span>
+                                                    <span>{{ __('Employee Name') }}</span>
                                                     @if($this->getSortDirection('fullName') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('fullName') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('empNumber')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('File Number') }}</span>
-                                                    @if($this->getSortDirection('empNumber') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('empNumber') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -123,18 +111,18 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveEducationAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveEmploymentTypeChangeAction,saveDocumentsAction,deleteEmployeeDocument,saveServiceRecordsAction,saveDeathCaseAction,deleteDeathCaseAction"
+                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveEducationAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveEmploymentTypeChangeAction,saveDocumentsAction,deleteEmployeeDocument,saveServiceRecordsAction,saveDeathCaseAction,deleteDeathCaseAction"
                                     >
                                         @forelse($employeesPaginator as $employee)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                                 <td class="font-medium">
                                                     <div>{{ $employee->full_name }}</div>
                                                     <div class="font-mono text-xs text-slate-500 mt-0.5">
+                                                        {{ filled($employee->empNumber) ? $employee->empNumber : '—' }}
+                                                    </div>
+                                                    <div class="font-mono text-xs text-slate-400 mt-0.5">
                                                         {{ $employee->employeeCode ? 'Code: '.$employee->employeeCode : 'Code: —' }}
                                                     </div>
-                                                </td>
-                                                <td class="font-mono text-sm text-slate-700">
-                                                    {{ filled($employee->empNumber) ? $employee->empNumber : '—' }}
                                                 </td>
                                                 <td class="text-sm">{{ $employee->email }}</td>
                                                 <td>{{ $employee->designation ? \App\Support\HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
@@ -188,39 +176,50 @@
                                                                 $statusActionLabel = $employeeIsActive ? __('Inactive') : __('Active');
                                                                 $statusActionTitle = $employeeIsActive ? __('Inactive') : __('Active');
                                                                 $statusActionMessage = $employeeIsActive
-                                                                    ? __('The employee will be marked inactive and removed from the active list. Their record is kept.')
-                                                                    : __('The employee will be marked active and shown in the active list again.');
+                                                                    ? __('The employee will be marked inactive. Their record stays visible in the list.')
+                                                                    : __('The employee will be marked active again.');
                                                                 $statusActionIcon = $employeeIsActive ? 'ri-user-unfollow-line' : 'ri-user-follow-line';
                                                                 $statusActionClass = $employeeIsActive ? 'ti-dropdown-item text-danger' : 'ti-dropdown-item text-success';
                                                                 $statusActionVariant = $employeeIsActive ? 'danger' : 'primary';
                                                             @endphp
                                                             <li>
-                                                                <a
-                                                                    href="javascript:void(0);"
-                                                                    role="button"
-                                                                    class="{{ $statusActionClass }}"
-                                                                    x-data="{ id: 'toggle-status-emp-{{ $employee->id }}', empId: {{ $employee->id }} }"
-                                                                    @click.prevent.stop="
-                                                                        const rid = id;
-                                                                        const eid = empId;
-                                                                        const handler = (e) => {
-                                                                            if (e?.detail?.id !== rid) return;
-                                                                            window.removeEventListener('confirmation-modal:result', handler);
-                                                                            if (e?.detail?.accepted) { $wire.toggleEmployeeStatus(eid); }
-                                                                        };
-                                                                        window.addEventListener('confirmation-modal:result', handler);
-                                                                        window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
-                                                                            id: rid,
-                                                                            title: @js($statusActionTitle),
-                                                                            message: @js($statusActionMessage),
-                                                                            acceptText: @js($statusActionLabel),
-                                                                            cancelText: 'Cancel',
-                                                                            variant: @js($statusActionVariant),
-                                                                        }}));
-                                                                    "
-                                                                >
-                                                                    <i class="{{ $statusActionIcon }} me-2"></i>{{ $statusActionLabel }}
-                                                                </a>
+                                                                @if($employeeIsActive)
+                                                                    <a
+                                                                        href="javascript:void(0);"
+                                                                        role="button"
+                                                                        class="{{ $statusActionClass }}"
+                                                                        wire:click.stop="openInactiveModal({{ $employee->id }})"
+                                                                    >
+                                                                        <i class="{{ $statusActionIcon }} me-2"></i>{{ $statusActionLabel }}
+                                                                    </a>
+                                                                @else
+                                                                    <a
+                                                                        href="javascript:void(0);"
+                                                                        role="button"
+                                                                        class="{{ $statusActionClass }}"
+                                                                        x-data="{ id: 'toggle-status-emp-{{ $employee->id }}', empId: {{ $employee->id }} }"
+                                                                        @click.prevent.stop="
+                                                                            const rid = id;
+                                                                            const eid = empId;
+                                                                            const handler = (e) => {
+                                                                                if (e?.detail?.id !== rid) return;
+                                                                                window.removeEventListener('confirmation-modal:result', handler);
+                                                                                if (e?.detail?.accepted) { $wire.toggleEmployeeStatus(eid); }
+                                                                            };
+                                                                            window.addEventListener('confirmation-modal:result', handler);
+                                                                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                id: rid,
+                                                                                title: @js($statusActionTitle),
+                                                                                message: @js($statusActionMessage),
+                                                                                acceptText: @js($statusActionLabel),
+                                                                                cancelText: 'Cancel',
+                                                                                variant: @js($statusActionVariant),
+                                                                            }}));
+                                                                        "
+                                                                    >
+                                                                        <i class="{{ $statusActionIcon }} me-2"></i>{{ $statusActionLabel }}
+                                                                    </a>
+                                                                @endif
                                                             </li>
                                                         @endif
                                                     </x-hrms.table-row-actions>
@@ -238,7 +237,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,disableEmployee"
+                                    wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
@@ -261,6 +260,7 @@
     </div>
 
     @include('filament.resources.hrms.employees.partials.employee-action-modals')
+    @include('filament.resources.hrms.employees.partials.inactive-employee-modal')
     <x-hrms.flatpickr-date-init />
 
     @include('filament.resources.hrms.partials.livewire-page-tail')

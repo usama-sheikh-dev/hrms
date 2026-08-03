@@ -177,9 +177,24 @@
                             </a>
                         </li>
                         @endif
+                        @if(\App\Filament\Pages\HrmsSanctionedStrength::canAccess())
+                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="sanctioned_strength" />
+                                <span class="side-menu__label">{{ __('Sanctioned Strength') }}</span>
+                            </a>
+                        </li>
+                        @endif
                         @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_REPORTS', 'read'))
-                        <li class="slide {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_REPORTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
+                        @php
+                            $currentPath = trim(request()->path(), '/');
+                            $reportsIndexUrl = \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_REPORTS);
+                            $reportsActive = $currentPath === 'admin/reports'
+                                || $currentPath === 'admin/'.\App\Support\HrmsRouting::PAGE_REPORTS
+                                || str_starts_with($currentPath, 'admin/reports/');
+                        @endphp
+                        <li class="slide {{ $reportsActive ? 'active' : '' }}">
+                            <a href="{{ $reportsIndexUrl }}" class="side-menu__item {{ $reportsActive ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="reports" />
                                 <span class="side-menu__label">{{ __('Reports') }}</span>
                             </a>
@@ -200,8 +215,13 @@
                                 @foreach(\App\Support\HrmsSettingsNav::items() as $settingsItem)
                                     @if(\App\Support\Hrms::can(auth()->user(), $settingsItem['permission'], 'read'))
                                         @php
-                                            $settingsActive = \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
-                                            $settingsUrl = \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);
+                                            $settingsIsPage = ($settingsItem['kind'] ?? 'resource') === 'page';
+                                            $settingsActive = $settingsIsPage
+                                                ? \App\Support\HrmsRouting::routeIsFilamentPage($settingsItem['slug'])
+                                                : \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
+                                            $settingsUrl = $settingsIsPage
+                                                ? \App\Support\HrmsRouting::pageUrl($settingsItem['slug'])
+                                                : \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);
                                         @endphp
                                         <li class="slide {{ $settingsActive ? 'active' : '' }}">
                                             <a href="{{ $settingsUrl }}" class="side-menu__item {{ $settingsActive ? 'active' : '' }}">

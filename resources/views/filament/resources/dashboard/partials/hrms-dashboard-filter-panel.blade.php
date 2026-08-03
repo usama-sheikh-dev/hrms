@@ -25,6 +25,44 @@
             : true,
     ];
 @endphp
+{{-- Alpine component must exist before this panel is initialized (Vite may load later). --}}
+<script>
+    window.hrmsDashboardFilterPanel = window.hrmsDashboardFilterPanel || function () {
+        return {
+            draft: { quickRange: '', monthYear: '', customFrom: '', customTo: '' },
+            appliedSummary: 'All values',
+            criteriaSummary: 'All values',
+            isDefault: true,
+            isApplying: false,
+            errors: {},
+            _clearing: false,
+            initFromConfig() {
+                var raw = this.$el && this.$el.getAttribute('data-hrms-dashboard-filter-config');
+                if (!raw) return;
+                try {
+                    var parsed = JSON.parse(raw);
+                    if (!this.draft || typeof this.draft !== 'object') this.draft = {};
+                    this.draft.quickRange = (parsed.draft && parsed.draft.quickRange) || '';
+                    this.draft.monthYear = (parsed.draft && parsed.draft.monthYear) || '';
+                    this.draft.customFrom = (parsed.draft && parsed.draft.customFrom) || '';
+                    this.draft.customTo = (parsed.draft && parsed.draft.customTo) || '';
+                    this.appliedSummary = parsed.appliedSummary || 'All values';
+                    this.isDefault = !!parsed.isDefault;
+                    this.criteriaSummary = this.appliedSummary;
+                } catch (e) {}
+            },
+            closePanel() { if (window.closeHrmsDashboardFilterPanel) window.closeHrmsDashboardFilterPanel(); },
+            applyFilters() { if (window.applyHrmsDashboardFilters) window.applyHrmsDashboardFilters(); },
+            resetFilters() { if (window.resetHrmsDashboardFilters) window.resetHrmsDashboardFilters(); },
+            updateCriteriaPreview() {},
+        };
+    };
+    document.addEventListener('alpine:init', function () {
+        if (!window.Alpine || window.__hrmsDashboardFilterAlpineInlineRegistered) return;
+        window.__hrmsDashboardFilterAlpineInlineRegistered = true;
+        window.Alpine.data('hrmsDashboardFilterPanel', window.hrmsDashboardFilterPanel);
+    });
+</script>
 <div id="hrms-dashboard-filter-panel"
     class="hs-overlay hidden ti-offcanvas ti-offcanvas-right hrms-dashboard-filter-panel !z-[10160]"
     tabindex="-1"
@@ -33,19 +71,8 @@
     data-hs-overlay-keyboard="true"
     wire:ignore
     data-hrms-dashboard-filter-config='@json($hrmsFilterPanelConfig)'
-    x-data="window.hrmsDashboardFilterPanel ? window.hrmsDashboardFilterPanel() : {
-        draft: { quickRange: '', monthYear: '', customFrom: '', customTo: '' },
-        appliedSummary: 'All values',
-        criteriaSummary: 'All values',
-        isDefault: true,
-        isApplying: false,
-        errors: {},
-        initFromConfig() {},
-        closePanel() { if (window.closeHrmsDashboardFilterPanel) window.closeHrmsDashboardFilterPanel(); },
-        applyFilters() {},
-        resetFilters() {}
-    }"
-    x-init="typeof initFromConfig === 'function' && initFromConfig()">
+    x-data="hrmsDashboardFilterPanel()"
+    x-init="initFromConfig()">
     <div class="ti-offcanvas-header border-b border-defaultborder dark:border-defaultborder/10 px-4 py-3 shrink-0">
         <h6 id="hrms-dashboard-filter-panel-title" class="ti-offcanvas-title !text-[1.125rem] !font-semibold mb-0 text-defaulttextcolor dark:text-defaulttextcolor/90">
             {{ __('Dashboard Filters') }}
@@ -69,31 +96,32 @@
 
         <div class="px-4 py-4 space-y-5 hrms-dashboard-filter-fields">
             <div>
-                <label class="ti-form-label" for="hrms-dashboard-filter-quick-range">{{ __('Quick Date Range') }}</label>
-                <select id="hrms-dashboard-filter-quick-range"
-                    class="ti-form-select form-control hrms-dashboard-filter-select"
-                    x-model="draft.quickRange">
-                    <option value="">{{ __('Select preset') }}</option>
-                    @foreach ($hrmsFilterQuickOptions as $option)
-                        <option value="{{ $option['id'] }}">{{ $option['name'] }}</option>
-                    @endforeach
-                </select>
+                <label class="ti-form-label">{{ __('Quick Date Range') }}</label>
+                <div id="hrms-dashboard-filter-quick-range-dropdown">
+                    <x-reusable-dropdown
+                        :options="$hrmsFilterQuickOptions"
+                        valueField="id"
+                        displayField="name"
+                        placeholder="Select preset"
+                        searchPlaceholder="Search presets..."
+                        alpineModel="draft.quickRange"
+                        :initialValue="$hrmsFilterPanelConfig['draft']['quickRange'] ?? ''"
+                        colSpan=""
+                    />
+                </div>
+                {{-- Mirror only — dropdown owns x-model. Do not bind a second x-model here. --}}
+                <input type="hidden" id="hrms-dashboard-filter-quick-range" value="">
                 <p class="text-danger text-xs mt-1" x-show="errors.quickRange" x-text="errors.quickRange" x-cloak></p>
             </div>
 
             <div>
                 <label class="ti-form-label" for="hrms-dashboard-filter-month-year">{{ __('Month & Year') }}</label>
-                <div class="relative">
-                    <input type="month"
-                        id="hrms-dashboard-filter-month-year"
-                        class="form-control hrms-dashboard-filter-month-input"
-                        max="{{ now()->format('Y-m') }}"
-                        x-model="draft.monthYear"
-                        x-ref="monthYearInput">
-                    <span class="hrms-dashboard-filter-input-icon" aria-hidden="true">
-                        <i class="ri-calendar-line"></i>
-                    </span>
-                </div>
+                <input type="month"
+                    id="hrms-dashboard-filter-month-year"
+                    class="form-control hrms-dashboard-filter-month-input"
+                    max="{{ now()->format('Y-m') }}"
+                    x-model="draft.monthYear"
+                    x-ref="monthYearInput">
                 <p class="text-danger text-xs mt-1" x-show="errors.monthYear" x-text="errors.monthYear" x-cloak></p>
             </div>
 
@@ -102,20 +130,20 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="ti-form-label text-xs mb-1" for="hrms-dashboard-filter-custom-from">{{ __('From Date') }}</label>
-                        <input type="text"
+                        <input type="date"
                             id="hrms-dashboard-filter-custom-from"
                             class="form-control hrms-dashboard-filter-date-input"
-                            placeholder="dd-mm-yyyy"
-                            readonly
+                            max="{{ now()->format('Y-m-d') }}"
+                            x-model="draft.customFrom"
                             x-ref="customFromInput">
                     </div>
                     <div>
                         <label class="ti-form-label text-xs mb-1" for="hrms-dashboard-filter-custom-to">{{ __('To Date') }}</label>
-                        <input type="text"
+                        <input type="date"
                             id="hrms-dashboard-filter-custom-to"
                             class="form-control hrms-dashboard-filter-date-input"
-                            placeholder="dd-mm-yyyy"
-                            readonly
+                            max="{{ now()->format('Y-m-d') }}"
+                            x-model="draft.customTo"
                             x-ref="customToInput">
                     </div>
                 </div>

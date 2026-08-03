@@ -94,6 +94,31 @@
         #nvqf-dashboard-root .hrms-ad-deputation-spark .apexcharts-canvas {
             margin-inline-start: 0 !important;
         }
+        #nvqf-dashboard-root .hrms-budget-trend-chart {
+            width: 140px;
+            min-width: 120px;
+            min-height: 70px;
+            margin-inline-end: 0.5rem;
+            align-self: flex-end;
+        }
+        #nvqf-dashboard-root .hrms-budget-trend-chart .apexcharts-canvas {
+            margin-inline-start: 0 !important;
+        }
+        #nvqf-dashboard-root .hrms-budget-card-balance-label {
+            font-size: 1.25rem;
+            font-weight: 700;
+            line-height: 1.2;
+            color: inherit;
+        }
+        #nvqf-dashboard-root .hrms-budget-card-mask-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            line-height: 1.2;
+            padding-bottom: 0.25rem;
+        }
     </style>
 @endpush
 
@@ -242,6 +267,50 @@
                 #nvqf-dashboard-root #qab-performance-overview-table thead th.text-center,
                 #nvqf-dashboard-root #qab-performance-overview-table tbody td.text-center {
                     text-align: center !important;
+                }
+                /* Leave Trends: allow Apex tooltip above the plot; scroll legend / wide charts */
+                #nvqf-dashboard-root .leave-trends-box {
+                    overflow: visible !important;
+                }
+                #nvqf-dashboard-root .leave-trends-box-body,
+                #nvqf-dashboard-root .leave-trends-box .cedefop-bar-block,
+                #nvqf-dashboard-root #qab-performance-overview-chart-view {
+                    overflow: visible !important;
+                }
+                #nvqf-dashboard-root .leave-trends-chart-scroll {
+                    position: relative;
+                    overflow: visible;
+                }
+                #nvqf-dashboard-root .leave-trends-chart-scroll--x {
+                    overflow-x: auto;
+                    overflow-y: hidden;
+                    padding-bottom: 0.25rem;
+                    -webkit-overflow-scrolling: touch;
+                    scrollbar-width: thin;
+                }
+                #nvqf-dashboard-root .leave-trends-chart .apexcharts-canvas,
+                #nvqf-dashboard-root .leave-trends-chart .apexcharts-svg {
+                    overflow: visible !important;
+                }
+                #nvqf-dashboard-root .leave-trends-chart .apexcharts-tooltip {
+                    z-index: 70 !important;
+                    opacity: 1 !important;
+                    pointer-events: none;
+                }
+                #nvqf-dashboard-root .leave-trends-chart .apexcharts-tooltip.apexcharts-active {
+                    opacity: 1 !important;
+                }
+                #nvqf-dashboard-root .leave-trends-chart .apexcharts-xaxistooltip,
+                #nvqf-dashboard-root .leave-trends-chart .apexcharts-yaxistooltip {
+                    z-index: 71 !important;
+                }
+                #nvqf-dashboard-root .leave-trends-chart .apexcharts-legend {
+                    max-height: 64px;
+                    overflow-x: hidden !important;
+                    overflow-y: auto !important;
+                    flex-wrap: wrap !important;
+                    scrollbar-width: thin;
+                    padding: 0 4px;
                 }
                 /* Center: ISCED Wise Enrollment — Enrollment column (overrides td.text-end from cached JS) */
                 #nvqf-dashboard-root #isced-table thead th:nth-child(2),
@@ -832,7 +901,7 @@
                                                                 <p class="text-textmuted dark:text-textmuted/50 text-sm mb-0">{{ $kpiCard['label'] }}</p>
                                                             @endif
                                                             @if(! empty($kpiCard['subline']))
-                                                                <p class="text-textmuted dark:text-textmuted/50 text-xs mb-0 mt-1">{{ $kpiCard['subline'] }}</p>
+                                                                <p class="text-textmuted dark:text-textmuted/50 text-xs mb-0 mt-1" @if(($kpiCard['dataId'] ?? '') === 'carousel-card-visit-pending') data-id="carousel-card-jobs-subline" @endif>{{ $kpiCard['subline'] }}</p>
                                                             @endif
                                                         </div>
                                                     </a>
@@ -1294,13 +1363,23 @@
 
                     <!-- Sanctioned Strength + Employees + Gender + House/Medical (single row) -->
                     <div class="grid grid-cols-12 gap-x-6 mb-2 mt-0 items-stretch hrms-metrics-equal-row">
-                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full" data-master-filter-exclude="true">
-                            <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
+                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
+                            @php
+                                $sanctionedStrengthUrl = \App\Filament\Pages\HrmsSanctionedStrength::getUrl();
+                            @endphp
+                            <a
+                                href="{{ $sanctionedStrengthUrl }}"
+                                class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card no-underline text-inherit hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 transition-shadow"
+                                aria-label="{{ __('View sanctioned strength details') }}"
+                            >
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
                                         <i class="ti ti-building-bank text-primary"></i>
                                         Sanctioned Strength
                                     </div>
+                                    <span class="ti-btn ti-btn-light btn-wave text-textmuted dark:text-textmuted/50 ti-btn-sm pointer-events-none">
+                                        {{ __('View') }}<i class="ti ti-arrow-narrow-right ms-1"></i>
+                                    </span>
                                 </div>
                                 <div class="box-body p-0 flex flex-col flex-1">
                                     <div id="balanceAnalysis" class="registration-admin-widget-chart flex flex-1 min-h-[232px] w-full items-center justify-center" data-center-label="Total" data-widget-metrics='@json($widgetFeeChallansMetrics)'></div>
@@ -1317,9 +1396,9 @@
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+                            </a>
                         </div>
-                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full" data-master-filter-exclude="true">
+                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
                             <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
@@ -1348,7 +1427,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full" data-master-filter-exclude="true">
+                        <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
                             <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
@@ -1384,18 +1463,26 @@
                                 $budgetIsSubstitute = (($budgetPack['mode'] ?? 'house_medical') === 'ad_substitutes');
                                 $houseMedicalTotals = $keyMetrics['hrmsHouseMedicalTotals'] ?? [
                                     'medicalTotal' => 0,
+                                    'medicalBudget' => 0,
                                     'medicalBalance' => 0,
                                     'houseTotal' => 0,
+                                    'houseBudget' => 0,
                                     'houseBalance' => 0,
                                 ];
                                 $houseMedicalTrends = $keyMetrics['hrmsHouseMedicalBalanceTrends'] ?? [
                                     'medical' => ['labels' => [], 'series' => ['balance' => []]],
                                     'house' => ['labels' => [], 'series' => ['balance' => []]],
                                 ];
-                                $medicalTotalAmount = (float) ($houseMedicalTotals['medicalTotal'] ?? 0);
+                                // Admin: Total = FY budget; masked primary = remaining (budget − claims).
+                                // AD substitute cards keep count-style totals from the substitute pack.
                                 $medicalRemaining = (float) ($houseMedicalTotals['medicalBalance'] ?? 0);
-                                $houseTotalAmount = (float) ($houseMedicalTotals['houseTotal'] ?? 0);
                                 $houseRemaining = (float) ($houseMedicalTotals['houseBalance'] ?? 0);
+                                $medicalTotalAmount = $budgetIsSubstitute
+                                    ? (float) ($houseMedicalTotals['medicalTotal'] ?? 0)
+                                    : (float) ($houseMedicalTotals['medicalBudget'] ?? 0);
+                                $houseTotalAmount = $budgetIsSubstitute
+                                    ? (float) ($houseMedicalTotals['houseTotal'] ?? 0)
+                                    : (float) ($houseMedicalTotals['houseBudget'] ?? 0);
                                 $medicalTrendPayload = [
                                     'labels' => $houseMedicalTrends['medical']['labels'] ?? [],
                                     'series' => ['total' => $houseMedicalTrends['medical']['series']['balance'] ?? []],
@@ -1424,16 +1511,16 @@
                                     : 'Total';
                                 $upperPrimaryDisplay = $budgetIsSubstitute
                                     ? number_format((int) $medicalRemaining)
-                                    : 'RS. '.number_format($medicalRemaining, 2);
+                                    : number_format($medicalRemaining, 2);
                                 $upperSecondaryDisplay = $budgetIsSubstitute
                                     ? number_format((int) $medicalTotalAmount)
-                                    : 'RS. '.number_format($medicalTotalAmount, 2);
+                                    : number_format($medicalTotalAmount, 2);
                                 $lowerPrimaryDisplay = $budgetIsSubstitute
                                     ? number_format((int) $houseRemaining)
-                                    : 'RS. '.number_format($houseRemaining, 2);
+                                    : number_format($houseRemaining, 2);
                                 $lowerSecondaryDisplay = $budgetIsSubstitute
                                     ? number_format((int) $houseTotalAmount)
-                                    : 'RS. '.number_format($houseTotalAmount, 2);
+                                    : number_format($houseTotalAmount, 2);
                             @endphp
                             @if($budgetIsSubstitute)
                             {{-- AD-I: same column height shell as Admin Medical/House stack --}}
@@ -1498,7 +1585,7 @@
                             <div class="hrms-budget-column-stack">
                             <div class="box overflow-hidden flex flex-col flex-1 mb-0 min-h-0">
                                 <div class="box-body pb-0 pe-0 flex flex-col flex-1">
-                                    <div class="mb-5">
+                                    <div class="mb-4">
                                         <div class="flex justify-between flex-wrap">
                                             <span class="avatar avatar-rounded bg-danger svg-white">
                                                 <span class="font-semibold text-[0.6875rem]">{{ $upperUnit }}</span>
@@ -1507,19 +1594,20 @@
                                         </div>
                                     </div>
                                     <div class="flex items-end justify-between mt-auto">
-                                        <div class="pb-3">
-                                            <span class="text-[20px] font-bold mb-0 flex items-center gap-2 pb-1 fees-collected-balance-row">
+                                        <div class="pb-3 pe-2">
+                                            <div class="hrms-budget-card-balance-label">RS.</div>
+                                            <div class="hrms-budget-card-mask-row fees-collected-balance-row">
                                                 <span
                                                     id="medical-reimbursement-balance-value"
                                                     class="hrms-budget-balance-value"
                                                     data-value="{{ $upperPrimaryDisplay }}"
                                                     data-visible="false"
                                                     aria-live="polite"
-                                                >RS. •••••••</span>
+                                                >••••••••</span>
                                                 <button
                                                     type="button"
                                                     id="medical-reimbursement-balance-toggle"
-                                                    class="hrms-budget-balance-toggle inline-flex items-center justify-center border-0 bg-transparent p-0 ms-1 text-textmuted dark:text-textmuted/50 hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 rounded"
+                                                    class="hrms-budget-balance-toggle inline-flex items-center justify-center border-0 bg-transparent p-0 text-textmuted dark:text-textmuted/50 hover:text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 rounded"
                                                     aria-label="Show remaining medical reimbursement"
                                                     aria-pressed="false"
                                                     title="Show remaining"
@@ -1527,18 +1615,20 @@
                                                 >
                                                     <i class="ri-eye-line text-[22px] leading-none" aria-hidden="true"></i>
                                                 </button>
-                                            </span>
-                                            <div class="text-textmuted dark:text-textmuted/50 text-[13px]">{{ $upperTotalLabel }}</div>
-                                            <span class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $upperSecondaryDisplay }}</span>
+                                            </div>
+                                            <div class="text-textmuted dark:text-textmuted/50 text-[12px] mt-1">
+                                                {{ $upperTotalLabel }}
+                                                <span id="medical-reimbursement-total-value" class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $upperSecondaryDisplay }}</span>
+                                            </div>
                                         </div>
-                                        <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="{{ $upperLabel }}" data-spark-color="danger" data-trends='@json($medicalTrendPayload)'></div>
+                                        <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Claims" data-spark-color="success" data-trends='@json($medicalTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="box overflow-hidden flex flex-col flex-1 mb-0 min-h-0">
                                 <div class="box-body pb-0 pe-0 flex flex-col flex-1">
-                                    <div class="mb-5">
+                                    <div class="mb-4">
                                         <div class="flex justify-between flex-wrap">
                                             <span class="avatar avatar-rounded nvqf-palette-bg-3 svg-white">
                                                 <span class="font-semibold text-[0.6875rem]">{{ $lowerUnit }}</span>
@@ -1547,19 +1637,20 @@
                                         </div>
                                     </div>
                                     <div class="flex items-end justify-between mt-auto">
-                                        <div class="pb-3">
-                                            <span class="text-[20px] font-bold mb-0 flex items-center gap-2 pb-1 fees-collected-balance-row">
+                                        <div class="pb-3 pe-2">
+                                            <div class="hrms-budget-card-balance-label">RS.</div>
+                                            <div class="hrms-budget-card-mask-row fees-collected-balance-row">
                                                 <span
                                                     id="house-requisition-balance-value"
                                                     class="hrms-budget-balance-value"
                                                     data-value="{{ $lowerPrimaryDisplay }}"
                                                     data-visible="false"
                                                     aria-live="polite"
-                                                >RS. •••••••</span>
+                                                >••••••••</span>
                                                 <button
                                                     type="button"
                                                     id="house-requisition-balance-toggle"
-                                                    class="hrms-budget-balance-toggle inline-flex items-center justify-center border-0 bg-transparent p-0 ms-1 text-textmuted dark:text-textmuted/50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
+                                                    class="hrms-budget-balance-toggle inline-flex items-center justify-center border-0 bg-transparent p-0 text-textmuted dark:text-textmuted/50 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
                                                     aria-label="Show remaining house requisition"
                                                     aria-pressed="false"
                                                     title="Show remaining"
@@ -1567,11 +1658,13 @@
                                                 >
                                                     <i class="ri-eye-line text-[22px] leading-none" aria-hidden="true"></i>
                                                 </button>
-                                            </span>
-                                            <div class="text-textmuted dark:text-textmuted/50 text-[13px]">{{ $lowerTotalLabel }}</div>
-                                            <span class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $lowerSecondaryDisplay }}</span>
+                                            </div>
+                                            <div class="text-textmuted dark:text-textmuted/50 text-[12px] mt-1">
+                                                {{ $lowerTotalLabel }}
+                                                <span id="house-requisition-total-value" class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $lowerSecondaryDisplay }}</span>
+                                            </div>
                                         </div>
-                                        <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="{{ $lowerLabel }}" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
+                                        <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Claims" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>
@@ -1603,12 +1696,15 @@
                                 $__rtAbsentCount = (int) ($__rtSummary['absentCount'] ?? 0);
                                 $__rtLateCount = (int) ($__rtSummary['lateCount'] ?? 0);
                                 $__rtTotalApps = (int) ($__rtSummary['totalCount'] ?? 0);
+                                $__rtPresentPct = (float) ($__rtSummary['presentPercent'] ?? 0);
+                                $__rtAbsentPct = (float) ($__rtSummary['absentPercent'] ?? 0);
+                                $__rtLatePct = (float) ($__rtSummary['latePercent'] ?? 0);
                                 $__rtNewCount = $__rtPresentCount;
                                 $__rtRenewCount = $__rtAbsentCount;
                                 $__rtSubmittedCount = $__rtLateCount;
-                                $__rtNewPct = 0;
-                                $__rtRenewPct = 0;
-                                $__rtSubmittedPct = 0;
+                                $__rtNewPct = $__rtPresentPct;
+                                $__rtRenewPct = $__rtAbsentPct;
+                                $__rtSubmittedPct = $__rtLatePct;
                                 $__rtNewAffCount = 0;
                                 $__rtRenewAffCount = 0;
                             @endphp
@@ -1639,7 +1735,7 @@
                                                         </span>
                                                         <div>
                                                             <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Present</span>
-                                                            <h4 id="registration-trends-summary-new" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtPresentCount) }}</h4>
+                                                            <h4 id="registration-trends-summary-new" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtPresentPct, 1) }}%</h4>
                                                         </div>
                                                     </div>
                                                 </li>
@@ -1650,7 +1746,7 @@
                                                         </span>
                                                         <div>
                                                             <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Absent</span>
-                                                            <h4 id="registration-trends-summary-renewal" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtAbsentCount) }}</h4>
+                                                            <h4 id="registration-trends-summary-renewal" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtAbsentPct, 1) }}%</h4>
                                                         </div>
                                                     </div>
                                                 </li>
@@ -1661,7 +1757,7 @@
                                                         </span>
                                                         <div>
                                                             <span class="block mb-0 text-sm font-medium text-textmuted dark:text-textmuted/50">Late</span>
-                                                            <h4 id="registration-trends-summary-submitted" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtLateCount) }}</h4>
+                                                            <h4 id="registration-trends-summary-submitted" class="font-semibold text-xl mb-0 text-defaulttextcolor dark:text-defaulttextcolor/80">{{ number_format($__rtLatePct, 1) }}%</h4>
                                                         </div>
                                                     </div>
                                                 </li>
@@ -1673,10 +1769,10 @@
                                                 <table id="registration-trends-table" class="ti-custom-table ti-custom-table-head text-nowrap" data-attendance-trends="1" data-qab-trends="0">
                                                     <thead>
                                                         <tr class="border-b border-defaultborder dark:border-defaultborder/10">
-                                                            <th scope="col" class="text-start">Period</th>
-                                                            <th scope="col" class="text-center">Present</th>
-                                                            <th scope="col" class="text-center">Absent</th>
-                                                            <th scope="col" class="text-center">Late</th>
+                                                            <th scope="col" class="text-start">Month</th>
+                                                            <th scope="col" class="text-center">Present %</th>
+                                                            <th scope="col" class="text-center">Absent %</th>
+                                                            <th scope="col" class="text-center">Late %</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody id="registration-trends-table-body">
@@ -1690,9 +1786,9 @@
                                                         @forelse($__labels as $__idx => $__label)
                                                             <tr class="border-b border-defaultborder dark:border-defaultborder/10">
                                                                 <td>{{ $__label }}</td>
-                                                                <td class="text-center">{{ number_format($__rtNew[$__idx] ?? 0) }}</td>
-                                                                <td class="text-center">{{ number_format($__rtRen[$__idx] ?? 0) }}</td>
-                                                                <td class="text-center">{{ number_format($__rtSubmitted[$__idx] ?? 0) }}</td>
+                                                                <td class="text-center">{{ number_format((float) ($__rtNew[$__idx] ?? 0), 1) }}%</td>
+                                                                <td class="text-center">{{ number_format((float) ($__rtRen[$__idx] ?? 0), 1) }}%</td>
+                                                                <td class="text-center">{{ number_format((float) ($__rtSubmitted[$__idx] ?? 0), 1) }}%</td>
                                                             </tr>
                                                         @empty
                                                             <tr>
@@ -1707,7 +1803,7 @@
                                 </div>
                             </div>
                         </div>
-                                <div class="xxl:col-span-4 xl:col-span-4 col-span-12 h-full" data-master-filter-exclude="true">
+                                <div class="xxl:col-span-4 xl:col-span-4 col-span-12 h-full">
                             <div class="box mb-0 h-full flex flex-col visit-status-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
@@ -1934,7 +2030,7 @@
                         </div>
                         @unless($isQabManager)
                         <div class="xxl:col-span-6 col-span-12 flex flex-col min-h-0" wire:ignore>
-                            <div class="box overflow-hidden cedefop-bar-stack h-full flex flex-col min-h-0">
+                            <div class="box leave-trends-box cedefop-bar-stack h-full flex flex-col min-h-0">
                                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
                                     <div class="box-title flex items-center gap-2 mb-0">
                                         <i class="ri-calendar-check-line text-primary"></i>
@@ -1949,19 +2045,19 @@
                                         </button>
                                     </div>
                                 </div>
-                                <div class="box-body cedefop-bar-stack-body flex-1 min-h-0">
+                                <div class="box-body cedefop-bar-stack-body flex-1 min-h-0 leave-trends-box-body">
                                     <div class="cedefop-bar-block !pt-0 !border-b-0 !pb-0">
-                                        <div id="qab-performance-overview-chart-view" class="qab-performance-overview-view">
+                                        <div id="qab-performance-overview-chart-view" class="qab-performance-overview-view leave-trends-chart-scroll">
                                             <div
                                                 id="qab-performance-overview-chart"
-                                                class="qab-performance-overview-chart registration-trends-chart-tall"
+                                                class="qab-performance-overview-chart registration-trends-chart-tall leave-trends-chart"
                                                 data-leave-trends="1"
                                                 data-overview='@json($qabPerformanceOverview ?? [])'
                                                 style="min-height: 360px;"
                                             ></div>
                                         </div>
                                         <div id="qab-performance-overview-table-view" class="qab-performance-overview-view hidden">
-                                            <div class="table-responsive qab-performance-overview-table-wrap overflow-y-auto" style="max-height: 335px !important;">
+                                            <div class="table-responsive qab-performance-overview-table-wrap overflow-x-auto overflow-y-auto" style="max-height: 335px !important;">
                                                 <table id="qab-performance-overview-table" class="ti-custom-table ti-custom-table-head text-nowrap">
                                                     <thead>
                                                         <tr class="border-b border-defaultborder dark:border-defaultborder/10">
@@ -2011,6 +2107,21 @@
                 </div>
             </div>
             @endif
+
+            @unless($isInstituteUser)
+            <!-- Section: Employee Strength (sanctioned / filled / vacant) -->
+            <div class="dashboard-section nvqf-ref-section mb-6" data-section="employee-strength">
+                <div class="dashboard-section-content">
+                    <div class="grid grid-cols-12 gap-x-6 gap-y-4">
+                        @php
+                            $sanctionedStrength = \App\Support\HrmsDashboardMetrics::sanctionedStrengthDataCheck();
+                            $sanctionedStrength['title'] = __('Employee Strength');
+                        @endphp
+                        <x-hrms.dashboard-sanctioned-strength-table :dataset="$sanctionedStrength" />
+                    </div>
+                </div>
+            </div>
+            @endunless
 
             {{-- Registration admin / QAB: leftover NVQF enrollment widgets are empty — skip the section to avoid footer gap --}}
             @unless($isRegistrationAdminView)
@@ -3289,18 +3400,36 @@
                 if (isAttendanceTrends) {
                     var elLate = document.getElementById('registration-trends-summary-submitted');
                     if (!elNew || !elRenew || !elLate) return;
-                    var present = Number((summary && summary.presentCount) || 0);
-                    var absent = Number((summary && summary.absentCount) || 0);
-                    var late = Number((summary && summary.lateCount) || 0);
-                    if (!summary) {
-                        var pn = d.data || [], ab = d.renewalData || [], lt = d.submittedData || [], ai;
+                    var formatPct = function (value) {
+                        var n = Number(value);
+                        if (!isFinite(n)) n = 0;
+                        return n.toFixed(1) + '%';
+                    };
+                    var presentPct = Number((summary && summary.presentPercent) || 0);
+                    var absentPct = Number((summary && summary.absentPercent) || 0);
+                    var latePct = Number((summary && summary.latePercent) || 0);
+                    if (!summary || (summary.presentPercent == null && summary.absentPercent == null && summary.latePercent == null)) {
+                        var pn = d.data || [], ab = d.renewalData || [], lt = d.submittedData || [];
+                        var present = 0, absent = 0, late = 0, ai;
                         for (ai = 0; ai < pn.length; ai++) { present += Number(pn[ai]) || 0; }
                         for (ai = 0; ai < ab.length; ai++) { absent += Number(ab[ai]) || 0; }
                         for (ai = 0; ai < lt.length; ai++) { late += Number(lt[ai]) || 0; }
+                        var total = present + absent + late;
+                        // Payload may already be percentages (monthly shares); average non-zero months.
+                        if ((d.valueUnit === 'percent') || (total > 0 && total <= (pn.length * 100) + 0.01 && Math.max.apply(null, pn.concat(ab, lt)) <= 100)) {
+                            var months = Math.max(pn.length, ab.length, lt.length, 1);
+                            presentPct = present / months;
+                            absentPct = absent / months;
+                            latePct = late / months;
+                        } else {
+                            presentPct = total > 0 ? Math.round((present / total) * 1000) / 10 : 0;
+                            absentPct = total > 0 ? Math.round((absent / total) * 1000) / 10 : 0;
+                            latePct = total > 0 ? Math.round((late / total) * 1000) / 10 : 0;
+                        }
                     }
-                    elNew.textContent = present.toLocaleString();
-                    elRenew.textContent = absent.toLocaleString();
-                    elLate.textContent = late.toLocaleString();
+                    elNew.textContent = formatPct(presentPct);
+                    elRenew.textContent = formatPct(absentPct);
+                    elLate.textContent = formatPct(latePct);
                     return;
                 }
                 if (isQabTrends) {
@@ -3357,7 +3486,14 @@
                     var td2 = document.createElement('td'); td2.className = 'text-center'; td2.textContent = String(r[i] != null ? r[i] : 0);
                     tr.appendChild(td0); tr.appendChild(td1); tr.appendChild(td2);
                     if (isAttendanceTrends) {
-                        var tdLate = document.createElement('td'); tdLate.className = 'text-center'; tdLate.textContent = String(s[i] != null ? s[i] : 0);
+                        var formatPctCell = function (value) {
+                            var n = Number(value);
+                            if (!isFinite(n)) n = 0;
+                            return n.toFixed(1) + '%';
+                        };
+                        td1.textContent = formatPctCell(n[i]);
+                        td2.textContent = formatPctCell(r[i]);
+                        var tdLate = document.createElement('td'); tdLate.className = 'text-center'; tdLate.textContent = formatPctCell(s[i]);
                         tr.appendChild(tdLate);
                     } else if (isQabTrends) {
                         var td3 = document.createElement('td'); td3.className = 'text-center'; td3.textContent = String(na[i] != null ? na[i] : 0);
@@ -3479,6 +3615,7 @@
             function fillQabPerformanceOverviewTable() {
                 var d = window.dashboardData && window.dashboardData.qabPerformanceOverview;
                 var tb = document.getElementById('qab-performance-overview-table-body');
+                var table = document.getElementById('qab-performance-overview-table');
                 if (!tb) return;
                 if (!d) {
                     tb.innerHTML = '<tr><td colspan="3" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
@@ -3486,8 +3623,26 @@
                 }
                 if (d.leaveTrends) {
                     var labels = d.labels || [];
-                    var series = d.series || [];
+                    var series = (d.series || []).filter(function (item) {
+                        var data = (item && item.data) || [];
+                        var total = 0;
+                        for (var k = 0; k < data.length; k++) {
+                            total += Number(data[k]) || 0;
+                        }
+                        return total > 0;
+                    });
                     var colSpan = Math.max(2, series.length + 2);
+                    if (table) {
+                        var theadRow = table.querySelector('thead tr');
+                        if (theadRow) {
+                            var headHtml = '<th scope="col" class="text-start">Month</th>';
+                            for (var h = 0; h < series.length; h++) {
+                                headHtml += '<th scope="col" class="text-center">' + String(series[h].name || 'Leave') + '</th>';
+                            }
+                            headHtml += '<th scope="col" class="text-center">Total</th>';
+                            theadRow.innerHTML = headHtml;
+                        }
+                    }
                     tb.innerHTML = '';
                     if (!labels.length || !series.length) {
                         tb.innerHTML = '<tr><td colspan="' + colSpan + '" class="text-center text-textmuted dark:text-textmuted/50 py-4">No data available</td></tr>';
@@ -3545,7 +3700,7 @@
                 }
             }
             window.fillQabPerformanceOverviewTable = fillQabPerformanceOverviewTable;
-            var HRMS_BUDGET_BALANCE_MASK = 'RS. •••••••';
+            var HRMS_BUDGET_BALANCE_MASK = '••••••••';
 
             function initHrmsBudgetBalanceToggles() {
                 document.querySelectorAll('.hrms-budget-balance-toggle').forEach(function (toggle) {

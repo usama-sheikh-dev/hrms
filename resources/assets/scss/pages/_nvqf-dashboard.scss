@@ -2593,6 +2593,33 @@ body.registration-geo-modal-open {
     white-space: nowrap;
 }
 
+/* Leave Trends chart: keep Apex tooltip above the card and scroll overflowing legends */
+#nvqf-dashboard-root .leave-trends-box {
+    overflow: visible !important;
+}
+
+#nvqf-dashboard-root .leave-trends-chart-scroll {
+    position: relative;
+    overflow: visible;
+}
+
+#nvqf-dashboard-root .leave-trends-chart-scroll--x {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+
+#nvqf-dashboard-root .leave-trends-chart .apexcharts-tooltip {
+    z-index: 70 !important;
+}
+
+#nvqf-dashboard-root .leave-trends-chart .apexcharts-legend {
+    max-height: 64px;
+    overflow-y: auto !important;
+    flex-wrap: wrap !important;
+    scrollbar-width: thin;
+}
+
 #nvqf-dashboard-root .visit-status-chart-wrap .apexcharts-canvas,
 #nvqf-dashboard-root .visit-status-chart-wrap svg {
     margin-left: auto;

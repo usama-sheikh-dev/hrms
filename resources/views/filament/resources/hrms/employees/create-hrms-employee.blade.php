@@ -8,6 +8,17 @@
                 class="min-w-0 mb-3"
             />
 
+            @if(filled($this->alertMessage ?? null))
+                <div class="mb-4">
+                    <x-alert
+                        :type="$this->alertType ?? ''"
+                        :message="$this->alertMessage ?? ''"
+                        :dismissible="true"
+                        :autoDismiss="true"
+                    />
+                </div>
+            @endif
+
             <div class="grid grid-cols-12 gap-x-6 min-w-0">
                 @php
                     $hrmsFormErrors = method_exists($this, 'getErrorBag') ? $this->getErrorBag()->all() : [];
@@ -23,7 +34,7 @@
                     </div>
                 @endif
 
-                <div class="col-span-12 space-y-3 hrms-ref-form-wrap hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap">
+                <div class="col-span-12 space-y-2 hrms-ref-form-wrap hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap">
                     {{ $this->content }}
                 </div>
             </div>
@@ -31,6 +42,10 @@
     </div>
 
     <x-hrms.flatpickr-date-init />
+
+    @if(method_exists($this, 'openEmployeeModuleAction'))
+        @include('filament.resources.hrms.employees.partials.employee-action-modals')
+    @endif
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

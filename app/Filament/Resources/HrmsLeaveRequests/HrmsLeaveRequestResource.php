@@ -12,6 +12,7 @@ use App\Filament\Resources\HrmsLeaveRequests\Schemas\HrmsLeaveRequestForm;
 use App\Filament\Resources\HrmsLeaveRequests\Tables\HrmsLeaveRequestsTable;
 use App\Models\HrmsLeaveRequest;
 use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsRouting;
 use BackedEnum;
@@ -63,7 +64,13 @@ class HrmsLeaveRequestResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_LEAVE', 'read');
+        $user = auth()->user();
+
+        if (Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        return Hrms::can($user, 'HRMS_LEAVE', 'read');
     }
 
     public static function canCreate(): bool
@@ -82,6 +89,10 @@ class HrmsLeaveRequestResource extends Resource
         }
 
         if (HrmsLeaveAccess::canViewAllLeaveRequests(auth()->user())) {
+            if (HrmsAdPortalAccess::isAssistantDirector(auth()->user())) {
+                return HrmsLeaveAccess::canActOnBehalfOfEmployee(auth()->user(), (int) $record->employeeId);
+            }
+
             return true;
         }
 

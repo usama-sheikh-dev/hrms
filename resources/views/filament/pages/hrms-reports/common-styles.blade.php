@@ -74,6 +74,8 @@
     .hrms-reports-index-card--checkout .hrms-reports-index-card__cta { color: rgb(126 34 206); }
     .hrms-reports-index-card--analytics .hrms-reports-index-card__icon { background: rgb(16 185 129 / 0.12); color: rgb(5 150 105); }
     .hrms-reports-index-card--analytics .hrms-reports-index-card__cta { color: rgb(5 150 105); }
+    .hrms-reports-index-card--leave .hrms-reports-index-card__icon { background: rgb(244 63 94 / 0.1); color: rgb(190 18 60); }
+    .hrms-reports-index-card--leave .hrms-reports-index-card__cta { color: rgb(190 18 60); }
 
     .hrms-report-page .box-header { position: relative; overflow: visible; }
     .hrms-report-page [id^="dropdownMenu-"] { z-index: 9999 !important; }
@@ -102,6 +104,51 @@
         justify-content: flex-end;
     }
     .hrms-report-page .hrms-list-box-header--stacked-toolbar .hrms-list-filter-toolbar__actions {
+        justify-content: flex-end;
+    }
+
+    /* Leave report: title above; filters + search wrap inside the card */
+    .hrms-report-page .hrms-leave-report-filters.hrms-list-box-header--stacked-toolbar {
+        overflow: visible !important;
+    }
+    .hrms-report-page .hrms-leave-report-filters .hrms-list-box-header__toolbar {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+    .hrms-report-page .hrms-leave-report-filters .hrms-list-filter-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        width: 100%;
+        max-width: 100%;
+        margin-left: 0;
+        justify-content: flex-start;
+        gap: 0.5rem 0.625rem;
+    }
+    .hrms-report-page .hrms-leave-report-filters .hrms-list-filter-toolbar__fields {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.625rem;
+        flex: 1 1 auto;
+        width: auto;
+        max-width: 100%;
+        min-width: 0;
+        justify-content: flex-start;
+    }
+    .hrms-report-page .hrms-leave-report-filters .hrms-list-filter-toolbar__fields > * {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+    }
+    .hrms-report-page .hrms-leave-report-filters .hrms-list-filter-toolbar__actions {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        flex: 0 0 auto;
+        margin-left: auto;
         justify-content: flex-end;
     }
     .hrms-report-filters__field {

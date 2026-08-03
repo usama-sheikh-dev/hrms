@@ -196,7 +196,7 @@ class ListHrmsQuotas extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was disabled.'
+            ? $name.' was disabled.'
             : 'Quota was disabled.';
         $this->page = 1;
     }
@@ -225,7 +225,7 @@ class ListHrmsQuotas extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was enabled.'
+            ? $name.' was enabled.'
             : 'Quota was enabled.';
         $this->page = 1;
     }

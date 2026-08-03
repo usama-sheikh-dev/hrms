@@ -199,7 +199,7 @@ final class HrmsNavttcRoleLevels
         if (! filled($level)) {
             return null;
         }
-        if (preg_match('/bps\s*(\d+)/i', $level, $m)) {
+        if (preg_match('/bps[\s\-–—]*(\d+)/i', $level, $m)) {
             return (int) $m[1];
         }
         if (preg_match('/^\d+$/', trim($level))) {

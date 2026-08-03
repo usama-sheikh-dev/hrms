@@ -4,8 +4,9 @@
     $chargePeriods = \App\Support\HrmsPostingChargeTypes::periodOptions();
 @endphp
 
-<div class="flex items-start justify-between gap-3 mb-4">
-    <div class="flex items-center gap-2 min-w-0">
+@unless($inline ?? false)
+    <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2 min-w-0">
         <button type="button" class="ti-btn ti-btn-sm ti-btn-soft-secondary" wire:click="backToEmployeeMoreActionsPicker" title="{{ __('Back') }}">
             <i class="ri-arrow-left-line"></i>
         </button>
@@ -14,17 +15,20 @@
             <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
         </div>
     </div>
-    <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors" wire:click="closeEmployeeActionModal" title="{{ __('Close') }}">
-        <i class="ri-close-line text-xl"></i>
-    </button>
-</div>
+        <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors" wire:click="closeEmployeeActionModal" title="{{ __('Close') }}" aria-label="{{ __('Close') }}">
+            <i class="ri-close-line text-xl"></i>
+        </button>
+    </div>
+@endunless
 
 @if($mode === 'unsupported')
     <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800 mb-4">
         {{ __('Extension is not applicable for :type.', ['type' => $this->extensionForm['employeeTypeName'] ?: __('this employment type')]) }}
     </div>
     <div class="flex justify-end">
-        <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+        @unless($inline ?? false)
+    <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+@endunless
     </div>
 @else
     <p class="text-sm text-slate-600 mb-4">{{ __('Employment type') }}: <strong>{{ $this->extensionForm['employeeTypeName'] }}</strong></p>
@@ -170,7 +174,9 @@
     </div>
 
     <div class="flex justify-end gap-2">
-        <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+        @unless($inline ?? false)
+    <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+@endunless
         <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveExtensionAction" wire:loading.attr="disabled">{{ __('Save extension') }}</button>
     </div>
 @endif
