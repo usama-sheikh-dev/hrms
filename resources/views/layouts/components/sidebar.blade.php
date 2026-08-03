@@ -233,8 +233,14 @@
                                 @foreach(\App\Support\HrmsSettingsNav::items() as $settingsItem)
                                     @if(\App\Support\Hrms::can(auth()->user(), $settingsItem['permission'], 'read'))
                                         @php
-                                            $settingsActive = \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
-                                            $settingsUrl = \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);
+                                            $settingsIsPage = ($settingsItem['kind'] ?? 'resource') === 'page';
+                                            $settingsActive = $settingsIsPage
+                                                ? \App\Support\HrmsRouting::routeIsFilamentPage($settingsItem['slug'])
+                                                : \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
+                                            $settingsUrl = $settingsIsPage
+                                                ? \App\Support\HrmsRouting::pageUrl($settingsItem['slug'])
+                                                : \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);
+                                            $settingsLabel = __($settingsItem['label']);
                                         @endphp
                                         <li class="slide {{ $settingsActive ? 'active' : '' }}">
                                             <a href="{{ $settingsUrl }}" class="side-menu__item {{ $settingsActive ? 'active' : '' }}" aria-label="{{ $settingsLabel }}">{{ $settingsLabel }}</a>
