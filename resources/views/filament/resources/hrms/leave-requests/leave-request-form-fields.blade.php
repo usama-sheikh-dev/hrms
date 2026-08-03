@@ -39,15 +39,14 @@
             placeholder="Select employee"
             :options="$employeeOptions"
             :disabled="$isEdit"
-            colSpan="xl:col-span-12 lg:col-span-12 md:col-span-12 sm:col-span-12 col-span-12"
+            colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
         />
     @else
-        <div class="col-span-12 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+        <div class="col-span-12 rounded-md border border-defaultborder dark:border-defaultborder/20 bg-light dark:bg-bodybg px-4 py-3 text-sm text-defaulttextcolor">
             This request is for <strong>your</strong> employee profile and will be submitted for approval.
         </div>
     @endif
 
-    {{-- All leave types in one dropdown; LFP sub-types appear in a second dropdown only when LFP is chosen --}}
     <x-reusable-dropdown
         wireModel="data.leaveTypeId"
         label="Leave type"
@@ -56,11 +55,11 @@
         placeholder="Select leave type"
         :options="$leaveTypeOptions"
         :reactive="true"
-        colSpan="xl:col-span-12 lg:col-span-12 md:col-span-12 sm:col-span-12 col-span-12"
+        colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 
     @if($isLfpSelected)
-        <div class="col-span-12" wire:key="lfp-subtype-dropdown">
+        <div class="col-span-12 xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12" wire:key="lfp-subtype-dropdown">
             <x-reusable-dropdown
                 wireModel="data.lfpSubType"
                 label="Leave on Full Pay (LFP) type"
@@ -71,39 +70,31 @@
                 valueField="id"
                 displayField="name"
                 :reactive="true"
-                colSpan="xl:col-span-12 lg:col-span-12 md:col-span-12 sm:col-span-12 col-span-12"
+                colSpan=""
             />
         </div>
 
         @if($selectedLfpSubType === HrmsLeaveNature::LFP_OTHER)
-            <div class="col-span-12 xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12" wire:key="lfp-other-detail">
-                <label class="ti-form-label">Other (specify) <span class="text-danger">*</span></label>
-                <input
-                    type="text"
-                    wire:model.defer="data.lfpOtherDetail"
-                    class="form-control @error('data.lfpOtherDetail') border-danger @enderror"
-                    placeholder="Specify other leave on full pay type"
-                />
-                @error('data.lfpOtherDetail')
-                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                @enderror
-            </div>
+            <x-reusable-text-field
+                wireModel="data.lfpOtherDetail"
+                label="Other (specify)"
+                :required="true"
+                errorKey="data.lfpOtherDetail"
+                placeholder="Specify other leave on full pay type"
+                colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+            />
         @endif
     @endif
 
     @if($isExPakistanSelected)
-        <div class="col-span-12 xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12" wire:key="ex-pakistan-purpose">
-            <label class="ti-form-label">Purpose <span class="text-danger">*</span></label>
-            <input
-                type="text"
-                wire:model.defer="data.exPakistanPurpose"
-                class="form-control @error('data.exPakistanPurpose') border-danger @enderror"
-                placeholder="Purpose of Ex-Pakistan leave"
-            />
-            @error('data.exPakistanPurpose')
-                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-            @enderror
-        </div>
+        <x-reusable-text-field
+            wireModel="data.exPakistanPurpose"
+            label="Purpose"
+            :required="true"
+            errorKey="data.exPakistanPurpose"
+            placeholder="Purpose of Ex-Pakistan leave"
+            colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+        />
     @endif
 
     <x-reusable-date-picker
@@ -134,31 +125,27 @@
         <label class="ti-form-label">Period of leave (days)</label>
         <input
             type="text"
-            class="form-control bg-slate-50"
+            class="form-control bg-light cursor-default"
+            style="padding: 0.6rem 0.75rem !important;"
             value="{{ $calculatedDays !== null ? (string) $calculatedDays : '—' }}"
             readonly
             tabindex="-1"
             aria-live="polite"
         />
-        <p class="text-xs text-slate-500 mt-1 mb-0">Calculated automatically from the From and To dates (inclusive).</p>
+        <p class="text-xs text-textmuted mt-1 mb-0">Calculated automatically from the From and To dates (inclusive).</p>
     </div>
 
-    <div class="col-span-12">
-        <label class="ti-form-label">Reason / details <span class="text-danger">*</span></label>
-        <textarea
-            wire:model.defer="data.reason"
-            rows="4"
-            class="form-control"
-            style="padding: 0.6rem 0.75rem !important;"
-            placeholder="Additional details, hospital name, contact while away, etc."
-            required
-        ></textarea>
-        @error('data.reason')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
-    </div>
-
-    <div class="col-span-12">
+    <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
         @include('filament.resources.hrms.leave-requests.partials.leave-request-attachment-upload')
     </div>
+
+    <x-hrms.form-textarea-field
+        wireModel="data.reason"
+        label="Reason / details"
+        :required="true"
+        errorKey="data.reason"
+        placeholder="Additional details, hospital name, contact while away, etc."
+        :rows="4"
+        colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+    />
 </div>

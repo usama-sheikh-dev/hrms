@@ -11,24 +11,28 @@
     $employeeName = $leave->employee?->full_name ?? '';
 @endphp
 
-{{-- Match registration_sys view pages: Home crumb, Edit/Back, stacked boxes, label/p fields --}}
+{{-- Match employee/org-unit view pages: Dashboard crumb + Back/Edit, stacked boxes with mt-0 --}}
 <div>
     <div class="main-content app-content">
         <div class="container-fluid">
-            <x-reusable-page-breadcrumb
-                root-label="Home"
-                :current="$breadcrumbLabel"
-                :section-label="$sectionLabel"
-                :section-url="$listUrl"
-            >
-                <x-slot name="actions">
+            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
+                <div>
+                    <nav>
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
+                            <li class="breadcrumb-item"><a href="{{ $listUrl }}">{{ $sectionLabel }}</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">View</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div class="btn-list flex gap-2">
                     <x-hrms.view-page-actions :edit-url="$editUrl ?? null" :list-url="$listUrl" />
-                </x-slot>
-            </x-reusable-page-breadcrumb>
+                </div>
+            </div>
 
             <div class="grid grid-cols-12 gap-x-6">
                 <div class="col-span-12">
-                    <div class="box">
+                    <div class="box mt-0">
                         <div class="box-header">
                             <div class="box-title">{{ __('Leave details') }}</div>
                         </div>
@@ -53,7 +57,7 @@
                     </div>
 
                     @if(filled($leave->approvedAt) || filled($leave->approvalNote) || filled($leave->recordedByName))
-                        <div class="box mt-4">
+                        <div class="box mt-0">
                             <div class="box-header">
                                 <div class="box-title">{{ __('Record & approval') }}</div>
                             </div>
@@ -76,7 +80,7 @@
                         </div>
                     @endif
 
-                    <div class="box mt-4">
+                    <div class="box mt-0">
                         <div class="box-header">
                             <div class="box-title">{{ __('Supporting document') }}</div>
                         </div>
