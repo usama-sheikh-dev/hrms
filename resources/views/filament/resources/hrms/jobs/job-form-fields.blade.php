@@ -186,7 +186,7 @@
             wire:click="publishJob"
             wire:loading.attr="disabled"
             wire:target="saveDraft,publishJob"
-            class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center min-h-[2.25rem]"
+            class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center min-h-[2.25rem]"
             x-bind:disabled="!isFormValid"
             x-bind:class="{ 'pointer-events-none opacity-60': !isFormValid }"
         >

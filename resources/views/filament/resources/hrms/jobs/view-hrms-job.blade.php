@@ -20,7 +20,7 @@
                         <i class="ri-download-line me-1"></i>{{ __('Download') }}
                     </a>
                     @if(($canEdit ?? false) && $job->status !== 'open')
-                        <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave">
+                        <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-primary btn-wave">
                             <i class="ri-send-plane-line me-1"></i>{{ __('Publish') }}
                         </button>
                     @endif

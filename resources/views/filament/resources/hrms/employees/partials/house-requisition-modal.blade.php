@@ -159,5 +159,5 @@
 
 <div class="flex justify-end gap-2">
     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveHouseRequisitionAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveHouseRequisitionAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
 </div>

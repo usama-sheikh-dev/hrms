@@ -38,7 +38,7 @@
                 </div>
                 <div class="btn-list flex flex-wrap items-center gap-2">
                     @if(filled($createUrl ?? null))
-                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary btn-wave">
                             <i class="ri-add-line me-1"></i>{{ $createLabel }}
                         </a>
                     @endif

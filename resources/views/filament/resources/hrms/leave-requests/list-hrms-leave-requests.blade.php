@@ -27,7 +27,7 @@
                 </div>
                 @if (filled($createUrl ?? null))
                     <div class="btn-list">
-                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary btn-wave">
                             <i class="ri-add-line me-1"></i>{{ $createLabel }}
                         </a>
                     </div>
@@ -342,7 +342,7 @@
                 ></textarea>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-outline-primary btn-wave" wire:click="closeReview">Close</button>
-                    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="confirmReview">
+                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="confirmReview">
                         Confirm
                     </button>
                 </div>

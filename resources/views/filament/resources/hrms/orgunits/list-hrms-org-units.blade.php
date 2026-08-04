@@ -41,7 +41,7 @@
                 </div>
                 @if (filled($createUrl ?? null))
                     <div class="btn-list">
-                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary btn-wave">
                             <i class="ri-add-line me-1"></i>{{ $createLabel }}
                         </a>
                     </div>

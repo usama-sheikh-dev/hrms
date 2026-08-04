@@ -224,7 +224,7 @@
                                                                 @include('filament.resources.hrms.employees.partials.service-records-repeater')
                                                             </div>
                                                             <div class="flex justify-end">
-                                                                <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveMyEmployeeRecords" wire:loading.attr="disabled">
+                                                                <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveMyEmployeeRecords" wire:loading.attr="disabled">
                                                                     <span wire:loading.remove wire:target="saveMyEmployeeRecords">{{ __('Save records') }}</span>
                                                                     <span wire:loading wire:target="saveMyEmployeeRecords">{{ __('Saving…') }}</span>
                                                                 </button>
