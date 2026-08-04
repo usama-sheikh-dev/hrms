@@ -19,6 +19,7 @@
                     'appointmentModeOptions' => $appointmentModeOptions,
                     'qualificationOptions' => $qualificationOptions,
                     'statusCheckboxOptions' => $statusCheckboxOptions,
+                    'inactiveReasonCheckboxOptions' => $inactiveReasonCheckboxOptions,
                 ])
             </div>
 

@@ -98,6 +98,7 @@
         $moduleCounts = [
             'posting' => $employee->postings->count(),
             'service_records' => $employee->serviceRecords->count(),
+            'family_tree' => $employee->familyMembers->count(),
             'extension' => $employee->appointmentPeriods->count(),
             'transfer' => $employee->transfers->count(),
             'death_case' => ($employee->relationLoaded('deathCases') ? $employee->deathCases : $employee->deathCases()->get())->count(),
@@ -169,6 +170,17 @@
                 <x-hrms.detail-field :label="__('Residential / postal address')" col-span="2">{{ $employee->address ?: '—' }}</x-hrms.detail-field>
                 <x-hrms.detail-field :label="__('Permanent address')" col-span="2">{{ $employee->permanentAddress ?: '—' }}</x-hrms.detail-field>
             </dl>
+
+            <div class="mt-5 pt-4 border-t border-slate-100">
+                <h4 class="text-sm font-semibold text-slate-800 mb-1">{{ __('Family Tree') }}</h4>
+                <p class="text-sm text-slate-600 mb-3">{{ __('Detail of Family Members') }}</p>
+                <x-hrms.employee-record-history-tables
+                    :employee="$employee"
+                    section="family_tree"
+                    :always-show="true"
+                    :show-service-records="false"
+                />
+            </div>
         </x-hrms.collapsible-section>
 
         {{-- 2. Posting Details --}}
@@ -472,6 +484,17 @@
                 <x-hrms.detail-field :label="__('Residential / postal address')" col-span="2">{{ $employee->address ?: '—' }}</x-hrms.detail-field>
                 <x-hrms.detail-field :label="__('Permanent address')" col-span="2">{{ $employee->permanentAddress ?: '—' }}</x-hrms.detail-field>
             </dl>
+        </div>
+
+        {{-- Family Tree --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Family Tree') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="family_tree"
+                :always-show="true"
+                :show-service-records="false"
+            />
         </div>
 
         {{-- Employment --}}

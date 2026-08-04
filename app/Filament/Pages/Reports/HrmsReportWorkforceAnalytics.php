@@ -9,6 +9,8 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Models\HrmsEmployee;
 use App\Support\Hrms;
 use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsEmployeeInactiveReasonOptions;
+use App\Models\HrmsInactiveReason;
 use App\Support\HrmsEmployeeReportFilterCatalog;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsReportCatalog;
@@ -82,6 +84,9 @@ class HrmsReportWorkforceAnalytics extends Page
     /** @var list<string> */
     public array $statusFilters = [];
 
+    /** @var list<string> */
+    public array $inactiveReasonFilters = [];
+
     /** Applied copies. */
     public string $appliedOfficeType = '';
 
@@ -120,6 +125,9 @@ class HrmsReportWorkforceAnalytics extends Page
 
     /** @var list<string> */
     public array $appliedStatusFilters = [];
+
+    /** @var list<string> */
+    public array $appliedInactiveReasonFilters = [];
 
     public function mount(): void
     {
@@ -214,6 +222,15 @@ class HrmsReportWorkforceAnalytics extends Page
 
     public function updatedStatusFilters(): void
     {
+        if (! in_array('inactive', $this->statusFilters, true)) {
+            $this->inactiveReasonFilters = [];
+        }
+
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedInactiveReasonFilters(): void
+    {
         $this->dismissExportAndResults();
     }
 
@@ -238,6 +255,7 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->genderFilters = [];
         $this->qualificationFilters = [];
         $this->statusFilters = [];
+        $this->inactiveReasonFilters = [];
         $this->statusFilter = '';
     }
 
@@ -300,6 +318,9 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->appliedGenderFilters = $this->genderFilters;
         $this->appliedQualificationFilters = $this->qualificationFilters;
         $this->appliedStatusFilters = $this->statusFilters;
+        $this->appliedInactiveReasonFilters = in_array('inactive', $this->statusFilters, true)
+            ? $this->inactiveReasonFilters
+            : [];
         $this->filtersApplied = true;
         $this->detailEmployeeId = null;
         $this->page = 1;
@@ -333,6 +354,7 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->genderFilters = [];
         $this->qualificationFilters = [];
         $this->statusFilters = [];
+        $this->inactiveReasonFilters = [];
         $this->statusFilter = '';
         $this->appliedOfficeType = '';
         $this->appliedOrgRegionalOfficeFilters = [];
@@ -347,6 +369,7 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->appliedGenderFilters = [];
         $this->appliedQualificationFilters = [];
         $this->appliedStatusFilters = [];
+        $this->appliedInactiveReasonFilters = [];
         $this->selectedExportColumns = HrmsEmployeeReportFilterCatalog::defaultExportColumns();
         $this->filtersApplied = false;
         $this->detailEmployeeId = null;
@@ -479,6 +502,38 @@ class HrmsReportWorkforceAnalytics extends Page
                             $q->where('isActive', false)->orWhere('status', 'inactive');
                         });
                     }
+                }
+            });
+        }
+
+        if ($this->appliedInactiveReasonFilters !== []) {
+            $knownLabels = HrmsEmployeeInactiveReasonOptions::knownStoredLabels();
+            $matchLabels = [];
+            $includeOther = false;
+
+            foreach ($this->appliedInactiveReasonFilters as $reasonId) {
+                if (HrmsEmployeeInactiveReasonOptions::requiresOtherDetail($reasonId)) {
+                    $includeOther = true;
+
+                    continue;
+                }
+
+                if (HrmsEmployeeInactiveReasonOptions::isValidId($reasonId)) {
+                    $matchLabels[] = HrmsEmployeeInactiveReasonOptions::label($reasonId);
+                }
+            }
+
+            $query->where(function (Builder $outer) use ($matchLabels, $includeOther, $knownLabels): void {
+                if ($matchLabels !== []) {
+                    $outer->orWhereIn('inactiveReason', $matchLabels);
+                }
+
+                if ($includeOther) {
+                    $outer->orWhere(function (Builder $q) use ($knownLabels): void {
+                        $q->whereNotNull('inactiveReason')
+                            ->where('inactiveReason', '!=', '')
+                            ->whereNotIn('inactiveReason', $knownLabels);
+                    });
                 }
             });
         }
@@ -683,7 +738,8 @@ class HrmsReportWorkforceAnalytics extends Page
             + count($this->appointmentModeFilters)
             + count($this->genderFilters)
             + count($this->qualificationFilters)
-            + count($this->statusFilters);
+            + count($this->statusFilters)
+            + count($this->inactiveReasonFilters);
     }
 
     /**
@@ -727,6 +783,7 @@ class HrmsReportWorkforceAnalytics extends Page
                 HrmsEmployeeReportFilterCatalog::statusOptions(),
                 static fn (array $opt): bool => $opt['id'] !== '',
             )),
+            'inactiveReasonCheckboxOptions' => HrmsInactiveReason::checkboxOptions(),
             'exportColumnCatalog' => HrmsEmployeeReportFilterCatalog::exportColumnCatalog(),
             'drillDownActiveCount' => $this->drillDownActiveCount(),
         ];

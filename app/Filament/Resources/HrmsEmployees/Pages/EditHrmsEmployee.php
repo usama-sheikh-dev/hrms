@@ -7,6 +7,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
@@ -39,6 +40,7 @@ class EditHrmsEmployee extends EditRecord
     use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeeActionModals;
+    use ManagesHrmsEmployeeFamilyMembers;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
     use WithFileUploads;
@@ -60,6 +62,11 @@ class EditHrmsEmployee extends EditRecord
 
         $this->employeeModulesInline = true;
         $employeeId = (int) $this->getRecord()->getKey();
+
+        $record = $this->getRecord();
+        if ($record instanceof HrmsEmployee) {
+            $this->hydrateFamilyMembersFromEmployee($record);
+        }
 
         if ($this->prepareEmployeeActionModal($employeeId)) {
             $this->initializePostingForm();
@@ -480,6 +487,28 @@ class EditHrmsEmployee extends EditRecord
         if ($message) {
             $this->addError('orgWingId', $message);
         }
+    }
+
+    protected function afterSave(): void
+    {
+        $record = $this->getRecord();
+        if (! $record instanceof HrmsEmployee) {
+            return;
+        }
+
+        $this->resetErrorBag();
+        $this->validateFamilyMembers();
+        if ($this->getErrorBag()->isNotEmpty()) {
+            Notification::make()
+                ->warning()
+                ->title(__('Employee saved, but family members need correction. Please review Family Tree.'))
+                ->send();
+
+            return;
+        }
+
+        $this->syncFamilyMembersForEmployee($record);
+        $this->hydrateFamilyMembersFromEmployee($record->load('familyMembers'));
     }
 
     protected function getRedirectUrl(): ?string

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\FileViewController;
 use App\Http\Controllers\Hrms\HrmsAttendanceImportTemplateController;
+use App\Http\Controllers\Hrms\HrmsHospitalRegistrationFormDownloadController;
 use App\Http\Controllers\Hrms\HrmsJobAnnouncementDownloadController;
 use App\Http\Controllers\NvqfSsoConsumeController;
 use App\Http\Controllers\NvqfSsoLaunchController;
@@ -57,5 +58,12 @@ Route::middleware([
     \App\Http\Middleware\LoadUserRoles::class,
 ])->get('admin/jobs/{job}/announcement', [HrmsJobAnnouncementDownloadController::class, 'download'])
     ->name('hrms.jobs.announcement.download');
+
+Route::middleware([
+    'auth',
+    \App\Http\Middleware\EnsureEmailVerified::class,
+    \App\Http\Middleware\LoadUserRoles::class,
+])->get('admin/employees/{employee}/hospital-registration-form', [HrmsHospitalRegistrationFormDownloadController::class, 'download'])
+    ->name('hrms.employees.hospital-registration.download');
 
 require __DIR__.'/hrms-legacy-url-redirects.php';

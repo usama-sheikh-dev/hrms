@@ -25,6 +25,7 @@ use App\Models\HrmsQualification;
 use App\Models\HrmsQuota;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
+use App\Services\Hrms\HrmsHospitalRegistrationFormService;
 use App\Support\Hrms;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsDeathCaseOptions;
@@ -140,6 +141,9 @@ trait ManagesHrmsEmployeeActionModals
 
     public mixed $deathCaseDocumentFile = null;
 
+    /** @var array<string, mixed> */
+    public array $hospitalRegistrationForm = [];
+
     public function openMoreActionsModal(int $employeeId): void
     {
         if (! $this->prepareEmployeeActionModal($employeeId)) {
@@ -176,6 +180,9 @@ trait ManagesHrmsEmployeeActionModals
             'documents' => $this->initializeDocumentsForm(),
             'service_records' => $this->initializeServiceRecordsForm(),
             'death_case' => $this->initializeDeathCaseForm(),
+            'hospital_registration' => HrmsAdPortalAccess::canAccessHospitalRegistrationForm()
+                ? $this->initializeHospitalRegistrationForm()
+                : $this->setEmployeeActionAlert('error', __('You do not have permission to view the hospital registration form.')),
             default => null,
         };
     }
@@ -225,11 +232,15 @@ trait ManagesHrmsEmployeeActionModals
         $this->existingEducations = [];
         $this->qualificationOptions = [];
         $this->serviceRecordRows = [];
+        if (property_exists($this, 'familyMemberRows')) {
+            $this->familyMemberRows = [];
+        }
         $this->pendingDocumentTypes = [];
         $this->pendingDocumentFiles = [];
         $this->deathCaseForm = [];
         $this->existingDeathCases = [];
         $this->deathCaseDocumentFile = null;
+        $this->hospitalRegistrationForm = [];
     }
 
     protected function resetEmployeeActionForms(): void
@@ -254,13 +265,39 @@ trait ManagesHrmsEmployeeActionModals
         $this->qualificationOptions = [];
         $this->deathCaseForm = [];
         $this->existingDeathCases = [];
+        $this->hospitalRegistrationForm = [];
         if (property_exists($this, 'serviceRecordRows')) {
             $this->serviceRecordRows = [];
+        }
+        if (property_exists($this, 'familyMemberRows')) {
+            $this->familyMemberRows = [];
         }
         if (method_exists($this, 'clearPendingDocumentUploads')) {
             $this->clearPendingDocumentUploads();
         }
         $this->deathCaseDocumentFile = null;
+    }
+
+    protected function initializeHospitalRegistrationForm(): void
+    {
+        if (! HrmsAdPortalAccess::canAccessHospitalRegistrationForm()) {
+            $this->setEmployeeActionAlert('error', __('You do not have permission to view the hospital registration form.'));
+
+            return;
+        }
+
+        $employee = HrmsEmployee::query()
+            ->with(['designation', 'familyMembers'])
+            ->find($this->actionEmployeeId);
+
+        if (! $employee) {
+            $this->setEmployeeActionAlert('error', __('Employee not found.'));
+
+            return;
+        }
+
+        $this->hospitalRegistrationForm = app(HrmsHospitalRegistrationFormService::class)->viewData($employee);
+        $this->activeEmployeeActionModal = 'hospital_registration';
     }
 
     protected function initializePostingForm(): void
@@ -2762,6 +2799,55 @@ trait ManagesHrmsEmployeeActionModals
         $this->closeEmployeeActionModal();
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::SERVICE_RECORDS, $emailRows);
         $this->setEmployeeActionAlert('success', __('Service records updated for :name.', ['name' => $employee->full_name]));
+    }
+
+    protected function initializeFamilyMembersForm(): void
+    {
+        $employee = HrmsEmployee::query()->with('familyMembers')->find($this->actionEmployeeId);
+        if ($employee && method_exists($this, 'hydrateFamilyMembersFromEmployee')) {
+            $this->hydrateFamilyMembersFromEmployee($employee);
+        } elseif (property_exists($this, 'familyMemberRows')) {
+            $this->familyMemberRows = [];
+        }
+
+        $this->activeEmployeeActionModal = 'family_tree';
+        $this->dispatch('hrms-flatpickr-refresh');
+    }
+
+    public function saveFamilyMembersAction(): void
+    {
+        if ($this->actionEmployeeId === null) {
+            return;
+        }
+
+        $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
+        if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
+            $this->setEmployeeActionAlert('error', __('You do not have permission to update family members.'));
+
+            return;
+        }
+
+        if (method_exists($this, 'validateFamilyMembers')) {
+            $this->resetErrorBag();
+            $this->validateFamilyMembers();
+            if ($this->getErrorBag()->isNotEmpty()) {
+                return;
+            }
+        }
+
+        if (method_exists($this, 'syncFamilyMembersForEmployee')) {
+            $this->syncFamilyMembersForEmployee($employee);
+        }
+
+        if ($this->employeeModulesInline && method_exists($this, 'hydrateFamilyMembersFromEmployee')) {
+            $employee->unsetRelation('familyMembers');
+            $this->hydrateFamilyMembersFromEmployee($employee->load('familyMembers'));
+            $this->activeEmployeeActionModal = null;
+        } else {
+            $this->closeEmployeeActionModal();
+        }
+
+        $this->setEmployeeActionAlert('success', __('Family members updated for :name.', ['name' => $employee->full_name]));
     }
 
     /**

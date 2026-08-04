@@ -330,6 +330,9 @@ class HrmsEmployeeForm
                             ->label('Title of Account')
                             ->maxLength(150)
                             ->nullable(),
+                        View::make('filament.resources.hrms.employees.partials.family-members-personal-section')
+                            ->columnSpanFull()
+                            ->visible(fn ($livewire): bool => ! $isCreate($livewire)),
                     ])
                     ->columns($cols),
 

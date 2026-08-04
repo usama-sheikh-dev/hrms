@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
             // --- Reference catalogs ---
             HrmsEmployeeTypesSeeder::class,
             HrmsQuotasSeeder::class,
+            HrmsInactiveReasonsSeeder::class,
             PakistanDistrictsSeeder::class,
             HrmsAccommodationTypesSeeder::class,
             HrmsChargeTypesSeeder::class,

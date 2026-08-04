@@ -315,6 +315,7 @@ class HrmsEmploymentTypeDemoEmployeesSeeder extends Seeder
         $childTables = [
             'hrms_employee_postings' => 'employeeId',
             'hrms_employee_service_records' => 'employeeId',
+            'hrms_employee_family_members' => 'employeeId',
             'hrms_employee_documents' => 'employeeId',
             'hrms_employee_educations' => 'employeeId',
             'hrms_attendance' => 'employeeId',

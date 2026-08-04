@@ -365,6 +365,8 @@
                 :colSpan="$twoCol"
             />
         </div>
+
+        @include('filament.resources.hrms.employees.partials.family-members-personal-section')
     </div>
 </div>
 
