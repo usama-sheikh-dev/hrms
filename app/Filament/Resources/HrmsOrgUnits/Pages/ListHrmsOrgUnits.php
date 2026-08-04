@@ -288,10 +288,10 @@ class ListHrmsOrgUnits extends ListRecords
             'showOfficeTypeColumn' => $usesOfficeScope,
             'officeScopeFilterOptions' => $this->orgLevel === HrmsOrganogram::LEVEL_WING
                 ? collect(HrmsOfficeScope::hqRegionalDropdownOptions())
-                    ->prepend(['id' => 'all', 'name' => __('All office types')])
+                    ->prepend(['id' => 'all', 'name' => __('All Office Types')])
                     ->all()
                 : collect(HrmsOfficeScope::dropdownOptions())
-                    ->prepend(['id' => 'all', 'name' => __('All office types')])
+                    ->prepend(['id' => 'all', 'name' => __('All Office Types')])
                     ->all(),
             'tableColspan' => $this->tableColumnCount(),
         ];
