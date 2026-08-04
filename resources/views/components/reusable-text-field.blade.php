@@ -36,8 +36,14 @@
         @if(!$hasExplicitNameAttr && !empty($name)) name="{{ $name }}" @endif
         style="padding: 0.6rem 0.75rem !important;"
         @if($readonly) readonly @endif
+        @if($type === 'time' && ! $readonly)
+            {{-- Open native time picker on field click (same as clock icon) --}}
+            onclick="try { if (typeof this.showPicker === 'function') { this.showPicker(); } } catch (e) {}"
+        @endif
         {{ $attributes->merge([
-            'class' => 'form-control ' . ($readonly ? 'bg-light cursor-default ' : '') . (($errors->has($errorKey ?? $wireModel)) ? 'border-danger ring-2 ring-red-500' : ''),
+            'class' => 'form-control '
+                . ($readonly ? 'bg-light cursor-default ' : ($type === 'time' ? 'cursor-pointer ' : ''))
+                . (($errors->has($errorKey ?? $wireModel)) ? 'border-danger ring-2 ring-red-500' : ''),
         ]) }}
         @if($placeholder) placeholder="{{ $placeholder }}" @endif
         @if($step !== null) step="{{ $step }}" @endif
