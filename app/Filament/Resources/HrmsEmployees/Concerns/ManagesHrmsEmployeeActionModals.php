@@ -3763,6 +3763,10 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function setEmployeeActionAlert(string $type, string $message): void
     {
+        $message = html_entity_decode(trim($message), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $message = str_replace(['&quot;', '&apos;', '&#039;', '&#39;'], ['"', "'", "'", "'"], $message);
+        $message = preg_replace('/^["\']([^"\']+)["\'](\s)/u', '$1$2', $message) ?? $message;
+
         if (property_exists($this, 'alertType')) {
             $this->alertType = $type;
         }

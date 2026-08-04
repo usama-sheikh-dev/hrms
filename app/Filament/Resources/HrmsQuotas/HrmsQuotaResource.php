@@ -110,8 +110,8 @@ class HrmsQuotaResource extends Resource
         }
 
         $body = filled($name)
-            ? 'You marked '.$name.' as inactive.'
-            : 'This Quota was marked as inactive.';
+            ? $name.' has been marked inactive.'
+            : 'This quota has been marked inactive.';
 
         return Notification::make()
             ->success()

@@ -255,8 +255,8 @@ class ListHrmsOrgUnits extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? "{$name} was marked inactive."
-            : 'Organogram unit was marked inactive.';
+            ? $name.' has been marked inactive.'
+            : 'Organogram unit has been marked inactive.';
         $this->page = 1;
     }
 
