@@ -1,11 +1,17 @@
+{{-- Attendance report table — same design as /admin/attendances list (read-only, no Actions) --}}
 @props([
     'records',
     'showDate' => true,
 ])
 
-<div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
-    <table class="ti-custom-table ti-striped-table ti-custom-table-hover data-table-component mb-0">
-        <thead class="bg-slate-50 border-b border-slate-100">
+@php
+    $colspan = $showDate ? 7 : 6;
+    $loadingTargets = 'tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,setActiveTab,gotoPage,nextPage,previousPage';
+@endphp
+
+<div class="table-bordered overflow-auto relative min-h-[120px]">
+    <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
+        <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
             <tr>
                 @foreach([
                     ['key' => 'employee', 'label' => 'Name'],
@@ -16,18 +22,30 @@
                     ['key' => 'checkInTime', 'label' => 'In'],
                     ['key' => 'checkOutTime', 'label' => 'Out'],
                 ] as $col)
-                    <th scope="col" class="text-start px-4 py-3 cursor-pointer select-none" wire:click="sortTableColumn('{{ $col['key'] }}')">
+                    <th
+                        scope="col"
+                        class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700"
+                        wire:click="sortTableColumn('{{ $col['key'] }}')"
+                    >
                         <div class="flex items-center gap-2">
                             <span>{{ __($col['label']) }}</span>
-                            @if($this->getSortDirection($col['key']) === 'asc')<i class="ri-arrow-up-s-line text-primary"></i>
-                            @elseif($this->getSortDirection($col['key']) === 'desc')<i class="ri-arrow-down-s-line text-primary"></i>
-                            @else<i class="ri-arrow-up-down-line text-gray-400"></i>@endif
+                            @if($this->getSortDirection($col['key']) === 'asc')
+                                <i class="ri-arrow-up-s-line text-primary"></i>
+                            @elseif($this->getSortDirection($col['key']) === 'desc')
+                                <i class="ri-arrow-down-s-line text-primary"></i>
+                            @else
+                                <i class="ri-arrow-up-down-line text-gray-400"></i>
+                            @endif
                         </div>
                     </th>
                 @endforeach
             </tr>
         </thead>
-        <tbody wire:loading.class="opacity-50" wire:target="tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,setActiveTab,gotoPage,nextPage,previousPage">
+        <tbody
+            wire:key="hrms-attendance-report-table-body-{{ $showDate ? 'monthly' : 'daily' }}"
+            wire:loading.class="opacity-50"
+            wire:target="{{ $loadingTargets }}"
+        >
             @forelse($records as $row)
                 @php
                     $displayName = $row->employeeName ?: ($row->employee?->full_name ?? '');
@@ -36,9 +54,9 @@
                             return '—';
                         }
                         try {
-                            return \Carbon\Carbon::parse($time)->format('g:i:s A');
+                            return \Carbon\Carbon::parse($time)->format('g:i A');
                         } catch (\Throwable) {
-                            return substr($time, 0, 8);
+                            return substr($time, 0, 5);
                         }
                     };
                     $formatDate = static function ($date): string {
@@ -47,38 +65,54 @@
                         }
                         try {
                             return $date instanceof \Carbon\Carbon
-                                ? $date->format('d/m/Y')
-                                : \Carbon\Carbon::parse((string) $date)->format('d/m/Y');
+                                ? $date->format('d-m-Y')
+                                : \Carbon\Carbon::parse((string) $date)->format('d-m-Y');
                         } catch (\Throwable) {
                             return (string) $date;
                         }
                     };
                 @endphp
-                <tr wire:key="att-sheet-{{ $row->id }}" class="border-t border-slate-100">
-                    <td class="px-4 py-3">
-                        <span class="font-medium">{{ $displayName ?: '—' }}</span>
+                <tr
+                    wire:key="hrms-att-report-row-{{ $row->id }}"
+                    class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                >
+                    <td class="text-start">
+                        <div>{{ $displayName ?: '—' }}</div>
                     </td>
-                    <td class="px-4 py-3">{{ $row->employeeTitle ?: '—' }}</td>
-                    <td class="px-4 py-3">{{ $row->wing ?: '—' }}</td>
+                    <td>{{ $row->employeeTitle ?: '—' }}</td>
+                    <td>{{ $row->wing ?: '—' }}</td>
                     @if($showDate)
-                        <td class="px-4 py-3 tabular-nums">{{ $formatDate($row->attendanceDate) }}</td>
+                        <td class="tabular-nums">{{ $formatDate($row->attendanceDate) }}</td>
                     @endif
-                    <td class="px-4 py-3">@include('filament.pages.hrms-reports.partials.status-badge', ['status' => $row->statusLabel()])</td>
-                    <td class="px-4 py-3 tabular-nums">{{ $formatTime($row->checkInTime ? (string) $row->checkInTime : null) }}</td>
-                    <td class="px-4 py-3 tabular-nums">{{ $formatTime($row->checkOutTime ? (string) $row->checkOutTime : null) }}</td>
+                    <td>
+                        @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $row->statusLabel()])
+                    </td>
+                    <td class="tabular-nums">{{ $formatTime($row->checkInTime ? (string) $row->checkInTime : null) }}</td>
+                    <td class="tabular-nums">{{ $formatTime($row->checkOutTime ? (string) $row->checkOutTime : null) }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $showDate ? 7 : 6 }}" class="px-4 py-10 text-center text-slate-500">
-                        {{ __('No attendance records for the selected filters.') }}
+                    <td colspan="{{ $colspan }}" class="text-center py-4">
+                        <p class="text-muted mb-0">{{ __('No attendance records for the selected filters.') }}</p>
                     </td>
                 </tr>
             @endforelse
         </tbody>
     </table>
+
+    <div
+        wire:loading.flex
+        wire:target="{{ $loadingTargets }}"
+        class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
+    >
+        <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+            <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
+            <span class="text-sm font-semibold">{{ __('Loading table...') }}</span>
+        </div>
+    </div>
 </div>
+
 <x-table-pagination
-    class="hrms-ref-table-pagination px-4 py-3 border-t border-slate-100"
     :paginator="$records"
     recordsPerPageModel="tableRecordsPerPage"
 />

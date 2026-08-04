@@ -11,15 +11,9 @@
                 :section-url="$listUrl"
                 class="mb-4 pt-1"
             >
-                @if($editUrl ?? null)
-                    <x-slot name="actions">
-                        <div class="btn-list flex flex-wrap items-center justify-end gap-2">
-                            <a href="{{ $editUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave hrms-page-create-btn">
-                                <i class="ri-edit-line me-1"></i>{{ __('Edit') }}
-                            </a>
-                        </div>
-                    </x-slot>
-                @endif
+                <x-slot name="actions">
+                    <x-hrms.view-page-actions :edit-url="$editUrl ?? null" :list-url="$listUrl" />
+                </x-slot>
             </x-reusable-page-breadcrumb>
 
             <x-hrms.employee-details-sections

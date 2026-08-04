@@ -199,7 +199,7 @@ class ListHrmsAccommodationTypes extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was disabled.'
+            ? $name.' was disabled.'
             : 'Accommodation type was disabled.';
         $this->page = 1;
     }
@@ -228,7 +228,7 @@ class ListHrmsAccommodationTypes extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was enabled.'
+            ? $name.' was enabled.'
             : 'Accommodation type was enabled.';
         $this->page = 1;
     }

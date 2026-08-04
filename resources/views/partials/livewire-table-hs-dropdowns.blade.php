@@ -6,7 +6,10 @@
 
     function syncTableActionDropdowns() {
         try {
-            var list = Array.from(document.querySelectorAll('table tbody .hs-dropdown'));
+            var list = Array.from(document.querySelectorAll('table tbody .hs-dropdown')).filter(function (el) {
+                return !el.hasAttribute('data-table-actions-dropdown')
+                    && !el.classList.contains('--prevent-on-load-init');
+            });
             if (!list.length) {
                 return;
             }
@@ -61,9 +64,20 @@
         Livewire.on('filters-reset', function () {
             setTimeout(function () {
                 document.querySelectorAll('[x-data*="reusableDropdown"]').forEach(function (dropdown) {
-                    if (dropdown && dropdown.__x && dropdown.__x.$data) {
-                        dropdown.__x.$data.selectedValue = null;
-                        dropdown.__x.$data.selectedTitle = '';
+                    if (!dropdown || !dropdown.__x || !dropdown.__x.$data) {
+                        return;
+                    }
+                    var data = dropdown.__x.$data;
+                    if (typeof data.clearWireSelection === 'function') {
+                        data.clearWireSelection();
+                        return;
+                    }
+                    data.selectedValue = null;
+                    data.selectedTitle = '';
+                    var hidden = dropdown.querySelector('input[type="hidden"]');
+                    if (hidden) {
+                        hidden.value = '';
+                        hidden.dispatchEvent(new Event('input', { bubbles: true }));
                     }
                 });
             }, 50);

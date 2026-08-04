@@ -1,6 +1,6 @@
 @php
-    $existingPath = $data['existingAttachmentPath'] ?? null;
-    $existingName = $data['existingAttachmentName'] ?? null;
+    $existingPath = $this->data['existingAttachmentPath'] ?? null;
+    $existingName = $this->data['existingAttachmentName'] ?? null;
     $isCreate = blank($existingPath);
 @endphp
 

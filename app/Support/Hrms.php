@@ -175,11 +175,27 @@ final class Hrms
     }
 
     /**
-     * Legacy ESS-only check — HRMS_EMPLOYEE portal role was removed; always false.
+     * Employee self-service (ESS) portal — user has HRMS_EMPLOYEE and none of the ops portal roles.
      */
     public static function isEssOnlyUser(?User $user): bool
     {
-        return false;
+        if (! $user) {
+            return false;
+        }
+
+        $sid = self::systemId();
+
+        if (! $user->hasRoleInSystem('HRMS_EMPLOYEE', $sid)) {
+            return false;
+        }
+
+        foreach (['HRMS_ADMIN', 'HRMS_DIRECTOR', 'HRMS_AD_I', 'HRMS_AD_II'] as $opsRole) {
+            if ($user->hasRoleInSystem($opsRole, $sid)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

@@ -1,10 +1,11 @@
 /* Start Form Styles */
 .ti-form-input {
-  @apply border border-inputborder block w-full text-sm focus:border-gray-200  focus:shadow-sm dark:shadow-white/10 dark:bg-bodybg dark:border-white/10 dark:focus:border-white/10 dark:text-white/70;
+  @apply block w-full min-h-[2.875rem] rounded-md border border-solid border-inputborder bg-white px-3 py-2 text-sm leading-normal text-defaulttextcolor shadow-none transition-[border-color,box-shadow] duration-150 dark:bg-bodybg dark:border-white/10 dark:text-white/70;
+  @apply focus:border-primary focus:shadow-none focus:outline-none focus:ring-2 focus:ring-primary/20 focus:ring-offset-0 dark:focus:border-primary #{!important};
 }
 
 select {
-  @apply border dark:border-white/10 dark:bg-bodybg #{!important};
+  @apply rounded-md border border-solid border-inputborder dark:border-white/10 dark:bg-bodybg #{!important};
 }
 
 select {
@@ -30,7 +31,8 @@ select {
   }
 }
 .ti-form-select {
-  @apply py-3 px-4 pe-9 block w-full border-gray-200 rounded-sm text-sm focus:border-primary focus:ring-primary dark:dark:bg-bodybg dark:border-white/10 dark:text-white/70;
+  @apply block min-h-[2.875rem] w-full rounded-md border border-solid border-inputborder bg-white px-4 py-2 pe-9 text-sm leading-normal text-defaulttextcolor shadow-none transition-[border-color,box-shadow] duration-150 dark:bg-bodybg dark:border-white/10 dark:text-white/70;
+  @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:ring-offset-0 dark:focus:border-primary #{!important};
 }
 
 /* Table pagination “rows per page”: avoid native dropdown chevron overlapping digits when width is auto */
@@ -54,17 +56,15 @@ select.ti-form-select--table-page-size {
 }
 
 .ti-form-control {
-  @apply border-inputborder text-defaulttextcolor bg-white dark:bg-bodybg2 dark:border-white/10 text-[0.875rem] font-normal leading-[1.6] rounded-[0.35rem] py-2 px-[0.85rem] placeholder:text-defaulttextcolor dark:placeholder:text-defaulttextcolor/70;
+  @apply min-h-[2.875rem] rounded-md border border-solid border-inputborder bg-white px-[0.85rem] py-2 text-[0.875rem] font-normal leading-[1.6] text-defaulttextcolor placeholder:text-defaulttextcolor shadow-none transition-[border-color,box-shadow] duration-150 dark:bg-bodybg2 dark:border-white/10 dark:placeholder:text-defaulttextcolor/70;
 
   &:focus {
-    @apply shadow-none border-inputborder bg-white dark:bg-bodybg text-defaulttextcolor dark:text-defaulttextcolor/70;
+    @apply border-primary bg-white shadow-none ring-2 ring-primary/20 ring-offset-0 outline-none dark:border-primary dark:bg-bodybg dark:text-defaulttextcolor/70;
   }
 }
 .form-select {
-  @apply block w-full py-[0.375rem] pe-[2.25rem] ps-[0.75rem] text-[1rem] font-normal leading-[1.5];
-}
-.form-select {
-  @apply bg-white dark:bg-bodybg border border-solid border-defaultborder dark:border-white/10 text-defaulttextcolor text-defaultsize rounded-md focus:border focus:border-primary;
+  @apply block min-h-[2.875rem] w-full rounded-md border border-solid border-inputborder bg-white py-[0.375rem] pe-[2.25rem] ps-[0.75rem] text-[1rem] font-normal leading-[1.5] text-defaulttextcolor text-defaultsize shadow-none transition-[border-color,box-shadow] duration-150 dark:border-white/10 dark:bg-bodybg;
+  @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:ring-offset-0 dark:focus:border-primary #{!important};
   option {
     @apply bg-white dark:bg-bodybg py-[0.35rem] px-3 rounded-sm border border-primary/10;
   }
@@ -147,6 +147,12 @@ select.ti-form-select--table-page-size {
 
 .form-check-input[type="radio"] {
   @apply rounded-[50%] ring-primary;
+  border-color: #8f8f8f !important;
+}
+
+[type=checkbox]:checked,
+[type=radio]:checked {
+  border-color: transparent !important;
 }
 
 .form-check-input:active {
@@ -178,11 +184,15 @@ select.ti-form-select--table-page-size {
   @apply relative w-[1%] min-w-0 flex-grow flex-shrink basis-auto;
 }
 .form-control {
-  @apply border-inputborder text-defaulttextcolor dark:text-defaulttextcolor/80 bg-white dark:border-white/10 dark:bg-bodybg text-[0.875rem] font-normal leading-[1] rounded-sm  py-[0.375rem] px-[0.85rem] placeholder:text-defaulttextcolor dark:placeholder:text-defaulttextcolor/80 #{!important};
+  @apply min-h-[2.875rem] w-full rounded-md border border-solid border-inputborder bg-white px-[0.85rem] py-2 text-[0.875rem] font-normal leading-[1.5] text-defaulttextcolor shadow-none transition-[border-color,box-shadow] duration-150 placeholder:text-defaulttextcolor dark:border-white/10 dark:bg-bodybg dark:text-defaulttextcolor/80 dark:placeholder:text-defaulttextcolor/80 #{!important};
   &:focus {
-    @apply shadow-none border-inputborder bg-white dark:bg-bodybg text-defaulttextcolor dark:text-defaulttextcolor/70;
+    @apply border-primary bg-white shadow-none ring-2 ring-primary/20 ring-offset-0 outline-none dark:border-primary dark:bg-bodybg dark:text-defaulttextcolor/70 #{!important};
   }
   @apply placeholder:opacity-40 placeholder:font-medium placeholder:text-[0.8rem];
+}
+
+textarea.form-control {
+  @apply min-h-[6rem] py-2.5 #{!important};
 }
 .form-checked-outline:checked[type="checkbox"] {
   @apply bg-none relative bg-transparent hover:bg-transparent before:absolute before:content-["\f633"] before:font-bootstrap  before:text-primary before:w-[0.625rem] before:h-[0.625rem] before:-top-0 before:start-[1px] before:text-[0.688rem] #{!important};
@@ -227,10 +237,10 @@ select.ti-form-select--table-page-size {
   }
 }
 .form-control-sm {
-  @apply text-[0.8rem] leading-[inherit] rounded-md px-[0.8rem] py-1;
+  @apply min-h-0 text-[0.8rem] leading-[inherit] rounded-md border-inputborder px-[0.8rem] py-1 dark:border-white/10 #{!important};
 }
 .form-control-lg {
-  @apply text-[.75rem] py-3 px-4 #{!important};
+  @apply min-h-0 text-[.75rem] py-3 px-4 #{!important};
 }
 .form-check-md .form-check-input {
   @apply w-[1.15rem] h-[1.15rem];
@@ -260,7 +270,7 @@ input:where(:not([type])):focus,
 [multiple]:focus,
 textarea:focus,
 select:focus {
-  @apply border-defaultborder dark:border-defaultborder/10 ring-0 #{!important};
+  @apply border-primary shadow-none ring-2 ring-primary/20 ring-offset-0 outline-none dark:border-primary #{!important};
 }
 [type="checkbox"]:checked:hover,
 [type="checkbox"]:checked:focus,
@@ -450,16 +460,6 @@ select:focus {
 
 /* End Form Styles */
 
-.form-control-sm {
-  @apply text-[0.8rem] py-1 px-[0.8rem] border-inputborder  dark:border-white/10 #{!important};
-}
-
-.form-control {
-  @apply text-defaulttextcolor bg-white text-[0.875rem] font-normal leading-[1.6] rounded-[0.35rem] py-[0.375rem] px-[0.85rem] w-full;
-  &:focus {
-    @apply shadow-none border-inputborder bg-white dark:bg-bodybg text-defaulttextcolor;
-  }
-}
 .form-control:disabled,
 .form-select:disabled {
   @apply bg-light text-defaulttextcolor;
@@ -566,6 +566,7 @@ input {
 
 [type=checkbox], [type=radio] {
   @apply border-defaultborder dark:border-defaultborder/10 #{!important};
+  border-color: #b3bac1 !important;
 }
 
 [type=text],
@@ -582,9 +583,36 @@ input:where(:not([type])),
 [type=time],
 [type=week],
 [multiple],
-textarea,
 select {
-  @apply border-inputborder dark:border-defaultborder/10 rounded-[0.35rem] text-[0.8125rem] #{!important};
+  @apply min-h-[2.875rem] rounded-md border border-solid border-inputborder bg-white px-3 py-2 text-[0.8125rem] leading-normal shadow-none transition-[border-color,box-shadow] duration-150 dark:border-white/10 dark:bg-bodybg #{!important};
+}
+
+textarea {
+  @apply min-h-[6rem] rounded-md border border-solid border-inputborder bg-white px-3 py-2.5 text-[0.8125rem] leading-normal shadow-none transition-[border-color,box-shadow] duration-150 dark:border-white/10 dark:bg-bodybg #{!important};
+}
+
+/* Filament v4 inputs (stylesheet loads after app.scss; !important wins over later non-important rules) */
+.fi-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.fi-select-input {
+  @apply min-h-[2.875rem] rounded-md border border-solid border-inputborder bg-white px-3 py-2 text-sm leading-normal text-defaulttextcolor shadow-none transition-[border-color,box-shadow] duration-150 dark:border-white/10 dark:bg-bodybg dark:text-defaulttextcolor/80 #{!important};
+
+  &:focus,
+  &:focus-visible {
+    @apply border-primary shadow-none ring-2 ring-primary/20 ring-offset-0 outline-none dark:border-primary #{!important};
+  }
+
+  &:disabled,
+  &[disabled] {
+    @apply cursor-not-allowed opacity-60 #{!important};
+  }
+
+  &[readonly] {
+    @apply cursor-default opacity-100 #{!important};
+  }
+}
+
+textarea.fi-input {
+  @apply min-h-[6rem] py-2.5 #{!important};
 }
 
 input::placeholder, textarea::placeholder {

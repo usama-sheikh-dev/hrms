@@ -201,7 +201,7 @@ class ListHrmsEmployeeTypes extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was disabled.'
+            ? $name.' was disabled.'
             : 'Employee type was disabled.';
         $this->page = 1;
     }
@@ -230,7 +230,7 @@ class ListHrmsEmployeeTypes extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was enabled.'
+            ? $name.' was enabled.'
             : 'Employee type was enabled.';
         $this->page = 1;
     }

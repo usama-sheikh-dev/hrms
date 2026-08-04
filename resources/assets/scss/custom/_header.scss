@@ -2,9 +2,6 @@
 /* Start::app-header */
 .app-header {
   @apply max-w-full h-[4.25rem] z-[100] bg-white dark:bg-bodybg fixed transition-all duration-[0.1s] ease-[ease] shadow-[0px_0px_16px_0px_rgba(0,0,0,0.05)] top-0 inset-x-0 border-b border-b-headerbordercolor dark:border-b-headerbordercolor/10;
-  #mainHeaderProfile {
-    @apply text-headerprimecolor;
-  }
 }
 
 @media (min-width: 992px) {
@@ -34,7 +31,71 @@
   .header-content-left,
   .header-content-right {
     @apply flex items-stretch my-auto;
-  } 
+  }
+
+  .header-content-left {
+    @apply min-w-0 flex-1;
+  }
+
+  /* Welcome strip: stacked title + subtitle — all authenticated HRMS pages */
+  .nvqf-header-overview {
+    @apply py-0;
+    /* .header-element forces display:flex — that beats Tailwind `hidden` on small screens */
+    display: none !important;
+
+    @media (min-width: 992px) {
+      display: flex !important;
+      align-items: center;
+      visibility: visible !important;
+      opacity: 1 !important;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .nvqf-header-overview__inner {
+      @apply max-w-full;
+    }
+
+    .topbar-title {
+      @apply mb-0 max-w-full leading-snug whitespace-normal break-words;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: #0f172a;
+
+      @media (min-width: 640px) {
+        font-size: 0.9375rem;
+      }
+    }
+
+    .topbar-sub {
+      @apply mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1;
+      font-size: 0.875rem;
+      font-weight: 400;
+      line-height: 1.25rem;
+      color: #64748b;
+    }
+
+    .topbar-sub__dot {
+      @apply inline-block shrink-0 rounded-full;
+      width: 0.375rem;
+      height: 0.375rem;
+      margin-inline-end: 0.125rem;
+      background-color: #22c55e;
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+    }
+
+    .topbar-sub__sep {
+      @apply select-none;
+      color: inherit;
+      opacity: 0.85;
+    }
+
+    .topbar-sub__text {
+      @apply min-w-0 truncate;
+    }
+  }
+
   .header-content-right {
     @apply ps-0 #{!important};
   }
@@ -125,6 +186,22 @@
 }
 
 /* End::main-header-container */
+
+/* NVQF overview: dark mode (html.dark — must not nest under .main-header-container) */
+html.dark .main-header-container .nvqf-header-overview {
+  .topbar-title {
+    @apply text-slate-100;
+  }
+
+  .topbar-sub {
+    color: #94a3b8;
+  }
+
+  .topbar-sub__dot {
+    background-color: #4ade80;
+    box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.4);
+  }
+}
 
 /* Start::Header-dropdown */
 
@@ -351,6 +428,26 @@
   }
 }
 /* End:: cart color indicator */
+
+/* NVQF: menu toggle — theme hides .sidemenu-toggle for horizontal layout ≥992px; show it and match header1 behavior */
+[data-nav-layout="horizontal"] {
+  @media (min-width: 992px) {
+    .main-header-container .sidemenu-toggle {
+      display: inline-flex !important;
+    }
+  }
+}
+
+/* Absolute .animated-arrow does not expand flex parents; give a positioned box so the icon is visible and clickable */
+.main-header-container .header-menu-toggle-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 2.75rem;
+  min-height: 2.5rem;
+}
 
 /* Desktop: sidebar footer has collapse; hide header hamburger (matches defaultmenu 992px breakpoint) */
 @media (min-width: 992px) {

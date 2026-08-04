@@ -23,7 +23,7 @@ class EditHrmsDesignation extends EditRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.designations.edit-hrms-designation';
 
     protected function getHeaderActions(): array
     {
@@ -75,10 +75,34 @@ class EditHrmsDesignation extends EditRecord
             : 'active';
     }
 
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.designations.designation-form-fields'),
+            ])
+            ->columns(1);
+    }
+
     public function defaultForm(Schema $schema): Schema
     {
-        return parent::defaultForm($schema)
-            ->columns(1);
+        return parent::defaultForm($schema)->columns(1);
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-designation-form']);
+    }
+
+    public function updatedDataAllowsTimeScale(mixed $value): void
+    {
+        if (! (bool) $value) {
+            $this->data['timeScaleBps'] = null;
+            $this->data['timeScaleDate'] = null;
+        }
     }
 
     /**
@@ -140,6 +164,26 @@ class EditHrmsDesignation extends EditRecord
         ]);
     }
 
+    /**
+     * Required fields for Alpine "Missing:" line (employee create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        $fields = [
+            'employeeTypeId' => 'Employment Type',
+            'name' => 'Designation name',
+        ];
+
+        if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
+            $fields['timeScaleBps'] = 'Time Scale BPS';
+            $fields['timeScaleDate'] = 'Date of Time Scale';
+        }
+
+        return $fields;
+    }
+
     protected function afterSave(): void
     {
         /** @var HrmsDesignation $record */
@@ -176,7 +220,7 @@ class EditHrmsDesignation extends EditRecord
     {
         return View::make('filament.resources.hrms.designations.partials.designation-edit-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-designation-form-footer w-full',
+                'class' => 'fi-hrms-designation-form-footer w-full hidden',
             ]);
     }
 
@@ -189,6 +233,7 @@ class EditHrmsDesignation extends EditRecord
         $plural = $resource::getPluralModelLabel() ?? 'Designations';
 
         return [
+            'pageMode' => 'edit',
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),

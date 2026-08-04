@@ -1,4 +1,4 @@
-<div class="hrms-profile-photo-field w-full col-span-full">
+<div class="hrms-profile-photo-field w-full">
     <x-reusable-file-upload
         wireModel="data.profilePhoto"
         :label="__('Profile Photo')"

@@ -36,7 +36,8 @@ final class HrmsAccommodationTypeForm
                                 'active' => 'Active',
                                 'inactive' => 'Inactive',
                             ])
-                            ->native(true)
+                            ->searchable()
+                            ->placeholder('Select status')
                             ->required(! $isCreate)
                             ->visible(! $isCreate),
                     ])

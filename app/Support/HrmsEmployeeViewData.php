@@ -29,11 +29,13 @@ final class HrmsEmployeeViewData
             'educations.qualification',
             'houseRequisitions',
             'medicalReimbursements',
+            'deathCases',
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
             'postings',
             'serviceRecords',
+            'familyMembers',
             'disciplinaryActions',
             ...array_map(
                 static fn (string $relation): string => 'transfers.'.$relation,

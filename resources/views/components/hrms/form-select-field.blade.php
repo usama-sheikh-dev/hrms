@@ -6,31 +6,31 @@
     'colSpan' => 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12',
     'infoText' => null,
     'disabled' => false,
+    'options' => [],
+    'placeholder' => null,
+    'reactive' => true,
+    'searchPlaceholder' => 'Search...',
 ])
 
-<div class="{{ $colSpan }}">
-    @if(filled($label))
-        <label class="ti-form-label mb-2 block">
-            {{ $label }}
-            @if($infoText)
-                <x-field-info-icon :text="$infoText" />
-            @endif
-            @if($required)
-                <span class="text-danger">*</span>
-            @endif
-        </label>
-    @endif
-    <select
-        wire:model.live="{{ $wireModel }}"
-        @disabled((bool) $disabled)
-        {{ $attributes->class([
-            'ti-form-select w-full',
-            'border-danger' => $errors->has($errorKey ?? $wireModel),
-        ]) }}
-    >
-        {{ $slot }}
-    </select>
-    @error($errorKey ?? $wireModel)
-        <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-    @enderror
-</div>
+@php
+    use App\Support\HrmsSelectOptions;
+
+    $normalizedOptions = HrmsSelectOptions::list($options ?? []);
+    $resolvedPlaceholder = filled($placeholder)
+        ? (string) $placeholder
+        : HrmsSelectOptions::placeholderFor((string) $label);
+@endphp
+
+<x-reusable-dropdown
+    :wireModel="$wireModel"
+    :label="$label"
+    :required="$required"
+    :errorKey="$errorKey"
+    :colSpan="$colSpan"
+    :infoText="$infoText"
+    :disabled="$disabled"
+    :placeholder="$resolvedPlaceholder"
+    :searchPlaceholder="$searchPlaceholder"
+    :options="$normalizedOptions"
+    :reactive="$reactive"
+/>

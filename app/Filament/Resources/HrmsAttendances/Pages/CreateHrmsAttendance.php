@@ -28,11 +28,21 @@ class CreateHrmsAttendance extends CreateRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.attendances.create-hrms-attendance';
 
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        // Fields render in custom Blade (same pattern as org-unit / leave-request create).
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.attendances.attendance-form-fields'),
+            ])
+            ->columns(1);
     }
 
     public function mount(): void
@@ -44,6 +54,11 @@ class CreateHrmsAttendance extends CreateRecord
             ?? (string) (HrmsAttendanceStatuses::idForName(HrmsAttendanceStatuses::ABSENT) ?? '');
         $this->data['wing'] = $this->data['wing'] ?? '';
         $this->data['employeeTitle'] = $this->data['employeeTitle'] ?? '';
+        $this->data['employeeId'] = $this->data['employeeId'] ?? '';
+        $this->data['checkInTime'] = $this->data['checkInTime'] ?? '';
+        $this->data['checkOutTime'] = $this->data['checkOutTime'] ?? '';
+        $this->data['checkInNote'] = $this->data['checkInNote'] ?? '';
+        $this->data['checkOutNote'] = $this->data['checkOutNote'] ?? '';
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -100,10 +115,32 @@ class CreateHrmsAttendance extends CreateRecord
 
     public function getFormActionsContentComponent(): Component
     {
+        // Actions are rendered in the custom Blade (Cancel / Save + Missing:).
         return View::make('filament.resources.hrms.attendances.partials.attendance-create-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-attendance-form-footer w-full',
+                'class' => 'fi-hrms-attendance-form-footer w-full hidden',
             ]);
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (org-unit / leave-request create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        return [
+            'wing' => 'Wing',
+            'employeeTitle' => 'Designation',
+            'employeeId' => 'Employee',
+            'attendanceDate' => 'Date',
+            'attendanceTypeId' => 'Status',
+        ];
+    }
+
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-attendance-form']);
     }
 
     /**
@@ -115,6 +152,7 @@ class CreateHrmsAttendance extends CreateRecord
         $plural = $resource::getPluralModelLabel() ?? 'Attendance records';
 
         return [
+            'pageMode' => 'create',
             'sectionLabel' => $plural,
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),

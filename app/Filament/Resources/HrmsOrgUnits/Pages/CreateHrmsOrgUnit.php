@@ -32,7 +32,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.orgunits.create-hrms-org-unit';
 
     public string $orgLevel = HrmsOrganogram::LEVEL_WING;
 
@@ -104,6 +104,43 @@ class CreateHrmsOrgUnit extends CreateRecord
         return 'layouts.filament-master';
     }
 
+    /**
+     * Required fields for Alpine "Missing:" line (registration_sys form-action-row pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        $level = $this->orgLevel;
+        $singular = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$level] ?? 'Unit';
+
+        $fields = [
+            'name' => $singular.' name',
+            'code' => 'Code',
+            'status' => 'Status',
+        ];
+
+        if (HrmsOrganogram::usesOfficeScope($level)) {
+            $fields['officeScope'] = 'Office type';
+        }
+
+        if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
+            $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
+            $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
+        } elseif ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
+            $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
+            $fields['cascadeSectionId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
+            $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Deputy Director';
+        } elseif (HrmsOrganogram::requiresParentPicker($level) && $level !== HrmsOrganogram::LEVEL_WING) {
+            $parentLevel = HrmsOrganogram::parentLevelFor($level);
+            $fields['parentId'] = $parentLevel
+                ? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$parentLevel] ?? 'Parent')
+                : 'Parent';
+        }
+
+        return $fields;
+    }
+
     public function defaultForm(Schema $schema): Schema
     {
         return parent::defaultForm($schema)->columns(1);
@@ -149,15 +186,15 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['officeScope'] = null;
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
-            $scope = $this->normalizeHqRegionalOfficeScope($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            $scope = $this->normalizeOrganogramOfficeScope($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
             $data['officeScope'] = $scope;
-            $data['parentId'] = HrmsOrganogram::headUnit()?->id;
+            $data['parentId'] = $this->resolveWingParentId($scope);
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
             );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
@@ -165,7 +202,7 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
             );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
@@ -173,7 +210,7 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
             );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
@@ -214,6 +251,10 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingScopeValues())];
+            $wingScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            if (in_array($wingScope, [HrmsOfficeScope::REGIONAL_OFFICE, HrmsOfficeScope::SUB_OFFICE], true)) {
+                $rules['data.parentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
+            }
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::sectionScopeValues())];
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
@@ -272,8 +313,9 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     public function getFormActionsContentComponent(): Component
     {
+        // Actions are rendered in the custom Blade (Cancel / Save + Missing:).
         return View::make('filament.resources.hrms.orgunits.partials.org-unit-create-form-footer')
-            ->extraAttributes(['class' => 'fi-hrms-org-unit-form-footer w-full']);
+            ->extraAttributes(['class' => 'fi-hrms-org-unit-form-footer w-full hidden']);
     }
 
     /**
@@ -289,6 +331,7 @@ class CreateHrmsOrgUnit extends CreateRecord
         );
 
         return [
+            'pageMode' => 'create',
             'sectionLabel' => $levelLabel,
             'pageLabel' => __('Create'),
             'listUrl' => $listUrl,
@@ -311,13 +354,24 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_HEAD));
     }
 
-    private function normalizeHqRegionalOfficeScope(?string $scope): string
+    private function normalizeOrganogramOfficeScope(?string $scope): string
     {
         $scope = (string) ($scope ?? HrmsOfficeScope::HEAD_OFFICE);
 
-        return in_array($scope, HrmsOfficeScope::hqRegionalScopeValues(), true)
+        return in_array($scope, HrmsOfficeScope::organogramScopeValues(), true)
             ? $scope
             : HrmsOfficeScope::HEAD_OFFICE;
+    }
+
+    private function resolveWingParentId(string $scope): ?int
+    {
+        if ($scope === HrmsOfficeScope::HEAD_OFFICE || $scope === HrmsOfficeScope::ADMIN_POOL) {
+            return HrmsOrganogram::headUnit()?->id;
+        }
+
+        return filled($this->data['parentId'] ?? null)
+            ? (int) $this->data['parentId']
+            : null;
     }
 
     private function resolveInheritedOfficeScope(?int $parentId): string

@@ -1,13 +1,17 @@
 @php
     use App\Models\HrmsEmployee;
+    use App\Support\HrmsAdPortalAccess;
     use App\Support\HrmsAttendanceFormOptions;
     use App\Support\HrmsAttendanceStatuses;
 
     $isAttendanceEdit = isset($this->record) && $this->record && $this->record->exists;
 
-    $employeeOptions = HrmsEmployee::query()
+    $employeeQuery = HrmsEmployee::query()
         ->where('isActive', true)
-        ->where('status', 'active')
+        ->where('status', 'active');
+    HrmsAdPortalAccess::constrainEmployeesQuery($employeeQuery);
+
+    $employeeOptions = $employeeQuery
         ->orderBy('fullName')
         ->get(['id', 'fullName', 'employeeCode'])
         ->map(fn ($e) => [
@@ -117,30 +121,34 @@
     />
 
     <div class="col-span-12">
-        <label class="ti-form-label">Check-in note</label>
-        <textarea
-            wire:model.defer="data.checkInNote"
-            rows="2"
-            class="form-control"
-            style="padding: 0.6rem 0.75rem !important;"
-            placeholder="Optional"
-        ></textarea>
-        @error('data.checkInNote')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
-    </div>
-    <div class="col-span-12">
-        <label class="ti-form-label">Check-out note</label>
-        <textarea
-            wire:model.defer="data.checkOutNote"
-            rows="2"
-            class="form-control"
-            style="padding: 0.6rem 0.75rem !important;"
-            placeholder="Optional"
-        ></textarea>
-        @error('data.checkOutNote')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
+        <div class="grid grid-cols-12 gap-x-6 gap-y-4">
+            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
+                <label class="ti-form-label">Check-in note</label>
+                <textarea
+                    wire:model.defer="data.checkInNote"
+                    rows="2"
+                    class="form-control"
+                    style="padding: 0.6rem 0.75rem !important;"
+                    placeholder="Optional"
+                ></textarea>
+                @error('data.checkInNote')
+                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                @enderror
+            </div>
+            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
+                <label class="ti-form-label">Check-out note</label>
+                <textarea
+                    wire:model.defer="data.checkOutNote"
+                    rows="2"
+                    class="form-control"
+                    style="padding: 0.6rem 0.75rem !important;"
+                    placeholder="Optional"
+                ></textarea>
+                @error('data.checkOutNote')
+                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                @enderror
+            </div>
+        </div>
     </div>
 </div>
 

@@ -94,6 +94,8 @@ final class HrmsLeaveWorkflowService
             throw new InvalidArgumentException('You are not allowed to record leave for other employees.');
         }
 
+        HrmsLeaveAccess::assertEmployeeMaySubmitLeaveFor(auth()->user(), $employeeId);
+
         $start = $this->parseDate($data['startDate'] ?? '');
         $end = $this->parseDate($data['endDate'] ?? '');
 

@@ -247,8 +247,7 @@ final class HrmsEmployeeRoleOrgPlacement
         }
 
         if (NavttcHqHierarchy::isHqPostRole($roleCode)
-            && $scope !== HrmsOfficeScope::HEAD_OFFICE
-            && ! HrmsOfficeScope::isAdminPool($scope)) {
+            && ! HrmsOfficeScope::isHeadOfficeLike($scope)) {
             return self::validateHqPostTierPlacement($placement, $roleCode);
         }
 

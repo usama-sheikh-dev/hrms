@@ -108,13 +108,20 @@
                 axisTicks: { show: false },
             },
             yaxis: {
+                min: 0,
+                max: 100,
+                tickAmount: 5,
                 title: {
-                    text: @json(__('Attendance records')),
+                    text: @json(__('Attendance %')),
                     style: { color: '#526080', fontSize: '12px', fontWeight: 600 },
                 },
                 labels: {
                     style: { colors: '#526080', fontSize: '12px', fontWeight: 500 },
-                    formatter: function (val) { return Math.round(val); },
+                    formatter: function (val) {
+                        var n = Number(val);
+                        if (!isFinite(n)) n = 0;
+                        return Math.round(n) + '%';
+                    },
                 },
             },
             grid: {
@@ -132,7 +139,13 @@
             tooltip: {
                 shared: true,
                 intersect: false,
-                y: { formatter: function (val) { return Math.round(val); } },
+                y: {
+                    formatter: function (val) {
+                        var n = Number(val);
+                        if (!isFinite(n)) n = 0;
+                        return n.toFixed(1) + '%';
+                    },
+                },
             },
         };
 

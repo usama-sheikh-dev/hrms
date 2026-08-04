@@ -24,12 +24,12 @@
                             @enderror
                         </div>
                         <div>
-                            <label class="ti-form-label text-xs mb-1">{{ __('Local / Foreign') }}</label>
-                            <select wire:model.live="trainingRows.{{ $key }}.locationType" class="form-control w-full text-sm">
-                                @foreach($locationOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
+                            <x-hrms.form-select-field
+                                wireModel="trainingRows.{{ $key }}.locationType"
+                                :label="__('Local / Foreign')"
+                                colSpan="col-span-12"
+                                :options="$locationOptions"
+                            />
                             @error('trainingRows.'.$key.'.locationType')
                                 <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                             @enderror

@@ -15,12 +15,12 @@
 
 <div {{ $attributes->merge(['class' => 'preparing-download-modal-wrapper']) }}>
     <div id="{{ $id }}"
-         class="fixed inset-0 z-[60] overflow-y-auto hidden"
+         class="fixed inset-0 z-[99999] overflow-y-auto hidden"
          aria-hidden="true"
          role="dialog"
          aria-labelledby="{{ $id }}-message">
         <div class="flex items-center justify-center min-h-screen px-4">
-            <div class="fixed inset-0 bg-black/50 transition-opacity preparing-download-modal-backdrop" data-preparing-modal-id="{{ $id }}"></div>
+            <div class="fixed inset-0 bg-black/60 transition-opacity preparing-download-modal-backdrop" data-preparing-modal-id="{{ $id }}"></div>
             <div class="relative bg-white dark:bg-bodybg rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
                 <div data-prep-spinner class="animate-spin rounded-full h-10 w-10 border-2 border-primary border-t-transparent mx-auto mb-4"></div>
                 <p class="text-defaulttextcolor font-medium" data-prep-message id="{{ $id }}-message">Preparing your download…</p>
@@ -101,13 +101,14 @@
         showPreparingError(msg);
     }
 
+    /* Capture phase: must run before bubble is stopped (e.g. <td onclick="event.stopPropagation()"> on action cells). */
     document.body.addEventListener('click', function(e) {
         var btn = e.target.closest('[data-preparing]');
         if (btn) showPreparingModal(btn.getAttribute('data-preparing'));
-    });
+    }, true);
 
     document.body.addEventListener('click', function(e) {
-        if (e.target.classList.contains('preparing-download-modal-backdrop') || e.target.classList.contains('preparing-download-modal-close')) {
+        if (e.target.classList.contains('preparing-download-modal-close')) {
             var id = e.target.getAttribute('data-preparing-modal-id');
             if (id === modalId) hidePreparingModal();
         }

@@ -59,7 +59,13 @@ class HrmsAttendanceResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_ATTENDANCE', 'read');
+        $user = auth()->user();
+
+        if (Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        return Hrms::can($user, 'HRMS_ATTENDANCE', 'read');
     }
 
     public static function canCreate(): bool

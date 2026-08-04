@@ -25,7 +25,7 @@ class EditHrmsQuota extends EditRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.quotas.edit-hrms-quota';
 
     protected function getHeaderActions(): array
     {
@@ -52,10 +52,26 @@ class EditHrmsQuota extends EditRecord
         return 'layouts.filament-master';
     }
 
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.quotas.quota-form-fields'),
+            ])
+            ->columns(1);
+    }
+
     public function defaultForm(Schema $schema): Schema
     {
-        return parent::defaultForm($schema)
-            ->columns(1);
+        return parent::defaultForm($schema)->columns(1);
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-quota-form']);
     }
 
     /**
@@ -83,6 +99,19 @@ class EditHrmsQuota extends EditRecord
         ]);
     }
 
+    /**
+     * Required fields for Alpine "Missing:" line (employee create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        return [
+            'name' => 'Name',
+            'status' => 'Status',
+        ];
+    }
+
     protected function getRedirectUrl(): ?string
     {
         return static::getResource()::getUrl('index');
@@ -108,7 +137,7 @@ class EditHrmsQuota extends EditRecord
     {
         return View::make('filament.resources.hrms.quotas.partials.quota-edit-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-quota-form-footer w-full',
+                'class' => 'fi-hrms-quota-form-footer w-full hidden',
             ]);
     }
 
@@ -121,6 +150,7 @@ class EditHrmsQuota extends EditRecord
         $plural = $resource::getPluralModelLabel() ?? 'Quotas';
 
         return [
+            'pageMode' => 'edit',
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),

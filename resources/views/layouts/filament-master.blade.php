@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-nav-layout="vertical" data-nav-style="icon-click" class="light fi nvqf-filament-theme-blend" data-header-styles="light" data-menu-styles="color" data-width="fullwidth">
+<html lang="en" dir="ltr" data-nav-layout="vertical" data-vertical-style="default" data-nav-style="icon-click" class="light fi nvqf-filament-theme-blend{{ request()->routeIs('filament.admin.pages.dashboard') ? ' nvqf-is-dashboard-page' : '' }}" data-header-styles="light" data-menu-styles="color" data-width="fullwidth">
 
     <head>
 
@@ -12,8 +12,8 @@
                     var r = document.documentElement;
                     r.classList.remove('dark');
                     if (!r.classList.contains('light')) r.classList.add('light');
-                    r.style.setProperty('--body-bg', '249 250 252');
-                    r.style.setProperty('--default-body-bg-color', '249 250 252');
+                    r.style.setProperty('--body-bg', '240 244 252');
+                    r.style.setProperty('--default-body-bg-color', '240 244 252');
                     localStorage.setItem('theme', 'light');
                 } catch (e) {}
             })();
@@ -275,17 +275,6 @@
                 .main-header-container .nvqf-header-sidemenu-toggle {
                     display: none !important;
                 }
-
-                /*
-                 * Keep Organization submenu open on organogram pages.
-                 * Boot JS (toggleSidemenu) forces display:none; !important beats that
-                 * while the rail is expanded.
-                 */
-                html[data-nav-layout="vertical"]:not([data-toggled$="-closed"]):not([data-toggled="close"])
-                    .app-sidebar.nvqf-sidebar
-                    .slide.has-sub[data-nvqf-keep-open="1"] > .slide-menu.child1 {
-                    display: block !important;
-                }
             }
         </style>
 
@@ -323,9 +312,18 @@
 
         <!-- ICONS CSS -->
         <link href="{{asset('build/assets/icon-fonts/icons.css')}}" rel="stylesheet">
-        
-        {{-- Theme CSS via Vite (same entries as layouts/master.blade.php) --}}
-        @vite(['resources/sass/app.scss', 'resources/css/app.css'])
+
+        {{-- Theme CSS — same load pattern as registration_sys --}}
+        <link
+            rel="stylesheet"
+            href="{{ Vite::asset('resources/sass/app.scss') }}"
+            data-navigate-track="reload"
+        />
+        <link
+            rel="stylesheet"
+            href="{{ Vite::asset('resources/css/app.css') }}"
+            data-navigate-track="reload"
+        />
 
         @include('layouts.components.styles')
         
@@ -346,7 +344,7 @@
 
         <style>
             :root {
-                --font-family: '{!! filament()->getFontFamily() !!}';
+                --font-family: 'Poppins', sans-serif;
                 --mono-font-family: '{!! filament()->getMonoFontFamily() !!}';
                 --serif-font-family: '{!! filament()->getSerifFontFamily() !!}';
                 --sidebar-width: {{ filament()->getSidebarWidth() }};
@@ -355,10 +353,167 @@
             }
         </style>
 
-        {{-- Filament panel hooks (AdminPanelProvider STYLES_AFTER: filament.custom-styles, etc.) — required when not using filament-panels layout base --}}
+        {{-- Filament panel hooks (AdminPanelProvider STYLES_AFTER) --}}
         {!! \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::STYLES_AFTER) !!}
 
         @livewireStyles
+
+        {{--
+          LAST stylesheet in <head>: must beat @filamentStyles, Filament theme HTML, and Livewire.
+          registration_sys intended the same “after Filament” win for layout chrome.
+        --}}
+        <link
+            rel="stylesheet"
+            href="{{ Vite::asset('resources/css/filament-hrms.css') }}"
+            data-navigate-track="reload"
+        />
+
+        {{-- Final has-sub submenu chrome — exact registration_sys Settings dropdown rules --}}
+        <style>
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item .side-menu__angle,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item .side-menu__angle,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item .side-menu__angle,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub > .side-menu__item.active .side-menu__angle,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.active > .side-menu__item .side-menu__angle {
+                position: relative !important;
+                inset: auto !important;
+                margin-inline-start: auto !important;
+                flex-shrink: 0 !important;
+                align-self: center !important;
+                display: inline-block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                color: inherit !important;
+                -webkit-text-fill-color: currentColor !important;
+                font-size: 0.875rem !important;
+                line-height: 1 !important;
+                z-index: 1 !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .fe-chevron-right,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .side-menu__angle,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.open > .side-menu__item .fe-chevron-right {
+                transform: rotate(90deg) !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu.child1 {
+                transform: translate(0, 0) !important;
+                position: relative !important;
+                left: 0 !important;
+                top: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                border-inline-start: none !important;
+                list-style: none !important;
+                inset: auto !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide {
+                padding-inline-start: 1.125rem !important;
+                margin: 0 !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide > .side-menu__item,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide > .side-menu__item,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 > .slide > .side-menu__item {
+                padding: 8px 14px 8px 1.5rem !important;
+                border-radius: 10px !important;
+                border: 1px solid transparent !important;
+                font-size: 13px !important;
+                font-weight: 500 !important;
+                line-height: 1.35 !important;
+                color: #526080 !important;
+                background: transparent !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item {
+                position: relative !important;
+            }
+
+            /* registration_sys: en-dash via ::before (overrides theme remix bullet) */
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item::before,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item:before,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item::before,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item:before,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item::before,
+            html[data-menu-styles="color"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide:not(.has-sub) > .side-menu__item:before {
+                display: block !important;
+                content: "\2013" !important;
+                font-family: inherit !important;
+                position: absolute !important;
+                opacity: 0.6 !important;
+                font-size: 0.9rem !important;
+                font-weight: 400 !important;
+                line-height: 1 !important;
+                inset-inline-start: 0.5rem !important;
+                left: 0.5rem !important;
+                right: auto !important;
+                top: 50% !important;
+                bottom: auto !important;
+                transform: translateY(calc(-50% + 0.11em)) !important;
+                color: inherit !important;
+                -webkit-text-fill-color: currentColor !important;
+                border: 0 !important;
+                width: auto !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: none !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item:hover,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item:focus-visible,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item:hover,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item:focus-visible {
+                background-color: #f7f9fe !important;
+                color: #0f1729 !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item.active,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide.active > .side-menu__item,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .side-menu__item.active,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide-menu.child1 .slide.active > .side-menu__item {
+                background-color: rgba(75, 98, 190, 0.08) !important;
+                color: #4b62be !important;
+                border-color: rgba(75, 98, 190, 0.18) !important;
+            }
+
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub.active .slide-menu .slide:not(.active) > .side-menu__item,
+            html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu .side-menu__item:not(.active),
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub.active .slide-menu .slide:not(.active) > .side-menu__item,
+            html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide.has-sub .slide-menu .side-menu__item:not(.active) {
+                background-color: transparent !important;
+                color: #526080 !important;
+                border-color: transparent !important;
+            }
+
+            /*
+             | Header inset — must clear the fixed NVQF sidebar (230px / 5rem collapsed).
+             | Inline + last in <head> so it wins over stale Vite builds of filament-hrms.css.
+             | Same approach as registration_sys _header.scss (.app-header { @apply ps-60 }).
+             */
+            @media (min-width: 992px) {
+                html[data-nav-layout="vertical"] .page .app-header,
+                html .page .app-header,
+                .page .app-header,
+                header.app-header {
+                    padding-inline-start: 230px !important;
+                    padding-left: 230px !important;
+                }
+
+                html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-header,
+                html[data-toggled$="-closed"] .page .app-header,
+                html[data-toggled$="-closed"] header.app-header {
+                    padding-inline-start: 5rem !important;
+                    padding-left: 5rem !important;
+                }
+            }
+        </style>
 
     </head>
 
@@ -394,153 +549,9 @@
 
             <!-- END SIDEBAR -->
 
-            {{-- Keep Organization open after boot JS collapses submenus (no Vite dependency) --}}
-            <script>
-                (function () {
-                    function restoreOrgMenu() {
-                        var html = document.documentElement;
-                        var t = html.getAttribute('data-toggled') || '';
-                        if (t === 'icon-click-closed' || t === 'menu-click-closed' || t === 'icon-hover-closed' || t === 'menu-hover-closed' || t === 'close') {
-                            return;
-                        }
-                        var slide = document.querySelector('.app-sidebar .slide.has-sub[data-nvqf-org-menu="1"][data-nvqf-keep-open="1"]');
-                        if (!slide) {
-                            slide = document.querySelector('.app-sidebar .slide.has-sub[data-nvqf-org-menu="1"] .slide.active, .app-sidebar .slide.has-sub[data-nvqf-org-menu="1"] .side-menu__item.active');
-                            if (slide) {
-                                slide = slide.closest('.slide.has-sub[data-nvqf-org-menu="1"]');
-                            }
-                        }
-                        if (!slide) return;
-                        slide.classList.add('open', 'active');
-                        var trigger = slide.querySelector(':scope > .side-menu__item');
-                        if (trigger) {
-                            trigger.classList.add('active');
-                            trigger.setAttribute('aria-expanded', 'true');
-                        }
-                        var menu = slide.querySelector(':scope > .slide-menu');
-                        if (menu) {
-                            menu.style.setProperty('display', 'block', 'important');
-                        }
-                    }
-                    restoreOrgMenu();
-                    document.addEventListener('DOMContentLoaded', restoreOrgMenu);
-                    window.addEventListener('load', restoreOrgMenu);
-                    document.addEventListener('livewire:navigated', function () {
-                        setTimeout(restoreOrgMenu, 0);
-                        setTimeout(restoreOrgMenu, 100);
-                    });
-                    setTimeout(restoreOrgMenu, 0);
-                    setTimeout(restoreOrgMenu, 100);
-                    setTimeout(restoreOrgMenu, 400);
-                })();
-            </script>
-
-            {{-- Collapsed sidebar tooltips: inline so they work even if Vite bundle is cached/missing --}}
-            <script>
-                (function () {
-                    var tipEl = null;
-
-                    function railCollapsed() {
-                        if (window.innerWidth < 992) return false;
-                        var t = document.documentElement.getAttribute('data-toggled') || '';
-                        if (t === 'icon-click-closed' || t === 'menu-click-closed' || t === 'icon-hover-closed' || t === 'menu-hover-closed') {
-                            return true;
-                        }
-                        var rail = document.querySelector('.app-sidebar.nvqf-sidebar');
-                        if (!rail) return false;
-                        var w = rail.getBoundingClientRect().width;
-                        return w > 0 && w <= 96;
-                    }
-
-                    function hideTip() {
-                        if (!tipEl) return;
-                        tipEl.classList.remove('is-visible');
-                        tipEl.setAttribute('aria-hidden', 'true');
-                    }
-
-                    function showTip(item, label) {
-                        if (!tipEl) {
-                            tipEl = document.createElement('div');
-                            tipEl.className = 'nvqf-sidebar-menu-tooltip';
-                            tipEl.setAttribute('role', 'tooltip');
-                            document.body.appendChild(tipEl);
-                        }
-                        tipEl.textContent = label;
-                        tipEl.classList.add('is-visible');
-                        tipEl.setAttribute('aria-hidden', 'false');
-                        var rect = item.getBoundingClientRect();
-                        tipEl.style.top = Math.max(8, rect.top + rect.height / 2) + 'px';
-                        tipEl.style.left = (rect.right + 10) + 'px';
-                        tipEl.style.transform = 'translateY(-50%)';
-                    }
-
-                    function bind() {
-                        var sidebar = document.getElementById('sidebar');
-                        if (!sidebar || sidebar.dataset.nvqfTooltipBound === '1') return;
-                        sidebar.dataset.nvqfTooltipBound = '1';
-
-                        sidebar.querySelectorAll('.main-menu .side-menu__item').forEach(function (item) {
-                            var labelEl = item.querySelector('.side-menu__label');
-                            if (labelEl) {
-                                var label = labelEl.textContent.trim();
-                                if (label) item.setAttribute('data-nav-label', label);
-                            }
-                        });
-
-                        sidebar.addEventListener('mouseover', function (e) {
-                            var item = e.target.closest('.main-menu .side-menu__item');
-                            if (!item || !sidebar.contains(item)) return;
-                            if (!railCollapsed()) { hideTip(); return; }
-                            var label = item.getAttribute('data-nav-label') || (item.querySelector('.side-menu__label') && item.querySelector('.side-menu__label').textContent.trim());
-                            if (label) showTip(item, label);
-                        });
-
-                        sidebar.addEventListener('mouseleave', function (e) {
-                            if (!e.relatedTarget || !sidebar.contains(e.relatedTarget)) hideTip();
-                        });
-
-                        var scrollEl = sidebar.querySelector('#sidebar-scroll');
-                        if (scrollEl) scrollEl.addEventListener('scroll', hideTip, { passive: true });
-                    }
-
-                    function init() { bind(); if (!railCollapsed()) hideTip(); }
-                    if (document.readyState === 'loading') {
-                        document.addEventListener('DOMContentLoaded', init);
-                    } else {
-                        init();
-                    }
-                    document.addEventListener('livewire:navigated', init);
-                })();
-            </script>
-
-            {{-- MAIN-CONTENT: @extends + @section('content'), or layout component $slot --}}
-            @php
-                $hrmsShellUser = auth()->user();
-                $isHrmsShellPage = \App\Support\HrmsRouting::isFilamentHrmsShellRequest($hrmsShellUser);
-            @endphp
+            {{-- MAIN-CONTENT: same as registration_sys — $slot sits directly under .page (no #hrms-app-shell) --}}
             @hasSection('content')
                 @yield('content')
-            @elseif ($isHrmsShellPage)
-                <div id="hrms-app-shell" class="hrms-app-shell hrms-ui-ref">
-                    <script>
-                        (function () {
-                            var el = document.getElementById('hrms-app-shell');
-                            if (!el) return;
-                            var s = localStorage.getItem('nvqf-dashboard-text-scale') || '100';
-                            if (['90', '100', '112', '125'].indexOf(s) < 0) s = '100';
-                            ['nvqf-text-scale-90', 'nvqf-text-scale-100', 'nvqf-text-scale-112', 'nvqf-text-scale-125'].forEach(function (c) {
-                                el.classList.remove(c);
-                            });
-                            el.classList.add('nvqf-text-scale-' + s);
-                        })();
-                    </script>
-                    <div class="main-content app-content hrms-ref-canvas hrms-shell-welcome-band">
-                        <x-hrms.dashboard-page-header />
-                    </div>
-                    <div class="hrms-app-shell__body">
-                        {{ $slot ?? '' }}
-                    </div>
-                </div>
             @else
                 {{ $slot ?? '' }}
             @endif
@@ -571,17 +582,22 @@
         <!-- STICKY JS -->
         <script src="{{ asset('build/assets/sticky.js') }}" data-navigate-track="reload"></script>
 
-        @vite(['resources/js/app.js', 'resources/assets/js/custom-switcher.js'])
+        <!-- APP JS + CUSTOM-SWITCHER (match registration: navigate-track prevents listener stacking) -->
+        <script type="module" src="{{ Vite::asset('resources/js/app.js') }}" data-navigate-track="reload"></script>
+        <script type="module" src="{{ Vite::asset('resources/assets/js/custom-switcher.js') }}" data-navigate-track="reload"></script>
 
         @auth
-            @if (\App\Support\HrmsRouting::isFilamentHrmsShellRequest())
+            <script type="module" src="{{ Vite::asset('resources/assets/js/nvqf-text-size-control.js') }}" data-navigate-track="reload"></script>
+            @if (request()->routeIs('filament.admin.pages.dashboard') && ! request()->has('v1'))
                 @php
-                    $viteManifestPath = public_path('build/manifest.json');
-                    $hasNvqfTextSizeEntry = is_file($viteManifestPath)
-                        && str_contains(file_get_contents($viteManifestPath), '"resources/assets/js/nvqf-text-size-control.js"');
+                    try {
+                        $hrmsFilterUrl = Vite::asset('resources/assets/js/hrms-dashboard-filter.js');
+                    } catch (\Throwable $e) {
+                        $hrmsFilterUrl = null;
+                    }
                 @endphp
-                @if ($hasNvqfTextSizeEntry)
-                    <script type="module" src="{{ Vite::asset('resources/assets/js/nvqf-text-size-control.js') }}" data-navigate-track="reload"></script>
+                @if ($hrmsFilterUrl)
+                    <script type="module" src="{{ $hrmsFilterUrl }}" data-navigate-track="reload"></script>
                 @endif
             @endif
         @endauth

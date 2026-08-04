@@ -14,14 +14,14 @@
 ])
 
 <div id="reusable-loading-modal"
-     class="fixed inset-0 z-[9999] hidden items-center justify-center p-4"
+     class="fixed inset-0 z-[99999] hidden items-center justify-center p-4"
      role="dialog"
      aria-modal="true"
      aria-live="polite"
      aria-busy="true"
      data-loading-modal="true"
      style="display: none;">
-    <div class="absolute inset-0 bg-black/50" aria-hidden="true"></div>
+    <div class="absolute inset-0 bg-black/60" aria-hidden="true"></div>
     <div class="relative bg-white dark:bg-bodybg rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
         <div class="flex justify-center mb-4">
             <i class="ri-loader-4-line text-4xl text-primary animate-spin" aria-hidden="true"></i>

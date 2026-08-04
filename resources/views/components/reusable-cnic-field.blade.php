@@ -11,6 +11,11 @@
     'blurDispatchEvent' => null, // Optional: dispatch this event on blur with { digits } (e.g. 'teacher-cnic-blur')
 ])
 
+@php
+    $name = $name ?? (str_starts_with($wireModel, 'data.') ? str_replace('data.', '', $wireModel) : $wireModel);
+    $hasExplicitNameAttr = $attributes->has('name') || $attributes->has(':name') || $attributes->has('x-bind:name');
+@endphp
+
 <div class="{{ $colSpan }}">
     <label class="ti-form-label">
         {{ $label }}
@@ -19,22 +24,7 @@
         @endif
     </label>
 
-    @php
-        $name = $name ?? (str_starts_with($wireModel, 'data.') ? str_replace('data.', '', $wireModel) : $wireModel);
-        $hasExplicitNameAttr = $attributes->has('name') || $attributes->has(':name') || $attributes->has('x-bind:name');
-    @endphp
-
-    <input
-        type="text"
-        @if(!empty($wireModel)) wire:model.defer="{{ $wireModel }}" @endif
-        @if(!$hasExplicitNameAttr && !empty($name)) name="{{ $name }}" @endif
-        @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}" @endif
-        @if(!empty($name)) data-field-name="{{ $name }}" @endif
-        class="form-control @error($errorKey ?? $wireModel) border-danger ring-2 ring-red-500 @enderror"
-        style="padding: 0.6rem 0.75rem !important;"
-        placeholder="xxxxx-xxxxxxx-x"
-        maxlength="15"
-        {{ $attributes->merge([]) }}
+    <div
         x-data="{
             formatCNIC(value) {
                 if (!value) return '';
@@ -65,7 +55,6 @@
                 }
                 const formatted = this.formatCNIC(digits);
                 e.target.value = formatted;
-                // Update Livewire only when wireModel is provided
                 if (this.$wire && @js((bool) $wireModel)) {
                     this.$wire.set(@js($wireModel), formatted, false);
                 }
@@ -80,7 +69,6 @@
                 if (digits.length <= 13) {
                     const formatted = this.formatCNIC(digits);
                     e.target.value = formatted;
-                    // Update Livewire only when wireModel is provided
                     if (this.$wire && @js((bool) $wireModel)) {
                         this.$wire.set(@js($wireModel), formatted, false);
                     }
@@ -90,29 +78,43 @@
                     this.$dispatch(@js($blurDispatchEvent), { digits: digits });
                 }
                 @endif
+            },
+            initCnicInput(el) {
+                if (@js((bool) $wireModel) && this.$wire) {
+                    this.$nextTick(() => {
+                        let value = this.$wire.get(@js($wireModel)) || '';
+                        if (value) {
+                            if (String(value).includes('-')) {
+                                el.value = value;
+                            } else {
+                                const digits = this.getDigits(value);
+                                el.value = this.formatCNIC(digits);
+                                this.$wire.set(@js($wireModel), el.value, false);
+                            }
+                        }
+                    });
+                }
             }
         }"
-        x-init="(() => {
-            if (@js((bool) $wireModel) && $wire) {
-                $nextTick(() => {
-                    let value = $wire.get(@js($wireModel)) || '';
-                    if (value) {
-                        if (String(value).includes('-')) {
-                            $el.value = value;
-                        } else {
-                            const digits = getDigits(value);
-                            $el.value = formatCNIC(digits);
-                            $wire.set(@js($wireModel), $el.value, false);
-                        }
-                    }
-                });
-            }
-        })()"
-        x-on:input="handleInput($event)"
-        x-on:focus="handleFocus($event)"
-        x-on:blur="handleBlur($event)"
-        @if($required) required @endif
     >
+        <input
+            type="text"
+            @if(!empty($wireModel)) wire:model.defer="{{ $wireModel }}" @endif
+            @if(!$hasExplicitNameAttr && !empty($name)) name="{{ $name }}" @endif
+            @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}" @endif
+            @if(!empty($name)) data-field-name="{{ $name }}" @endif
+            class="form-control @error($errorKey ?? $wireModel) border-danger ring-2 ring-red-500 @enderror"
+            style="padding: 0.6rem 0.75rem !important;"
+            placeholder="xxxxx-xxxxxxx-x"
+            maxlength="15"
+            {{ $attributes->merge([]) }}
+            x-init="initCnicInput($el)"
+            x-on:input="handleInput($event)"
+            x-on:focus="handleFocus($event)"
+            x-on:blur="handleBlur($event)"
+            @if($required) required @endif
+        >
+    </div>
 
     @error($errorKey ?? $wireModel)
         <span class="text-danger text-sm mt-1 block font-medium">
@@ -126,4 +128,3 @@
         Format: xxxxx-xxxxxxx-x (13 digits)
     </small>
 </div>
-

@@ -36,11 +36,21 @@ class CreateHrmsLeaveRequest extends CreateRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.leave-requests.create-hrms-leave-request';
 
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        // Fields render in custom Blade (same pattern as employee / org-unit create).
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.leave-requests.leave-request-form-fields'),
+            ])
+            ->columns(1);
     }
 
     public function updatedDataLeaveTypeId(mixed $value): void
@@ -139,6 +149,8 @@ class CreateHrmsLeaveRequest extends CreateRecord
         unset($merged['supportingDocument'], $merged['existingAttachmentPath'], $merged['existingAttachmentName']);
 
         try {
+            HrmsLeaveAccess::assertEmployeeMaySubmitLeaveFor($user, (int) ($merged['employeeId'] ?? 0));
+
             if (HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers($user)) {
                 $record = app(HrmsLeaveWorkflowService::class)->recordManualLeave($merged, (int) auth()->id());
             } else {
@@ -182,10 +194,51 @@ class CreateHrmsLeaveRequest extends CreateRecord
 
     public function getFormActionsContentComponent(): Component
     {
+        // Footer is rendered inside the create Blade .box (employee / org-unit pattern).
         return View::make('filament.resources.hrms.leave-requests.partials.leave-request-create-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-leave-request-form-footer w-full',
+                'class' => 'fi-hrms-leave-request-form-footer w-full hidden',
             ]);
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (employee / org-unit create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        $fields = [
+            'leaveTypeId' => 'Leave type',
+            'startDate' => 'From Date',
+            'endDate' => 'To Date',
+            'reason' => 'Reason / details',
+        ];
+
+        if (HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())) {
+            $fields = ['employeeId' => 'Employee'] + $fields;
+        }
+
+        $leaveTypeId = (int) ($this->data['leaveTypeId'] ?? 0);
+
+        if (HrmsLeaveNature::isLfpType($leaveTypeId)) {
+            $fields['lfpSubType'] = 'Leave on Full Pay (LFP) type';
+
+            if (($this->data['lfpSubType'] ?? '') === HrmsLeaveNature::LFP_OTHER) {
+                $fields['lfpOtherDetail'] = 'Other (specify)';
+            }
+        }
+
+        if (HrmsLeaveNature::isExPakistanType($leaveTypeId)) {
+            $fields['exPakistanPurpose'] = 'Purpose';
+        }
+
+        return $fields;
+    }
+
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-leave-request-form']);
     }
 
     /**
@@ -194,11 +247,10 @@ class CreateHrmsLeaveRequest extends CreateRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Leave requests';
-        $singular = $resource::getModelLabel() ?? 'Leave request';
+        $singular = $resource::getModelLabel() ?? 'Leave record';
 
         return [
-            'sectionLabel' => $plural,
+            'sectionLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
             'pageLabel' => HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())
                 ? 'Record leave'
                 : 'New '.$singular,

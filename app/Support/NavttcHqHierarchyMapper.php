@@ -27,7 +27,7 @@ final class NavttcHqHierarchyMapper
 
         $officeScope = $data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
-        if ($officeScope !== HrmsOfficeScope::HEAD_OFFICE) {
+        if (! HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
             return self::applyFromTierPlacement($data);
         }
 

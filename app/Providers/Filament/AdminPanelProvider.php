@@ -5,7 +5,12 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
 use App\Filament\Auth\Pages\Login as CustomLogin;
 use App\Filament\Pages\HrmsReports;
+use App\Filament\Pages\HrmsBudgetSettings;
+use App\Filament\Pages\HrmsBudgetSettingsCreate;
+use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
+use App\Filament\Pages\Reports\HrmsReportLeave;
+use App\Filament\Pages\Reports\HrmsReportSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics;
 use App\Filament\Pages\MyHrmsAttendance;
 use App\Filament\Pages\MyHrmsLeave;
@@ -98,7 +103,12 @@ class AdminPanelProvider extends PanelProvider
                 ChangePassword::class,
                 HrmsReports::class,
                 HrmsReportAttendance::class,
+                HrmsReportLeave::class,
                 HrmsReportWorkforceAnalytics::class,
+                HrmsSanctionedStrength::class,
+                HrmsBudgetSettings::class,
+                HrmsBudgetSettingsCreate::class,
+                HrmsReportSanctionedStrength::class,
                 MyHrmsLeave::class,
                 MyHrmsAttendance::class,
                 MyHrmsKnowledgeHub::class,
@@ -132,7 +142,7 @@ class AdminPanelProvider extends PanelProvider
             CustomLoginResponse::class
         );
 
-        // Inline overrides only (no duplicate CSS/JS — those ship from filament-master / layout.base)
+        // Hook kept for compatibility; CSS lives in Vite (_filament-hrms.scss), not inline Blade.
         FilamentView::registerRenderHook(
             PanelsRenderHook::STYLES_AFTER,
             fn (): string => view('filament.custom-styles')->render(),

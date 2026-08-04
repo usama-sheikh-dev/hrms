@@ -131,8 +131,7 @@ function reusableMultiselect(config) {
                         const displayText = String(option[this.displayField] || '').toLowerCase();
                         return displayText.includes(query);
                     }),
-                }))
-                .filter((group) => group.options.length > 0);
+                }));
         },
 
         toggleOption(option) {
@@ -145,7 +144,7 @@ function reusableMultiselect(config) {
                 this.selectedValues = [...this.selectedValues, value];
             }
 
-            if (this.wireModel && this.$wire && !this.defer) {
+            if (this.wireModel && this.$wire) {
                 const valuesToSend = this.selectedValues.map((v) => {
                     const num = Number(v);
                     return isNaN(num) ? v : num;
@@ -183,7 +182,7 @@ function reusableMultiselect(config) {
             if (index > -1) {
                 this.selectedValues.splice(index, 1);
 
-                if (this.wireModel && this.$wire && !this.defer) {
+                if (this.wireModel && this.$wire) {
                     const valuesToSend = this.selectedValues.map((v) => {
                         const num = Number(v);
                         return isNaN(num) ? v : num;

@@ -33,9 +33,12 @@ class ViewHrmsDesignation extends ViewRecord
 
         return [
             'designation' => $designation,
-            'breadcrumbLabel' => __('View'),
+            'breadcrumbLabel' => __('View Designation'),
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Designations',
             'listUrl' => $resource::getUrl('index'),
+            'editUrl' => $resource::canEdit($designation)
+                ? $resource::getUrl('edit', ['record' => $designation])
+                : null,
             'employmentTypes' => $designation->employeeTypes->pluck('name')->filter()->implode(', ') ?: '—',
         ];
     }

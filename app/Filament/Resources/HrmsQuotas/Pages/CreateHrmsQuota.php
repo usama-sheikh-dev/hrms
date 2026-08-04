@@ -6,7 +6,6 @@ namespace App\Filament\Resources\HrmsQuotas\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsQuotas\HrmsQuotaResource;
-use App\Filament\Resources\HrmsQuotas\Schemas\HrmsQuotaForm;
 use App\Models\HrmsQuota;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -26,22 +25,41 @@ class CreateHrmsQuota extends CreateRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.quotas.create-hrms-quota';
 
     public function getLayout(): string
     {
         return 'layouts.filament-master';
     }
 
-    public function defaultForm(Schema $schema): Schema
+    public function mount(): void
     {
-        return parent::defaultForm($schema)
-            ->columns(1);
+        parent::mount();
+
+        $this->data['name'] = $this->data['name'] ?? '';
+        $this->data['status'] = $this->data['status'] ?? 'active';
     }
 
     public function form(Schema $schema): Schema
     {
-        return HrmsQuotaForm::configure($schema, isCreate: true);
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.quotas.quota-form-fields'),
+            ])
+            ->columns(1);
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return parent::defaultForm($schema)->columns(1);
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-quota-form']);
     }
 
     /**
@@ -51,7 +69,7 @@ class CreateHrmsQuota extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['sortOrder'] = (int) (\App\Models\HrmsQuota::query()->max('sortOrder') ?? 0) + 1;
+        $data['sortOrder'] = (int) (HrmsQuota::query()->max('sortOrder') ?? 0) + 1;
         $data['status'] = 'active';
 
         return $data;
@@ -62,6 +80,18 @@ class CreateHrmsQuota extends CreateRecord
         $this->validate([
             'data.name' => ['required', 'string', 'max:100', Rule::unique('hrms_quotas', 'name')],
         ]);
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (employee create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        return [
+            'name' => 'Name',
+        ];
     }
 
     protected function getRedirectUrl(): string
@@ -89,7 +119,7 @@ class CreateHrmsQuota extends CreateRecord
     {
         return View::make('filament.resources.hrms.quotas.partials.quota-create-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-quota-form-footer w-full',
+                'class' => 'fi-hrms-quota-form-footer w-full hidden',
             ]);
     }
 
@@ -103,6 +133,7 @@ class CreateHrmsQuota extends CreateRecord
         $singular = $resource::getModelLabel() ?? 'Quota';
 
         return [
+            'pageMode' => 'create',
             'sectionLabel' => $plural,
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),

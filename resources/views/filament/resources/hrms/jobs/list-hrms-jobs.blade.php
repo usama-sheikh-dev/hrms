@@ -1,78 +1,116 @@
-{{-- Job postings list --}}
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
-                <x-slot name="actions">
-                    @if(filled($createUrl ?? null))
-                        <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
-                    @endif
-                </x-slot>
-            </x-reusable-page-breadcrumb>
+{{-- Job postings list — same UI as registration_sys institutes / HRMS deputy-directors --}}
+@php
+    use App\Filament\Resources\HrmsJobs\HrmsJobResource;
+    use App\Support\HrmsJobPosting;
+
+    $jobsPaginator = $this->getTableRecords();
+    $hasActiveFilters = filled($this->listSearch)
+        || filled($this->sortColumn)
+        || ($this->statusFilter ?? 'all') !== 'all';
+
+    $statusOptions = [
+        ['id' => 'all', 'name' => 'All Status'],
+    ];
+    foreach ($jobStatuses ?? [] as $st) {
+        $statusOptions[] = [
+            'id' => (string) $st,
+            'name' => HrmsJobPosting::statusLabel((string) $st),
+        ];
+    }
+@endphp
+
+<div>
+    <div class="main-content app-content">
+        <div class="container-fluid">
+            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
+                <div>
+                    <nav>
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
+                        </ol>
+                    </nav>
+                </div>
+                @if (filled($createUrl ?? null))
+                    <div class="btn-list">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary btn-wave">
+                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
+                        </a>
+                    </div>
+                @endif
+            </div>
 
             <x-alert
-                type="{{ $this->alertType ?? '' }}"
-                message="{{ $this->alertMessage ?? '' }}"
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-6">
+            <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
-                    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                        @php
-                            $jobStatusOptions = [['id' => '', 'name' => 'All statuses']];
-                            foreach ($jobStatuses ?? [] as $st) {
-                                $jobStatusOptions[] = [
-                                    'id' => $st,
-                                    'name' => \App\Support\HrmsJobPosting::statusLabel((string) $st),
-                                ];
-                            }
-                        @endphp
-                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
-                            <x-hrms.list-filter-toolbar>
-                                <x-slot:fields>
-                                    <x-hrms.list-filter-dropdown
-                                        :options="$jobStatusOptions"
+                    <div class="box">
+                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
+                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
+                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$statusOptions"
+                                        valueField="id"
+                                        displayField="name"
                                         wireModel="statusFilter"
-                                        placeholder="All statuses"
-                                        searchPlaceholder="Search statuses..."
-                                        :compact="true"
+                                        placeholder="All Status"
+                                        searchPlaceholder="Search status..."
+                                        :reactive="true"
+                                        colSpan=""
                                     />
-                                </x-slot:fields>
-                                <x-slot:actions>
-                                    <x-hrms.list-filter-search placeholder="Search title or description…" :compact="true" />
-                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->statusFilter)" />
-                                </x-slot:actions>
-                            </x-hrms.list-filter-toolbar>
-                        </x-hrms.list-box-header>
-                        <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
-                            @php
-                                $jobsPaginator = $this->getTableRecords();
-                            @endphp
-                            <div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
+                                </div>
+                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
+                                    <input
+                                        type="search"
+                                        wire:model.live.debounce.300ms="listSearch"
+                                        class="form-control pr-12 w-full"
+                                        placeholder="Search by title or code..."
+                                        style="padding: 0.6rem 0.75rem !important;"
+                                    >
+                                </div>
+                                @if ($hasActiveFilters)
+                                    <button
+                                        type="button"
+                                        wire:click="resetFilters"
+                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
+                                        title="Reset all filters"
+                                    >
+                                        <i class="ri-refresh-line me-1"></i>Reset Filters
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="box-body" id="hrms-jobs-list-box-body">
+                            <div class="table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('title')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Title</span>
-                                                    @if($this->getSortDirection('title') === 'asc')
+                                                    <span>{{ __('Title') }}</span>
+                                                    @if ($this->getSortDirection('title') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('title') === 'desc')
+                                                    @elseif ($this->getSortDirection('title') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start">Code</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Code') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Status</span>
-                                                    @if($this->getSortDirection('status') === 'asc')
+                                                    <span>{{ __('Status') }}</span>
+                                                    @if ($this->getSortDirection('status') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('status') === 'desc')
+                                                    @elseif ($this->getSortDirection('status') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -81,10 +119,10 @@
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('positionsCount')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Openings</span>
-                                                    @if($this->getSortDirection('positionsCount') === 'asc')
+                                                    <span>{{ __('Openings') }}</span>
+                                                    @if ($this->getSortDirection('positionsCount') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('positionsCount') === 'desc')
+                                                    @elseif ($this->getSortDirection('positionsCount') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -93,17 +131,17 @@
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('updatedAt')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Updated</span>
-                                                    @if($this->getSortDirection('updatedAt') === 'asc')
+                                                    <span>{{ __('Updated') }}</span>
+                                                    @if ($this->getSortDirection('updatedAt') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('updatedAt') === 'desc')
+                                                    @elseif ($this->getSortDirection('updatedAt') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Actions</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody
@@ -111,67 +149,135 @@
                                         wire:loading.class="opacity-50"
                                         wire:target="listSearch,tableRecordsPerPage,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteJob"
                                     >
-                                        @forelse($jobsPaginator as $row)
-                                            <tr wire:key="hrms-job-{{ $row->id }}">
-                                                <td class="text-start font-medium text-slate-800">
-                                                    <a href="{{ \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('view', ['record' => $row]) }}" class="text-primary hover:underline">{{ $row->title }}</a>
-                                                </td>
-                                                <td class="text-start"><code class="text-xs">{{ $row->jobCode ?? '—' }}</code></td>
+                                        @forelse ($jobsPaginator as $row)
+                                            @php
+                                                $viewUrl = HrmsJobResource::getUrl('view', ['record' => $row]);
+                                                $editUrl = HrmsJobResource::canEdit($row)
+                                                    ? HrmsJobResource::getUrl('edit', ['record' => $row])
+                                                    : null;
+                                                $canDelete = HrmsJobResource::canDelete($row);
+                                            @endphp
+                                            <tr
+                                                wire:key="hrms-job-row-{{ $row->id }}"
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer"
+                                                onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
+                                                style="cursor: pointer;"
+                                            >
                                                 <td class="text-start">
-                                                    <span class="badge bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">{{ \App\Support\HrmsJobPosting::statusLabel($row->status) }}</span>
+                                                    <div>{{ $row->title }}</div>
+                                                    @if (filled($row->location))
+                                                        <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
+                                                            {{ $row->location }}
+                                                        </div>
+                                                    @endif
                                                 </td>
-                                                <td class="text-start">{{ $row->positionsCount }}</td>
-                                                <td class="text-start text-sm text-slate-600">{{ $row->updatedAt?->format('Y-m-d H:i') }}</td>
-                                                <td class="text-start">
-                                                    <x-hrms.table-row-actions :dropdown-id="'dropdownJob'.$row->id">
-                                                        <li>
-                                                            <a href="{{ \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('view', ['record' => $row]) }}" class="ti-dropdown-item">
-                                                                <i class="ri-eye-line me-2"></i>View
-                                                            </a>
-                                                        </li>
-                                                        @if(\App\Filament\Resources\HrmsJobs\HrmsJobResource::canEdit($row))
+                                                <td>
+                                                    @if (filled($row->jobCode))
+                                                        <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60">
+                                                            {{ $row->jobCode }}
+                                                        </div>
+                                                    @else
+                                                        —
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    @php
+                                                        $status = (string) ($row->status ?? '');
+                                                        $statusBadgeClass = match ($status) {
+                                                            'open' => 'bg-success/10 text-success',
+                                                            'draft' => 'bg-secondary/10 text-secondary',
+                                                            'closed' => 'bg-danger/10 text-danger',
+                                                            'on_hold' => 'bg-warning/10 text-warning',
+                                                            default => 'bg-primary/10 text-primary',
+                                                        };
+                                                    @endphp
+                                                    <span class="badge {{ $statusBadgeClass }}">
+                                                        {{ HrmsJobPosting::statusLabel($status) }}
+                                                    </span>
+                                                </td>
+                                                <td>{{ $row->positionsCount }}</td>
+                                                <td>
+                                                    {{ $row->updatedAt?->format('d-m-Y H:i') ?? '—' }}
+                                                </td>
+                                                <td onclick="event.stopPropagation()">
+                                                    <div
+                                                        class="hs-dropdown ti-dropdown"
+                                                        wire:key="hrms-job-dd-{{ $row->id }}"
+                                                        data-hs-dropdown-strategy="fixed"
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
+                                                            id="dropdownJob{{ $row->id }}"
+                                                            aria-expanded="false"
+                                                        >
+                                                            {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
+                                                        </button>
+                                                        <ul
+                                                            class="hs-dropdown-menu ti-dropdown-menu hidden"
+                                                            aria-labelledby="dropdownJob{{ $row->id }}"
+                                                        >
                                                             <li>
-                                                                <a href="{{ \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('edit', ['record' => $row]) }}" class="ti-dropdown-item">
-                                                                    <i class="ri-pencil-line me-2"></i>Edit
+                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
+                                                                    <i class="ri-eye-line me-2"></i>{{ __('View') }}
                                                                 </a>
                                                             </li>
-                                                        @endif
-                                                        @if(\App\Filament\Resources\HrmsJobs\HrmsJobResource::canDelete($row))
-                                                            <li>
-                                                                <a
-                                                                    href="javascript:void(0);"
-                                                                    role="button"
-                                                                    class="ti-dropdown-item text-danger"
-                                                                    x-data="{ id: 'delete-job-{{ $row->id }}', jobId: {{ $row->id }} }"
-                                                                    @click.prevent.stop="
-                                                                        const rid = id;
-                                                                        const jid = jobId;
-                                                                        const handler = (e) => {
-                                                                            if (e?.detail?.id !== rid) return;
-                                                                            window.removeEventListener('confirmation-modal:result', handler);
-                                                                            if (e?.detail?.accepted) { $wire.deleteJob(jid); }
-                                                                        };
-                                                                        window.addEventListener('confirmation-modal:result', handler);
-                                                                        window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
-                                                                            id: rid,
-                                                                            title: 'Delete job posting',
-                                                                            message: 'This will permanently remove the job posting.',
-                                                                            acceptText: 'Delete',
-                                                                            cancelText: 'Cancel',
-                                                                            variant: 'danger',
-                                                                        }}));
-                                                                    "
-                                                                >
-                                                                    <i class="ri-delete-bin-line me-2"></i>Delete
-                                                                </a>
-                                                            </li>
-                                                        @endif
-                                                    </x-hrms.table-row-actions>
+                                                            @if ($editUrl)
+                                                                <li>
+                                                                    <a href="{{ $editUrl }}" class="ti-dropdown-item">
+                                                                        <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
+                                                                    </a>
+                                                                </li>
+                                                            @endif
+                                                            @if ($canDelete)
+                                                                <li>
+                                                                    <button
+                                                                        type="button"
+                                                                        class="ti-dropdown-item text-danger text-start w-full"
+                                                                        @click.prevent.stop="
+                                                                            const rid = 'delete-job-{{ $row->id }}';
+                                                                            const jid = {{ (int) $row->id }};
+                                                                            const lw = $wire;
+                                                                            const dd = $el.closest('.hs-dropdown');
+                                                                            if (dd && window.HSDropdown) {
+                                                                                try {
+                                                                                    const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                    if (inst && typeof inst.close === 'function') inst.close();
+                                                                                } catch (_) {}
+                                                                            }
+                                                                            const handler = (e) => {
+                                                                                if (e?.detail?.id !== rid) return;
+                                                                                window.removeEventListener('confirmation-modal:result', handler);
+                                                                                if (e?.detail?.accepted) {
+                                                                                    lw.deleteJob(jid);
+                                                                                }
+                                                                            };
+                                                                            window.addEventListener('confirmation-modal:result', handler);
+                                                                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', {
+                                                                                detail: {
+                                                                                    id: rid,
+                                                                                    title: 'Delete job posting',
+                                                                                    message: 'Are you sure you want to delete this job posting? This will permanently remove it.',
+                                                                                    acceptText: 'Delete',
+                                                                                    cancelText: 'Cancel',
+                                                                                    variant: 'danger',
+                                                                                }
+                                                                            }));
+                                                                        "
+                                                                    >
+                                                                        <i class="ri-delete-bin-6-line me-2"></i>Delete
+                                                                    </button>
+                                                                </li>
+                                                            @endif
+                                                        </ul>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="text-center py-8 text-slate-500">No job postings found.</td>
+                                                <td colspan="6" class="text-center py-4">
+                                                    <p class="text-muted mb-0">{{ __('No job postings found.') }}</p>
+                                                </td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -184,12 +290,12 @@
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
                                         <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
-                                        <span class="text-sm font-semibold">Loading table...</span>
+                                        <span class="text-sm font-semibold">{{ __('Loading table...') }}</span>
                                     </div>
                                 </div>
                             </div>
+
                             <x-table-pagination
-                                class="hrms-ref-table-pagination"
                                 :paginator="$jobsPaginator"
                                 recordsPerPageModel="tableRecordsPerPage"
                             />
@@ -199,5 +305,6 @@
             </div>
         </div>
     </div>
+
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

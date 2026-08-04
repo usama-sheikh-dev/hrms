@@ -22,7 +22,7 @@ return new class extends Migration
                 $table->text('requirements')->nullable();
                 $table->string('experienceLevel', 50)->nullable();
                 $table->unsignedInteger('positionsCount')->default(1);
-                $table->enum('status', ['draft', 'open', 'closed', 'on_hold'])->default('draft');
+                $table->enum('status', ['draft', 'open'])->default('draft');
                 $table->integer('postedBy')->nullable()->comment('login.loginId');
                 $table->timestamp('createdAt')->useCurrent();
                 $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
