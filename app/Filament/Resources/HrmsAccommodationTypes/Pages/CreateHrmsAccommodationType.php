@@ -6,7 +6,7 @@ namespace App\Filament\Resources\HrmsAccommodationTypes\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAccommodationTypes\HrmsAccommodationTypeResource;
-use App\Filament\Resources\HrmsAccommodationTypes\Schemas\HrmsAccommodationTypeForm;
+use App\Models\HrmsAccommodationType;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -25,22 +25,42 @@ class CreateHrmsAccommodationType extends CreateRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.accommodation-types.create-hrms-accommodation-type';
 
     public function getLayout(): string
     {
         return 'layouts.filament-master';
     }
 
-    public function defaultForm(Schema $schema): Schema
+    public function mount(): void
     {
-        return parent::defaultForm($schema)
-            ->columns(1);
+        parent::mount();
+
+        $this->data['code'] = $this->data['code'] ?? '';
+        $this->data['name'] = $this->data['name'] ?? '';
+        $this->data['status'] = $this->data['status'] ?? 'active';
     }
 
     public function form(Schema $schema): Schema
     {
-        return HrmsAccommodationTypeForm::configure($schema, isCreate: true);
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.accommodation-types.accommodation-type-form-fields'),
+            ])
+            ->columns(1);
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return parent::defaultForm($schema)->columns(1);
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-accommodation-type-form']);
     }
 
     /**
@@ -51,7 +71,7 @@ class CreateHrmsAccommodationType extends CreateRecord
     {
         $data['code'] = trim((string) ($data['code'] ?? ''));
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['sortOrder'] = (int) (\App\Models\HrmsAccommodationType::query()->max('sortOrder') ?? 0) + 1;
+        $data['sortOrder'] = (int) (HrmsAccommodationType::query()->max('sortOrder') ?? 0) + 1;
         $data['status'] = 'active';
 
         return $data;
@@ -63,6 +83,19 @@ class CreateHrmsAccommodationType extends CreateRecord
             'data.code' => ['required', 'string', 'max:50', Rule::unique('hrms_accommodation_types', 'code')],
             'data.name' => ['required', 'string', 'max:100'],
         ]);
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (employee create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        return [
+            'code' => 'Code',
+            'name' => 'Name',
+        ];
     }
 
     protected function getRedirectUrl(): string
@@ -90,7 +123,7 @@ class CreateHrmsAccommodationType extends CreateRecord
     {
         return View::make('filament.resources.hrms.accommodation-types.partials.accommodation-type-create-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-accommodation-type-form-footer w-full',
+                'class' => 'fi-hrms-accommodation-type-form-footer w-full hidden',
             ]);
     }
 
@@ -104,6 +137,7 @@ class CreateHrmsAccommodationType extends CreateRecord
         $singular = $resource::getModelLabel() ?? 'Accommodation type';
 
         return [
+            'pageMode' => 'create',
             'sectionLabel' => $plural,
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
