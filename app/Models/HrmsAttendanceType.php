@@ -23,6 +23,16 @@ class HrmsAttendanceType extends Model
 
     public const CODE_LATE = 'late';
 
+    public const CODE_ON_DUTY = 'on_duty';
+
+    public const CODE_TOO_LATE = 'too_late';
+
+    public const CODE_OFFICIAL_DUTY = 'official_duty';
+
+    public const CODE_EARNED_LEAVE = 'earned_leave';
+
+    public const CODE_OFFICIAL_TOUR = 'official_tour';
+
     protected $fillable = [
         'code',
         'name',

@@ -93,8 +93,8 @@ class CreateHrmsAccommodationType extends CreateRecord
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'code' => 'Code',
             'name' => 'Name',
+            'code' => 'Code',
         ];
     }
 

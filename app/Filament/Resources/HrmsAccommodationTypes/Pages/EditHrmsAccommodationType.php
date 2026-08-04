@@ -109,8 +109,8 @@ class EditHrmsAccommodationType extends EditRecord
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'code' => 'Code',
             'name' => 'Name',
+            'code' => 'Code',
             'status' => 'Status',
         ];
     }

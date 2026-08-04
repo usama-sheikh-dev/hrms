@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Models\SysUserPermission;
 use App\Models\SysUserRole;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 final class Hrms
 {
@@ -172,6 +173,21 @@ final class Hrms
         }
 
         return $user->hasRoleInSystem('HRMS_DIRECTOR', self::systemId());
+    }
+
+    /**
+     * Whether the user may download stored files (employee docs, etc.).
+     * View-only directors may preview/view inline but not download.
+     */
+    public static function canDownloadStoredFiles(?User $user = null): bool
+    {
+        $user = $user ?? Auth::user();
+
+        if (! $user) {
+            return false;
+        }
+
+        return ! self::isDirectorViewOnly($user);
     }
 
     /**

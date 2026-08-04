@@ -41,7 +41,7 @@
                     <tbody>
                         @foreach($existingDocuments as $document)
                             <tr wire:key="existing-doc-{{ $document->id }}" class="border-t border-slate-100">
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <div class="hrms-pending-doc-input-cell">
                                         <input
                                             type="text"
@@ -51,7 +51,7 @@
                                         />
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <div class="hrms-pending-doc-input-cell">
                                         <div class="hrms-file-upload-field hrms-file-upload-field--compact w-full">
                                             <div class="form-control hrms-saved-doc-file-input flex items-stretch !p-0 overflow-hidden rounded-sm border border-gray-200 bg-white">
@@ -87,7 +87,7 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 align-middle text-end">
+                                <td class="px-4 py-3 align-top text-end">
                                     <div class="hrms-pending-doc-action-cell">
                                         <button
                                             type="button"
@@ -106,7 +106,7 @@
 
                         @foreach($this->pendingDocumentTypes as $key => $type)
                             <tr wire:key="pending-doc-{{ $key }}" class="border-t border-slate-100">
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <div class="hrms-pending-doc-input-cell">
                                         <input
                                             type="text"
@@ -120,7 +120,7 @@
                                         @enderror
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <div class="hrms-pending-doc-input-cell">
                                         <x-reusable-file-upload
                                             wireModel="pendingDocumentFiles.{{ $key }}"
@@ -135,7 +135,7 @@
                                         @enderror
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 align-middle text-end">
+                                <td class="px-4 py-3 align-top text-end">
                                     <div class="hrms-pending-doc-action-cell">
                                         <button
                                             type="button"

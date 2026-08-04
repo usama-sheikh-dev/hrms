@@ -470,21 +470,27 @@ final class HrmsOrganogramTierSync
      */
     private function wingParentPayload(string $officeScope, ?int $parentTierId): array
     {
-        $headId = $parentTierId ?? HrmsOrganogram::headUnitId();
+        $hqHeadId = HrmsOrgHead::query()->value('id');
+        $hqHeadId = $hqHeadId !== null ? (int) $hqHeadId : null;
 
         return match ($officeScope) {
-            HrmsOfficeScope::REGIONAL_OFFICE, HrmsOfficeScope::HEAD_OFFICE => [
-                'headId' => $headId,
+            HrmsOfficeScope::HEAD_OFFICE => [
+                'headId' => $parentTierId ?? $hqHeadId,
                 'regionalOfficeId' => null,
                 'subOfficeId' => null,
             ],
+            HrmsOfficeScope::REGIONAL_OFFICE => [
+                'headId' => $hqHeadId,
+                'regionalOfficeId' => $parentTierId,
+                'subOfficeId' => null,
+            ],
             HrmsOfficeScope::SUB_OFFICE => [
-                'headId' => null,
+                'headId' => $hqHeadId,
                 'regionalOfficeId' => null,
                 'subOfficeId' => $parentTierId,
             ],
             default => [
-                'headId' => $headId,
+                'headId' => $parentTierId ?? $hqHeadId,
                 'regionalOfficeId' => null,
                 'subOfficeId' => null,
             ],

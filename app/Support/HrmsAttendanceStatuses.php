@@ -15,11 +15,26 @@ final class HrmsAttendanceStatuses
 
     public const LATE = 'Late';
 
+    public const ON_DUTY = 'On-Duty';
+
+    public const TOO_LATE = 'Too Late';
+
+    public const OFFICIAL_DUTY = 'Official Duty';
+
+    public const EARNED_LEAVE = 'Earned Leave';
+
+    public const OFFICIAL_TOUR = 'Official Tour';
+
     /** @var list<string> */
     public const FALLBACK_STATUSES = [
         self::PRESENT,
         self::ABSENT,
         self::LATE,
+        self::ON_DUTY,
+        self::TOO_LATE,
+        self::OFFICIAL_DUTY,
+        self::EARNED_LEAVE,
+        self::OFFICIAL_TOUR,
     ];
 
     /**
@@ -27,14 +42,10 @@ final class HrmsAttendanceStatuses
      *
      * @var list<string>
      */
-    public const SHEET_STATUSES = [
-        self::PRESENT,
-        self::ABSENT,
-        self::LATE,
-    ];
+    public const SHEET_STATUSES = self::FALLBACK_STATUSES;
 
     /**
-     * Active attendance type names (Present, Absent, Late).
+     * Active attendance type names (from DB, with fallback catalog).
      *
      * @return list<string>
      */
@@ -197,26 +208,26 @@ final class HrmsAttendanceStatuses
             }
         }
 
-        $lower = strtolower($value);
-        if (in_array($lower, ['too late'], true)) {
-            return self::LATE;
-        }
+        $lower = strtolower(str_replace(['_', '-'], ' ', $value));
+        $lower = preg_replace('/\s+/', ' ', $lower) ?? $lower;
 
-        if (in_array($lower, ['on_leave', 'on leave'], true)) {
-            return self::ABSENT;
-        }
+        $aliases = [
+            'present' => self::PRESENT,
+            'absent' => self::ABSENT,
+            'late' => self::LATE,
+            'too late' => self::TOO_LATE,
+            'on duty' => self::ON_DUTY,
+            'onduty' => self::ON_DUTY,
+            'official duty' => self::OFFICIAL_DUTY,
+            'official tour' => self::OFFICIAL_TOUR,
+            'earned leave' => self::EARNED_LEAVE,
+            'on leave' => self::ABSENT,
+            'half day' => self::PRESENT,
+            'other' => self::PRESENT,
+        ];
 
-        if (in_array($lower, [
-            'on-duty',
-            'on duty',
-            'official duty',
-            'official tour',
-            'earned leave',
-            'other',
-            'half_day',
-            'half day',
-        ], true)) {
-            return self::PRESENT;
+        if (isset($aliases[$lower])) {
+            return $aliases[$lower];
         }
 
         return self::ABSENT;
@@ -246,6 +257,11 @@ final class HrmsAttendanceStatuses
             self::PRESENT => '#22c55e',
             self::ABSENT => '#f87171',
             self::LATE => '#fbbf24',
+            self::ON_DUTY => '#3b82f6',
+            self::TOO_LATE => '#f97316',
+            self::OFFICIAL_DUTY => '#6366f1',
+            self::EARNED_LEAVE => '#14b8a6',
+            self::OFFICIAL_TOUR => '#8b5cf6',
         ];
     }
 

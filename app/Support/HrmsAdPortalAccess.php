@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\Auth;
  * AD-I / AD-II portal access: employment-type ownership + manager hierarchy scoping.
  *
  * AD-I: Regular, Deputation, Resource Person, Contract (SPPS)
- * AD-II: Short Term, Contract (PSDP), House Requisition, Medical Reimbursement,
- *        Leave Management + Attendance (employment-type scoped; no leave approve)
+ * AD-II: Short Term, Contract (PSDP), House Requisition, Medical Reimbursement
+ *        (via Employee → More actions, not sidebar), Leave Management + Attendance
+ *        (employment-type scoped; no leave approve)
  * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard
  * Hidden from both ADs (sidebar): Organization, Job Postings, Settings
  * Hidden from AD-I only: Attendance, Leave (AD-II has these modules)

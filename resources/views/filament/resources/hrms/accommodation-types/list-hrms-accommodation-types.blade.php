@@ -88,24 +88,24 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('code')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Code') }}</span>
-                                                    @if ($this->getSortDirection('code') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('code') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Name') }}</span>
                                                     @if ($this->getSortDirection('name') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif ($this->getSortDirection('name') === 'desc')
+                                                        <i class="ri-arrow-down-s-line text-primary"></i>
+                                                    @else
+                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                    @endif
+                                                </div>
+                                            </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('code')">
+                                                <div class="flex items-center gap-2">
+                                                    <span>{{ __('Code') }}</span>
+                                                    @if ($this->getSortDirection('code') === 'asc')
+                                                        <i class="ri-arrow-up-s-line text-primary"></i>
+                                                    @elseif ($this->getSortDirection('code') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -148,10 +148,10 @@
                                                 style="cursor: pointer;"
                                             >
                                                 <td class="text-start">
-                                                    <div>{{ $type->code }}</div>
+                                                    <div>{{ $type->name }}</div>
                                                 </td>
                                                 <td class="text-start">
-                                                    <div>{{ $type->name }}</div>
+                                                    <div>{{ $type->code }}</div>
                                                 </td>
                                                 <td>
                                                     @if ($type->status === 'active')

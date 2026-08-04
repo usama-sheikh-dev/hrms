@@ -53,9 +53,10 @@
                                 $docName = (string) ($document['fileName'] ?? '');
                                 $docPath = (string) ($document['filePath'] ?? '');
                                 $downloadUrl = filled($docPath) ? route('file.download', ['path' => $docPath]) : null;
+                                $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
                             @endphp
                             <tr wire:key="existing-doc-{{ $docId }}" class="border-t border-slate-100">
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <input
                                         type="text"
                                         class="form-control w-full bg-slate-50"
@@ -63,7 +64,7 @@
                                         readonly
                                     />
                                 </td>
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <div class="flex flex-col gap-1.5 min-w-0">
                                         <span class="text-sm text-slate-800 truncate" title="{{ $docName }}">{{ $docName }}</span>
                                         <div class="flex items-center gap-2 flex-wrap">
@@ -78,7 +79,7 @@
                                                     <span>{{ __('View') }}</span>
                                                 </button>
                                             @endif
-                                            @if($downloadUrl)
+                                            @if($canDownload && $downloadUrl)
                                                 <a
                                                     href="{{ $downloadUrl }}"
                                                     class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200"
@@ -91,7 +92,7 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 align-middle text-end">
+                                <td class="px-4 py-3 align-top text-end">
                                     <button
                                         type="button"
                                         wire:click="deleteEmployeeDocument({{ $docId }})"
@@ -108,15 +109,15 @@
 
                         @foreach($this->pendingDocumentTypes as $key => $type)
                             <tr wire:key="pending-doc-{{ $key }}" class="border-t border-slate-100">
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <input type="text" wire:model.blur="pendingDocumentTypes.{{ $key }}" class="form-control w-full" placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}" maxlength="100" />
                                     @error('pendingDocumentTypes.'.$key)<span class="text-danger text-xs mt-1 block">{{ $message }}</span>@enderror
                                 </td>
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <x-reusable-file-upload wireModel="pendingDocumentFiles.{{ $key }}" :hideLabel="true" :compact="true" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" maxSize="5MB" colSpan="" />
                                     @error('pendingDocumentFiles.'.$key)<span class="text-danger text-xs mt-1 block">{{ $message }}</span>@enderror
                                 </td>
-                                <td class="px-4 py-3 align-middle text-end">
+                                <td class="px-4 py-3 align-top text-end">
                                     <button type="button" wire:click="removePendingDocument('{{ $key }}')" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger"><i class="ri-delete-bin-line"></i></button>
                                 </td>
                             </tr>

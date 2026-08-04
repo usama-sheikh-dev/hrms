@@ -11,12 +11,19 @@ use Illuminate\Support\Facades\Schema;
 class HrmsAttendanceTypesSeeder extends Seeder
 {
     /**
+     * Canonical attendance statuses used by import sheets, forms, and reports.
+     *
      * @var list<array{code: string, name: string, sortOrder: int}>
      */
     public const TYPES = [
         ['code' => HrmsAttendanceType::CODE_PRESENT, 'name' => 'Present', 'sortOrder' => 1],
         ['code' => HrmsAttendanceType::CODE_ABSENT, 'name' => 'Absent', 'sortOrder' => 2],
         ['code' => HrmsAttendanceType::CODE_LATE, 'name' => 'Late', 'sortOrder' => 3],
+        ['code' => HrmsAttendanceType::CODE_ON_DUTY, 'name' => 'On-Duty', 'sortOrder' => 4],
+        ['code' => HrmsAttendanceType::CODE_TOO_LATE, 'name' => 'Too Late', 'sortOrder' => 5],
+        ['code' => HrmsAttendanceType::CODE_OFFICIAL_DUTY, 'name' => 'Official Duty', 'sortOrder' => 6],
+        ['code' => HrmsAttendanceType::CODE_EARNED_LEAVE, 'name' => 'Earned Leave', 'sortOrder' => 7],
+        ['code' => HrmsAttendanceType::CODE_OFFICIAL_TOUR, 'name' => 'Official Tour', 'sortOrder' => 8],
     ];
 
     public function run(): void
@@ -38,7 +45,7 @@ class HrmsAttendanceTypesSeeder extends Seeder
             );
         }
 
-        // Soft-disable legacy sheet statuses if they were ever inserted.
+        // Soft-disable any types that are no longer in the canonical catalog.
         HrmsAttendanceType::query()
             ->whereNotIn('code', array_column(self::TYPES, 'code'))
             ->update(['status' => 'inactive']);

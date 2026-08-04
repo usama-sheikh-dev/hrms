@@ -3280,18 +3280,23 @@
         font-weight: 500;
     }
 
+    /* Keep type input + delete pinned to the top when file preview expands the row */
+    .hrms-pending-documents-field table tbody td,
     .hrms-employee-create-form-wrap .hrms-pending-documents-field table tbody td {
-        vertical-align: middle !important;
+        vertical-align: top !important;
     }
 
+    .hrms-pending-documents-field .hrms-pending-doc-input-cell,
+    .hrms-pending-documents-field .hrms-pending-doc-action-cell,
     .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-pending-doc-input-cell,
     .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-pending-doc-action-cell {
         display: flex;
         flex-direction: column;
-        justify-content: center;
+        justify-content: flex-start;
         min-height: 2.5rem;
     }
 
+    .hrms-pending-documents-field .hrms-pending-doc-action-cell,
     .hrms-employee-create-form-wrap .hrms-pending-documents-field .hrms-pending-doc-action-cell {
         align-items: flex-end;
     }

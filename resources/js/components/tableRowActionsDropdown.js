@@ -8,6 +8,12 @@
     const OPEN_ATTR = 'data-table-actions-open';
     const PREVENT_AUTO_INIT_CLASS = '--prevent-on-load-init';
     const FIXED_MENU_CLASS = 'table-actions-dropdown-menu--fixed';
+    const HS_OPEN_CLASS = 'hs-dropdown-open';
+
+    /** Ignore toggle clicks briefly after modal/backdrop teardown (click-through). */
+    let suppressToggleUntil = 0;
+    /** Prevent open→close double-fire from duplicate listeners / synthetic clicks. */
+    let toggleLockUntil = 0;
 
     function menuEl(root) {
         return root?.querySelector?.('.hs-dropdown-menu, .ti-dropdown-menu');
@@ -35,6 +41,9 @@
         menu.style.minWidth = '';
         menu.style.zIndex = '';
         menu.style.marginTop = '';
+        menu.style.opacity = '';
+        menu.style.visibility = '';
+        menu.style.display = '';
     }
 
     function positionMenuFixed(root) {
@@ -49,6 +58,9 @@
         menu.style.zIndex = '1100';
         menu.style.minWidth = `${Math.max(toggle.offsetWidth, 128)}px`;
         menu.style.marginTop = '0';
+        menu.style.opacity = '1';
+        menu.style.visibility = 'visible';
+        menu.style.display = 'block';
 
         const rect = toggle.getBoundingClientRect();
         const menuHeight = menu.offsetHeight || 120;
@@ -70,13 +82,16 @@
             return;
         }
 
-        root.classList.add('open');
+        root.classList.add('open', HS_OPEN_CLASS);
         root.setAttribute(OPEN_ATTR, '');
 
         const menu = menuEl(root);
         if (menu) {
             menu.classList.remove('hidden');
             menu.classList.add('block');
+            menu.style.opacity = '1';
+            menu.style.visibility = 'visible';
+            menu.style.display = 'block';
         }
 
         const toggle = toggleEl(root);
@@ -94,7 +109,7 @@
             return;
         }
 
-        root.classList.remove('open');
+        root.classList.remove('open', HS_OPEN_CLASS);
         root.removeAttribute(OPEN_ATTR);
 
         const menu = menuEl(root);
@@ -133,12 +148,24 @@
         }
     }
 
+    /**
+     * Prepare dropdown roots without force-closing open menus.
+     */
     function initTableRowActionsDropdowns(root) {
         const scope = root?.querySelectorAll ? root : document;
 
         scope.querySelectorAll(SELECTOR).forEach((el) => {
             prepareElement(el);
-            closeDropdown(el);
+
+            if (!isOpen(el)) {
+                const menu = menuEl(el);
+                if (menu && !menu.classList.contains('hidden')) {
+                    menu.classList.add('hidden');
+                    menu.classList.remove('block');
+                }
+            } else {
+                positionMenuFixed(el);
+            }
         });
 
         return scope.querySelectorAll(SELECTOR).length;
@@ -146,6 +173,11 @@
 
     function scheduleInit(root) {
         window.setTimeout(() => initTableRowActionsDropdowns(root || document), 0);
+    }
+
+    function suppressTogglesBriefly(ms = 350) {
+        suppressToggleUntil = Date.now() + ms;
+        closeAllExcept(null);
     }
 
     if (!window.__tableRowActionsDropdownBound) {
@@ -161,6 +193,11 @@
                 if (toggle) {
                     e.preventDefault();
                     e.stopPropagation();
+                    e.stopImmediatePropagation();
+
+                    if (Date.now() < suppressToggleUntil || Date.now() < toggleLockUntil) {
+                        return;
+                    }
 
                     const root = toggle.closest(SELECTOR);
                     const wasOpen = isOpen(root);
@@ -169,12 +206,34 @@
 
                     if (!wasOpen) {
                         openDropdown(root);
+                        toggleLockUntil = Date.now() + 250;
                     }
 
                     return;
                 }
 
+                // Choosing a menu item (More, Edit, etc.): close menu, let Livewire handle the click.
+                const menuAction = e.target.closest?.(
+                    `${SELECTOR} .ti-dropdown-item, ${SELECTOR} .hs-dropdown-menu a, ${SELECTOR} .hs-dropdown-menu button`
+                );
+                if (menuAction) {
+                    closeAllExcept(null);
+                    suppressTogglesBriefly(300);
+                    return;
+                }
+
                 if (!e.target.closest?.(SELECTOR)) {
+                    // Backdrop / modal close often sits under the cursor; don't let that
+                    // immediately re-open Actions via click-through.
+                    if (
+                        e.target.closest?.(
+                            '[wire\\:click*="closeEmployeeActionModal"], .fi-modal-close-btn, [data-employee-action-modal]'
+                        )
+                    ) {
+                        suppressTogglesBriefly(400);
+                        return;
+                    }
+
                     closeAllExcept(null);
                 }
             },
@@ -207,6 +266,30 @@
 
         document.addEventListener('livewire:init', () => {
             Livewire.hook('morph.updated', () => scheduleInit(document));
+
+            Livewire.hook('commit', ({ commit, respond }) => {
+                const calls = commit?.calls || [];
+                const touchesModal = calls.some((call) => {
+                    const method = call?.method || call?.[0] || '';
+                    return (
+                        method === 'closeEmployeeActionModal' ||
+                        method === 'closeInactiveModal' ||
+                        method === 'openMoreActionsModal' ||
+                        method === 'selectEmployeeMoreAction' ||
+                        method === 'backToEmployeeMoreActionsPicker' ||
+                        method === 'openInactiveModal'
+                    );
+                });
+
+                if (!touchesModal) {
+                    return;
+                }
+
+                respond(() => {
+                    suppressTogglesBriefly(400);
+                    scheduleInit(document);
+                });
+            });
         });
     }
 
