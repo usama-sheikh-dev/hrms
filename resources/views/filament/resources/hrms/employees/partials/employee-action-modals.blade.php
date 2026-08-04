@@ -109,14 +109,25 @@
             'available' => \App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement(),
         ],
     ];
+
+    if (\App\Support\HrmsAdPortalAccess::canAccessHospitalRegistrationForm()) {
+        $moreActions[] = [
+            'key' => 'hospital_registration',
+            'title' => __('Hospital Registration Form'),
+            'description' => '',
+            'icon' => 'ri-hospital-line',
+            'iconClass' => 'text-red-600 bg-red-50',
+            'available' => true,
+        ];
+    }
 @endphp
 
 @if(filled($modal))
     <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" wire:keydown.escape.window="$wire.closeEmployeeActionModal()">
         <div @class([
             'hrms-employee-action-modal hrms-ref-form-user-mgmt-layout w-full max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl',
-            'max-w-5xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'transfer'], true),
-            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'transfer'], true),
+            'max-w-5xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'transfer', 'hospital_registration'], true),
+            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'transfer', 'hospital_registration'], true),
         ]) @click.stop>
             @if($modal === 'picker')
                 <div class="flex items-start justify-between gap-3 mb-1">
@@ -162,7 +173,9 @@
                                         <span class="ms-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">{{ __('Missing Implementation') }}</span>
                                     @endunless
                                 </span>
-                                <span class="block text-xs text-slate-500 mt-1">{{ $action['description'] }}</span>
+                                @if(filled($action['description'] ?? null))
+                                    <span class="block text-xs text-slate-500 mt-1">{{ $action['description'] }}</span>
+                                @endif
                             </span>
                             <i class="ri-arrow-right-s-line text-slate-400 text-lg shrink-0 mt-1"></i>
                         </button>
@@ -586,6 +599,8 @@
                 @include('filament.resources.hrms.employees.partials.service-records-action-modal')
             @elseif($modal === 'death_case')
                 @include('filament.resources.hrms.employees.partials.death-case-action-modal', ['twoCol' => $twoCol])
+            @elseif($modal === 'hospital_registration')
+                @include('filament.resources.hrms.employees.partials.hospital-registration-action-modal')
             @elseif($modal === 'transfer')
                 <div class="flex items-start justify-between gap-3 mb-4">
                     <div class="flex items-center gap-2 min-w-0">

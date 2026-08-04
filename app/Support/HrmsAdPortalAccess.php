@@ -191,6 +191,19 @@ final class HrmsAdPortalAccess
     }
 
     /**
+     * Hospital Registration Form — Admin, AD-I, and AD-II portals only.
+     */
+    public static function canAccessHospitalRegistrationForm(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        return self::isAdmin($user) || self::isAdI($user) || self::isAdII($user);
+    }
+
+    /**
      * @return list<string>|null null = no employment-type restriction
      */
     public static function managedEmploymentTypeCodes(?User $user = null): ?array
