@@ -61,18 +61,6 @@
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                    <x-reusable-dropdown
-                                        :options="$statusOptions"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="statusFilter"
-                                        placeholder="All Status"
-                                        searchPlaceholder="Search status..."
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
                                 @if (! empty($showOfficeTypeColumn))
                                     <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                         <x-reusable-dropdown
@@ -87,6 +75,18 @@
                                         />
                                     </div>
                                 @endif
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$statusOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="statusFilter"
+                                        placeholder="All Status"
+                                        searchPlaceholder="Search status..."
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
                                 <div class="relative w-full max-w-[300px] sm:w-[300px]">
                                     <input
                                         type="search"
