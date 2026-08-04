@@ -48,6 +48,14 @@ class HrmsReportLeave extends Page
         $this->resetReportDateDefaults();
     }
 
+    public function hydrate(): void
+    {
+        // Keep Date From / Date To filled after Livewire requests (never leave blank).
+        if (blank($this->dateFrom) || blank($this->dateTo)) {
+            $this->resetReportDateDefaults();
+        }
+    }
+
     public function getListBoxTitle(): string
     {
         return HrmsOrganogram::listBoxTitle(__('Leave'));
