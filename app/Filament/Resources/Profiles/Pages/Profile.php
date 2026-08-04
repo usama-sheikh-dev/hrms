@@ -8,6 +8,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceReco
 use App\Models\HrmsEmployee;
 use App\Models\InstituteUser;
 use App\Models\User;
+use App\Support\Hrms;
 use App\Support\HrmsEmployeeViewData;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
@@ -135,10 +136,31 @@ class Profile extends Page
         $this->showHrmsEmployeeDetails = true;
     }
 
+    /**
+     * Directors & Senior Officials (incl. Director General) are view-only on Profile → My records.
+     */
+    public function canEditMyServiceRecords(): bool
+    {
+        return ! Hrms::isDirectorViewOnly(Auth::user());
+    }
+
     public function addServiceRecord(): void
     {
+        if (! $this->canEditMyServiceRecords()) {
+            return;
+        }
+
         $this->traitAddServiceRecord();
         $this->profileTab = 'records';
+    }
+
+    public function removeServiceRecord(string $key): void
+    {
+        if (! $this->canEditMyServiceRecords()) {
+            return;
+        }
+
+        unset($this->serviceRecordRows[$key]);
     }
 
     protected function hydrateFromUser($user): void
@@ -275,7 +297,7 @@ class Profile extends Page
 
     public function saveMyEmployeeRecords(): void
     {
-        if (! $this->hrmsEmployee instanceof HrmsEmployee) {
+        if (! $this->canEditMyServiceRecords() || ! $this->hrmsEmployee instanceof HrmsEmployee) {
             return;
         }
 

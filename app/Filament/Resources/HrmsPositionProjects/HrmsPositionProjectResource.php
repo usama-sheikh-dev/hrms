@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsPositionProjects;
 use App\Filament\Resources\HrmsPositionProjects\Pages\CreateHrmsPositionProject;
 use App\Filament\Resources\HrmsPositionProjects\Pages\EditHrmsPositionProject;
 use App\Filament\Resources\HrmsPositionProjects\Pages\ListHrmsPositionProjects;
+use App\Filament\Resources\HrmsPositionProjects\Pages\ViewHrmsPositionProject;
 use App\Filament\Resources\HrmsPositionProjects\Schemas\HrmsPositionProjectForm;
 use App\Models\HrmsProject;
 use App\Support\Hrms;
@@ -59,6 +60,7 @@ class HrmsPositionProjectResource extends Resource
         return [
             'index' => ListHrmsPositionProjects::route('/'),
             'create' => CreateHrmsPositionProject::route('/create'),
+            'view' => ViewHrmsPositionProject::route('/{record}'),
             'edit' => EditHrmsPositionProject::route('/{record}/edit'),
         ];
     }
@@ -71,6 +73,11 @@ class HrmsPositionProjectResource extends Resource
     public static function canCreate(): bool
     {
         return Hrms::can(auth()->user(), 'HRMS_PSDP_PROJECTS', 'create');
+    }
+
+    public static function canView($record): bool
+    {
+        return Hrms::can(auth()->user(), 'HRMS_PSDP_PROJECTS', 'read');
     }
 
     public static function canEdit($record): bool

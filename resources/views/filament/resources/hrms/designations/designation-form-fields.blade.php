@@ -70,7 +70,7 @@
 
                             <x-reusable-date-picker
                                 wireModel="data.timeScaleDate"
-                                label="Date of Time Scale"
+                                label="Set Date of Time Scale"
                                 :required="true"
                                 errorKey="data.timeScaleDate"
                                 placeholder="dd-mm-yyyy"

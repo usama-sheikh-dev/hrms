@@ -567,8 +567,8 @@ final class HrmsEmployeeReportFilterCatalog
         $options = [];
         $seen = [];
 
-        foreach (HrmsQualification::query()->orderBy('name')->get(['id', 'name']) as $qualification) {
-            $name = trim((string) $qualification->name);
+        foreach (HrmsQualification::optionsForSelect() as $id => $name) {
+            $name = trim((string) $name);
             if ($name === '') {
                 continue;
             }
@@ -580,7 +580,7 @@ final class HrmsEmployeeReportFilterCatalog
 
             $seen[$key] = true;
             $options[] = [
-                'id' => (string) $qualification->id,
+                'id' => (string) $id,
                 'name' => $name,
             ];
         }

@@ -14,7 +14,9 @@ use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeInactiveReasonOptions;
 use App\Models\HrmsInactiveReason;
 use App\Support\HrmsEmployeeReportFilterCatalog;
+use App\Support\HrmsOfficeScope;
 use App\Support\HrmsReportCatalog;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,6 +34,10 @@ class HrmsReportWorkforceAnalytics extends Page
     protected static bool $shouldRegisterNavigation = false;
 
     protected string $view = 'filament.pages.hrms-reports.workforce-analytics';
+
+    public string $officeType = '';
+
+    public string $searchInput = '';
 
     public ?int $detailEmployeeId = null;
 
@@ -55,9 +61,32 @@ class HrmsReportWorkforceAnalytics extends Page
     /** @var list<string> */
     public array $orgWingFilters = [];
 
+    /** @var list<string> */
+    public array $orgSectionFilters = [];
+
+    /** @var list<string> */
+    public array $orgSubSection1Filters = [];
+
+    /** @var list<string> */
+    public array $orgSubSection2Filters = [];
+
+    /** @var list<string> */
+    public array $designationFilters = [];
+
+    /** @var list<string> */
+    public array $bpsBandFilters = [];
+
     public string $postNameFilter = '';
 
     public string $bpsBandFilter = '';
+
+    public string $appointmentModeFilter = '';
+
+    public string $centreFilter = '';
+
+    public string $genderFilter = '';
+
+    public string $qualificationFilter = '';
 
     /** @var list<string> */
     public array $appointmentModeFilters = [];
@@ -644,6 +673,11 @@ class HrmsReportWorkforceAnalytics extends Page
 
     protected function hasEmployeeAnalyticsFiltersActive(): bool
     {
+        return $this->drillDownActiveCount() > 0;
+    }
+
+    protected function drillDownActiveCount(): int
+    {
         return count($this->orgRegionalOfficeFilters)
             + count($this->orgSubOfficeFilters)
             + count($this->orgWingFilters)
@@ -656,7 +690,8 @@ class HrmsReportWorkforceAnalytics extends Page
             + count($this->genderFilters)
             + count($this->qualificationFilters)
             + count($this->statusFilters)
-            + count($this->inactiveReasonFilters);
+            + count($this->inactiveReasonFilters)
+            + (filled($this->officeType) ? 1 : 0);
     }
 
     /**
@@ -664,11 +699,24 @@ class HrmsReportWorkforceAnalytics extends Page
      */
     protected function getViewData(): array
     {
-        $genderOptions = HrmsEmployeeReportFilterCatalog::genderOptions();
-        // genderOptions already includes an "All genders" empty option
-        if ($genderOptions === [] || (($genderOptions[0]['id'] ?? null) !== '')) {
-            $genderOptions = $this->withAllOption($genderOptions, __('All genders'));
-        }
+        $officeType = $this->officeType;
+
+        // All filters visible at once — options stay independent (any combination works).
+        $regionalOptions = HrmsEmployeeReportFilterCatalog::orgRegionalOfficeOptions();
+        $subOfficeOptions = HrmsEmployeeReportFilterCatalog::orgSubOfficeOptions();
+
+        $wingOptions = $officeType !== ''
+            ? HrmsEmployeeReportFilterCatalog::orgWingOptionsForOfficeType(
+                $officeType,
+                $this->orgRegionalOfficeFilters,
+                $this->orgSubOfficeFilters,
+            )
+            : HrmsEmployeeReportFilterCatalog::orgWingOptions();
+
+        $sectionOptions = HrmsEmployeeReportFilterCatalog::orgSectionOptions();
+        $ddOptions = HrmsEmployeeReportFilterCatalog::orgSubSection1Options();
+        $adOptions = HrmsEmployeeReportFilterCatalog::orgSubSection2Options();
+        $designationOptions = HrmsEmployeeReportFilterCatalog::designationOptions();
 
         return [
             'officeTypeOptions' => HrmsOfficeScope::postingDropdownOptions(),

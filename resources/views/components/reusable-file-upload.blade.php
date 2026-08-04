@@ -68,6 +68,22 @@
             isTempFile: @js($isTempFile),
             fieldLabel: @js($label ?: 'Preview'),
             wireModel: @js($wireModel),
+            uploadWatchdog: null,
+            clearUploadWatchdog() {
+                if (this.uploadWatchdog) {
+                    clearTimeout(this.uploadWatchdog);
+                    this.uploadWatchdog = null;
+                }
+            },
+            startUploadWatchdog() {
+                this.clearUploadWatchdog();
+                this.uploadWatchdog = setTimeout(() => {
+                    if (this.uploading) {
+                        this.uploading = false;
+                        this.progress = 0;
+                    }
+                }, 120000);
+            },
             onFileChange(e) {
                 const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
                 this.selectedName = file ? file.name : null;
@@ -120,6 +136,9 @@
                     this.$refs.fileInput.value = '';
                 }
                 this.selectedName = null;
+                this.uploading = false;
+                this.progress = 0;
+                this.clearUploadWatchdog();
                 if (this.wireModel && typeof $wire !== 'undefined') {
                     $wire.set(this.wireModel, null);
                 }
@@ -134,9 +153,10 @@
             },
         }"
         x-init="initViewOnly()"
-        x-on:livewire-upload-start="uploading = true"
-        x-on:livewire-upload-finish="uploading = false; selectedName = null"
-        x-on:livewire-upload-error="uploading = false"
+        x-on:livewire-upload-start="uploading = true; progress = 0; startUploadWatchdog()"
+        x-on:livewire-upload-finish="uploading = false; progress = 100; selectedName = null; clearUploadWatchdog()"
+        x-on:livewire-upload-cancel="uploading = false; progress = 0; clearUploadWatchdog()"
+        x-on:livewire-upload-error="uploading = false; progress = 0; clearUploadWatchdog()"
         x-on:livewire-upload-progress="progress = $event.detail.progress"
     >
         <input

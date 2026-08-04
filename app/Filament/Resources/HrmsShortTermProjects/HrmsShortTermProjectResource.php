@@ -8,6 +8,7 @@ use App\Filament\Resources\HrmsPositionProjects\Schemas\HrmsPositionProjectForm;
 use App\Filament\Resources\HrmsShortTermProjects\Pages\CreateHrmsShortTermProject;
 use App\Filament\Resources\HrmsShortTermProjects\Pages\EditHrmsShortTermProject;
 use App\Filament\Resources\HrmsShortTermProjects\Pages\ListHrmsShortTermProjects;
+use App\Filament\Resources\HrmsShortTermProjects\Pages\ViewHrmsShortTermProject;
 use App\Models\HrmsProject;
 use App\Support\Hrms;
 use BackedEnum;
@@ -63,6 +64,7 @@ class HrmsShortTermProjectResource extends Resource
         return [
             'index' => ListHrmsShortTermProjects::route('/'),
             'create' => CreateHrmsShortTermProject::route('/create'),
+            'view' => ViewHrmsShortTermProject::route('/{record}'),
             'edit' => EditHrmsShortTermProject::route('/{record}/edit'),
         ];
     }
@@ -75,6 +77,11 @@ class HrmsShortTermProjectResource extends Resource
     public static function canCreate(): bool
     {
         return Hrms::can(auth()->user(), 'HRMS_SHORT_TERM_PROJECTS', 'create');
+    }
+
+    public static function canView($record): bool
+    {
+        return Hrms::can(auth()->user(), 'HRMS_SHORT_TERM_PROJECTS', 'read');
     }
 
     public static function canEdit($record): bool

@@ -9,7 +9,7 @@
 
 <div class="box-header">
     <div class="hrms-report-filters hrms-report-filters--centered w-full overflow-visible">
-        {{-- Row 1: dates + dropdowns --}}
+        {{-- Row 1: all filters --}}
         <div class="hrms-report-filters__row hrms-report-filters__row--center">
             <div class="hrms-report-filters__field hrms-report-filters__field--date shrink-0">
                 <label class="ti-form-label !mb-1 !text-xs text-textmuted block w-full text-start">{{ __('Date From') }}</label>
@@ -74,10 +74,6 @@
                     colSpan=""
                 />
             </div>
-        </div>
-
-        {{-- Row 2: search + reset + export --}}
-        <div class="hrms-report-filters__row hrms-report-filters__row--center hrms-report-filters__row--second">
             <div class="hrms-report-filters__search shrink-0">
                 <input
                     type="search"
@@ -97,7 +93,11 @@
                     <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
                 </button>
             @endif
-            @if($showExport)
+        </div>
+
+        {{-- Row 2: export --}}
+        @if($showExport)
+            <div class="hrms-report-filters__row hrms-report-filters__row--center hrms-report-filters__row--second">
                 <button
                     wire:click="exportCsv"
                     wire:loading.attr="disabled"
@@ -106,10 +106,10 @@
                 >
                     <i class="ri-file-excel-2-line me-1" wire:loading.remove wire:target="exportCsv"></i>
                     <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="exportCsv"></i>
-                    <span wire:loading.remove wire:target="exportCsv">{{ __('Excel') }}</span>
+                    <span wire:loading.remove wire:target="exportCsv">{{ __('Export Excel Sheet') }}</span>
                     <span wire:loading wire:target="exportCsv">{{ __('Exporting…') }}</span>
                 </button>
-            @endif
-        </div>
+            </div>
+        @endif
     </div>
 </div>
