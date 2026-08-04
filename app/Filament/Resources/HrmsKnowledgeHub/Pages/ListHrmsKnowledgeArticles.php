@@ -227,8 +227,8 @@ class ListHrmsKnowledgeArticles extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($title)
-            ? "\"{$title}\" was deleted."
-            : 'Knowledge article was deleted.';
+            ? $title.' was deleted successfully.'
+            : 'Knowledge article was deleted successfully.';
         $this->page = 1;
     }
 

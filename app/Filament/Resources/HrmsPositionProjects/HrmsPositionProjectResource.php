@@ -117,8 +117,8 @@ class HrmsPositionProjectResource extends Resource
         }
 
         $body = filled($name)
-            ? 'You marked '.$name.' as inactive.'
-            : 'This PSDP project was marked as inactive.';
+            ? $name.' has been marked inactive.'
+            : 'This PSDP project has been marked inactive.';
 
         return Notification::make()
             ->success()
