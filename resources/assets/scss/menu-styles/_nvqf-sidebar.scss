@@ -539,6 +539,7 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
   /* Offset fixed header so title/content clear the sidebar rail */
   [data-nav-layout="vertical"] .page .app-header {
     padding-inline-start: $nvqf-sidebar-w !important;
+    padding-inline-start: $nvqf-sidebar-w !important;
     transition: $nvqf-sidebar-content-transition;
   }
 
@@ -761,6 +762,7 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     }
 
     .page .app-header {
+      padding-inline-start: $nvqf-sidebar-collapsed-w !important;
       padding-inline-start: $nvqf-sidebar-collapsed-w !important;
     }
 

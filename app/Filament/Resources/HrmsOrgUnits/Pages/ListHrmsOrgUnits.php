@@ -287,7 +287,7 @@ class ListHrmsOrgUnits extends ListRecords
             'parentColumnLabel' => $this->parentColumnLabelForLevel($parentLevel),
             'showOfficeTypeColumn' => $usesOfficeScope,
             'officeScopeFilterOptions' => collect(HrmsOfficeScope::organogramDropdownOptions())
-                ->prepend(['id' => 'all', 'name' => __('All office types')])
+                ->prepend(['id' => 'all', 'name' => __('All Office Types')])
                 ->all(),
             'tableColspan' => $this->tableColumnCount(),
         ];

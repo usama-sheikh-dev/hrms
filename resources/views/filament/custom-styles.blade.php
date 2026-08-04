@@ -24,4 +24,20 @@
         margin-top: 4.25rem !important;
         padding-top: 0 !important;
     }
+
+    /* Header title must clear fixed sidebar (registration_sys uses ps-60 / 15rem) */
+    @media (min-width: 992px) {
+        html[data-nav-layout="vertical"] .page .app-header,
+        .page .app-header,
+        header.app-header {
+            padding-inline-start: 230px !important;
+            padding-left: 230px !important;
+        }
+
+        html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-header,
+        html[data-toggled$="-closed"] header.app-header {
+            padding-inline-start: 5rem !important;
+            padding-left: 5rem !important;
+        }
+    }
 </style>
