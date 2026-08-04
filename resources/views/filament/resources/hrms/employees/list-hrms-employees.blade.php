@@ -55,24 +55,24 @@
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
                                 <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                     <x-reusable-dropdown
-                                        :options="$statusOptions"
+                                        :options="$designationOptions"
                                         valueField="id"
                                         displayField="name"
-                                        wireModel="statusFilter"
-                                        placeholder="All Status"
-                                        searchPlaceholder="Search status..."
+                                        wireModel="designationFilter"
+                                        placeholder="All Designations"
+                                        searchPlaceholder="Search designations..."
                                         :reactive="true"
                                         colSpan=""
                                     />
                                 </div>
                                 <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                     <x-reusable-dropdown
-                                        :options="$designationOptions"
+                                        :options="$statusOptions"
                                         valueField="id"
                                         displayField="name"
-                                        wireModel="designationFilter"
-                                        placeholder="All designations"
-                                        searchPlaceholder="Search designations..."
+                                        wireModel="statusFilter"
+                                        placeholder="All Status"
+                                        searchPlaceholder="Search status..."
                                         :reactive="true"
                                         colSpan=""
                                     />
