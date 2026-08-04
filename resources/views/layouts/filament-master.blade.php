@@ -263,7 +263,7 @@
                  | on large Filament/Livewire trees. This layout always uses vertical nav + NVQF rail.
                  */
                 html[data-nav-layout="vertical"][data-toggled$="-closed"] .app-header {
-                    padding-inline-start: 0 !important;
+                    padding-inline-start: 5rem !important;
                 }
 
                 html[data-nav-layout="vertical"][data-toggled$="-closed"] .main-content,
@@ -490,6 +490,28 @@
                 background-color: transparent !important;
                 color: #526080 !important;
                 border-color: transparent !important;
+            }
+
+            /*
+             | Header inset — must clear the fixed NVQF sidebar (230px / 5rem collapsed).
+             | Inline + last in <head> so it wins over stale Vite builds of filament-hrms.css.
+             | Same approach as registration_sys _header.scss (.app-header { @apply ps-60 }).
+             */
+            @media (min-width: 992px) {
+                html[data-nav-layout="vertical"] .page .app-header,
+                html .page .app-header,
+                .page .app-header,
+                header.app-header {
+                    padding-inline-start: 230px !important;
+                    padding-left: 230px !important;
+                }
+
+                html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-header,
+                html[data-toggled$="-closed"] .page .app-header,
+                html[data-toggled$="-closed"] header.app-header {
+                    padding-inline-start: 5rem !important;
+                    padding-left: 5rem !important;
+                }
             }
         </style>
 

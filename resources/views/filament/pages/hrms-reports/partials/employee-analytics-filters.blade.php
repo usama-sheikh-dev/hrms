@@ -114,10 +114,10 @@
         <div class="hrms-employee-advanced-search__body px-4 py-4 md:px-5 md:py-5 space-y-5">
             <div class="hrms-employee-advanced-search__grid">
                 <x-hrms.list-filter-dropdown
-                    :options="array_merge([['id' => '', 'name' => __('All office types')]], $officeTypeOptions)"
+                    :options="array_merge([['id' => '', 'name' => __('All Office Types')]], $officeTypeOptions)"
                     wireModel="officeType"
-                    :placeholder="__('All office types')"
-                    :searchPlaceholder="__('Search office types...')"
+                    :placeholder="__('All Office Types')"
+                    :searchPlaceholder="__('Search Office Types...')"
                     :label="__('Office type')"
                     :fullWidth="true"
                 />

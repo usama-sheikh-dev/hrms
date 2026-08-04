@@ -691,17 +691,24 @@
         transform: translateZ(0) !important;
         will-change: auto !important;
         margin: 0 !important;
-        /* registration custom-styles: padding: 0 — full-bleed header, no right gutter */
-        padding: 0 !important;
+        /* End/block only — start inset comes from ≥992px rule (registration ps-60) */
+        padding-block: 0 !important;
+        padding-inline-end: 0 !important;
         height: 4.25rem !important;
         background-color: #fff !important;
         border-bottom: 1px solid var(--header-border-color, #e2e8f5) !important;
     }
 
     @media (min-width: 992px) {
-        /* registration does not inset .app-header for the sidebar; keep padding:0 */
+        /* Match NVQF sidebar width (230px) so welcome text clears the rail */
         html[data-nav-layout="vertical"] .page .app-header {
-            padding-inline-start: 0 !important;
+            padding-inline-start: 230px !important;
+            padding-left: 230px !important;
+        }
+
+        html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-header {
+            padding-inline-start: 5rem !important;
+            padding-left: 5rem !important;
         }
     }
 
@@ -3920,13 +3927,11 @@
     }
 
     /*
-     | Header: registration uses padding:0 on .app-header (full-bleed, Switch System
-     | flush to the right). Keep height/border; zero all padding including the HRMS-only
-     | 230px start inset so chrome matches registration.
+     | Header: inset start by sidebar width so title clears the rail.
+     | Keep end padding 0 so Switch System stays flush right.
      */
     .app-header {
-        padding: 0 !important;
-        padding-inline-start: 0 !important;
+        padding-block: 0 !important;
         padding-inline-end: 0 !important;
         width: 100% !important;
         max-width: none !important;
@@ -4036,11 +4041,17 @@
             margin-inline-start: 5rem !important;
         }
 
-        /* Do NOT re-apply 230px header start inset — registration keeps header padding:0 */
+        /* Clear fixed sidebar (230px expanded / 5rem collapsed) — same as registration header inset */
         html[data-nav-layout="vertical"] .page .app-header {
-            padding-inline-start: 0 !important;
+            padding-inline-start: 230px !important;
+            padding-left: 230px !important;
             height: 4.25rem !important;
             background-color: #fff !important;
+        }
+
+        html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-header {
+            padding-inline-start: 5rem !important;
+            padding-left: 5rem !important;
         }
     }
 
