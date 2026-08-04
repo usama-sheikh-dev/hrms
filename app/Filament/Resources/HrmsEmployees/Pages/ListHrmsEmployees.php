@@ -16,6 +16,8 @@ use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
+use App\Support\HrmsEmployeeInactiveReasonOptions;
+use Illuminate\Validation\Rule;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
@@ -70,9 +72,10 @@ class ListHrmsEmployees extends ListRecords
 
     public ?int $inactiveModalEmployeeId = null;
 
-    /** @var array{reason: string, inactiveDate: string} */
+    /** @var array{reasonId: string, reasonOther: string, inactiveDate: string} */
     public array $inactiveForm = [
-        'reason' => '',
+        'reasonId' => '',
+        'reasonOther' => '',
         'inactiveDate' => '',
     ];
 
@@ -527,7 +530,8 @@ class ListHrmsEmployees extends ListRecords
 
         $this->inactiveModalEmployeeId = $employeeId;
         $this->inactiveForm = [
-            'reason' => '',
+            'reasonId' => '',
+            'reasonOther' => '',
             'inactiveDate' => now()->format('d-m-Y'),
         ];
         $this->resetErrorBag();
@@ -540,7 +544,8 @@ class ListHrmsEmployees extends ListRecords
         $this->showInactiveModal = false;
         $this->inactiveModalEmployeeId = null;
         $this->inactiveForm = [
-            'reason' => '',
+            'reasonId' => '',
+            'reasonOther' => '',
             'inactiveDate' => '',
         ];
         $this->resetErrorBag('inactiveForm');
@@ -549,7 +554,7 @@ class ListHrmsEmployees extends ListRecords
     public function confirmMarkInactive(): void
     {
         $employeeId = (int) ($this->inactiveModalEmployeeId ?? 0);
-        $employee = HrmsEmployee::query()->find($employeeId);
+        $employee = HrmsEmployee::query()->with(['employeeType', 'deputations'])->find($employeeId);
 
         if (! $employee) {
             $this->alertType = 'error';
@@ -567,23 +572,51 @@ class ListHrmsEmployees extends ListRecords
             return;
         }
 
-        $this->validate([
-            'inactiveForm.reason' => ['required', 'string', 'max:1000'],
+        $reasonId = (string) ($this->inactiveForm['reasonId'] ?? '');
+
+        $rules = [
+            'inactiveForm.reasonId' => [
+                'required',
+                'integer',
+                Rule::exists('hrms_inactive_reasons', 'id')->where(fn ($q) => $q->where('status', 'active')),
+            ],
             'inactiveForm.inactiveDate' => ['required', 'string', 'regex:/^\d{2}-\d{2}-\d{4}$/'],
-        ], [
-            'inactiveForm.reason.required' => 'Please enter an inactive reason.',
+        ];
+
+        if (HrmsEmployeeInactiveReasonOptions::requiresOtherDetail($reasonId)) {
+            $rules['inactiveForm.reasonOther'] = ['required', 'string', 'max:1000'];
+        }
+
+        $this->validate($rules, [
+            'inactiveForm.reasonId.required' => 'Please select an inactive reason.',
+            'inactiveForm.reasonId.exists' => 'Please select a valid inactive reason.',
+            'inactiveForm.reasonOther.required' => 'Please specify the inactive reason.',
             'inactiveForm.inactiveDate.required' => 'Please select an inactive date.',
             'inactiveForm.inactiveDate.regex' => 'Inactive date must be in dd-mm-yyyy format.',
         ]);
+
+        if (
+            HrmsEmployeeInactiveReasonOptions::requiresDeputation($reasonId)
+            && ! HrmsEmployeeInactiveReasonOptions::employeeIsOnDeputation($employee)
+        ) {
+            $this->addError(
+                'inactiveForm.reasonId',
+                __('This reason can only be used when the employee is on deputation.'),
+            );
+
+            return;
+        }
+
+        $storedReason = HrmsEmployeeInactiveReasonOptions::resolveStoredReason(
+            $reasonId,
+            (string) ($this->inactiveForm['reasonOther'] ?? ''),
+        );
 
         $dateParts = explode('-', (string) $this->inactiveForm['inactiveDate']);
         $isoDate = $dateParts[2].'-'.$dateParts[1].'-'.$dateParts[0];
 
         $name = $employee->full_name;
-        $employee->markInactive(
-            (string) $this->inactiveForm['reason'],
-            $isoDate,
-        );
+        $employee->markInactive($storedReason, $isoDate);
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
@@ -596,7 +629,7 @@ class ListHrmsEmployees extends ListRecords
             [
                 ['label' => 'Status', 'value' => 'Inactive'],
                 ['label' => 'Inactive Date', 'value' => (string) $this->inactiveForm['inactiveDate']],
-                ['label' => 'Reason', 'value' => (string) $this->inactiveForm['reason']],
+                ['label' => 'Reason', 'value' => $storedReason],
             ],
             'Your HRMS employee profile has been marked as <strong>inactive</strong>.',
         );

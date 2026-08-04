@@ -4,6 +4,7 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployeeType;
@@ -33,6 +34,7 @@ class CreateHrmsEmployee extends CreateRecord
 {
     use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsEmployeeFamilyMembers;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
@@ -363,6 +365,18 @@ class CreateHrmsEmployee extends CreateRecord
     {
         if (! $this->record) {
             return;
+        }
+
+        $this->resetErrorBag();
+        $this->validateFamilyMembers();
+        if ($this->getErrorBag()->isNotEmpty()) {
+            // Keep employee created; surface family validation so user can fix on edit if needed.
+            Notification::make()
+                ->warning()
+                ->title(__('Employee saved, but family members were not saved. Please review Family Tree on edit.'))
+                ->send();
+        } else {
+            $this->syncFamilyMembersForEmployee($this->record);
         }
 
         HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);

@@ -1,3 +1,12 @@
+@php
+    use App\Models\HrmsInactiveReason;
+    use App\Support\HrmsEmployeeInactiveReasonOptions;
+
+    $reasonOptions = HrmsInactiveReason::selectOptions();
+    $reasonId = (string) ($this->inactiveForm['reasonId'] ?? '');
+    $showOther = HrmsEmployeeInactiveReasonOptions::requiresOtherDetail($reasonId);
+@endphp
+
 @if($this->showInactiveModal)
     <div
         class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4"
@@ -11,7 +20,7 @@
                 <div class="min-w-0">
                     <h3 class="text-lg font-semibold text-slate-900 mb-1">{{ __('Mark employee inactive') }}</h3>
                     <p class="text-sm text-slate-600 mb-0">
-                        {{ __('Provide the reason') }}
+                        {{ __('Select the inactive reason') }}
                     </p>
                 </div>
                 <button
@@ -30,16 +39,36 @@
                     <label class="ti-form-label mb-2 block">
                         {{ __('Inactive Reason') }} <span class="text-danger">*</span>
                     </label>
-                    <textarea
-                        wire:model="inactiveForm.reason"
-                        rows="4"
-                        class="form-control w-full @error('inactiveForm.reason') border-danger @enderror"
-                        placeholder="{{ __('Enter reason for marking inactive…') }}"
-                    ></textarea>
-                    @error('inactiveForm.reason')
+                    <select
+                        wire:model.live="inactiveForm.reasonId"
+                        class="form-control form-select w-full @error('inactiveForm.reasonId') border-danger @enderror"
+                    >
+                        <option value="">{{ __('Select inactive reason') }}</option>
+                        @foreach($reasonOptions as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('inactiveForm.reasonId')
                         <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                     @enderror
                 </div>
+
+                @if($showOther)
+                    <div class="col-span-12" wire:key="inactive-reason-other">
+                        <label class="ti-form-label mb-2 block">
+                            {{ __('Please specify') }} <span class="text-danger">*</span>
+                        </label>
+                        <textarea
+                            wire:model="inactiveForm.reasonOther"
+                            rows="3"
+                            class="form-control w-full @error('inactiveForm.reasonOther') border-danger @enderror"
+                            placeholder="{{ __('Enter reason for marking inactive…') }}"
+                        ></textarea>
+                        @error('inactiveForm.reasonOther')
+                            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                        @enderror
+                    </div>
+                @endif
 
                 <div class="col-span-12">
                     <label class="ti-form-label mb-2 block">

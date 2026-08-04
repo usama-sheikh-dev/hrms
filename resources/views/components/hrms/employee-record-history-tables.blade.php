@@ -2,7 +2,7 @@
     'employee',
     'showServiceRecords' => true,
     'showHrActions' => true,
-    /** When set, only render that module: posting|service_records|extension|transfer|death_case|disciplinary|deputation|house_requisition|medical_reimbursement */
+    /** When set, only render that module: posting|service_records|family_tree|extension|transfer|death_case|disciplinary|deputation|house_requisition|medical_reimbursement */
     'section' => null,
     'alwaysShow' => false,
 ])
@@ -43,6 +43,9 @@
     $deathCases = $employee->relationLoaded('deathCases')
         ? $employee->deathCases
         : $employee->deathCases()->get();
+    $familyMembers = $employee->relationLoaded('familyMembers')
+        ? $employee->familyMembers
+        : $employee->familyMembers()->get();
     $formatDate = fn ($date) => $date?->format('d-m-Y') ?? '—';
     $cardClass = 'rounded-lg border border-slate-200 bg-white p-4 shadow-sm';
     $gridClass = 'hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3';
@@ -50,6 +53,43 @@
     $show = fn (?string $key): bool => $section === null || $section === $key;
     $isSectionMode = filled($section);
 @endphp
+
+@if($show('family_tree') && ($familyMembers->isNotEmpty() || ($alwaysShow && $section === 'family_tree')))
+    <div @class(['mb-5' => ! $isSectionMode])>
+        @unless($isSectionMode)
+            <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Family Tree') }}</h4>
+        @endunless
+        @if($familyMembers->isNotEmpty())
+            <div class="{{ $cardClass }} overflow-x-auto">
+                <table class="w-full text-sm mb-0">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                            <th class="py-2 pe-4 font-semibold">{{ __('Name') }}</th>
+                            <th class="py-2 pe-4 font-semibold">{{ __('Date of Birth') }}</th>
+                            <th class="py-2 pe-4 font-semibold">{{ __('Gender') }}</th>
+                            <th class="py-2 font-semibold">{{ __('Relationship') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($familyMembers as $row)
+                            <tr
+                                wire:key="view-family-{{ $row->getKey() }}"
+                                @class(['border-b border-slate-100' => ! $loop->last])
+                            >
+                                <td class="py-3 pe-4 text-slate-800 font-medium align-top">{{ $row->name ?: '—' }}</td>
+                                <td class="py-3 pe-4 text-slate-700 align-top">{{ $formatDate($row->dateOfBirth) }}</td>
+                                <td class="py-3 pe-4 text-slate-700 align-top">{{ \App\Models\HrmsEmployeeFamilyMember::genderLabel($row->gender) }}</td>
+                                <td class="py-3 text-slate-700 align-top">{{ \App\Models\HrmsEmployeeFamilyMember::relationshipLabel($row->relationship) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @elseif($alwaysShow)
+            {!! $empty(__('No family members recorded yet.')) !!}
+        @endif
+    </div>
+@endif
 
 @if($show('service_records') && $showServiceRecords && ($serviceRecords->isNotEmpty() || ($alwaysShow && ($section === 'service_records' || $section === null))))
     <div @class(['mb-5' => ! $isSectionMode])>
