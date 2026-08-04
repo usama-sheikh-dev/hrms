@@ -7,15 +7,16 @@ namespace App\Filament\Pages\Reports;
 use App\Filament\Concerns\ManagesHrmsAttendanceReportTabs;
 use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsAttendanceListFilters;
 use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsReportPage;
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Support\Hrms;
-use App\Support\HrmsOrganogram;
 use App\Support\HrmsReportCatalog;
 use Filament\Pages\Page;
 use Filament\Panel;
 
 class HrmsReportAttendance extends Page
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsAttendanceListFilters;
     use InteractsWithHrmsFilamentTheme;
     use InteractsWithHrmsReportPage;
@@ -53,13 +54,16 @@ class HrmsReportAttendance extends Page
 
     public function getListBoxTitle(): string
     {
-        return HrmsOrganogram::listBoxTitle(__('Attendance'));
+        return $this->attendanceViewTab === self::TAB_DAILY
+            ? __('Daily Attendance')
+            : __('Monthly Attendance');
     }
 
     public function resetFilters(): void
     {
         $this->closeEmployeeDetail();
         $this->resetAttendanceReportTabFilters();
+        $this->dispatchFiltersReset();
     }
 
     public function updatedDateFrom(): void
