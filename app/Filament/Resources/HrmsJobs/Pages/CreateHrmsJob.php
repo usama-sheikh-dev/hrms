@@ -26,7 +26,7 @@ class CreateHrmsJob extends CreateRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.jobs.create-hrms-job';
 
     public function mount(): void
     {
@@ -37,6 +37,16 @@ class CreateHrmsJob extends CreateRecord
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        // Fields render in custom Blade (same pattern as employee / org-unit create).
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.jobs.job-form-fields'),
+            ])
+            ->columns(1);
     }
 
     /**
@@ -109,6 +119,7 @@ class CreateHrmsJob extends CreateRecord
         $singular = $resource::getModelLabel() ?? 'Job posting';
 
         return [
+            'pageMode' => 'create',
             'sectionLabel' => $plural,
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),

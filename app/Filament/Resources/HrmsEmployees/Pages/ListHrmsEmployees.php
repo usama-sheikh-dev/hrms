@@ -289,7 +289,7 @@ class ListHrmsEmployees extends ListRecords
      */
     public function designationFilterOptions(): array
     {
-        $options = [['id' => '', 'name' => __('All designations')]];
+        $options = [['id' => '', 'name' => __('All Designations')]];
         $seenNames = [];
 
         foreach (HrmsDesignation::query()

@@ -24,7 +24,7 @@ class EditHrmsJob extends EditRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.jobs.edit-hrms-job';
 
     public function mount(int|string $record): void
     {
@@ -37,7 +37,7 @@ class EditHrmsJob extends EditRecord
             'title' => $job->title,
             'bps' => $job->bps,
             'positionsCount' => $job->positionsCount,
-            'closesAt' => $job->closesAt?->format('Y-m-d'),
+            'closesAt' => $job->closesAt?->format('d-m-Y'),
             'location' => $job->location,
             'employmentType' => $job->employmentType,
             'experienceLevel' => $job->experienceLevel,
@@ -58,6 +58,16 @@ class EditHrmsJob extends EditRecord
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        // Fields render in custom Blade (same pattern as employee / org-unit create).
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.jobs.job-form-fields'),
+            ])
+            ->columns(1);
     }
 
     /**
@@ -130,6 +140,7 @@ class EditHrmsJob extends EditRecord
         $singular = $resource::getModelLabel() ?? 'Job posting';
 
         return [
+            'pageMode' => 'edit',
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),

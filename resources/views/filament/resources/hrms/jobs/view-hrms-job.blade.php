@@ -37,9 +37,7 @@
                     </a>
 
                     @if(($canEdit ?? false) && $job->status !== 'open')
-
-                        <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-primary !border-0 btn-wave shadow-sm">
-
+                        <button type="button" wire:click="updatePostingStatus('open')" wire:loading.attr="disabled" class="ti-btn ti-btn-primary btn-wave">
                             <i class="ri-send-plane-line me-1"></i>{{ __('Publish') }}
 
                         </button>

@@ -9,8 +9,9 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Models\HrmsKnowledgeArticle;
 use App\Support\HrmsKnowledgeHubCatalog;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Schema;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListHrmsKnowledgeArticles extends ListRecords
@@ -34,9 +35,18 @@ class ListHrmsKnowledgeArticles extends ListRecords
 
     public int $page = 1;
 
+    public string $alertType = '';
+
+    public string $alertMessage = '';
+
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return __('Knowledge Hub');
     }
 
     public function mount(): void
@@ -49,6 +59,45 @@ class ListHrmsKnowledgeArticles extends ListRecords
         $this->tableGrouping = null;
         $this->activeTab = null;
         $this->isTableReordering = false;
+
+        if (session()->has('alertType') && session()->has('alertMessage')) {
+            $this->alertType = (string) session('alertType');
+            $this->alertMessage = (string) session('alertMessage');
+            session()->forget(['alertType', 'alertMessage']);
+        }
+
+        if (session()->has('success')) {
+            $this->alertType = 'success';
+            $this->alertMessage = (string) session('success');
+            session()->forget('success');
+        }
+
+        if (session()->has('error')) {
+            $this->alertType = 'error';
+            $this->alertMessage = (string) session('error');
+            session()->forget('error');
+        }
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema;
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema;
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [];
+    }
+
+    public function closeAlert(): void
+    {
+        $this->alertMessage = '';
+        $this->alertType = '';
     }
 
     public function getTableRecords(): LengthAwarePaginator
@@ -146,6 +195,7 @@ class ListHrmsKnowledgeArticles extends ListRecords
     public function resetFilters(): void
     {
         $this->listSearch = '';
+        $this->tableSearch = '';
         $this->categoryFilter = '';
         $this->statusFilter = 'all';
         $this->sortColumn = null;
@@ -156,15 +206,30 @@ class ListHrmsKnowledgeArticles extends ListRecords
 
     public function deleteArticle(int $articleId): void
     {
-        $article = HrmsKnowledgeArticle::query()->findOrFail($articleId);
-        abort_unless(HrmsKnowledgeHubResource::canDelete($article), 403);
+        $article = HrmsKnowledgeArticle::query()->find($articleId);
 
+        if (! $article) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'Knowledge article not found.';
+
+            return;
+        }
+
+        if (! HrmsKnowledgeHubResource::canDelete($article)) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'You do not have permission to delete this article.';
+
+            return;
+        }
+
+        $title = $article->title;
         $article->delete();
 
-        Notification::make()
-            ->success()
-            ->title(__('Article deleted'))
-            ->send();
+        $this->alertType = 'success';
+        $this->alertMessage = filled($title)
+            ? "\"{$title}\" was deleted."
+            : 'Knowledge article was deleted.';
+        $this->page = 1;
     }
 
     /**
@@ -180,7 +245,7 @@ class ListHrmsKnowledgeArticles extends ListRecords
             'createLabel' => __('Add article'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'categoryOptions' => array_merge(
-                [['id' => '', 'name' => __('All categories')]],
+                [['id' => '', 'name' => __('All Categories')]],
                 collect(HrmsKnowledgeHubCatalog::categoryOptions())
                     ->map(fn (string $label, string $id): array => ['id' => $id, 'name' => $label])
                     ->values()

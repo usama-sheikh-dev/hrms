@@ -25,7 +25,7 @@ class EditHrmsShortTermProject extends EditRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.position-projects.edit-hrms-position-project';
 
     protected function getHeaderActions(): array
     {
@@ -52,10 +52,26 @@ class EditHrmsShortTermProject extends EditRecord
         return 'layouts.filament-master';
     }
 
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.position-projects.position-project-form-fields'),
+            ])
+            ->columns(1);
+    }
+
     public function defaultForm(Schema $schema): Schema
     {
-        return parent::defaultForm($schema)
-            ->columns(1);
+        return parent::defaultForm($schema)->columns(1);
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-position-project-form']);
     }
 
     /**
@@ -85,6 +101,20 @@ class EditHrmsShortTermProject extends EditRecord
         ]);
     }
 
+    /**
+     * Required fields for Alpine "Missing:" line (employee create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        return [
+            'code' => 'Code',
+            'name' => 'Name',
+            'status' => 'Status',
+        ];
+    }
+
     protected function getRedirectUrl(): ?string
     {
         return static::getResource()::getUrl('index');
@@ -110,7 +140,7 @@ class EditHrmsShortTermProject extends EditRecord
     {
         return View::make('filament.resources.hrms.position-projects.partials.position-project-edit-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-position-project-form-footer w-full',
+                'class' => 'fi-hrms-position-project-form-footer w-full hidden',
             ]);
     }
 
@@ -121,12 +151,15 @@ class EditHrmsShortTermProject extends EditRecord
     {
         $resource = static::getResource();
         $plural = $resource::getPluralModelLabel() ?? 'Short Term projects';
+        $singular = $resource::getModelLabel() ?? 'Short Term project';
 
         return [
+            'pageMode' => 'edit',
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Short Term project'),
+            'boxTitle' => 'Edit '.$singular,
+            'projectSectionTitle' => $singular,
         ];
     }
 }

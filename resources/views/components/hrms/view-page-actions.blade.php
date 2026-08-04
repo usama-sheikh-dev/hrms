@@ -6,7 +6,7 @@
 
 {{-- Match registration_sys view header: primary Edit + outline Back --}}
 @if(filled($editUrl))
-    <a href="{{ $editUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave">
+    <a href="{{ $editUrl }}" class="ti-btn ti-btn-primary btn-wave">
         <i class="ri-pencil-line me-1"></i>{{ $editLabel }}
     </a>
 @endif

@@ -6,7 +6,7 @@
 <button
     type="button"
     {{ $attributes->class([
-        'ti-btn ti-btn-primary !border-0 btn-wave hrms-page-create-btn',
+        'ti-btn ti-btn-primary btn-wave hrms-page-create-btn',
     ]) }}
 >
     @if(filled($icon))

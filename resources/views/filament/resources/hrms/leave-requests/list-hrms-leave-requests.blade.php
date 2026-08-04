@@ -27,7 +27,7 @@
                 </div>
                 @if (filled($createUrl ?? null))
                     <div class="btn-list">
-                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary btn-wave">
                             <i class="ri-add-line me-1"></i>{{ $createLabel }}
                         </a>
                     </div>
@@ -101,36 +101,12 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 hrms-leave-cell-wrap hrms-leave-col-type">Type</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>Status</span>
-                                                    @if($this->getSortDirection('status') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('status') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('startDate')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>From</span>
+                                                    <span>Date</span>
                                                     @if($this->getSortDirection('startDate') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('startDate') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('endDate')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>To</span>
-                                                    @if($this->getSortDirection('endDate') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('endDate') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -156,6 +132,18 @@
                                                     @if($this->getSortDirection('createdAt') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('createdAt') === 'desc')
+                                                        <i class="ri-arrow-down-s-line text-primary"></i>
+                                                    @else
+                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                    @endif
+                                                </div>
+                                            </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
+                                                <div class="flex items-center gap-2">
+                                                    <span>Status</span>
+                                                    @if($this->getSortDirection('status') === 'asc')
+                                                        <i class="ri-arrow-up-s-line text-primary"></i>
+                                                    @elseif($this->getSortDirection('status') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -206,10 +194,9 @@
                                                     {{ \App\Support\HrmsLeaveNature::displayForLeaveRequest($row) }}
                                                 </td>
                                                 <td class="align-middle whitespace-nowrap">
-                                                    <span class="badge {{ $badgeClass }}">{{ ucfirst($st ?: '—') }}</span>
+                                                    <div>From: {{ $row->startDate?->format('M j, Y') ?? '—' }}</div>
+                                                    <div class="mt-0.5">To: {{ $row->endDate?->format('M j, Y') ?? '—' }}</div>
                                                 </td>
-                                                <td class="align-middle whitespace-nowrap">{{ $row->startDate?->format('M j, Y') ?? '—' }}</td>
-                                                <td class="align-middle whitespace-nowrap">{{ $row->endDate?->format('M j, Y') ?? '—' }}</td>
                                                 <td class="text-center align-middle tabular-nums hrms-leave-col-days">{{ $row->totalDays ?? '—' }}</td>
                                                 <td class="text-sm align-middle hrms-leave-cell-wrap hrms-leave-col-reason !whitespace-normal break-words">{{ $row->reason ?? '—' }}</td>
                                                 <td class="align-middle hrms-leave-col-recorded">
@@ -225,6 +212,9 @@
                                                             by {{ $recordedBy }}
                                                         </div>
                                                     @endif
+                                                </td>
+                                                <td class="align-middle whitespace-nowrap">
+                                                    <span class="badge {{ $badgeClass }}">{{ ucfirst($st ?: '—') }}</span>
                                                 </td>
                                                 <td class="align-middle" @if(filled($viewUrl)) onclick="event.stopPropagation()" @endif>
                                                     @php
@@ -299,7 +289,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="9" class="text-center py-4">
+                                                <td colspan="8" class="text-center py-4">
                                                     <p class="text-muted mb-0">No leave requests found.</p>
                                                 </td>
                                             </tr>
@@ -352,7 +342,7 @@
                 ></textarea>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-outline-primary btn-wave" wire:click="closeReview">Close</button>
-                    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="confirmReview">
+                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="confirmReview">
                         Confirm
                     </button>
                 </div>

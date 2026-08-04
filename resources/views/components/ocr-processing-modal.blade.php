@@ -117,7 +117,7 @@
 
     <!-- Modal Card -->
     <div class="relative w-full max-w-lg">
-        <div class="box !bg-white dark:!bg-bodybg !border-0 shadow-xl">
+        <div class="box !bg-white dark:!bg-bodybg shadow-xl">
             <div class="box-body p-6">
                 <!-- Header -->
                 <div class="text-center mb-4">

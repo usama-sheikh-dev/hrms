@@ -1,102 +1,127 @@
+{{-- Employee analytics filters — Visit Pipeline style, centered --}}
 @props([
-    'boxTitle',
     'postNameOptions' => [],
     'bpsBandOptions' => [],
     'appointmentModeOptions' => [],
     'centreOptions' => [],
     'genderOptions' => [],
     'qualificationOptions' => [],
-    'advancedFiltersActiveCount' => 0,
+    'showReset' => false,
+    'showExport' => true,
 ])
 
-<div class="hrms-workforce-analytics-filters">
-    <x-hrms.list-box-header :title="$boxTitle" layout="stacked-toolbar" class="overflow-visible border-b border-slate-200 pb-0" />
-
-    <div class="hrms-employee-advanced-search bg-slate-50/70">
-        <div class="flex flex-wrap items-center gap-2 px-4 py-3 md:px-5">
-            <i class="ri-filter-3-line text-primary shrink-0"></i>
-            <span class="text-sm font-semibold text-slate-700">{{ __('Search') }}</span>
-            @if($advancedFiltersActiveCount > 0)
-                <span class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                    {{ __(':count selected', ['count' => $advancedFiltersActiveCount]) }}
-                </span>
-            @endif
-        </div>
-
-        <div class="hrms-employee-advanced-search__body px-4 pb-4 md:px-5 md:pb-5">
-            <div class="hrms-employee-advanced-search__grid">
-                <x-hrms.list-filter-multiselect
+<div class="box-header">
+    <div class="hrms-report-filters hrms-report-filters--centered w-full overflow-visible">
+        {{-- Row 1: 5 dropdowns --}}
+        <div class="hrms-report-filters__row hrms-report-filters__row--center">
+            <div class="hrms-report-filters__field shrink-0">
+                <x-reusable-dropdown
                     :options="$postNameOptions"
-                    wireModel="postNameFilters"
-                    :placeholder="__('All posts')"
-                    :searchPlaceholder="__('Search posts...')"
-                    :label="__('Post / designation')"
-                    :fullWidth="true"
-                />
-                <x-hrms.list-filter-multiselect
-                    :options="$bpsBandOptions"
-                    wireModel="bpsBandFilters"
-                    :placeholder="__('All BPS bands')"
-                    :searchPlaceholder="__('Search BPS...')"
-                    :label="__('BPS')"
-                    :fullWidth="true"
-                />
-                <x-hrms.list-filter-multiselect
-                    :options="$appointmentModeOptions"
-                    wireModel="appointmentModeFilters"
-                    :placeholder="__('All Employee types')"
-                    :searchPlaceholder="__('Search Employee types...')"
-                    :label="__('Mode of appointment')"
-                    :fullWidth="true"
-                />
-                <x-hrms.list-filter-multiselect
-                    :options="$centreOptions"
-                    wireModel="centreFilters"
-                    :placeholder="__('All centres')"
-                    :searchPlaceholder="__('Search centres...')"
-                    :label="__('Centre / office')"
-                    :fullWidth="true"
-                />
-                <x-hrms.list-filter-dropdown
-                    :options="$genderOptions"
-                    wireModel="genderFilter"
-                    :placeholder="__('All genders')"
-                    :searchPlaceholder="__('Search...')"
-                    :label="__('Gender')"
-                    :fullWidth="true"
-                />
-                <x-hrms.list-filter-multiselect
-                    :options="$qualificationOptions"
-                    wireModel="qualificationFilters"
-                    :placeholder="__('All qualifications')"
-                    :searchPlaceholder="__('Search qualifications...')"
-                    :label="__('Qualification')"
-                    :fullWidth="true"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="postNameFilter"
+                    placeholder="{{ __('All posts') }}"
+                    searchPlaceholder="{{ __('Search posts...') }}"
+                    :reactive="true"
+                    colSpan=""
                 />
             </div>
+            <div class="hrms-report-filters__field shrink-0">
+                <x-reusable-dropdown
+                    :options="$bpsBandOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="bpsBandFilter"
+                    placeholder="{{ __('All BPS bands') }}"
+                    searchPlaceholder="{{ __('Search BPS...') }}"
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+            <div class="hrms-report-filters__field shrink-0">
+                <x-reusable-dropdown
+                    :options="$appointmentModeOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="appointmentModeFilter"
+                    placeholder="{{ __('All Employee types') }}"
+                    searchPlaceholder="{{ __('Search Employee types...') }}"
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+            <div class="hrms-report-filters__field shrink-0">
+                <x-reusable-dropdown
+                    :options="$centreOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="centreFilter"
+                    placeholder="{{ __('All centres') }}"
+                    searchPlaceholder="{{ __('Search centres...') }}"
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+            <div class="hrms-report-filters__field shrink-0">
+                <x-reusable-dropdown
+                    :options="$genderOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="genderFilter"
+                    placeholder="{{ __('All genders') }}"
+                    searchPlaceholder="{{ __('Search...') }}"
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+        </div>
 
-            <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+        {{-- Row 2: qualification + search + reset + export --}}
+        <div class="hrms-report-filters__row hrms-report-filters__row--center hrms-report-filters__row--second">
+            <div class="hrms-report-filters__field shrink-0">
+                <x-reusable-dropdown
+                    :options="$qualificationOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="qualificationFilter"
+                    placeholder="{{ __('All qualifications') }}"
+                    searchPlaceholder="{{ __('Search qualifications...') }}"
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+            <div class="hrms-report-filters__search shrink-0">
+                <input
+                    type="search"
+                    wire:model.live.debounce.300ms="tableSearch"
+                    class="form-control w-full"
+                    placeholder="{{ __('Search employee name, code, email...') }}"
+                    style="padding: 0.6rem 0.75rem !important;"
+                >
+            </div>
+            @if($showReset)
                 <button
                     type="button"
                     wire:click="resetFilters"
-                    wire:loading.attr="disabled"
-                    class="ti-btn ti-btn-sm ti-btn-secondary btn-wave hrms-list-filter-action-btn"
-                    title="{{ __('Clear all filters') }}"
+                    class="ti-btn ti-btn-sm ti-btn-secondary btn-wave shrink-0"
+                    title="{{ __('Reset all filters') }}"
                 >
-                    <i class="ri-refresh-line me-1"></i>{{ __('Clear filters') }}
+                    <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
                 </button>
+            @endif
+            @if($showExport)
                 <button
-                    type="button"
-                    wire:click="applyFilters"
+                    wire:click="exportCsv"
                     wire:loading.attr="disabled"
-                    wire:target="applyFilters"
-                    class="ti-btn ti-btn-sm ti-btn-primary btn-wave hrms-list-filter-action-btn"
+                    type="button"
+                    class="ti-btn ti-btn-sm ti-btn-success btn-wave shrink-0"
                 >
-                    <i class="ri-search-line me-1" wire:loading.remove wire:target="applyFilters"></i>
-                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="applyFilters"></i>
-                    {{ __('Search') }}
+                    <i class="ri-file-excel-2-line me-1" wire:loading.remove wire:target="exportCsv"></i>
+                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="exportCsv"></i>
+                    <span wire:loading.remove wire:target="exportCsv">{{ __('Excel') }}</span>
+                    <span wire:loading wire:target="exportCsv">{{ __('Exporting…') }}</span>
                 </button>
-            </div>
+            @endif
         </div>
     </div>
 </div>

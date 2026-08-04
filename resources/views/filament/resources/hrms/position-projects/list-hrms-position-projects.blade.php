@@ -1,13 +1,41 @@
+{{-- PSDP / short-term projects list — same UI as deputy-directors / jobs --}}
+@php
+    $projectsPaginator = $this->getTableRecords();
+    $projectResource = $projectResourceClass
+        ?? \App\Filament\Resources\HrmsPositionProjects\HrmsPositionProjectResource::class;
+    $disableModalTitle = $disableModalTitle ?? 'Inactive';
+    $enableModalTitle = $enableModalTitle ?? 'Enable project';
+    $hasActiveFilters = filled($this->listSearch)
+        || filled($this->sortColumn)
+        || ($this->statusFilter ?? 'all') !== 'all';
+
+    $statusOptions = [
+        ['id' => 'all', 'name' => 'All Status'],
+        ['id' => 'active', 'name' => 'Active'],
+        ['id' => 'inactive', 'name' => 'Inactive'],
+    ];
+@endphp
+
 <div>
     <div class="main-content app-content">
         <div class="container-fluid">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel">
-                <x-slot name="actions">
-                    @if(filled($createUrl ?? null))
-                        <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
-                    @endif
-                </x-slot>
-            </x-reusable-page-breadcrumb>
+            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
+                <div>
+                    <nav>
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
+                        </ol>
+                    </nav>
+                </div>
+                @if (filled($createUrl ?? null))
+                    <div class="btn-list">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary btn-wave">
+                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
+                        </a>
+                    </div>
+                @endif
+            </div>
 
             <x-alert
                 :type="$this->alertType ?? ''"
@@ -19,45 +47,54 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
-                            <x-hrms.list-filter-toolbar>
-                                <x-slot:fields>
-                                    <x-hrms.list-filter-dropdown
-                                        :options="[
-                                            ['id' => 'all', 'name' => 'All Status'],
-                                            ['id' => 'active', 'name' => 'Active'],
-                                            ['id' => 'inactive', 'name' => 'Inactive'],
-                                        ]"
+                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
+                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
+                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$statusOptions"
+                                        valueField="id"
+                                        displayField="name"
                                         wireModel="statusFilter"
                                         placeholder="All Status"
                                         searchPlaceholder="Search status..."
-                                        :compact="true"
+                                        :reactive="true"
+                                        colSpan=""
                                     />
-                                </x-slot:fields>
-                                <x-slot:actions>
-                                    <x-hrms.list-filter-search placeholder="Search code or name..." :compact="true" />
-                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all'" />
-                                </x-slot:actions>
-                            </x-hrms.list-filter-toolbar>
-                        </x-hrms.list-box-header>
-                        <div class="box-body">
-                            @php
-                                $projectsPaginator = $this->getTableRecords();
-                                $projectResource = $projectResourceClass
-                                    ?? \App\Filament\Resources\HrmsPositionProjects\HrmsPositionProjectResource::class;
-                                $disableModalTitle = $disableModalTitle ?? 'Inactive';
-                                $enableModalTitle = $enableModalTitle ?? 'Enable project';
-                            @endphp
+                                </div>
+                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
+                                    <input
+                                        type="search"
+                                        wire:model.live.debounce.300ms="listSearch"
+                                        class="form-control pr-12 w-full"
+                                        placeholder="Search code or name..."
+                                        style="padding: 0.6rem 0.75rem !important;"
+                                    >
+                                </div>
+                                @if ($hasActiveFilters)
+                                    <button
+                                        type="button"
+                                        wire:click="resetFilters"
+                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
+                                        title="Reset all filters"
+                                    >
+                                        <i class="ri-refresh-line me-1"></i>Reset Filters
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="box-body" id="hrms-position-projects-list-box-body">
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('code')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Code</span>
-                                                    @if($this->getSortDirection('code') === 'asc')
+                                                    <span>{{ __('Code') }}</span>
+                                                    @if ($this->getSortDirection('code') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('code') === 'desc')
+                                                    @elseif ($this->getSortDirection('code') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -66,10 +103,10 @@
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Name</span>
-                                                    @if($this->getSortDirection('name') === 'asc')
+                                                    <span>{{ __('Name') }}</span>
+                                                    @if ($this->getSortDirection('name') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('name') === 'desc')
+                                                    @elseif ($this->getSortDirection('name') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -78,17 +115,17 @@
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Status</span>
-                                                    @if($this->getSortDirection('status') === 'asc')
+                                                    <span>{{ __('Status') }}</span>
+                                                    @if ($this->getSortDirection('status') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('status') === 'desc')
+                                                    @elseif ($this->getSortDirection('status') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Actions</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody
@@ -96,97 +133,143 @@
                                         wire:loading.class="opacity-50"
                                         wire:target="listSearch,tableRecordsPerPage,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableProject,enableProject"
                                     >
-                                        @forelse($projectsPaginator as $project)
-                                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                                <td>
-                                                    <div class="font-medium">{{ $project->code }}</div>
+                                        @forelse ($projectsPaginator as $project)
+                                            @php
+                                                $editUrl = $projectResource::canEdit($project)
+                                                    ? $projectResource::getUrl('edit', ['record' => $project])
+                                                    : null;
+                                                $canDisable = $projectResource::canDisable($project);
+                                                $canEnable = $projectResource::canEnable($project);
+                                            @endphp
+                                            <tr
+                                                wire:key="hrms-position-project-row-{{ $project->id }}"
+                                                @class([
+                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
+                                                    'cursor-pointer' => filled($editUrl),
+                                                ])
+                                                @if (filled($editUrl))
+                                                    onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $editUrl }}'"
+                                                    style="cursor: pointer;"
+                                                @endif
+                                            >
+                                                <td class="text-start">
+                                                    <div>{{ $project->code ?: '—' }}</div>
+                                                </td>
+                                                <td class="text-start">
+                                                    <div>{{ $project->name }}</div>
                                                 </td>
                                                 <td>
-                                                    <div class="font-medium">{{ $project->name }}</div>
-                                                </td>
-                                                <td>
-                                                    @if($project->status === 'active')
-                                                        <span class="badge bg-success/10 text-success">Active</span>
+                                                    @if ($project->status === 'active')
+                                                        <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
                                                     @else
-                                                        <span class="badge bg-secondary/10 text-secondary">Inactive</span>
+                                                        <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td>
-                                                    <x-hrms.table-row-actions :dropdown-id="'dropdownProject'.$project->id">
-                                                        @if($projectResource::canEdit($project))
-                                                            <li>
-                                                                <a href="{{ $projectResource::getUrl('edit', ['record' => $project]) }}" class="ti-dropdown-item">
-                                                                    <i class="ri-pencil-line me-2"></i>Edit
-                                                                </a>
-                                                            </li>
-                                                        @endif
-                                                        @if($projectResource::canDisable($project))
-                                                            <li>
-                                                                <a
-                                                                    href="javascript:void(0);"
-                                                                    role="button"
-                                                                    class="ti-dropdown-item text-danger"
-                                                                    x-data="{ id: 'disable-project-{{ $project->id }}', projectId: {{ $project->id }} }"
-                                                                    @click.prevent.stop="
-                                                                        const rid = id;
-                                                                        const pid = projectId;
-                                                                        const handler = (e) => {
-                                                                            if (e?.detail?.id !== rid) return;
-                                                                            window.removeEventListener('confirmation-modal:result', handler);
-                                                                            if (e?.detail?.accepted) { $wire.disableProject(pid); }
-                                                                        };
-                                                                        window.addEventListener('confirmation-modal:result', handler);
-                                                                        window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
-                                                                            id: rid,
-                                                                            title: @js($disableModalTitle),
-                                                                            message: 'This will hide the project from selection lists. Existing records keep their stored project.',
-                                                                            acceptText: 'Inactive',
-                                                                            cancelText: 'Cancel',
-                                                                            variant: 'danger',
-                                                                        }}));
-                                                                    "
-                                                                >
-                                                                    <i class="ri-forbid-line me-2"></i>Inactive
-                                                                </a>
-                                                            </li>
-                                                        @endif
-                                                        @if($projectResource::canEnable($project))
-                                                            <li>
-                                                                <a
-                                                                    href="javascript:void(0);"
-                                                                    role="button"
-                                                                    class="ti-dropdown-item text-success"
-                                                                    x-data="{ id: 'enable-project-{{ $project->id }}', projectId: {{ $project->id }} }"
-                                                                    @click.prevent.stop="
-                                                                        const rid = id;
-                                                                        const pid = projectId;
-                                                                        const handler = (e) => {
-                                                                            if (e?.detail?.id !== rid) return;
-                                                                            window.removeEventListener('confirmation-modal:result', handler);
-                                                                            if (e?.detail?.accepted) { $wire.enableProject(pid); }
-                                                                        };
-                                                                        window.addEventListener('confirmation-modal:result', handler);
-                                                                        window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
-                                                                            id: rid,
-                                                                            title: @js($enableModalTitle),
-                                                                            message: 'This will make the project available again in selection lists.',
-                                                                            acceptText: 'Enable',
-                                                                            cancelText: 'Cancel',
-                                                                            variant: 'primary',
-                                                                        }}));
-                                                                    "
-                                                                >
-                                                                    <i class="ri-checkbox-circle-line me-2"></i>Enable
-                                                                </a>
-                                                            </li>
-                                                        @endif
-                                                    </x-hrms.table-row-actions>
+                                                <td @if (filled($editUrl)) onclick="event.stopPropagation()" @endif>
+                                                    <div
+                                                        class="hs-dropdown ti-dropdown"
+                                                        wire:key="hrms-position-project-dd-{{ $project->id }}"
+                                                        data-hs-dropdown-strategy="fixed"
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
+                                                            id="dropdownProject{{ $project->id }}"
+                                                            aria-expanded="false"
+                                                        >
+                                                            {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
+                                                        </button>
+                                                        <ul
+                                                            class="hs-dropdown-menu ti-dropdown-menu hidden"
+                                                            aria-labelledby="dropdownProject{{ $project->id }}"
+                                                        >
+                                                            @if ($editUrl)
+                                                                <li>
+                                                                    <a href="{{ $editUrl }}" class="ti-dropdown-item">
+                                                                        <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
+                                                                    </a>
+                                                                </li>
+                                                            @endif
+                                                            @if ($canDisable)
+                                                                <li>
+                                                                    <button
+                                                                        type="button"
+                                                                        class="ti-dropdown-item text-danger text-start w-full"
+                                                                        x-data="{ confirmId: 'disable-project-{{ $project->id }}', projectId: {{ $project->id }} }"
+                                                                        x-on:click.prevent.stop="
+                                                                            const rid = confirmId;
+                                                                            const pid = projectId;
+                                                                            const dd = $el.closest('.hs-dropdown');
+                                                                            if (dd && window.HSDropdown) {
+                                                                                try {
+                                                                                    const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                    if (inst && typeof inst.close === 'function') inst.close();
+                                                                                } catch (_) {}
+                                                                            }
+                                                                            const handler = (e) => {
+                                                                                if (e?.detail?.id !== rid) return;
+                                                                                window.removeEventListener('confirmation-modal:result', handler);
+                                                                                if (e?.detail?.accepted) { $wire.disableProject(pid); }
+                                                                            };
+                                                                            window.addEventListener('confirmation-modal:result', handler);
+                                                                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                id: rid,
+                                                                                title: @js($disableModalTitle),
+                                                                                message: 'This will hide the project from selection lists. Existing records keep their stored project.',
+                                                                                acceptText: 'Inactive',
+                                                                                cancelText: 'Cancel',
+                                                                                variant: 'danger',
+                                                                            }}));
+                                                                        "
+                                                                    >
+                                                                        <i class="ri-forbid-line me-2"></i>{{ __('Inactive') }}
+                                                                    </button>
+                                                                </li>
+                                                            @endif
+                                                            @if ($canEnable)
+                                                                <li>
+                                                                    <button
+                                                                        type="button"
+                                                                        class="ti-dropdown-item text-success text-start w-full"
+                                                                        x-data="{ confirmId: 'enable-project-{{ $project->id }}', projectId: {{ $project->id }} }"
+                                                                        x-on:click.prevent.stop="
+                                                                            const rid = confirmId;
+                                                                            const pid = projectId;
+                                                                            const dd = $el.closest('.hs-dropdown');
+                                                                            if (dd && window.HSDropdown) {
+                                                                                try {
+                                                                                    const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                    if (inst && typeof inst.close === 'function') inst.close();
+                                                                                } catch (_) {}
+                                                                            }
+                                                                            const handler = (e) => {
+                                                                                if (e?.detail?.id !== rid) return;
+                                                                                window.removeEventListener('confirmation-modal:result', handler);
+                                                                                if (e?.detail?.accepted) { $wire.enableProject(pid); }
+                                                                            };
+                                                                            window.addEventListener('confirmation-modal:result', handler);
+                                                                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                id: rid,
+                                                                                title: @js($enableModalTitle),
+                                                                                message: 'This will make the project available again in selection lists.',
+                                                                                acceptText: 'Enable',
+                                                                                cancelText: 'Cancel',
+                                                                                variant: 'primary',
+                                                                            }}));
+                                                                        "
+                                                                    >
+                                                                        <i class="ri-checkbox-circle-line me-2"></i>{{ __('Enable') }}
+                                                                    </button>
+                                                                </li>
+                                                            @endif
+                                                        </ul>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         @empty
                                             <tr>
                                                 <td colspan="4" class="text-center py-4">
-                                                    <p class="text-muted mb-0">{{ $emptyMessage ?? 'No projects found.' }}</p>
+                                                    <p class="text-muted mb-0">{{ $emptyMessage ?? __('No projects found.') }}</p>
                                                 </td>
                                             </tr>
                                         @endforelse
@@ -200,13 +283,12 @@
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
                                         <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
-                                        <span class="text-sm font-semibold">Loading table...</span>
+                                        <span class="text-sm font-semibold">{{ __('Loading table...') }}</span>
                                     </div>
                                 </div>
                             </div>
 
                             <x-table-pagination
-                                class="hrms-ref-table-pagination"
                                 :paginator="$projectsPaginator"
                                 recordsPerPageModel="tableRecordsPerPage"
                             />

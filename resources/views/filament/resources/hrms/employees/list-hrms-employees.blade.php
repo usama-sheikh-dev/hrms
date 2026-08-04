@@ -35,7 +35,7 @@
                 </div>
                 @if (filled($createUrl ?? null))
                     <div class="btn-list">
-                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary btn-wave">
                             <i class="ri-add-line me-1"></i>{{ $createLabel }}
                         </a>
                     </div>
@@ -51,57 +51,55 @@
 
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
-                    <div class="box overflow-visible">
-                        <x-hrms.list-box-header :title="$boxTitle" layout="stacked-toolbar" class="overflow-visible !z-[20] relative">
-                            <x-hrms.list-filter-toolbar class="!overflow-visible">
-                                <x-slot:fields>
-                                    <x-hrms.list-filter-date-range
-                                        fromWire="dateFrom"
-                                        toWire="dateTo"
-                                        fromLabel="{{ __('Joining from') }}"
-                                        toLabel="{{ __('Joining to') }}"
-                                        fromMaxDate="today"
-                                        toMaxDate="today"
+                    <div class="box">
+                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
+                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
+                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$designationOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="designationFilter"
+                                        placeholder="All Designations"
+                                        searchPlaceholder="Search designations..."
+                                        :reactive="true"
+                                        colSpan=""
                                     />
-                                    <div class="w-[11.5rem] min-w-[10.5rem] max-w-[12.5rem] relative shrink-0 overflow-visible z-[30]">
-                                        <x-reusable-dropdown
-                                            :options="$statusOptions"
-                                            valueField="id"
-                                            displayField="name"
-                                            wireModel="statusFilter"
-                                            placeholder="All Status"
-                                            searchPlaceholder="Search status..."
-                                            :reactive="true"
-                                            colSpan=""
-                                        />
-                                    </div>
-                                    <div class="w-[11.5rem] min-w-[10.5rem] max-w-[12.5rem] relative shrink-0 overflow-visible z-[30]">
-                                        <x-reusable-dropdown
-                                            :options="$designationOptions"
-                                            valueField="id"
-                                            displayField="name"
-                                            wireModel="designationFilter"
-                                            placeholder="All designations"
-                                            searchPlaceholder="Search designations..."
-                                            :reactive="true"
-                                            colSpan=""
-                                        />
-                                    </div>
-                                </x-slot:fields>
-                                <x-slot:actions>
-                                    <div class="relative w-[14rem] min-w-[12rem] max-w-[16rem] shrink-0">
-                                        <input
-                                            type="search"
-                                            wire:model.live.debounce.300ms="listSearch"
-                                            class="form-control pr-12 w-full"
-                                            placeholder="Search employees..."
-                                            style="padding: 0.6rem 0.75rem !important;"
-                                        >
-                                    </div>
-                                    <x-hrms.list-filter-reset :show="$hasActiveFilters" />
-                                </x-slot:actions>
-                            </x-hrms.list-filter-toolbar>
-                        </x-hrms.list-box-header>
+                                </div>
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$statusOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="statusFilter"
+                                        placeholder="All Status"
+                                        searchPlaceholder="Search status..."
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
+                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
+                                    <input
+                                        type="search"
+                                        wire:model.live.debounce.300ms="listSearch"
+                                        class="form-control pr-12 w-full"
+                                        placeholder="Search employees..."
+                                        style="padding: 0.6rem 0.75rem !important;"
+                                    >
+                                </div>
+                                @if ($hasActiveFilters)
+                                    <button
+                                        type="button"
+                                        wire:click="resetFilters"
+                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
+                                        title="Reset all filters"
+                                    >
+                                        <i class="ri-refresh-line me-1"></i>Reset Filters
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
 
                         <div class="box-body overflow-visible" id="hrms-employees-list-box-body">
                             <div class="table-bordered overflow-auto relative min-h-[120px]">

@@ -342,7 +342,7 @@ window.hideLoadingModal();
     loadingText="Submitting..."
     icon="ri-save-line"
     type="submit"
-    class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center"
+    class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center"
 />
 ```
 
