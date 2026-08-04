@@ -165,6 +165,7 @@ final class HrmsRouting
 
     /**
      * Whether the current Filament request should show the HRMS welcome bar and shell header chrome.
+     * Shown on every authenticated admin HRMS page (not dashboard-only).
      */
     public static function isFilamentHrmsShellRequest(?\App\Models\User $user = null): bool
     {
@@ -173,19 +174,6 @@ final class HrmsRouting
             return false;
         }
 
-        if (request()->routeIs('filament.admin.pages.dashboard')) {
-            return true;
-        }
-
-        $segment = request()->segment(2);
-        if (! is_string($segment) || $segment === '') {
-            return false;
-        }
-
-        if ($segment === self::PAGE_REPORTS) {
-            return true;
-        }
-
-        return in_array($segment, self::filamentShellPathSegments(), true);
+        return request()->routeIs('filament.admin.*');
     }
 }

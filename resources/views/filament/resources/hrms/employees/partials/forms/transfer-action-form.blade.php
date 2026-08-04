@@ -1,5 +1,5 @@
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 mb-4">
                     @include('filament.resources.hrms.employees.partials.transfer-placement-fields', [
                         'side' => 'from',
                         'title' => __('From placement'),
@@ -35,11 +35,11 @@
                             <option value="cancelled">{{ __('Cancelled') }}</option>
                         </select>
                     </div>
-                    <div class="md:col-span-2">
+                    <div class="xl:col-span-2">
                         <label class="ti-form-label text-xs mb-1">{{ __('Reason') }}</label>
                         <textarea wire:model.blur="transferForm.reason" rows="2" class="form-control w-full text-sm"></textarea>
                     </div>
-                    <div class="md:col-span-2">
+                    <div class="xl:col-span-2">
                         <label class="ti-form-label text-xs mb-1">{{ __('Remarks') }}</label>
                         <textarea wire:model.blur="transferForm.remarks" rows="2" class="form-control w-full text-sm"></textarea>
                     </div>

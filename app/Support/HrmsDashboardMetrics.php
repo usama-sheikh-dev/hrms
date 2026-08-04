@@ -161,8 +161,6 @@ final class HrmsDashboardMetrics
      * @return array{
      *     open: int,
      *     draft: int,
-     *     closed: int,
-     *     onHold: int,
      *     openPositions: int
      * }
      */
@@ -173,8 +171,6 @@ final class HrmsDashboardMetrics
         return [
             'open' => (clone $jobs)->where('status', 'open')->count(),
             'draft' => (clone $jobs)->where('status', 'draft')->count(),
-            'closed' => (clone $jobs)->where('status', 'closed')->count(),
-            'onHold' => (clone $jobs)->where('status', 'on_hold')->count(),
             'openPositions' => (int) (clone $jobs)->where('status', 'open')->sum('positionsCount'),
         ];
     }

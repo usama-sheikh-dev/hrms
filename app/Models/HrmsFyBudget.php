@@ -25,8 +25,10 @@ class HrmsFyBudget extends Model
         'fyKey',
         'fyStartDate',
         'fyEndDate',
+        'effectiveFrom',
         'budgetAllocatedForTheFy',
         'reappropriation',
+        'isActive',
     ];
 
     protected function casts(): array
@@ -34,8 +36,10 @@ class HrmsFyBudget extends Model
         return [
             'fyStartDate' => 'date',
             'fyEndDate' => 'date',
+            'effectiveFrom' => 'date',
             'budgetAllocatedForTheFy' => 'decimal:2',
             'reappropriation' => 'decimal:2',
+            'isActive' => 'boolean',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];

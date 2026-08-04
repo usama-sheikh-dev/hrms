@@ -18,9 +18,9 @@ class HrmsJob extends Model
     const UPDATED_AT = 'updatedAt';
 
     /** @var list<string> */
-    public const STATUSES = ['draft', 'open', 'closed', 'on_hold'];
+    public const STATUSES = ['draft', 'open'];
 
-    /** Statuses available when creating or editing a job posting. */
+    /** Statuses available when creating or editing a job posting (Draft / Published). */
     public const FORM_STATUSES = ['draft', 'open'];
 
     /**

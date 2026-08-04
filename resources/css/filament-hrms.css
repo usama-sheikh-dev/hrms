@@ -110,7 +110,7 @@
 
     /*
      | HRMS dashboard v2 (#nvqf-dashboard-root): use html.nvqf-is-dashboard-page
-     | instead of .page:has(#nvqf-dashboard-root) — :has() over .page re-evaluates
+     | instead of .page:has(#nvqf-dashboard-root) ? :has() over .page re-evaluates
      | on every Livewire morph and freezes large Filament trees.
      */
     html.nvqf-is-dashboard-page .page {
@@ -257,7 +257,7 @@
     }
 
     /*
-     | Toast copy: Filament uses h3 for titles; theme heading styles inflate size — keep normal body text.
+     | Toast copy: Filament uses h3 for titles; theme heading styles inflate size ? keep normal body text.
      */
     html.fi .fi-no .fi-no-notification {
         font-size: 0.9375rem !important;
@@ -297,7 +297,7 @@
         line-height: 1.45 !important;
     }
 
-    /* Theme h3 / Filament font-medium — normalize all toast copy to regular body size */
+    /* Theme h3 / Filament font-medium ? normalize all toast copy to regular body size */
     html.fi .fi-no .fi-no-notification-main :where(
         h1, h2, h3, h4, h5, h6,
         p, span, time, div,
@@ -308,7 +308,7 @@
         line-height: inherit !important;
     }
 
-    /* Inline page alerts (x-alert) — match toast body size */
+    /* Inline page alerts (x-alert) ? match toast body size */
     html.fi .alert.custom-alert-icon {
         font-size: 0.9375rem !important;
         line-height: 1.45 !important;
@@ -322,7 +322,7 @@
     }
 
     /*
-     | Fixed NVQF sidebar must stay above Filament’s main shell so anchor clicks hit the rail,
+     | Fixed NVQF sidebar must stay above Filament?s main shell so anchor clicks hit the rail,
      | not an invisible layer from .fi-page / Livewire roots (same .page sibling, later in DOM).
      */
     @media (min-width: 992px) {
@@ -373,7 +373,7 @@
     }
 
     /*
-     | NVQF sidebar typography — match Institute Registration System (Filament / theme can drift).
+     | NVQF sidebar typography ? match Institute Registration System (Filament / theme can drift).
      */
     html.nvqf-filament-theme-blend .page .app-sidebar.nvqf-sidebar .slide__category,
     html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .slide__category {
@@ -463,7 +463,7 @@
     }
 
     /*
-     | Collapsed rail (match registration_sys icon-click): icon only —
+     | Collapsed rail (match registration_sys icon-click): icon only ?
      | hide labels, section titles, and dropdown chevron/open indicator.
      */
     html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-sidebar.nvqf-sidebar .side-menu__label,
@@ -622,9 +622,9 @@
 
     @media (min-width: 992px) {
         /*
-         | Filament’s .fi-layout / main.fi-main are full viewport width (fixed rail is out of flow).
-         | The shell paints after the sidebar and can win hit-testing over the rail — sidebar links
-         | feel “dead”. Pass events through the shell; restore them only on real panel content.
+         | Filament?s .fi-layout / main.fi-main are full viewport width (fixed rail is out of flow).
+         | The shell paints after the sidebar and can win hit-testing over the rail ? sidebar links
+         | feel ?dead?. Pass events through the shell; restore them only on real panel content.
          */
         html[data-nav-layout="vertical"] .page .fi-layout,
         html[data-nav-layout="vertical"] .page .fi-layout .fi-main-ctn,
@@ -691,17 +691,21 @@
         transform: translateZ(0) !important;
         will-change: auto !important;
         margin: 0 !important;
-        /* registration custom-styles: padding: 0 — full-bleed header, no right gutter */
-        padding: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        padding-inline-end: 0 !important;
         height: 4.25rem !important;
         background-color: #fff !important;
         border-bottom: 1px solid var(--header-border-color, #e2e8f5) !important;
     }
 
     @media (min-width: 992px) {
-        /* registration does not inset .app-header for the sidebar; keep padding:0 */
         html[data-nav-layout="vertical"] .page .app-header {
-            padding-inline-start: 0 !important;
+            padding-inline-start: 230px !important;
+        }
+
+        html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-header {
+            padding-inline-start: 5rem !important;
         }
     }
 
@@ -773,7 +777,7 @@
     }
 
     /*
-     | Modal copy: global theme styles often inflate heading/description — keep dialogs readable.
+     | Modal copy: global theme styles often inflate heading/description ? keep dialogs readable.
      */
     html.fi .fi-modal-heading {
         font-size: 1.125rem !important;
@@ -914,7 +918,7 @@
         overflow: visible !important;
     }
 
-    /* Do not zero .page padding-top — header clearance (4.25rem) is required above. */
+    /* Do not zero .page padding-top ? header clearance (4.25rem) is required above. */
     
     /* Ensure body doesn't cause shifts */
     body {
@@ -928,13 +932,13 @@
      |----------------------------------------------------------------------
      | Dashboard / Applications use Blade that includes .main-content.app-content,
      | which receives sidebar margin from _nvqf-sidebar.scss. Default Filament
-     | resource pages render .fi-page only — they need the same horizontal offset
+     | resource pages render .fi-page only ? they need the same horizontal offset
      | and must NOT use the global "hide .fi-header" / zero-padding rules meant
      | for the full-width dashboard.
      */
     @media (min-width: 992px) {
         /*
-         | Hybrid shell (html.nvqf-filament-theme-blend) always ships .main-content — skip :has on .page.
+         | Hybrid shell (html.nvqf-filament-theme-blend) always ships .main-content ? skip :has on .page.
          | These rules apply only when the panel uses the NVQF html attrs without the hybrid class.
          */
         html:not(.nvqf-filament-theme-blend) [data-nav-layout="vertical"] .page:not(:has(.main-content.app-content)):has(.fi-page) .fi-page {
@@ -989,9 +993,9 @@
     }
 
     /*
-     | Filament v4 icons are svg.fi-icon.fi-size-* — if theme CSS order/containment strips
+     | Filament v4 icons are svg.fi-icon.fi-size-* ? if theme CSS order/containment strips
      | utilities, SVGs render at intrinsic size (huge). Scope to .fi-page OR .fi-hrms-shell
-     | (HRMS uses User Management–style shell without x-filament-panels::page).
+     | (HRMS uses User Management?style shell without x-filament-panels::page).
      */
     .page .fi-page svg.fi-icon,
     .page .fi-hrms-shell svg.fi-icon,
@@ -1072,8 +1076,8 @@
     }
 
     /*
-     | HRMS create/edit: Filament column uses huge min-height → actions sit at bottom of viewport.
-     | Scope :has to .fi-page-main / .fi-page-content (small) — not .page (sidebar + whole dashboard).
+     | HRMS create/edit: Filament column uses huge min-height ? actions sit at bottom of viewport.
+     | Scope :has to .fi-page-main / .fi-page-content (small) ? not .page (sidebar + whole dashboard).
      */
     html.nvqf-filament-theme-blend .fi-page-main:has(.fi-hrms-shell) {
         min-height: auto !important;
@@ -1091,7 +1095,7 @@
         padding-bottom: 0 !important;
     }
 
-    /* Keep shell spacing lean — avoid reintroducing stacked bottom pads under .fi-hrms-shell */
+    /* Keep shell spacing lean ? avoid reintroducing stacked bottom pads under .fi-hrms-shell */
     html.nvqf-filament-theme-blend .fi-hrms-shell .main-content.app-content {
         padding-bottom: 0.75rem !important;
         margin-top: 0 !important;
@@ -1103,7 +1107,7 @@
     }
 
     /*
-     | Breadcrumbs — match registration_sys theme (_breadcrumb.scss) after Filament CSS.
+     | Breadcrumbs ? match registration_sys theme (_breadcrumb.scss) after Filament CSS.
      | Use theme tokens (not hardcoded #4b62be) and theme type size/family.
      */
     html.fi .page-header-breadcrumb,
@@ -1112,7 +1116,7 @@
     .main-content .page-header-breadcrumb {
         margin-top: 0 !important;
         align-items: center !important;
-        /* Theme defaultfont + defaultsize — Filament body fonts must not win here */
+        /* Theme defaultfont + defaultsize ? Filament body fonts must not win here */
         font-family: Poppins, sans-serif !important;
         font-size: 0.8125rem !important;
         line-height: 1.5 !important;
@@ -1139,7 +1143,7 @@
         line-height: inherit !important;
     }
 
-    /* registration: color: rgb(var(--primary)) !important — navy #2F4798 */
+    /* registration: color: rgb(var(--primary)) !important ? navy #2F4798 */
     html.fi .page-header-breadcrumb .breadcrumb-item a,
     .main-content .page-header-breadcrumb .breadcrumb-item a {
         color: rgb(var(--primary-rgb, var(--primary))) !important;
@@ -1200,7 +1204,7 @@
         transform: rotate(180deg);
     }
 
-    /* Action buttons on the right — theme .btn-list + ti-btn shadow like registration */
+    /* Action buttons on the right ? theme .btn-list + ti-btn shadow like registration */
     html.fi .page-header-breadcrumb .btn-list,
     .main-content .page-header-breadcrumb .btn-list {
         display: flex !important;
@@ -1215,7 +1219,7 @@
     }
 
     /*
-     | Table pagination — match registration_sys-1 (compact select + navy primary buttons)
+     | Table pagination ? match registration_sys-1 (compact select + navy primary buttons)
      */
     html.fi .table-pagination .table-pagination-controls .ti-btn.ti-btn-sm {
         margin: 0 !important;
@@ -1272,7 +1276,7 @@
     }
 
     /*
-     | Organogram list tables — laptop-friendly layout + horizontal scroll on tablet/mobile.
+     | Organogram list tables ? laptop-friendly layout + horizontal scroll on tablet/mobile.
      */
     .hrms-ui-ref .hrms-org-units-table-wrap.data-table-wrapper {
         overflow-x: auto;
@@ -1343,7 +1347,7 @@
 
     /*
      |----------------------------------------------------------------------
-     | HRMS list/forms — match registration_sys theme body (no gray canvas)
+     | HRMS list/forms ? match registration_sys theme body (no gray canvas)
      |----------------------------------------------------------------------
      */
     .hrms-ui-ref .hrms-ref-canvas.main-content {
@@ -1360,9 +1364,9 @@
         text-decoration: underline;
     }
 
-    /* Primary buttons: use theme .ti-btn-primary (registration_sys) — no HRMS gradient override */
+    /* Primary buttons: use theme .ti-btn-primary (registration_sys) ? no HRMS gradient override */
 
-    /* Convert-to-employee: native date inputs ignore select padding — match select row height */
+    /* Convert-to-employee: native date inputs ignore select padding ? match select row height */
     .hrms-ui-ref .hrms-convert-employee-form select.ti-form-select,
     .hrms-ui-ref .hrms-convert-employee-form input[type="date"].ti-form-select {
         box-sizing: border-box !important;
@@ -1379,13 +1383,13 @@
         margin-inline-end: 0.15rem;
     }
 
-    /* Let theme .box styles win — no extra “ref panel” shadow/radius */
+    /* Let theme .box styles win ? no extra ?ref panel? shadow/radius */
     .hrms-ui-ref .hrms-ref-panel {
         box-shadow: none !important;
         border-radius: inherit;
     }
 
-    /* KPI cards — match registration_sys-1 nvqf-ref-main-kpi pattern */
+    /* KPI cards ? match registration_sys-1 nvqf-ref-main-kpi pattern */
     .hrms-ui-ref {
         --hrms-kpi-text: #0f172a;
         --hrms-kpi-text2: #64748b;
@@ -1408,7 +1412,7 @@
         height: auto !important;
     }
 
-    /* Metric cards — registration KEY METRICS (white main-content-card) */
+    /* Metric cards ? registration KEY METRICS (white main-content-card) */
     .hrms-ui-ref .hrms-metric-card {
         border-radius: 12px !important;
         border: 1px solid var(--hrms-kpi-border) !important;
@@ -1451,14 +1455,14 @@
         color: var(--hrms-kpi-text2) !important;
     }
 
-    /* HR dashboards — inherit theme body background (registration parity) */
+    /* HR dashboards ? inherit theme body background (registration parity) */
     .hrms-ui-ref.hrms-admin-dashboard .hrms-ref-canvas,
     .hrms-ui-ref.hrms-ess-dashboard .hrms-ref-canvas {
         background-color: transparent !important;
     }
 
     /*
-     | HRMS shell — fixed app header matches registration_sys (logo, welcome, actions).
+     | HRMS shell ? fixed app header matches registration_sys (logo, welcome, actions).
      | Content sits below the 4.25rem sticky header.
      */
     #hrms-app-shell .hrms-shell-welcome-band {
@@ -1471,15 +1475,21 @@
         flex: 1 1 auto;
     }
 
+    /* Welcome strip on every HRMS page (not dashboard-only) */
     .main-header-container .nvqf-header-overview {
         padding-block: 0;
         display: none !important;
     }
 
-    @media (min-width: 1024px) {
+    @media (min-width: 992px) {
+        html.nvqf-filament-theme-blend .main-header-container .nvqf-header-overview,
         .main-header-container .nvqf-header-overview {
             display: flex !important;
             align-items: center;
+            visibility: visible !important;
+            opacity: 1 !important;
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
         }
     }
 
@@ -1540,7 +1550,7 @@
         min-height: 2.5rem;
     }
 
-    /* Dashboard Filters drawer — above sidebar (z 160) and header (z 100) */
+    /* Dashboard Filters drawer ? above sidebar (z 160) and header (z 100) */
     .hrms-dashboard-filter-panel {
         width: min(350px, 100vw) !important;
         max-width: 100vw;
@@ -1632,7 +1642,7 @@
     }
 
     /*
-     | Text scale — registration parity: only #nvqf-dashboard-root (zoom).
+     | Text scale ? registration parity: only #nvqf-dashboard-root (zoom).
      | Do not scale #hrms-app-shell (lists/forms must match sibling apps).
      */
     #nvqf-dashboard-root.nvqf-text-scale-90 { zoom: 0.9; }
@@ -1641,7 +1651,7 @@
     #nvqf-dashboard-root.nvqf-text-scale-125 { zoom: 1.25; }
 
     /*
-     | Admin dashboard typography — match registration dashboard contrast
+     | Admin dashboard typography ? match registration dashboard contrast
      | (dark body #0f1729, secondary #526080, muted #74767c)
      */
     .hrms-ui-ref.hrms-admin-dashboard #nvqf-dashboard-root.nvqf-ref-ui {
@@ -1981,7 +1991,7 @@
     .hrms-ui-ref .hrms-kpi-palette-bg-3 { background-color: var(--hrms-kpi-palette-3) !important; color: #fff; }
     .hrms-ui-ref .hrms-kpi-palette-bg-4 { background-color: var(--hrms-kpi-palette-4) !important; color: #fff; }
 
-    /* Reference KPI strip — icon top-left, value, label, bottom accent bar */
+    /* Reference KPI strip ? icon top-left, value, label, bottom accent bar */
     .hrms-ui-ref .hrms-ref-kpi-strip {
         --hrms-strip-accent: var(--hrms-kpi-palette-1);
         --hrms-strip-icon: var(--hrms-kpi-palette-1);
@@ -2307,7 +2317,7 @@
         justify-content: flex-start;
     }
 
-    /* List filters: use theme .form-control + reusable-dropdown (registration_sys) — no size overrides */
+    /* List filters: use theme .form-control + reusable-dropdown (registration_sys) ? no size overrides */
 
     .hrms-ui-ref .hrms-list-filter-date-range input[type="date"],
     .hrms-ui-ref .hrms-list-filter-single-date input[type="date"],
@@ -2458,7 +2468,7 @@
         display: none;
     }
 
-    /* Module tabs (visit-details pattern — training, etc.) */
+    /* Module tabs (visit-details pattern ? training, etc.) */
     .hrms-ui-ref #hrms-training-box .box-header,
     .hrms-ui-ref #hrms-training-box .hrms-ref-panel-head {
         position: relative;
@@ -2478,7 +2488,7 @@
         color: var(--primary-color, rgb(var(--primary))) !important;
     }
 
-    /* Record view fields — match registration_sys (ti-form-label + value paragraph). */
+    /* Record view fields ? match registration_sys (ti-form-label + value paragraph). */
     .hrms-ui-ref .hrms-detail-dl dt,
     .hrms-ui-ref .hrms-detail-field__label,
     .main-content .ti-form-label.text-textmuted {
@@ -2653,7 +2663,7 @@
         display: none !important;
     }
 
-    /* Job posting form — two-column rubric-style layout */
+    /* Job posting form ? two-column rubric-style layout */
     .hrms-job-form-page .hrms-job-form-fields .box-title {
         font-size: 1rem;
         font-weight: 600;
@@ -2783,7 +2793,7 @@
         line-height: 1.3;
     }
 
-    /* Profile / change-password — match registration_sys-1 primary banner card */
+    /* Profile / change-password ? match registration_sys-1 primary banner card */
     .profile-card {
         overflow: hidden;
     }
@@ -2994,7 +3004,7 @@
     }
 
     /*
-     | UM field grid (e.g. Convener Information): full-width row, grid-cols-12 → three × col-span-4.
+     | UM field grid (e.g. Convener Information): full-width row, grid-cols-12 ? three ? col-span-4.
      | Ensure Filament schema grid uses full horizontal space like .box-body > .grid.
      */
     .hrms-ref-form-user-mgmt-layout .fi-sc-form {
@@ -3057,7 +3067,7 @@
         min-height: 2.5rem !important;
     }
 
-    /* Match .ti-form-control / UM inputs — consistent height and padding */
+    /* Match .ti-form-control / UM inputs ? consistent height and padding */
     .hrms-ref-form-user-mgmt-layout .fi-input {
         font-size: 0.875rem !important;
         line-height: 1.6 !important;
@@ -3071,7 +3081,7 @@
     }
 
     /*
-     | Form footer: hug the right edge (column flex — align-self:end shrinks row to button width).
+     | Form footer: hug the right edge (column flex ? align-self:end shrinks row to button width).
      */
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions,
     .hrms-ref-form-user-mgmt-layout .fi-form-actions {
@@ -3104,7 +3114,7 @@
         gap: 0.75rem !important;
     }
 
-    /* Cancel (gray) → outline like UM; Filament primary → theme blue */
+    /* Cancel (gray) ? outline like UM; Filament primary ? theme blue */
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-btn.fi-color-gray,
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions a.fi-btn:not(.fi-color-primary):not(.ti-btn-primary) {
         background: #fff !important;
@@ -3129,7 +3139,7 @@
      | filament-master + html.fi: restore default NVQF surface from --body-bg (footer, chrome, inputs).
      | Previous broad rules set color/background on .fi-ta and .fi-input-wrp and broke fields & footer.
      |
-     | Only when html.dark: Filament “dark:” utilities paint HRMS tables nearly black — lighten the
+     | Only when html.dark: Filament ?dark:? utilities paint HRMS tables nearly black ? lighten the
      | table/card shells only; never set inherited color on wrappers that contain inputs.
      */
     html.fi body.fi-body,
@@ -3156,7 +3166,7 @@
     }
 
     /*
-     | Form / modal actions — registration_sys parity (gap-2, ti-btn-outline-primary + ti-btn-primary).
+     | Form / modal actions ? registration_sys parity (gap-2, ti-btn-outline-primary + ti-btn-primary).
      */
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions,
     .hrms-ref-form-user-mgmt-layout .fi-form-actions,
@@ -3174,7 +3184,7 @@
 
     /*
      | HRMS primary submit: Filament renders two spinners (Livewire wire:loading + Alpine isProcessing).
-     | Keep the first indicator only so one loader shows with “Saving…” / processing label.
+     | Keep the first indicator only so one loader shows with ?Saving?? / processing label.
      */
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary,
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action {
@@ -3214,7 +3224,7 @@
     }
 
     /*
-     | Create Employee form — use shared .hrms-ref-form-user-mgmt-layout .box-matching
+     | Create Employee form ? use shared .hrms-ref-form-user-mgmt-layout .box-matching
      | section styles (same as organogram / deputy-directors create). Premium skin removed.
      */
     .hrms-employee-create-form-wrap .fi-hrms-employee-form-footer {
@@ -3225,7 +3235,7 @@
     }
 
     /*
-     | Employee create/edit — same focus ring as HRMS list filters / Region dropdown.
+     | Employee create/edit ? same focus ring as HRMS list filters / Region dropdown.
      */
     html.fi .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp,
     html.fi .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp,
@@ -3286,7 +3296,7 @@
         align-items: flex-end;
     }
 
-    /* Reusable file upload — registration-style Choose File + Selected row (employee form + modals) */
+    /* Reusable file upload ? registration-style Choose File + Selected row (employee form + modals) */
     .hrms-ui-ref .hrms-file-upload-field .form-control[type="file"] {
         padding: 0 !important;
         font-size: 0.875rem;
@@ -3368,14 +3378,14 @@
         margin-top: 0.35rem !important;
     }
 
-    /* Media preview modal — full PDF viewer canvas */
+    /* Media preview modal ? full PDF viewer canvas */
     .hrms-media-preview-pdf-canvas {
         background-color: #e8ecf1;
         background-image: radial-gradient(circle, #c5cdd8 1px, transparent 1px);
         background-size: 12px 12px;
     }
 
-    /* Flatpickr date fields — calendar icon + pointer (reusable-date-picker + legacy class) */
+    /* Flatpickr date fields ? calendar icon + pointer (reusable-date-picker + legacy class) */
     .hrms-ui-ref .hrms-flatpickr-date-input,
     .hrms-employee-form .hrms-flatpickr-date-input,
     .hrms-employee-action-modal .hrms-flatpickr-date-input,
@@ -3433,7 +3443,7 @@
         box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
     }
 
-    /* Flatpickr calendar (appended to body) — clean header, solid controls, balanced nav */
+    /* Flatpickr calendar (appended to body) ? clean header, solid controls, balanced nav */
     .flatpickr-calendar,
     .flatpickr-calendar.hrms-flatpickr-calendar {
         border-radius: 0.5rem !important;
@@ -3585,7 +3595,7 @@
         border-color: #e2e8f0 !important;
     }
 
-    /* Employee-by-type chart — left-align appointment labels, avoid clipped/centred text */
+    /* Employee-by-type chart ? left-align appointment labels, avoid clipped/centred text */
     .hrms-ui-ref .hrms-employee-types-chart .apexcharts-yaxis-texts-g text {
         text-anchor: start !important;
     }
@@ -3648,11 +3658,11 @@
      */
 
     /*
-     | Table row Actions + page-header create — leave to theme (same as registration_sys).
+     | Table row Actions + page-header create ? leave to theme (same as registration_sys).
      */
 
     /*
-     | NVQF login page — registration_sys-1 field parity (loads last to beat Filament utilities).
+     | NVQF login page ? registration_sys-1 field parity (loads last to beat Filament utilities).
      */
     html.fi .nvqf-login-page .nvqf-panel-form .fi-input-wrp,
     html.fi.dark .nvqf-login-page .nvqf-panel-form .fi-input-wrp {
@@ -3792,7 +3802,7 @@
     }
 
     /*
-     | HRMS — hide field helper text, info icons, and upload hints.
+     | HRMS ? hide field helper text, info icons, and upload hints.
      */
     .fi-hrms-shell .form-text,
     .hrms-ui-ref .form-text,
@@ -3828,7 +3838,7 @@
     }
 
     /*
-     | HRMS toasts — last cascade pass (Filament notification h3 vs theme headings).
+     | HRMS toasts ? last cascade pass (Filament notification h3 vs theme headings).
      */
     html.fi body .fi-no .fi-no-notification {
         padding: 0.75rem 0.875rem 0.75rem 0.75rem !important;
@@ -3842,7 +3852,7 @@
         line-height: 1.45 !important;
     }
 
-    /* Employee More-actions modals — match create-employee input look */
+    /* Employee More-actions modals ? match create-employee input look */
     .hrms-employee-action-modal .ti-form-label {
         font-size: 0.78rem !important;
         font-weight: 600 !important;
@@ -3905,7 +3915,7 @@
         background-color: rgb(var(--body-bg, 240 244 252)) !important;
         background-image: none !important;
         min-height: 100vh !important;
-        /* Theme defaultfont — match registration_sys (not Filament Inter) */
+        /* Theme defaultfont ? match registration_sys (not Filament Inter) */
         font-family: Poppins, sans-serif !important;
         font-size: 0.8125rem !important;
     }
@@ -3920,13 +3930,11 @@
     }
 
     /*
-     | Header: registration uses padding:0 on .app-header (full-bleed, Switch System
-     | flush to the right). Keep height/border; zero all padding including the HRMS-only
-     | 230px start inset so chrome matches registration.
+     | Header: full width bar, but inset start so title clears the fixed sidebar rail.
      */
     .app-header {
-        padding: 0 !important;
-        padding-inline-start: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
         padding-inline-end: 0 !important;
         width: 100% !important;
         max-width: none !important;
@@ -4036,11 +4044,14 @@
             margin-inline-start: 5rem !important;
         }
 
-        /* Do NOT re-apply 230px header start inset — registration keeps header padding:0 */
         html[data-nav-layout="vertical"] .page .app-header {
-            padding-inline-start: 0 !important;
+            padding-inline-start: 230px !important;
             height: 4.25rem !important;
             background-color: #fff !important;
+        }
+
+        html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-header {
+            padding-inline-start: 5rem !important;
         }
     }
 
@@ -4050,3 +4061,1155 @@
         margin-bottom: 0 !important;
     }
 
+    /* ==========================================================================
+     | Employee edit/view module panels (ported from hrms branch custom-styles)
+     | ========================================================================== */
+
+    .hrms-ui-ref .hrms-employee-org-steps__value {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 0.875rem;
+        font-weight: 400;
+        color: #0f172a;
+        word-break: break-word;
+    }
+
+
+    .hrms-ui-ref .hrms-employee-view-sections .box-title,
+    .hrms-ui-ref .hrms-ref-panel .box-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .hrms-ui-ref .hrms-employee-details-unified__heading {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: #0f172a;
+        margin: 0 0 1rem;
+        padding-bottom: 0.625rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .hrms-ui-ref .hrms-employee-details-unified__section:last-child {
+        border-bottom: none !important;
+    }
+
+    .profile-employee-details .hrms-employee-details-unified {
+        border: none;
+        box-shadow: none;
+        border-radius: 0.5rem;
+    }
+
+    .profile-employee-details .hrms-employee-details-unified__hero {
+        background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+    }
+
+    .profile-employee-details .hrms-employee-panels {
+        gap: 0.5rem !important;
+    }
+
+    .profile-employee-details .hrms-emp-hero {
+        margin-bottom: 0.15rem;
+    }
+
+    .hrms-ui-ref .fi-fo-section-header-heading,
+    .hrms-ui-ref .fi-section-header-heading {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 1rem !important;
+        font-weight: 600 !important;
+        color: #0f172a !important;
+    }
+
+    .hrms-ui-ref .fi-fo-section-header-description,
+    .hrms-ui-ref .fi-section-header-description {
+        display: none !important;
+    }
+
+    /* Job posting form ? two-column rubric-style layout */
+    .hrms-job-form-page .hrms-job-form-fields .box-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .ti-form-label {
+        font-weight: 600;
+        font-size: 0.875rem;
+        color: #334155;
+        margin-bottom: 0.375rem;
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .form-control,
+    .hrms-job-form-page .hrms-job-form-fields .ti-form-select {
+        border-radius: 0.5rem;
+        border-color: #e2e8f0;
+        min-height: 2.5rem;
+        padding: 0.6rem 0.75rem !important;
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .form-control::placeholder,
+    .hrms-job-form-page .hrms-job-form-fields textarea.form-control::placeholder {
+        color: #94a3b8;
+        opacity: 1;
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .form-control:focus,
+    .hrms-job-form-page .hrms-job-form-fields .ti-form-select:focus {
+        border-color: #4b62be;
+        box-shadow: 0 0 0 2px rgba(75, 98, 190, 0.15);
+    }
+
+    .hrms-job-form-page .hrms-job-form-fields .text-textmuted {
+        color: #64748b !important;
+    }
+
+    .hrms-job-form-page .fi-hrms-job-form-footer {
+        display: none !important;
+    }
+
+    .hrms-job-form-page .hrms-ref-form-wrap {
+        max-width: 100%;
+    }
+
+    .hrms-job-form-page .fi-sc-form {
+        gap: 0;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile {
+        position: relative;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.625rem;
+        padding: 0.625rem 0.75rem;
+        min-height: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        background: #fff;
+        cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile:hover {
+        border-color: #c7d2e8;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+
+    .hrms-job-form-page .hrms-channel-tile:has(input:checked) {
+        border-color: #4b62be;
+        background: rgba(75, 98, 190, 0.06);
+        box-shadow: 0 0 0 1px rgba(75, 98, 190, 0.1);
+    }
+
+    .hrms-job-form-page .hrms-channel-tile-indicator {
+        flex-shrink: 0;
+        width: 1.125rem;
+        height: 1.125rem;
+        border-radius: 9999px;
+        border: 1.5px solid #cbd5e1;
+        background: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: transparent;
+        font-size: 0.6875rem;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile:has(input:checked) .hrms-channel-tile-indicator {
+        border-color: #2f4798;
+        background: #2f4798;
+        color: #fff;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile:has(input:focus-visible) {
+        outline: 2px solid rgba(75, 98, 190, 0.45);
+        outline-offset: 2px;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile-icon {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.375rem;
+        background: rgba(75, 98, 190, 0.08);
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+    }
+
+    .hrms-job-form-page .hrms-channel-tile-title {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.3;
+    }
+
+    /* Profile / change-password ? match registration_sys-1 primary banner card */
+    .profile-card {
+        overflow: hidden;
+    }
+
+    .profile-card .profile-banner-img {
+        position: relative;
+        min-height: 226px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .profile-card .profile-banner-img::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #4b62be, #2f4798);
+        z-index: 0;
+    }
+
+    .profile-card .profile-banner-logo-badge {
+        border-radius: 0.75rem;
+        background: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+        padding: 0.5rem 0.75rem;
+        z-index: 1;
+    }
+
+    .profile-card .profile-content {
+        margin-top: -5rem;
+    }
+
+    @media (max-width: 576px) {
+        .profile-card .profile-content {
+            margin-top: -3rem;
+        }
+    }
+
+    .profile-card .avatar.avatar-xxl img {
+        border: 4px solid rgba(75, 98, 190, 0.3);
+    }
+
+    .hrms-ui-ref.hrms-account-page .hrms-account-banner {
+        min-height: 7.5rem;
+    }
+
+    .hrms-ui-ref.hrms-account-page .form-control:focus {
+        border-color: rgb(var(--primary-rgb) / 0.45);
+        box-shadow: 0 0 0 0.15rem rgb(var(--primary-rgb) / 0.12);
+    }
+
+    /* Filament table: card-like table, light header row, grid lines */
+    .hrms-ui-ref .fi-ta {
+        background: transparent !important;
+    }
+
+    .hrms-ui-ref .fi-ta-ctn {
+        border: 1px solid #e5e7eb !important;
+        border-radius: 0.5rem !important;
+        overflow: visible;
+        background: #fff !important;
+    }
+
+    .hrms-ui-ref .fi-ta-header-ctn {
+        background: #f9fafb !important;
+        border-bottom: 1px solid #e5e7eb !important;
+    }
+
+    .hrms-ui-ref .fi-ta-header-toolbar {
+        gap: 0.75rem;
+        padding: 0.75rem 1rem !important;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    /* Relation/table header: Filament defaults to a subtle link; ensure clicks work with layout pointer-events. */
+    html[data-nav-layout="vertical"] .page .hrms-ui-ref .fi-ta-header-toolbar,
+    html[data-nav-layout="vertical"] .page .hrms-ui-ref .fi-ta-header-toolbar a,
+    html[data-nav-layout="vertical"] .page .hrms-ui-ref .fi-ta-header-toolbar button {
+        pointer-events: auto !important;
+    }
+
+    .hrms-ui-ref .hrms-doc-upload-btn.fi-btn {
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .hrms-ui-ref .fi-ta-search-field .fi-input-wrp {
+        border-radius: 0.375rem !important;
+        border-color: #d1d5db !important;
+        background: #fff !important;
+    }
+
+    .hrms-ui-ref .fi-ta-content-ctn table {
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .hrms-ui-ref .fi-ta-header-cell {
+        background: #f3f4f6 !important;
+        color: #374151 !important;
+        font-weight: 600 !important;
+        font-size: 0.8125rem !important;
+        border-bottom: 1px solid #e5e7eb !important;
+    }
+
+    .hrms-ui-ref .fi-ta-cell {
+        border-color: #eef2f7 !important;
+        color: #1f2937 !important;
+        font-size: 0.875rem !important;
+    }
+
+    .hrms-ui-ref .fi-ta-row {
+        background: #fff !important;
+    }
+
+    .hrms-ui-ref .fi-ta-row:hover {
+        background: #f9fafb !important;
+    }
+
+    .hrms-ui-ref .fi-pagination {
+        padding: 0.75rem 1rem !important;
+        border-top: 1px solid #e5e7eb !important;
+        background: #fafbfc !important;
+    }
+
+    .hrms-ui-ref .fi-ta-empty-state {
+        padding: 2.5rem 1rem !important;
+    }
+
+    .hrms-ui-ref .fi-ta-empty-state-heading {
+        font-size: 1.0625rem !important;
+        font-weight: 600 !important;
+        line-height: 1.4 !important;
+        color: #1e293b !important;
+    }
+
+    .hrms-ui-ref .fi-ta-empty-state-description {
+        font-size: 0.875rem !important;
+        font-weight: 400 !important;
+        line-height: 1.5 !important;
+        color: #64748b !important;
+        margin-top: 0.35rem !important;
+    }
+
+    html.fi.dark .hrms-ui-ref .fi-ta-empty-state-heading {
+        color: #f1f5f9 !important;
+    }
+
+    html.fi.dark .hrms-ui-ref .fi-ta-empty-state-description {
+        color: #94a3b8 !important;
+    }
+
+    /*
+     | HRMS form pages: mirror User Management + theme .box (tailwind _components.scss)
+     | Stacked white panels, box-title header, box-body padding, footer actions like UM.
+     */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-section {
+        margin-bottom: 1.5rem;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-section:last-of-type {
+        margin-bottom: 0;
+    }
+
+    /* Match .box: rounded-md, shadow-defaultshadow, bg-white, border-0, text-[0.813rem] */
+    .hrms-ref-form-user-mgmt-layout .fi-section {
+        display: flex !important;
+        flex-direction: column !important;
+        border: 0 !important;
+        border-radius: 0.375rem !important;
+        background: #fff !important;
+        box-shadow: 0 6px 16px 2px rgba(0, 0, 0, 0.05) !important;
+        font-size: 0.813rem !important;
+        position: relative !important;
+    }
+
+    html.dark .hrms-ref-form-user-mgmt-layout .fi-section {
+        box-shadow: 0 2px 1px -1px rgba(255, 255, 255, 0.05) !important;
+    }
+
+    /* Match .box-header */
+    .hrms-ref-form-user-mgmt-layout .fi-section-header {
+        background: transparent !important;
+        border-bottom: 0 !important;
+        padding: 1rem 1rem 0.5rem 1rem !important;
+        align-items: center !important;
+    }
+
+    /* Match .box-title */
+    .hrms-ref-form-user-mgmt-layout .fi-section-header-heading {
+        font-size: 0.95rem !important;
+        font-weight: 500 !important;
+        color: inherit !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-section-header-description {
+        display: none !important;
+    }
+
+    /* Match .box-body p-4 */
+    .hrms-ref-form-user-mgmt-layout .fi-section-content-ctn {
+        padding: 1rem !important;
+        background: transparent !important;
+    }
+
+    /*
+     | UM field grid (e.g. Convener Information): full-width row, grid-cols-12 ? three ? col-span-4.
+     | Ensure Filament schema grid uses full horizontal space like .box-body > .grid.
+     */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-form {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0 !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-section .fi-section-content-ctn {
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-section-content {
+        width: 100% !important;
+        column-gap: 1.5rem !important;
+        row-gap: 0.75rem !important;
+        align-items: start !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp {
+        min-width: 0 !important;
+    }
+
+    /* Match .ti-form-label + inputs */
+    .hrms-ref-form-user-mgmt-layout .fi-fo-field-wrp label {
+        display: block !important;
+        font-size: 0.8rem !important;
+        font-weight: 500 !important;
+        margin-bottom: 0.5rem !important;
+        color: inherit !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-input-wrp {
+        border-radius: 0.35rem !important;
+        border: 1px solid #e5e7eb !important;
+        background: #fff !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    html.dark .hrms-ref-form-user-mgmt-layout .fi-input-wrp {
+        border-color: rgb(51 65 85 / 0.85) !important;
+        background: rgb(15 23 42 / 0.35) !important;
+    }
+
+    /* Filament non-native select (e.g. Wing): same visible frame as text inputs */
+    .hrms-ref-form-user-mgmt-layout .fi-fo-select:not(.fi-fo-select-native) .fi-input-wrp-content-ctn {
+        align-items: stretch !important;
+        min-height: 2.5rem !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-fo-select:not(.fi-fo-select-native) div.fi-select-input {
+        display: flex !important;
+        align-items: center !important;
+        width: 100% !important;
+        min-height: 2.5rem !important;
+    }
+
+    /* Match .ti-form-control / UM inputs ? consistent height and padding */
+    .hrms-ref-form-user-mgmt-layout .fi-input {
+        font-size: 0.875rem !important;
+        line-height: 1.6 !important;
+        padding: 0.5rem 0.85rem !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout select.fi-select-input {
+        padding: 0.5rem 2rem 0.5rem 0.85rem !important;
+        font-size: 0.875rem !important;
+        line-height: 1.6 !important;
+    }
+
+    /*
+     | Form footer: hug the right edge (column flex ? align-self:end shrinks row to button width).
+     */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions,
+    .hrms-ref-form-user-mgmt-layout .fi-form-actions {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        flex-direction: row !important;
+        justify-content: flex-end !important;
+        align-items: center !important;
+        align-self: flex-end !important;
+        gap: 0.75rem !important;
+        width: auto !important;
+        max-width: 100% !important;
+        margin-top: 1rem !important;
+        margin-left: auto !important;
+        margin-right: 0 !important;
+        margin-bottom: 0 !important;
+        padding-top: 0 !important;
+        padding-inline: 0 !important;
+        border-top: none !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac.fi-align-end {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        flex-direction: row !important;
+        justify-content: flex-end !important;
+        width: auto !important;
+        margin-left: auto !important;
+        gap: 0.75rem !important;
+    }
+
+    /* Cancel (gray) ? outline like UM; Filament primary ? theme blue */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-btn.fi-color-gray,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions a.fi-btn:not(.fi-color-primary):not(.ti-btn-primary) {
+        background: #fff !important;
+        border: 1px solid #e2e8f0 !important;
+        color: inherit !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-btn.fi-color-primary:not(.ti-btn-primary) {
+        background: linear-gradient(135deg, #4b62be 0%, #2f4798 100%) !important;
+        color: #fff !important;
+        border: 0 !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-btn.fi-color-primary:not(.ti-btn-primary):hover {
+        filter: brightness(1.05);
+    }
+
+    /* User Management uses ti-btn-primary (theme --primary); ensure Filament sizing does not shrink */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .ti-btn.ti-btn-primary {
+        min-height: 2.25rem !important;
+        padding-inline: 1rem !important;
+        font-weight: 500 !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .ti-btn:not(.ti-btn-primary) {
+        min-height: 2.25rem !important;
+        padding-inline: 1rem !important;
+        font-weight: 500 !important;
+    }
+
+    /*
+     | filament-master + html.fi: restore default NVQF surface from --body-bg (footer, chrome, inputs).
+     | Previous broad rules set color/background on .fi-ta and .fi-input-wrp and broke fields & footer.
+     |
+     | Only when html.dark: Filament ?dark:? utilities paint HRMS tables nearly black ? lighten the
+     | table/card shells only; never set inherited color on wrappers that contain inputs.
+     */
+    html.fi body.fi-body {
+        background-color: rgb(var(--body-bg)) !important;
+    }
+
+    html.fi.dark .fi-hrms-shell .fi-ta,
+    html.fi.dark .fi-hrms-shell .fi-ta-ctn,
+    html.fi.dark .fi-hrms-shell .fi-ta-main,
+    html.fi.dark .main-content.app-content .fi-ta,
+    html.fi.dark .main-content.app-content .fi-ta-ctn,
+    html.fi.dark .main-content.app-content .fi-ta-main {
+        background-color: #ffffff !important;
+    }
+
+    html.fi.dark .fi-hrms-shell .fi-ta-empty-state,
+    html.fi.dark .main-content.app-content .fi-ta-empty-state {
+        background-color: #ffffff !important;
+    }
+
+    html.fi.dark .fi-hrms-shell .box {
+        background-color: #ffffff !important;
+    }
+
+    /*
+     | Form / modal actions ? registration_sys parity (gap-2, ti-btn-outline-primary + ti-btn-primary).
+     */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions,
+    .hrms-ref-form-user-mgmt-layout .fi-form-actions,
+    .hrms-ui-ref .fi-sc-actions:has(.ti-btn),
+    .hrms-ui-ref .fi-form-actions:has(.ti-btn) {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 0.5rem !important;
+        width: 100% !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .ti-btn,
+    .hrms-ui-ref .btn-list .ti-btn {
+        min-height: 2.375rem;
+        padding-inline: 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        border-radius: 0.375rem;
+    }
+
+    /*
+     | HRMS primary submit: Filament renders two spinners (Livewire wire:loading + Alpine isProcessing).
+     | Keep the first indicator only so one loader shows with ?Saving?? / processing label.
+     */
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action {
+        min-width: 9rem;
+        transition: opacity 0.15s ease;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-processing,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-processing {
+        opacity: 1 !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-btn .fi-loading-indicator ~ .fi-loading-indicator,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator ~ .fi-loading-indicator {
+        display: none !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-btn .fi-loading-indicator,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator {
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-btn .fi-loading-indicator svg,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary.fi-btn .fi-loading-indicator circle,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator svg,
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action.fi-btn .fi-loading-indicator circle {
+        color: #fff !important;
+        stroke: #fff !important;
+    }
+
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary span[x-show],
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.ti-btn-primary span[x-text],
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action span[x-show],
+    .hrms-ref-form-user-mgmt-layout .fi-sc-actions .fi-ac-btn-action.hrms-form-primary-action span[x-text] {
+        color: #fff !important;
+    }
+
+    /*
+     | Premium skin for Create Employee form only.
+     */
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.9rem !important;
+        background: #ffffff !important;
+        box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.35) !important;
+        overflow: visible !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section.fi-collapsed {
+        overflow: hidden !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section.fi-collapsed > .fi-section-content-ctn,
+    .hrms-ref-form-user-mgmt-layout .fi-section.fi-collapsed > .fi-section-content-ctn {
+        display: none !important;
+        padding: 0 !important;
+        height: 0 !important;
+        max-height: 0 !important;
+        margin: 0 !important;
+        overflow: hidden !important;
+        visibility: hidden !important;
+        border: none !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header {
+        padding: 0.55rem 0.85rem !important;
+        border-bottom: 1px solid #eef2f7 !important;
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%) !important;
+        cursor: pointer;
+        min-height: 0 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section.fi-collapsible > .fi-section-header {
+        cursor: pointer;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-collapse-btn {
+        display: inline-flex !important;
+        pointer-events: auto !important;
+        margin-inline-start: auto;
+        color: #64748b !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-heading {
+        font-size: 0.95rem !important;
+        font-weight: 600 !important;
+        color: #0f172a !important;
+        line-height: 1.25 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-description {
+        display: none !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content-ctn {
+        padding: 0.75rem 0.85rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content {
+        row-gap: 0.65rem !important;
+        column-gap: 0.85rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-section {
+        margin-bottom: 0 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section {
+        margin-bottom: 0 !important;
+    }
+
+    /* Match module panel spacing (Personal / Employment vs Posting Details, etc.) */
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-form > .fi-sc.fi-sc-has-gap {
+        gap: 0.5rem !important;
+        row-gap: 0.5rem !important;
+    }
+
+    .hrms-employee-edit-modules {
+        gap: 0.5rem !important;
+    }
+
+    .hrms-employee-edit-modules .box-body > .space-y-5,
+    .hrms-employee-edit-modules .box-body > .space-y-3 {
+        gap: 0.75rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .hrms-employee-edit-modules .box-body > .space-y-5 > :not([hidden]) ~ :not([hidden]),
+    .hrms-employee-edit-modules .box-body > .space-y-3 > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0.75rem;
+    }
+
+    /* Shared View + Edit employee accordion panels */
+    .hrms-employee-panels {
+        gap: 0.4rem !important;
+    }
+
+    .hrms-emp-panel-wrap {
+        min-width: 0;
+    }
+
+    .hrms-emp-panel {
+        position: relative;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.65rem;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hrms-emp-panel:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.12);
+    }
+
+    .hrms-emp-panel--open {
+        border-color: rgba(47, 71, 152, 0.35);
+        box-shadow: 0 6px 16px -8px rgba(47, 71, 152, 0.22);
+    }
+
+    .hrms-emp-panel--open::before {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 3px;
+        background: #2f4798;
+    }
+
+    .hrms-emp-panel__header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+        padding-inline-end: 0.55rem;
+    }
+
+    .hrms-emp-panel--open > .hrms-emp-panel__header {
+        border-bottom: 1px solid #eef2f7;
+        background: linear-gradient(180deg, #f1f5fb 0%, #ffffff 100%);
+    }
+
+    .hrms-emp-panel__toggle {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 0.65rem;
+        min-height: 2.55rem;
+        padding: 0.55rem 0.35rem 0.55rem 0.85rem;
+        text-align: start;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .hrms-emp-panel__manage {
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.45rem;
+        background: rgba(47, 71, 152, 0.08);
+        color: #2f4798;
+        font-size: 0.95rem;
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel__title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.25;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .hrms-emp-panel__count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.25rem;
+        height: 1.25rem;
+        padding: 0 0.35rem;
+        border-radius: 999px;
+        background: #e2e8f0;
+        color: #475569;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel--open .hrms-emp-panel__count {
+        background: rgba(47, 71, 152, 0.12);
+        color: #2f4798;
+    }
+
+    .hrms-emp-panel__chevron {
+        display: inline-flex;
+        color: #94a3b8;
+        font-size: 1.15rem;
+        line-height: 1;
+        transition: transform 0.15s ease;
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel__chevron i {
+        display: inline-block;
+        transition: transform 0.15s ease;
+    }
+
+    .hrms-emp-panel__actions {
+        display: flex;
+        justify-content: flex-end;
+        padding: 0 0.85rem 0.55rem;
+        background: #ffffff;
+    }
+
+    .hrms-emp-panel__body {
+        padding: 0.75rem 0.85rem 0.9rem;
+        background: #ffffff;
+    }
+
+    /* Numbered accordion (Employee View) ? matches reference: index badge + subtitle + Click to expand */
+    .hrms-emp-panel--numbered {
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .hrms-emp-panel--numbered::before {
+        display: none;
+    }
+
+    .hrms-emp-panel--numbered > .hrms-emp-panel__header {
+        background: #ffffff;
+        padding-inline-end: 0.75rem;
+    }
+
+    .hrms-emp-panel--numbered.hrms-emp-panel--open > .hrms-emp-panel__header {
+        border-bottom: 1px solid #eef2f7;
+        background: #ffffff;
+    }
+
+    .hrms-emp-panel--numbered .hrms-emp-panel__toggle {
+        gap: 0.75rem;
+        min-height: 3.15rem;
+        padding: 0.65rem 0.5rem 0.65rem 0.75rem;
+    }
+
+    .hrms-emp-panel__index {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 0.35rem;
+        background: #dbeafe;
+        color: #1e40af;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+
+    .hrms-emp-panel--numbered.hrms-emp-panel--open .hrms-emp-panel__index {
+        background: #bfdbfe;
+        color: #1e3a8a;
+    }
+
+    .hrms-emp-panel__text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        min-width: 0;
+        text-align: start;
+    }
+
+    .hrms-emp-panel--numbered .hrms-emp-panel__title {
+        white-space: normal;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .hrms-emp-panel__subtitle {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #94a3b8;
+        line-height: 1.2;
+    }
+
+    .hrms-emp-panel__expand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-shrink: 0;
+        color: #64748b;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .hrms-emp-panel__expand-label {
+        display: none;
+    }
+
+    @media (min-width: 640px) {
+        .hrms-emp-panel__expand-label {
+            display: inline;
+        }
+    }
+
+    .hrms-emp-panel__chevron-icon {
+        display: inline-block;
+        font-size: 1.15rem;
+        line-height: 1;
+        color: #94a3b8;
+        transition: transform 0.15s ease;
+    }
+
+    .hrms-emp-panel--numbered .hrms-emp-panel__body {
+        padding: 0.7rem 0.85rem 0.85rem;
+    }
+
+    .hrms-employee-view-sections.hrms-employee-panels {
+        gap: 0.5rem !important;
+    }
+
+    .hrms-emp-hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem 1.25rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background:
+            linear-gradient(135deg, rgba(47, 71, 152, 0.06) 0%, rgba(255, 255, 255, 0.9) 42%),
+            #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .hrms-emp-hero__main {
+        min-width: 0;
+        flex: 1 1 14rem;
+    }
+
+    .hrms-emp-hero__meta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem 1.25rem;
+        margin: 0;
+        min-width: 0;
+        flex: 1 1 16rem;
+    }
+
+    .hrms-emp-hero__meta dt {
+        margin: 0;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: #64748b;
+    }
+
+    .hrms-emp-hero__meta dd {
+        margin: 0.15rem 0 0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #0f172a;
+        word-break: break-word;
+    }
+
+    .hrms-employee-view-page .hrms-employee-view-sections,
+    .hrms-employee-view-page .hrms-employee-panels {
+        gap: 0.4rem !important;
+    }
+
+    .hrms-ui-ref .hrms-employee-view-summary__name {
+        font-size: 1.2rem;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section {
+        border-radius: 0.65rem !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+        margin-bottom: 0 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-section {
+        margin-bottom: 0 !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-sc-form > .fi-sc.fi-sc-has-gap {
+        gap: 0.5rem !important;
+        row-gap: 0.5rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header {
+        padding: 0.55rem 0.85rem !important;
+        min-height: 2.55rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content-ctn {
+        padding: 0.75rem 0.85rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-fo-field-wrp label {
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        letter-spacing: 0.01em;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-input-wrp {
+        border: 1px solid #d8e0ee !important;
+        border-radius: 0.65rem !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    }
+
+    /*
+     | Employee create/edit ? same focus ring as HRMS list filters / Region dropdown.
+     */
+    html.fi .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp,
+    html.fi .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp,
+    html.fi.dark .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp,
+    html.fi.dark .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp {
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
+    }
+
+    html.fi .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp:focus-within,
+    html.fi .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp:has([aria-expanded="true"]),
+    html.fi .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp:focus-within,
+    html.fi .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp:has([aria-expanded="true"]),
+    html.fi.dark .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp:focus-within,
+    html.fi.dark .hrms-employee-form .hrms-employee-create-form-wrap .fi-input-wrp:has([aria-expanded="true"]),
+    html.fi.dark .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp:focus-within,
+    html.fi.dark .hrms-employee-form .hrms-ref-form-user-mgmt-layout .fi-input-wrp:has([aria-expanded="true"]) {
+        border-color: #4b62be !important;
+        outline: none !important;
+        box-shadow: 0 0 0 3px rgba(75, 98, 190, 0.15) !important;
+    }
+
+    html.fi .hrms-employee-form .fi-input:focus,
+    html.fi .hrms-employee-form .fi-input:focus-visible,
+    html.fi .hrms-employee-form select.fi-select-input:focus,
+    html.fi .hrms-employee-form .fi-select-input:focus,
+    html.fi .hrms-employee-form .fi-select-input:focus-visible,
+    html.fi.dark .hrms-employee-form .fi-input:focus,
+    html.fi.dark .hrms-employee-form .fi-select-input:focus {
+        outline: none !important;
+        box-shadow: none !important;
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
+    }
+
+
+    /* Sidebar profile chip + dropdown (account menu) */
+    .app-sidebar.nvqf-sidebar .user-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f1729;
+        line-height: 1.25;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .app-sidebar.nvqf-sidebar .user-role {
+        font-size: 10px;
+        color: #9aabbf;
+        line-height: 1.35;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .app-sidebar.nvqf-sidebar .nvqf-sidebar-profile-dropdown,
+    .app-sidebar.nvqf-sidebar .sidebar-footer.nvqf-sidebar-footer-row {
+        overflow: visible !important;
+    }
+    .nvqf-sidebar-profile-menu.header-profile-dropdown,
+    .nvqf-sidebar-profile-menu.ti-dropdown-menu {
+        width: 14rem !important;
+        min-width: 13rem !important;
+        max-width: min(20rem, calc(100vw - 6rem)) !important;
+        height: auto !important;
+        max-height: none !important;
+        margin: 0 !important;
+        flex: none !important;
+        z-index: 1080 !important;
+        overflow: hidden !important;
+        opacity: 1 !important;
+        background: #fff;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+    }

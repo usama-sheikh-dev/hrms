@@ -24,7 +24,8 @@
         'hrms-list-box-header hrms-list-box-header--stacked-toolbar overflow-visible',
     ]) }}>
         <h5 class="box-title mb-0 w-full shrink-0">{{ $title }}</h5>
-        <div class="hrms-list-box-header__toolbar w-full min-w-0 flex items-center gap-3 flex-wrap justify-end">
+        {{-- overflow-visible so reusable-dropdown menus are not clipped --}}
+        <div class="hrms-list-box-header__toolbar w-full min-w-0 flex items-center gap-2 flex-wrap justify-end overflow-visible">
             {{ $slot }}
         </div>
     </div>

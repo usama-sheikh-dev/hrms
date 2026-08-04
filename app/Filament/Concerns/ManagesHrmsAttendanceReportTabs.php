@@ -272,10 +272,10 @@ trait ManagesHrmsAttendanceReportTabs
 
     public function updatedReportDay(): void
     {
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
         $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
-        if ($day !== null && $day > $today) {
-            $this->reportDay = $today;
+        if ($day !== null && $day > $todayYmd) {
+            $this->reportDay = now()->format('d-m-Y');
         }
 
         $this->page = 1;
@@ -285,7 +285,7 @@ trait ManagesHrmsAttendanceReportTabs
     public function updatedCalendarMonth(): void
     {
         $current = now()->format('Y-m');
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
 
         if ($this->calendarMonth === '' || ! preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth)) {
             $this->calendarMonth = $current;
@@ -294,9 +294,10 @@ trait ManagesHrmsAttendanceReportTabs
         }
 
         $month = \Carbon\Carbon::createFromFormat('Y-m', $this->calendarMonth);
-        $this->dateFrom = $month->copy()->startOfMonth()->format('Y-m-d');
-        $monthEnd = $month->copy()->endOfMonth()->format('Y-m-d');
-        $this->dateTo = $monthEnd > $today ? $today : $monthEnd;
+        $this->dateFrom = $month->copy()->startOfMonth()->format('d-m-Y');
+        $monthEndYmd = $month->copy()->endOfMonth()->format('Y-m-d');
+        $toYmd = $monthEndYmd > $todayYmd ? $todayYmd : $monthEndYmd;
+        $this->dateTo = \Carbon\Carbon::createFromFormat('Y-m-d', $toYmd)->format('d-m-Y');
 
         $this->page = 1;
         $this->closeEmployeeDetail();
@@ -312,11 +313,11 @@ trait ManagesHrmsAttendanceReportTabs
 
     public function updatedAttendanceDateFrom(): void
     {
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
-        if ($from !== null && $from > $today) {
-            $this->dateFrom = $today;
-            $from = $today;
+        if ($from !== null && $from > $todayYmd) {
+            $this->dateFrom = now()->format('d-m-Y');
+            $from = $todayYmd;
         }
 
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
@@ -332,11 +333,11 @@ trait ManagesHrmsAttendanceReportTabs
 
     public function updatedAttendanceDateTo(): void
     {
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
-        if ($to !== null && $to > $today) {
-            $this->dateTo = $today;
-            $to = $today;
+        if ($to !== null && $to > $todayYmd) {
+            $this->dateTo = now()->format('d-m-Y');
+            $to = $todayYmd;
         }
 
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
@@ -411,13 +412,13 @@ trait ManagesHrmsAttendanceReportTabs
 
     protected function applyAttendanceReportTabDefaults(): void
     {
-        $today = now()->format('Y-m-d');
+        $today = now()->format('d-m-Y');
 
         if ($this->attendanceViewTab === self::ATTENDANCE_TAB_DAILY) {
             $this->reportDay = $today;
         } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_MONTHLY) {
             $this->calendarMonth = now()->format('Y-m');
-            $this->dateFrom = now()->startOfMonth()->format('Y-m-d');
+            $this->dateFrom = now()->startOfMonth()->format('d-m-Y');
             $this->dateTo = $today;
         }
     }

@@ -8,12 +8,14 @@ use App\Models\HrmsEmployeeHouseRequisition;
 use App\Models\HrmsEmployeeMedicalReimbursement;
 use App\Models\HrmsFyBudget;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
  * Pakistan federal FY (1 Jul – 30 Jun) budget snapshots for Medical / House modules.
  *
  * Balance = Budget allocated + Reappropriation − Expenditure (live claim totals).
+ * Only one active budget per category; amount applies from effectiveFrom.
  */
 final class HrmsFyBudgetService
 {
@@ -56,6 +58,7 @@ final class HrmsFyBudgetService
      *     fyLabel: string,
      *     fyStart: string,
      *     fyEnd: string,
+     *     effectiveFrom: string|null,
      *     budgetAllocatedForTheFy: string,
      *     reappropriation: string,
      *     expenditure: string,
@@ -65,12 +68,15 @@ final class HrmsFyBudgetService
      *     expenditureRaw: float,
      *     balanceRaw: float,
      *     claimCount: int,
+     *     isActive: bool,
      * }
      */
     public static function snapshot(string $category, ?Carbon $on = null): array
     {
+        $on = ($on ?? Carbon::today())->copy()->startOfDay();
+        self::syncActiveForCategory($category, $on);
         $fy = self::pakistanFy($on);
-        $settings = self::resolveSettings($category, $fy);
+        $settings = self::resolveSettings($category, $fy, $on);
         $spent = self::expenditureForFy($category, $fy['start'], $fy['end']);
         $computed = HrmsBudgetCalculator::compute([
             'budgetAllocated' => $settings['budgetAllocatedForTheFy'],
@@ -84,6 +90,7 @@ final class HrmsFyBudgetService
             'fyLabel' => $fy['label'],
             'fyStart' => $fy['start']->format('d-m-Y'),
             'fyEnd' => $fy['end']->format('d-m-Y'),
+            'effectiveFrom' => $settings['effectiveFrom'],
             'budgetAllocatedForTheFy' => $computed['budgetAllocated'],
             'reappropriation' => $computed['reappropriation'],
             'expenditure' => $computed['expenditure'],
@@ -93,6 +100,7 @@ final class HrmsFyBudgetService
             'expenditureRaw' => $spent['total'],
             'balanceRaw' => $computed['balanceRaw'],
             'claimCount' => $spent['count'],
+            'isActive' => (bool) ($settings['isActive'] ?? false),
         ];
     }
 
@@ -107,7 +115,99 @@ final class HrmsFyBudgetService
     }
 
     /**
-     * Persist FY allocation / reappropriation (expenditure stays computed).
+     * Create a budget for a category. The previous budget is deactivated only once
+     * this row's effectiveFrom date has arrived (latest applicable wins).
+     */
+    public static function activateBudget(
+        string $category,
+        mixed $budgetAllocated,
+        Carbon|string $effectiveFrom,
+        mixed $reappropriation = 0,
+        ?Carbon $on = null,
+    ): HrmsFyBudget {
+        $effective = $effectiveFrom instanceof Carbon
+            ? $effectiveFrom->copy()->startOfDay()
+            : Carbon::parse(self::normalizeDateInput((string) $effectiveFrom))->startOfDay();
+
+        $asOf = ($on ?? Carbon::today())->copy()->startOfDay();
+        $fy = self::pakistanFy($asOf);
+        $amount = HrmsBudgetCalculator::toFloat($budgetAllocated);
+        $reapp = HrmsBudgetCalculator::toFloat($reappropriation);
+
+        return DB::transaction(function () use ($category, $fy, $effective, $amount, $reapp, $asOf): HrmsFyBudget {
+            $payload = [
+                'category' => $category,
+                'fyKey' => $fy['key'],
+                'fyStartDate' => $fy['start']->toDateString(),
+                'fyEndDate' => $fy['end']->toDateString(),
+                'budgetAllocatedForTheFy' => $amount,
+                'reappropriation' => $reapp,
+            ];
+
+            if (Schema::hasColumn('hrms_fy_budgets', 'effectiveFrom')) {
+                $payload['effectiveFrom'] = $effective->toDateString();
+            }
+            if (Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+                // Pending until effectiveFrom arrives; sync may activate immediately if date is today/past.
+                $payload['isActive'] = false;
+            }
+
+            $row = HrmsFyBudget::query()->create($payload);
+            self::syncActiveForCategory($category, $asOf);
+
+            return $row->fresh() ?? $row;
+        });
+    }
+
+    /**
+     * Mark the latest budget with effectiveFrom <= as-of as active; deactivate others for the category.
+     */
+    public static function syncActiveForCategory(string $category, ?Carbon $on = null): void
+    {
+        if (! Schema::hasTable('hrms_fy_budgets') || ! Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+            return;
+        }
+
+        $asOf = ($on ?? Carbon::today())->toDateString();
+
+        $winnerId = null;
+        $query = HrmsFyBudget::query()->where('category', $category);
+
+        if (Schema::hasColumn('hrms_fy_budgets', 'effectiveFrom')) {
+            $winnerId = (clone $query)
+                ->where(function ($q) use ($asOf): void {
+                    $q->whereNull('effectiveFrom')
+                        ->orWhereDate('effectiveFrom', '<=', $asOf);
+                })
+                ->orderByDesc('effectiveFrom')
+                ->orderByDesc('id')
+                ->value('id');
+        } else {
+            $winnerId = $query->orderByDesc('id')->value('id');
+        }
+
+        HrmsFyBudget::query()
+            ->where('category', $category)
+            ->where('isActive', true)
+            ->when($winnerId !== null, fn ($q) => $q->where('id', '!=', $winnerId))
+            ->update(['isActive' => false]);
+
+        if ($winnerId !== null) {
+            HrmsFyBudget::query()->where('id', $winnerId)->update(['isActive' => true]);
+        }
+    }
+
+    /**
+     * Sync active flags for medical and house (e.g. when a scheduled date from arrives).
+     */
+    public static function syncAllActiveBudgets(?Carbon $on = null): void
+    {
+        self::syncActiveForCategory(self::CATEGORY_MEDICAL, $on);
+        self::syncActiveForCategory(self::CATEGORY_HOUSE, $on);
+    }
+
+    /**
+     * @deprecated Use activateBudget()
      */
     public static function upsertSettings(
         string $category,
@@ -119,42 +219,111 @@ final class HrmsFyBudgetService
             return;
         }
 
-        $fy = self::pakistanFy($on);
-
-        HrmsFyBudget::query()->updateOrCreate(
-            [
-                'category' => $category,
-                'fyKey' => $fy['key'],
-            ],
-            [
-                'fyStartDate' => $fy['start']->toDateString(),
-                'fyEndDate' => $fy['end']->toDateString(),
-                'budgetAllocatedForTheFy' => HrmsBudgetCalculator::toFloat($budgetAllocated),
-                'reappropriation' => HrmsBudgetCalculator::toFloat($reappropriation),
-            ],
+        self::activateBudget(
+            $category,
+            $budgetAllocated,
+            ($on ?? Carbon::today())->toDateString(),
+            $reappropriation,
+            $on,
         );
     }
 
     /**
-     * @param  array{start: Carbon, end: Carbon, key: string, label: string}  $fy
-     * @return array{budgetAllocatedForTheFy: float, reappropriation: float}
+     * Designated active row per category (settings UI), plus live FY balance from the amount in force today.
+     *
+     * @return list<array{category: string, categoryLabel: string, amount: string, effectiveFrom: string|null, isActive: bool, fyLabel: string, balance: string, expenditure: string}>
      */
-    private static function resolveSettings(string $category, array $fy): array
+    public static function activeBudgetsSummary(): array
+    {
+        $out = [];
+        foreach ([self::CATEGORY_MEDICAL, self::CATEGORY_HOUSE] as $category) {
+            $snap = self::snapshot($category);
+            $active = self::findActiveRow($category);
+            $label = $category === self::CATEGORY_HOUSE
+                ? 'House Requisition'
+                : 'Medical Reimbursement';
+
+            if ($active) {
+                $amount = HrmsBudgetCalculator::formatAmount(
+                    HrmsBudgetCalculator::toFloat($active->budgetAllocatedForTheFy)
+                    + HrmsBudgetCalculator::toFloat($active->reappropriation)
+                );
+                $out[] = [
+                    'category' => $category,
+                    'categoryLabel' => $label,
+                    'amount' => $amount,
+                    'effectiveFrom' => $active->effectiveFrom?->format('d-m-Y'),
+                    'isActive' => true,
+                    'fyLabel' => $snap['fyLabel'],
+                    'balance' => $snap['balance'],
+                    'expenditure' => $snap['expenditure'],
+                ];
+            } else {
+                $out[] = [
+                    'category' => $category,
+                    'categoryLabel' => $label,
+                    'amount' => $snap['budgetAllocatedForTheFy'],
+                    'effectiveFrom' => $snap['effectiveFrom'],
+                    'isActive' => false,
+                    'fyLabel' => $snap['fyLabel'],
+                    'balance' => $snap['balance'],
+                    'expenditure' => $snap['expenditure'],
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    private static function findActiveRow(string $category): ?HrmsFyBudget
+    {
+        if (! Schema::hasTable('hrms_fy_budgets')) {
+            return null;
+        }
+
+        $query = HrmsFyBudget::query()->where('category', $category);
+        if (Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+            return $query->where('isActive', true)->orderByDesc('id')->first();
+        }
+
+        return $query->orderByDesc('id')->first();
+    }
+
+    /**
+     * Amount in force as of a date: latest row with effectiveFrom <= as-of (history preserved when switching).
+     *
+     * @param  array{start: Carbon, end: Carbon, key: string, label: string}  $fy
+     * @return array{budgetAllocatedForTheFy: float, reappropriation: float, effectiveFrom: string|null, isActive: bool}
+     */
+    private static function resolveSettings(string $category, array $fy, ?Carbon $on = null): array
     {
         $configKey = $category === self::CATEGORY_HOUSE ? 'house' : 'medical';
         $defaults = [
             'budgetAllocatedForTheFy' => (float) config("hrms.{$configKey}_budget.allocated_for_fy", 0),
             'reappropriation' => (float) config("hrms.{$configKey}_budget.reappropriation", 0),
+            'effectiveFrom' => null,
+            'isActive' => false,
         ];
 
         if (! Schema::hasTable('hrms_fy_budgets')) {
             return $defaults;
         }
 
-        $row = HrmsFyBudget::query()
-            ->where('category', $category)
-            ->where('fyKey', $fy['key'])
-            ->first();
+        $asOf = ($on ?? Carbon::today())->toDateString();
+        $query = HrmsFyBudget::query()->where('category', $category);
+
+        if (Schema::hasColumn('hrms_fy_budgets', 'effectiveFrom')) {
+            $row = (clone $query)
+                ->where(function ($q) use ($asOf): void {
+                    $q->whereNull('effectiveFrom')
+                        ->orWhereDate('effectiveFrom', '<=', $asOf);
+                })
+                ->orderByDesc('effectiveFrom')
+                ->orderByDesc('id')
+                ->first();
+        } else {
+            $row = $query->where('fyKey', $fy['key'])->first();
+        }
 
         if (! $row) {
             return $defaults;
@@ -163,7 +332,21 @@ final class HrmsFyBudgetService
         return [
             'budgetAllocatedForTheFy' => (float) $row->budgetAllocatedForTheFy,
             'reappropriation' => (float) $row->reappropriation,
+            'effectiveFrom' => $row->effectiveFrom?->format('d-m-Y'),
+            'isActive' => (bool) ($row->isActive ?? true),
         ];
+    }
+
+    private static function normalizeDateInput(string $date): string
+    {
+        $date = trim($date);
+        if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $date)) {
+            [$d, $m, $y] = explode('-', $date);
+
+            return "{$y}-{$m}-{$d}";
+        }
+
+        return $date;
     }
 
     /**

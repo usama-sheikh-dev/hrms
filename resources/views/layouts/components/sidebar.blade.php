@@ -270,18 +270,95 @@
                 $sidebarRoleLabel = $sidebarUser->getRoles()->first()?->roleName ?? __('User');
             @endphp
             <div class="sidebar-footer nvqf-sidebar-footer-row flex w-full min-w-0 shrink-0 items-stretch">
-                <div class="nvqf-sidebar-profile-dropdown hs-dropdown ti-dropdown relative z-[104] flex min-w-0 flex-1 flex-col [--placement:top-start] [--strategy:fixed] [--adaptive:none]">
+                <div
+                    class="nvqf-sidebar-profile-dropdown relative z-[104] flex min-w-0 flex-1 flex-col"
+                    x-data="{
+                        open: false,
+                        docHandler: null,
+                        toggle(event) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (this.open) {
+                                this.close();
+                                return;
+                            }
+                            this.openMenu();
+                        },
+                        openMenu() {
+                            const btn = this.$refs.profileToggle;
+                            const menu = this.$refs.profileMenu;
+                            if (! btn || ! menu) return;
+
+                            if (menu.parentElement !== document.body) {
+                                document.body.appendChild(menu);
+                            }
+
+                            const rect = btn.getBoundingClientRect();
+                            const width = 224;
+                            let left = rect.left;
+                            if (left + width > window.innerWidth - 8) {
+                                left = Math.max(8, window.innerWidth - width - 8);
+                            }
+
+                            menu.style.cssText = [
+                                'position:fixed',
+                                'left:' + left + 'px',
+                                'bottom:' + Math.max(8, window.innerHeight - rect.top + 6) + 'px',
+                                'top:auto',
+                                'right:auto',
+                                'width:' + width + 'px',
+                                'z-index:1080',
+                                'display:block',
+                                'opacity:1',
+                                'visibility:visible',
+                                'margin:0',
+                                'height:auto',
+                            ].join(';');
+
+                            this.open = true;
+                            btn.setAttribute('aria-expanded', 'true');
+
+                            queueMicrotask(() => {
+                                this.docHandler = (ev) => {
+                                    if (btn.contains(ev.target) || menu.contains(ev.target)) {
+                                        return;
+                                    }
+                                    this.close();
+                                };
+                                document.addEventListener('click', this.docHandler, true);
+                            });
+                        },
+                        close() {
+                            this.open = false;
+                            const btn = this.$refs.profileToggle;
+                            const menu = this.$refs.profileMenu;
+                            if (btn) btn.setAttribute('aria-expanded', 'false');
+                            if (menu) {
+                                menu.style.display = 'none';
+                                menu.style.visibility = 'hidden';
+                            }
+                            if (this.docHandler) {
+                                document.removeEventListener('click', this.docHandler, true);
+                                this.docHandler = null;
+                            }
+                        }
+                    }"
+                    @keydown.escape.window="close()"
+                >
                     <button
                         type="button"
                         id="nvqfSidebarProfileToggle"
-                        class="nvqf-sidebar-profile-toggle header-link hs-dropdown-toggle ti-dropdown-toggle w-full border-0 bg-transparent p-0 m-0 text-left rounded-md focus:outline-none"
+                        x-ref="profileToggle"
+                        class="nvqf-sidebar-profile-toggle header-link w-full border-0 bg-transparent p-0 m-0 text-left rounded-md focus:outline-none"
+                        @click="toggle($event)"
                         aria-expanded="false"
                         aria-haspopup="menu"
+                        aria-controls="nvqfSidebarProfileMenu"
                         aria-label="{{ __('Open account menu') }}">
                         <div class="user-chip">
                             <div class="avatar" aria-hidden="true">{{ $sidebarInitials }}</div>
                             <div class="user-chip-text">
-                                <div class="user-name" id="sidebar-profile-name">{{ $sidebarUser->name }}</div>
+                                <div class="user-name">{{ $sidebarUser->name }}</div>
                                 <div class="user-role">{{ $sidebarRoleLabel }}</div>
                             </div>
                         </div>
@@ -289,7 +366,9 @@
                     @include('layouts.components.profile-dropdown-menu', [
                         'idPrefix' => 'sidebar',
                         'ariaLabelledBy' => 'nvqfSidebarProfileToggle',
-                        'menuClass' => 'nvqf-sidebar-profile-menu min-w-[13rem] max-w-[min(20rem,calc(100vw-6rem))] z-[1060]',
+                        'menuId' => 'nvqfSidebarProfileMenu',
+                        'alpineControlled' => true,
+                        'menuClass' => 'nvqf-sidebar-profile-menu',
                     ])
                 </div>
                 <div class="nvqf-sidebar-footer-collapse flex shrink-0 items-stretch border-s border-defaultborder dark:border-white/10 bg-[#f1f5f9] dark:bg-slate-900/50">

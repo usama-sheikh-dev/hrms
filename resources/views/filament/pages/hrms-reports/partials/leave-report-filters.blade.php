@@ -15,8 +15,8 @@
     <x-hrms.list-filter-toolbar>
         <x-slot:fields>
             <x-hrms.list-filter-date-range
-                :fromMaxDate="$today"
-                :toMaxDate="$today"
+                fromMaxDate="today"
+                toMaxDate="today"
             />
             <x-hrms.list-filter-dropdown
                 :options="$leaveTypeOptions"

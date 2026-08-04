@@ -575,6 +575,7 @@
                 $qabVisitDetailsUrl = $dashboardUrl;
                 $affiliationsUrl = $dashboardUrl;
                 $kpiApplicationsUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index');
+                $kpiNewEmployeesUrl = (string) ($keyMetrics['hrmsNewEmployeesListUrl'] ?? $kpiApplicationsUrl);
                 $kpiAwaitingApprovalUrl = \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('index');
                 $visitStatusViewAllUrl = $dashboardUrl;
                 $institutesListUrl = $dashboardUrl;
@@ -603,7 +604,7 @@
                         'value' => $newEmployeesLast30Days,
                         'label' => (string) (($hrmsCarouselPack['newEmployeesLabel'] ?? null) ?: 'New Employees In Last 30 Days'),
                         'dataId' => 'carousel-card-applications',
-                        'url' => $kpiApplicationsUrl,
+                        'url' => $kpiNewEmployeesUrl,
                     ],
                     [
                         'palette' => 4,

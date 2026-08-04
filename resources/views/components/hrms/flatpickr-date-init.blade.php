@@ -1,100 +1,140 @@
 @once
-    @push('scripts')
-        <script data-navigate-track="reload">
-            (function () {
-                function initHrmsFlatpickrDates(root) {
-                    if (typeof flatpickr === 'undefined') {
-                        return;
+    {{-- Inline (not @push): Livewire Filament pages often skip layout stacks. Poll until flatpickr.js is available. --}}
+    <script data-navigate-track="reload">
+        (function () {
+            if (window.__hrmsFlatpickrDateInitBound) {
+                if (typeof window.initHrmsFlatpickrDates === 'function') {
+                    window.initHrmsFlatpickrDates(document);
+                }
+                return;
+            }
+            window.__hrmsFlatpickrDateInitBound = true;
+
+            function initHrmsFlatpickrDates(root) {
+                if (typeof flatpickr === 'undefined') {
+                    return false;
+                }
+
+                const scope = root && root.querySelectorAll ? root : document;
+                scope.querySelectorAll('input.hrms-flatpickr-date-input').forEach(function (input) {
+                    if (input._flatpickr) {
+                        if (input._flatpickr.input === input && document.body.contains(input)) {
+                            if (! input.hasAttribute('readonly')) {
+                                input.setAttribute('readonly', 'readonly');
+                            }
+                            return;
+                        }
+                        try {
+                            input._flatpickr.destroy();
+                        } catch (e) {
+                            // ignore
+                        }
                     }
 
-                    const scope = root && root.querySelectorAll ? root : document;
-                    scope.querySelectorAll('input.hrms-flatpickr-date-input').forEach(function (input) {
-                        if (input._flatpickr) {
-                            // Re-bind if Livewire remorphed and left a stale instance.
-                            if (input._flatpickr.input === input && document.body.contains(input)) {
-                                if (! input.hasAttribute('readonly')) {
-                                    input.setAttribute('readonly', 'readonly');
+                    const config = {
+                        dateFormat: 'd-m-Y',
+                        altInput: false,
+                        allowInput: false,
+                        clickOpens: true,
+                        disableMobile: true,
+                        monthSelectorType: 'dropdown',
+                        appendTo: document.body,
+                    };
+
+                    if (input.dataset.maxDate === 'today') {
+                        config.maxDate = 'today';
+                    } else if (input.dataset.maxDate) {
+                        config.maxDate = input.dataset.maxDate;
+                    }
+
+                    if (input.dataset.minDate === 'today') {
+                        config.minDate = 'today';
+                    } else if (input.dataset.minDate) {
+                        config.minDate = input.dataset.minDate;
+                    }
+
+                    input.setAttribute('readonly', 'readonly');
+
+                    try {
+                        flatpickr(input, Object.assign(config, {
+                            onChange: function (selectedDates, dateStr, instance) {
+                                instance.input.value = dateStr;
+                                instance.input.dispatchEvent(new Event('input', { bubbles: true }));
+                                instance.input.dispatchEvent(new Event('change', { bubbles: true }));
+                            },
+                            onReady: function (_dates, _str, instance) {
+                                if (instance.calendarContainer) {
+                                    instance.calendarContainer.style.zIndex = '99998';
+                                    instance.calendarContainer.classList.add('hrms-flatpickr-calendar');
                                 }
-                                return;
-                            }
-                            try {
-                                input._flatpickr.destroy();
-                            } catch (e) {
-                                // ignore
-                            }
-                        }
+                            },
+                            onOpen: function (_dates, _str, instance) {
+                                if (instance.calendarContainer) {
+                                    instance.calendarContainer.style.zIndex = '99998';
+                                }
+                            },
+                        }));
+                    } catch (e) {
+                        console.warn('HRMS flatpickr init failed', e);
+                    }
+                });
 
-                        const config = {
-                            dateFormat: 'd-m-Y',
-                            altInput: false,
-                            allowInput: false,
-                            clickOpens: true,
-                            disableMobile: true,
-                            monthSelectorType: 'dropdown',
-                        };
+                return true;
+            }
 
-                        if (input.dataset.maxDate === 'today') {
-                            config.maxDate = 'today';
-                        }
+            window.initHrmsFlatpickrDates = initHrmsFlatpickrDates;
 
-                        if (input.dataset.minDate === 'today') {
-                            config.minDate = 'today';
-                        }
+            function scheduleInit() {
+                var attempts = 0;
+                var timer = setInterval(function () {
+                    attempts += 1;
+                    if (initHrmsFlatpickrDates(document) || attempts >= 60) {
+                        clearInterval(timer);
+                    }
+                }, 50);
+            }
 
-                        input.setAttribute('readonly', 'readonly');
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', scheduleInit);
+            } else {
+                scheduleInit();
+            }
 
+            document.addEventListener('livewire:init', scheduleInit);
+            document.addEventListener('livewire:navigated', scheduleInit);
+            document.addEventListener('hrms-flatpickr-refresh', scheduleInit);
+
+            document.addEventListener('livewire:init', function () {
+                Livewire.hook('morph.updated', function () {
+                    setTimeout(function () {
+                        initHrmsFlatpickrDates(document);
+                    }, 50);
+                });
+                Livewire.on('hrms-flatpickr-refresh', scheduleInit);
+            });
+
+            // Click fallback: if Livewire remorph left an unbound input, init then open.
+            document.addEventListener('click', function (event) {
+                var input = event.target && event.target.closest
+                    ? event.target.closest('input.hrms-flatpickr-date-input')
+                    : null;
+                if (! input || typeof flatpickr === 'undefined') {
+                    return;
+                }
+                if (input._flatpickr) {
+                    return;
+                }
+                initHrmsFlatpickrDates(document);
+                if (input._flatpickr) {
+                    setTimeout(function () {
                         try {
-                            flatpickr(input, Object.assign(config, {
-                                onChange: function (selectedDates, dateStr, instance) {
-                                    instance.input.value = dateStr;
-                                    instance.input.dispatchEvent(new Event('input', { bubbles: true }));
-                                    instance.input.dispatchEvent(new Event('change', { bubbles: true }));
-                                },
-                            }));
+                            input._flatpickr.open();
                         } catch (e) {
-                            console.warn('HRMS flatpickr init failed', e);
+                            // ignore
                         }
-                    });
+                    }, 0);
                 }
-
-                window.initHrmsFlatpickrDates = initHrmsFlatpickrDates;
-
-                document.addEventListener('livewire:init', function () {
-                    setTimeout(function () {
-                        initHrmsFlatpickrDates(document);
-                    }, 50);
-                });
-
-                document.addEventListener('DOMContentLoaded', function () {
-                    initHrmsFlatpickrDates(document);
-                });
-
-                document.addEventListener('livewire:navigated', function () {
-                    setTimeout(function () {
-                        initHrmsFlatpickrDates(document);
-                    }, 50);
-                });
-
-                document.addEventListener('hrms-flatpickr-refresh', function () {
-                    setTimeout(function () {
-                        initHrmsFlatpickrDates(document);
-                    }, 50);
-                });
-
-                if (typeof Livewire !== 'undefined') {
-                    Livewire.hook('morph.updated', function () {
-                        setTimeout(function () {
-                            initHrmsFlatpickrDates(document);
-                        }, 50);
-                    });
-
-                    Livewire.on('hrms-flatpickr-refresh', function () {
-                        setTimeout(function () {
-                            initHrmsFlatpickrDates(document);
-                        }, 50);
-                    });
-                }
-            })();
-        </script>
-    @endpush
+            }, true);
+        })();
+    </script>
 @endonce

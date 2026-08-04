@@ -50,6 +50,12 @@ class ListHrmsEmployees extends ListRecords
     #[Url(as: 'focus')]
     public string $actionFocus = '';
 
+    /** Joining date from filter (dd-mm-yyyy). */
+    public string $dateFrom = '';
+
+    /** Joining date to filter (dd-mm-yyyy). */
+    public string $dateTo = '';
+
     public ?string $sortColumn = null;
 
     public ?string $sortDirection = null;
@@ -107,6 +113,8 @@ class ListHrmsEmployees extends ListRecords
             $this->alertMessage = (string) session('error');
             session()->forget('error');
         }
+
+        $this->hydrateJoiningDateFiltersFromRequest();
     }
 
     public function closeAlert(): void
@@ -129,6 +137,8 @@ class ListHrmsEmployees extends ListRecords
         HrmsAdPortalAccess::constrainEmployeesQuery($query);
 
         $this->applyEmploymentTypeFilterToQuery($query);
+
+        $this->applyJoiningDateFilterToQuery($query);
 
         $this->applyStatusFilterToQuery($query);
 
@@ -253,11 +263,23 @@ class ListHrmsEmployees extends ListRecords
         $this->listSearch = '';
         $this->designationFilter = '';
         $this->statusFilter = 'all';
+        $this->dateFrom = '';
+        $this->dateTo = '';
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
         $this->dispatchFiltersReset();
+    }
+
+    public function updatedDateFrom(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedDateTo(): void
+    {
+        $this->page = 1;
     }
 
     /**
@@ -310,6 +332,119 @@ class ListHrmsEmployees extends ListRecords
                     ->orWhere('hrms_employees.status', '!=', 'active');
             });
         }
+    }
+
+    private function applyJoiningDateFilterToQuery(Builder $query): void
+    {
+        $from = $this->resolveFilterDateYmd($this->dateFrom);
+        $to = $this->resolveFilterDateYmd($this->dateTo);
+
+        if ($from !== null) {
+            $query->whereDate('hrms_employees.joiningDate', '>=', $from);
+        }
+
+        if ($to !== null) {
+            $query->whereDate('hrms_employees.joiningDate', '<=', $to);
+        }
+    }
+
+    private function hasJoiningDateFilter(): bool
+    {
+        return $this->resolveFilterDateYmd($this->dateFrom) !== null
+            || $this->resolveFilterDateYmd($this->dateTo) !== null;
+    }
+
+    /**
+     * Accept dd-mm-yyyy (filter UI) or Y-m-d (dashboard handoff).
+     */
+    private function resolveFilterDateYmd(?string $value): ?string
+    {
+        $date = trim((string) $value);
+        if ($date === '') {
+            return null;
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
+            return $date;
+        }
+
+        if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $date) === 1) {
+            [$day, $month, $year] = explode('-', $date);
+
+            return $year.'-'.$month.'-'.$day;
+        }
+
+        return null;
+    }
+
+    private function toDisplayDate(?string $value): string
+    {
+        $ymd = $this->resolveFilterDateYmd($value);
+        if ($ymd === null) {
+            return '';
+        }
+
+        [$year, $month, $day] = explode('-', $ymd);
+
+        return $day.'-'.$month.'-'.$year;
+    }
+
+    /**
+     * Prefill From/To joining filters from the New Employees KPI, then clean the address bar.
+     */
+    private function hydrateJoiningDateFiltersFromRequest(): void
+    {
+        $fromDisplay = '';
+        $toDisplay = '';
+        $shouldCleanUrl = false;
+
+        if (request()->query('preset') === 'new_hires') {
+            $fromDisplay = (string) (session('hrms_dashboard_new_hire_from') ?: '');
+            $toDisplay = (string) (session('hrms_dashboard_new_hire_to') ?: '');
+
+            if ($fromDisplay === '' && $toDisplay === '') {
+                $fromDisplay = now()->subDays(30)->format('d-m-Y');
+                $toDisplay = now()->format('d-m-Y');
+            }
+
+            $shouldCleanUrl = true;
+        } else {
+            $fromRaw = session()->pull('hrms_employees_joining_date_from')
+                ?? request()->query('joinedFrom')
+                ?? request()->query('from');
+            $toRaw = session()->pull('hrms_employees_joining_date_to')
+                ?? request()->query('joinedTo')
+                ?? request()->query('to');
+
+            $fromDisplay = is_string($fromRaw) ? $this->toDisplayDate($fromRaw) : '';
+            $toDisplay = is_string($toRaw) ? $this->toDisplayDate($toRaw) : '';
+            $shouldCleanUrl = $fromDisplay !== '' || $toDisplay !== '';
+        }
+
+        if ($fromDisplay === '' && $toDisplay === '') {
+            return;
+        }
+
+        $this->dateFrom = $fromDisplay;
+        $this->dateTo = $toDisplay;
+
+        if (! $shouldCleanUrl) {
+            return;
+        }
+
+        $cleanUrl = HrmsEmployeeResource::getUrl('index');
+        $keep = [];
+        if (filled($this->employmentTypeFilter)) {
+            $keep['employmentType'] = $this->employmentTypeFilter;
+        }
+        if (filled($this->actionFocus)) {
+            $keep['focus'] = $this->actionFocus;
+        }
+        if ($keep !== []) {
+            $cleanUrl .= (str_contains($cleanUrl, '?') ? '&' : '?').http_build_query($keep);
+        }
+
+        $this->js('window.history.replaceState({}, "", '.json_encode($cleanUrl).')');
     }
 
     private function applyEmploymentTypeFilterToQuery(Builder $query): void

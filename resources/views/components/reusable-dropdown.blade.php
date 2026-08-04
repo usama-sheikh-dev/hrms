@@ -85,16 +85,13 @@
     
     <div 
         :id="'dropdownMenu-' + domId"
-        class="absolute w-full bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 rounded shadow-lg"
+        class="w-full bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 rounded shadow-lg"
         :class="{
-            'mt-2 mb-0': !showAbove,
-            'mb-2 mt-0': showAbove
+            'absolute': !floatingMenu,
+            'mt-2 mb-0': !floatingMenu && !showAbove,
+            'mb-2 mt-0': !floatingMenu && showAbove
         }"
-        :style="{
-            bottom: showAbove ? '100%' : 'auto',
-            top: showAbove ? 'auto' : '100%',
-            zIndex: isOpen ? '9999' : '9999'
-        }"
+        :style="menuPanelStyle + (showAbove && !floatingMenu ? '; bottom: 100%; top: auto;' : (!floatingMenu ? '; top: 100%; bottom: auto;' : ''))"
         x-show="isOpen"
         x-cloak
         x-transition:enter="transition ease-out duration-100"
@@ -103,7 +100,8 @@
         x-transition:leave="transition ease-in duration-75"
         x-transition:leave-start="transform opacity-100 scale-100"
         x-transition:leave-end="transform opacity-0 scale-95"
-        style="display: none; position: absolute !important; z-index: 9999 !important;"
+        style="display: none; z-index: 9999;"
+        @click.stop
     >
         <input 
             type="text" 

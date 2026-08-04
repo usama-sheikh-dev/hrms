@@ -263,7 +263,7 @@
                  | on large Filament/Livewire trees. This layout always uses vertical nav + NVQF rail.
                  */
                 html[data-nav-layout="vertical"][data-toggled$="-closed"] .app-header {
-                    padding-inline-start: 0 !important;
+                    padding-inline-start: 5rem !important;
                 }
 
                 html[data-nav-layout="vertical"][data-toggled$="-closed"] .main-content,

@@ -468,6 +468,18 @@ class Dashboard extends Page
                 ? 'New Employees In Selected Range'
                 : 'New Employees In Last 30 Days',
         ];
+
+        // Same joiningDate window as overviewSummary() → New Employees KPI.
+        $newHireFrom = $from?->copy()->startOfDay() ?? $asOf->copy()->subDays(30);
+        $newHireTo = $to?->copy()->startOfDay() ?? $asOf->copy()->startOfDay();
+        session([
+            'hrms_dashboard_new_hire_from' => $newHireFrom->format('d-m-Y'),
+            'hrms_dashboard_new_hire_to' => $newHireTo->format('d-m-Y'),
+        ]);
+        $employeesIndexUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index');
+        $this->keyMetrics['hrmsNewEmployeesListUrl'] = $employeesIndexUrl
+            .(str_contains($employeesIndexUrl, '?') ? '&' : '?')
+            .'preset=new_hires';
     }
 
     /**

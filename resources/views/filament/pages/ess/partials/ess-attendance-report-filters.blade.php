@@ -23,7 +23,7 @@
                 <x-hrms.list-filter-single-date
                     wireModel="reportDay"
                     :label="__('Date')"
-                    :maxDate="$today"
+                    maxDate="today"
                 />
                 <x-hrms.list-filter-dropdown
                     :options="$statusOptions"
@@ -34,8 +34,8 @@
                 />
             @elseif($isMonthly)
                 <x-hrms.list-filter-date-range
-                    :fromMaxDate="$today"
-                    :toMaxDate="$today"
+                    fromMaxDate="today"
+                    toMaxDate="today"
                 />
                 <x-hrms.list-filter-month
                     wireModel="calendarMonth"

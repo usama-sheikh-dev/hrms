@@ -29,7 +29,7 @@ class ListHrmsJobs extends ListRecords
 
     public int $page = 1;
 
-    /** '' = all, or draft|open|closed|on_hold */
+    /** '' = all, or draft|open */
     public string $statusFilter = '';
 
     public string $alertType = '';
@@ -219,7 +219,6 @@ class ListHrmsJobs extends ListRecords
             'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Job postings'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Job posting'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
-            'jobStatuses' => HrmsJob::FORM_STATUSES,
         ];
     }
 }

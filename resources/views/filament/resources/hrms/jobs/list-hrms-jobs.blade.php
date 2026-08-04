@@ -1,5 +1,5 @@
 {{-- Job postings list --}}
-<div>
+<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], method_exists($this, 'getPageClasses') ? $this->getPageClasses() : []))>
     <div class="main-content app-content">
         <div class="container-fluid">
             <x-reusable-page-breadcrumb :current="$breadcrumbLabel">
@@ -21,13 +21,11 @@
                 <div class="col-span-12">
                     <div class="box">
                         @php
-                            $jobStatusOptions = [['id' => '', 'name' => 'All statuses']];
-                            foreach ($jobStatuses ?? [] as $st) {
-                                $jobStatusOptions[] = [
-                                    'id' => $st,
-                                    'name' => \App\Support\HrmsJobPosting::statusLabel((string) $st),
-                                ];
-                            }
+                            $jobStatusOptions = [
+                                ['id' => '', 'name' => 'All statuses'],
+                                ['id' => 'open', 'name' => 'Published'],
+                                ['id' => 'draft', 'name' => 'Draft'],
+                            ];
                         @endphp
                         <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
                             <x-hrms.list-filter-toolbar>
@@ -39,9 +37,9 @@
                                         searchPlaceholder="Search statuses..."
                                         :compact="true"
                                     />
+                                    <x-hrms.list-filter-search placeholder="Search title or description…" :compact="true" />
                                 </x-slot:fields>
                                 <x-slot:actions>
-                                    <x-hrms.list-filter-search placeholder="Search title or description…" :compact="true" />
                                     <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->statusFilter)" />
                                 </x-slot:actions>
                             </x-hrms.list-filter-toolbar>
@@ -118,7 +116,9 @@
                                                 </td>
                                                 <td class="text-start"><code class="text-xs">{{ $row->jobCode ?? '—' }}</code></td>
                                                 <td class="text-start">
-                                                    <span class="badge bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">{{ \App\Support\HrmsJobPosting::statusLabel($row->status) }}</span>
+                                                    <span class="badge {{ \App\Support\HrmsJobPosting::statusBadgeClass((string) $row->status) }} rounded px-2 py-0.5 text-xs">
+                                                        {{ \App\Support\HrmsJobPosting::statusLabel((string) $row->status) }}
+                                                    </span>
                                                 </td>
                                                 <td class="text-start">{{ $row->positionsCount }}</td>
                                                 <td class="text-start text-sm text-slate-600">{{ $row->updatedAt?->format('Y-m-d H:i') }}</td>

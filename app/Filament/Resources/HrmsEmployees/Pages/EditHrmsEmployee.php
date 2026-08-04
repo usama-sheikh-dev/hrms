@@ -47,7 +47,7 @@ class EditHrmsEmployee extends EditRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
+    protected string $view = 'filament.resources.hrms.employees.edit-hrms-employee';
 
     public string $alertType = '';
 

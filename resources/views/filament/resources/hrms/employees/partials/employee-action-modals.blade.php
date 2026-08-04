@@ -115,8 +115,8 @@
     <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" wire:keydown.escape.window="$wire.closeEmployeeActionModal()">
         <div @class([
             'hrms-employee-action-modal hrms-ref-form-user-mgmt-layout w-full max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl',
-            'max-w-4xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case'], true),
-            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case'], true),
+            'max-w-5xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'transfer'], true),
+            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'transfer'], true),
         ]) @click.stop>
             @if($modal === 'picker')
                 <div class="flex items-start justify-between gap-3 mb-1">
@@ -607,7 +607,7 @@
                         <i class="ri-close-line text-xl"></i>
                     </button>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 mb-4">
                     @include('filament.resources.hrms.employees.partials.transfer-placement-fields', [
                         'side' => 'from',
                         'title' => __('From placement'),
@@ -638,7 +638,7 @@
                         <x-hrms.form-select-field
                             wireModel="transferForm.status"
                             :label="__('Status')"
-                            colSpan="col-span-12"
+                            colSpan=""
                             :options="[
                                 'pending' => __('Pending'),
                                 'approved' => __('Approved'),
@@ -647,11 +647,11 @@
                             ]"
                         />
                     </div>
-                    <div class="md:col-span-2">
+                    <div class="xl:col-span-2">
                         <label class="ti-form-label text-xs mb-1">{{ __('Reason') }}</label>
                         <textarea wire:model.blur="transferForm.reason" rows="2" class="form-control w-full text-sm"></textarea>
                     </div>
-                    <div class="md:col-span-2">
+                    <div class="xl:col-span-2">
                         <label class="ti-form-label text-xs mb-1">{{ __('Remarks') }}</label>
                         <textarea wire:model.blur="transferForm.remarks" rows="2" class="form-control w-full text-sm"></textarea>
                     </div>

@@ -7,7 +7,7 @@
 ])
 
 {{-- Match registration_sys institutes search: max-w-[300px] sm:w-[300px] --}}
-<div class="hrms-list-filter-search relative shrink-0 w-full max-w-[300px] sm:w-[300px]">
+<div class="hrms-list-filter-search relative shrink-0 w-[min(100%,300px)] sm:w-[300px]">
     <input
         type="search"
         @if($live)
