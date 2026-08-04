@@ -6,6 +6,7 @@ use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
 use App\Filament\Auth\Pages\Login as CustomLogin;
 use App\Filament\Pages\HrmsReports;
 use App\Filament\Pages\HrmsBudgetSettings;
+use App\Filament\Pages\HrmsBudgetSettingsCreate;
 use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
 use App\Filament\Pages\Reports\HrmsReportLeave;
@@ -106,6 +107,7 @@ class AdminPanelProvider extends PanelProvider
                 HrmsReportWorkforceAnalytics::class,
                 HrmsSanctionedStrength::class,
                 HrmsBudgetSettings::class,
+                HrmsBudgetSettingsCreate::class,
                 HrmsReportSanctionedStrength::class,
                 MyHrmsLeave::class,
                 MyHrmsAttendance::class,
