@@ -31,7 +31,7 @@ class DocumentsRelationManager extends RelationManager
 {
     use WithFileUploads;
 
-    private const MODAL_SUBMIT_BTN = 'ti-btn ti-btn-primary !border-0 btn-wave waves-effect waves-light inline-flex items-center justify-center';
+    private const MODAL_SUBMIT_BTN = 'ti-btn ti-btn-primary btn-wave waves-effect waves-light inline-flex items-center justify-center';
 
     private const MODAL_CANCEL_BTN = 'ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light inline-flex items-center justify-center';
 

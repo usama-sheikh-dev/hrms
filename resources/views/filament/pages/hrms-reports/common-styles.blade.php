@@ -106,60 +106,28 @@
     .hrms-report-page .hrms-list-box-header--stacked-toolbar .hrms-list-filter-toolbar__actions {
         justify-content: flex-end;
     }
-
-    /* Leave report: title above; filters + search wrap inside the card */
-    .hrms-report-page .hrms-leave-report-filters.hrms-list-box-header--stacked-toolbar {
-        overflow: visible !important;
-    }
-    .hrms-report-page .hrms-leave-report-filters .hrms-list-box-header__toolbar {
-        width: 100%;
-        min-width: 0;
-        max-width: 100%;
-    }
-    .hrms-report-page .hrms-leave-report-filters .hrms-list-filter-toolbar {
+    /* Visit Pipeline–style filter row: fixed-width fields in a horizontal wrap */
+    .hrms-report-filters__row {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
-        width: 100%;
-        max-width: 100%;
-        margin-left: 0;
-        justify-content: flex-start;
-        gap: 0.5rem 0.625rem;
-    }
-    .hrms-report-page .hrms-leave-report-filters .hrms-list-filter-toolbar__fields {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem 0.625rem;
-        flex: 1 1 auto;
-        width: auto;
-        max-width: 100%;
-        min-width: 0;
-        justify-content: flex-start;
-    }
-    .hrms-report-page .hrms-leave-report-filters .hrms-list-filter-toolbar__fields > * {
-        flex: 0 1 auto;
-        min-width: 0;
-        max-width: 100%;
-    }
-    .hrms-report-page .hrms-leave-report-filters .hrms-list-filter-toolbar__actions {
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
+        align-items: flex-end;
         gap: 0.5rem;
-        flex: 0 0 auto;
-        margin-left: auto;
-        justify-content: flex-end;
+        width: 100%;
+    }
+    .hrms-report-filters--centered .hrms-report-filters__row--center {
+        justify-content: center;
+    }
+    .hrms-report-filters__row--second {
+        margin-top: 1rem;
     }
     .hrms-report-filters__field {
-        width: 100%;
+        flex: 0 0 12rem;
+        width: 12rem;
         max-width: 12rem;
+        min-width: 0;
     }
-    @media (min-width: 640px) {
-        .hrms-report-filters__field {
-            width: 12rem;
-            max-width: none;
-        }
+    .hrms-report-filters__field > div {
+        width: 100%;
     }
     .hrms-report-filters__field--date > div {
         width: 100%;
@@ -169,9 +137,25 @@
     .hrms-report-filters__field .form-control {
         min-height: 2.625rem;
         border-radius: 0.375rem;
+        width: 100%;
     }
     .hrms-report-filters__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.5rem;
         margin-left: 0;
+        flex: 1 1 auto;
+        min-width: 17.5rem;
+    }
+    .hrms-report-filters__search {
+        flex: 0 0 20rem;
+        width: 20rem;
+        max-width: 20rem;
+        min-width: 12rem;
+    }
+    .hrms-report-filters__search .form-control {
+        width: 100%;
     }
     @media (min-width: 1024px) {
         .hrms-report-filters__actions {
@@ -187,6 +171,27 @@
         .hrms-report-page .box.hrms-report-panel > .box-header {
             padding: 1.25rem 1.5rem;
         }
+    }
+
+    /* Daily attendance date filter — match status dropdown height/width */
+    .hrms-list-filter-single-date > div {
+        width: 100%;
+    }
+    .hrms-list-filter-single-date .ti-form-label {
+        display: none;
+    }
+    .hrms-list-filter-single-date .hrms-flatpickr-date-input,
+    .hrms-list-filter-single-date .form-control {
+        height: 38px;
+        min-height: 38px;
+        max-height: 38px;
+        box-sizing: border-box;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+        line-height: 36px;
+        cursor: pointer;
     }
 </style>
 @endpush

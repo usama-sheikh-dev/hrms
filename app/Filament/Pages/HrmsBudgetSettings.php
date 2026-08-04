@@ -12,14 +12,11 @@ use App\Support\Hrms;
 use App\Support\HrmsBudgetCalculator;
 use App\Support\HrmsFyBudgetService;
 use App\Support\HrmsRouting;
-use Carbon\Carbon;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 
 class HrmsBudgetSettings extends Page
 {
@@ -36,16 +33,11 @@ class HrmsBudgetSettings extends Page
 
     protected string $view = 'filament.pages.budget-settings';
 
-    /** @var array{category: string, amount: string, dateFrom: string} */
-    public array $form = [
-        'category' => HrmsFyBudgetService::CATEGORY_MEDICAL,
-        'amount' => '',
-        'dateFrom' => '',
-    ];
-
     public string $categoryFilter = 'all';
 
     public string $statusFilter = 'all';
+
+    public string $listSearch = '';
 
     public ?string $sortColumn = null;
 
@@ -82,7 +74,24 @@ class HrmsBudgetSettings extends Page
     public function mount(): void
     {
         HrmsFyBudgetService::syncAllActiveBudgets();
-        $this->resetCreateForm();
+
+        if (session()->has('alertType') && session()->has('alertMessage')) {
+            $this->alertType = (string) session('alertType');
+            $this->alertMessage = (string) session('alertMessage');
+            session()->forget(['alertType', 'alertMessage']);
+        }
+
+        if (session()->has('success')) {
+            $this->alertType = 'success';
+            $this->alertMessage = (string) session('success');
+            session()->forget('success');
+        }
+
+        if (session()->has('error')) {
+            $this->alertType = 'error';
+            $this->alertMessage = (string) session('error');
+            session()->forget('error');
+        }
     }
 
     /**
@@ -90,18 +99,14 @@ class HrmsBudgetSettings extends Page
      */
     public function getViewData(): array
     {
-        $canUpdate = Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update');
+        $canCreate = Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update');
 
         return [
             'breadcrumbLabel' => __('Budget Settings'),
-            'boxTitle' => __('FY Budget Settings'),
             'listTitle' => __('Budget records'),
             'dashboardUrl' => Dashboard::getUrl(),
-            'canUpdate' => $canUpdate,
-            'categoryOptions' => [
-                ['id' => HrmsFyBudgetService::CATEGORY_MEDICAL, 'name' => __('Medical Reimbursement')],
-                ['id' => HrmsFyBudgetService::CATEGORY_HOUSE, 'name' => __('House Requisition')],
-            ],
+            'createLabel' => __('Set budget'),
+            'createUrl' => $canCreate ? HrmsBudgetSettingsCreate::getUrl() : null,
             'categoryFilterOptions' => [
                 ['id' => 'all', 'name' => __('All types')],
                 ['id' => HrmsFyBudgetService::CATEGORY_MEDICAL, 'name' => __('Medical Reimbursement')],
@@ -138,6 +143,14 @@ class HrmsBudgetSettings extends Page
             } elseif ($this->statusFilter === 'inactive') {
                 $query->where('isActive', false);
             }
+        }
+
+        if ($this->listSearch !== '') {
+            $search = '%'.$this->listSearch.'%';
+            $query->where(function ($q) use ($search): void {
+                $q->where('category', 'LIKE', $search)
+                    ->orWhere('fyKey', 'LIKE', $search);
+            });
         }
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
@@ -212,6 +225,11 @@ class HrmsBudgetSettings extends Page
         $this->page = 1;
     }
 
+    public function updatedListSearch(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -219,6 +237,7 @@ class HrmsBudgetSettings extends Page
 
     public function resetFilters(): void
     {
+        $this->listSearch = '';
         $this->categoryFilter = 'all';
         $this->statusFilter = 'all';
         $this->sortColumn = null;
@@ -229,7 +248,8 @@ class HrmsBudgetSettings extends Page
 
     public function hasActiveListFilters(): bool
     {
-        return ($this->categoryFilter !== '' && $this->categoryFilter !== 'all')
+        return filled($this->listSearch)
+            || ($this->categoryFilter !== '' && $this->categoryFilter !== 'all')
             || ($this->statusFilter !== '' && $this->statusFilter !== 'all')
             || filled($this->sortColumn);
     }
@@ -248,103 +268,9 @@ class HrmsBudgetSettings extends Page
         );
     }
 
-    public function saveBudget(): void
-    {
-        if (! Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update')) {
-            $this->alertType = 'error';
-            $this->alertMessage = __('You do not have permission to update budget settings.');
-
-            return;
-        }
-
-        $validated = $this->validate([
-            'form.category' => [
-                'required',
-                Rule::in([
-                    HrmsFyBudgetService::CATEGORY_MEDICAL,
-                    HrmsFyBudgetService::CATEGORY_HOUSE,
-                ]),
-            ],
-            'form.amount' => ['required', 'numeric', 'min:0'],
-            'form.dateFrom' => ['required', 'string'],
-        ], [], [
-            'form.category' => __('budget type'),
-            'form.amount' => __('amount'),
-            'form.dateFrom' => __('date from'),
-        ]);
-
-        $dateFrom = $this->parseFormDate($validated['form']['dateFrom']);
-        if ($dateFrom === null) {
-            $this->addError('form.dateFrom', __('Enter a valid date (dd-mm-yyyy).'));
-
-            return;
-        }
-
-        $category = $validated['form']['category'];
-        $effectiveTodayOrPast = $dateFrom->lte(Carbon::today()->startOfDay());
-
-        HrmsFyBudgetService::activateBudget(
-            $category,
-            $validated['form']['amount'],
-            $dateFrom,
-            0,
-        );
-
-        $this->resetCreateForm();
-        $this->page = 1;
-
-        if ($effectiveTodayOrPast) {
-            $this->alertType = 'success';
-            $this->alertMessage = __(':label budget is active from :date. The previous budget for this type was deactivated.', [
-                'label' => $this->categoryLabel($category),
-                'date' => $dateFrom->format('d-m-Y'),
-            ]);
-        } else {
-            $this->alertType = 'success';
-            $this->alertMessage = __(':label budget saved. It will become active on :date; the previous budget stays active until then.', [
-                'label' => $this->categoryLabel($category),
-                'date' => $dateFrom->format('d-m-Y'),
-            ]);
-        }
-
-        Notification::make()
-            ->success()
-            ->title(__('Budget saved'))
-            ->body($this->alertMessage)
-            ->send();
-    }
-
     public function closeAlert(): void
     {
         $this->alertMessage = '';
         $this->alertType = '';
-    }
-
-    protected function resetCreateForm(): void
-    {
-        $this->form = [
-            'category' => HrmsFyBudgetService::CATEGORY_MEDICAL,
-            'amount' => '',
-            'dateFrom' => Carbon::today()->format('d-m-Y'),
-        ];
-        $this->resetValidation();
-    }
-
-    protected function parseFormDate(string $value): ?Carbon
-    {
-        $value = trim($value);
-        if ($value === '') {
-            return null;
-        }
-
-        try {
-            if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $value)) {
-                return Carbon::createFromFormat('d-m-Y', $value)->startOfDay();
-            }
-
-            return Carbon::parse($value)->startOfDay();
-        } catch (\Throwable) {
-            return null;
-        }
     }
 }

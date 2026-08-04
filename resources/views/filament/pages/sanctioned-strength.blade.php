@@ -1,108 +1,139 @@
-{{-- Sanctioned Strength: master-sheet columns (CRUD list layout) --}}
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb
-                :current="$breadcrumbLabel"
-                :dashboard-href="$dashboardUrl"
-                class="mb-4 pt-1"
-            />
+{{-- Sanctioned Strength — same list UI as deputy-directors / org-units --}}
+@php
+    $rowsPaginator = $this->getTableRecords();
+    $summary = $this->detailDataset['summary'] ?? [];
+    $summarySanctioned = (int) ($summary['sanctioned'] ?? 0);
+    $summaryFilled = (int) ($summary['filled'] ?? 0);
+    $summaryVacant = (int) ($summary['vacant'] ?? 0);
+    $formatNum = static fn (mixed $v): string => ($v === null || $v === '')
+        ? '—'
+        : (is_numeric($v) ? number_format((int) $v) : (string) $v);
+    $filterWireTarget = 'searchInput,postFilter,bpsFilter,quotaFilter,occupancyFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $hasActiveFilters = $this->hasActiveListFilters();
 
-            <div class="grid grid-cols-12 gap-6">
+    $cols = [
+        ['key' => 'postName', 'label' => __('Name of Post'), 'align' => 'start'],
+        ['key' => 'bps', 'label' => __('BPS'), 'align' => 'center'],
+        ['key' => 'sanctioned', 'label' => __('Sanctioned Post'), 'align' => 'center'],
+        ['key' => 'regular', 'label' => __('Regular'), 'align' => 'center'],
+        ['key' => 'deputation', 'label' => __('Deputation'), 'align' => 'center'],
+        ['key' => 'filled', 'label' => __('Filled'), 'align' => 'center'],
+        ['key' => 'vacant', 'label' => __('Vacant'), 'align' => 'center'],
+        ['key' => 'actualRegularStrength', 'label' => __('Actual Regular Strength'), 'align' => 'center'],
+    ];
+@endphp
+
+<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
+    <div class="main-content app-content">
+        <div class="container-fluid">
+            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
+                <div>
+                    <nav>
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ $dashboardUrl }}">Dashboard</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
+                        </ol>
+                    </nav>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
-                    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
-                            <x-hrms.list-filter-toolbar>
-                                <x-slot:fields>
-                                    <x-hrms.list-filter-dropdown
+                    <div class="box">
+                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
+                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
+                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
                                         :options="$this->postOptions()"
+                                        valueField="id"
+                                        displayField="name"
                                         wireModel="postFilter"
                                         placeholder="{{ __('All posts') }}"
                                         searchPlaceholder="{{ __('Search posts...') }}"
-                                        :compact="true"
+                                        :reactive="true"
+                                        colSpan=""
                                     />
-                                    <x-hrms.list-filter-dropdown
+                                </div>
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
                                         :options="$this->bpsOptions()"
+                                        valueField="id"
+                                        displayField="name"
                                         wireModel="bpsFilter"
                                         placeholder="{{ __('All BPS') }}"
                                         searchPlaceholder="{{ __('Search BPS...') }}"
-                                        :compact="true"
+                                        :reactive="true"
+                                        colSpan=""
                                     />
-                                    <x-hrms.list-filter-dropdown
+                                </div>
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
                                         :options="$this->quotaOptions()"
+                                        valueField="id"
+                                        displayField="name"
                                         wireModel="quotaFilter"
                                         placeholder="{{ __('Regular / Deputation') }}"
                                         searchPlaceholder="{{ __('Search...') }}"
-                                        :compact="true"
+                                        :reactive="true"
+                                        colSpan=""
                                     />
-                                    <x-hrms.list-filter-dropdown
+                                </div>
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
                                         :options="$this->occupancyOptions()"
+                                        valueField="id"
+                                        displayField="name"
                                         wireModel="occupancyFilter"
                                         placeholder="{{ __('Filled / Vacant') }}"
                                         searchPlaceholder="{{ __('Search...') }}"
-                                        :compact="true"
+                                        :reactive="true"
+                                        colSpan=""
                                     />
-                                </x-slot:fields>
-                                <x-slot:actions>
-                                    <x-hrms.list-filter-search
-                                        placeholder="{{ __('Search post, BPS…') }}"
-                                        wireModel="searchInput"
-                                        :compact="true"
-                                    />
-                                    <x-hrms.list-filter-reset :show="$this->hasActiveListFilters()" />
-                                </x-slot:actions>
-                            </x-hrms.list-filter-toolbar>
-                        </x-hrms.list-box-header>
-
-                        <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
-                            @php
-                                $rowsPaginator = $this->getTableRecords();
-                                $summary = $this->detailDataset['summary'] ?? [];
-                                $summarySanctioned = (int) ($summary['sanctioned'] ?? 0);
-                                $summaryFilled = (int) ($summary['filled'] ?? 0);
-                                $summaryVacant = (int) ($summary['vacant'] ?? 0);
-                                $formatNum = static fn (mixed $v): string => ($v === null || $v === '')
-                                    ? '—'
-                                    : (is_numeric($v) ? number_format((int) $v) : (string) $v);
-                                $filterWireTarget = 'searchInput,postFilter,bpsFilter,quotaFilter,occupancyFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
-                            @endphp
-
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-                                <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-4 py-3">
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">{{ __('Total') }}</p>
-                                    <p class="text-2xl font-bold text-slate-900 mb-0">{{ number_format($summarySanctioned) }}</p>
                                 </div>
-                                <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-4 py-3">
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">{{ __('Filled') }}</p>
+                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
+                                    <input
+                                        type="search"
+                                        wire:model.live.debounce.300ms="searchInput"
+                                        class="form-control pr-12 w-full"
+                                        placeholder="{{ __('Search post, BPS…') }}"
+                                        style="padding: 0.6rem 0.75rem !important;"
+                                    >
+                                </div>
+                                @if ($hasActiveFilters)
+                                    <button
+                                        type="button"
+                                        wire:click="resetFilters"
+                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
+                                        title="{{ __('Reset all filters') }}"
+                                    >
+                                        <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="box-body" id="hrms-sanctioned-strength-list-box-body">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                                <div class="rounded-lg border border-defaultborder dark:border-defaultborder/20 bg-light dark:bg-bodybg px-4 py-3">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-defaulttextcolor/70 mb-1">{{ __('Total') }}</p>
+                                    <p class="text-2xl font-bold text-defaulttextcolor mb-0">{{ number_format($summarySanctioned) }}</p>
+                                </div>
+                                <div class="rounded-lg border border-defaultborder dark:border-defaultborder/20 bg-light dark:bg-bodybg px-4 py-3">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-defaulttextcolor/70 mb-1">{{ __('Filled') }}</p>
                                     <p class="text-2xl font-bold text-primary mb-0">{{ number_format($summaryFilled) }}</p>
                                 </div>
-                                <div class="rounded-lg border border-slate-200/80 bg-slate-50/70 px-4 py-3">
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">{{ __('Vacant') }}</p>
+                                <div class="rounded-lg border border-defaultborder dark:border-defaultborder/20 bg-light dark:bg-bodybg px-4 py-3">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-defaulttextcolor/70 mb-1">{{ __('Vacant') }}</p>
                                     <p class="text-2xl font-bold text-warning mb-0">{{ number_format($summaryVacant) }}</p>
                                 </div>
                             </div>
 
-                            <div
-                                class="data-table-wrapper table-bordered overflow-x-auto relative min-h-[120px]"
-                                wire:loading.class="opacity-50"
-                                wire:target="{{ $filterWireTarget }}"
-                            >
+                            <div class="table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            @php
-                                                $cols = [
-                                                    ['key' => 'postName', 'label' => __('Name of Post'), 'align' => 'start'],
-                                                    ['key' => 'bps', 'label' => __('BPS'), 'align' => 'center'],
-                                                    ['key' => 'sanctioned', 'label' => __('Sanctioned Post'), 'align' => 'center'],
-                                                    ['key' => 'regular', 'label' => __('Regular'), 'align' => 'center'],
-                                                    ['key' => 'deputation', 'label' => __('Deputation'), 'align' => 'center'],
-                                                    ['key' => 'filled', 'label' => __('Filled'), 'align' => 'center'],
-                                                    ['key' => 'vacant', 'label' => __('Vacant'), 'align' => 'center'],
-                                                    ['key' => 'actualRegularStrength', 'label' => __('Actual Regular Strength'), 'align' => 'center'],
-                                                ];
-                                            @endphp
-                                            @foreach($cols as $col)
+                                            @foreach ($cols as $col)
                                                 <th
                                                     @class([
                                                         'text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700',
@@ -115,9 +146,9 @@
                                                         $col['align'] === 'center' ? 'justify-center' : '',
                                                     ])>
                                                         <span>{{ $col['label'] }}</span>
-                                                        @if($this->getSortDirection($col['key']) === 'asc')
+                                                        @if ($this->getSortDirection($col['key']) === 'asc')
                                                             <i class="ri-arrow-up-s-line text-primary"></i>
-                                                        @elseif($this->getSortDirection($col['key']) === 'desc')
+                                                        @elseif ($this->getSortDirection($col['key']) === 'desc')
                                                             <i class="ri-arrow-down-s-line text-primary"></i>
                                                         @else
                                                             <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -128,12 +159,18 @@
                                         </tr>
                                     </thead>
                                     <tbody
+                                        wire:key="hrms-sanctioned-strength-table-body"
                                         wire:loading.class="opacity-50"
                                         wire:target="{{ $filterWireTarget }}"
                                     >
-                                        @forelse($rowsPaginator as $row)
-                                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                                <td class="font-medium">{{ $row['postName'] ?? '—' }}</td>
+                                        @forelse ($rowsPaginator as $row)
+                                            <tr
+                                                wire:key="hrms-ss-row-{{ $row['postName'] ?? '' }}-{{ $row['bps'] ?? '' }}-{{ $loop->index }}"
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                                            >
+                                                <td class="text-start">
+                                                    <div>{{ $row['postName'] ?? '—' }}</div>
+                                                </td>
                                                 <td class="text-center">{{ filled($row['bps'] ?? null) ? $row['bps'] : '—' }}</td>
                                                 <td class="text-center">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
                                                 <td class="text-center">{{ $formatNum($row['regular'] ?? null) }}</td>
@@ -144,8 +181,8 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="8" class="text-center text-textmuted dark:text-textmuted/50 py-8">
-                                                    {{ __('No posts match the selected filters.') }}
+                                                <td colspan="8" class="text-center py-4">
+                                                    <p class="text-muted mb-0">{{ __('No posts match the selected filters.') }}</p>
                                                 </td>
                                             </tr>
                                         @endforelse
@@ -155,18 +192,18 @@
                                 <div
                                     wire:loading.flex
                                     wire:target="{{ $filterWireTarget }}"
-                                    class="absolute inset-0 hidden items-center justify-center bg-white/60 dark:bg-bodybg/60 z-10"
+                                    class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
-                                    <div class="flex flex-col items-center gap-2">
-                                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                                        <span class="text-sm text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Loading...') }}</span>
+                                    <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+                                        <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
+                                        <span class="text-sm font-semibold">{{ __('Loading table...') }}</span>
                                     </div>
                                 </div>
                             </div>
 
                             <x-table-pagination
-                                class="hrms-ref-table-pagination"
                                 :paginator="$rowsPaginator"
+                                recordsPerPageModel="tableRecordsPerPage"
                             />
                         </div>
                     </div>

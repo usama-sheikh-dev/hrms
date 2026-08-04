@@ -418,7 +418,7 @@
 
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="savePostingAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="savePostingAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
                 </div>
             @elseif($modal === 'disciplinary')
                 @php
@@ -497,7 +497,7 @@
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveDisciplinaryAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDisciplinaryAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
                 </div>
             @elseif($modal === 'education')
                 @include('filament.resources.hrms.employees.partials.education-action-modal', ['twoCol' => $twoCol])
@@ -585,7 +585,7 @@
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveTrainingAction" wire:loading.attr="disabled">{{ __('Save training') }}</button>
+                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveTrainingAction" wire:loading.attr="disabled">{{ __('Save training') }}</button>
                 </div>
             @elseif($modal === 'house_requisition')
                 @include('filament.resources.hrms.employees.partials.house-requisition-modal', ['twoCol' => $twoCol])
@@ -673,7 +673,7 @@
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveTransferAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveTransferAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
                 </div>
             @elseif($modal === 'deputation')
                 <div class="flex items-start justify-between gap-3 mb-4">
@@ -830,7 +830,7 @@
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveDeputationAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDeputationAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
                 </div>
             @endif
         </div>

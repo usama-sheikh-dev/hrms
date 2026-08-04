@@ -26,11 +26,21 @@ class EditHrmsAttendance extends EditRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.attendances.edit-hrms-attendance';
 
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        // Fields render in custom Blade (same pattern as org-unit / leave-request).
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.attendances.attendance-form-fields'),
+            ])
+            ->columns(1);
     }
 
     public function mount(int|string $record): void
@@ -114,10 +124,31 @@ class EditHrmsAttendance extends EditRecord
 
     public function getFormActionsContentComponent(): Component
     {
+        // Actions are rendered in the custom Blade (Cancel / Update + Missing:).
         return View::make('filament.resources.hrms.attendances.partials.attendance-edit-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-attendance-form-footer w-full',
+                'class' => 'fi-hrms-attendance-form-footer w-full hidden',
             ]);
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (org-unit / leave-request pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        return [
+            'wing' => 'Wing',
+            'employeeTitle' => 'Designation',
+            'employeeId' => 'Employee',
+            'attendanceTypeId' => 'Status',
+        ];
+    }
+
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-attendance-form']);
     }
 
     /**
@@ -129,6 +160,7 @@ class EditHrmsAttendance extends EditRecord
         $plural = $resource::getPluralModelLabel() ?? 'Attendance';
 
         return [
+            'pageMode' => 'edit',
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),

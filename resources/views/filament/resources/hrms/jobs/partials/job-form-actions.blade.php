@@ -15,7 +15,7 @@
         wire:click="publishJob"
         wire:loading.attr="disabled"
         wire:target="saveDraft,publishJob"
-        class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center gap-1.5 shrink-0"
+        class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center gap-1.5 shrink-0"
     >
         <span wire:loading.remove wire:target="publishJob"><i class="ri-send-plane-line me-1"></i>Publish</span>
         <span wire:loading wire:target="publishJob">Publishing…</span>

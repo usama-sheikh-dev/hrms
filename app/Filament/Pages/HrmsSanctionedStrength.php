@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsReportPage;
+use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Auth;
 
 class HrmsSanctionedStrength extends Page
 {
+    use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
     use InteractsWithHrmsReportPage;
 
@@ -105,6 +107,7 @@ class HrmsSanctionedStrength extends Page
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
+        $this->dispatchFiltersReset();
     }
 
     public function hasActiveListFilters(): bool

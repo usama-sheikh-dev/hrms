@@ -7,7 +7,7 @@
 <a
     href="{{ $href }}"
     {{ $attributes->class([
-        'ti-btn ti-btn-primary !border-0 btn-wave',
+        'ti-btn ti-btn-primary btn-wave',
     ]) }}
 >
     @if(filled($icon))

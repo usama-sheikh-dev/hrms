@@ -10,6 +10,7 @@ use App\Support\HrmsAttendanceTabs;
 use App\Support\HrmsEss;
 use App\Support\HrmsLeaveAccess;
 use Carbon\Carbon;
+use Livewire\Attributes\Url;
 
 trait ManagesEssAttendanceTabs
 {
@@ -17,6 +18,8 @@ trait ManagesEssAttendanceTabs
 
     public const ESS_ATTENDANCE_TAB_MONTHLY = HrmsAttendanceTabs::MONTHLY;
 
+    /** Synced to ?tab= for deep links (registration_sys applications pattern). */
+    #[Url(as: 'tab', history: true, except: HrmsAttendanceTabs::DAILY)]
     public string $attendanceViewTab = HrmsAttendanceTabs::DAILY;
 
     /** Daily tab: single day (Y-m-d). */

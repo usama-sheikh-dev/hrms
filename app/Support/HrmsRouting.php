@@ -53,6 +53,8 @@ final class HrmsRouting
 
     public const PAGE_BUDGET_SETTINGS = 'budget-settings';
 
+    public const PAGE_BUDGET_SETTINGS_CREATE = 'budget-settings/create';
+
     /** ESS (employee self-service) portal pages. */
     public const PAGE_MY_LEAVE_REQUESTS = 'leave-requests';
 

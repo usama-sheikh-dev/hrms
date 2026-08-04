@@ -29,8 +29,8 @@ class ListHrmsJobs extends ListRecords
 
     public int $page = 1;
 
-    /** '' = all, or draft|open */
-    public string $statusFilter = '';
+    /** 'all' = all statuses, or draft|open|closed|on_hold */
+    public string $statusFilter = 'all';
 
     public string $alertType = '';
 
@@ -85,7 +85,7 @@ class ListHrmsJobs extends ListRecords
     {
         $query = HrmsJob::query();
 
-        if ($this->statusFilter !== '') {
+        if ($this->statusFilter !== '' && $this->statusFilter !== 'all') {
             $query->where('status', $this->statusFilter);
         }
 
@@ -173,7 +173,7 @@ class ListHrmsJobs extends ListRecords
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
-        $this->statusFilter = '';
+        $this->statusFilter = 'all';
         $this->page = 1;
         $this->dispatchFiltersReset();
     }
@@ -219,6 +219,7 @@ class ListHrmsJobs extends ListRecords
             'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Job postings'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Job posting'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
+            'jobStatuses' => HrmsJob::STATUSES,
         ];
     }
 }
