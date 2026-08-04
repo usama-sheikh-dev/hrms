@@ -1,7 +1,10 @@
 {{-- HRMS dashboard filters — mutual exclusivity mirrors registration_sys master filter. --}}
 @php
-    $hrmsFilterQuickOptions = method_exists($this, 'getMasterFilterQuickRangeOptions')
-        ? $this->getMasterFilterQuickRangeOptions()
+    // Included from layouts/header (not a Livewire view), so avoid bare $this.
+    $hrmsFilterHost = class_exists(\Livewire\Livewire::class) ? \Livewire\Livewire::current() : null;
+
+    $hrmsFilterQuickOptions = ($hrmsFilterHost && method_exists($hrmsFilterHost, 'getMasterFilterQuickRangeOptions'))
+        ? $hrmsFilterHost->getMasterFilterQuickRangeOptions()
         : [
             ['id' => 'today', 'name' => 'Today'],
             ['id' => 'last_7_days', 'name' => 'Last 7 Days'],
@@ -14,14 +17,14 @@
             ['id' => 'last_year', 'name' => 'Last Year'],
         ];
     $hrmsFilterPanelConfig = [
-        'draft' => method_exists($this, 'getMasterFilterDraftPayload')
-            ? $this->getMasterFilterDraftPayload()
+        'draft' => ($hrmsFilterHost && method_exists($hrmsFilterHost, 'getMasterFilterDraftPayload'))
+            ? $hrmsFilterHost->getMasterFilterDraftPayload()
             : ['quickRange' => '', 'monthYear' => '', 'customFrom' => '', 'customTo' => ''],
-        'appliedSummary' => method_exists($this, 'getMasterFilterSummary')
-            ? $this->getMasterFilterSummary()
+        'appliedSummary' => ($hrmsFilterHost && method_exists($hrmsFilterHost, 'getMasterFilterSummary'))
+            ? $hrmsFilterHost->getMasterFilterSummary()
             : 'All values',
-        'isDefault' => method_exists($this, 'isMasterFilterAtDefault')
-            ? $this->isMasterFilterAtDefault()
+        'isDefault' => ($hrmsFilterHost && method_exists($hrmsFilterHost, 'isMasterFilterAtDefault'))
+            ? $hrmsFilterHost->isMasterFilterAtDefault()
             : true,
     ];
 @endphp

@@ -20,9 +20,27 @@ use Illuminate\Support\Facades\Schema;
  */
 final class HrmsSanctionedStrengthService
 {
+    /** @var array<string, bool> */
+    private static array $tableExistsCache = [];
+
+    /** @var array<string, bool> */
+    private static array $columnExistsCache = [];
+
+    private static function tableExists(string $table): bool
+    {
+        return self::$tableExistsCache[$table] ??= Schema::hasTable($table);
+    }
+
+    private static function columnExists(string $table, string $column): bool
+    {
+        $key = $table.'.'.$column;
+
+        return self::$columnExistsCache[$key] ??= Schema::hasColumn($table, $column);
+    }
+
     public static function isDatabaseReady(): bool
     {
-        return Schema::hasTable('hrms_posts')
+        return self::tableExists('hrms_posts')
             && HrmsPost::query()->where('postCode', 'like', 'SS-%')->exists();
     }
 
@@ -36,6 +54,8 @@ final class HrmsSanctionedStrengthService
         }
 
         $catalog = HrmsSanctionedStrengthDataCheck::staticDataset();
+        $postsBySerial = self::loadCadrePostsBySerial();
+        $employees = self::preloadActiveEmployeesForCadre();
         $rows = [];
 
         foreach ($catalog['rows'] as $catalogRow) {
@@ -45,7 +65,13 @@ final class HrmsSanctionedStrengthService
                 $serial = (int) ($catalogRow['serial'] ?? 0);
                 $sanctioned = (int) ($catalogRow['sanctioned'] ?? 0);
                 $postName = trim((string) ($catalogRow['postName'] ?? ''));
-                $live = self::aggregateCadreRow($serial, $postName, $sanctioned);
+                $live = self::aggregateCadreRowFromCache(
+                    $serial,
+                    $postName,
+                    $sanctioned,
+                    $postsBySerial[$serial] ?? [],
+                    $employees,
+                );
 
                 $rows[] = array_merge($catalogRow, $live);
             } elseif (in_array($rowType, ['total', 'grand_total'], true)) {
@@ -106,6 +132,77 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
+     * Load all cadre SS-NNN-* posts once (excludes Naib Qasid SS-NQ-*).
+     *
+     * @return array<int, list<object>>
+     */
+    private static function loadCadrePostsBySerial(): array
+    {
+        if (! self::tableExists('hrms_posts')) {
+            return [];
+        }
+
+        $posts = HrmsPost::query()
+            ->where('postCode', 'like', 'SS-%')
+            ->where('postCode', 'not like', 'SS-NQ-%')
+            ->get(['id', 'quotaType', 'designationId', 'postCode']);
+
+        $bySerial = [];
+        foreach ($posts as $post) {
+            if (! preg_match('/^SS-(\d{3})-/', (string) $post->postCode, $matches)) {
+                continue;
+            }
+            $bySerial[(int) $matches[1]][] = $post;
+        }
+
+        return $bySerial;
+    }
+
+    /**
+     * Active employees once for in-memory cadre matching (avoids N+1 counts).
+     *
+     * @return list<object{
+     *     id: int,
+     *     designationId: int|null,
+     *     designation_name: string|null,
+     *     position: string|null,
+     *     type_code: string|null
+     * }>
+     */
+    private static function preloadActiveEmployeesForCadre(): array
+    {
+        if (! self::tableExists('hrms_employees')) {
+            return [];
+        }
+
+        $hasTypes = self::tableExists('hrms_employee_types') && method_exists(HrmsEmployee::class, 'employeeType');
+        $hasDesignations = self::tableExists('hrms_designations') && method_exists(HrmsEmployee::class, 'designation');
+        $hasPosition = self::columnExists('hrms_employees', 'position');
+
+        $query = HrmsEmployee::query()
+            ->from('hrms_employees')
+            ->where('hrms_employees.isActive', true)
+            ->where('hrms_employees.status', 'active')
+            ->select(['hrms_employees.id', 'hrms_employees.designationId']);
+
+        if ($hasPosition) {
+            $query->addSelect('hrms_employees.position');
+        }
+        if ($hasDesignations) {
+            $query->leftJoin('hrms_designations', 'hrms_designations.id', '=', 'hrms_employees.designationId')
+                ->addSelect('hrms_designations.name as designation_name');
+        }
+        if ($hasTypes) {
+            $query->leftJoin('hrms_employee_types', 'hrms_employee_types.id', '=', 'hrms_employees.employeeTypeId')
+                ->addSelect('hrms_employee_types.code as type_code');
+        }
+
+        return $query->get()->all();
+    }
+
+    /**
+     * @param  list<object>  $posts
+     * @param  list<object>  $employees
      * @return array{
      *     sanctioned: int,
      *     regular: int,
@@ -116,31 +213,98 @@ final class HrmsSanctionedStrengthService
      *     actualRegularStrength: int|null
      * }
      */
-    private static function aggregateCadreRow(int $serial, string $postName, int $catalogSanctioned): array
-    {
-        $prefix = 'SS-'.str_pad((string) $serial, 3, '0', STR_PAD_LEFT).'-';
+    private static function aggregateCadreRowFromCache(
+        int $serial,
+        string $postName,
+        int $catalogSanctioned,
+        array $posts,
+        array $employees,
+    ): array {
+        $sanctioned = $posts !== [] ? count($posts) : max(0, $catalogSanctioned);
+        $designationIds = [];
+        $contingentDpl = 0;
 
-        $posts = HrmsPost::query()
-            ->where('postCode', 'like', $prefix.'%')
-            ->get(['id', 'quotaType', 'designationId']);
+        foreach ($posts as $post) {
+            $id = (int) ($post->designationId ?? 0);
+            if ($id > 0) {
+                $designationIds[$id] = true;
+            }
+            $quota = (string) ($post->quotaType ?? '');
+            if (in_array($quota, ['contingent', 'dpl'], true)) {
+                $contingentDpl++;
+            }
+        }
 
-        $sanctioned = $posts->isNotEmpty() ? $posts->count() : max(0, $catalogSanctioned);
-        $designationIds = $posts
-            ->pluck('designationId')
-            ->filter(static fn ($id): bool => filled($id) && (int) $id > 0)
-            ->map(static fn ($id): int => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+        $hasTypes = self::tableExists('hrms_employee_types');
+        $hasDesignations = self::tableExists('hrms_designations');
+        $hasPosition = self::columnExists('hrms_employees', 'position');
+        $postName = trim($postName);
 
-        $contingentDpl = $posts->whereIn('quotaType', ['contingent', 'dpl'])->count();
+        $regular = 0;
+        $deputation = 0;
+
+        foreach ($employees as $employee) {
+            $designationId = (int) ($employee->designationId ?? 0);
+            $matched = $designationIds !== [] && isset($designationIds[$designationId]);
+
+            if (! $matched && $postName !== '' && $hasDesignations) {
+                $matched = trim((string) ($employee->designation_name ?? '')) === $postName;
+            }
+
+            if (! $matched && $postName !== '' && $designationIds === [] && ! $hasDesignations && $hasPosition) {
+                $matched = trim((string) ($employee->position ?? '')) === $postName;
+            }
+
+            if (! $matched) {
+                continue;
+            }
+
+            if (! $hasTypes) {
+                $regular++;
+                continue;
+            }
+
+            $typeCode = (string) ($employee->type_code ?? '');
+            if ($typeCode === HrmsEmployeeTypeCatalog::CODE_REGULAR) {
+                $regular++;
+            } elseif ($typeCode === HrmsEmployeeTypeCatalog::CODE_DEPUTATION) {
+                $deputation++;
+            }
+        }
 
         return array_merge(
-            self::liveOccupancyForPost($postName, $designationIds, $sanctioned),
+            self::occupancyFromCounts(['regular' => $regular, 'deputation' => $deputation], $sanctioned),
             [
                 'contingentDpl' => $contingentDpl > 0 ? $contingentDpl : null,
             ],
         );
+    }
+
+    /**
+     * @param  array{regular: int, deputation: int}  $counts
+     * @return array{
+     *     sanctioned: int,
+     *     regular: int,
+     *     deputation: int,
+     *     filled: int,
+     *     vacant: int,
+     *     actualRegularStrength: int|null
+     * }
+     */
+    private static function occupancyFromCounts(array $counts, int $sanctioned): array
+    {
+        $regular = $counts['regular'];
+        $deputation = $counts['deputation'];
+        $filled = $regular + $deputation;
+
+        return [
+            'sanctioned' => $sanctioned,
+            'regular' => $regular,
+            'deputation' => $deputation,
+            'filled' => $filled,
+            'vacant' => max(0, $sanctioned - $filled),
+            'actualRegularStrength' => $regular > 0 ? $regular : null,
+        ];
     }
 
     /**
@@ -158,19 +322,10 @@ final class HrmsSanctionedStrengthService
      */
     private static function liveOccupancyForPost(string $postName, array $designationIds, int $sanctioned): array
     {
-        $counts = self::liveEmployeeTypeCountsForPost($postName, $designationIds);
-        $regular = $counts['regular'];
-        $deputation = $counts['deputation'];
-        $filled = $regular + $deputation;
-
-        return [
-            'sanctioned' => $sanctioned,
-            'regular' => $regular,
-            'deputation' => $deputation,
-            'filled' => $filled,
-            'vacant' => max(0, $sanctioned - $filled),
-            'actualRegularStrength' => $regular > 0 ? $regular : null,
-        ];
+        return self::occupancyFromCounts(
+            self::liveEmployeeTypeCountsForPost($postName, $designationIds),
+            $sanctioned,
+        );
     }
 
     /**
@@ -180,7 +335,7 @@ final class HrmsSanctionedStrengthService
     private static function liveEmployeeTypeCountsForPost(string $postName, array $designationIds): array
     {
         $postName = trim($postName);
-        if (! Schema::hasTable('hrms_employees')) {
+        if (! self::tableExists('hrms_employees')) {
             return ['regular' => 0, 'deputation' => 0];
         }
 
@@ -195,7 +350,7 @@ final class HrmsSanctionedStrengthService
                     $matched = true;
                 }
 
-                if ($postName !== '' && Schema::hasTable('hrms_designations') && method_exists(HrmsEmployee::class, 'designation')) {
+                if ($postName !== '' && self::tableExists('hrms_designations') && method_exists(HrmsEmployee::class, 'designation')) {
                     $method = $matched ? 'orWhereHas' : 'whereHas';
                     $q->{$method}('designation', static function ($dq) use ($postName): void {
                         $dq->where('name', $postName);
@@ -203,7 +358,7 @@ final class HrmsSanctionedStrengthService
                     $matched = true;
                 }
 
-                if (! $matched && $postName !== '' && Schema::hasColumn('hrms_employees', 'position')) {
+                if (! $matched && $postName !== '' && self::columnExists('hrms_employees', 'position')) {
                     $q->where('position', $postName);
                     $matched = true;
                 }
@@ -216,7 +371,7 @@ final class HrmsSanctionedStrengthService
             return ['regular' => 0, 'deputation' => 0];
         }
 
-        if (! Schema::hasTable('hrms_employee_types') || ! method_exists(HrmsEmployee::class, 'employeeType')) {
+        if (! self::tableExists('hrms_employee_types') || ! method_exists(HrmsEmployee::class, 'employeeType')) {
             $total = (int) (clone $base)->count();
 
             return ['regular' => $total, 'deputation' => 0];
@@ -285,7 +440,7 @@ final class HrmsSanctionedStrengthService
 
     public static function employeeFilledCount(): int
     {
-        if (! Schema::hasTable('hrms_employees')) {
+        if (! self::tableExists('hrms_employees')) {
             return 0;
         }
 
@@ -332,13 +487,13 @@ final class HrmsSanctionedStrengthService
      */
     private static function naibQasidByOfficeRows(): array
     {
-        if (! Schema::hasTable('hrms_posts')) {
+        if (! self::tableExists('hrms_posts')) {
             return HrmsSanctionedStrengthDataCheck::naibQasidRows();
         }
 
-        $hasOrgCols = Schema::hasColumn('hrms_posts', 'orgHeadId')
-            && Schema::hasColumn('hrms_posts', 'orgRegionalOfficeId')
-            && Schema::hasColumn('hrms_posts', 'orgSubOfficeId');
+        $hasOrgCols = self::columnExists('hrms_posts', 'orgHeadId')
+            && self::columnExists('hrms_posts', 'orgRegionalOfficeId')
+            && self::columnExists('hrms_posts', 'orgSubOfficeId');
 
         if (! $hasOrgCols) {
             return HrmsSanctionedStrengthDataCheck::naibQasidRows();
