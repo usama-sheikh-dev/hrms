@@ -50,7 +50,6 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        {{-- Header/toolbar from usama/enhancement (working layout) --}}
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
@@ -99,6 +98,7 @@
                                 @endif
                             </div>
                         </div>
+
                         <div class="box-body" id="hrms-employees-list-box-body">
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
