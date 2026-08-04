@@ -216,6 +216,11 @@ class HrmsEmployee extends Model
         return $this->hasMany(HrmsEmployeeServiceRecord::class, 'employeeId')->orderByDesc('dateFrom');
     }
 
+    public function familyMembers(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeFamilyMember::class, 'employeeId')->orderBy('sortOrder')->orderBy('id');
+    }
+
     public function currentPosting(): HasOne
     {
         return $this->hasOne(HrmsEmployeePosting::class, 'employeeId')

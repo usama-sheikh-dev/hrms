@@ -5,24 +5,35 @@
         <div class="container-fluid px-3 px-md-4 pb-8">
             @include('filament.pages.hrms-reports.partials.header', ['reportTitle' => __('Employee Analytics')])
 
-            <div class="grid grid-cols-12 gap-6">
-                <div class="col-span-12">
-                    <div class="box relative" id="employee-analytics-box">
-                        @include('filament.pages.hrms-reports.partials.workforce-analytics-filters', [
-                            'postNameOptions' => $postNameOptions,
-                            'bpsBandOptions' => $bpsBandOptions,
-                            'appointmentModeOptions' => $appointmentModeOptions,
-                            'centreOptions' => $centreOptions,
-                            'genderOptions' => $genderOptions,
-                            'qualificationOptions' => $qualificationOptions,
-                            'showReset' => $showFiltersReset,
-                            'showExport' => true,
-                        ])
+            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible mb-6">
+                @include('filament.pages.hrms-reports.partials.employee-analytics-filters', [
+                    'officeTypeOptions' => $officeTypeOptions,
+                    'orgRegionalOfficeOptions' => $orgRegionalOfficeOptions,
+                    'orgSubOfficeOptions' => $orgSubOfficeOptions,
+                    'orgWingOptions' => $orgWingOptions,
+                    'orgSectionOptions' => $orgSectionOptions,
+                    'orgSubSection1Options' => $orgSubSection1Options,
+                    'orgSubSection2Options' => $orgSubSection2Options,
+                    'designationOptions' => $designationOptions,
+                    'bpsBandOptions' => $bpsBandOptions,
+                    'appointmentModeOptions' => $appointmentModeOptions,
+                    'qualificationOptions' => $qualificationOptions,
+                    'statusCheckboxOptions' => $statusCheckboxOptions,
+                    'inactiveReasonCheckboxOptions' => $inactiveReasonCheckboxOptions,
+                ])
+            </div>
 
-                        <div class="box-body" id="hrms-employee-analytics-box-body">
-                            @include('filament.pages.hrms-reports.partials.employee-analytics-list')
-                        </div>
-                    </div>
+            @if($this->showExportColumns)
+                @include('filament.pages.hrms-reports.partials.employee-analytics-export-fields', [
+                    'exportColumnCatalog' => $exportColumnCatalog,
+                ])
+            @endif
+
+            @if($this->filtersApplied)
+                <div class="grid grid-cols-12 gap-6">
+                    @include('filament.pages.hrms-reports.partials.employee-analytics-list', [
+                        'exportColumnCatalog' => $exportColumnCatalog,
+                    ])
                 </div>
             </div>
         </div>

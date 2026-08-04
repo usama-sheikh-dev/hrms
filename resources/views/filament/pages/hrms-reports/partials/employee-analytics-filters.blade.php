@@ -11,10 +11,18 @@
     'appointmentModeOptions' => [],
     'qualificationOptions' => [],
     'statusCheckboxOptions' => [],
+    'inactiveReasonCheckboxOptions' => [],
 ])
 
 @php
-    // All filters shown together — any combination can be used independently.
+    use App\Models\HrmsInactiveReason;
+
+    $showInactiveReasons = in_array('inactive', $this->statusFilters ?? [], true);
+    $inactiveReasonOptions = $inactiveReasonCheckboxOptions !== []
+        ? $inactiveReasonCheckboxOptions
+        : HrmsInactiveReason::checkboxOptions();
+
+    // Fixed filter order — Inactive reason is rendered separately (avoids Livewire morph reuse).
     $allDropdowns = [
         [
             'label' => __('Regional office'),
@@ -22,7 +30,6 @@
             'options' => $orgRegionalOfficeOptions,
             'placeholder' => __('All regional offices'),
             'searchPlaceholder' => __('Search regional offices...'),
-            'multi' => true,
         ],
         [
             'label' => __('Sub office'),
@@ -30,7 +37,6 @@
             'options' => $orgSubOfficeOptions,
             'placeholder' => __('All sub offices'),
             'searchPlaceholder' => __('Search sub offices...'),
-            'multi' => true,
         ],
         [
             'label' => __('Wing / DG'),
@@ -38,7 +44,6 @@
             'options' => $orgWingOptions,
             'placeholder' => __('All wings'),
             'searchPlaceholder' => __('Search wings...'),
-            'multi' => true,
         ],
         [
             'label' => __('Section / Director'),
@@ -46,7 +51,6 @@
             'options' => $orgSectionOptions,
             'placeholder' => __('All sections'),
             'searchPlaceholder' => __('Search sections...'),
-            'multi' => true,
         ],
         [
             'label' => __('Deputy Director (DD)'),
@@ -54,7 +58,6 @@
             'options' => $orgSubSection1Options,
             'placeholder' => __('All DD'),
             'searchPlaceholder' => __('Search DD...'),
-            'multi' => true,
         ],
         [
             'label' => __('Assistant Director (AD)'),
@@ -62,7 +65,6 @@
             'options' => $orgSubSection2Options,
             'placeholder' => __('All AD'),
             'searchPlaceholder' => __('Search AD...'),
-            'multi' => true,
         ],
         [
             'label' => __('Designation'),
@@ -70,7 +72,6 @@
             'options' => $designationOptions,
             'placeholder' => __('All designations'),
             'searchPlaceholder' => __('Search designations...'),
-            'multi' => true,
         ],
         [
             'label' => __('BPS scale'),
@@ -78,7 +79,6 @@
             'options' => $bpsBandOptions,
             'placeholder' => __('All BPS scales'),
             'searchPlaceholder' => __('Search BPS...'),
-            'multi' => true,
         ],
         [
             'label' => __('Employment type'),
@@ -86,7 +86,6 @@
             'options' => $appointmentModeOptions,
             'placeholder' => __('All employment types'),
             'searchPlaceholder' => __('Search employment types...'),
-            'multi' => true,
         ],
         [
             'label' => __('Status'),
@@ -94,7 +93,6 @@
             'options' => $statusCheckboxOptions,
             'placeholder' => __('All statuses'),
             'searchPlaceholder' => __('Search status...'),
-            'multi' => true,
         ],
         [
             'label' => __('Education'),
@@ -102,7 +100,6 @@
             'options' => $qualificationOptions,
             'placeholder' => __('All education / qualifications'),
             'searchPlaceholder' => __('Search education...'),
-            'multi' => true,
         ],
     ];
 @endphp
@@ -123,14 +120,29 @@
                 />
 
                 @foreach($allDropdowns as $dropdown)
-                    <x-hrms.list-filter-multiselect
-                        :options="$dropdown['options']"
-                        :wireModel="$dropdown['wireModel']"
-                        :placeholder="$dropdown['placeholder']"
-                        :searchPlaceholder="$dropdown['searchPlaceholder']"
-                        :label="$dropdown['label']"
-                        :fullWidth="true"
-                    />
+                    <div wire:key="ea-filter-{{ $dropdown['wireModel'] }}">
+                        <x-hrms.list-filter-multiselect
+                            :options="$dropdown['options']"
+                            :wireModel="$dropdown['wireModel']"
+                            :placeholder="$dropdown['placeholder']"
+                            :searchPlaceholder="$dropdown['searchPlaceholder']"
+                            :label="$dropdown['label']"
+                            :fullWidth="true"
+                        />
+                    </div>
+
+                    @if($dropdown['wireModel'] === 'statusFilters' && $showInactiveReasons)
+                        <div wire:key="ea-filter-inactiveReasonFilters">
+                            <x-hrms.list-filter-multiselect
+                                :options="$inactiveReasonOptions"
+                                wireModel="inactiveReasonFilters"
+                                :placeholder="__('All inactive reasons')"
+                                :searchPlaceholder="__('Search inactive reasons...')"
+                                :label="__('Inactive reason')"
+                                :fullWidth="true"
+                            />
+                        </div>
+                    @endif
                 @endforeach
             </div>
 

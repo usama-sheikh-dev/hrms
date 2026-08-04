@@ -35,6 +35,7 @@ final class HrmsEmployeeViewData
             'hrQualification',
             'postings',
             'serviceRecords',
+            'familyMembers',
             'disciplinaryActions',
             ...array_map(
                 static fn (string $relation): string => 'transfers.'.$relation,
