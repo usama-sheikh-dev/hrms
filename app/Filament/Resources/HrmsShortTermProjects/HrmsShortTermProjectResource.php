@@ -121,8 +121,8 @@ class HrmsShortTermProjectResource extends Resource
         }
 
         $body = filled($name)
-            ? 'You marked '.$name.' as inactive.'
-            : 'This Short Term project was marked as inactive.';
+            ? $name.' has been marked inactive.'
+            : 'This Short Term project has been marked inactive.';
 
         return Notification::make()
             ->success()

@@ -110,8 +110,8 @@ class HrmsAccommodationTypeResource extends Resource
         }
 
         $body = filled($name)
-            ? 'You marked '.$name.' as inactive.'
-            : 'This Accommodation type was marked as inactive.';
+            ? $name.' has been marked inactive.'
+            : 'This accommodation type has been marked inactive.';
 
         return Notification::make()
             ->success()

@@ -114,8 +114,8 @@ class HrmsEmployeeTypeResource extends Resource
         }
 
         $body = filled($name)
-            ? 'You marked '.$name.' as inactive.'
-            : 'This Employee type was marked as inactive.';
+            ? $name.' has been marked inactive.'
+            : 'This employee type has been marked inactive.';
 
         return Notification::make()
             ->success()
