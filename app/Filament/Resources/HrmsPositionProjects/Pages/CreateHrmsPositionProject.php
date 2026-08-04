@@ -6,7 +6,6 @@ namespace App\Filament\Resources\HrmsPositionProjects\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsPositionProjects\HrmsPositionProjectResource;
-use App\Filament\Resources\HrmsPositionProjects\Schemas\HrmsPositionProjectForm;
 use App\Models\HrmsProject;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -26,26 +25,42 @@ class CreateHrmsPositionProject extends CreateRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.position-projects.create-hrms-position-project';
 
     public function getLayout(): string
     {
         return 'layouts.filament-master';
     }
 
-    public function defaultForm(Schema $schema): Schema
+    public function mount(): void
     {
-        return parent::defaultForm($schema)
-            ->columns(1);
+        parent::mount();
+
+        $this->data['code'] = $this->data['code'] ?? '';
+        $this->data['name'] = $this->data['name'] ?? '';
+        $this->data['status'] = $this->data['status'] ?? 'active';
     }
 
     public function form(Schema $schema): Schema
     {
-        return HrmsPositionProjectForm::configure(
-            $schema,
-            isCreate: true,
-            category: HrmsProject::CATEGORY_PSDP,
-        );
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.position-projects.position-project-form-fields'),
+            ])
+            ->columns(1);
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return parent::defaultForm($schema)->columns(1);
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-position-project-form']);
     }
 
     /**
@@ -68,6 +83,19 @@ class CreateHrmsPositionProject extends CreateRecord
             'data.code' => ['required', 'string', 'max:80', Rule::unique('hrms_projects', 'code')],
             'data.name' => ['required', 'string', 'max:255'],
         ]);
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (employee create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        return [
+            'code' => 'Code',
+            'name' => 'Name',
+        ];
     }
 
     protected function getRedirectUrl(): string
@@ -95,7 +123,7 @@ class CreateHrmsPositionProject extends CreateRecord
     {
         return View::make('filament.resources.hrms.position-projects.partials.position-project-create-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-position-project-form-footer w-full',
+                'class' => 'fi-hrms-position-project-form-footer w-full hidden',
             ]);
     }
 
@@ -109,10 +137,12 @@ class CreateHrmsPositionProject extends CreateRecord
         $singular = $resource::getModelLabel() ?? 'PSDP project';
 
         return [
+            'pageMode' => 'create',
             'sectionLabel' => $plural,
             'pageLabel' => __('Create'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Create '.$singular,
+            'projectSectionTitle' => $singular,
         ];
     }
 }
