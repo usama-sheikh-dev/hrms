@@ -18,13 +18,13 @@
 
 <div {{ $attributes->merge(['class' => 'certificate-print-preparing-modal-wrapper']) }}>
     <div id="{{ $id }}"
-         class="fixed inset-0 z-[10060] overflow-y-auto hidden"
+         class="fixed inset-0 z-[99999] overflow-y-auto hidden"
          aria-hidden="true"
          role="dialog"
          aria-labelledby="{{ $id }}-title"
          aria-busy="true">
         <div class="flex items-center justify-center min-h-screen px-4">
-            <div class="fixed inset-0 bg-black/50 transition-opacity certificate-print-modal-backdrop"
+            <div class="fixed inset-0 bg-black/60 transition-opacity certificate-print-modal-backdrop"
                  data-certificate-print-modal-id="{{ $id }}"
                  aria-hidden="true"></div>
             <div class="relative bg-white dark:bg-bodybg rounded-lg shadow-xl max-w-md w-full p-6 text-center">
@@ -164,13 +164,6 @@
         e.preventDefault();
         var url = btn.getAttribute('data-certificate-print-url');
         if (url) openCertificatePrint(url);
-    });
-
-    document.body.addEventListener('click', function (e) {
-        if (e.target.classList.contains('certificate-print-modal-backdrop')) {
-            var id = e.target.getAttribute('data-certificate-print-modal-id');
-            if (id === modalId) hideModal();
-        }
     });
 
     window.CertificatePrintModal = {

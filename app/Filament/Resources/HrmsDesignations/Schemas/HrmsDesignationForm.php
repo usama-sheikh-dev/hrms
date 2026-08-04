@@ -27,7 +27,7 @@ class HrmsDesignationForm
                         Select::make('employeeTypeId')
                             ->label('Employment Type')
                             ->options(fn (): array => HrmsEmployeeType::employmentDetailSelectOptions())
-                            ->native(true)
+                            ->searchable()
                             ->required()
                             ->placeholder('Select employment type')
                             ->dehydrated(true),
@@ -39,7 +39,7 @@ class HrmsDesignationForm
                         Select::make('payScaleGrade')
                             ->label('Pay Scale Grade')
                             ->options(fn (): array => HrmsPayScaleGrades::selectOptions())
-                            ->native(true)
+                            ->searchable()
                             ->placeholder('Select pay scale grade')
                             ->nullable(),
                         ViewField::make('allowsTimeScale')

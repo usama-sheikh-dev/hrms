@@ -3,18 +3,21 @@
     'sectionLabel' => null,
     'sectionUrl' => null,
     'dashboardHref' => null,
+    /** Match registration_sys: lists use "Dashboard", view pages use "Home". */
+    'rootLabel' => 'Dashboard',
 ])
 
 @php
     $dashboardHref ??= route('filament.admin.pages.dashboard');
 @endphp
 
-<div {{ $attributes->class('flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mt-3 mb-2 min-w-0') }}>
-    <div class="min-w-0">
-        <nav aria-label="Breadcrumb">
+{{-- Exact registration_sys list/view header markup --}}
+<div {{ $attributes->class('flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2') }}>
+    <div>
+        <nav>
             <ol class="breadcrumb mb-0">
                 <li class="breadcrumb-item">
-                    <a href="{{ $dashboardHref }}">Dashboard</a>
+                    <a href="{{ $dashboardHref }}">{{ $rootLabel }}</a>
                 </li>
                 @if(filled($sectionLabel) && filled($sectionUrl))
                     <li class="breadcrumb-item">
@@ -28,7 +31,8 @@
     @isset($actions)
         @php($__breadcrumbActions = trim((string) $actions))
         @if($__breadcrumbActions !== '')
-            <div class="btn-list shrink-0">
+            {{-- registration_sys uses .btn-list only (theme handles layout) --}}
+            <div class="btn-list">
                 {{ $actions }}
             </div>
         @endif

@@ -3,26 +3,28 @@
     $relationOptions = \App\Support\HrmsDeathCaseOptions::nextOfKinRelationOptions();
 @endphp
 
-<div class="flex items-start justify-between gap-3 mb-4">
-    <div class="flex items-center gap-2 min-w-0">
-        <button type="button" class="ti-btn ti-btn-sm ti-btn-soft-secondary" wire:click="backToEmployeeMoreActionsPicker" title="{{ __('Back') }}">
-            <i class="ri-arrow-left-line"></i>
-        </button>
-        <div class="min-w-0">
-            <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Death Case') }}</h3>
-            <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
+@unless($inline ?? false)
+    <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2 min-w-0">
+            <button type="button" class="ti-btn ti-btn-sm ti-btn-soft-secondary" wire:click="backToEmployeeMoreActionsPicker" title="{{ __('Back') }}">
+                <i class="ri-arrow-left-line"></i>
+            </button>
+            <div class="min-w-0">
+                <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Death Case') }}</h3>
+                <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
+            </div>
         </div>
+        <button
+            type="button"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+            wire:click="closeEmployeeActionModal"
+            title="{{ __('Close') }}"
+            aria-label="{{ __('Close') }}"
+        >
+            <i class="ri-close-line text-xl"></i>
+        </button>
     </div>
-    <button
-        type="button"
-        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
-        wire:click="closeEmployeeActionModal"
-        title="{{ __('Close') }}"
-        aria-label="{{ __('Close') }}"
-    >
-        <i class="ri-close-line text-xl"></i>
-    </button>
-</div>
+@endunless
 
 <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Record death case') }}</h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
@@ -53,12 +55,8 @@
         :required="true"
         errorKey="deathCaseForm.causeOfDeath"
         :colSpan="$twoCol"
-    >
-        <option value="">{{ __('Select cause') }}</option>
-        @foreach($causeOptions as $value => $label)
-            <option value="{{ $value }}">{{ $label }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
+        :options="$causeOptions"
+    />
     <x-reusable-text-field
         wireModel="deathCaseForm.deathCertificateNo"
         :label="__('Death Certificate No.')"
@@ -92,12 +90,8 @@
         :label="__('Next of Kin Relation')"
         errorKey="deathCaseForm.nextOfKinRelation"
         :colSpan="$twoCol"
-    >
-        <option value="">{{ __('Select relation') }}</option>
-        @foreach($relationOptions as $value => $label)
-            <option value="{{ $value }}">{{ $label }}</option>
-        @endforeach
-    </x-hrms.form-select-field>
+        :options="$relationOptions"
+    />
     <x-reusable-text-field
         wireModel="deathCaseForm.nextOfKinContact"
         :label="__('Next of Kin Contact')"
@@ -136,6 +130,7 @@
 </div>
 
 <div class="flex justify-end gap-2">
+    @unless($inline ?? false)
     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="saveDeathCaseAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDeathCaseAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
 </div>

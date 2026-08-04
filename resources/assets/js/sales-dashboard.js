@@ -43,28 +43,37 @@
     "#qab-performance-overview-chart",
   ];
 
+  var isResizingRegistrationDashboardTrendCharts = false;
+
   function resizeRegistrationDashboardTrendCharts() {
-    var charts = [
-      window.registrationTrendsChart,
-      window.feeCollectionTrendsChart,
-      window.qabPerformanceOverviewChart,
-    ];
-    charts.forEach(function (chart) {
-      if (!chart || typeof chart.resize !== "function") return;
-      try {
-        chart.resize();
-      } catch (e) {}
-    });
+    // chart.resize() can re-enter ResizeObserver synchronously and freeze the tab.
+    if (isResizingRegistrationDashboardTrendCharts) return;
+    isResizingRegistrationDashboardTrendCharts = true;
+    try {
+      var charts = [
+        window.registrationTrendsChart,
+        window.feeCollectionTrendsChart,
+        window.qabPerformanceOverviewChart,
+      ];
+      charts.forEach(function (chart) {
+        if (!chart || typeof chart.resize !== "function") return;
+        try {
+          chart.resize();
+        } catch (e) {}
+      });
+    } finally {
+      window.requestAnimationFrame(function () {
+        isResizingRegistrationDashboardTrendCharts = false;
+      });
+    }
   }
 
   function scheduleRegistrationDashboardTrendChartsResize() {
     bindRegistrationDashboardTrendChartsResize();
-    requestAnimationFrame(function () {
+    window.requestAnimationFrame(function () {
       resizeRegistrationDashboardTrendCharts();
-      setTimeout(resizeRegistrationDashboardTrendCharts, 0);
-      setTimeout(resizeRegistrationDashboardTrendCharts, 150);
-      setTimeout(resizeRegistrationDashboardTrendCharts, 400);
-      setTimeout(resizeRegistrationDashboardTrendCharts, 800);
+      window.setTimeout(resizeRegistrationDashboardTrendCharts, 150);
+      window.setTimeout(resizeRegistrationDashboardTrendCharts, 400);
     });
   }
 
@@ -74,8 +83,8 @@
 
     var resizeTimer;
     window.addEventListener("resize", function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(resizeRegistrationDashboardTrendCharts, 120);
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(resizeRegistrationDashboardTrendCharts, 120);
     });
 
     window.addEventListener("load", function () {
@@ -83,8 +92,10 @@
     });
 
     if (document.documentElement) {
+      var layoutTimer;
       var layoutObserver = new MutationObserver(function () {
-        scheduleRegistrationDashboardTrendChartsResize();
+        window.clearTimeout(layoutTimer);
+        layoutTimer = window.setTimeout(scheduleRegistrationDashboardTrendChartsResize, 80);
       });
       layoutObserver.observe(document.documentElement, {
         attributes: true,
@@ -97,7 +108,9 @@
         var el = document.querySelector(selector);
         if (!el) return;
         var ro = new ResizeObserver(function () {
-          resizeRegistrationDashboardTrendCharts();
+          if (isResizingRegistrationDashboardTrendCharts) return;
+          window.clearTimeout(el.__hrmsChartResizeTimer);
+          el.__hrmsChartResizeTimer = window.setTimeout(resizeRegistrationDashboardTrendCharts, 80);
         });
         ro.observe(el);
         var parent = el.parentElement;
@@ -372,8 +385,33 @@ window.initRegistrationTrendsChart = function() {
     return;
   }
   
-  // Get latest data from window.dashboardData
-  var registrationTrendsData = window.dashboardData?.registrationTrends || { labels: [], data: [] };
+  // Prefer last applied filter cache, then data-trends attribute, then dashboardData.
+  var registrationTrendsData = null;
+  if (window.__hrmsMasterFilterCharts && window.__hrmsMasterFilterCharts.registrationTrends) {
+    registrationTrendsData = window.__hrmsMasterFilterCharts.registrationTrends;
+  }
+  if (!registrationTrendsData || typeof registrationTrendsData !== "object") {
+    try {
+      var rawTrends = chartElement.getAttribute("data-trends");
+      if (rawTrends) {
+        registrationTrendsData = JSON.parse(rawTrends);
+      }
+    } catch (e) {
+      registrationTrendsData = null;
+    }
+  }
+  if (!registrationTrendsData || typeof registrationTrendsData !== "object") {
+    registrationTrendsData = (window.dashboardData && window.dashboardData.registrationTrends) || {
+      labels: [],
+      data: [],
+    };
+  } else {
+    window.dashboardData = window.dashboardData || {};
+    window.dashboardData.registrationTrends = registrationTrendsData;
+    try {
+      chartElement.setAttribute("data-trends", JSON.stringify(registrationTrendsData));
+    } catch (e) {}
+  }
   var isQabTrends = isRegistrationTrendsQabMode(chartElement, registrationTrendsData);
   var isAttendanceTrends =
     registrationTrendsData.attendanceTrends === true ||
@@ -491,16 +529,31 @@ window.initRegistrationTrendsChart = function() {
 
     if (isAttendanceTrends) {
       // Same overlapping smooth area style as Application Trends — only labels change.
-      registrationSeries[0].name = "Total";
-      registrationSeries[1].name = "Present";
-      registrationSeries[2].name = "Absent";
-      registrationSeries[3].name = "Late";
+      registrationSeries[0].name = "Attendance Rate";
+      registrationSeries[1].name = "Present %";
+      registrationSeries[2].name = "Absent %";
+      registrationSeries[3].name = "Late %";
       // Drop opaque per-series fills so large Absent counts don't look like stacked bars.
       for (var si = 1; si < registrationSeries.length; si++) {
         delete registrationSeries[si].fill;
       }
     }
   }
+
+  var attendanceYaxis = isAttendanceTrends
+    ? Object.assign({}, vis.yaxis, {
+        min: 0,
+        max: 100,
+        tickAmount: 5,
+        labels: Object.assign({}, (vis.yaxis && vis.yaxis.labels) || {}, {
+          formatter: function (val) {
+            var n = Number(val);
+            if (!isFinite(n)) n = 0;
+            return n.toFixed(0) + "%";
+          },
+        }),
+      })
+    : vis.yaxis;
 
   var options = {
     chart: {
@@ -549,12 +602,21 @@ window.initRegistrationTrendsChart = function() {
         }
       : vis.fill,
     colors: vis.colors,
-    yaxis: vis.yaxis,
+    yaxis: attendanceYaxis,
     xaxis: buildNvqfTrendChartXaxisOptions(registrationTrendsData.labels || []),
     tooltip: {
       shared: true,
       intersect: false,
       theme: "light",
+      y: isAttendanceTrends
+        ? {
+            formatter: function (val) {
+              var n = Number(val);
+              if (!isFinite(n)) n = 0;
+              return n.toFixed(1) + "%";
+            },
+          }
+        : undefined,
     },
   };
 
@@ -1203,8 +1265,19 @@ if (document.querySelector("#registration-trends")) {
   }
 
   function leaveTrendsHasData(leaveData) {
-    var series = (leaveData && leaveData.series) || [];
+    var series = filterLeaveTrendsSeries((leaveData && leaveData.series) || []);
     return series.length > 0;
+  }
+
+  function filterLeaveTrendsSeries(series) {
+    return (series || []).filter(function (item) {
+      var data = (item && item.data) || [];
+      var total = 0;
+      for (var i = 0; i < data.length; i++) {
+        total += Number(data[i]) || 0;
+      }
+      return total > 0;
+    });
   }
 
   window.initQabPerformanceOverviewChart = function () {
@@ -1239,15 +1312,17 @@ if (document.querySelector("#registration-trends")) {
 
     if (isLeaveTrends) {
       var leaveLabels = overviewData.labels || [];
-      var leaveSeriesRaw = overviewData.series || [];
-      if (!leaveTrendsHasData(overviewData) || !leaveSeriesRaw.length) {
+      var leaveSeriesRaw = filterLeaveTrendsSeries(overviewData.series || []);
+      if (!leaveSeriesRaw.length) {
         renderChartEmptyState(chartElement, 360);
         return;
       }
 
       chartElement.innerHTML = "";
+      chartElement.classList.add("leave-trends-chart");
+
       var layout = getNvqfTrendChartLayout(chartElement);
-      var chartHeight = layout.chartHeight || 360;
+      var baseHeight = layout.chartHeight || 360;
       var leaveColors = getLeaveTrendsChartColors(leaveSeriesRaw.length);
       var leaveSeries = leaveSeriesRaw.map(function (item) {
         return {
@@ -1257,11 +1332,22 @@ if (document.querySelector("#registration-trends")) {
         };
       });
 
+      // Widen the plot when many leave categories / months crowd the columns.
+      var categoryCount = Math.max(leaveLabels.length, 1);
+      var seriesCount = leaveSeries.length;
+      var minGroupWidth = Math.max(48, seriesCount * 14);
+      var neededWidth = Math.max(chartElement.clientWidth || 0, categoryCount * minGroupWidth + 80);
+      var useHorizontalScroll = neededWidth > (chartElement.clientWidth || neededWidth);
+      var legendNeedsScroll = seriesCount > 6;
+      var chartHeight = baseHeight + (legendNeedsScroll ? 28 : 0);
+
       var leaveOptions = {
         series: leaveSeries,
         chart: {
           type: "bar",
           height: chartHeight,
+          width: useHorizontalScroll ? neededWidth : "100%",
+          parentHeightOffset: 0,
           toolbar: { show: false },
           fontFamily: "Helvetica, Arial, sans-serif",
           animations: {
@@ -1273,7 +1359,7 @@ if (document.querySelector("#registration-trends")) {
         plotOptions: {
           bar: {
             horizontal: false,
-            columnWidth: leaveSeries.length > 4 ? "70%" : "55%",
+            columnWidth: seriesCount > 4 ? "72%" : "55%",
             borderRadius: 6,
             borderRadiusApplication: "end",
           },
@@ -1317,11 +1403,25 @@ if (document.querySelector("#registration-trends")) {
           fontWeight: 600,
           labels: { colors: "#74767c" },
           markers: { width: 8, height: 8, radius: 12, strokeWidth: 0 },
+          itemMargin: { horizontal: 8, vertical: 2 },
+          // Apex will wrap; CSS caps height and enables scroll when categories overflow.
+          height: legendNeedsScroll ? 56 : undefined,
         },
         tooltip: {
+          enabled: true,
           shared: true,
           intersect: false,
+          followCursor: false,
           theme: "light",
+          style: { fontSize: "12px" },
+          // Keep the popup pinned in the plot so parent overflow cannot hide it under the card.
+          fixed: {
+            enabled: true,
+            position: "topRight",
+            offsetX: -8,
+            offsetY: 8,
+          },
+          onDatasetHover: { highlightDataSeries: true },
           y: {
             formatter: function (val) {
               var n = typeof val === "number" ? val : parseFloat(val);
@@ -1330,6 +1430,17 @@ if (document.querySelector("#registration-trends")) {
           },
         },
       };
+
+      // Scroll wrapper so wide charts / long legends stay readable without clipping tooltips.
+      var scrollHost = document.getElementById("qab-performance-overview-chart-view");
+      if (scrollHost) {
+        scrollHost.classList.add("leave-trends-chart-scroll");
+        if (useHorizontalScroll) {
+          scrollHost.classList.add("leave-trends-chart-scroll--x");
+        } else {
+          scrollHost.classList.remove("leave-trends-chart-scroll--x");
+        }
+      }
 
       window.qabPerformanceOverviewChart = new ApexCharts(chartElement, leaveOptions);
       renderRegistrationDashboardTrendChart(window.qabPerformanceOverviewChart);
@@ -2718,8 +2829,12 @@ if (document.querySelector("#registration-trends")) {
     var minVal = Math.min.apply(null, spark.values);
     if (!isFinite(maxVal)) maxVal = 1;
     if (!isFinite(minVal)) minVal = 0;
-    if (maxVal === minVal) {
-      maxVal = minVal + 1;
+    if (maxVal <= 0) {
+      maxVal = 1;
+      minVal = 0;
+    } else if (maxVal === minVal) {
+      maxVal = maxVal * 1.25;
+      minVal = 0;
     }
 
     var sparkColor = chartElement.getAttribute("data-spark-color") || "success";
@@ -2736,8 +2851,10 @@ if (document.querySelector("#registration-trends")) {
       chartElement.clientWidth ||
       (chartElement.parentElement ? chartElement.parentElement.clientWidth : 0) ||
       160;
-    var sparkWidth = isAdDeputationSpark ? Math.max(120, parentWidth) : 100;
-    var sparkHeight = isAdDeputationSpark ? 56 : 85;
+    var sparkWidth = isAdDeputationSpark
+      ? Math.max(120, parentWidth)
+      : Math.max(120, Math.min(160, parentWidth || 140));
+    var sparkHeight = isAdDeputationSpark ? 56 : 70;
 
     var options = {
       series: [{ name: chartName, data: spark.values }],
@@ -2747,6 +2864,7 @@ if (document.querySelector("#registration-trends")) {
         type: "area",
         zoom: { enabled: false },
         sparkline: { enabled: true },
+        animations: { enabled: true, easing: "easeinout", speed: 600 },
       },
       tooltip: {
         enabled: true,
@@ -2771,11 +2889,16 @@ if (document.querySelector("#registration-trends")) {
         marker: { show: false },
       },
       dataLabels: { enabled: false },
-      grid: { borderColor: "transparent" },
+      grid: { borderColor: "transparent", padding: { left: 0, right: 0 } },
       xaxis: { crosshairs: { show: false } },
-      yaxis: { max: maxVal * 1.1, min: Math.min(0, minVal) },
+      yaxis: { max: maxVal * 1.15, min: 0 },
       colors: sparkGradient.colors,
-      stroke: { width: [0.75] },
+      stroke: {
+        show: true,
+        curve: "smooth",
+        width: 2,
+        lineCap: "round",
+      },
       fill: sparkGradient.fill,
     };
 

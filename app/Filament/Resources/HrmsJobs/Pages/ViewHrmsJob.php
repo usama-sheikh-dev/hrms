@@ -117,7 +117,7 @@ class ViewHrmsJob extends ViewRecord
 
         return [
             'job' => $job,
-            'breadcrumbLabel' => __('View'),
+            'breadcrumbLabel' => __('View Job Posting'),
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Job postings',
             'listUrl' => $resource::getUrl('index'),
             'downloadUrl' => route('hrms.jobs.announcement.download', ['job' => $job]),

@@ -13,17 +13,21 @@
     'id' => null, // Custom ID (auto-generated if not provided)
     'onChange' => null, // Optional callback function name
     'infoText' => null, // Optional help text for info icon tooltip
-    'reactive' => false, // If true, uses wire:model.live (for dependent calculated fields)
+    'wireLive' => false, // When true, sync to Livewire immediately (for filter/report pages)
+    'reactive' => false, // Alias of wireLive (HRMS call sites); either enables live sync
+    'minDateWireModel' => null, // Livewire property to use as dynamic minDate (e.g. dateFrom for dateTo)
 ])
 
 @php
     $fieldId = $id ?? 'date_' . md5($wireModel . ($name ?? ''));
     $fieldName = $name ?? str_replace('data.', '', $wireModel);
+    $wireLive = $wireLive || $reactive;
     
     // Normalize maxDate: if explicitly null or empty, don't set maxDate (allow all future dates)
     // Otherwise use the provided value or default to 'today'
     $shouldSetMaxDate = ($maxDate !== null && $maxDate !== '' && $maxDate !== 'null');
     $shouldSetMinDate = ($minDate !== null && $minDate !== '' && $minDate !== 'null');
+    $wireLiveJs = $wireLive ? 'true' : 'false';
 @endphp
 
 <div class="{{ $colSpan }}" x-data="{ isViewOnly: false }" x-init="isViewOnly = $el.closest('.view-only-mode') !== null">
@@ -39,27 +43,25 @@
     <input
         type="text"
         id="{{ $fieldId }}"
-        @if(!empty($wireModel))
-            @if($reactive)
-                wire:model.live="{{ $wireModel }}"
-            @else
-                wire:model.defer="{{ $wireModel }}"
-            @endif
-        @endif
+        @if(!empty($wireModel)) @if($wireLive) wire:model.live="{{ $wireModel }}" @else wire:model.defer="{{ $wireModel }}" @endif @endif
         @if(!empty($alpineModel)) x-model="{{ $alpineModel }}" @endif
         @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}"
         @elseif($name) name="{{ $name }}"
         @elseif(!empty($wireModel)) name="{{ $fieldName }}"
         @endif
         style="padding: 0.6rem 0.75rem !important;"
-        class="form-control @error($errorKey ?? $wireModel) border-danger ring-2 ring-red-500 @enderror"
+        class="form-control hrms-flatpickr-date-input @error($errorKey ?? $wireModel) border-danger ring-2 ring-red-500 @enderror"
         placeholder="{{ $placeholder }}"
+        readonly
+        autocomplete="off"
         x-bind:disabled="isViewOnly"
         x-bind:class="{ 'opacity-70 cursor-not-allowed': isViewOnly }"
         @if($required) required @endif
         x-data="{
             picker: null,
             wireModel: '{{ $wireModel }}',
+            wireLive: {{ $wireLiveJs }},
+            minDateWireModel: @js($minDateWireModel),
             onChangeCallback: {{ $onChange ? "'" . $onChange . "'" : 'null' }},
             observer: null,
             
@@ -93,7 +95,7 @@
                     }
                     
                     // If already in d-m-Y format, return as is
-                    if (dateStr.match(/^\d{2}-\d{2}-\d{4}$/)) {
+                    if (dateStr.match(/^\d{1,2}-\d{1,2}-\d{4}$/)) {
                         return dateStr;
                     }
                     
@@ -121,7 +123,7 @@
                             if (normalized) {
                                 this.$el.value = normalized;
                                 // Update Livewire with normalized value
-                                this.$wire.set(this.wireModel, normalized, false);
+                                this.$wire.set(this.wireModel, normalized, this.wireLive);
                             }
                         }
                     }
@@ -129,6 +131,16 @@
                 
                 // Normalize immediately
                 normalizeInitialValue();
+
+                this.syncMinDateFromWire = () => {
+                    if (!this.minDateWireModel || !this.$wire || !this.picker) {
+                        return;
+                    }
+
+                    const value = this.$wire.get(this.minDateWireModel);
+                    const min = this._normalizeDate(value);
+                    this.picker.set('minDate', min || null);
+                };
                 
                 // Watch for Livewire updates to normalize dates (using proper Alpine syntax)
                 if (this.$wire) {
@@ -140,16 +152,34 @@
                             return undefined;
                         }
                     }, (value) => {
-                        if (value !== undefined && value !== null) {
-                            const normalized = normalizeDate(value);
-                            if (normalized && normalized !== this.$el.value) {
-                                this.$el.value = normalized;
-                                // Update flatpickr if initialized
-                                if (this.picker && typeof this.picker.setDate === 'function') {
-                                    this.picker.setDate(normalized, false);
-                                }
+                        if (value === undefined || value === null || value === '') {
+                            this.$el.value = '';
+                            if (this.picker && typeof this.picker.clear === 'function') {
+                                this.picker.clear();
+                            }
+                            return;
+                        }
+
+                        const normalized = normalizeDate(value);
+                        if (normalized && normalized !== this.$el.value) {
+                            this.$el.value = normalized;
+                            // Update flatpickr if initialized
+                            if (this.picker && typeof this.picker.setDate === 'function') {
+                                this.picker.setDate(normalized, false);
                             }
                         }
+                    });
+                }
+
+                if (this.minDateWireModel && this.$wire) {
+                    this.$watch(() => {
+                        try {
+                            return this.$wire.get(this.minDateWireModel);
+                        } catch (e) {
+                            return undefined;
+                        }
+                    }, () => {
+                        this.syncMinDateFromWire();
                     });
                 }
                 
@@ -169,9 +199,15 @@
                         parent = parent.parentElement;
                     }
                     
-                    // Check if already initialized
-                    if (this.picker || this.$el._flatpickr) {
+                    // Check if already initialized on this element
+                    if (this.picker && this.picker.input === this.$el) {
                         return;
+                    }
+
+                    // Destroy orphaned flatpickr instance after Livewire DOM updates
+                    if (this.$el._flatpickr && (!this.picker || this.picker.input !== this.$el)) {
+                        this.$el._flatpickr.destroy();
+                        this.picker = null;
                     }
                     
                     // Check if flatpickr is loaded
@@ -187,13 +223,13 @@
                     try {
                         // Build flatpickr config object
                         const flatpickrConfig = {
-                            mode: 'single',
                             dateFormat: 'd-m-Y',
                             altInput: false,
-                            allowInput: true,
-                            enableTime: false,
-                            closeOnSelect: true,
+                            allowInput: false,
+                            clickOpens: true,
                             disableMobile: true,
+                            enableTime: false,
+                            monthSelectorType: 'dropdown',
                             @if($shouldSetMaxDate && $maxDate === 'today')
                             maxDate: 'today',
                             @elseif($shouldSetMaxDate)
@@ -205,13 +241,8 @@
                             minDate: @js($minDate),
                             @endif
                             onChange: (selectedDates, dateStr) => {
-                                const rangeSep = ' to ';
-                                const singleValue = dateStr.includes(rangeSep)
-                                    ? dateStr.split(rangeSep)[0].trim()
-                                    : dateStr;
-
                                 // Update input value
-                                this.$el.value = singleValue;
+                                this.$el.value = dateStr;
                                 
                                 // Dispatch input event for validation
                                 this.$el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -219,7 +250,7 @@
                                 
                                 // Update Livewire in deferred mode
                                 if (this.$wire && this.wireModel) {
-                                    this.$wire.set(this.wireModel, singleValue, false);
+                                    this.$wire.set(this.wireModel, dateStr, this.wireLive);
                                 }
                                 
                                 // Call custom onChange callback if provided
@@ -227,58 +258,27 @@
                                     window[this.onChangeCallback](selectedDates, dateStr);
                                 }
                             },
+                            // Calendar is appended to body; keep above high-z modals (see _plugins.scss .flatpickr-calendar.open)
                             onReady: (_dates, _str, instance) => {
-                                instance.config.mode = 'single';
                                 if (instance.calendarContainer) {
-                                    instance.calendarContainer.classList.remove('rangeMode');
                                     instance.calendarContainer.style.zIndex = '99998';
+                                    instance.calendarContainer.classList.add('hrms-flatpickr-calendar');
                                 }
-                                this._enforceSingleDate(instance);
                             },
                             onOpen: (_dates, _str, instance) => {
-                                instance.config.mode = 'single';
                                 if (instance.calendarContainer) {
-                                    instance.calendarContainer.classList.remove('rangeMode');
                                     instance.calendarContainer.style.zIndex = '99998';
-                                }
-                                this._enforceSingleDate(instance);
-                            },
-                            onClose: (_dates, _str, instance) => {
-                                this._enforceSingleDate(instance);
-                            }
-                        };
-
-                        this._enforceSingleDate = (instance) => {
-                            if (!instance) {
-                                return;
-                            }
-
-                            instance.config.mode = 'single';
-
-                            const raw = (instance.input?.value || '').trim();
-                            const rangeSep = instance.l10n?.rangeSeparator || ' to ';
-                            const singleValue = raw.includes(rangeSep) ? raw.split(rangeSep)[0].trim() : raw;
-
-                            if (instance.selectedDates.length > 1) {
-                                instance.setDate(singleValue || instance.selectedDates[0], false);
-                                return;
-                            }
-
-                            if (singleValue && instance.selectedDates.length === 1) {
-                                const formatted = instance.formatDate(instance.selectedDates[0], instance.config.dateFormat);
-                                if (formatted !== singleValue) {
-                                    instance.setDate(singleValue, false);
                                 }
                             }
                         };
                         
                         this.picker = flatpickr(this.$el, flatpickrConfig);
-                        this._enforceSingleDate(this.picker);
+                        this.syncMinDateFromWire();
                     } catch (error) {
                         console.error('Error initializing flatpickr:', error);
                     }
                 };
-                
+
                 // Setup observer for visibility changes (always set up, even if field appears visible)
                 const setupObserver = () => {
                     // Check for x-show parent

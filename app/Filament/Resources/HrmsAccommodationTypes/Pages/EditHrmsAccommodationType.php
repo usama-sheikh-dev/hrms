@@ -25,7 +25,7 @@ class EditHrmsAccommodationType extends EditRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.accommodation-types.edit-hrms-accommodation-type';
 
     protected function getHeaderActions(): array
     {
@@ -52,10 +52,26 @@ class EditHrmsAccommodationType extends EditRecord
         return 'layouts.filament-master';
     }
 
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.accommodation-types.accommodation-type-form-fields'),
+            ])
+            ->columns(1);
+    }
+
     public function defaultForm(Schema $schema): Schema
     {
-        return parent::defaultForm($schema)
-            ->columns(1);
+        return parent::defaultForm($schema)->columns(1);
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-accommodation-type-form']);
     }
 
     /**
@@ -85,6 +101,20 @@ class EditHrmsAccommodationType extends EditRecord
         ]);
     }
 
+    /**
+     * Required fields for Alpine "Missing:" line (employee create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        return [
+            'code' => 'Code',
+            'name' => 'Name',
+            'status' => 'Status',
+        ];
+    }
+
     protected function getRedirectUrl(): ?string
     {
         return static::getResource()::getUrl('index');
@@ -110,7 +140,7 @@ class EditHrmsAccommodationType extends EditRecord
     {
         return View::make('filament.resources.hrms.accommodation-types.partials.accommodation-type-edit-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-accommodation-type-form-footer w-full',
+                'class' => 'fi-hrms-accommodation-type-form-footer w-full hidden',
             ]);
     }
 
@@ -123,6 +153,7 @@ class EditHrmsAccommodationType extends EditRecord
         $plural = $resource::getPluralModelLabel() ?? 'Accommodation types';
 
         return [
+            'pageMode' => 'edit',
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),

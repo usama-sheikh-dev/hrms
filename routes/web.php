@@ -3,6 +3,8 @@
 use App\Http\Controllers\FileViewController;
 use App\Http\Controllers\Hrms\HrmsAttendanceImportTemplateController;
 use App\Http\Controllers\Hrms\HrmsJobAnnouncementDownloadController;
+use App\Http\Controllers\NvqfSsoConsumeController;
+use App\Http\Controllers\NvqfSsoLaunchController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -10,6 +12,15 @@ use Illuminate\Support\Facades\Route;
 | HRMS web routes (Filament admin panel registers UI routes automatically).
 |--------------------------------------------------------------------------
 */
+
+Route::middleware(['web', 'throttle:30,1'])->group(function (): void {
+    Route::get('/sso/consume', NvqfSsoConsumeController::class)->name('nvqf.sso.consume');
+});
+
+Route::middleware(['web', 'auth'])->group(function (): void {
+    Route::get('/sso/launch/{nvqf_system}', NvqfSsoLaunchController::class)
+        ->name('nvqf.sso.launch');
+});
 
 Route::get('/', function () {
     if (\Illuminate\Support\Facades\Auth::check()) {

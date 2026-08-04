@@ -27,10 +27,20 @@ trait HasUserRoles
     /** @var array<string, bool> */
     private array $memoHasRoleInSystem = [];
 
+    public const SYSTEM_ID_REGISTRY = 1;
+
+    public const SYSTEM_ID_REGISTRATION = 2;
+
+    public const SYSTEM_ID_QDS = 3;
+
+    public const SYSTEM_ID_AMS = 4;
+
+    public const SYSTEM_ID_HRMS = 8;
+
     /**
      * Fallback system ID for RBAC when user-specific system is unavailable.
      */
-    const DEFAULT_RBAC_SYSTEM_ID = 4;
+    const DEFAULT_RBAC_SYSTEM_ID = 8;
 
     /**
      * Resolve system ID for RBAC checks.
@@ -42,7 +52,7 @@ trait HasUserRoles
             return $userSystemId;
         }
 
-        $configuredSystemId = (int) env('RBAC_SYSTEM_ID', self::DEFAULT_RBAC_SYSTEM_ID);
+        $configuredSystemId = (int) config('hrms.system_id', self::DEFAULT_RBAC_SYSTEM_ID);
 
         return $configuredSystemId > 0 ? $configuredSystemId : self::DEFAULT_RBAC_SYSTEM_ID;
     }

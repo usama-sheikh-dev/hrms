@@ -137,5 +137,11 @@ hr{
   @apply border-defaultborder dark:border-defaultborder/10 m-0 border-t;
 }
 
+/* Scrollable data tables: base menu is z-[13], so the next row’s Actions button paints above the open menu */
+.data-table-wrapper .ti-dropdown-menu,
+.data-table-wrapper .hs-dropdown-menu {
+  z-index: 1060 !important;
+}
+
 /* End Dropdown Styles */
 

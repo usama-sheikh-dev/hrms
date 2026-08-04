@@ -1,14 +1,13 @@
 @props([
     'placeholder' => 'Search...',
     'wireModel' => 'listSearch',
+    /** Kept for BC; institutes-style search width is always used. */
     'compact' => false,
     'live' => true,
 ])
 
-<div @class([
-    'hrms-list-filter-search relative shrink-0',
-    $compact ? 'w-full min-w-[12rem] max-w-[20rem] sm:w-[20rem] shrink-0' : 'w-full max-w-[300px] sm:w-[300px]',
-])>
+{{-- Match registration_sys institutes search: max-w-[300px] sm:w-[300px] --}}
+<div class="hrms-list-filter-search relative shrink-0 w-[min(100%,300px)] sm:w-[300px]">
     <input
         type="search"
         @if($live)
@@ -16,7 +15,8 @@
         @else
             wire:model="{{ $wireModel }}"
         @endif
-        class="form-control hrms-list-filter-control pr-8 w-full"
+        class="form-control hrms-list-filter-control pr-12 w-full"
         placeholder="{{ $placeholder }}"
+        style="padding: 0.6rem 0.75rem !important;"
     >
 </div>

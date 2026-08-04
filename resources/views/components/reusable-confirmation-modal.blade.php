@@ -12,7 +12,7 @@
         aria-modal="true"
         role="dialog"
     >
-        <div class="absolute inset-0 bg-black/50" @click="if (!processing) decline()"></div>
+        <div class="absolute inset-0 bg-black/60"></div>
 
         <div class="relative w-full max-w-md">
             <div class="box !bg-white dark:!bg-bodybg !border-0">

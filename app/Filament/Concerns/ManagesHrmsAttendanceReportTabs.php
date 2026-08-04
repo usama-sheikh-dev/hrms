@@ -13,6 +13,7 @@ use App\Support\HrmsAdPortalAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Url;
 
 trait ManagesHrmsAttendanceReportTabs
 {
@@ -26,6 +27,8 @@ trait ManagesHrmsAttendanceReportTabs
     /** Monthly tab: calendar month (Y-m). */
     public string $calendarMonth = '';
 
+    /** Synced to ?tab= for deep links (registration_sys applications pattern). */
+    #[Url(as: 'tab', history: true, except: HrmsAttendanceTabs::DAILY)]
     public string $attendanceViewTab = HrmsAttendanceTabs::DAILY;
 
     public ?int $detailEmployeeId = null;
@@ -62,15 +65,26 @@ trait ManagesHrmsAttendanceReportTabs
 
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
+        $hasMonth = is_string($this->calendarMonth) && preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth) === 1;
 
-        if ($from === null || $to === null) {
-            $monthYm = preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth)
-                ? $this->calendarMonth
-                : now()->format('Y-m');
-            $month = \Carbon\Carbon::createFromFormat('Y-m', $monthYm);
+        if ($hasMonth && ($from === null || $to === null)) {
+            $month = \Carbon\Carbon::createFromFormat('Y-m', $this->calendarMonth);
             $from ??= $month->copy()->startOfMonth()->format('Y-m-d');
             $monthEnd = $month->copy()->endOfMonth()->format('Y-m-d');
             $to ??= ($monthEnd > $today ? $today : $monthEnd);
+        }
+
+        // Partial range: fill the missing bound without inventing a full current-month default.
+        if ($from !== null && $to === null) {
+            $to = $today;
+        }
+        if ($to !== null && $from === null) {
+            $from = $to;
+        }
+
+        if ($from === null || $to === null) {
+            $from = $today;
+            $to = $today;
         }
 
         if ($from > $today) {
@@ -92,6 +106,13 @@ trait ManagesHrmsAttendanceReportTabs
             'effectiveTo' => $bounds['to'],
             'workingDays' => $service->countWeekdaysInRange($bounds['from'], $bounds['to']),
         ];
+    }
+
+    protected function hasMonthlyPeriodSelected(): bool
+    {
+        return $this->resolveAttendanceFilterDateYmd($this->dateFrom) !== null
+            || $this->resolveAttendanceFilterDateYmd($this->dateTo) !== null
+            || (is_string($this->calendarMonth) && preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth) === 1);
     }
 
     /**
@@ -176,7 +197,7 @@ trait ManagesHrmsAttendanceReportTabs
         }
 
         return HrmsEmployee::query()
-            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query))
+            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQuery($query))
             ->find($this->detailEmployeeId);
     }
 
@@ -208,21 +229,26 @@ trait ManagesHrmsAttendanceReportTabs
 
     private function exportDailyCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay) ?? now()->format('Y-m-d');
+        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
+        $suffix = $day ?? 'all';
 
         return $this->exportSheetCsv(
             $this->applyDailyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee'])),
-            'attendance-records-'.$day.'.csv',
+            'attendance-records-'.$suffix.'.csv',
         );
     }
 
     private function exportMonthlyCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $period = $this->resolvedMonthlyReportPeriod();
+        $suffix = 'all';
+        if ($this->hasMonthlyPeriodSelected()) {
+            $period = $this->resolvedMonthlyReportPeriod();
+            $suffix = $period['effectiveFrom'].'-'.$period['effectiveTo'];
+        }
 
         return $this->exportSheetCsv(
             $this->applyMonthlyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee'])),
-            'attendance-records-'.$period['effectiveFrom'].'-'.$period['effectiveTo'].'.csv',
+            'attendance-records-'.$suffix.'.csv',
         );
     }
 
@@ -272,10 +298,10 @@ trait ManagesHrmsAttendanceReportTabs
 
     public function updatedReportDay(): void
     {
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
         $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
         if ($day !== null && $day > $today) {
-            $this->reportDay = $today;
+            $this->reportDay = now()->format('d-m-Y');
         }
 
         $this->page = 1;
@@ -285,18 +311,25 @@ trait ManagesHrmsAttendanceReportTabs
     public function updatedCalendarMonth(): void
     {
         $current = now()->format('Y-m');
-        $today = now()->format('Y-m-d');
+        $today = now()->copy();
 
+        // Allow empty month (no auto-select). Only sync From/To when a valid month is chosen.
         if ($this->calendarMonth === '' || ! preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth)) {
-            $this->calendarMonth = $current;
-        } elseif ($this->calendarMonth > $current) {
+            $this->calendarMonth = '';
+            $this->page = 1;
+            $this->closeEmployeeDetail();
+
+            return;
+        }
+
+        if ($this->calendarMonth > $current) {
             $this->calendarMonth = $current;
         }
 
         $month = \Carbon\Carbon::createFromFormat('Y-m', $this->calendarMonth);
-        $this->dateFrom = $month->copy()->startOfMonth()->format('Y-m-d');
-        $monthEnd = $month->copy()->endOfMonth()->format('Y-m-d');
-        $this->dateTo = $monthEnd > $today ? $today : $monthEnd;
+        $this->dateFrom = $month->copy()->startOfMonth()->format('d-m-Y');
+        $monthEnd = $month->copy()->endOfMonth();
+        $this->dateTo = $monthEnd->gt($today) ? $today->format('d-m-Y') : $monthEnd->format('d-m-Y');
 
         $this->page = 1;
         $this->closeEmployeeDetail();
@@ -312,10 +345,10 @@ trait ManagesHrmsAttendanceReportTabs
 
     public function updatedAttendanceDateFrom(): void
     {
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
         if ($from !== null && $from > $today) {
-            $this->dateFrom = $today;
+            $this->dateFrom = now()->format('d-m-Y');
             $from = $today;
         }
 
@@ -332,10 +365,10 @@ trait ManagesHrmsAttendanceReportTabs
 
     public function updatedAttendanceDateTo(): void
     {
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
         if ($to !== null && $to > $today) {
-            $this->dateTo = $today;
+            $this->dateTo = now()->format('d-m-Y');
             $to = $today;
         }
 
@@ -369,10 +402,7 @@ trait ManagesHrmsAttendanceReportTabs
 
     protected function hasDailyFiltersActive(): bool
     {
-        $today = now()->format('Y-m-d');
-        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay) ?? $today;
-
-        return $day !== $today
+        return filled($this->reportDay)
             || filled($this->statusFilter)
             || filled($this->tableSearch)
             || filled($this->sortColumn);
@@ -380,14 +410,9 @@ trait ManagesHrmsAttendanceReportTabs
 
     protected function hasMonthlyFiltersActive(): bool
     {
-        $today = now()->format('Y-m-d');
-        $defaultFrom = now()->startOfMonth()->format('Y-m-d');
-        $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom) ?? $defaultFrom;
-        $to = $this->resolveAttendanceFilterDateYmd($this->dateTo) ?? $today;
-
-        return $this->calendarMonth !== now()->format('Y-m')
-            || $from !== $defaultFrom
-            || $to !== $today
+        return filled($this->calendarMonth)
+            || filled($this->dateFrom)
+            || filled($this->dateTo)
             || filled($this->statusFilter)
             || filled($this->tableSearch)
             || filled($this->sortColumn);
@@ -411,14 +436,14 @@ trait ManagesHrmsAttendanceReportTabs
 
     protected function applyAttendanceReportTabDefaults(): void
     {
-        $today = now()->format('Y-m-d');
-
         if ($this->attendanceViewTab === self::ATTENDANCE_TAB_DAILY) {
-            $this->reportDay = $today;
+            // Daily date filter starts empty — no default day selected.
+            $this->reportDay = '';
         } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_MONTHLY) {
-            $this->calendarMonth = now()->format('Y-m');
-            $this->dateFrom = now()->startOfMonth()->format('Y-m-d');
-            $this->dateTo = $today;
+            // Monthly From / To / Month start empty — no auto-selected dates.
+            $this->calendarMonth = '';
+            $this->dateFrom = '';
+            $this->dateTo = '';
         }
     }
 
@@ -428,11 +453,13 @@ trait ManagesHrmsAttendanceReportTabs
     protected function applyDailyTabFilters(Builder $query): Builder
     {
         $today = now()->format('Y-m-d');
-        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay) ?? $today;
-        if ($day > $today) {
-            $day = $today;
+        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
+        if ($day !== null) {
+            if ($day > $today) {
+                $day = $today;
+            }
+            $query->whereDate('attendanceDate', $day);
         }
-        $query->whereDate('attendanceDate', $day);
 
         $this->applyAttendanceHierarchyScope($query);
 
@@ -454,10 +481,12 @@ trait ManagesHrmsAttendanceReportTabs
      */
     protected function applyMonthlyTabFilters(Builder $query): Builder
     {
-        $period = $this->resolvedMonthlyReportPeriod();
+        if ($this->hasMonthlyPeriodSelected()) {
+            $period = $this->resolvedMonthlyReportPeriod();
 
-        $query->whereDate('attendanceDate', '>=', $period['effectiveFrom'])
-            ->whereDate('attendanceDate', '<=', $period['effectiveTo']);
+            $query->whereDate('attendanceDate', '>=', $period['effectiveFrom'])
+                ->whereDate('attendanceDate', '<=', $period['effectiveTo']);
+        }
 
         $this->applyAttendanceHierarchyScope($query);
 
@@ -475,12 +504,22 @@ trait ManagesHrmsAttendanceReportTabs
     }
 
     /**
-     * AD reports: only attendance rows for employees in the manager hierarchy.
+     * AD portals: attendance rows for employment-type scoped employees.
      *
      * @param  Builder<HrmsAttendance>  $query
      */
     protected function applyAttendanceHierarchyScope(Builder $query): void
     {
+        $typeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
+        if ($typeCodes !== null) {
+            $query->whereHas(
+                'employee.employeeType',
+                fn (Builder $tq) => $tq->whereIn('hrms_employee_types.code', $typeCodes),
+            );
+
+            return;
+        }
+
         $hierarchyIds = HrmsAdPortalAccess::hierarchyEmployeeIds();
         if ($hierarchyIds === null) {
             return;
@@ -542,7 +581,7 @@ trait ManagesHrmsAttendanceReportTabs
      */
     protected function applyEmployeeSummaryFilters(Builder $query, string $dateFrom, string $dateTo): Builder
     {
-        HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query);
+        HrmsAdPortalAccess::constrainEmployeesQuery($query);
 
         if ($this->employeeFilter !== '') {
             $query->where('id', (int) $this->employeeFilter);

@@ -79,9 +79,14 @@ final class HrmsJobPosting
         return match ($status) {
             'open' => 'Published',
             'draft' => 'Draft',
-            'closed' => 'Closed',
-            'on_hold' => 'On hold',
-            default => ucfirst(str_replace('_', ' ', $status)),
+            default => 'Draft',
         };
+    }
+
+    public static function statusBadgeClass(string $status): string
+    {
+        return $status === 'open'
+            ? 'bg-primary/10 text-primary'
+            : 'bg-secondary/10 text-secondary';
     }
 }

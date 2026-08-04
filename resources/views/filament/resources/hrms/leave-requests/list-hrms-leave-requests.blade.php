@@ -1,61 +1,91 @@
-{{-- Leave requests: employee-scoped list; HR sees all + approve/reject modal --}}
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
-                <x-slot name="actions">
-                    @if(filled($createUrl ?? null))
-                        <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
-                    @endif
-                </x-slot>
-            </x-reusable-page-breadcrumb>
+{{-- Leave requests list — same header/box pattern as HRMS employees / org units --}}
+@php
+    $leavePaginator = $this->getTableRecords();
+    $hasActiveFilters = filled($this->listSearch)
+        || filled($this->sortColumn)
+        || filled($this->leaveTypeFilter);
+
+    $leaveTypeOptions = [['id' => '', 'name' => 'All types']];
+    if ($showHrFilters ?? false) {
+        foreach ($leaveTypeFilterOptions ?? collect() as $lt) {
+            $leaveTypeOptions[] = ['id' => (string) $lt->id, 'name' => $lt->name];
+        }
+    }
+@endphp
+
+<div>
+    <div class="main-content app-content">
+        <div class="container-fluid">
+            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
+                <div>
+                    <nav>
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
+                        </ol>
+                    </nav>
+                </div>
+                @if (filled($createUrl ?? null))
+                    <div class="btn-list">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary btn-wave">
+                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
+                        </a>
+                    </div>
+                @endif
+            </div>
 
             <x-alert
-                type="{{ $this->alertType ?? '' }}"
-                message="{{ $this->alertMessage ?? '' }}"
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-6">
+            <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
-                    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                        @php
-                            $leaveTypeOptions = [['id' => '', 'name' => 'All types']];
-                            if ($showHrFilters ?? false) {
-                                foreach ($leaveTypeFilterOptions ?? collect() as $lt) {
-                                    $leaveTypeOptions[] = ['id' => (string) $lt->id, 'name' => $lt->name];
-                                }
-                            }
-                        @endphp
-                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
-                            <x-hrms.list-filter-toolbar>
-                                <x-slot:fields>
-                                    @if($showHrFilters ?? false)
-                                        <x-hrms.list-filter-dropdown
+                    <div class="box">
+                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
+                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
+                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                @if ($showHrFilters ?? false)
+                                    <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                        <x-reusable-dropdown
                                             :options="$leaveTypeOptions"
+                                            valueField="id"
+                                            displayField="name"
                                             wireModel="leaveTypeFilter"
                                             placeholder="All types"
                                             searchPlaceholder="Search leave types..."
-                                            :compact="true"
+                                            :reactive="true"
+                                            colSpan=""
                                         />
-                                    @endif
-                                </x-slot:fields>
-                                <x-slot:actions>
-                                    <x-hrms.list-filter-search
+                                    </div>
+                                @endif
+                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
+                                    <input
+                                        type="search"
+                                        wire:model.live.debounce.300ms="listSearch"
+                                        class="form-control pr-12 w-full"
                                         placeholder="Search employee, type, reason..."
-                                        :compact="true"
-                                    />
-                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || filled($this->leaveTypeFilter)" />
-                                </x-slot:actions>
-                            </x-hrms.list-filter-toolbar>
-                        </x-hrms.list-box-header>
-                        <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
-                            @php
-                                $leavePaginator = $this->getTableRecords();
-                            @endphp
-                            <div class="data-table-wrapper hrms-leave-table-wrap table-bordered overflow-x-auto overflow-y-visible relative min-h-[120px]">
-                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-leave-table">
+                                        style="padding: 0.6rem 0.75rem !important;"
+                                    >
+                                </div>
+                                @if ($hasActiveFilters)
+                                    <button
+                                        type="button"
+                                        wire:click="resetFilters"
+                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
+                                        title="Reset all filters"
+                                    >
+                                        <i class="ri-refresh-line me-1"></i>Reset Filters
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="box-body">
+                            <div class="table-bordered overflow-x-hidden overflow-y-visible relative min-h-[120px]">
+                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover table-fixed w-full hrms-leave-requests-table">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employee')">
@@ -70,22 +100,10 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Type</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>Status</span>
-                                                    @if($this->getSortDirection('status') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('status') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 hrms-leave-cell-wrap hrms-leave-col-type">Type</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('startDate')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>From</span>
+                                                    <span>Date</span>
                                                     @if($this->getSortDirection('startDate') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('startDate') === 'desc')
@@ -95,20 +113,8 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('endDate')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>To</span>
-                                                    @if($this->getSortDirection('endDate') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('endDate') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
-                                            <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('totalDays')">
-                                                <div class="flex items-center justify-end gap-2">
+                                            <th class="text-center text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 hrms-leave-col-days" wire:click="sortTableColumn('totalDays')">
+                                                <div class="flex items-center justify-center gap-2">
                                                     <span>Days</span>
                                                     @if($this->getSortDirection('totalDays') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
@@ -119,13 +125,25 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Reason / details</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('createdAt')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 hrms-leave-cell-wrap hrms-leave-col-reason">Reason / details</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 hrms-leave-col-recorded" wire:click="sortTableColumn('createdAt')">
                                                 <div class="flex items-center gap-2">
                                                     <span>Recorded</span>
                                                     @if($this->getSortDirection('createdAt') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('createdAt') === 'desc')
+                                                        <i class="ri-arrow-down-s-line text-primary"></i>
+                                                    @else
+                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                    @endif
+                                                </div>
+                                            </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
+                                                <div class="flex items-center gap-2">
+                                                    <span>Status</span>
+                                                    @if($this->getSortDirection('status') === 'asc')
+                                                        <i class="ri-arrow-up-s-line text-primary"></i>
+                                                    @elseif($this->getSortDirection('status') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -150,8 +168,19 @@
                                                     'cancelled' => 'bg-slate-200 text-slate-700',
                                                     default => 'bg-secondary/10 text-secondary',
                                                 };
+                                                $lrCanView = \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canView($row);
+                                                $viewUrl = $lrCanView
+                                                    ? \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::getUrl('view', ['record' => $row])
+                                                    : null;
                                             @endphp
-                                            <tr wire:key="hrms-leave-row-{{ $row->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                            <tr
+                                                wire:key="hrms-leave-row-{{ $row->id }}"
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50{{ filled($viewUrl) ? ' cursor-pointer' : '' }}"
+                                                @if(filled($viewUrl))
+                                                    onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
+                                                    style="cursor: pointer;"
+                                                @endif
+                                            >
                                                 <td class="font-medium align-middle">
                                                     @php
                                                         $lrEmpName = $row->employee?->full_name ?? '';
@@ -161,25 +190,34 @@
                                                         <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $row->employee->employeeCode }}</div>
                                                     @endif
                                                 </td>
-                                                <td class="align-middle">
+                                                <td class="align-middle hrms-leave-cell-wrap hrms-leave-col-type !whitespace-normal break-words">
                                                     {{ \App\Support\HrmsLeaveNature::displayForLeaveRequest($row) }}
+                                                </td>
+                                                <td class="align-middle whitespace-nowrap">
+                                                    <div>From: {{ $row->startDate?->format('M j, Y') ?? '—' }}</div>
+                                                    <div class="mt-0.5">To: {{ $row->endDate?->format('M j, Y') ?? '—' }}</div>
+                                                </td>
+                                                <td class="text-center align-middle tabular-nums hrms-leave-col-days">{{ $row->totalDays ?? '—' }}</td>
+                                                <td class="text-sm align-middle hrms-leave-cell-wrap hrms-leave-col-reason !whitespace-normal break-words">{{ $row->reason ?? '—' }}</td>
+                                                <td class="align-middle hrms-leave-col-recorded">
+                                                    @php
+                                                        $recordedAt = $row->createdAt;
+                                                        $recordedBy = trim((string) ($row->recordedByName ?? ''));
+                                                    @endphp
+                                                    <div class="hrms-leave-recorded-date whitespace-nowrap">
+                                                        {{ $recordedAt ? $recordedAt->format('M j, Y') : '—' }}
+                                                    </div>
+                                                    @if($recordedBy !== '')
+                                                        <div class="text-xs text-slate-500 mt-0.5 hrms-leave-recorded-by break-words !whitespace-normal" title="{{ $recordedBy }}">
+                                                            by {{ $recordedBy }}
+                                                        </div>
+                                                    @endif
                                                 </td>
                                                 <td class="align-middle whitespace-nowrap">
                                                     <span class="badge {{ $badgeClass }}">{{ ucfirst($st ?: '—') }}</span>
                                                 </td>
-                                                <td class="align-middle whitespace-nowrap">{{ $row->startDate?->format('M j, Y') ?? '—' }}</td>
-                                                <td class="align-middle whitespace-nowrap">{{ $row->endDate?->format('M j, Y') ?? '—' }}</td>
-                                                <td class="text-end align-middle tabular-nums">{{ $row->totalDays ?? '—' }}</td>
-                                                <td class="text-sm align-middle max-w-[12rem] truncate" title="{{ $row->reason ?? '' }}">{{ $row->reason ?? '—' }}</td>
-                                                <td class="text-sm text-textmuted">
-                                                    {{ $row->createdAt?->format('M j, Y') ?? '—' }}
-                                                    @if(filled($row->recordedByName))
-                                                        <div class="text-xs text-slate-500 mt-0.5">by {{ $row->recordedByName }}</div>
-                                                    @endif
-                                                </td>
-                                                <td class="align-middle">
+                                                <td class="align-middle" @if(filled($viewUrl)) onclick="event.stopPropagation()" @endif>
                                                     @php
-                                                        $lrCanView = \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canView($row);
                                                         $lrCanEdit = \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canEdit($row);
                                                         $lrCanApprove = \App\Support\Hrms::ability(auth()->user(), 'leave.approve') && $row->status === 'pending';
                                                         $lrIsOwnPending = $row->status === 'pending'
@@ -197,7 +235,7 @@
                                                         <x-hrms.table-row-actions :dropdown-id="'dropdownLeave'.$row->id">
                                                             @if($lrCanView)
                                                                 <li>
-                                                                    <a href="{{ \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::getUrl('view', ['record' => $row]) }}" class="ti-dropdown-item">
+                                                                    <a href="{{ $viewUrl }}" class="ti-dropdown-item">
                                                                         <i class="ri-eye-line me-2"></i>{{ __('View') }}
                                                                     </a>
                                                                 </li>
@@ -251,7 +289,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="9" class="text-center py-4">
+                                                <td colspan="8" class="text-center py-4">
                                                     <p class="text-muted mb-0">No leave requests found.</p>
                                                 </td>
                                             </tr>
@@ -303,8 +341,8 @@
                     placeholder="{{ $this->reviewAction === 'approve' ? 'Optional note' : 'Reason for rejection' }}"
                 ></textarea>
                 <div class="flex justify-end gap-2">
-                    <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeReview">Close</button>
-                    <button type="button" class="ti-btn ti-btn-primary !border-0 btn-wave" wire:click="confirmReview">
+                    <button type="button" class="ti-btn ti-btn-outline-primary btn-wave" wire:click="closeReview">Close</button>
+                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="confirmReview">
                         Confirm
                     </button>
                 </div>
@@ -326,7 +364,7 @@
                     placeholder="Optional note (reason / reference)"
                 ></textarea>
                 <div class="flex justify-end gap-2">
-                    <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeCancelModal">Back</button>
+                    <button type="button" class="ti-btn ti-btn-outline-primary btn-wave" wire:click="closeCancelModal">Back</button>
                     <button type="button" class="ti-btn ti-btn-danger btn-wave" wire:click="confirmCancel">
                         Confirm cancel
                     </button>

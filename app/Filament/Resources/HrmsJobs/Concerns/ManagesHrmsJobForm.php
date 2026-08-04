@@ -21,7 +21,7 @@ trait ManagesHrmsJobForm
         $this->data['location'] = $this->data['location'] ?? 'Islamabad (HQ)';
         $this->data['employmentType'] = $this->data['employmentType'] ?? 'Regular';
         $this->data['experienceLevel'] = $this->data['experienceLevel'] ?? 'Mid level';
-        $this->data['closesAt'] = $this->data['closesAt'] ?? now()->addDays(30)->format('Y-m-d');
+        $this->data['closesAt'] = $this->data['closesAt'] ?? now()->addDays(30)->format('d-m-Y');
         $this->data['summary'] = $this->data['summary'] ?? '';
         $this->data['description'] = $this->data['description'] ?? '';
         $this->data['responsibilities'] = $this->data['responsibilities'] ?? '';
@@ -64,7 +64,7 @@ trait ManagesHrmsJobForm
             'minimumExperienceYears' => filled($this->data['minimumExperienceYears'] ?? null)
                 ? (int) $this->data['minimumExperienceYears']
                 : null,
-            'closesAt' => $this->data['closesAt'] ?? null,
+            'closesAt' => $this->normalizeJobDateToYmd($this->data['closesAt'] ?? null),
             'positionsCount' => max(1, (int) ($this->data['positionsCount'] ?? 1)),
             'status' => $status,
             'publishChannelJobPortal' => (bool) ($this->data['publishChannelJobPortal'] ?? false),
@@ -78,7 +78,7 @@ trait ManagesHrmsJobForm
         $rules = [
             'data.title' => ['required', 'string', 'max:150'],
             'data.bps' => ['required', 'string', 'max:20'],
-            'data.closesAt' => ['required', 'date'],
+            'data.closesAt' => ['required', 'string'],
             'data.summary' => ['nullable', 'string'],
             'data.responsibilities' => ['nullable', 'string'],
             'data.requirements' => ['nullable', 'string'],
@@ -95,6 +95,12 @@ trait ManagesHrmsJobForm
         ];
 
         $this->validate($rules);
+
+        if ($this->normalizeJobDateToYmd($this->data['closesAt'] ?? null) === null) {
+            throw ValidationException::withMessages([
+                'data.closesAt' => 'Enter a valid closing date (dd-mm-yyyy).',
+            ]);
+        }
 
         if (! $publishing) {
             return;
@@ -120,6 +126,44 @@ trait ManagesHrmsJobForm
 
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (employee / org-unit create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        return [
+            'title' => 'Job title',
+            'bps' => 'BPS scale',
+            'positionsCount' => 'Vacancies',
+            'closesAt' => 'Closing date',
+        ];
+    }
+
+    protected function normalizeJobDateToYmd(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $s = trim((string) $value);
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $s)) {
+            return $s;
+        }
+
+        if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $s, $m)) {
+            return "{$m[3]}-{$m[2]}-{$m[1]}";
+        }
+
+        try {
+            return \Carbon\Carbon::parse($s)->format('Y-m-d');
+        } catch (\Throwable) {
+            return null;
         }
     }
 

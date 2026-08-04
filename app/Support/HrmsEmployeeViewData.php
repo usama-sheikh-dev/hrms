@@ -29,6 +29,7 @@ final class HrmsEmployeeViewData
             'educations.qualification',
             'houseRequisitions',
             'medicalReimbursements',
+            'deathCases',
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',

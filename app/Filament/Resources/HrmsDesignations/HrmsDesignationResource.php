@@ -107,7 +107,7 @@ class HrmsDesignationResource extends Resource
         }
 
         $body = filled($name)
-            ? 'You marked "'.$name.'" as inactive.'
+            ? 'You marked '.$name.' as inactive.'
             : 'This designation was marked as inactive.';
 
         return Notification::make()

@@ -156,12 +156,42 @@ class HrmsHierarchyDemoLoginSeeder extends Seeder
                 'HrmsHierarchyDemoLoginSeeder',
                 $employeeTypeId,
             );
+            $this->grantNvqfSwitcherRolesForPortalAdmins();
         } finally {
             HrmsEmployee::$skipDesignationPlacementValidation = $previousSkip;
         }
 
         $this->purgeNonPortalSystemLogins();
         $this->purgeNonPortalEmployees();
+    }
+
+    /**
+     * Switch System dropdown only lists other NVQF apps the user has active roles on.
+     * Demo portal accounts are HRMS-only by default — grant admin roles on sibling systems
+     * so local SSO switching works (same pattern as multi-system users in nvqf_main_db).
+     */
+    private function grantNvqfSwitcherRolesForPortalAdmins(): void
+    {
+        if (! Schema::hasTable('sys_user_roles') || ! Schema::hasTable('sys_roles') || ! Schema::hasTable('login')) {
+            return;
+        }
+
+        $roleMap = [
+            1 => 'REG_SUPER_ADMIN',
+            2 => 'INST_REG_SUPER_ADMIN',
+            3 => 'QDS_NAVTTC_MANAGER',
+            4 => 'AMS_ADMIN',
+        ];
+
+        $uids = DB::table('login')
+            ->whereIn('username', self::PORTAL_USERNAMES)
+            ->pluck('loginId');
+
+        foreach ($uids as $uid) {
+            foreach ($roleMap as $systemId => $roleCode) {
+                $this->assignDemoUserRole((int) $uid, $roleCode, (int) $systemId, 'HrmsHierarchyDemoLoginSeeder:switcher');
+            }
+        }
     }
 
     /**

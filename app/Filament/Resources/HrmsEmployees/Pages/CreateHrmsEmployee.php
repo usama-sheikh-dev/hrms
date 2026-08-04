@@ -6,12 +6,15 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+use App\Models\HrmsEmployeeType;
+use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeAppointmentPeriodWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
@@ -23,6 +26,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
+use Illuminate\Validation\Rule;
 use Livewire\WithFileUploads;
 
 class CreateHrmsEmployee extends CreateRecord
@@ -44,17 +48,197 @@ class CreateHrmsEmployee extends CreateRecord
         return 'layouts.filament-master';
     }
 
+    public function mount(): void
+    {
+        parent::mount();
+
+        $options = HrmsAdPortalAccess::employmentTypeSelectOptions();
+        $preferred = HrmsEmployeeType::defaultEmploymentDetailTypeId();
+        $defaultType = ($preferred !== null && array_key_exists($preferred, $options))
+            ? $preferred
+            : (array_key_first($options) !== null ? (int) array_key_first($options) : null);
+
+        $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? $defaultType;
+        $this->data['maritalStatus'] = $this->data['maritalStatus'] ?? null;
+        $this->data['status'] = $this->data['status'] ?? 'active';
+
+        if (HrmsEmployeeForm::isContractEmploymentType($this->data['employeeTypeId'] ?? null)) {
+            if (HrmsEmployeeForm::isContractSpps($this->data['employeeTypeId'] ?? null)) {
+                $this->data['contractScheme'] = $this->data['contractScheme'] ?? 'spps';
+            } else {
+                $this->data['contractScheme'] = $this->data['contractScheme'] ?? 'psdp';
+            }
+            $this->data['initialContractPeriodMonths'] = $this->data['initialContractPeriodMonths'] ?? 12;
+        }
+
+        if (HrmsEmployeeForm::isDeputationEmploymentType($this->data['employeeTypeId'] ?? null)) {
+            $this->data['initialDeputationPeriodYears'] = $this->data['initialDeputationPeriodYears'] ?? 3;
+        }
+
+        if (
+            HrmsEmployeeForm::isResourcePersonEmploymentType($this->data['employeeTypeId'] ?? null)
+            || HrmsEmployeeForm::isShortTermEmploymentType($this->data['employeeTypeId'] ?? null)
+        ) {
+            $this->data['resourcePersonTermDays'] = $this->data['resourcePersonTermDays'] ?? 89;
+        }
+    }
+
     public function form(Schema $schema): Schema
     {
+        // Fields render in custom Blade (same pattern as org-unit / deputy-directors create).
         return $schema
-            ->components(
-                collect(HrmsEmployeeForm::configure($schema)->getComponents())
-                    ->map(function (Component $component): Component {
-                        return $component->columnSpanFull();
-                    })
-                    ->all()
-            )
+            ->components([
+                View::make('filament.resources.hrms.employees.employee-form-fields'),
+            ])
             ->columns(1);
+    }
+
+    /**
+     * @return array{0: callable(string, mixed): void, 1: callable(string): mixed}
+     */
+    protected function dataSetGet(): array
+    {
+        $set = function (string $key, mixed $value): void {
+            data_set($this->data, $key, $value);
+        };
+
+        $get = function (string $key): mixed {
+            return data_get($this->data, $key);
+        };
+
+        return [$set, $get];
+    }
+
+    public function updatedDataMaritalStatus(mixed $value): void
+    {
+        if ($value !== 'married') {
+            $this->data['spouseName'] = null;
+            $this->data['spouseInService'] = null;
+            $this->data['spouseDepartment'] = null;
+            $this->data['spouseCity'] = null;
+        }
+    }
+
+    public function updatedDataSpouseInService(mixed $value): void
+    {
+        if ($value !== 'yes') {
+            $this->data['spouseDepartment'] = null;
+            $this->data['spouseCity'] = null;
+        }
+    }
+
+    public function updatedDataDualNationality(mixed $value): void
+    {
+        if ($value !== 'yes') {
+            $this->data['dualNationalityCountry'] = null;
+        }
+    }
+
+    public function updatedDataDomicileProvinceId(): void
+    {
+        $this->data['domicileDistrictId'] = null;
+    }
+
+    public function updatedDataEmployeeTypeId(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+
+        $set('projectId', null);
+        $set('contractScheme', null);
+        $set('designationId', null);
+        $set('payScaleGrade', null);
+        $set('quotaId', null);
+        $set('governmentServiceEntryDate', null);
+        $set('joiningDate', null);
+        $set('previousDepartmentName', null);
+        $set('previousDesignationWithBps', null);
+        $set('initialDeputationPeriodYears', null);
+        $set('deputationCompletionDate', null);
+        $set('firstTimePostingInNavttc', null);
+        $set('deputationTermNumber', null);
+        $set('deputationFileNo', null);
+        $set('initialContractPeriodMonths', null);
+        $set('contractInitialExpiryDate', null);
+        $set('resourcePersonTermDays', null);
+        $set('resourcePersonExpiryDate', null);
+        $set('dateOfRetirement', null);
+
+        HrmsEmployeeForm::syncAppointmentTerms($set, $get);
+        HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
+
+        if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
+            $set('initialDeputationPeriodYears', 3);
+            HrmsEmployeeForm::syncDeputationDates($set, $get);
+        }
+
+        if (HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
+            if (HrmsEmployeeForm::isContractSpps($get('employeeTypeId'))) {
+                $set('contractScheme', 'spps');
+            } else {
+                $set('contractScheme', 'psdp');
+            }
+            $set('initialContractPeriodMonths', 12);
+            HrmsEmployeeForm::syncContractDates($set, $get);
+        }
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))) {
+            $set('resourcePersonTermDays', 89);
+            HrmsEmployeeForm::syncFixedTermDates($set, $get);
+        }
+
+        if (HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))) {
+            $set('resourcePersonTermDays', 89);
+            HrmsEmployeeForm::syncFixedTermDates($set, $get);
+        }
+    }
+
+    public function updatedDataProjectId(): void
+    {
+        $this->data['designationId'] = null;
+        $this->data['payScaleGrade'] = null;
+    }
+
+    public function updatedDataDesignationId(mixed $value): void
+    {
+        [$set] = $this->dataSetGet();
+        HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
+    }
+
+    public function updatedDataDateOfBirth(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncAppointmentTerms($set, $get);
+        HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
+        HrmsEmployeeForm::syncDeputationDates($set, $get);
+    }
+
+    public function updatedDataJoiningDate(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncAppointmentTerms($set, $get);
+        HrmsEmployeeForm::syncDeputationDates($set, $get);
+        HrmsEmployeeForm::syncContractDates($set, $get);
+        HrmsEmployeeForm::syncFixedTermDates($set, $get);
+    }
+
+    public function updatedDataInitialDeputationPeriodYears(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncDeputationDates($set, $get);
+    }
+
+    public function updatedDataInitialContractPeriodMonths(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncContractDates($set, $get);
+    }
+
+    public function updatedDataFirstTimePostingInNavttc(mixed $value): void
+    {
+        if ($value !== 'no') {
+            $this->data['deputationTermNumber'] = null;
+            $this->data['deputationFileNo'] = null;
+        }
     }
 
     protected function getCreatedNotification(): ?Notification
@@ -64,7 +248,37 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        // Custom Blade binds to $this->data; merge so create still works without Filament field components.
+        $data = array_merge($this->data ?? [], $data);
+
         unset($data['pendingDocuments']);
+
+        foreach ([
+            'dateOfBirth',
+            'governmentServiceEntryDate',
+            'joiningDate',
+            'dateOfRetirement',
+            'deputationCompletionDate',
+            'contractInitialExpiryDate',
+            'resourcePersonExpiryDate',
+        ] as $dateKey) {
+            if (array_key_exists($dateKey, $data)) {
+                $data[$dateKey] = HrmsEmployeeForm::toStorageDate($data[$dateKey] ?? null);
+            }
+        }
+
+        if (filled($data['cnic'] ?? null)) {
+            $data['cnic'] = HrmsEmployeePersonalInfoRules::normalizeCnic((string) $data['cnic']);
+        }
+        if (filled($data['phone'] ?? null)) {
+            $data['phone'] = HrmsEmployeePersonalInfoRules::normalizeMobile((string) $data['phone']);
+        }
+        if (filled($data['officePhone'] ?? null)) {
+            $data['officePhone'] = HrmsEmployeePersonalInfoRules::normalizeOfficePhone((string) $data['officePhone']);
+        }
+        if (filled($data['emergencyContactNumber'] ?? null)) {
+            $data['emergencyContactNumber'] = HrmsEmployeePersonalInfoRules::normalizeMobile((string) $data['emergencyContactNumber']);
+        }
 
         if (! HrmsAdPortalAccess::canManageEmployeeTypeId($data['employeeTypeId'] ?? null)) {
             abort(403, __('You cannot create employees of this employment type.'));
@@ -95,19 +309,15 @@ class CreateHrmsEmployee extends CreateRecord
             $data['deputationFileNo'] = null;
         }
 
-        // Extension is handled via employee Actions → Extension card (appointment_periods).
         if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
             && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
             $data['projectId'] = null;
         } elseif (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['contractScheme'] = null;
-            // Keep selected Short Term project (PMYSDP and future projects).
         } elseif (($data['contractScheme'] ?? null) === 'spps') {
             $data['projectId'] = null;
-        } elseif (($data['contractScheme'] ?? null) === 'psdp') {
-            // keep project
-        } else {
+        } elseif (($data['contractScheme'] ?? null) !== 'psdp') {
             $data['contractScheme'] = null;
             $data['projectId'] = null;
         }
@@ -151,18 +361,100 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected function afterCreate(): void
     {
-        if ($this->record) {
-            HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
-
-            app(HrmsEmployeeNotificationService::class)->notifyEmployeeCreated($this->record);
+        if (! $this->record) {
+            return;
         }
+
+        HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
+
+        $credentials = HrmsEmployeeLoginProvisioner::pullLastCredentials();
+        if ($credentials === null && ! filled($this->record->uid)) {
+            try {
+                $credentials = app(HrmsEmployeeLoginProvisioner::class)
+                    ->provisionIfNeeded($this->record);
+            } catch (\Throwable) {
+                $credentials = null;
+            }
+        }
+
+        app(HrmsEmployeeNotificationService::class)->notifyEmployeeCreated(
+            $this->record,
+            $credentials !== null
+                ? [
+                    'username' => $credentials['username'],
+                    'password' => $credentials['password'],
+                ]
+                : null,
+        );
     }
 
     protected function beforeValidate(): void
     {
-        $roleCode = $this->data['roleLevelCode'] ?? null;
+        $typeId = $this->data['employeeTypeId'] ?? null;
+        $isRegular = HrmsEmployeeForm::isRegularEmploymentType($typeId);
+        $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
+        $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
+        $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
+        $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
+        $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $this->data['contractScheme'] ?? null);
 
-        // Employment information (role / organogram) is temporarily commented out.
+        $rules = [
+            'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
+            'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
+            'data.email' => ['required', 'email', 'max:150', Rule::unique('hrms_employees', 'email')],
+            'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
+            'data.emergencyContactNumber' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
+            'data.cnic' => HrmsEmployeePersonalInfoRules::cnicRules(),
+            'data.dateOfBirth' => ['required', 'string'],
+            'data.domicileProvinceId' => ['required'],
+            'data.gender' => ['required', Rule::in(['male', 'female', 'other'])],
+            'data.bloodGroup' => ['required'],
+            'data.address' => ['required', 'string', 'max:'.HrmsEmployeePersonalInfoRules::ADDRESS_MAX],
+            'data.employeeTypeId' => ['required'],
+        ];
+
+        if (($this->data['maritalStatus'] ?? null) === 'married' && ($this->data['spouseInService'] ?? null) === 'yes') {
+            $rules['data.spouseDepartment'] = ['required', 'string', 'max:250'];
+        }
+
+        if (($this->data['dualNationality'] ?? null) === 'yes') {
+            $rules['data.dualNationalityCountry'] = ['required', 'string', 'max:100'];
+        }
+
+        if ($isRegular || $isDeputation || $isContract || $isResource || $isShortTerm) {
+            $rules['data.designationId'] = ['required'];
+            $rules['data.joiningDate'] = ['required', 'string'];
+        }
+
+        if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
+            $rules['data.payScaleGrade'] = ['required', 'string'];
+        }
+
+        if ($isRegular) {
+            $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
+            $rules['data.quotaId'] = ['required'];
+        }
+
+        if ($isPsdp || $isShortTerm) {
+            $rules['data.projectId'] = ['required'];
+        }
+
+        if ($isDeputation) {
+            $rules['data.initialDeputationPeriodYears'] = ['required'];
+            $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
+            if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
+                $rules['data.deputationTermNumber'] = ['required'];
+                $rules['data.deputationFileNo'] = ['required', 'string', 'max:100'];
+            }
+        }
+
+        if ($isContract) {
+            $rules['data.initialContractPeriodMonths'] = ['required'];
+        }
+
+        $this->validate($rules);
+
+        $roleCode = $this->data['roleLevelCode'] ?? null;
         if (! filled($roleCode)) {
             return;
         }
@@ -170,7 +462,7 @@ class CreateHrmsEmployee extends CreateRecord
         $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+            if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
                 $message = NavttcHqHierarchy::validateSelection(
                     $roleCode,
                     $this->data['navttcWing'] ?? null,
@@ -188,7 +480,7 @@ class CreateHrmsEmployee extends CreateRecord
             return;
         }
 
-        if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+        if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
             $message = HrmsEmployeeRoleOrgPlacement::validateSelection(
                 $roleCode,
                 $this->data['orgWingId'] ?? null,
@@ -211,24 +503,6 @@ class CreateHrmsEmployee extends CreateRecord
         return HrmsEmployeeResource::getUrl('index');
     }
 
-    protected function getCreateFormAction(): \Filament\Actions\Action
-    {
-        return parent::getCreateFormAction()
-            ->label('Create')
-            ->extraAttributes([
-                'class' => 'ti-btn ti-btn-primary-full !border-0 btn-wave',
-            ]);
-    }
-
-    protected function getCancelFormAction(): \Filament\Actions\Action
-    {
-        return parent::getCancelFormAction()
-            ->label('Cancel')
-            ->extraAttributes([
-                'class' => 'ti-btn ti-btn-secondary btn-wave',
-            ]);
-    }
-
     /**
      * @return array<\Filament\Actions\Action | \Filament\Actions\ActionGroup>
      */
@@ -239,10 +513,85 @@ class CreateHrmsEmployee extends CreateRecord
 
     public function getFormActionsContentComponent(): Component
     {
-        return View::make('filament.resources.hrms.employees.partials.employee-create-form-footer')
-            ->extraAttributes([
-                'class' => 'fi-hrms-employee-form-footer w-full',
-            ]);
+        return View::make('filament.resources.hrms.orgunits.partials.org-unit-create-form-footer')
+            ->extraAttributes(['class' => 'fi-hrms-employee-form-footer w-full hidden']);
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (org-unit / deputy-directors create pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        $typeId = $this->data['employeeTypeId'] ?? null;
+        $isRegular = HrmsEmployeeForm::isRegularEmploymentType($typeId);
+        $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
+        $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
+        $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
+        $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
+        $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $this->data['contractScheme'] ?? null);
+
+        $fields = [
+            'fullName' => 'Full Name',
+            'maritalStatus' => 'Marital status',
+            'email' => 'Email Address (Personal)',
+            'phone' => 'Mobile Number',
+            'emergencyContactNumber' => 'Emergency contact number',
+            'cnic' => 'CNIC No.',
+            'dateOfBirth' => 'Date of Birth',
+            'domicileProvinceId' => 'Domicile (Province)',
+            'gender' => 'Gender',
+            'bloodGroup' => 'Blood group',
+            'address' => 'Residential/Postal Address',
+            'employeeTypeId' => 'Type of Employment',
+        ];
+
+        if (($this->data['maritalStatus'] ?? null) === 'married' && ($this->data['spouseInService'] ?? null) === 'yes') {
+            $fields['spouseDepartment'] = 'Name of department with city';
+        }
+
+        if (($this->data['dualNationality'] ?? null) === 'yes') {
+            $fields['dualNationalityCountry'] = 'Name of the Country';
+        }
+
+        if ($isPsdp || $isShortTerm) {
+            $fields['projectId'] = 'Project Name';
+        }
+
+        if ($isRegular || $isDeputation || $isContract || $isResource || $isShortTerm) {
+            $fields['designationId'] = $isDeputation ? 'Deputation against the post of' : 'Designation';
+            $fields['joiningDate'] = 'Date of joining in NAVTTC';
+        }
+
+        if ($isRegular) {
+            $fields['governmentServiceEntryDate'] = 'Date of Entry into Government Service';
+            $fields['quotaId'] = 'Quota';
+        }
+
+        if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
+            $fields['payScaleGrade'] = $isDeputation ? 'Pay Scale Grade in NAVTTC' : 'Pay Scale Grade';
+        }
+
+        if ($isDeputation) {
+            $fields['initialDeputationPeriodYears'] = 'Initial deputation period (in years)';
+            $fields['firstTimePostingInNavttc'] = 'Whether it is first time posting in NAVTTC?';
+            if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
+                $fields['deputationTermNumber'] = 'Term';
+                $fields['deputationFileNo'] = 'File No.';
+            }
+        }
+
+        if ($isContract) {
+            $fields['initialContractPeriodMonths'] = 'Initial Contract period (in months)';
+        }
+
+        return $fields;
+    }
+
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-employee-form']);
     }
 
     /**
@@ -251,7 +600,7 @@ class CreateHrmsEmployee extends CreateRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Employee';
+        $plural = $resource::getPluralModelLabel() ?? 'Employees';
 
         return [
             'sectionLabel' => $plural,

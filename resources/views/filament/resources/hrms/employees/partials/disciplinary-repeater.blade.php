@@ -14,29 +14,23 @@
                 @endphp
                 <div wire:key="disciplinary-row-{{ $key }}" class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                        <div>
-                            <label class="ti-form-label text-xs mb-1">{{ __('Type of Penalty') }} <span class="text-danger">*</span></label>
-                            <select wire:model.live="disciplinaryRows.{{ $key }}.penaltyType" class="form-control w-full text-sm">
-                                <option value="">{{ __('Select type') }}</option>
-                                @foreach($typeOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            @error('disciplinaryRows.'.$key.'.penaltyType')
-                                <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <div>
-                            <label class="ti-form-label text-xs mb-1">{{ __('Penalty') }} <span class="text-danger">*</span></label>
-                            <select wire:model.blur="disciplinaryRows.{{ $key }}.penalty" class="form-control w-full text-sm">
-                                <option value="">{{ __('Select penalty') }}</option>
-                                @foreach($penaltyOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            @error('disciplinaryRows.'.$key.'.penalty')
-                                <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                            @enderror
+                        <x-hrms.form-select-field
+                            wireModel="disciplinaryRows.{{ $key }}.penaltyType"
+                            :label="__('Type of Penalty')"
+                            :required="true"
+                            :errorKey="'disciplinaryRows.'.$key.'.penaltyType'"
+                            colSpan="col-span-12"
+                            :options="$typeOptions"
+                        />
+                        <div wire:key="disciplinary-row-{{ $key }}-penalty-{{ md5((string) ($row['penaltyType'] ?? '')) }}" class="col-span-12">
+                            <x-hrms.form-select-field
+                                wireModel="disciplinaryRows.{{ $key }}.penalty"
+                                :label="__('Penalty')"
+                                :required="true"
+                                :errorKey="'disciplinaryRows.'.$key.'.penalty'"
+                                colSpan="col-span-12"
+                                :options="$penaltyOptions"
+                            />
                         </div>
                         <div>
                             <label class="ti-form-label text-xs mb-1">{{ __('Date of Penalty') }} <span class="text-danger">*</span></label>

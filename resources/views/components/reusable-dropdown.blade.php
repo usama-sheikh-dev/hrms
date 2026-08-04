@@ -17,7 +17,8 @@
     'alpineModel' => null, // Alpine model expression for Alpine-only forms (e.g., 'room.classroom_floor')
     'alpineName' => null,  // Alpine expression for dynamic name (e.g., `classrooms[${index}][classroom_floor]`)
     'infoText' => null, // Optional help text for info icon tooltip
-    'size' => 'default', // default | toolbar (matches HRMS list filter multiselect height)
+    /** Server-side value so Alpine shows the label before wire:model.defer hydrates the hidden input */
+    'initialValue' => null,
 ])
 
 @php
@@ -36,28 +37,21 @@
 @endphp
 
 <div @if($colSpan) class="{{ $colSpan }}" @endif>
-    @if($label && $size === 'toolbar')
-        <label class="ti-form-label">
-            {{ $label }}
-            @if($required)
-                <span class="text-danger">*</span>
-            @endif
-        </label>
-    @endif
-    <div @class(['relative w-full', $size === 'toolbar' ? 'hrms-list-filter-select-control' : ''])
-        x-data="reusableDropdown({
-            componentId: @js($wireModel ? $componentId : null),
-            wireModel: @js($wireModel),
-            selectedValue: null,
-            alpineModel: @js($alpineModel),
-            options: @js($options),
-            valueField: @js($valueField),
-            displayField: @js($displayField),
-            subDisplayField: @js($subDisplayField),
-            initialDisabled: @js($disabled)
-        })"
-        x-init="init()">
-    @if($label && $size !== 'toolbar')
+<div class="relative" 
+    x-data="reusableDropdown({
+        componentId: @js($wireModel ? $componentId : null),
+        wireModel: @js($wireModel),
+        selectedValue: @js($initialValue),
+        alpineModel: @js($alpineModel),
+        options: @js($options),
+        valueField: @js($valueField),
+        displayField: @js($displayField),
+        subDisplayField: @js($subDisplayField),
+        initialDisabled: @js($disabled),
+        reactive: @js($reactive)
+    })" 
+    x-init="init()">
+    @if($label)
         <label class="ti-form-label">
             {{ $label }}
             @if($infoText)
@@ -68,24 +62,16 @@
             @endif
         </label>
     @endif
-
+    
     <button 
         type="button"
         @click.stop="toggleDropdown()"
         :disabled="isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null"
-        @if($size === 'toolbar')
-            style="box-sizing: border-box; min-height: 2.25rem; padding: 0 0.5rem !important;"
-            class="w-full form-control text-left flex items-center justify-between gap-2 overflow-hidden bg-white border border-defaultborder dark:border-defaultborder/10 dark:bg-bodybg rounded"
-        @else
-            style="box-sizing: border-box; height: 38px; min-height: 38px; max-height: 38px; padding: 0 0.75rem !important;"
-            class="w-full form-control text-left flex items-center gap-2 overflow-hidden bg-white border border-defaultborder dark:border-defaultborder/10 dark:bg-bodybg"
-        @endif
+        style="box-sizing: border-box; height: 38px; min-height: 38px; max-height: 38px; padding: 0 0.75rem !important;"
+        class="w-full form-control text-left flex items-center gap-2 overflow-hidden bg-white border border-defaultborder dark:border-defaultborder/10 dark:bg-bodybg"
         :class="{ 'border-primary': isOpen, 'border-danger': hasError || @js($errors->has($errorKey ?? $wireModel)), 'opacity-70 cursor-not-allowed': isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null }"
     >
-        <span @class([
-            'min-w-0 flex-1 truncate text-start text-defaulttextcolor dark:text-white',
-            $size === 'toolbar' ? 'px-2 py-0.5 text-sm text-textmuted' : 'leading-none',
-        ]) x-text="selectedTitle || @js($placeholder)"></span>
+        <span class="min-w-0 flex-1 truncate text-start leading-none text-defaulttextcolor dark:text-white" x-text="selectedTitle || @js($placeholder)"></span>
         <svg class="h-4 w-4 shrink-0 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
         </svg>
@@ -99,16 +85,13 @@
     
     <div 
         :id="'dropdownMenu-' + domId"
-        class="absolute w-full bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 rounded shadow-lg"
+        class="w-full bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 rounded shadow-lg"
         :class="{
-            'mt-2 mb-0': !showAbove,
-            'mb-2 mt-0': showAbove
+            'absolute': !floatingMenu,
+            'mt-2 mb-0': !floatingMenu && !showAbove,
+            'mb-2 mt-0': !floatingMenu && showAbove
         }"
-        :style="{
-            bottom: showAbove ? '100%' : 'auto',
-            top: showAbove ? 'auto' : '100%',
-            zIndex: isOpen ? '9999' : '9999'
-        }"
+        :style="menuPanelStyle + (showAbove && !floatingMenu ? '; bottom: 100%; top: auto;' : (!floatingMenu ? '; top: 100%; bottom: auto;' : ''))"
         x-show="isOpen"
         x-cloak
         x-transition:enter="transition ease-out duration-100"
@@ -117,7 +100,8 @@
         x-transition:leave="transition ease-in duration-75"
         x-transition:leave-start="transform opacity-100 scale-100"
         x-transition:leave-end="transform opacity-0 scale-95"
-        style="display: none; position: absolute !important; z-index: 9999 !important;"
+        style="display: none; z-index: 9999;"
+        @click.stop
     >
         <input 
             type="text" 
@@ -157,12 +141,16 @@
             <input type="hidden" wire:model.defer="{{ $wireModel }}" name="{{ $name }}" x-ref="hiddenInput">
         @endif
     @else
+        {{-- alpineModel: x-model only (avoid :value fighting nested parent bindings). --}}
         <input
             type="hidden"
             x-ref="hiddenInput"
-            @if(!empty($alpineModel)) x-model="{{ $alpineModel }}" @endif
+            @if(!empty($alpineModel))
+                x-model="{{ $alpineModel }}"
+            @else
+                :value="selectedValue"
+            @endif
             @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}" @elseif(!empty($name)) name="{{ $name }}" @endif
-            :value="selectedValue"
         >
     @endif
     </div>

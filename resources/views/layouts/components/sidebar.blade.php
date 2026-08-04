@@ -38,6 +38,7 @@
                             <a href="{{ \App\Support\HrmsRouting::pageUrl('dashboard') }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.dashboard') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="dashboard" />
                                 <span class="side-menu__label">{{ __('Dashboard') }}</span>
+                                <span class="nav-count">{{ __('Live') }}</span>
                             </a>
                         </li>
 
@@ -68,48 +69,66 @@
                             </li>
                         @endif
                     @else
+                    @php
+                        $isAdPortalUser = $canHrms && \App\Support\HrmsAdPortalAccess::isAssistantDirector($sidebarUser);
+                        $showOrgNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser);
+                        $showEmployeeNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read');
+                        $showHouseReqNav = $canHrms && $isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageHouseRequisition($sidebarUser);
+                        $showMedicalNav = $canHrms && $isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement($sidebarUser);
+                        $showAttendanceNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser);
+                        $showLeaveNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser);
+                        $showJobsNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser);
+                        $showKnowledgeHubAdmin = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_KNOWLEDGE_HUB', 'read');
+                        $showKnowledgeHubSelf = ! $showKnowledgeHubAdmin && \App\Filament\Pages\MyHrmsKnowledgeHub::canAccess();
+                        $showReportsNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_REPORTS', 'read');
+                        $showSettingsNav = $canHrms && \App\Support\HrmsSettingsNav::userCanSeeAny();
+
+                        $showWorkforceSection = $showEmployeeNav || $showHouseReqNav || $showMedicalNav || $showAttendanceNav || $showLeaveNav;
+                        $showTalentSection = $showJobsNav || $showKnowledgeHubAdmin || $showKnowledgeHubSelf;
+                        $showInsightsSection = $showReportsNav || $showSettingsNav;
+                    @endphp
+
+                    {{-- Overview: Dashboard, Organization --}}
                     <li class="slide__category slide__category--accent-overview"><span class="category-name">{{ __('Overview') }}</span></li>
 
                     <li class="slide {{ request()->routeIs('filament.admin.pages.dashboard') ? 'active' : '' }}">
                         <a href="{{ \App\Support\HrmsRouting::pageUrl('dashboard') }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.dashboard') ? 'active' : '' }}">
                             <x-hrms.sidebar-icon name="dashboard" />
                             <span class="side-menu__label">{{ __('Dashboard') }}</span>
+                            <span class="nav-count">{{ __('Live') }}</span>
                         </a>
                     </li>
 
-                    @if($canHrms)
-                        @php
-                            $isAdPortalUser = \App\Support\HrmsAdPortalAccess::isAssistantDirector($sidebarUser);
-                        @endphp
-
-                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser))
+                    @if($showOrgNav)
                         @php
                             $orgMenuOpen = \App\Support\HrmsOrganogram::sidebarOrganizationMenuIsOpen();
                         @endphp
-                        <li class="slide has-sub {{ $orgMenuOpen ? 'open' : '' }}" @if($orgMenuOpen) data-nvqf-keep-open="1" @endif data-nvqf-org-menu="1">
+                        <li class="slide has-sub {{ $orgMenuOpen ? 'open active' : '' }}">
                             <a href="javascript:void(0);" class="side-menu__item {{ $orgMenuOpen ? 'active' : '' }}" aria-expanded="{{ $orgMenuOpen ? 'true' : 'false' }}">
                                 <x-hrms.sidebar-icon name="organization" />
                                 <span class="side-menu__label">{{ __('Organization') }}</span>
-                                <i class="ri-arrow-right-s-line side-menu__angle" aria-hidden="true"></i>
+                                <i class="fe fe-chevron-right side-menu__angle" aria-hidden="true"></i>
                             </a>
                             <ul class="slide-menu child1" @if($orgMenuOpen) style="display: block;" @endif>
                                 @foreach(\App\Support\HrmsOrganogram::sidebarLevels() as $orgLevel)
                                     @php
                                         $orgActive = \App\Support\HrmsOrganogram::routeIsActiveLevel($orgLevel);
                                         $orgUrl = \App\Support\HrmsOrganogram::sidebarUrlForLevel($orgLevel);
+                                        $orgLabel = __(\App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel);
                                     @endphp
                                     <li class="slide {{ $orgActive ? 'active' : '' }}">
-                                        <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}">
-                                            <x-hrms.sidebar-icon :name="$orgLevel" />
-                                            <span class="side-menu__label">{{ __( \App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel) }}</span>
-                                        </a>
+                                        <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}" aria-label="{{ $orgLabel }}">{{ $orgLabel }}</a>
                                     </li>
                                 @endforeach
                             </ul>
                         </li>
-                        @endif
+                    @endif
 
-                        @if(\App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read'))
+                    {{-- Workforce: Employee, Attendance, Leave Management (+ AD house/medical when applicable) --}}
+                    @if($showWorkforceSection)
+                        <li class="slide__category slide__category--accent-administration"><span class="category-name">{{ __('Workforce') }}</span></li>
+
+                        @if($showEmployeeNav)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && ! in_array(request()->query('focus'), ['house_requisition', 'medical_reimbursement'], true) ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && ! in_array(request()->query('focus'), ['house_requisition', 'medical_reimbursement'], true) ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
@@ -118,7 +137,7 @@
                         </li>
                         @endif
 
-                        @if($isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageHouseRequisition($sidebarUser))
+                        @if($showHouseReqNav)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'house_requisition' ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}?focus=house_requisition" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'house_requisition' ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
@@ -126,7 +145,8 @@
                             </a>
                         </li>
                         @endif
-                        @if($isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement($sidebarUser))
+
+                        @if($showMedicalNav)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'medical_reimbursement' ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}?focus=medical_reimbursement" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'medical_reimbursement' ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
@@ -135,7 +155,7 @@
                         </li>
                         @endif
 
-                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser))
+                        @if($showAttendanceNav)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.attendances.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_ATTENDANCES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.attendances.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="attendance" />
@@ -143,7 +163,8 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser))
+
+                        @if($showLeaveNav)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_LEAVE_REQUESTS.'.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="leave" />
@@ -151,7 +172,13 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser))
+                    @endif
+
+                    {{-- Talent & Learning: Job postings, Knowledge Hub --}}
+                    @if($showTalentSection)
+                        <li class="slide__category slide__category--accent-talent"><span class="category-name">{{ __('Talent & Learning') }}</span></li>
+
+                        @if($showJobsNav)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.jobs.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_JOBS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.jobs.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="jobs" />
@@ -159,21 +186,27 @@
                             </a>
                         </li>
                         @endif
-                        @if(
-                            ! $isEssOnly
-                            && \App\Support\Hrms::can(auth()->user(), 'HRMS_KNOWLEDGE_HUB', 'read')
-                        )
+
+                        @if($showKnowledgeHubAdmin)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.knowledge-hub.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_KNOWLEDGE_HUB) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.knowledge-hub.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="knowledge_hub" />
                                 <span class="side-menu__label">{{ __('Knowledge Hub') }}</span>
                             </a>
                         </li>
-                        @elseif(\App\Filament\Pages\MyHrmsKnowledgeHub::canAccess())
+                        @elseif($showKnowledgeHubSelf)
                         <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_MY_KNOWLEDGE_HUB) ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="knowledge_hub" />
                                 <span class="side-menu__label">{{ __('Knowledge Hub') }}</span>
+                            </a>
+                        </li>
+                        @endif
+                        @if(\App\Filament\Pages\HrmsSanctionedStrength::canAccess())
+                        <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
+                                <x-hrms.sidebar-icon name="sanctioned_strength" />
+                                <span class="side-menu__label">{{ __('Sanctioned Strength') }}</span>
                             </a>
                         </li>
                         @endif
@@ -186,28 +219,31 @@
                         </li>
                         @endif
 
-                        @if(\App\Support\HrmsSettingsNav::userCanSeeAny())
+                        @if($showSettingsNav)
                         @php
                             $settingsMenuOpen = \App\Support\HrmsSettingsNav::sidebarMenuIsOpen();
                         @endphp
-                        <li class="slide has-sub {{ $settingsMenuOpen ? 'open' : '' }}">
+                        <li class="slide has-sub {{ $settingsMenuOpen ? 'open active' : '' }}">
                             <a href="javascript:void(0);" class="side-menu__item {{ $settingsMenuOpen ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="settings" />
                                 <span class="side-menu__label">{{ __('Settings') }}</span>
-                                <i class="ri-arrow-right-s-line side-menu__angle" aria-hidden="true"></i>
+                                <i class="fe fe-chevron-right side-menu__angle" aria-hidden="true"></i>
                             </a>
-                            <ul class="slide-menu child1">
+                            <ul class="slide-menu child1" @if($settingsMenuOpen) style="display: block;" @endif>
                                 @foreach(\App\Support\HrmsSettingsNav::items() as $settingsItem)
                                     @if(\App\Support\Hrms::can(auth()->user(), $settingsItem['permission'], 'read'))
                                         @php
-                                            $settingsActive = \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
-                                            $settingsUrl = \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);
+                                            $settingsIsPage = ($settingsItem['kind'] ?? 'resource') === 'page';
+                                            $settingsActive = $settingsIsPage
+                                                ? \App\Support\HrmsRouting::routeIsFilamentPage($settingsItem['slug'])
+                                                : \App\Support\HrmsRouting::routeIsFilamentResource($settingsItem['slug']);
+                                            $settingsUrl = $settingsIsPage
+                                                ? \App\Support\HrmsRouting::pageUrl($settingsItem['slug'])
+                                                : \App\Support\HrmsRouting::resourceIndexUrl($settingsItem['slug']);
+                                            $settingsLabel = __($settingsItem['label']);
                                         @endphp
                                         <li class="slide {{ $settingsActive ? 'active' : '' }}">
-                                            <a href="{{ $settingsUrl }}" class="side-menu__item {{ $settingsActive ? 'active' : '' }}">
-                                                <x-hrms.sidebar-icon :name="$settingsItem['icon']" />
-                                                <span class="side-menu__label">{{ __($settingsItem['label']) }}</span>
-                                            </a>
+                                            <a href="{{ $settingsUrl }}" class="side-menu__item {{ $settingsActive ? 'active' : '' }}" aria-label="{{ $settingsLabel }}">{{ $settingsLabel }}</a>
                                         </li>
                                     @endif
                                 @endforeach
@@ -234,13 +270,90 @@
                 $sidebarRoleLabel = $sidebarUser->getRoles()->first()?->roleName ?? __('User');
             @endphp
             <div class="sidebar-footer nvqf-sidebar-footer-row flex w-full min-w-0 shrink-0 items-stretch">
-                <div class="nvqf-sidebar-profile-dropdown hs-dropdown ti-dropdown relative z-[104] flex min-w-0 flex-1 flex-col [--placement:top-start] [--strategy:fixed] [--adaptive:none]">
+                <div
+                    class="nvqf-sidebar-profile-dropdown relative z-[104] flex min-w-0 flex-1 flex-col"
+                    x-data="{
+                        open: false,
+                        docHandler: null,
+                        toggle(event) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (this.open) {
+                                this.close();
+                                return;
+                            }
+                            this.openMenu();
+                        },
+                        openMenu() {
+                            const btn = this.$refs.profileToggle;
+                            const menu = this.$refs.profileMenu;
+                            if (! btn || ! menu) return;
+
+                            if (menu.parentElement !== document.body) {
+                                document.body.appendChild(menu);
+                            }
+
+                            const rect = btn.getBoundingClientRect();
+                            const width = 224;
+                            let left = rect.left;
+                            if (left + width > window.innerWidth - 8) {
+                                left = Math.max(8, window.innerWidth - width - 8);
+                            }
+
+                            menu.style.cssText = [
+                                'position:fixed',
+                                'left:' + left + 'px',
+                                'bottom:' + Math.max(8, window.innerHeight - rect.top + 6) + 'px',
+                                'top:auto',
+                                'right:auto',
+                                'width:' + width + 'px',
+                                'z-index:1080',
+                                'display:block',
+                                'opacity:1',
+                                'visibility:visible',
+                                'margin:0',
+                                'height:auto',
+                            ].join(';');
+
+                            this.open = true;
+                            btn.setAttribute('aria-expanded', 'true');
+
+                            queueMicrotask(() => {
+                                this.docHandler = (ev) => {
+                                    if (btn.contains(ev.target) || menu.contains(ev.target)) {
+                                        return;
+                                    }
+                                    this.close();
+                                };
+                                document.addEventListener('click', this.docHandler, true);
+                            });
+                        },
+                        close() {
+                            this.open = false;
+                            const btn = this.$refs.profileToggle;
+                            const menu = this.$refs.profileMenu;
+                            if (btn) btn.setAttribute('aria-expanded', 'false');
+                            if (menu) {
+                                menu.style.display = 'none';
+                                menu.style.visibility = 'hidden';
+                            }
+                            if (this.docHandler) {
+                                document.removeEventListener('click', this.docHandler, true);
+                                this.docHandler = null;
+                            }
+                        }
+                    }"
+                    @keydown.escape.window="close()"
+                >
                     <button
                         type="button"
                         id="nvqfSidebarProfileToggle"
-                        class="nvqf-sidebar-profile-toggle header-link hs-dropdown-toggle ti-dropdown-toggle w-full border-0 bg-transparent p-0 m-0 text-left rounded-md focus:outline-none"
+                        x-ref="profileToggle"
+                        class="nvqf-sidebar-profile-toggle header-link w-full border-0 bg-transparent p-0 m-0 text-left rounded-md focus:outline-none"
+                        @click="toggle($event)"
                         aria-expanded="false"
                         aria-haspopup="menu"
+                        aria-controls="nvqfSidebarProfileMenu"
                         aria-label="{{ __('Open account menu') }}">
                         <div class="user-chip">
                             <div class="avatar" aria-hidden="true">{{ $sidebarInitials }}</div>
@@ -250,35 +363,13 @@
                             </div>
                         </div>
                     </button>
-                    <ul
-                        class="main-header-dropdown hs-dropdown-menu ti-dropdown-menu pt-0 overflow-hidden header-profile-dropdown hidden border border-defaultborder dark:border-defaultborder/10 rounded-md shadow-lg nvqf-sidebar-profile-menu min-w-[13rem] max-w-[min(20rem,calc(100vw-6rem))] z-[1060]"
-                        aria-labelledby="nvqfSidebarProfileToggle"
-                        role="menu">
-                        <li>
-                            <a class="ti-dropdown-item flex items-center gap-0" href="{{ \App\Filament\Resources\Profiles\Pages\Profile::getUrl() }}">
-                                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary me-2">P</span>
-                                <span>Profile</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="ti-dropdown-item flex items-center gap-0" href="{{ \App\Filament\Resources\ChangePassword\Pages\ChangePassword::getUrl() }}">
-                                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary me-2">C</span>
-                                <span>Change Password</span>
-                            </a>
-                        </li>
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        <li>
-                            <form action="{{ filament()->getLogoutUrl() }}" method="post" class="inline-block w-full">
-                                @csrf
-                                <button type="submit" class="ti-dropdown-item flex w-full items-center gap-0 text-left">
-                                    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary me-2">L</span>
-                                    <span>Log Out</span>
-                                </button>
-                            </form>
-                        </li>
-                    </ul>
+                    @include('layouts.components.profile-dropdown-menu', [
+                        'idPrefix' => 'sidebar',
+                        'ariaLabelledBy' => 'nvqfSidebarProfileToggle',
+                        'menuId' => 'nvqfSidebarProfileMenu',
+                        'alpineControlled' => true,
+                        'menuClass' => 'nvqf-sidebar-profile-menu',
+                    ])
                 </div>
                 <div class="nvqf-sidebar-footer-collapse flex shrink-0 items-stretch border-s border-defaultborder dark:border-white/10 bg-[#f1f5f9] dark:bg-slate-900/50">
                     <button

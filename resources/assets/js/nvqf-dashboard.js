@@ -165,8 +165,11 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
         const paletteSlice = palette.slice(0, 8);
         const updateApex = (key, opts) => {
             const chart = chartInstances[key];
-            if (chart && typeof chart.updateOptions === 'function') {
-                try { chart.updateOptions(opts); } catch (_) {}
+            if (!safeUpdateApexOptions(chart, opts)) {
+                if (chart && !isApexChartDomAlive(chart)) {
+                    try { chart.destroy(); } catch (_) {}
+                    chartInstances[key] = null;
+                }
             }
         };
         updateApex('genderChart', { colors: paletteSlice });
@@ -192,7 +195,7 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
         updateApex('femaleCompletionChart', { colors: paletteSlice.slice(0, 2) });
         updateApex('disabilityCompletionChart', { colors: paletteSlice.slice(0, 2) });
         if (chartInstances.yearWiseEnrollmentChart && typeof chartInstances.yearWiseEnrollmentChart.updateOptions === 'function') {
-            try { chartInstances.yearWiseEnrollmentChart.updateOptions({ colors: paletteSlice.slice(0, 8) }); } catch (_) {}
+            safeUpdateApexOptions(chartInstances.yearWiseEnrollmentChart, { colors: paletteSlice.slice(0, 8) });
         }
         if (chartInstances.provinceChoroplethChart) {
             try {
@@ -317,17 +320,20 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
     }
 
     function nvqfNotifyLayoutScaled() {
-        // Defer so preline.js and other resize listeners see a stable DOM (avoids "length" of undefined in preline).
+        // Prefer a custom event — synthetic window "resize" crashes Preline HSOverlay
+        // (reading length of undefined) during Livewire navigate / early boot.
         setTimeout(function() {
             try {
-                window.dispatchEvent(new Event('resize'));
+                window.dispatchEvent(
+                    new CustomEvent('nvqf-text-scale-changed', { bubbles: true })
+                );
             } catch (_) {}
             try {
-                const chart = chartInstances?.provinceChoroplethChart;
-                if (chart) {
-                    chart.resize();
-                    chart.update('none');
-                }
+                Object.values(chartInstances || {}).forEach(function (chart) {
+                    if (!chart) return;
+                    if (typeof chart.resize === 'function') chart.resize();
+                    else if (typeof chart.update === 'function') chart.update('none');
+                });
             } catch (_) {}
         }, 0);
     }
@@ -1706,6 +1712,37 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
         });
     }
 
+    /** Apex chart container must still be in the document before updateOptions/render (avoids "Element not found"). */
+    function isApexChartDomAlive(chart) {
+        if (!chart || typeof chart.updateOptions !== 'function') return false;
+        const el = chart.el;
+        if (!el || !document.body) return false;
+        if (typeof el.isConnected === 'boolean' && !el.isConnected) return false;
+        return document.body.contains(el);
+    }
+
+    function safeUpdateApexOptions(chart, opts) {
+        if (!isApexChartDomAlive(chart)) return false;
+        try {
+            chart.updateOptions(opts);
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    /** Run Apex updateSeries/render/etc. only when chart DOM is still mounted (avoids querySelectorAll on undefined). */
+    function safeApexRun(chart, fn) {
+        if (!chart || typeof fn !== 'function') return false;
+        if (!isApexChartDomAlive(chart)) return false;
+        try {
+            fn(chart);
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
     function formatTrendBadge(pct) {
         if (pct == null || pct === undefined || isNaN(pct)) return '';
         const n = parseFloat(pct);
@@ -1943,7 +1980,13 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             }]
         };
 
-        chartInstances.ageChart = new ApexCharts(document.querySelector("#age-distribution-chart"), options);
+        const ageEl = document.querySelector("#age-distribution-chart");
+        if (!ageEl) return;
+        if (chartInstances.ageChart) {
+            try { chartInstances.ageChart.destroy(); } catch (_) {}
+            chartInstances.ageChart = null;
+        }
+        chartInstances.ageChart = new ApexCharts(ageEl, options);
         chartInstances.ageChart.render();
     }
 
@@ -2024,7 +2067,13 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             }
         };
 
-        chartInstances.districtChart = new ApexCharts(document.querySelector("#district-top15-chart"), options);
+        const districtEl = document.querySelector("#district-top15-chart");
+        if (!districtEl) return;
+        if (chartInstances.districtChart) {
+            try { chartInstances.districtChart.destroy(); } catch (_) {}
+            chartInstances.districtChart = null;
+        }
+        chartInstances.districtChart = new ApexCharts(districtEl, options);
         chartInstances.districtChart.render();
     }
 
@@ -2104,7 +2153,13 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             }
         };
 
-        chartInstances.cbtQualChart = new ApexCharts(document.querySelector("#cbt-qualification-top15-chart"), options);
+        const cbtQualEl = document.querySelector("#cbt-qualification-top15-chart");
+        if (!cbtQualEl) return;
+        if (chartInstances.cbtQualChart) {
+            try { chartInstances.cbtQualChart.destroy(); } catch (_) {}
+            chartInstances.cbtQualChart = null;
+        }
+        chartInstances.cbtQualChart = new ApexCharts(cbtQualEl, options);
         chartInstances.cbtQualChart.render();
     }
 
@@ -2181,7 +2236,13 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             }
         };
 
-        chartInstances.rplQualChart = new ApexCharts(document.querySelector("#rpl-qualification-top15-chart"), options);
+        const rplQualEl = document.querySelector("#rpl-qualification-top15-chart");
+        if (!rplQualEl) return;
+        if (chartInstances.rplQualChart) {
+            try { chartInstances.rplQualChart.destroy(); } catch (_) {}
+            chartInstances.rplQualChart = null;
+        }
+        chartInstances.rplQualChart = new ApexCharts(rplQualEl, options);
         chartInstances.rplQualChart.render();
     }
 
@@ -2403,7 +2464,13 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             }
         };
 
-        chartInstances.cbtStatusChart = new ApexCharts(document.querySelector("#cbt-enrollment-status-chart"), options);
+        const cbtStatusEl = document.querySelector("#cbt-enrollment-status-chart");
+        if (!cbtStatusEl) return;
+        if (chartInstances.cbtStatusChart) {
+            try { chartInstances.cbtStatusChart.destroy(); } catch (_) {}
+            chartInstances.cbtStatusChart = null;
+        }
+        chartInstances.cbtStatusChart = new ApexCharts(cbtStatusEl, options);
         chartInstances.cbtStatusChart.render();
     }
 
@@ -2476,7 +2543,13 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             }
         };
 
-        chartInstances.rplStatusChart = new ApexCharts(document.querySelector("#rpl-enrollment-status-chart"), options);
+        const rplStatusEl = document.querySelector("#rpl-enrollment-status-chart");
+        if (!rplStatusEl) return;
+        if (chartInstances.rplStatusChart) {
+            try { chartInstances.rplStatusChart.destroy(); } catch (_) {}
+            chartInstances.rplStatusChart = null;
+        }
+        chartInstances.rplStatusChart = new ApexCharts(rplStatusEl, options);
         chartInstances.rplStatusChart.render();
     }
 
@@ -2549,7 +2622,13 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             }
         };
 
-        chartInstances.modularStatusChart = new ApexCharts(document.querySelector("#modular-assessment-status-chart"), options);
+        const modularStatusEl = document.querySelector("#modular-assessment-status-chart");
+        if (!modularStatusEl) return;
+        if (chartInstances.modularStatusChart) {
+            try { chartInstances.modularStatusChart.destroy(); } catch (_) {}
+            chartInstances.modularStatusChart = null;
+        }
+        chartInstances.modularStatusChart = new ApexCharts(modularStatusEl, options);
         chartInstances.modularStatusChart.render();
     }
 
@@ -2622,7 +2701,13 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             }
         };
 
-        chartInstances.intgStatusChart = new ApexCharts(document.querySelector("#intg-assessment-status-chart"), options);
+        const intgStatusEl = document.querySelector("#intg-assessment-status-chart");
+        if (!intgStatusEl) return;
+        if (chartInstances.intgStatusChart) {
+            try { chartInstances.intgStatusChart.destroy(); } catch (_) {}
+            chartInstances.intgStatusChart = null;
+        }
+        chartInstances.intgStatusChart = new ApexCharts(intgStatusEl, options);
         chartInstances.intgStatusChart.render();
     }
 
@@ -3392,7 +3477,7 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             const total = distData.cbta + distData.rpl;
             
             if (total > 0) {
-                chartInstances.enrollmentDistributionChart.updateSeries([distData.cbta, distData.rpl]);
+                safeApexRun(chartInstances.enrollmentDistributionChart, (c) => { c.updateSeries([distData.cbta, distData.rpl]); });
             }
             
             // Update title
@@ -3410,7 +3495,7 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
                 const malePct = parseFloat(g.malePercent) || 0;
                 const femalePct = parseFloat(g.femalePercent) || 0;
                 const transPct = parseFloat(g.transPercent) || 0;
-                genderChart.updateSeries([malePct, femalePct, transPct]);
+                safeApexRun(genderChart, (c) => { c.updateSeries([malePct, femalePct, transPct]); });
             }
         } catch (err) {
             console.warn('Gender chart update skipped:', err);
@@ -3429,14 +3514,16 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             const instituteByProvince = Object.fromEntries(instituteBreakdown.map(i => [i.province, i.count]));
             const assessorByProvince = Object.fromEntries(assessorsData.map(i => [i.province, i.count]));
             const convenorByProvince = Object.fromEntries(convenorsData.map(i => [i.province, i.count]));
-            chartInstances.provinceInstitutesAssessorsConvenorsChart.updateSeries([
+            safeApexRun(chartInstances.provinceInstitutesAssessorsConvenorsChart, (c) => {
+            c.updateSeries([
                 { name: 'Institutes', data: sanitizeSeriesData(allProvinces.map(p => instituteByProvince[p] ?? 0)) },
                 { name: 'Assessors', data: sanitizeSeriesData(allProvinces.map(p => assessorByProvince[p] ?? 0)) },
                 { name: 'Convenors', data: sanitizeSeriesData(allProvinces.map(p => convenorByProvince[p] ?? 0)) }
             ]);
-            chartInstances.provinceInstitutesAssessorsConvenorsChart.updateOptions({
+            c.updateOptions({
                 xaxis: { categories: allProvinces }
             });
+        });
         }
 
         // Update Province/District Choropleth Map (mode set by filter)
@@ -3449,31 +3536,31 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
         // Update ISCED Detailed Chart
         if (chartInstances.iscedDetailedChart && data.summary?.iscedWiseEnrollment?.detailedCategories) {
             const iscedData = data.summary.iscedWiseEnrollment.detailedCategories;
-            chartInstances.iscedDetailedChart.updateSeries([{
+            safeApexRun(chartInstances.iscedDetailedChart, (c) => { c.updateSeries([{
                 data: sanitizeSeriesData(iscedData.values || [])
-            }]);
-            chartInstances.iscedDetailedChart.updateOptions({
+            }]); });
+            safeApexRun(chartInstances.iscedDetailedChart, (c) => { c.updateOptions({
                 xaxis: {
                     categories: iscedData.labels
                 }
-            });
+            }); });
         }
 
         // Update CBT Assessment Charts
         if (data.summary?.cbtAssessment) {
             if (chartInstances.cbtAssessmentStatusChart && data.summary.cbtAssessment.assessmentStatus) {
                 const assessmentData = data.summary.cbtAssessment.assessmentStatus;
-                chartInstances.cbtAssessmentStatusChart.updateSeries([
+                safeApexRun(chartInstances.cbtAssessmentStatusChart, (c) => { c.updateSeries([
                     assessmentData.nyc || 0,
                     assessmentData.absent || 0
-                ]);
+                ]); });
             }
             if (chartInstances.cbtCertificateStatusChart && data.summary.cbtAssessment.certificateStatus) {
                 const certData = data.summary.cbtAssessment.certificateStatus;
-                chartInstances.cbtCertificateStatusChart.updateSeries([
+                safeApexRun(chartInstances.cbtCertificateStatusChart, (c) => { c.updateSeries([
                     certData.issued,
                     certData.pending
-                ]);
+                ]); });
             }
         }
 
@@ -3481,20 +3568,20 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
         if (data.summary?.rplAssessment) {
             if (chartInstances.rplAssessmentStatusChart && data.summary.rplAssessment.assessmentStatus) {
                 const assessmentData = data.summary.rplAssessment.assessmentStatus;
-                chartInstances.rplAssessmentStatusChart.updateSeries([
+                safeApexRun(chartInstances.rplAssessmentStatusChart, (c) => { c.updateSeries([
                     assessmentData.nyc || 0,
                     assessmentData.absent || 0
-                ]);
+                ]); });
             }
             if (chartInstances.rplCertificateStatusChart && data.summary.rplAssessment.certificateStatus) {
                 const certData = data.summary.rplAssessment.certificateStatus;
                 const certTotal = certData.issued + certData.pending;
                 const issuedPercent = certTotal > 0 ? (certData.issued / certTotal) * 100 : 0;
                 const pendingPercent = certTotal > 0 ? (certData.pending / certTotal) * 100 : 0;
-                chartInstances.rplCertificateStatusChart.updateSeries([
+                safeApexRun(chartInstances.rplCertificateStatusChart, (c) => { c.updateSeries([
                     issuedPercent,
                     pendingPercent
-                ]);
+                ]); });
             }
         }
 
@@ -3507,10 +3594,10 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             const total = issued + pending;
             const issuedPercent = total > 0 ? (issued / total) * 100 : 0;
             const pendingPercent = total > 0 ? (pending / total) * 100 : 0;
-            chartInstances.certificatesOverviewChart.updateSeries([
+            safeApexRun(chartInstances.certificatesOverviewChart, (c) => { c.updateSeries([
                 issuedPercent,
                 pendingPercent
-            ]);
+            ]); });
         }
 
         // Update Gender Completion Charts
@@ -3520,20 +3607,20 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
                 const maleTotal = maleData.completed + maleData.nyc;
                 const maleCompletedPercent = maleTotal > 0 ? (maleData.completed / maleTotal) * 100 : 0;
                 const maleNycPercent = maleTotal > 0 ? (maleData.nyc / maleTotal) * 100 : 0;
-                chartInstances.maleCompletionChart.updateSeries([
+                safeApexRun(chartInstances.maleCompletionChart, (c) => { c.updateSeries([
                     maleCompletedPercent,
                     maleNycPercent
-                ]);
+                ]); });
             }
             if (chartInstances.femaleCompletionChart && data.summary.genderCompletion.female) {
                 const femaleData = data.summary.genderCompletion.female;
                 const femaleTotal = femaleData.completed + femaleData.nyc;
                 const femaleCompletedPercent = femaleTotal > 0 ? (femaleData.completed / femaleTotal) * 100 : 0;
                 const femaleNycPercent = femaleTotal > 0 ? (femaleData.nyc / femaleTotal) * 100 : 0;
-                chartInstances.femaleCompletionChart.updateSeries([
+                safeApexRun(chartInstances.femaleCompletionChart, (c) => { c.updateSeries([
                     femaleCompletedPercent,
                     femaleNycPercent
-                ]);
+                ]); });
             }
         }
 
@@ -3544,43 +3631,43 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             if (dTotal > 0) {
                 const dCompletedPercent = (dData.completed / dTotal) * 100;
                 const dNycPercent = (dData.nyc / dTotal) * 100;
-                chartInstances.disabilityCompletionChart.updateSeries([dCompletedPercent, dNycPercent]);
+                safeApexRun(chartInstances.disabilityCompletionChart, (c) => { c.updateSeries([dCompletedPercent, dNycPercent]); });
             }
         }
 
         // Update Age Chart
         if (chartInstances.ageChart && data.ageDistribution) {
-            chartInstances.ageChart.updateSeries(sanitizeSeriesData(data.ageDistribution.values || []));
+            safeApexRun(chartInstances.ageChart, (c) => { c.updateSeries(sanitizeSeriesData(data.ageDistribution.values || [])); });
         }
 
         // Update District Chart
         if (chartInstances.districtChart && data.districtTop15) {
-            chartInstances.districtChart.updateSeries([{
+            safeApexRun(chartInstances.districtChart, (c) => { c.updateSeries([{
                 data: sanitizeSeriesData(data.districtTop15.values || [])
-            }]);
-            chartInstances.districtChart.updateOptions({
+            }]); });
+            safeApexRun(chartInstances.districtChart, (c) => { c.updateOptions({
                 xaxis: { categories: data.districtTop15.labels }
-            });
+            }); });
         }
 
         // Update CBT Qualification Chart
         if (chartInstances.cbtQualChart && data.cbtQualificationTop15) {
-            chartInstances.cbtQualChart.updateSeries([{
+            safeApexRun(chartInstances.cbtQualChart, (c) => { c.updateSeries([{
                 data: sanitizeSeriesData(data.cbtQualificationTop15.values || [])
-            }]);
-            chartInstances.cbtQualChart.updateOptions({
+            }]); });
+            safeApexRun(chartInstances.cbtQualChart, (c) => { c.updateOptions({
                 xaxis: { categories: data.cbtQualificationTop15.labels }
-            });
+            }); });
         }
 
         // Update RPL Qualification Chart
         if (chartInstances.rplQualChart && data.rplQualificationTop15) {
-            chartInstances.rplQualChart.updateSeries([{
+            safeApexRun(chartInstances.rplQualChart, (c) => { c.updateSeries([{
                 data: sanitizeSeriesData(data.rplQualificationTop15.values || [])
-            }]);
-            chartInstances.rplQualChart.updateOptions({
+            }]); });
+            safeApexRun(chartInstances.rplQualChart, (c) => { c.updateOptions({
                 xaxis: { categories: data.rplQualificationTop15.labels }
-            });
+            }); });
         }
 
         // Update Qualification Demand vs Enrollment chart
@@ -3605,37 +3692,37 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
                     x: label,
                     y: (demandNeg[i] ?? 0)
                 }));
-                chartInstances.qualificationDemandEnrollmentChart.updateSeries([
+                safeApexRun(chartInstances.qualificationDemandEnrollmentChart, (c) => { c.updateSeries([
                     { name: 'Industry Demand', data: demandSeriesData },
                     { name: 'Enrolled', data: enrolledSeriesData },
-                ]);
-                chartInstances.qualificationDemandEnrollmentChart.updateOptions({
+                ]); });
+                safeApexRun(chartInstances.qualificationDemandEnrollmentChart, (c) => { c.updateOptions({
                     xaxis: { categories: labels }
-                });
+                }); });
             }
         }
 
         // Update Status Charts
         if (data.statusLast30Days) {
             if (chartInstances.cbtStatusChart) {
-                chartInstances.cbtStatusChart.updateSeries([{
+                safeApexRun(chartInstances.cbtStatusChart, (c) => { c.updateSeries([{
                     data: sanitizeSeriesData(data.statusLast30Days.cbtEnrollment || [])
-                }]);
+                }]); });
             }
             if (chartInstances.rplStatusChart) {
-                chartInstances.rplStatusChart.updateSeries([{
+                safeApexRun(chartInstances.rplStatusChart, (c) => { c.updateSeries([{
                     data: sanitizeSeriesData(data.statusLast30Days.rplEnrollment || [])
-                }]);
+                }]); });
             }
             if (chartInstances.modularStatusChart) {
-                chartInstances.modularStatusChart.updateSeries([{
+                safeApexRun(chartInstances.modularStatusChart, (c) => { c.updateSeries([{
                     data: sanitizeSeriesData(data.statusLast30Days.modularAssessment || [])
-                }]);
+                }]); });
             }
             if (chartInstances.intgStatusChart) {
-                chartInstances.intgStatusChart.updateSeries([{
+                safeApexRun(chartInstances.intgStatusChart, (c) => { c.updateSeries([{
                     data: sanitizeSeriesData(data.statusLast30Days.intgAssessment || [])
-                }]);
+                }]); });
             }
         }
 
@@ -4593,10 +4680,10 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
         if (!chartInstances.provinceMapSummaryChart) return;
         const v = getMapSummaryValues();
         updateProvinceMapSummaryEmptyState(v);
-        chartInstances.provinceMapSummaryChart.updateSeries([{
+        safeApexRun(chartInstances.provinceMapSummaryChart, (c) => { c.updateSeries([{
             name: 'Total',
             data: sanitizeSeriesData([v.enrollments, v.institutes, v.assessors, v.convenors])
-        }]);
+        }]); });
     }
 
     function renderProvinceMapSummaryTable() {
@@ -4952,13 +5039,15 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
             const instituteByProvince = Object.fromEntries(instituteBreakdown.map(i => [i.province, i.count]));
             const assessorByProvince = Object.fromEntries(assessorsData.map(i => [i.province, i.count]));
             const convenorByProvince = Object.fromEntries(convenorsData.map(i => [i.province, i.count]));
-            chartInstances.provinceInstitutesAssessorsConvenorsChart.updateSeries([
-                { name: 'Institutes', data: sanitizeSeriesData(allProvinces.map(p => instituteByProvince[p] ?? 0)) },
-                { name: 'Assessors', data: sanitizeSeriesData(allProvinces.map(p => assessorByProvince[p] ?? 0)) },
-                { name: 'Convenors', data: sanitizeSeriesData(allProvinces.map(p => convenorByProvince[p] ?? 0)) }
-            ]);
-            chartInstances.provinceInstitutesAssessorsConvenorsChart.updateOptions({
-                xaxis: { categories: allProvinces }
+            safeApexRun(chartInstances.provinceInstitutesAssessorsConvenorsChart, (c) => {
+                c.updateSeries([
+                    { name: 'Institutes', data: sanitizeSeriesData(allProvinces.map(p => instituteByProvince[p] ?? 0)) },
+                    { name: 'Assessors', data: sanitizeSeriesData(allProvinces.map(p => assessorByProvince[p] ?? 0)) },
+                    { name: 'Convenors', data: sanitizeSeriesData(allProvinces.map(p => convenorByProvince[p] ?? 0)) }
+                ]);
+                c.updateOptions({
+                    xaxis: { categories: allProvinces }
+                });
             });
         }
 
@@ -5246,12 +5335,12 @@ Chart.register(Tooltip, Legend, ChoroplethController, GeoFeature, ColorScale, Pr
         if (chartContainers.length > 0) {
             // Small delay to ensure DOM is updated
             setTimeout(() => {
-                // Charts should automatically resize, but we can force update if needed
                 Object.values(chartInstances).forEach(chart => {
-                    if (chart && typeof chart.update === 'function') {
-                        // Trigger a resize event
-                        window.dispatchEvent(new Event('resize'));
-                    }
+                    if (!chart) return;
+                    try {
+                        if (typeof chart.resize === 'function') chart.resize();
+                        else if (typeof chart.update === 'function') chart.update('none');
+                    } catch (_) {}
                 });
             }, 100);
         }

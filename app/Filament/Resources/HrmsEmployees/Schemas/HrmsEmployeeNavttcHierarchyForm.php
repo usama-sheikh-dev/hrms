@@ -22,7 +22,7 @@ final class HrmsEmployeeNavttcHierarchyForm
     public static function schema(): array
     {
         $usesHeadOfficeNavttc = fn (callable $get): bool => NavttcHqHierarchy::isHqPostRole($get('roleLevelCode'))
-            && ($get('officeScope') ?? HrmsOfficeScope::HEAD_OFFICE) === HrmsOfficeScope::HEAD_OFFICE;
+            && HrmsOfficeScope::isHeadOfficeLike($get('officeScope') ?? HrmsOfficeScope::HEAD_OFFICE);
 
         return [
             ...HrmsOfficeScopeOrgForm::employeeCascadeFields(),
@@ -30,7 +30,7 @@ final class HrmsEmployeeNavttcHierarchyForm
             Select::make('roleLevelCode')
                 ->label('NAVTTC role')
                 ->options(fn (): array => HrmsNavttcRoleLevels::employeeFormSelectOptions(includeOrderPrefix: false, includeBps: false))
-                ->native(true)
+                ->searchable()
                 ->required()
                 ->live()
                 ->placeholder('Select role')
@@ -70,7 +70,7 @@ final class HrmsEmployeeNavttcHierarchyForm
                     ? 'Director General (designation)'
                     : 'Director General (wing)')
                 ->options(fn (): array => NavttcHqHierarchy::wingOptions())
-                ->native(true)
+                ->searchable()
                 ->required()
                 ->live()
                 ->placeholder('Select wing')
@@ -87,7 +87,7 @@ final class HrmsEmployeeNavttcHierarchyForm
                     ? 'Director (designation)'
                     : 'Director (section)')
                 ->options(fn (callable $get): array => NavttcHqHierarchy::directorOptions($get('navttcWing')))
-                ->native(true)
+                ->searchable()
                 ->required()
                 ->live()
                 ->placeholder('Select director')
@@ -108,7 +108,7 @@ final class HrmsEmployeeNavttcHierarchyForm
                     $get('navttcWing'),
                     $get('navttcDirector'),
                 ))
-                ->native(true)
+                ->searchable()
                 ->required()
                 ->live()
                 ->placeholder(fn (callable $get): string => $get('roleLevelCode') === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR
@@ -132,7 +132,7 @@ final class HrmsEmployeeNavttcHierarchyForm
                     $get('navttcDirector'),
                     $get('navttcDd'),
                 ))
-                ->native(true)
+                ->searchable()
                 ->required(fn (callable $get): bool => NavttcHqHierarchy::ddHasAdPosts(
                     $get('navttcWing'),
                     $get('navttcDirector'),

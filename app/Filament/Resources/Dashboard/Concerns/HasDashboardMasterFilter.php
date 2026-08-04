@@ -2,26 +2,21 @@
 
 namespace App\Filament\Resources\Dashboard\Concerns;
 
-use App\Enums\RegistrationRoleCode;
 use Carbon\Carbon;
 use Livewire\Attributes\Renderless;
-use Livewire\Attributes\Url;
 
 trait HasDashboardMasterFilter
 {
-    #[Url]
+    // Keep filter state on the Livewire component only.
+    // #[Url] sync was remorphing the dashboard after Apply and resetting charts/selects.
     public ?string $masterFilterActiveMode = null;
 
-    #[Url]
     public ?string $masterFilterQuickRange = null;
 
-    #[Url]
     public ?string $masterFilterMonthYear = null;
 
-    #[Url]
     public ?string $masterFilterCustomFrom = null;
 
-    #[Url]
     public ?string $masterFilterCustomTo = null;
 
     public ?string $draftMasterFilterMode = null;
@@ -36,19 +31,15 @@ trait HasDashboardMasterFilter
 
     public function canShowMasterFilter(): bool
     {
-        if (! request()->routeIs('filament.admin.pages.dashboard') || request()->has('v2')) {
-            return false;
-        }
+        // Overridden by HRMS Dashboard page for all portal roles.
+        return false;
+    }
 
-        $user = auth()->user();
-        if (! $user) {
-            return false;
-        }
-
-        return $user->hasAnyRole([
-            RegistrationRoleCode::INST_REG_ADMIN->value,
-            RegistrationRoleCode::INST_REG_SUPER_ADMIN->value,
-        ]);
+    protected function isDashboardDateFilterAtDefault(): bool
+    {
+        return empty($this->masterFilterActiveMode)
+            && empty($this->fromDate)
+            && empty($this->toDate);
     }
 
     protected function hydrateMasterFilterDraft(): void

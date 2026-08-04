@@ -1,107 +1,150 @@
-{{-- Organogram units list (Head, Wings, Directors, …) — immediate parent only; full hierarchy on View --}}
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
-                <x-slot name="actions">
-                    @if(filled($createUrl ?? null))
-                        <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
-                    @endif
-                </x-slot>
-            </x-reusable-page-breadcrumb>
+{{-- Organogram units list (Head, Wings, Directors, …) — same UI as registration_sys institutes / HRMS employees --}}
+@php
+    $unitsPaginator = $this->getTableRecords();
+    $listResourceLevel = $unitViewResourceLevel ?? $orgLevel;
+    $resourceClass = \App\Support\HrmsOrganogram::resourceClassForLevel($listResourceLevel);
+    $readOnlyList = (bool) ($readOnlyList ?? false);
+    $hasActiveFilters = filled($this->listSearch)
+        || filled($this->sortColumn)
+        || ($this->statusFilter ?? 'all') !== 'all'
+        || ($this->officeScopeFilter ?? 'all') !== 'all';
+
+    $statusOptions = [
+        ['id' => 'all', 'name' => 'All Status'],
+        ['id' => 'active', 'name' => 'Active'],
+        ['id' => 'inactive', 'name' => 'Inactive'],
+    ];
+
+    $unitViewUrl = static function (\App\Models\HrmsOrgUnit $row) use ($resourceClass, $readOnlyList): ?string {
+        if ($readOnlyList) {
+            return null;
+        }
+
+        return $resourceClass::getUrl(
+            'view',
+            array_merge(['record' => $row], \App\Support\HrmsOrganogram::routeParametersForRecord($row))
+        );
+    };
+@endphp
+
+<div>
+    <div class="main-content app-content">
+        <div class="container-fluid">
+            <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
+                <div>
+                    <nav>
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
+                        </ol>
+                    </nav>
+                </div>
+                @if (filled($createUrl ?? null))
+                    <div class="btn-list">
+                        <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary btn-wave">
+                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
+                        </a>
+                    </div>
+                @endif
+            </div>
 
             <x-alert
-                type="{{ $this->alertType ?? '' }}"
-                message="{{ $this->alertMessage ?? '' }}"
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-6">
+            <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
-                    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                        <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
-                            <x-hrms.list-filter-toolbar>
-                                <x-slot:fields>
-                                    <x-hrms.list-filter-dropdown
-                                        :options="[
-                                            ['id' => 'all', 'name' => 'All'],
-                                            ['id' => 'active', 'name' => 'Active'],
-                                            ['id' => 'inactive', 'name' => 'Inactive'],
-                                        ]"
-                                        wireModel="statusFilter"
-                                        placeholder="All"
-                                        searchPlaceholder="Search status..."
-                                        :compact="true"
-                                    />
-                                    @if(! empty($showOfficeTypeColumn))
-                                        <x-hrms.list-filter-dropdown
+                    <div class="box">
+                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
+                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
+                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                @if (! empty($showOfficeTypeColumn))
+                                    <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                        <x-reusable-dropdown
                                             :options="$officeScopeFilterOptions"
+                                            valueField="id"
+                                            displayField="name"
                                             wireModel="officeScopeFilter"
                                             placeholder="{{ __('Office type') }}"
                                             searchPlaceholder="{{ __('Search office type...') }}"
-                                            :compact="true"
+                                            :reactive="true"
+                                            colSpan=""
                                         />
-                                    @endif
-                                </x-slot:fields>
-                                <x-slot:actions>
-                                    <x-hrms.list-filter-search placeholder="Search by name or code..." :compact="true" />
-                                    <x-hrms.list-filter-reset :show="filled($this->listSearch) || filled($this->sortColumn) || ($this->statusFilter ?? 'all') !== 'all' || ($this->officeScopeFilter ?? 'all') !== 'all'" />
-                                </x-slot:actions>
-                            </x-hrms.list-filter-toolbar>
-                        </x-hrms.list-box-header>
-                        <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
-                            @php
-                                $unitsPaginator = $this->getTableRecords();
-                                $listResourceLevel = $unitViewResourceLevel ?? $orgLevel;
-                                $resourceClass = \App\Support\HrmsOrganogram::resourceClassForLevel($listResourceLevel);
-                                $readOnlyList = (bool) ($readOnlyList ?? false);
-                                $unitViewUrl = static function (\App\Models\HrmsOrgUnit $row) use ($resourceClass, $readOnlyList): ?string {
-                                    if ($readOnlyList) {
-                                        return null;
-                                    }
+                                    </div>
+                                @endif
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$statusOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="statusFilter"
+                                        placeholder="All Status"
+                                        searchPlaceholder="Search status..."
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
+                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
+                                    <input
+                                        type="search"
+                                        wire:model.live.debounce.300ms="listSearch"
+                                        class="form-control pr-12 w-full"
+                                        placeholder="Search by name or code..."
+                                        style="padding: 0.6rem 0.75rem !important;"
+                                    >
+                                </div>
+                                @if ($hasActiveFilters)
+                                    <button
+                                        type="button"
+                                        wire:click="resetFilters"
+                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
+                                        title="Reset all filters"
+                                    >
+                                        <i class="ri-refresh-line me-1"></i>Reset Filters
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
 
-                                    return $resourceClass::getUrl(
-                                        'view',
-                                        array_merge(['record' => $row], \App\Support\HrmsOrganogram::routeParametersForRecord($row))
-                                    );
-                                };
-                            @endphp
-                            <div class="data-table-wrapper hrms-org-units-table-wrap table-bordered overflow-x-auto overflow-y-visible relative min-h-[120px]">
-                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-org-units-table w-full">
+                        <div class="box-body" id="hrms-org-units-list-box-body">
+                            <div class="table-bordered overflow-auto relative min-h-[120px]">
+                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 min-w-[12rem]" wire:click="sortTableColumn('name')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Name') }}</span>
-                                                    @if($this->getSortDirection('name') === 'asc')
+                                                    @if ($this->getSortDirection('name') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('name') === 'desc')
+                                                    @elseif ($this->getSortDirection('name') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                     @endif
                                                 </div>
                                             </th>
-                                            @if(filled($parentColumnLabel ?? null))
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 min-w-[10rem]">{{ $parentColumnLabel }}</th>
+                                            @if (filled($parentColumnLabel ?? null))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ $parentColumnLabel }}</th>
                                             @endif
-                                            @if(! empty($showOfficeTypeColumn))
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 min-w-[9rem]">{{ __('Office type') }}</th>
+                                            @if (! empty($showOfficeTypeColumn))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Office type') }}</th>
                                             @endif
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 w-[7rem]" wire:click="sortTableColumn('status')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Status') }}</span>
-                                                    @if($this->getSortDirection('status') === 'asc')
+                                                    @if ($this->getSortDirection('status') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif($this->getSortDirection('status') === 'desc')
+                                                    @elseif ($this->getSortDirection('status') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 w-[7.5rem]">{{ __('Actions') }}</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody
@@ -109,100 +152,147 @@
                                         wire:loading.class="opacity-50"
                                         wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
                                     >
-                                        @forelse($unitsPaginator as $unit)
-                                            <tr wire:key="hrms-org-unit-row-{{ $unit->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                                <td class="align-middle">
-                                                    <div class="min-w-0">
-                                                        <div class="font-medium text-slate-800 truncate">{{ $unit->name }}</div>
-                                                        @if(filled($unit->code))
-                                                            <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->code }}</div>
-                                                        @endif
-                                                    </div>
+                                        @forelse ($unitsPaginator as $unit)
+                                            @php
+                                                $viewUrl = $unitViewUrl($unit);
+                                                $editUrl = (! $readOnlyList && \App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canEdit($unit))
+                                                    ? $resourceClass::getUrl(
+                                                        'edit',
+                                                        array_merge(['record' => $unit], \App\Support\HrmsOrganogram::routeParametersForRecord($unit))
+                                                    )
+                                                    : null;
+                                                $canDelete = (! $readOnlyList) && \App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canDelete($unit);
+                                            @endphp
+                                            <tr
+                                                wire:key="hrms-org-unit-row-{{ $unit->id }}"
+                                                @class([
+                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
+                                                    'cursor-pointer' => filled($viewUrl),
+                                                ])
+                                                @if (filled($viewUrl))
+                                                    onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
+                                                    style="cursor: pointer;"
+                                                @endif
+                                            >
+                                                <td class="text-start">
+                                                    <div>{{ $unit->name }}</div>
+                                                    @if (filled($unit->code))
+                                                        <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
+                                                            {{ $unit->code }}
+                                                        </div>
+                                                    @endif
                                                 </td>
-                                                @if(filled($parentColumnLabel ?? null))
-                                                    <td class="align-middle text-sm">
-                                                        @if($unit->parent)
-                                                            <div class="min-w-0">
-                                                                <div class="text-slate-800 truncate">{{ $unit->parent->name }}</div>
-                                                                @if(filled($unit->parent->code))
-                                                                    <div class="text-xs text-textmuted mt-0.5 truncate">{{ $unit->parent->code }}</div>
-                                                                @endif
-                                                            </div>
+                                                @if (filled($parentColumnLabel ?? null))
+                                                    <td>
+                                                        @if ($unit->parent)
+                                                            <div>{{ $unit->parent->name }}</div>
+                                                            @if (filled($unit->parent->code))
+                                                                <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
+                                                                    {{ $unit->parent->code }}
+                                                                </div>
+                                                            @endif
                                                         @else
-                                                            <span class="text-textmuted">—</span>
+                                                            —
                                                         @endif
                                                     </td>
                                                 @endif
-                                                @if(! empty($showOfficeTypeColumn))
-                                                    <td class="align-middle text-sm">
+                                                @if (! empty($showOfficeTypeColumn))
+                                                    <td>
                                                         <span class="badge bg-primary/10 text-primary">
                                                             {{ \App\Support\HrmsOfficeScope::label($unit->officeScope) }}
                                                         </span>
                                                     </td>
                                                 @endif
-                                                <td class="align-middle">
-                                                    @if($unit->status === 'active')
+                                                <td>
+                                                    @if ($unit->status === 'active')
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
                                                     @else
                                                         <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td class="align-middle">
-                                                    @if($readOnlyList)
+                                                <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
+                                                    @if ($readOnlyList)
                                                         <span class="text-textmuted text-sm">—</span>
                                                     @else
-                                                    <x-hrms.table-row-actions :dropdown-id="'dropdownOrg'.$unit->id">
-                                                        @if($viewUrl = $unitViewUrl($unit))
-                                                        <li>
-                                                            <a href="{{ $viewUrl }}" class="ti-dropdown-item">
-                                                                <i class="ri-eye-line me-2"></i>{{ __('View') }}
-                                                            </a>
-                                                        </li>
-                                                        @endif
-                                                        @if(\App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canEdit($unit))
-                                                            <li>
-                                                                <a href="{{ $resourceClass::getUrl('edit', array_merge(['record' => $unit], \App\Support\HrmsOrganogram::routeParametersForRecord($unit))) }}" class="ti-dropdown-item">
-                                                                    <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
-                                                                </a>
-                                                            </li>
-                                                        @endif
-                                                        @if(\App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canDelete($unit))
-                                                            <li>
-                                                                <a
-                                                                    href="javascript:void(0);"
-                                                                    role="button"
-                                                                    class="ti-dropdown-item text-danger"
-                                                                    x-data="{ id: 'delete-org-{{ $unit->id }}', unitId: {{ $unit->id }} }"
-                                                                    @click.prevent.stop="
-                                                                        const rid = id;
-                                                                        const uid = unitId;
-                                                                        const handler = (e) => {
-                                                                            if (e?.detail?.id !== rid) return;
-                                                                            window.removeEventListener('confirmation-modal:result', handler);
-                                                                            if (e?.detail?.accepted) { $wire.deleteOrgUnit(uid); }
-                                                                        };
-                                                                        window.addEventListener('confirmation-modal:result', handler);
-                                                                        window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
-                                                                            id: rid,
-                                                                            title: 'Remove organogram unit',
-                                                                            message: 'This will mark the unit as inactive.',
-                                                                            acceptText: 'Remove',
-                                                                            cancelText: 'Cancel',
-                                                                            variant: 'danger',
-                                                                        }}));
-                                                                    "
-                                                                >
-                                                                    <i class="ri-delete-bin-line me-2"></i>{{ __('Remove') }}
-                                                                </a>
-                                                            </li>
-                                                        @endif
-                                                    </x-hrms.table-row-actions>
+                                                        <div
+                                                            class="hs-dropdown ti-dropdown"
+                                                            wire:key="hrms-org-unit-dd-{{ $unit->id }}"
+                                                            data-hs-dropdown-strategy="fixed"
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
+                                                                id="dropdownOrg{{ $unit->id }}"
+                                                                aria-expanded="false"
+                                                            >
+                                                                {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
+                                                            </button>
+                                                            <ul
+                                                                class="hs-dropdown-menu ti-dropdown-menu hidden"
+                                                                aria-labelledby="dropdownOrg{{ $unit->id }}"
+                                                            >
+                                                                @if ($viewUrl)
+                                                                    <li>
+                                                                        <a href="{{ $viewUrl }}" class="ti-dropdown-item">
+                                                                            <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                                        </a>
+                                                                    </li>
+                                                                @endif
+                                                                @if ($editUrl)
+                                                                    <li>
+                                                                        <a href="{{ $editUrl }}" class="ti-dropdown-item">
+                                                                            <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
+                                                                        </a>
+                                                                    </li>
+                                                                @endif
+                                                                @if ($canDelete)
+                                                                    @php
+                                                                        $deleteSingular = \App\Support\HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->level]
+                                                                            ?? __('unit');
+                                                                    @endphp
+                                                                    <li>
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-danger text-start w-full"
+                                                                            x-data="{ confirmId: 'delete-org-{{ $unit->id }}', unitId: {{ $unit->id }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
+                                                                                const uid = unitId;
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
+                                                                                const handler = (e) => {
+                                                                                    if (e?.detail?.id !== rid) return;
+                                                                                    window.removeEventListener('confirmation-modal:result', handler);
+                                                                                    if (e?.detail?.accepted) { $wire.deleteOrgUnit(uid); }
+                                                                                };
+                                                                                window.addEventListener('confirmation-modal:result', handler);
+                                                                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                    id: rid,
+                                                                                    title: @js('Delete '.$deleteSingular),
+                                                                                    message: @js('Are you sure you want to delete this '.strtolower($deleteSingular).'? This will mark it as inactive.'),
+                                                                                    acceptText: 'Delete',
+                                                                                    cancelText: 'Cancel',
+                                                                                    variant: 'danger',
+                                                                                }}));
+                                                                            "
+                                                                        >
+                                                                            <i class="ri-delete-bin-6-line me-2"></i>Delete
+                                                                        </button>
+                                                                    </li>
+                                                                @endif
+                                                            </ul>
+                                                        </div>
                                                     @endif
                                                 </td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="{{ $tableColspan }}" class="text-center py-8">
+                                                <td colspan="{{ $tableColspan }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No units found at this level.') }}</p>
                                                 </td>
                                             </tr>
@@ -212,7 +302,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
@@ -223,7 +313,6 @@
                             </div>
 
                             <x-table-pagination
-                                class="hrms-ref-table-pagination"
                                 :paginator="$unitsPaginator"
                                 recordsPerPageModel="tableRecordsPerPage"
                             />

@@ -43,8 +43,11 @@ class HrmsEmployeeForm
         $isCreate = fn ($livewire): bool => $livewire instanceof CreateHrmsEmployee;
 
         return $schema
+            ->dense()
             ->components([
                 Section::make('Personal information')
+                    ->collapsible(fn ($livewire): bool => ! $isCreate($livewire))
+                    ->collapsed(fn ($livewire): bool => ! $isCreate($livewire))
                     ->schema([
                         TextInput::make('fullName')
                             ->label('Full Name')
@@ -60,8 +63,8 @@ class HrmsEmployeeForm
                         Select::make('maritalStatus')
                             ->label('Marital status')
                             ->options(self::maritalStatusOptions())
-                            ->native(true)
-                            ->placeholder('Select')
+                            ->searchable()
+                            ->placeholder('Select marital status')
                             ->live()
                             ->required()
                             ->afterStateUpdated(function (callable $set, $state): void {
@@ -80,8 +83,8 @@ class HrmsEmployeeForm
                         Select::make('spouseInService')
                             ->label('Whether spouse is in-service?')
                             ->options(self::yesNoOptions())
-                            ->native(true)
-                            ->placeholder('Select')
+                            ->searchable()
+                            ->placeholder('Select spouse in-service status')
                             ->live()
                             ->nullable()
                             ->visible(fn (callable $get): bool => $get('maritalStatus') === 'married')
@@ -174,8 +177,8 @@ class HrmsEmployeeForm
                         Select::make('dualNationality')
                             ->label('Dual Nationality')
                             ->options(self::yesNoOptions())
-                            ->native(true)
-                            ->placeholder('Select')
+                            ->searchable()
+                            ->placeholder('Select dual nationality')
                             ->live()
                             ->nullable()
                             ->afterStateUpdated(function (callable $set, $state): void {
@@ -218,16 +221,47 @@ class HrmsEmployeeForm
                             }),
                         Select::make('domicileProvinceId')
                             ->label('Domicile (Province)')
-                            ->options(fn () => Province::query()->orderBy('provinceName', 'asc')->pluck('provinceName', 'provinceId'))
-                            ->native(true)
+                            ->options(function (callable $get): array {
+                                $options = Province::query()
+                                    ->orderBy('provinceName', 'asc')
+                                    ->pluck('provinceName', 'provinceId')
+                                    ->all();
+                                $selected = $get('domicileProvinceId');
+                                if (filled($selected)
+                                    && ! array_key_exists((int) $selected, $options)
+                                    && ! array_key_exists((string) $selected, $options)
+                                ) {
+                                    $province = Province::query()->find((int) $selected);
+                                    if ($province) {
+                                        $options[(int) $province->provinceId] = (string) $province->provinceName;
+                                    }
+                                }
+
+                                return $options;
+                            })
+                            ->searchable()
                             ->placeholder('Select province')
                             ->live()
                             ->required()
                             ->afterStateUpdated(fn (callable $set) => $set('domicileDistrictId', null)),
                         Select::make('domicileDistrictId')
                             ->label('Domicile (District)')
-                            ->options(fn (callable $get): array => self::domicileDistrictOptions($get('domicileProvinceId')))
-                            ->native(true)
+                            ->options(function (callable $get): array {
+                                $options = self::domicileDistrictOptions($get('domicileProvinceId'));
+                                $selected = $get('domicileDistrictId');
+                                if (filled($selected)
+                                    && ! array_key_exists((int) $selected, $options)
+                                    && ! array_key_exists((string) $selected, $options)
+                                ) {
+                                    $district = District::query()->find((int) $selected);
+                                    if ($district) {
+                                        $options[(int) $district->districtId] = (string) $district->districtName;
+                                    }
+                                }
+
+                                return $options;
+                            })
+                            ->searchable()
                             ->placeholder(fn (callable $get): string => filled($get('domicileProvinceId'))
                                 ? 'Select district'
                                 : 'Select province first')
@@ -245,7 +279,7 @@ class HrmsEmployeeForm
                                 'female' => 'Female',
                                 'other' => 'Other',
                             ])
-                            ->native(true)
+                            ->searchable()
                             ->placeholder('Select gender')
                             ->required(),
                         Select::make('bloodGroup')
@@ -260,9 +294,16 @@ class HrmsEmployeeForm
                                 'O+' => 'O+',
                                 'O-' => 'O-',
                             ])
-                            ->native(true)
+                            ->searchable()
                             ->placeholder('Select blood group')
                             ->required(),
+                        View::make('filament.resources.hrms.employees.partials.profile-photo-upload')
+                            ->columnSpanFull(),
+                        TextInput::make('chronicDisease')
+                            ->label('Chronic Disease (if any)')
+                            ->placeholder('e.g. Diabetes, Hypertension')
+                            ->maxLength(255)
+                            ->nullable(),
                         Textarea::make('address')
                             ->label('Residential/Postal Address')
                             ->placeholder('Street, city, province')
@@ -289,16 +330,30 @@ class HrmsEmployeeForm
                             ->label('Title of Account')
                             ->maxLength(150)
                             ->nullable(),
-                        View::make('filament.resources.hrms.employees.partials.profile-photo-upload')
-                            ->columnSpanFull(),
                     ])
                     ->columns($cols),
 
                 Section::make('Employment Detail')
+                    ->collapsible(fn ($livewire): bool => ! $isCreate($livewire))
+                    ->collapsed(fn ($livewire): bool => ! $isCreate($livewire))
                     ->schema([
                         Select::make('employeeTypeId')
                             ->label('Type of Employment')
-                            ->options(fn (): array => HrmsAdPortalAccess::employmentTypeSelectOptions())
+                            ->options(function (callable $get): array {
+                                $options = HrmsAdPortalAccess::employmentTypeSelectOptions();
+                                $selected = $get('employeeTypeId');
+                                if (filled($selected)
+                                    && ! array_key_exists((int) $selected, $options)
+                                    && ! array_key_exists((string) $selected, $options)
+                                ) {
+                                    $type = HrmsEmployeeType::query()->find((int) $selected);
+                                    if ($type) {
+                                        $options[(int) $type->id] = (string) $type->name;
+                                    }
+                                }
+
+                                return $options;
+                            })
                             ->default(function (): ?int {
                                 $options = HrmsAdPortalAccess::employmentTypeSelectOptions();
                                 $preferred = HrmsEmployeeType::defaultEmploymentDetailTypeId();
@@ -310,7 +365,7 @@ class HrmsEmployeeForm
 
                                 return $first !== null ? (int) $first : null;
                             })
-                            ->native(true)
+                            ->searchable()
                             ->placeholder('Select type of employment')
                             ->required()
                             ->live()
@@ -370,7 +425,8 @@ class HrmsEmployeeForm
                                 'psdp' => 'Project Pay Scales (Under PSDP)',
                                 'spps' => 'Special Professional Pay Scales',
                             ])
-                            ->native(true)
+                            ->searchable()
+                            ->placeholder('Select contract type')
                             ->dehydrated()
                             ->hidden()
                             ->afterStateUpdated(function (callable $set, callable $get): void {
@@ -382,10 +438,22 @@ class HrmsEmployeeForm
                             }),
                         Select::make('projectId')
                             ->label('Project Name')
-                            ->options(fn (callable $get): array => HrmsProject::selectOptionsForEmployeeType(
-                                $get('employeeTypeId'),
-                            ))
-                            ->native(true)
+                            ->options(function (callable $get): array {
+                                $options = HrmsProject::selectOptionsForEmployeeType($get('employeeTypeId'));
+                                $selected = $get('projectId');
+                                if (filled($selected)
+                                    && ! array_key_exists((string) $selected, $options)
+                                    && ! array_key_exists((int) $selected, $options)
+                                ) {
+                                    $project = HrmsProject::query()->find((int) $selected);
+                                    if ($project) {
+                                        $options[(string) $project->id] = (string) $project->name;
+                                    }
+                                }
+
+                                return $options;
+                            })
+                            ->searchable()
                             ->placeholder('Select project')
                             ->live()
                             ->visible(fn (callable $get): bool => self::isContractPsdp($get('employeeTypeId'), $get('contractScheme'))
@@ -401,13 +469,27 @@ class HrmsEmployeeForm
                             ->label(fn (callable $get): string => self::isDeputationEmploymentType($get('employeeTypeId'))
                                 ? 'Deputation against the post of'
                                 : 'Designation')
-                            ->options(fn (callable $get): array => HrmsDesignation::selectOptionsForEmployeeType(
-                                $get('employeeTypeId'),
-                                $get('projectId'),
-                                self::isContractSpps($get('employeeTypeId'), $get('contractScheme'))
-                                    || self::isResourcePersonEmploymentType($get('employeeTypeId')),
-                            ))
-                            ->native(true)
+                            ->options(function (callable $get): array {
+                                $options = HrmsDesignation::selectOptionsForEmployeeType(
+                                    $get('employeeTypeId'),
+                                    $get('projectId'),
+                                    self::isContractSpps($get('employeeTypeId'), $get('contractScheme'))
+                                        || self::isResourcePersonEmploymentType($get('employeeTypeId')),
+                                );
+                                $selected = $get('designationId');
+                                if (filled($selected)
+                                    && ! array_key_exists((string) $selected, $options)
+                                    && ! array_key_exists((int) $selected, $options)
+                                ) {
+                                    $designation = HrmsDesignation::query()->find((int) $selected);
+                                    if ($designation) {
+                                        $options[(string) $designation->id] = (string) $designation->name;
+                                    }
+                                }
+
+                                return $options;
+                            })
+                            ->searchable()
                             ->placeholder(fn (callable $get): string => self::contractDesignationPlaceholder($get))
                             ->disabled(function (callable $get): bool {
                                 if (self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
@@ -493,8 +575,22 @@ class HrmsEmployeeForm
                             ]),
                         Select::make('quotaId')
                             ->label('Quota')
-                            ->options(fn (): array => HrmsQuota::selectOptions())
-                            ->native(true)
+                            ->options(function (callable $get): array {
+                                $options = HrmsQuota::selectOptions();
+                                $selected = $get('quotaId');
+                                if (filled($selected)
+                                    && ! array_key_exists((int) $selected, $options)
+                                    && ! array_key_exists((string) $selected, $options)
+                                ) {
+                                    $quota = HrmsQuota::query()->find((int) $selected);
+                                    if ($quota) {
+                                        $options[(int) $quota->id] = (string) $quota->name;
+                                    }
+                                }
+
+                                return $options;
+                            })
+                            ->searchable()
                             ->placeholder('Select quota')
                             ->visible(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId')))
                             ->required(fn (callable $get): bool => self::isRegularEmploymentType($get('employeeTypeId')))
@@ -529,7 +625,7 @@ class HrmsEmployeeForm
                                 5 => '5 years',
                             ])
                             ->default(3)
-                            ->native(true)
+                            ->searchable()
                             ->placeholder('Select period')
                             ->live()
                             ->visible(fn (callable $get): bool => self::isDeputationEmploymentType($get('employeeTypeId')))
@@ -547,8 +643,8 @@ class HrmsEmployeeForm
                                 'yes' => 'Yes',
                                 'no' => 'No',
                             ])
-                            ->native(true)
-                            ->placeholder('Select')
+                            ->searchable()
+                            ->placeholder('Select first time posting in NAVTTC')
                             ->live()
                             ->visible(fn (callable $get): bool => self::isDeputationEmploymentType($get('employeeTypeId')))
                             ->required(fn (callable $get): bool => self::isDeputationEmploymentType($get('employeeTypeId')))
@@ -566,7 +662,7 @@ class HrmsEmployeeForm
                                 '4th' => '4th',
                                 '5th' => '5th',
                             ])
-                            ->native(true)
+                            ->searchable()
                             ->placeholder('Select term')
                             ->visible(fn (callable $get): bool => self::isDeputationEmploymentType($get('employeeTypeId'))
                                 && ($get('firstTimePostingInNavttc') ?? null) === 'no')
@@ -588,7 +684,7 @@ class HrmsEmployeeForm
                                 : 'Initial Contract period (in months)')
                             ->options(self::monthPeriodOptions(36))
                             ->default(12)
-                            ->native(true)
+                            ->searchable()
                             ->placeholder('Select period')
                             ->live()
                             ->visible(fn (callable $get): bool => self::isContractEmploymentType($get('employeeTypeId')))
@@ -625,6 +721,10 @@ class HrmsEmployeeForm
                     ])
                     ->columns($cols),
 
+                View::make('filament.resources.hrms.employees.partials.employee-edit-module-sections')
+                    ->columnSpanFull()
+                    ->visible(fn ($livewire): bool => ! $isCreate($livewire)),
+
                 // Temporarily commented out — restored when full employment fields are ready.
                 // Section::make('Employment information')
                 //     ->schema(array_merge(
@@ -641,7 +741,7 @@ class HrmsEmployeeForm
                 //                 ->label('Employee type')
                 //                 ->options(fn (): array => HrmsEmployeeType::formSelectOptions())
                 //                 ->default(fn () => HrmsEmployeeType::query()->where('code', 'regular')->value('id'))
-                //                 ->native(true)
+                //                 ->searchable()
                 //                 ->required()
                 //                 ->live()
                 //                 ->placeholder('Select employee type')
@@ -918,7 +1018,10 @@ class HrmsEmployeeForm
     /**
      * @return array<string, string>
      */
-    private static function maritalStatusOptions(): array
+    /**
+     * @return array<string, string>
+     */
+    public static function maritalStatusOptions(): array
     {
         return [
             'single' => 'Single',
@@ -1023,7 +1126,7 @@ class HrmsEmployeeForm
         return $id ? (string) $id : null;
     }
 
-    private static function syncFixedTermDates(callable $set, callable $get): void
+    public static function syncFixedTermDates(callable $set, callable $get): void
     {
         if (! self::isResourcePersonEmploymentType($get('employeeTypeId'))
             && ! self::isShortTermEmploymentType($get('employeeTypeId'))) {
@@ -1084,7 +1187,7 @@ class HrmsEmployeeForm
         return $code === 'contract' && ($contractScheme ?? null) === 'spps';
     }
 
-    private static function canSelectContractDesignation(callable $get): bool
+    public static function canSelectContractDesignation(callable $get): bool
     {
         if (! self::isContractEmploymentType($get('employeeTypeId'))) {
             return false;
@@ -1098,7 +1201,7 @@ class HrmsEmployeeForm
             && filled($get('projectId'));
     }
 
-    private static function contractDesignationPlaceholder(callable $get): string
+    public static function contractDesignationPlaceholder(callable $get): string
     {
         if (! filled($get('employeeTypeId'))) {
             return 'Select type of employment first';
@@ -1129,7 +1232,7 @@ class HrmsEmployeeForm
     /**
      * @return array<int, string>
      */
-    private static function monthPeriodOptions(int $maxMonths): array
+    public static function monthPeriodOptions(int $maxMonths): array
     {
         $options = [];
         for ($month = 1; $month <= $maxMonths; $month++) {
@@ -1139,7 +1242,7 @@ class HrmsEmployeeForm
         return $options;
     }
 
-    private static function syncPayScaleGradeFromDesignation(callable $set, mixed $designationId): void
+    public static function syncPayScaleGradeFromDesignation(callable $set, mixed $designationId): void
     {
         if (! filled($designationId)) {
             $set('payScaleGrade', null);
@@ -1164,7 +1267,7 @@ class HrmsEmployeeForm
         $set('payScaleGrade', $grade);
     }
 
-    private static function syncContractDates(callable $set, callable $get): void
+    public static function syncContractDates(callable $set, callable $get): void
     {
         if (! self::isContractEmploymentType($get('employeeTypeId'))) {
             return;
@@ -1184,7 +1287,7 @@ class HrmsEmployeeForm
         }
     }
 
-    private static function syncDeputationDates(callable $set, callable $get): void
+    public static function syncDeputationDates(callable $set, callable $get): void
     {
         if (! self::isDeputationEmploymentType($get('employeeTypeId'))) {
             return;
@@ -1203,7 +1306,7 @@ class HrmsEmployeeForm
         }
     }
 
-    private static function syncDeputationSuperannuation(callable $set, callable $get): void
+    public static function syncDeputationSuperannuation(callable $set, callable $get): void
     {
         if (! self::isDeputationEmploymentType($get('employeeTypeId'))) {
             return;
@@ -1240,7 +1343,10 @@ class HrmsEmployeeForm
     /**
      * @return array<int|string, string>
      */
-    private static function domicileDistrictOptions(mixed $provinceId): array
+    /**
+     * @return array<int|string, string>
+     */
+    public static function domicileDistrictOptions(mixed $provinceId): array
     {
         if (! filled($provinceId)) {
             return [];
@@ -1257,12 +1363,33 @@ class HrmsEmployeeForm
     /**
      * @return array<string, string>
      */
-    private static function yesNoOptions(): array
+    public static function yesNoOptions(): array
     {
         return [
             'yes' => 'Yes',
             'no' => 'No',
         ];
+    }
+
+    /**
+     * Convert UI date (d-m-Y) to storage date (Y-m-d).
+     */
+    public static function toStorageDate(mixed $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $raw = trim((string) $value);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+            return $raw;
+        }
+
+        try {
+            return Carbon::createFromFormat('d-m-Y', $raw)->format('Y-m-d');
+        } catch (\Throwable) {
+            return $raw;
+        }
     }
 
     private static function hrmsDateField(
@@ -1326,7 +1453,7 @@ class HrmsEmployeeForm
         return $field;
     }
 
-    private static function syncAppointmentTerms(callable $set, callable $get): void
+    public static function syncAppointmentTerms(callable $set, callable $get): void
     {
         $typeId = $get('employeeTypeId');
         if (! filled($typeId)) {

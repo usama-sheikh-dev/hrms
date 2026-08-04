@@ -40,7 +40,7 @@ class ListHrmsEmployees extends ListRecords
 
     public string $designationFilter = '';
 
-    public string $statusFilter = 'active';
+    public string $statusFilter = 'all';
 
     /** Employment-type code from AD sidebar (?employmentType=regular). */
     #[Url(as: 'employmentType')]
@@ -49,6 +49,12 @@ class ListHrmsEmployees extends ListRecords
     /** Optional AD focus banner (?focus=house_requisition|medical_reimbursement). */
     #[Url(as: 'focus')]
     public string $actionFocus = '';
+
+    /** Joining date from filter (dd-mm-yyyy). */
+    public string $dateFrom = '';
+
+    /** Joining date to filter (dd-mm-yyyy). */
+    public string $dateTo = '';
 
     public ?string $sortColumn = null;
 
@@ -59,6 +65,16 @@ class ListHrmsEmployees extends ListRecords
     public string $alertType = '';
 
     public string $alertMessage = '';
+
+    public bool $showInactiveModal = false;
+
+    public ?int $inactiveModalEmployeeId = null;
+
+    /** @var array{reason: string, inactiveDate: string} */
+    public array $inactiveForm = [
+        'reason' => '',
+        'inactiveDate' => '',
+    ];
 
     protected function getHeaderActions(): array
     {
@@ -97,6 +113,8 @@ class ListHrmsEmployees extends ListRecords
             $this->alertMessage = (string) session('error');
             session()->forget('error');
         }
+
+        $this->hydrateJoiningDateFiltersFromRequest();
     }
 
     public function closeAlert(): void
@@ -119,6 +137,8 @@ class ListHrmsEmployees extends ListRecords
         HrmsAdPortalAccess::constrainEmployeesQuery($query);
 
         $this->applyEmploymentTypeFilterToQuery($query);
+
+        $this->applyJoiningDateFilterToQuery($query);
 
         $this->applyStatusFilterToQuery($query);
 
@@ -242,12 +262,24 @@ class ListHrmsEmployees extends ListRecords
     {
         $this->listSearch = '';
         $this->designationFilter = '';
-        $this->statusFilter = 'active';
+        $this->statusFilter = 'all';
+        $this->dateFrom = '';
+        $this->dateTo = '';
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
         $this->dispatchFiltersReset();
+    }
+
+    public function updatedDateFrom(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedDateTo(): void
+    {
+        $this->page = 1;
     }
 
     /**
@@ -257,7 +289,7 @@ class ListHrmsEmployees extends ListRecords
      */
     public function designationFilterOptions(): array
     {
-        $options = [['id' => '', 'name' => __('All designations')]];
+        $options = [['id' => '', 'name' => __('All Designations')]];
         $seenNames = [];
 
         foreach (HrmsDesignation::query()
@@ -300,6 +332,119 @@ class ListHrmsEmployees extends ListRecords
                     ->orWhere('hrms_employees.status', '!=', 'active');
             });
         }
+    }
+
+    private function applyJoiningDateFilterToQuery(Builder $query): void
+    {
+        $from = $this->resolveFilterDateYmd($this->dateFrom);
+        $to = $this->resolveFilterDateYmd($this->dateTo);
+
+        if ($from !== null) {
+            $query->whereDate('hrms_employees.joiningDate', '>=', $from);
+        }
+
+        if ($to !== null) {
+            $query->whereDate('hrms_employees.joiningDate', '<=', $to);
+        }
+    }
+
+    private function hasJoiningDateFilter(): bool
+    {
+        return $this->resolveFilterDateYmd($this->dateFrom) !== null
+            || $this->resolveFilterDateYmd($this->dateTo) !== null;
+    }
+
+    /**
+     * Accept dd-mm-yyyy (filter UI) or Y-m-d (dashboard handoff).
+     */
+    private function resolveFilterDateYmd(?string $value): ?string
+    {
+        $date = trim((string) $value);
+        if ($date === '') {
+            return null;
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
+            return $date;
+        }
+
+        if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $date) === 1) {
+            [$day, $month, $year] = explode('-', $date);
+
+            return $year.'-'.$month.'-'.$day;
+        }
+
+        return null;
+    }
+
+    private function toDisplayDate(?string $value): string
+    {
+        $ymd = $this->resolveFilterDateYmd($value);
+        if ($ymd === null) {
+            return '';
+        }
+
+        [$year, $month, $day] = explode('-', $ymd);
+
+        return $day.'-'.$month.'-'.$year;
+    }
+
+    /**
+     * Prefill From/To joining filters from the New Employees KPI, then clean the address bar.
+     */
+    private function hydrateJoiningDateFiltersFromRequest(): void
+    {
+        $fromDisplay = '';
+        $toDisplay = '';
+        $shouldCleanUrl = false;
+
+        if (request()->query('preset') === 'new_hires') {
+            $fromDisplay = (string) (session('hrms_dashboard_new_hire_from') ?: '');
+            $toDisplay = (string) (session('hrms_dashboard_new_hire_to') ?: '');
+
+            if ($fromDisplay === '' && $toDisplay === '') {
+                $fromDisplay = now()->subDays(30)->format('d-m-Y');
+                $toDisplay = now()->format('d-m-Y');
+            }
+
+            $shouldCleanUrl = true;
+        } else {
+            $fromRaw = session()->pull('hrms_employees_joining_date_from')
+                ?? request()->query('joinedFrom')
+                ?? request()->query('from');
+            $toRaw = session()->pull('hrms_employees_joining_date_to')
+                ?? request()->query('joinedTo')
+                ?? request()->query('to');
+
+            $fromDisplay = is_string($fromRaw) ? $this->toDisplayDate($fromRaw) : '';
+            $toDisplay = is_string($toRaw) ? $this->toDisplayDate($toRaw) : '';
+            $shouldCleanUrl = $fromDisplay !== '' || $toDisplay !== '';
+        }
+
+        if ($fromDisplay === '' && $toDisplay === '') {
+            return;
+        }
+
+        $this->dateFrom = $fromDisplay;
+        $this->dateTo = $toDisplay;
+
+        if (! $shouldCleanUrl) {
+            return;
+        }
+
+        $cleanUrl = HrmsEmployeeResource::getUrl('index');
+        $keep = [];
+        if (filled($this->employmentTypeFilter)) {
+            $keep['employmentType'] = $this->employmentTypeFilter;
+        }
+        if (filled($this->actionFocus)) {
+            $keep['focus'] = $this->actionFocus;
+        }
+        if ($keep !== []) {
+            $cleanUrl .= (str_contains($cleanUrl, '?') ? '&' : '?').http_build_query($keep);
+        }
+
+        $this->js('window.history.replaceState({}, "", '.json_encode($cleanUrl).')');
     }
 
     private function applyEmploymentTypeFilterToQuery(Builder $query): void
@@ -369,6 +514,97 @@ class ListHrmsEmployees extends ListRecords
         $this->toggleEmployeeStatus($employeeId);
     }
 
+    public function openInactiveModal(int $employeeId): void
+    {
+        $employee = HrmsEmployee::query()->find($employeeId);
+
+        if (! $employee || ! HrmsEmployeeResource::canToggleStatus($employee) || ! $employee->isCurrentlyActive()) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'Unable to open inactive form for this employee.';
+
+            return;
+        }
+
+        $this->inactiveModalEmployeeId = $employeeId;
+        $this->inactiveForm = [
+            'reason' => '',
+            'inactiveDate' => now()->format('d-m-Y'),
+        ];
+        $this->resetErrorBag();
+        $this->showInactiveModal = true;
+        $this->dispatch('hrms-flatpickr-refresh');
+    }
+
+    public function closeInactiveModal(): void
+    {
+        $this->showInactiveModal = false;
+        $this->inactiveModalEmployeeId = null;
+        $this->inactiveForm = [
+            'reason' => '',
+            'inactiveDate' => '',
+        ];
+        $this->resetErrorBag('inactiveForm');
+    }
+
+    public function confirmMarkInactive(): void
+    {
+        $employeeId = (int) ($this->inactiveModalEmployeeId ?? 0);
+        $employee = HrmsEmployee::query()->find($employeeId);
+
+        if (! $employee) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'Employee not found.';
+            $this->closeInactiveModal();
+
+            return;
+        }
+
+        if (! HrmsEmployeeResource::canToggleStatus($employee) || ! $employee->isCurrentlyActive()) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'You do not have permission to change this employee status.';
+            $this->closeInactiveModal();
+
+            return;
+        }
+
+        $this->validate([
+            'inactiveForm.reason' => ['required', 'string', 'max:1000'],
+            'inactiveForm.inactiveDate' => ['required', 'string', 'regex:/^\d{2}-\d{2}-\d{4}$/'],
+        ], [
+            'inactiveForm.reason.required' => 'Please enter an inactive reason.',
+            'inactiveForm.inactiveDate.required' => 'Please select an inactive date.',
+            'inactiveForm.inactiveDate.regex' => 'Inactive date must be in dd-mm-yyyy format.',
+        ]);
+
+        $dateParts = explode('-', (string) $this->inactiveForm['inactiveDate']);
+        $isoDate = $dateParts[2].'-'.$dateParts[1].'-'.$dateParts[0];
+
+        $name = $employee->full_name;
+        $employee->markInactive(
+            (string) $this->inactiveForm['reason'],
+            $isoDate,
+        );
+
+        $this->alertType = 'success';
+        $this->alertMessage = filled($name)
+            ? $name.' has been marked as inactive.'
+            : 'Employee has been marked as inactive.';
+
+        app(HrmsEmployeeNotificationService::class)->notifyActivity(
+            $employee->fresh() ?? $employee,
+            HrmsEmailActivityType::STATUS_CHANGED,
+            [
+                ['label' => 'Status', 'value' => 'Inactive'],
+                ['label' => 'Inactive Date', 'value' => (string) $this->inactiveForm['inactiveDate']],
+                ['label' => 'Reason', 'value' => (string) $this->inactiveForm['reason']],
+            ],
+            'Your HRMS employee profile has been marked as <strong>inactive</strong>.',
+        );
+
+        $this->closeInactiveModal();
+        $this->page = 1;
+    }
+
     public function toggleEmployeeStatus(int $employeeId): void
     {
         $employee = HrmsEmployee::query()->find($employeeId);
@@ -391,30 +627,23 @@ class ListHrmsEmployees extends ListRecords
         $wasActive = $employee->isCurrentlyActive();
 
         if ($wasActive) {
-            $employee->markInactive();
-            $this->alertType = 'success';
-            $this->alertMessage = filled($name)
-                ? '"'.$name.'" has been marked as inactive.'
-                : 'Employee has been marked as inactive.';
-            app(HrmsEmployeeNotificationService::class)->notifyActivity(
-                $employee->fresh() ?? $employee,
-                HrmsEmailActivityType::STATUS_CHANGED,
-                [['label' => 'Status', 'value' => 'Inactive']],
-                'Your HRMS employee profile has been marked as <strong>inactive</strong>.',
-            );
-        } else {
-            $employee->markActive();
-            $this->alertType = 'success';
-            $this->alertMessage = filled($name)
-                ? '"'.$name.'" has been marked as active.'
-                : 'Employee has been marked as active.';
-            app(HrmsEmployeeNotificationService::class)->notifyActivity(
-                $employee->fresh() ?? $employee,
-                HrmsEmailActivityType::STATUS_CHANGED,
-                [['label' => 'Status', 'value' => 'Active']],
-                'Your HRMS employee profile has been <strong>reactivated</strong>.',
-            );
+            // Inactive requires reason + date modal.
+            $this->openInactiveModal($employeeId);
+
+            return;
         }
+
+        $employee->markActive();
+        $this->alertType = 'success';
+        $this->alertMessage = filled($name)
+            ? $name.' has been marked as active.'
+            : 'Employee has been marked as active.';
+        app(HrmsEmployeeNotificationService::class)->notifyActivity(
+            $employee->fresh() ?? $employee,
+            HrmsEmailActivityType::STATUS_CHANGED,
+            [['label' => 'Status', 'value' => 'Active']],
+            'Your HRMS employee profile has been <strong>reactivated</strong>.',
+        );
 
         $this->page = 1;
     }

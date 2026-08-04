@@ -32,7 +32,7 @@ final class HrmsDesignationPlacement
         $officeScope = $data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+            if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
                 $message = NavttcHqHierarchy::validateSelection(
                     is_string($roleCode) ? $roleCode : null,
                     $data['navttcWing'] ?? null,
@@ -91,7 +91,7 @@ final class HrmsDesignationPlacement
         $data = NavttcHqHierarchyMapper::fillOfficeScopeKeys($data);
 
         if (NavttcHqHierarchy::isHqPostRole($roleCode)
-            && ($data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE) === HrmsOfficeScope::HEAD_OFFICE) {
+            && HrmsOfficeScope::isHeadOfficeLike($data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE)) {
             return array_merge(
                 $data,
                 NavttcHqHierarchyMapper::hierarchyKeysFromEmployee(

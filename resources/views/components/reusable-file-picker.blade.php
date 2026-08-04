@@ -1,5 +1,6 @@
 @props([
     'wireModel' => '', // Livewire property to upload into on save (e.g., 'data.profile_picture')
+    'enableWireModel' => false, // When true, binds wire:model for Livewire WithFileUploads (immediate upload)
     'label' => '',
     'required' => false,
     'errorKey' => null,
@@ -107,9 +108,22 @@
                 if (!this.validate(file)) {
                     e.target.value = '';
                     this.selectedName = null;
+                    @if($enableWireModel && !empty($wireModel))
+                    try {
+                        if (this.$wire) {
+                            this.$wire.set(@js($wireModel), null);
+                        }
+                    } catch (err) {}
+                    @endif
                     return;
                 }
                 this.selectedName = file.name;
+                const field = this.fieldName || e.target.name;
+                if (field) {
+                    window.dispatchEvent(new CustomEvent('institute-registration-file-selected', {
+                        detail: { field },
+                    }));
+                }
             },
             clearSelection() {
                 if (this.$refs && this.$refs.fileInput) {
@@ -117,6 +131,13 @@
                 }
                 this.selectedName = null;
                 this.error = null;
+                @if($enableWireModel && !empty($wireModel))
+                try {
+                    if (this.$wire) {
+                        this.$wire.set(@js($wireModel), null);
+                    }
+                } catch (err) {}
+                @endif
             },
             previewSelected() {
                 const input = this.$refs && this.$refs.fileInput;
@@ -182,6 +203,13 @@
         }"
         x-init="initViewOnly(); initFromAlpine(); initFieldName(); initDomId();"
         x-on:step-changed.window="syncCurrentFromAlpine()"
+        x-on:institute-registration-step-hydrated.window="syncCurrentFromAlpine()"
+        x-on:institute-registration-clear-file.window="
+            const runtimeName = ($refs && $refs.fileInput) ? $refs.fileInput.name : null;
+            if ($event.detail && ($event.detail.field === fieldName || (runtimeName && $event.detail.field === runtimeName))) {
+                clearSelection();
+            }
+        "
         x-on:institute-registration-file-saved.window="
             const runtimeName = ($refs && $refs.fileInput) ? $refs.fileInput.name : null;
             if ($event.detail && ($event.detail.field === fieldName || (runtimeName && $event.detail.field === runtimeName))) {
@@ -203,6 +231,7 @@
             id="{{ $fieldId }}"
             x-bind:id="inputId"
             @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}" @else name="{{ $name }}" @endif
+            @if($enableWireModel && !empty($wireModel)) wire:model="{{ $wireModel }}" @endif
             data-lw-model="{{ $wireModel }}"
             data-max-size-bytes="{{ $maxSizeBytes }}"
             x-bind:data-current-name="currentName || ''"

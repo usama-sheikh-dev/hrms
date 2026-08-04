@@ -100,16 +100,25 @@
   });
   /* card with fullscreen */
 
-  /* count-up */
-  var i = 1;
-  setInterval(() => {
-    document.querySelectorAll(".count-up").forEach((ele) => {
-      if (ele && ele.getAttribute("data-count") >= i) {
-        i = i + 1;
-        ele.innerText = i;
+  /* count-up — only when elements exist; never poll every 10ms forever */
+  const countUpNodes = document.querySelectorAll(".count-up");
+  if (countUpNodes.length) {
+    var countUpI = 1;
+    var countUpTimer = setInterval(() => {
+      var anyActive = false;
+      countUpNodes.forEach((ele) => {
+        const target = Number(ele.getAttribute("data-count") || 0);
+        if (ele && target >= countUpI) {
+          anyActive = true;
+          countUpI = countUpI + 1;
+          ele.innerText = String(countUpI);
+        }
+      });
+      if (!anyActive || countUpI > 100000) {
+        clearInterval(countUpTimer);
       }
-    });
-  }, 10);
+    }, 50);
+  }
   /* count-up */
 
   /* back to top */

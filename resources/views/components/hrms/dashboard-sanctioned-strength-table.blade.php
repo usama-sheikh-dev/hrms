@@ -472,11 +472,6 @@
             <div class="strength-panel-header__title-row">
                 <h3 class="strength-panel-header__title">{{ $sectionTitle }}</h3>
             </div>
-            @if(filled($sectionAsOf))
-                <p class="strength-panel-header__meta text-sm text-slate-500 mb-0 mt-1">
-                    {{ __('As of :date', ['date' => \Illuminate\Support\Carbon::parse($sectionAsOf)->format('d M Y')]) }}
-                </p>
-            @endif
         </header>
 
         <div class="strength-accordion">

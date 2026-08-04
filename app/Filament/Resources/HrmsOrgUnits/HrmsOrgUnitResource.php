@@ -266,7 +266,7 @@ abstract class HrmsOrgUnitResource extends Resource
 
             ->title('Unit removed')
 
-            ->body(filled($name) ? "\"{$name}\" was marked inactive." : 'Organogram unit was marked inactive.');
+            ->body(filled($name) ? "{$name} was marked inactive." : 'Organogram unit was marked inactive.');
 
     }
 

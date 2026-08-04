@@ -37,6 +37,12 @@ class Login extends BaseLogin
             session()->forget('session_expired');
         }
 
+        if (session()->has('sso_error')) {
+            $this->alertType = 'error';
+            $this->alertMessage = (string) session('sso_error');
+            session()->forget('sso_error');
+        }
+
         if (session()->has('hrms_access_denied')) {
             $this->alertType = 'error';
             $this->alertMessage = (string) trans('auth.failed');

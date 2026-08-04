@@ -5,21 +5,25 @@
         <div class="container-fluid px-3 px-md-4 pb-8">
             @include('filament.pages.hrms-reports.partials.header', ['reportTitle' => __('Employee Analytics')])
 
-            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible mb-6">
-                @include('filament.pages.hrms-reports.partials.workforce-analytics-filters', [
-                    'boxTitle' => __('Employee analytics'),
-                    'postNameOptions' => $postNameOptions,
-                    'bpsBandOptions' => $bpsBandOptions,
-                    'appointmentModeOptions' => $appointmentModeOptions,
-                    'centreOptions' => $centreOptions,
-                    'genderOptions' => $genderOptions,
-                    'qualificationOptions' => $qualificationOptions,
-                    'advancedFiltersActiveCount' => $advancedFiltersActiveCount,
-                ])
-            </div>
-
             <div class="grid grid-cols-12 gap-6">
-                @include('filament.pages.hrms-reports.partials.employee-analytics-list')
+                <div class="col-span-12">
+                    <div class="box relative" id="employee-analytics-box">
+                        @include('filament.pages.hrms-reports.partials.workforce-analytics-filters', [
+                            'postNameOptions' => $postNameOptions,
+                            'bpsBandOptions' => $bpsBandOptions,
+                            'appointmentModeOptions' => $appointmentModeOptions,
+                            'centreOptions' => $centreOptions,
+                            'genderOptions' => $genderOptions,
+                            'qualificationOptions' => $qualificationOptions,
+                            'showReset' => $showFiltersReset,
+                            'showExport' => true,
+                        ])
+
+                        <div class="box-body" id="hrms-employee-analytics-box-body">
+                            @include('filament.pages.hrms-reports.partials.employee-analytics-list')
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

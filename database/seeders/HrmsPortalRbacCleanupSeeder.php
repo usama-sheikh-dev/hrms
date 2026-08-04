@@ -10,14 +10,13 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Enforce finalized HRMS Portal Access roles for systemId 8:
- * HRMS_ADMIN, HRMS_DIRECTOR, HRMS_AD_I, HRMS_AD_II — remove all other roles for that system.
+ * HRMS_ADMIN, HRMS_DIRECTOR, HRMS_AD_I, HRMS_AD_II, HRMS_EMPLOYEE — remove all other roles for that system.
  */
 final class HrmsPortalRbacCleanupSeeder extends Seeder
 {
     /** @var array<string, string> */
     private const LEGACY_ROLE_CODE_MAP = [
         'HRMS_HR' => 'HRMS_AD_I',
-        'HRMS_EMPLOYEE' => 'HRMS_AD_II',
     ];
 
     public function run(): void

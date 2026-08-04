@@ -49,6 +49,15 @@ final class HrmsSettingsNav
                 'slug' => HrmsRouting::RESOURCE_QUOTAS,
                 'permission' => 'HRMS_QUOTAS',
                 'icon' => 'quotas',
+                'kind' => 'resource',
+            ],
+            [
+                'key' => 'budget_settings',
+                'label' => 'Budget Settings',
+                'slug' => HrmsRouting::PAGE_BUDGET_SETTINGS,
+                'permission' => 'HRMS_BUDGET_SETTINGS',
+                'icon' => 'budget_settings',
+                'kind' => 'page',
             ],
         ];
     }
@@ -56,6 +65,14 @@ final class HrmsSettingsNav
     public static function sidebarMenuIsOpen(): bool
     {
         foreach (self::items() as $item) {
+            if (($item['kind'] ?? 'resource') === 'page') {
+                if (HrmsRouting::routeIsFilamentPage($item['slug'])) {
+                    return true;
+                }
+
+                continue;
+            }
+
             if (HrmsRouting::routeIsFilamentResource($item['slug'])) {
                 return true;
             }

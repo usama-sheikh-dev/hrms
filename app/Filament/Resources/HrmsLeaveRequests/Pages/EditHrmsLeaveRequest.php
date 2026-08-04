@@ -34,11 +34,51 @@ class EditHrmsLeaveRequest extends EditRecord
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.hrms-form-page';
+    protected string $view = 'filament.resources.hrms.leave-requests.edit-hrms-leave-request';
 
     public function getLayout(): string
     {
         return 'layouts.filament-master';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        // Fields render in custom Blade (same pattern as org-unit / employee create).
+        return $schema
+            ->components([
+                View::make('filament.resources.hrms.leave-requests.leave-request-form-fields'),
+            ])
+            ->columns(1);
+    }
+
+    /**
+     * Required fields for Alpine "Missing:" line (registration_sys form-action-row pattern).
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredFormFieldsForMissing(): array
+    {
+        $fields = [
+            'leaveTypeId' => 'Leave type',
+            'startDate' => 'From Date',
+            'endDate' => 'To Date',
+            'reason' => 'Reason / details',
+        ];
+
+        $leaveTypeId = (int) ($this->data['leaveTypeId'] ?? 0);
+
+        if (HrmsLeaveNature::isLfpType($leaveTypeId)) {
+            $fields['lfpSubType'] = 'Leave on Full Pay (LFP) type';
+            if (($this->data['lfpSubType'] ?? '') === HrmsLeaveNature::LFP_OTHER) {
+                $fields['lfpOtherDetail'] = 'Other (specify)';
+            }
+        }
+
+        if (HrmsLeaveNature::isExPakistanType($leaveTypeId)) {
+            $fields['exPakistanPurpose'] = 'Purpose';
+        }
+
+        return $fields;
     }
 
     public function updatedDataLeaveTypeId(mixed $value): void
@@ -158,10 +198,16 @@ class EditHrmsLeaveRequest extends EditRecord
 
     public function getFormActionsContentComponent(): Component
     {
+        // Footer is rendered inside the edit Blade .box (employee / org-unit pattern).
         return View::make('filament.resources.hrms.leave-requests.partials.leave-request-edit-form-footer')
             ->extraAttributes([
-                'class' => 'fi-hrms-leave-request-form-footer w-full',
+                'class' => 'fi-hrms-leave-request-form-footer w-full hidden',
             ]);
+    }
+
+    public function getPageClasses(): array
+    {
+        return array_merge(parent::getPageClasses(), ['hrms-leave-request-form']);
     }
 
     /**
@@ -170,10 +216,9 @@ class EditHrmsLeaveRequest extends EditRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Leave requests';
 
         return [
-            'sectionLabel' => $plural,
+            'sectionLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
             'boxTitle' => 'Edit leave request (pending)',

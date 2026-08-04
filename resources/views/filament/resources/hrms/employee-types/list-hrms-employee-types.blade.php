@@ -1,7 +1,7 @@
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
-            <x-reusable-page-breadcrumb :current="$breadcrumbLabel" class="mb-4 pt-1">
+<div>
+    <div class="main-content app-content">
+        <div class="container-fluid">
+            <x-reusable-page-breadcrumb :current="$breadcrumbLabel">
                 <x-slot name="actions">
                     @if(filled($createUrl ?? null))
                         <x-reusable-primary-link :href="$createUrl" :text="$createLabel" icon="ri-add-line" />
@@ -10,26 +10,26 @@
             </x-reusable-page-breadcrumb>
 
             <x-alert
-                type="{{ $this->alertType ?? '' }}"
-                message="{{ $this->alertMessage ?? '' }}"
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-6">
+            <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
-                    <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
+                    <div class="box">
                         <x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible">
                             <x-hrms.list-filter-toolbar>
                                 <x-slot:fields>
                                     <x-hrms.list-filter-dropdown
                                         :options="[
-                                            ['id' => 'all', 'name' => 'All'],
+                                            ['id' => 'all', 'name' => 'All Status'],
                                             ['id' => 'active', 'name' => 'Active'],
                                             ['id' => 'inactive', 'name' => 'Inactive'],
                                         ]"
                                         wireModel="statusFilter"
-                                        placeholder="All"
+                                        placeholder="All Status"
                                         searchPlaceholder="Search status..."
                                         :compact="true"
                                     />
@@ -40,11 +40,11 @@
                                 </x-slot:actions>
                             </x-hrms.list-filter-toolbar>
                         </x-hrms.list-box-header>
-                        <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white">
+                        <div class="box-body">
                             @php
                                 $typesPaginator = $this->getTableRecords();
                             @endphp
-                            <div class="data-table-wrapper table-bordered overflow-auto relative min-h-[120px]">
+                            <div class="table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>

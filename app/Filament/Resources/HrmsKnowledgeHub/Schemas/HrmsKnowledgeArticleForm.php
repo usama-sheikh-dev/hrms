@@ -24,7 +24,8 @@ final class HrmsKnowledgeArticleForm
                         Select::make('category')
                             ->label(__('Category'))
                             ->options(HrmsKnowledgeHubCatalog::categoryOptions())
-                            ->native(true)
+                            ->searchable()
+                            ->placeholder('Select category')
                             ->required(),
                         TextInput::make('title')
                             ->label(__('Title'))
@@ -43,7 +44,8 @@ final class HrmsKnowledgeArticleForm
                         Select::make('status')
                             ->label(__('Status'))
                             ->options(HrmsKnowledgeHubCatalog::statusOptions())
-                            ->native(true)
+                            ->searchable()
+                            ->placeholder('Select status')
                             ->required()
                             ->default('draft'),
                         TextInput::make('sortOrder')

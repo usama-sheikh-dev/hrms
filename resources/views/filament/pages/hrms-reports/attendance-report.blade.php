@@ -1,12 +1,15 @@
 @php
     use App\Filament\Pages\Reports\HrmsReportAttendance;
+
+    $isDaily = $activeTab === HrmsReportAttendance::TAB_DAILY;
+    $listBoxTitleResolved = $isDaily ? __('Daily Attendance') : __('Monthly Attendance');
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-report-page'], $this->getPageClasses()))>
     @include('filament.pages.hrms-reports.common-styles')
 
-    <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid px-3 px-md-4 pb-8">
+    <div class="main-content app-content">
+        <div class="container-fluid">
             @include('filament.pages.hrms-reports.partials.header', [
                 'reportTitle' => __('Attendance Reports'),
             ])
@@ -21,25 +24,47 @@
                 :ariaLabel="__('Attendance report types')"
             />
 
-            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
-                @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
-                    'boxTitle' => $listBoxTitle,
-                    'activeTab' => $activeTab,
-                    'statusOptions' => $statusOptions,
-                    'showReset' => $showFiltersReset,
-                    'showExport' => true,
-                ])
+            <div class="grid grid-cols-12 gap-6">
+                <div class="col-span-12">
+                    <div class="box relative" id="attendance-report-box">
+                        @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
+                            'boxTitle' => $listBoxTitleResolved,
+                            'activeTab' => $activeTab,
+                            'statusOptions' => $statusOptions,
+                            'showReset' => $showFiltersReset,
+                            'showExport' => true,
+                        ])
 
-                <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white border-t border-slate-100" wire:key="attendance-tab-{{ $activeTab }}">
-                    @if($activeTab === HrmsReportAttendance::TAB_DAILY)
-                        @include('filament.pages.hrms-reports.partials.attendance-tab-daily')
-                    @else
-                        @include('filament.pages.hrms-reports.partials.attendance-summary-table')
-                    @endif
+                        <div class="box-body" id="hrms-attendance-report-box-body" wire:key="attendance-tab-{{ $activeTab }}">
+                            @if($activeTab === HrmsReportAttendance::TAB_DAILY)
+                                @include('filament.pages.hrms-reports.partials.attendance-tab-daily')
+                            @else
+                                @include('filament.pages.hrms-reports.partials.attendance-summary-table')
+                            @endif
+                        </div>
+
+                        <div
+                            wire:loading.flex
+                            wire:target="setActiveTab"
+                            class="absolute inset-0 z-[1105] flex items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md pointer-events-auto rounded-sm"
+                            aria-live="polite"
+                            aria-busy="true"
+                        >
+                            <div class="flex flex-col items-center gap-2 rounded-md bg-white dark:bg-bodybg px-5 py-3 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+                                <span
+                                    class="inline-block size-10 shrink-0 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin motion-reduce:animate-none motion-reduce:border-t-primary/40"
+                                    role="status"
+                                    aria-label="{{ __('Loading list') }}"
+                                ></span>
+                                <span class="text-sm font-semibold">{{ __('Loading list…') }}</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
+    <x-hrms.flatpickr-date-init />
 </div>

@@ -31,6 +31,11 @@ trait InteractsWithHrmsReportPage
 
     public bool $isExporting = false;
 
+    public function mountInteractsWithHrmsReportPage(): void
+    {
+        $this->resetReportDateDefaults();
+    }
+
     /**
      * @return array<int, array{id: string, name: string}>
      */
