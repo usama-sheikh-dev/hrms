@@ -1,5 +1,5 @@
-﻿{{--
-  Filament STYLES_AFTER ΓÇö early reinforcement after @filamentStyles.
+{{--
+  Filament STYLES_AFTER — early reinforcement after @filamentStyles.
   Final authority is filament-hrms.css (linked last in filament-master).
   Keep values identical to the FINAL block in filament-hrms.css.
 --}}
