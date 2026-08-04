@@ -6,6 +6,12 @@
     'dismissTimeout' => 5000,
 ])
 
+@php
+    $message = html_entity_decode(trim((string) $message), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $message = str_replace(['&quot;', '&apos;', '&#039;', '&#39;'], ['"', "'", "'", "'"], $message);
+    $message = preg_replace('/^["\']([^"\']+)["\'](\s)/u', '$1$2', (string) $message) ?? $message;
+@endphp
+
 @if($message)
     <div class="row mb-4">
         <div class="col-xl-12">
