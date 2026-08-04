@@ -211,11 +211,12 @@ trait ManagesHrmsAttendanceReportTabs
 
     private function exportDailyCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay) ?? now()->format('Y-m-d');
+        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
+        $suffix = $day ?? 'all';
 
         return $this->exportSheetCsv(
             $this->applyDailyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee'])),
-            'attendance-records-'.$day.'.csv',
+            'attendance-records-'.$suffix.'.csv',
         );
     }
 
@@ -278,7 +279,7 @@ trait ManagesHrmsAttendanceReportTabs
         $today = now()->format('Y-m-d');
         $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
         if ($day !== null && $day > $today) {
-            $this->reportDay = $today;
+            $this->reportDay = now()->format('d-m-Y');
         }
 
         $this->page = 1;
@@ -288,7 +289,7 @@ trait ManagesHrmsAttendanceReportTabs
     public function updatedCalendarMonth(): void
     {
         $current = now()->format('Y-m');
-        $today = now()->format('Y-m-d');
+        $today = now()->copy();
 
         if ($this->calendarMonth === '' || ! preg_match('/^\d{4}-\d{2}$/', $this->calendarMonth)) {
             $this->calendarMonth = $current;
@@ -297,9 +298,9 @@ trait ManagesHrmsAttendanceReportTabs
         }
 
         $month = \Carbon\Carbon::createFromFormat('Y-m', $this->calendarMonth);
-        $this->dateFrom = $month->copy()->startOfMonth()->format('Y-m-d');
-        $monthEnd = $month->copy()->endOfMonth()->format('Y-m-d');
-        $this->dateTo = $monthEnd > $today ? $today : $monthEnd;
+        $this->dateFrom = $month->copy()->startOfMonth()->format('d-m-Y');
+        $monthEnd = $month->copy()->endOfMonth();
+        $this->dateTo = $monthEnd->gt($today) ? $today->format('d-m-Y') : $monthEnd->format('d-m-Y');
 
         $this->page = 1;
         $this->closeEmployeeDetail();
@@ -318,7 +319,7 @@ trait ManagesHrmsAttendanceReportTabs
         $today = now()->format('Y-m-d');
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
         if ($from !== null && $from > $today) {
-            $this->dateFrom = $today;
+            $this->dateFrom = now()->format('d-m-Y');
             $from = $today;
         }
 
@@ -338,7 +339,7 @@ trait ManagesHrmsAttendanceReportTabs
         $today = now()->format('Y-m-d');
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
         if ($to !== null && $to > $today) {
-            $this->dateTo = $today;
+            $this->dateTo = now()->format('d-m-Y');
             $to = $today;
         }
 
@@ -372,10 +373,7 @@ trait ManagesHrmsAttendanceReportTabs
 
     protected function hasDailyFiltersActive(): bool
     {
-        $today = now()->format('Y-m-d');
-        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay) ?? $today;
-
-        return $day !== $today
+        return filled($this->reportDay)
             || filled($this->statusFilter)
             || filled($this->tableSearch)
             || filled($this->sortColumn);
@@ -414,14 +412,13 @@ trait ManagesHrmsAttendanceReportTabs
 
     protected function applyAttendanceReportTabDefaults(): void
     {
-        $today = now()->format('Y-m-d');
-
         if ($this->attendanceViewTab === self::ATTENDANCE_TAB_DAILY) {
-            $this->reportDay = $today;
+            // Daily date filter starts empty — no default day selected.
+            $this->reportDay = '';
         } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_MONTHLY) {
             $this->calendarMonth = now()->format('Y-m');
-            $this->dateFrom = now()->startOfMonth()->format('Y-m-d');
-            $this->dateTo = $today;
+            $this->dateFrom = now()->startOfMonth()->format('d-m-Y');
+            $this->dateTo = now()->format('d-m-Y');
         }
     }
 
@@ -431,11 +428,13 @@ trait ManagesHrmsAttendanceReportTabs
     protected function applyDailyTabFilters(Builder $query): Builder
     {
         $today = now()->format('Y-m-d');
-        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay) ?? $today;
-        if ($day > $today) {
-            $day = $today;
+        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
+        if ($day !== null) {
+            if ($day > $today) {
+                $day = $today;
+            }
+            $query->whereDate('attendanceDate', $day);
         }
-        $query->whereDate('attendanceDate', $day);
 
         $this->applyAttendanceHierarchyScope($query);
 

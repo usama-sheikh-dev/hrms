@@ -141,5 +141,26 @@
             padding: 1.25rem 1.5rem;
         }
     }
+
+    /* Daily attendance date filter — match status dropdown height/width */
+    .hrms-list-filter-single-date > div {
+        width: 100%;
+    }
+    .hrms-list-filter-single-date .ti-form-label {
+        display: none;
+    }
+    .hrms-list-filter-single-date .hrms-flatpickr-date-input,
+    .hrms-list-filter-single-date .form-control {
+        height: 38px;
+        min-height: 38px;
+        max-height: 38px;
+        box-sizing: border-box;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+        line-height: 36px;
+        cursor: pointer;
+    }
 </style>
 @endpush
