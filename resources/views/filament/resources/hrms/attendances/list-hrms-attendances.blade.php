@@ -61,12 +61,12 @@
                                 @click.prevent="$refs.attImportFile.click()"
                                 wire:loading.attr="disabled"
                                 wire:target="importFile"
-                                class="ti-btn ti-btn-primary !border-0 btn-wave shrink-0"
+                                class="ti-btn ti-btn-outline-primary btn-wave shrink-0"
                             >
-                                <span wire:loading.remove wire:target="importFile" class="inline-flex items-center">
-                                    <i class="ri-upload-2-line me-1"></i>{{ __('Import') }}
+                                <span wire:loading.remove wire:target="importFile">
+                                    <i class="ri-upload-2-line" style="padding-right: 10px; !importent"></i>{{ __('Import') }}
                                 </span>
-                                <span wire:loading wire:target="importFile" class="inline-flex items-center">
+                                <span wire:loading wire:target="importFile">
                                     <i class="ri-loader-4-line animate-spin me-1"></i>{{ __('Importing…') }}
                                 </span>
                             </button>
