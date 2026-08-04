@@ -1,6 +1,7 @@
 @props([
     'channels' => [],
     'wirePrefix' => 'data.',
+    'colSpan' => 'col-span-12',
 ])
 
 @php
@@ -11,10 +12,10 @@
     ];
 @endphp
 
-<div {{ $attributes->class(['col-span-12']) }}>
+<div {{ $attributes->class([$colSpan]) }}>
     <label id="hrms-publish-channels-label" class="ti-form-label mb-2 block">Publish channels</label>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="group" aria-labelledby="hrms-publish-channels-label">
+    <div class="grid grid-cols-3 gap-2.5" role="group" aria-labelledby="hrms-publish-channels-label">
         @foreach($channels as $ch)
             @php
                 $key = $ch['key'];
