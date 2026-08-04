@@ -9,14 +9,12 @@
                 <div class="col-span-12">
                     <div class="box relative" id="employee-analytics-box">
                         @include('filament.pages.hrms-reports.partials.workforce-analytics-filters', [
-                            'boxTitle' => __('Employee Analytics'),
                             'postNameOptions' => $postNameOptions,
                             'bpsBandOptions' => $bpsBandOptions,
                             'appointmentModeOptions' => $appointmentModeOptions,
                             'centreOptions' => $centreOptions,
                             'genderOptions' => $genderOptions,
                             'qualificationOptions' => $qualificationOptions,
-                            'advancedFiltersActiveCount' => $advancedFiltersActiveCount,
                             'showReset' => $showFiltersReset,
                             'showExport' => true,
                         ])

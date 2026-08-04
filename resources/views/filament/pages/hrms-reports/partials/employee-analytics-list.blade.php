@@ -1,7 +1,7 @@
 {{-- Employee analytics table — same design as attendance list / reports --}}
 @php
     $records = $this->getEmployeeListRecords();
-    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,gotoPage,nextPage,previousPage,openEmployeeDetail,closeEmployeeDetail';
+    $loadingTargets = 'tableSearch,postNameFilter,bpsBandFilter,appointmentModeFilter,centreFilter,genderFilter,qualificationFilter,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,gotoPage,nextPage,previousPage,openEmployeeDetail,closeEmployeeDetail';
 @endphp
 
 <div class="table-bordered overflow-auto relative min-h-[120px]">

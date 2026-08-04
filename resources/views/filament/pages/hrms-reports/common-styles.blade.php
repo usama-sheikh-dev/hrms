@@ -104,15 +104,28 @@
     .hrms-report-page .hrms-list-box-header--stacked-toolbar .hrms-list-filter-toolbar__actions {
         justify-content: flex-end;
     }
-    .hrms-report-filters__field {
+    /* Visit Pipeline–style filter row: fixed-width fields in a horizontal wrap */
+    .hrms-report-filters__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.5rem;
         width: 100%;
-        max-width: 12rem;
     }
-    @media (min-width: 640px) {
-        .hrms-report-filters__field {
-            width: 12rem;
-            max-width: none;
-        }
+    .hrms-report-filters--centered .hrms-report-filters__row--center {
+        justify-content: center;
+    }
+    .hrms-report-filters__row--second {
+        margin-top: 1rem;
+    }
+    .hrms-report-filters__field {
+        flex: 0 0 12rem;
+        width: 12rem;
+        max-width: 12rem;
+        min-width: 0;
+    }
+    .hrms-report-filters__field > div {
+        width: 100%;
     }
     .hrms-report-filters__field--date > div {
         width: 100%;
@@ -122,9 +135,25 @@
     .hrms-report-filters__field .form-control {
         min-height: 2.625rem;
         border-radius: 0.375rem;
+        width: 100%;
     }
     .hrms-report-filters__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.5rem;
         margin-left: 0;
+        flex: 1 1 auto;
+        min-width: 17.5rem;
+    }
+    .hrms-report-filters__search {
+        flex: 0 0 20rem;
+        width: 20rem;
+        max-width: 20rem;
+        min-width: 12rem;
+    }
+    .hrms-report-filters__search .form-control {
+        width: 100%;
     }
     @media (min-width: 1024px) {
         .hrms-report-filters__actions {
