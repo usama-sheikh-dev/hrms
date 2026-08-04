@@ -1,5 +1,8 @@
 @php
     use App\Filament\Resources\HrmsAttendances\Pages\ListHrmsAttendances;
+
+    $isDaily = $this->attendanceViewTab === ListHrmsAttendances::TAB_DAILY;
+    $listBoxTitle = $isDaily ? __('Daily Attendance') : __('Monthly Attendance');
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-report-page'], $this->getPageClasses()))>
@@ -73,6 +76,7 @@
                 :autoDismiss="true"
             />
 
+            {{-- Compact tab nav (matches registration_sys Applications) --}}
             <x-hrms.module-tabs
                 wireMethod="setActiveTab"
                 :active="$this->attendanceViewTab"
@@ -83,21 +87,47 @@
                 :ariaLabel="__('Attendance views')"
             />
 
-            <div class="box">
-                @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
-                    'boxTitle' => $boxTitle,
-                    'activeTab' => $this->attendanceViewTab,
-                    'statusOptions' => $statusOptions,
-                    'showReset' => $showFiltersReset,
-                    'showExport' => true,
-                ])
+            <div class="grid grid-cols-12 gap-6">
+                <div class="col-span-12">
+                    <div class="box" id="attendances-box">
+                        <div class="box-body py-0 px-0">
+                            <div class="relative" id="attendances-header-table-block">
+                                @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
+                                    'boxTitle' => $listBoxTitle,
+                                    'activeTab' => $this->attendanceViewTab,
+                                    'statusOptions' => $statusOptions,
+                                    'showReset' => $showFiltersReset,
+                                    'showExport' => true,
+                                ])
 
-                <div class="box-body" wire:key="attendance-view-{{ $this->attendanceViewTab }}">
-                    @if($this->attendanceViewTab === ListHrmsAttendances::TAB_DAILY)
-                        @include('filament.pages.hrms-reports.partials.attendance-tab-daily')
-                    @else
-                        @include('filament.pages.hrms-reports.partials.attendance-summary-table')
-                    @endif
+                                <div class="box-body" wire:key="attendance-view-{{ $this->attendanceViewTab }}">
+                                    @if($isDaily)
+                                        @include('filament.pages.hrms-reports.partials.attendance-tab-daily')
+                                    @else
+                                        @include('filament.pages.hrms-reports.partials.attendance-summary-table')
+                                    @endif
+                                </div>
+
+                                {{-- Tab switch: covers box-header + table + pagination (not top tab bar) --}}
+                                <div
+                                    wire:loading.flex
+                                    wire:target="setActiveTab"
+                                    class="absolute inset-0 z-[1105] flex items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md pointer-events-auto rounded-sm"
+                                    aria-live="polite"
+                                    aria-busy="true"
+                                >
+                                    <div class="flex flex-col items-center gap-2 rounded-md bg-white dark:bg-bodybg px-5 py-3 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+                                        <span
+                                            class="inline-block size-10 shrink-0 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin motion-reduce:animate-none motion-reduce:border-t-primary/40"
+                                            role="status"
+                                            aria-label="{{ __('Loading list') }}"
+                                        ></span>
+                                        <span class="text-sm font-semibold">{{ __('Loading list…') }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

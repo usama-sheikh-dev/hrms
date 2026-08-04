@@ -17,7 +17,7 @@
     $today = now()->format('Y-m-d');
 @endphp
 
-<x-hrms.list-box-header :title="$boxTitle" layout="stacked-toolbar" class="overflow-visible">
+<x-hrms.list-box-header :title="$boxTitle" layout="toolbar" class="overflow-visible mt-0">
     <x-hrms.list-filter-toolbar>
         <x-slot:fields>
             @if($isDaily)

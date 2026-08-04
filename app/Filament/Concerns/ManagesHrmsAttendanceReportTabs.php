@@ -13,6 +13,7 @@ use App\Support\HrmsAdPortalAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Url;
 
 trait ManagesHrmsAttendanceReportTabs
 {
@@ -26,6 +27,8 @@ trait ManagesHrmsAttendanceReportTabs
     /** Monthly tab: calendar month (Y-m). */
     public string $calendarMonth = '';
 
+    /** Synced to ?tab= for deep links (registration_sys applications pattern). */
+    #[Url(as: 'tab', history: true, except: HrmsAttendanceTabs::DAILY)]
     public string $attendanceViewTab = HrmsAttendanceTabs::DAILY;
 
     public ?int $detailEmployeeId = null;
