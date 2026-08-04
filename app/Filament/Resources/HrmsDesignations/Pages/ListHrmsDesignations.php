@@ -266,8 +266,8 @@ class ListHrmsDesignations extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? 'You marked '.$name.' as inactive.'
-            : 'Designation was marked as inactive.';
+            ? $name.' has been marked inactive.'
+            : 'Designation has been marked inactive.';
         $this->page = 1;
     }
 

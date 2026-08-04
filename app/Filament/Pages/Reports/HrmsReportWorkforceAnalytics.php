@@ -359,9 +359,17 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->appliedInactiveReasonFilters = [];
         $this->selectedExportColumns = HrmsEmployeeReportFilterCatalog::defaultExportColumns();
         $this->filtersApplied = false;
-        $this->detailEmployeeId = null;
         $this->showExportColumns = false;
+        $this->resetAttendanceListFilters();
+        $this->postNameFilter = '';
+        $this->bpsBandFilter = '';
+        $this->appointmentModeFilter = '';
+        $this->centreFilter = '';
+        $this->genderFilter = '';
+        $this->qualificationFilter = '';
+        $this->detailEmployeeId = null;
         $this->page = 1;
+        $this->dispatchFiltersReset();
     }
 
     public function toggleCheckbox(string $property, string $value): void
@@ -526,20 +534,6 @@ class HrmsReportWorkforceAnalytics extends Page
     {
         return $this->employeeListQuery()
             ->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
-    }
-
-    public function resetFilters(): void
-    {
-        $this->resetAttendanceListFilters();
-        $this->postNameFilter = '';
-        $this->bpsBandFilter = '';
-        $this->appointmentModeFilter = '';
-        $this->centreFilter = '';
-        $this->genderFilter = '';
-        $this->qualificationFilter = '';
-        $this->detailEmployeeId = null;
-        $this->page = 1;
-        $this->dispatchFiltersReset();
     }
 
     public function updatedTableSearch(): void
