@@ -122,6 +122,7 @@
                                     >
                                         @forelse ($quotasPaginator as $quota)
                                             @php
+                                                $viewUrl = $resource::getUrl('view', ['record' => $quota]);
                                                 $editUrl = $resource::canEdit($quota)
                                                     ? $resource::getUrl('edit', ['record' => $quota])
                                                     : null;
@@ -130,14 +131,9 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-quota-row-{{ $quota->id }}"
-                                                @class([
-                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
-                                                    'cursor-pointer' => filled($editUrl),
-                                                ])
-                                                @if (filled($editUrl))
-                                                    onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $editUrl }}'"
-                                                    style="cursor: pointer;"
-                                                @endif
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer"
+                                                onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
+                                                style="cursor: pointer;"
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $quota->name }}</div>
@@ -149,7 +145,7 @@
                                                         <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td @if (filled($editUrl)) onclick="event.stopPropagation()" @endif>
+                                                <td onclick="event.stopPropagation()">
                                                     <div
                                                         class="hs-dropdown ti-dropdown"
                                                         wire:key="hrms-quota-dd-{{ $quota->id }}"
@@ -167,6 +163,11 @@
                                                             class="hs-dropdown-menu ti-dropdown-menu hidden"
                                                             aria-labelledby="dropdownQuota{{ $quota->id }}"
                                                         >
+                                                            <li>
+                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
+                                                                    <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                                </a>
+                                                            </li>
                                                             @if ($editUrl)
                                                                 <li>
                                                                     <a href="{{ $editUrl }}" class="ti-dropdown-item">

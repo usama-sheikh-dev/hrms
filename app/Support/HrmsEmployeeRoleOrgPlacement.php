@@ -90,8 +90,9 @@ final class HrmsEmployeeRoleOrgPlacement
     }
 
     /**
-     * Posting cascade (Wing → Section → DD → AD): include levels down to the role's seat.
-     * DG → wing only; Director → wing+section; DD → …+ss1; AD → full cascade.
+     * Posting cascade (Wing → Section → DD → AD): superiors only — not the role's own seat.
+     * Designation already selects the employee's post; hierarchy fields are reporting ancestors.
+     * DG → none; Director → wing; DD → wing+section; AD → wing+section+ss1.
      *
      * @return list<string>
      */
@@ -104,8 +105,9 @@ final class HrmsEmployeeRoleOrgPlacement
             HrmsOrganogram::LEVEL_SUB_SECTION_2,
         ];
 
+        // Hide cascade until a designation/role is chosen (avoids showing every tier up front).
         if (! filled($roleCode) || $roleCode === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
-            return $full;
+            return [];
         }
 
         if (
@@ -119,10 +121,10 @@ final class HrmsEmployeeRoleOrgPlacement
         $levels = [];
 
         foreach ($full as $level) {
-            $levels[] = $level;
             if ($level === $targetLevel) {
-                break;
+                break; // do not include the employee's own organogram seat
             }
+            $levels[] = $level;
         }
 
         return $levels;

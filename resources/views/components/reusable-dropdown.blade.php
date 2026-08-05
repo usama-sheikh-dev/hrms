@@ -37,7 +37,8 @@
 @endphp
 
 <div @if($colSpan) class="{{ $colSpan }}" @endif>
-<div class="relative" 
+<div class="relative"
+    data-dropdown-options='@json($options)'
     x-data="reusableDropdown({
         componentId: @js($wireModel ? $componentId : null),
         wireModel: @js($wireModel),
@@ -49,7 +50,7 @@
         subDisplayField: @js($subDisplayField),
         initialDisabled: @js($disabled),
         reactive: @js($reactive)
-    })" 
+    })"
     x-init="init()">
     @if($label)
         <label class="ti-form-label">

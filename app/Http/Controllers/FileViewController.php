@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Support\Hrms;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +38,10 @@ class FileViewController extends BaseController
 
     public function download(Request $request): BinaryFileResponse
     {
+        if (! Hrms::canDownloadStoredFiles(Auth::user())) {
+            abort(403, 'Downloading files is not allowed for your role.');
+        }
+
         $path = $this->resolveStoragePath($request);
 
         if (! Storage::disk('public')->exists($path)) {

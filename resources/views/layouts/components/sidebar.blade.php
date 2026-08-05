@@ -70,11 +70,8 @@
                         @endif
                     @else
                     @php
-                        $isAdPortalUser = $canHrms && \App\Support\HrmsAdPortalAccess::isAssistantDirector($sidebarUser);
                         $showOrgNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser);
                         $showEmployeeNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read');
-                        $showHouseReqNav = $canHrms && $isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageHouseRequisition($sidebarUser);
-                        $showMedicalNav = $canHrms && $isAdPortalUser && \App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement($sidebarUser);
                         $showAttendanceNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser);
                         $showLeaveNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser);
                         $showJobsNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser);
@@ -83,7 +80,7 @@
                         $showReportsNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_REPORTS', 'read');
                         $showSettingsNav = $canHrms && \App\Support\HrmsSettingsNav::userCanSeeAny();
 
-                        $showWorkforceSection = $showEmployeeNav || $showHouseReqNav || $showMedicalNav || $showAttendanceNav || $showLeaveNav;
+                        $showWorkforceSection = $showEmployeeNav || $showAttendanceNav || $showLeaveNav;
                         $showTalentSection = $showJobsNav || $showKnowledgeHubAdmin || $showKnowledgeHubSelf;
                         $showInsightsSection = $showReportsNav || $showSettingsNav;
                     @endphp
@@ -124,33 +121,15 @@
                         </li>
                     @endif
 
-                    {{-- Workforce: Employee, Attendance, Leave Management (+ AD house/medical when applicable) --}}
+                    {{-- Workforce: Employee, Attendance, Leave Management --}}
                     @if($showWorkforceSection)
                         <li class="slide__category slide__category--accent-administration"><span class="category-name">{{ __('Workforce') }}</span></li>
 
                         @if($showEmployeeNav)
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && ! in_array(request()->query('focus'), ['house_requisition', 'medical_reimbursement'], true) ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && ! in_array(request()->query('focus'), ['house_requisition', 'medical_reimbursement'], true) ? 'active' : '' }}">
+                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
+                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="employee" />
                                 <span class="side-menu__label">{{ __('Employee') }}</span>
-                            </a>
-                        </li>
-                        @endif
-
-                        @if($showHouseReqNav)
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'house_requisition' ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}?focus=house_requisition" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'house_requisition' ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="employee" />
-                                <span class="side-menu__label">{{ __('House Requisition') }}</span>
-                            </a>
-                        </li>
-                        @endif
-
-                        @if($showMedicalNav)
-                        <li class="slide {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'medical_reimbursement' ? 'active' : '' }}">
-                            <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_EMPLOYEES) }}?focus=medical_reimbursement" class="side-menu__item {{ request()->routeIs('filament.admin.resources.employee.*') && request()->query('focus') === 'medical_reimbursement' ? 'active' : '' }}">
-                                <x-hrms.sidebar-icon name="employee" />
-                                <span class="side-menu__label">{{ __('Medical Reimbursement') }}</span>
                             </a>
                         </li>
                         @endif

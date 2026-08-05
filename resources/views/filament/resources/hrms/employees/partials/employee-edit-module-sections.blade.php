@@ -54,17 +54,23 @@
             'title' => __('Documents'),
             'icon' => 'ri-folder-user-line',
         ],
-        [
+    ];
+
+    if (\App\Support\HrmsAdPortalAccess::canManageHouseRequisition()) {
+        $modules[] = [
             'key' => 'house_requisition',
             'title' => __('House Requisition'),
             'icon' => 'ri-home-4-line',
-        ],
-        [
+        ];
+    }
+
+    if (\App\Support\HrmsAdPortalAccess::canManageMedicalReimbursement()) {
+        $modules[] = [
             'key' => 'medical_reimbursement',
             'title' => __('Medical Reimbursement'),
             'icon' => 'ri-hospital-line',
-        ],
-    ];
+        ];
+    }
 @endphp
 
 <div class="grid grid-cols-12 gap-2 hrms-employee-edit-modules hrms-employee-panels">

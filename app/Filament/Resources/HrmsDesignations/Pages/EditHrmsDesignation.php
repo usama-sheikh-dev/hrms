@@ -102,7 +102,11 @@ class EditHrmsDesignation extends EditRecord
         if (! (bool) $value) {
             $this->data['timeScaleBps'] = null;
             $this->data['timeScaleDate'] = null;
+
+            return;
         }
+
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     /**
@@ -178,7 +182,7 @@ class EditHrmsDesignation extends EditRecord
 
         if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
             $fields['timeScaleBps'] = 'Time Scale BPS';
-            $fields['timeScaleDate'] = 'Date of Time Scale';
+            $fields['timeScaleDate'] = 'Set Date of Time Scale';
         }
 
         return $fields;

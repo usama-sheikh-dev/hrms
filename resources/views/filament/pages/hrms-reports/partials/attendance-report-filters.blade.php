@@ -82,18 +82,6 @@
             </button>
         @endif
 
-        @if($showExport)
-            <button
-                wire:click="exportCsv"
-                wire:loading.attr="disabled"
-                type="button"
-                class="ti-btn ti-btn-outline-primary btn-wave"
-            >
-                <i class="ri-file-excel-2-line me-1" wire:loading.remove wire:target="exportCsv"></i>
-                <i class="ri-loader-4-line animate-spin me-1" wire:loading wire:target="exportCsv"></i>
-                <span wire:loading.remove wire:target="exportCsv">{{ __('Export Excel') }}</span>
-                <span wire:loading wire:target="exportCsv">{{ __('Exporting…') }}</span>
-            </button>
-        @endif
+        <x-hrms.export-excel-button :show="$showExport" />
     </div>
 </div>

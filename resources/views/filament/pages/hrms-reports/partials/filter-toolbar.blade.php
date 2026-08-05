@@ -106,18 +106,7 @@
                     <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
                 </button>
             @endif
-            @if($showExport)
-                <button
-                    wire:click="{{ $exportTarget }}"
-                    wire:loading.attr="disabled"
-                    class="ti-btn ti-btn-sm ti-btn-success btn-wave shrink-0"
-                >
-                    <i class="ri-file-excel-2-line me-1" wire:loading.remove wire:target="{{ $exportTarget }}"></i>
-                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="{{ $exportTarget }}"></i>
-                    <span wire:loading.remove wire:target="{{ $exportTarget }}">{{ __('Excel') }}</span>
-                    <span wire:loading wire:target="{{ $exportTarget }}">{{ __('Exporting…') }}</span>
-                </button>
-            @endif
+            <x-hrms.export-excel-button :show="$showExport" :target="$exportTarget" />
         </div>
     </div>
 </div>

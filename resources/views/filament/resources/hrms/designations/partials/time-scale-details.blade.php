@@ -20,7 +20,7 @@
 
             <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
                 <label class="ti-form-label mb-2 block">
-                    {{ __('Date of Time Scale') }} <span class="text-danger">*</span>
+                    {{ __('Set Date of Time Scale') }} <span class="text-danger">*</span>
                 </label>
                 <input
                     type="text"
@@ -28,6 +28,8 @@
                     class="form-control w-full hrms-flatpickr-date-input @error('data.timeScaleDate') border-danger @enderror"
                     placeholder="dd-mm-yyyy"
                     autocomplete="off"
+                    readonly
+                    data-max-date=""
                 />
                 @error('data.timeScaleDate')
                     <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>

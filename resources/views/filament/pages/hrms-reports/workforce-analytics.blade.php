@@ -35,7 +35,7 @@
                         'exportColumnCatalog' => $exportColumnCatalog,
                     ])
                 </div>
-            </div>
+            @endif
         </div>
     </div>
 
