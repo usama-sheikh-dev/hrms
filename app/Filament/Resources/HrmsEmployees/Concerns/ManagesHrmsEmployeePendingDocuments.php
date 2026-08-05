@@ -19,6 +19,8 @@ trait ManagesHrmsEmployeePendingDocuments
     {
         $key = 'doc_'.Str::lower(Str::random(8));
         $this->pendingDocumentTypes[$key] = '';
+        // Livewire file uploads require the nested path to exist before upload starts.
+        $this->pendingDocumentFiles[$key] = null;
     }
 
     public function removePendingDocument(string $key): void

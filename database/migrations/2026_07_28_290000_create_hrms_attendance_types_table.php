@@ -42,6 +42,11 @@ return new class extends Migration
             ['code' => 'present', 'name' => 'Present', 'sortOrder' => 1],
             ['code' => 'absent', 'name' => 'Absent', 'sortOrder' => 2],
             ['code' => 'late', 'name' => 'Late', 'sortOrder' => 3],
+            ['code' => 'on_duty', 'name' => 'On-Duty', 'sortOrder' => 4],
+            ['code' => 'too_late', 'name' => 'Too Late', 'sortOrder' => 5],
+            ['code' => 'official_duty', 'name' => 'Official Duty', 'sortOrder' => 6],
+            ['code' => 'earned_leave', 'name' => 'Earned Leave', 'sortOrder' => 7],
+            ['code' => 'official_tour', 'name' => 'Official Tour', 'sortOrder' => 8],
         ];
 
         foreach ($defaults as $type) {

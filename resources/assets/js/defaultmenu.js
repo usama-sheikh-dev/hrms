@@ -1243,8 +1243,12 @@ export function iconHoverFn() {
   clearNavDropdown();
 }
 export function setNavActive() {
-  const currentPath = (location.pathname || "/").replace(/\/+$/, "") || "/";
+  const currentUrl = new URL(window.location.href);
+  const currentPath = (currentUrl.pathname || "/").replace(/\/+$/, "") || "/";
   const sidemenuItems = document.querySelectorAll(".side-menu__item");
+
+  /** @type {{ el: Element, linkUrl: URL, linkPath: string, hasQuery: boolean }[]} */
+  const parsed = [];
 
   sidemenuItems.forEach((e) => {
     const href = e.getAttribute("href");
@@ -1252,29 +1256,69 @@ export function setNavActive() {
       return;
     }
 
-    let linkPath = "";
     try {
-      linkPath = new URL(href, window.location.origin).pathname.replace(/\/+$/, "") || "/";
+      const linkUrl = new URL(href, window.location.origin);
+      const linkPath = linkUrl.pathname.replace(/\/+$/, "") || "/";
+      parsed.push({
+        el: e,
+        linkUrl,
+        linkPath,
+        hasQuery: [...linkUrl.searchParams.keys()].length > 0,
+      });
     } catch (err) {
+      // ignore invalid hrefs
+    }
+  });
+
+  const linkQueryMatchesCurrent = (linkUrl) =>
+    [...linkUrl.searchParams].every(
+      ([key, value]) => currentUrl.searchParams.get(key) === value
+    );
+
+  // Drop prior active state on these items so query siblings (Employee vs House vs Medical) stay exclusive.
+  parsed.forEach(({ el }) => {
+    el.classList.remove("active");
+    if (el.parentElement?.classList.contains("slide")) {
+      el.parentElement.classList.remove("active");
+    }
+  });
+
+  parsed.forEach(({ el, linkUrl, linkPath, hasQuery }) => {
+    // Exact match or nested route under this menu item (e.g. /admin/wings/12/edit).
+    const pathMatch =
+      currentPath === linkPath ||
+      (linkPath !== "/" && currentPath.startsWith(linkPath + "/"));
+
+    if (!pathMatch) {
       return;
     }
 
-    // Exact match or nested route under this menu item (e.g. /admin/wings/12/edit).
-    const isMatch =
-      currentPath === linkPath ||
-      (linkPath !== "/" && currentPath.startsWith(linkPath + "/"));
+    // Same pathname can have sibling items distinguished by query (?focus=...).
+    // Links with query must match those params; bare links yield when a query sibling matches.
+    let isMatch = false;
+    if (hasQuery) {
+      isMatch = linkQueryMatchesCurrent(linkUrl);
+    } else {
+      const siblingTakesPrecedence = parsed.some(
+        (other) =>
+          other.hasQuery &&
+          other.linkPath === linkPath &&
+          linkQueryMatchesCurrent(other.linkUrl)
+      );
+      isMatch = !siblingTakesPrecedence;
+    }
 
     if (!isMatch) {
       return;
     }
 
-    e.classList.add("active");
-    if (e.parentElement) {
-      e.parentElement.classList.add("active");
+    el.classList.add("active");
+    if (el.parentElement) {
+      el.parentElement.classList.add("active");
     }
 
     // Walk up and keep every parent submenu open (Organization → Wings, etc.).
-    let node = e.parentElement;
+    let node = el.parentElement;
     while (node && !node.classList.contains("main-menu")) {
       if (node.classList.contains("has-sub")) {
         node.classList.add("open", "active");

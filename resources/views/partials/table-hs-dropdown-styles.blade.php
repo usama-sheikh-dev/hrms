@@ -1,5 +1,16 @@
 {{-- Global styles: Preline action menus inside scrollable admin tables (Livewire + filament-master) --}}
 <style>
+    /* Custom Actions menus: force visible while open (theme uses opacity-0 until hs-dropdown-open). */
+    [data-table-actions-dropdown][data-table-actions-open] > .hs-dropdown-menu,
+    [data-table-actions-dropdown][data-table-actions-open] > .ti-dropdown-menu,
+    .table-actions-dropdown-menu--fixed {
+        display: block !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        z-index: 1100 !important;
+        pointer-events: auto !important;
+    }
+
     table tbody .hs-dropdown-menu {
         z-index: 1055 !important;
     }

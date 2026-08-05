@@ -207,6 +207,15 @@ window.reusableDropdown = function reusableDropdown(config) {
                 document.addEventListener('livewire:update', updateOptions);
                 document.addEventListener('livewire:navigated', updateOptions);
 
+                let removeMorphHook = null;
+                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function') {
+                    removeMorphHook = Livewire.hook('morph.updated', ({ el }) => {
+                        if (el === this.$el || (this.$el && this.$el.contains(el))) {
+                            updateOptions();
+                        }
+                    });
+                }
+
                 const handleFiltersReset = () => {
                     this.$nextTick(() => this.syncSelectedFromLivewire());
                 };
@@ -219,6 +228,9 @@ window.reusableDropdown = function reusableDropdown(config) {
                     document.removeEventListener('livewire:update', updateOptions);
                     document.removeEventListener('livewire:navigated', updateOptions);
                     document.removeEventListener('filters-reset', handleFiltersReset);
+                    if (typeof removeMorphHook === 'function') {
+                        removeMorphHook();
+                    }
                 });
             }
 

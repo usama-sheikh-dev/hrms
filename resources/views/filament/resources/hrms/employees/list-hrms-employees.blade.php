@@ -173,7 +173,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee,openMoreActionsModal,selectEmployeeMoreAction,backToEmployeeMoreActionsPicker,closeEmployeeActionModal,saveDisciplinaryAction,saveTransferAction,saveDeputationAction,saveTrainingAction,saveEducationAction,saveHouseRequisitionAction,saveMedicalReimbursementAction,saveExtensionAction,saveEmploymentTypeChangeAction,saveDocumentsAction,deleteEmployeeDocument,saveServiceRecordsAction,saveDeathCaseAction,deleteDeathCaseAction"
+                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee"
                                     >
                                         @forelse ($employeesPaginator as $employee)
                                             @php
@@ -214,7 +214,7 @@
                                                 <td onclick="event.stopPropagation()">
                                                     <x-hrms.table-row-actions
                                                         :dropdown-id="'dropdownEmp'.$employee->id"
-                                                        wire-key="employee-dd-{{ $employee->id }}"
+                                                        wire-key="employee-dd-{{ $employee->id }}-{{ $employee->isCurrentlyActive() ? '1' : '0' }}"
                                                     >
                                                         <li>
                                                             <a href="{{ $viewUrl }}" class="ti-dropdown-item">

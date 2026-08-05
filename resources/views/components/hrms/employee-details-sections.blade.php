@@ -394,12 +394,32 @@
             @if($employee->documents->isNotEmpty())
                 <div class="space-y-2">
                     @foreach($employee->documents as $doc)
+                        @php
+                            $downloadUrl = filled($doc->filePath) ? route('file.download', ['path' => $doc->filePath]) : null;
+                            $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
+                        @endphp
                         <div class="{{ $recordCardClass }}">
                             <dl class="{{ $fieldGrid }}">
                                 <x-hrms.detail-field :label="__('Document type')" :value="$doc->documentType" />
                                 <x-hrms.detail-field :label="__('File name')" :value="$doc->fileName" />
                                 <x-hrms.detail-field :label="__('Uploaded')" :value="$doc->createdAt?->format('d-m-Y')" />
                             </dl>
+                            @if(filled($doc->filePath))
+                                <div class="mt-3 flex items-center gap-2 flex-wrap">
+                                    <button
+                                        type="button"
+                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
+                                        onclick="window.openMediaPreview && window.openMediaPreview(@js($doc->fileName), @js($doc->filePath))"
+                                    >
+                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                    </button>
+                                    @if($canDownload && $downloadUrl)
+                                        <a href="{{ $downloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
+                                            <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>
@@ -592,12 +612,32 @@
             @if($employee->documents->isNotEmpty())
                 <div class="space-y-3">
                     @foreach($employee->documents as $doc)
+                        @php
+                            $downloadUrl = filled($doc->filePath) ? route('file.download', ['path' => $doc->filePath]) : null;
+                            $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
+                        @endphp
                         <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                             <dl class="{{ $fieldGrid }}">
                                 <x-hrms.detail-field :label="__('Document type')" :value="$doc->documentType" />
                                 <x-hrms.detail-field :label="__('File name')" :value="$doc->fileName" />
                                 <x-hrms.detail-field :label="__('Uploaded')" :value="$doc->createdAt?->format('d-m-Y')" />
                             </dl>
+                            @if(filled($doc->filePath))
+                                <div class="mt-3 flex items-center gap-2 flex-wrap">
+                                    <button
+                                        type="button"
+                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
+                                        onclick="window.openMediaPreview && window.openMediaPreview(@js($doc->fileName), @js($doc->filePath))"
+                                    >
+                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                    </button>
+                                    @if($canDownload && $downloadUrl)
+                                        <a href="{{ $downloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
+                                            <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>

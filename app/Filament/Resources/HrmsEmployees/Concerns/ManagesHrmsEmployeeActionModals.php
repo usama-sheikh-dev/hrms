@@ -120,6 +120,13 @@ trait ManagesHrmsEmployeeActionModals
     /** @var array<string, mixed> */
     public array $documentsForm = [];
 
+    /**
+     * Saved employee documents shown in More → Documents (and Edit Documents).
+     *
+     * @var list<array{id: int, documentType: string, fileName: string, filePath: string, uploadedAt: string}>
+     */
+    public array $existingDocuments = [];
+
     /** @var array<string, mixed> */
     public array $educationForm = [];
 
@@ -228,6 +235,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->extensionForm = [];
         $this->employmentTypeChangeForm = [];
         $this->documentsForm = [];
+        $this->existingDocuments = [];
         $this->educationForm = [];
         $this->existingEducations = [];
         $this->qualificationOptions = [];
@@ -260,6 +268,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->extensionForm = [];
         $this->employmentTypeChangeForm = [];
         $this->documentsForm = [];
+        $this->existingDocuments = [];
         $this->educationForm = [];
         $this->existingEducations = [];
         $this->qualificationOptions = [];
@@ -2576,15 +2585,34 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function initializeDocumentsForm(): void
     {
-        HrmsEmployee::query()->with('documents')->find($this->actionEmployeeId);
-
         $this->documentsForm = [];
+        $this->reloadExistingDocuments();
 
         if (method_exists($this, 'clearPendingDocumentUploads')) {
             $this->clearPendingDocumentUploads();
         }
 
         $this->activeEmployeeActionModal = 'documents';
+    }
+
+    protected function reloadExistingDocuments(): void
+    {
+        $employee = HrmsEmployee::query()
+            ->with(['documents' => fn ($query) => $query->orderByDesc('createdAt')])
+            ->find($this->actionEmployeeId);
+
+        $this->existingDocuments = $employee
+            ? $employee->documents
+                ->map(fn (HrmsEmployeeDocument $document): array => [
+                    'id' => (int) $document->getKey(),
+                    'documentType' => (string) ($document->documentType ?? ''),
+                    'fileName' => (string) ($document->fileName ?? ''),
+                    'filePath' => (string) ($document->filePath ?? ''),
+                    'uploadedAt' => $document->createdAt?->format('d-m-Y') ?? '',
+                ])
+                ->values()
+                ->all()
+            : [];
     }
 
     public function saveDocumentsAction(): void
@@ -2612,8 +2640,9 @@ trait ManagesHrmsEmployeeActionModals
             }
         }
 
-        $this->initializeDocumentsForm();
-        $this->setEmployeeActionAlert('success', __('Documents updated for :name.', ['name' => $employee->full_name]));
+        $this->reloadExistingDocuments();
+        $this->closeEmployeeActionModal();
+        $this->setEmployeeActionAlert('success', __('Documents uploaded successfully.'));
     }
 
     protected function initializeEducationForm(): void
@@ -2647,25 +2676,31 @@ trait ManagesHrmsEmployeeActionModals
             ),
         ];
 
-        $this->qualificationOptions = HrmsQualification::query()
-            ->where('active', 1)
-            ->orderBy('index_no', 'asc')
-            ->pluck('name', 'id')
-            ->mapWithKeys(fn ($name, $id): array => [(string) $id => (string) $name])
-            ->all();
+        $selectedQualificationId = filled($this->educationForm['qualificationId'] ?? null)
+            ? (int) $this->educationForm['qualificationId']
+            : null;
 
-        $selectedQualificationId = $this->educationForm['qualificationId'] ?? null;
-        if (
-            filled($selectedQualificationId)
-            && ! array_key_exists((string) $selectedQualificationId, $this->qualificationOptions)
-        ) {
-            $qualification = HrmsQualification::query()->find((int) $selectedQualificationId);
-            if ($qualification) {
-                $this->qualificationOptions[(string) $qualification->id] = (string) $qualification->name;
-            }
-        }
+        // Always from hrms_qualifications (not hrms_employee_educations).
+        $this->qualificationOptions = HrmsQualification::optionsForSelect($selectedQualificationId);
 
         $this->activeEmployeeActionModal = 'education';
+    }
+
+    /**
+     * Live options for Highest Qualification — always reads `hrms_qualifications`.
+     *
+     * @return array<string, string>
+     */
+    public function qualificationOptionsForSelect(): array
+    {
+        $selectedId = filled($this->educationForm['qualificationId'] ?? null)
+            ? (int) $this->educationForm['qualificationId']
+            : null;
+
+        $options = HrmsQualification::optionsForSelect($selectedId);
+        $this->qualificationOptions = $options;
+
+        return $options;
     }
 
     public function saveEducationAction(): void

@@ -123,7 +123,7 @@
 @endphp
 
 @if(filled($modal))
-    <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" wire:keydown.escape.window="$wire.closeEmployeeActionModal()">
+    <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" data-employee-action-modal wire:keydown.escape.window="$wire.closeEmployeeActionModal()">
         <div @class([
             'hrms-employee-action-modal hrms-ref-form-user-mgmt-layout w-full max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl',
             'max-w-5xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'transfer', 'hospital_registration'], true),
@@ -153,15 +153,12 @@
                 @endif
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
                     @foreach($moreActions as $action)
+                        @continue(! ($action['available'] ?? true))
                         <button
                             type="button"
                             wire:click="selectEmployeeMoreAction('{{ $action['key'] }}')"
                             wire:loading.attr="disabled"
-                            @class([
-                                'flex items-start gap-3 w-full text-start rounded-xl border p-4 shadow-sm transition-colors',
-                                'border-slate-200 bg-white hover:border-primary/40 hover:bg-primary/5' => $action['available'],
-                                'border-slate-100 bg-slate-50 opacity-80' => ! $action['available'],
-                            ])
+                            class="flex items-start gap-3 w-full text-start rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5"
                         >
                             <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {{ $action['iconClass'] }}">
                                 <i class="{{ $action['icon'] }} text-lg"></i>
@@ -169,9 +166,6 @@
                             <span class="min-w-0 flex-1">
                                 <span class="block text-sm font-semibold text-slate-900">
                                     {{ $action['title'] }}
-                                    @unless($action['available'])
-                                        <span class="ms-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">{{ __('Missing Implementation') }}</span>
-                                    @endunless
                                 </span>
                                 @if(filled($action['description'] ?? null))
                                     <span class="block text-xs text-slate-500 mt-1">{{ $action['description'] }}</span>

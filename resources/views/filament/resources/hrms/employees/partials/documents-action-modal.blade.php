@@ -1,5 +1,8 @@
 @php
+    $existingDocuments = collect($this->existingDocuments ?? []);
     $hasPending = count($this->pendingDocumentTypes ?? []) > 0;
+    $hasExisting = $existingDocuments->isNotEmpty();
+    $showTable = $hasPending || $hasExisting;
 @endphp
 
 @unless($inline ?? false)
@@ -21,33 +24,100 @@
 
 <div class="hrms-pending-documents-field w-full mb-4">
     <div class="mb-3">
-        <p class="ti-form-label mb-0.5">{{ __('Add documents') }}</p>
-        <p class="text-[11px] text-slate-500 mb-0">{{ __('Document Type and Document File are required for each row. PDF or image, max 5MB. Saved documents appear on the employee profile / view page.') }}</p>
+        <p class="ti-form-label mb-0.5">{{ __('Documents') }}</p>
+        <p class="text-[11px] text-slate-500 mb-0">{{ __('Document Type and Document File are required for each new row. PDF or image, max 5MB.') }}</p>
     </div>
 
-    @if($hasPending)
+    @if($showTable)
         <div class="rounded-lg border border-slate-200 overflow-hidden bg-white shadow-sm">
             <div class="overflow-x-auto">
                 <table class="ti-custom-table mb-0 w-full min-w-[520px]">
                     <thead class="bg-slate-50 border-b border-slate-100">
                         <tr>
-                            <th class="px-4 py-2.5 text-start text-sm font-semibold text-slate-700 w-[42%]">{{ __('Document Type') }} <span class="text-danger">*</span></th>
-                            <th class="px-4 py-2.5 text-start text-sm font-semibold text-slate-700">{{ __('Document File') }} <span class="text-danger">*</span></th>
-                            <th class="px-4 py-2.5 text-end text-sm font-semibold text-slate-700 w-14"><span class="sr-only">{{ __('Remove') }}</span></th>
+                            <th class="px-4 py-2.5 text-start text-sm font-semibold text-slate-700 w-[42%]">
+                                {{ __('Document Type') }} <span class="text-danger">*</span>
+                            </th>
+                            <th class="px-4 py-2.5 text-start text-sm font-semibold text-slate-700">
+                                {{ __('Document File') }} <span class="text-danger">*</span>
+                            </th>
+                            <th class="px-4 py-2.5 text-end text-sm font-semibold text-slate-700 w-14">
+                                <span class="sr-only">{{ __('Remove') }}</span>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
+                        @foreach($existingDocuments as $document)
+                            @php
+                                $docId = (int) ($document['id'] ?? 0);
+                                $docType = (string) ($document['documentType'] ?? '');
+                                $docName = (string) ($document['fileName'] ?? '');
+                                $docPath = (string) ($document['filePath'] ?? '');
+                                $downloadUrl = filled($docPath) ? route('file.download', ['path' => $docPath]) : null;
+                                $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
+                            @endphp
+                            <tr wire:key="existing-doc-{{ $docId }}" class="border-t border-slate-100">
+                                <td class="px-4 py-3 align-top">
+                                    <input
+                                        type="text"
+                                        class="form-control w-full bg-slate-50"
+                                        value="{{ $docType }}"
+                                        readonly
+                                    />
+                                </td>
+                                <td class="px-4 py-3 align-top">
+                                    <div class="flex flex-col gap-1.5 min-w-0">
+                                        <span class="text-sm text-slate-800 truncate" title="{{ $docName }}">{{ $docName }}</span>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            @if(filled($docPath))
+                                                <button
+                                                    type="button"
+                                                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                                                    title="{{ __('View file') }}"
+                                                    onclick="window.openMediaPreview && window.openMediaPreview(@js($docName), @js($docPath))"
+                                                >
+                                                    <i class="ri-eye-line text-sm"></i>
+                                                    <span>{{ __('View') }}</span>
+                                                </button>
+                                            @endif
+                                            @if($canDownload && $downloadUrl)
+                                                <a
+                                                    href="{{ $downloadUrl }}"
+                                                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200"
+                                                    title="{{ __('Download file') }}"
+                                                >
+                                                    <i class="ri-download-2-line text-sm"></i>
+                                                    <span>{{ __('Download') }}</span>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 align-top text-end">
+                                    <button
+                                        type="button"
+                                        wire:click="deleteEmployeeDocument({{ $docId }})"
+                                        wire:loading.attr="disabled"
+                                        wire:target="deleteEmployeeDocument"
+                                        class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger"
+                                        title="{{ __('Remove document') }}"
+                                    >
+                                        <i class="ri-delete-bin-line"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        @endforeach
+
                         @foreach($this->pendingDocumentTypes as $key => $type)
                             <tr wire:key="pending-doc-{{ $key }}" class="border-t border-slate-100">
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <input type="text" wire:model.blur="pendingDocumentTypes.{{ $key }}" class="form-control w-full" placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}" maxlength="100" />
                                     @error('pendingDocumentTypes.'.$key)<span class="text-danger text-xs mt-1 block">{{ $message }}</span>@enderror
                                 </td>
-                                <td class="px-4 py-3 align-middle">
+                                <td class="px-4 py-3 align-top">
                                     <x-reusable-file-upload wireModel="pendingDocumentFiles.{{ $key }}" :hideLabel="true" :compact="true" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" maxSize="5MB" colSpan="" />
                                     @error('pendingDocumentFiles.'.$key)<span class="text-danger text-xs mt-1 block">{{ $message }}</span>@enderror
                                 </td>
-                                <td class="px-4 py-3 align-middle text-end">
+                                <td class="px-4 py-3 align-top text-end">
                                     <button type="button" wire:click="removePendingDocument('{{ $key }}')" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger"><i class="ri-delete-bin-line"></i></button>
                                 </td>
                             </tr>
@@ -58,7 +128,7 @@
         </div>
     @else
         <div class="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-center">
-            <p class="text-sm text-textmuted mb-0">{{ __('No documents added yet. Click “Add document” to upload.') }}</p>
+            <p class="text-sm text-textmuted mb-0">{{ __('No documents yet. Click “Add document” to upload.') }}</p>
         </div>
     @endif
 
@@ -69,6 +139,10 @@
 
 <div class="flex justify-end gap-2">
     @unless($inline ?? false)
-    <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDocumentsAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+        <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+    @endunless
+    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDocumentsAction" wire:loading.attr="disabled">
+        <span wire:loading.remove wire:target="saveDocumentsAction">{{ __('Save') }}</span>
+        <span wire:loading wire:target="saveDocumentsAction">{{ __('Saving…') }}</span>
+    </button>
 </div>

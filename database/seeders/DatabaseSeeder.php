@@ -22,9 +22,11 @@ class DatabaseSeeder extends Seeder
             HrmsPortalRbacCleanupSeeder::class, // includes HrmsRolesSeeder + HrmsRolePermissionsSeeder
 
             // --- Reference catalogs ---
+            HrmsOfficesSeeder::class,
             HrmsEmployeeTypesSeeder::class,
             HrmsQuotasSeeder::class,
             HrmsInactiveReasonsSeeder::class,
+            HrmsQualificationsSeeder::class,
             PakistanDistrictsSeeder::class,
             HrmsAccommodationTypesSeeder::class,
             HrmsChargeTypesSeeder::class,

@@ -8,6 +8,7 @@
 @php
     $fileViewUrl = route('file.view');
     $fileDownloadUrl = route('file.download');
+    $canDownloadStoredFiles = \App\Support\Hrms::canDownloadStoredFiles();
 @endphp
 <div x-data="window.mediaPreviewModal()" x-init="init()" x-cloak>
     <div x-show="isOpen"
@@ -37,12 +38,12 @@
                             <i class="ri-external-link-line"></i>
                         </a>
                     </template>
-                    <template x-if="!fileNotFound && (isImage || isPdf || isVideo)">
+                    <template x-if="canDownload && !fileNotFound && (isImage || isPdf || isVideo)">
                         <a :href="downloadUrl" target="_blank" rel="noopener noreferrer" class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave" title="Download">
                             <i class="ri-download-2-line"></i>
                         </a>
                     </template>
-                    <template x-if="!fileNotFound && !isImage && !isPdf && !isVideo">
+                    <template x-if="canDownload && !fileNotFound && !isImage && !isPdf && !isVideo">
                         <a :href="downloadUrl" target="_blank" rel="noopener noreferrer" class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave" title="Download">
                             <i class="ri-download-2-line"></i>
                         </a>
@@ -97,9 +98,14 @@
                     <div class="text-center w-full py-12">
                         <i class="ri-file-text-line text-6xl text-textmuted mb-3"></i>
                         <p class="text-textmuted mb-3">This file type cannot be previewed inline.</p>
-                        <a :href="downloadUrl" target="_blank" class="ti-btn ti-btn-primary btn-wave">
-                            <i class="ri-download-2-line me-1"></i>Download / Open in New Tab
-                        </a>
+                        <template x-if="canDownload">
+                            <a :href="downloadUrl" target="_blank" class="ti-btn ti-btn-primary btn-wave">
+                                <i class="ri-download-2-line me-1"></i>Download / Open in New Tab
+                            </a>
+                        </template>
+                        <template x-if="!canDownload">
+                            <p class="text-sm text-slate-500 mb-0">{{ __('Download is not available for your role.') }}</p>
+                        </template>
                     </div>
                 </template>
             </div>
@@ -111,6 +117,7 @@
 (function() {
     const FILE_VIEW_URL = @json($fileViewUrl);
     const FILE_DOWNLOAD_URL = @json($fileDownloadUrl);
+    const CAN_DOWNLOAD = @json($canDownloadStoredFiles);
     const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'];
     const VIDEO_EXTS = ['mp4', 'webm', 'ogg', 'avi', 'mov', 'm4v'];
     const PDF_VIEWER_HASH = 'toolbar=1&navpanes=1&scrollbar=1&view=FitH';
@@ -164,6 +171,7 @@
             title: '',
             fileUrl: '',
             downloadUrl: '',
+            canDownload: CAN_DOWNLOAD,
             isImage: false,
             isPdf: false,
             isVideo: false,
