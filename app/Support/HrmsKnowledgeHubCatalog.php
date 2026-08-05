@@ -28,6 +28,21 @@ final class HrmsKnowledgeHubCatalog
     }
 
     /**
+     * Badge classes for category chips (same pattern as status / leave-type badges).
+     */
+    public static function categoryBadgeClass(?string $category): string
+    {
+        return match (strtolower(trim((string) $category))) {
+            'policy' => 'bg-primary/10 text-primary',
+            'procedure' => 'bg-info/10 text-info',
+            'guideline' => 'bg-success/10 text-success',
+            'hr_notice' => 'bg-warning/10 text-warning',
+            'general' => 'bg-secondary/10 text-secondary',
+            default => 'bg-secondary/10 text-secondary',
+        };
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function statusOptions(): array
@@ -36,5 +51,14 @@ final class HrmsKnowledgeHubCatalog
             'draft' => __('Draft'),
             'published' => __('Published'),
         ];
+    }
+
+    public static function statusBadgeClass(?string $status): string
+    {
+        return match (strtolower(trim((string) $status))) {
+            'published' => 'bg-success/10 text-success',
+            'draft' => 'bg-secondary/10 text-secondary',
+            default => 'bg-secondary/10 text-secondary',
+        };
     }
 }

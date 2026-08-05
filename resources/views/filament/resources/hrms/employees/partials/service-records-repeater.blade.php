@@ -36,19 +36,22 @@
                             <label class="ti-form-label text-xs mb-1">{{ __('From') }}</label>
                             <input
                                 type="text"
-                                wire:model.live="serviceRecordRows.{{ $key }}.dateFrom"
+                                wire:model="serviceRecordRows.{{ $key }}.dateFrom"
                                 class="form-control w-full text-sm hrms-flatpickr-date-input"
                                 placeholder="dd-mm-yyyy"
                                 autocomplete="off"
                                 readonly
                                 @disabled(! $canEditServiceRecords)
                             />
+                            @error('serviceRecordRows.'.$key.'.dateFrom')
+                                <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
+                            @enderror
                         </div>
                         <div>
                             <label class="ti-form-label text-xs mb-1">{{ __('To') }}</label>
                             <input
                                 type="text"
-                                wire:model.live="serviceRecordRows.{{ $key }}.dateTo"
+                                wire:model="serviceRecordRows.{{ $key }}.dateTo"
                                 class="form-control w-full text-sm hrms-flatpickr-date-input @error('serviceRecordRows.'.$key.'.dateTo') border-danger @enderror"
                                 placeholder="dd-mm-yyyy"
                                 autocomplete="off"
@@ -56,9 +59,6 @@
                                 @disabled(! $canEditServiceRecords)
                             />
                             @error('serviceRecordRows.'.$key.'.dateTo')
-                                <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                            @enderror
-                            @error('serviceRecordRows.'.$key.'.dateFrom')
                                 <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                             @enderror
                         </div>
@@ -70,7 +70,7 @@
                             ])>
                                 <input
                                     type="checkbox"
-                                    wire:model.live="serviceRecordRows.{{ $key }}.isCurrent"
+                                    wire:model.defer="serviceRecordRows.{{ $key }}.isCurrent"
                                     class="form-check-input"
                                     @disabled(! $canEditServiceRecords)
                                 />

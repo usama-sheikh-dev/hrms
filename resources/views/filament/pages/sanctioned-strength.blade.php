@@ -1,6 +1,12 @@
-{{-- Sanctioned Strength — same list UI as deputy-directors / org-units --}}
+{{-- Sanctioned Strength — same list UI as employees / leave / org-units --}}
 @php
     $rowsPaginator = $this->getTableRecords();
+    $summary = $this->detailDataset['summary'] ?? [
+        'sanctioned' => 0,
+        'filled' => 0,
+        'vacant' => 0,
+        'fillRate' => 0.0,
+    ];
     $filterWireTarget = 'searchInput,postFilter,bpsFilter,quotaFilter,occupancyFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
     $hasActiveFilters = $this->hasActiveListFilters();
     $formatNum = static fn (mixed $v): string => ($v === null || $v === '')
@@ -8,25 +14,25 @@
         : (is_numeric($v) ? number_format((int) $v) : (string) $v);
 
     $cols = [
-        ['key' => 'postName', 'label' => __('Name of Post'), 'align' => 'start'],
+        ['key' => 'postName', 'label' => __('Name'), 'align' => 'start'],
         ['key' => 'bps', 'label' => __('BPS'), 'align' => 'center'],
-        ['key' => 'sanctioned', 'label' => __('Sanctioned Post'), 'align' => 'center'],
+        ['key' => 'sanctioned', 'label' => __('Sanctioned'), 'align' => 'center'],
         ['key' => 'regular', 'label' => __('Regular'), 'align' => 'center'],
         ['key' => 'deputation', 'label' => __('Deputation'), 'align' => 'center'],
         ['key' => 'filled', 'label' => __('Filled'), 'align' => 'center'],
         ['key' => 'vacant', 'label' => __('Vacant'), 'align' => 'center'],
-        ['key' => 'actualRegularStrength', 'label' => __('Actual Regular Strength'), 'align' => 'center'],
+        ['key' => 'actualRegularStrength', 'label' => __('Actual Regular'), 'align' => 'center'],
     ];
 @endphp
 
-<div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
+<div>
     <div class="main-content app-content">
         <div class="container-fluid">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
                 <div>
                     <nav>
                         <ol class="breadcrumb mb-0">
-                            <li class="breadcrumb-item"><a href="{{ $dashboardUrl }}">Dashboard</a></li>
+                            <li class="breadcrumb-item"><a href="{{ $dashboardUrl }}">{{ __('Dashboard') }}</a></li>
                             <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
                         </ol>
                     </nav>
@@ -36,10 +42,10 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="box-header flex items-center justify-between gap-3 flex-wrap lg:flex-nowrap">
+                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-2 sm:gap-3 flex-nowrap flex-1 min-w-0 justify-end">
-                                <div class="w-[150px] min-w-[140px] max-w-[170px] shrink-0 relative" wire:ignore wire:key="ss-filter-post">
+                            <div class="flex items-center gap-2 sm:gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                <div class="w-[160px] min-w-[140px] max-w-[180px] shrink-0 relative" wire:ignore wire:key="ss-filter-post">
                                     <x-reusable-dropdown
                                         :options="$this->postOptions()"
                                         valueField="id"
@@ -69,25 +75,25 @@
                                         valueField="id"
                                         displayField="name"
                                         wireModel="quotaFilter"
-                                        placeholder="{{ __('All') }}"
+                                        placeholder="{{ __('All quotas') }}"
                                         searchPlaceholder="{{ __('Search...') }}"
                                         :reactive="true"
                                         colSpan=""
                                     />
                                 </div>
-                                <div class="w-[140px] min-w-[130px] max-w-[160px] shrink-0 relative" wire:ignore wire:key="ss-filter-occupancy">
+                                <div class="w-[150px] min-w-[140px] max-w-[170px] shrink-0 relative" wire:ignore wire:key="ss-filter-occupancy">
                                     <x-reusable-dropdown
                                         :options="$this->occupancyOptions()"
                                         valueField="id"
                                         displayField="name"
                                         wireModel="occupancyFilter"
-                                        placeholder="{{ __('All') }}"
+                                        placeholder="{{ __('All occupancy') }}"
                                         searchPlaceholder="{{ __('Search...') }}"
                                         :reactive="true"
                                         colSpan=""
                                     />
                                 </div>
-                                <div class="relative w-[220px] min-w-[180px] max-w-[240px] shrink-0" wire:key="ss-filter-search">
+                                <div class="relative w-full max-w-[260px] sm:w-[240px] shrink-0" wire:key="ss-filter-search">
                                     <input
                                         type="search"
                                         wire:model.live.debounce.300ms="searchInput"
@@ -96,22 +102,35 @@
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
-                                <div class="shrink-0 min-w-[7.5rem]" wire:key="ss-filter-reset">
-                                    @if ($hasActiveFilters)
-                                        <button
-                                            type="button"
-                                            wire:click="resetFilters"
-                                            class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
-                                            title="{{ __('Reset all filters') }}"
-                                        >
-                                            <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
-                                        </button>
-                                    @endif
-                                </div>
+                                @if ($hasActiveFilters)
+                                    <button
+                                        type="button"
+                                        wire:click="resetFilters"
+                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave shrink-0"
+                                        title="{{ __('Reset all filters') }}"
+                                    >
+                                        <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
+                                    </button>
+                                @endif
                             </div>
                         </div>
 
                         <div class="box-body" id="hrms-sanctioned-strength-list-box-body">
+                            <div class="flex flex-wrap items-center gap-2 mb-4">
+                                <span class="badge bg-secondary/10 text-secondary">
+                                    {{ __('Sanctioned') }}: {{ number_format((int) ($summary['sanctioned'] ?? 0)) }}
+                                </span>
+                                <span class="badge bg-success/10 text-success">
+                                    {{ __('Filled') }}: {{ number_format((int) ($summary['filled'] ?? 0)) }}
+                                </span>
+                                <span class="badge bg-warning/10 text-warning">
+                                    {{ __('Vacant') }}: {{ number_format((int) ($summary['vacant'] ?? 0)) }}
+                                </span>
+                                <span class="badge bg-primary/10 text-primary">
+                                    {{ __('Fill rate') }}: {{ number_format((float) ($summary['fillRate'] ?? 0), 1) }}%
+                                </span>
+                            </div>
+
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
@@ -147,20 +166,44 @@
                                         wire:target="{{ $filterWireTarget }}"
                                     >
                                         @forelse ($rowsPaginator as $row)
+                                            @php
+                                                $filledVal = $row['filled'] ?? null;
+                                                $vacantVal = $row['vacant'] ?? null;
+                                                $filledNum = is_numeric($filledVal) ? (int) $filledVal : null;
+                                                $vacantNum = is_numeric($vacantVal) ? (int) $vacantVal : null;
+                                            @endphp
                                             <tr
                                                 wire:key="hrms-ss-row-{{ $row['postName'] ?? '' }}-{{ $row['bps'] ?? '' }}-{{ $loop->index }}"
                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
-                                                <td class="text-start">
+                                                <td class="text-start font-medium">
                                                     <div>{{ $row['postName'] ?? '—' }}</div>
                                                 </td>
-                                                <td class="text-center">{{ filled($row['bps'] ?? null) ? $row['bps'] : '—' }}</td>
-                                                <td class="text-center">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
-                                                <td class="text-center">{{ $formatNum($row['regular'] ?? null) }}</td>
-                                                <td class="text-center">{{ $formatNum($row['deputation'] ?? null) }}</td>
-                                                <td class="text-center text-success">{{ $formatNum($row['filled'] ?? null) }}</td>
-                                                <td class="text-center text-warning">{{ $formatNum($row['vacant'] ?? null) }}</td>
-                                                <td class="text-center">{{ $formatNum($row['actualRegularStrength'] ?? null) }}</td>
+                                                <td class="text-center">
+                                                    @if(filled($row['bps'] ?? null))
+                                                        <span class="badge bg-secondary/10 text-secondary">{{ $row['bps'] }}</span>
+                                                    @else
+                                                        —
+                                                    @endif
+                                                </td>
+                                                <td class="text-center tabular-nums">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
+                                                <td class="text-center tabular-nums">{{ $formatNum($row['regular'] ?? null) }}</td>
+                                                <td class="text-center tabular-nums">{{ $formatNum($row['deputation'] ?? null) }}</td>
+                                                <td class="text-center">
+                                                    @if($filledNum !== null)
+                                                        <span class="badge bg-success/10 text-success">{{ number_format($filledNum) }}</span>
+                                                    @else
+                                                        —
+                                                    @endif
+                                                </td>
+                                                <td class="text-center">
+                                                    @if($vacantNum !== null)
+                                                        <span class="badge bg-warning/10 text-warning">{{ number_format($vacantNum) }}</span>
+                                                    @else
+                                                        —
+                                                    @endif
+                                                </td>
+                                                <td class="text-center tabular-nums">{{ $formatNum($row['actualRegularStrength'] ?? null) }}</td>
                                             </tr>
                                         @empty
                                             <tr>

@@ -155,9 +155,12 @@
                                                     <div>{{ $designation->name }}</div>
                                                 </td>
                                                 <td>
-                                                    @if ($designation->employeeTypes->isNotEmpty())
+                                                    @php
+                                                        $employmentTypes = $designation->resolvedEmployeeTypes();
+                                                    @endphp
+                                                    @if ($employmentTypes->isNotEmpty())
                                                         <div class="flex flex-wrap gap-1">
-                                                            @foreach ($designation->employeeTypes as $employeeType)
+                                                            @foreach ($employmentTypes as $employeeType)
                                                                 <span class="badge bg-primary/10 text-primary">{{ $employeeType->name }}</span>
                                                             @endforeach
                                                         </div>

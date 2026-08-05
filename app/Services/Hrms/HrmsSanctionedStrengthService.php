@@ -706,14 +706,6 @@ final class HrmsSanctionedStrengthService
             if ($occupancy === 'vacant' && (int) ($row['vacant'] ?? 0) <= 0) {
                 return false;
             }
-            if ($occupancy === 'partial') {
-                $sanctioned = (int) ($row['sanctioned'] ?? 0);
-                $filled = (int) ($row['filled'] ?? 0);
-                $vacant = (int) ($row['vacant'] ?? 0);
-                if ($sanctioned <= 0 || $filled <= 0 || $vacant <= 0) {
-                    return false;
-                }
-            }
             if ($search !== '') {
                 $haystack = strtolower(
                     trim(

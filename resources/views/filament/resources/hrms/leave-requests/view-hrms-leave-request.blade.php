@@ -86,18 +86,31 @@
                         </div>
                         <div class="box-body">
                             @if(filled($leave->attachmentFilePath) && filled($leave->attachmentFileName))
-                                <button
-                                    type="button"
-                                    class="inline-flex items-center gap-2 text-primary hover:underline font-normal"
-                                    onclick="window.openMediaPreview && window.openMediaPreview(@js($leave->attachmentFileName), @js($leave->attachmentFilePath))"
-                                >
-                                    <i class="ri-attachment-2 text-lg" aria-hidden="true"></i>
-                                    <span>{{ $leave->attachmentFileName }}</span>
-                                </button>
+                                @php
+                                    $downloadUrl = route('file.download', ['path' => $leave->attachmentFilePath]);
+                                    $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
+                                @endphp
+                                <div class="grid grid-cols-12 gap-4">
+                                    <x-hrms.detail-field :label="__('File name')" :value="$leave->attachmentFileName" />
+                                </div>
+                                <div class="mt-3 flex items-center gap-2 flex-wrap">
+                                    <button
+                                        type="button"
+                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
+                                        onclick="window.openMediaPreview && window.openMediaPreview(@js($leave->attachmentFileName), @js($leave->attachmentFilePath))"
+                                    >
+                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                    </button>
+                                    @if($canDownload && $downloadUrl)
+                                        <a href="{{ $downloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
+                                            <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
+                                        </a>
+                                    @endif
+                                </div>
                             @elseif(filled($leave->attachmentFileName))
-                                <p class="mb-0 mt-1">
-                                    <i class="ri-attachment-2 me-1" aria-hidden="true"></i>{{ $leave->attachmentFileName }}
-                                </p>
+                                <div class="grid grid-cols-12 gap-4">
+                                    <x-hrms.detail-field :label="__('File name')" :value="$leave->attachmentFileName" />
+                                </div>
                             @else
                                 <p class="mt-1 mb-0">{{ __('No attachment uploaded.') }}</p>
                             @endif

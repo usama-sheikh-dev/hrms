@@ -30,7 +30,9 @@
                         <tbody>
                             @forelse($recentRequests as $req)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                    <td class="font-medium">{{ $req['typeName'] }}</td>
+                                    <td>
+                                        <span class="badge {{ $req['typeBadgeClass'] ?? 'bg-secondary/10 text-secondary' }}">{{ $req['typeName'] }}</span>
+                                    </td>
                                     <td class="text-sm">{{ $req['startDate'] ?? '—' }}</td>
                                     <td class="text-sm">{{ $req['endDate'] ?? '—' }}</td>
                                     <td class="text-end text-sm tabular-nums">{{ $req['totalDays'] ?? '—' }}</td>

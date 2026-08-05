@@ -266,7 +266,7 @@ trait ManagesHrmsAttendanceReportTabs
 
         return $this->streamAttendanceCsv(
             $filename,
-            ['Name', 'Title', 'Wing', 'Date', 'In', 'Out', 'Status'],
+            ['Name', 'Title', 'Wing', 'Date', 'Status', 'In', 'Out'],
             $data,
         );
     }
@@ -281,9 +281,9 @@ trait ManagesHrmsAttendanceReportTabs
             $row->employeeTitle ?? '',
             $row->wing ?? '',
             $row->attendanceDate?->format('d/m/Y') ?? (string) $row->attendanceDate,
+            $row->statusLabel(),
             $row->checkInTime ? $this->formatTimeForExport((string) $row->checkInTime) : '',
             $row->checkOutTime ? $this->formatTimeForExport((string) $row->checkOutTime) : '',
-            $row->statusLabel(),
         ];
     }
 
@@ -300,7 +300,7 @@ trait ManagesHrmsAttendanceReportTabs
     {
         $todayYmd = now()->format('Y-m-d');
         $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
-        if ($day !== null && $day > $today) {
+        if ($day !== null && $day > $todayYmd) {
             $this->reportDay = now()->format('d-m-Y');
         }
 
@@ -347,9 +347,9 @@ trait ManagesHrmsAttendanceReportTabs
     {
         $todayYmd = now()->format('Y-m-d');
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
-        if ($from !== null && $from > $today) {
+        if ($from !== null && $from > $todayYmd) {
             $this->dateFrom = now()->format('d-m-Y');
-            $from = $today;
+            $from = $todayYmd;
         }
 
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
@@ -367,9 +367,9 @@ trait ManagesHrmsAttendanceReportTabs
     {
         $todayYmd = now()->format('Y-m-d');
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
-        if ($to !== null && $to > $today) {
+        if ($to !== null && $to > $todayYmd) {
             $this->dateTo = now()->format('d-m-Y');
-            $to = $today;
+            $to = $todayYmd;
         }
 
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);

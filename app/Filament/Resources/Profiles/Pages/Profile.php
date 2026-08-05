@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Profiles\Pages;
 
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Models\HrmsEmployee;
 use App\Models\InstituteUser;
 use App\Models\User;
-use App\Support\Hrms;
 use App\Support\HrmsEmployeeViewData;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
@@ -18,9 +16,6 @@ use Livewire\WithFileUploads;
 
 class Profile extends Page
 {
-    use ManagesHrmsEmployeeServiceRecords {
-        addServiceRecord as protected traitAddServiceRecord;
-    }
     use WithFileUploads;
 
     protected static ?string $title = 'Profile';
@@ -76,18 +71,13 @@ class Profile extends Page
         return Auth::check();
     }
 
-    public static function recordsTabUrl(): string
-    {
-        return static::getUrl().'?tab=records';
-    }
-
     public function mount(): void
     {
         $this->hydrateFromUser(Auth::user());
         $this->refreshHrmsEmployeeForProfile();
 
         $tab = request()->query('tab');
-        if (in_array($tab, ['account', 'employee', 'records'], true)) {
+        if (in_array($tab, ['account', 'employee'], true)) {
             $this->profileTab = $tab;
         }
 
@@ -96,7 +86,7 @@ class Profile extends Page
 
     public function setProfileTab(string $tab): void
     {
-        if (in_array($tab, ['account', 'employee', 'records'], true)) {
+        if (in_array($tab, ['account', 'employee'], true)) {
             $this->profileTab = $tab;
         }
 
@@ -136,33 +126,6 @@ class Profile extends Page
         $this->showHrmsEmployeeDetails = true;
     }
 
-    /**
-     * Directors & Senior Officials (incl. Director General) are view-only on Profile → My records.
-     */
-    public function canEditMyServiceRecords(): bool
-    {
-        return ! Hrms::isDirectorViewOnly(Auth::user());
-    }
-
-    public function addServiceRecord(): void
-    {
-        if (! $this->canEditMyServiceRecords()) {
-            return;
-        }
-
-        $this->traitAddServiceRecord();
-        $this->profileTab = 'records';
-    }
-
-    public function removeServiceRecord(string $key): void
-    {
-        if (! $this->canEditMyServiceRecords()) {
-            return;
-        }
-
-        unset($this->serviceRecordRows[$key]);
-    }
-
     protected function hydrateFromUser($user): void
     {
         $this->name = (string) ($user->name ?? '');
@@ -185,7 +148,6 @@ class Profile extends Page
             $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
             $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
             $this->showHrmsEmployeeDetails = true;
-            $this->hydrateServiceRecordsFromEmployee($employee);
             $this->linkedEmployeeLabel = trim($employee->full_name ?: $employee->employeeCode ?: 'Employee #'.$employee->id);
 
             if (HrmsEmployeeViewData::canOpenAdminEmployeeView($user)) {
@@ -293,29 +255,6 @@ class Profile extends Page
         if ($this->hrmsEmployee instanceof HrmsEmployee) {
             $this->hrmsEmployee->loadMissing(HrmsEmployeeViewData::relations());
         }
-    }
-
-    public function saveMyEmployeeRecords(): void
-    {
-        if (! $this->canEditMyServiceRecords() || ! $this->hrmsEmployee instanceof HrmsEmployee) {
-            return;
-        }
-
-        $this->validateServiceRecords();
-
-        if ($this->getErrorBag()->isNotEmpty()) {
-            return;
-        }
-
-        $this->syncServiceRecordsForEmployee($this->hrmsEmployee);
-
-        $this->hrmsEmployee->load(HrmsEmployeeViewData::relations());
-        $this->hydrateServiceRecordsFromEmployee($this->hrmsEmployee);
-
-        $this->profileTab = 'records';
-        $this->alertType = 'success';
-        $this->alertMessage = __('Your service records have been saved.');
-        $this->dispatch('alert-timeout');
     }
 
     public function getAccountStatusBadgeLabelProperty(): string

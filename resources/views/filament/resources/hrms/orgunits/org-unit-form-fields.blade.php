@@ -97,9 +97,8 @@
     }
 
     $codeLocked = (bool) ($codeLocked ?? false);
-    if ($record && HrmsOrganogram::isCanonicalWing($record)) {
-        $codeLocked = true;
-    }
+    // Codes are system-assigned from the name (create) or preserved (edit) — never free-typed.
+    $codeLocked = true;
 
     $statusOptions = [
         ['id' => 'active', 'name' => 'Active'],
@@ -296,6 +295,7 @@
         errorKey="data.name"
         placeholder="Name"
         :maxlength="150"
+        :modelModifier="$record ? 'defer' : 'live'"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 
@@ -304,9 +304,11 @@
         label="Code"
         :required="true"
         errorKey="data.code"
-        placeholder="Code"
+        placeholder="{{ $codeLocked ? __('Generated from name') : 'Code' }}"
         :maxlength="40"
         :readonly="$codeLocked"
+        :htmlRequired="! $codeLocked"
+        infoText="{{ $codeLocked ? __('Assigned automatically from the name. You cannot edit this value.') : null }}"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 

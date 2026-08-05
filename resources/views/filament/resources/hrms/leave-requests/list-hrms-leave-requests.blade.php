@@ -90,7 +90,7 @@
                                         <tr>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employee')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>Employee</span>
+                                                    <span>{{ __('Name') }}</span>
                                                     @if($this->getSortDirection('employee') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif($this->getSortDirection('employee') === 'desc')
@@ -191,7 +191,11 @@
                                                     @endif
                                                 </td>
                                                 <td class="align-middle hrms-leave-cell-wrap hrms-leave-col-type !whitespace-normal break-words">
-                                                    {{ \App\Support\HrmsLeaveNature::displayForLeaveRequest($row) }}
+                                                    @php
+                                                        $typeLabel = \App\Support\HrmsLeaveNature::typeNameForLeaveRequest($row);
+                                                        $typeBadgeClass = \App\Support\HrmsLeaveNature::typeBadgeClassForLeaveRequest($row);
+                                                    @endphp
+                                                    <span class="badge {{ $typeBadgeClass }}">{{ $typeLabel }}</span>
                                                 </td>
                                                 <td class="align-middle whitespace-nowrap">
                                                     <div>From: {{ $row->startDate?->format('M j, Y') ?? '—' }}</div>

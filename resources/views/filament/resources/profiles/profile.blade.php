@@ -126,36 +126,6 @@
                                                         :placement-steps="$hrmsPlacementSteps"
                                                     />
                                                 </div>
-
-                                                <div class="hrms-ui-ref profile-employee-records hrms-employee-panels" wire:key="profile-records-panel">
-                                                    @php
-                                                        $canEditServiceRecords = $this->canEditMyServiceRecords();
-                                                    @endphp
-                                                    <x-hrms.collapsible-section
-                                                        variant="numbered"
-                                                        :index="14"
-                                                        :title="__('My records')"
-                                                        :count-label="$canEditServiceRecords ? __('Add or update your service history') : __('View your service history')"
-                                                        :open="false"
-                                                    >
-                                                        <div class="space-y-3">
-                                                            <div class="rounded-lg border border-slate-200/80 bg-slate-50/50 p-3">
-                                                                <h4 class="font-semibold text-[15px] mb-3">{{ __('Service records') }}</h4>
-                                                                @include('filament.resources.hrms.employees.partials.service-records-repeater', [
-                                                                    'canEditServiceRecords' => $canEditServiceRecords,
-                                                                ])
-                                                            </div>
-                                                            @if($canEditServiceRecords)
-                                                                <div class="flex justify-end">
-                                                                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveMyEmployeeRecords" wire:loading.attr="disabled">
-                                                                        <span wire:loading.remove wire:target="saveMyEmployeeRecords">{{ __('Save records') }}</span>
-                                                                        <span wire:loading wire:target="saveMyEmployeeRecords">{{ __('Saving…') }}</span>
-                                                                    </button>
-                                                                </div>
-                                                            @endif
-                                                        </div>
-                                                    </x-hrms.collapsible-section>
-                                                </div>
                                             @else
                                                 <ul class="ti-list-group list-group-flush border rounded-3">
                                                     <li class="ti-list-group-item p-4">
@@ -353,9 +323,7 @@
             const comp = getProfileLivewireComponent();
             if (!comp) return;
 
-            if (tab === 'records') {
-                comp.call('setProfileTab', 'records');
-            } else if (tab === 'employee') {
+            if (tab === 'employee') {
                 comp.call('setProfileTab', 'employee');
             }
         }

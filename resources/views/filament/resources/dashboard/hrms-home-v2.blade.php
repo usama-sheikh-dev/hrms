@@ -576,6 +576,7 @@
                 $affiliationsUrl = $dashboardUrl;
                 $kpiApplicationsUrl = \App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource::getUrl('index');
                 $kpiNewEmployeesUrl = (string) ($keyMetrics['hrmsNewEmployeesListUrl'] ?? $kpiApplicationsUrl);
+                $kpiOnDeputationUrl = (string) ($keyMetrics['hrmsOnDeputationListUrl'] ?? ($kpiApplicationsUrl.(str_contains($kpiApplicationsUrl, '?') ? '&' : '?').'employmentType=deputation'));
                 $kpiAwaitingApprovalUrl = \App\Filament\Resources\HrmsJobs\HrmsJobResource::getUrl('index');
                 $visitStatusViewAllUrl = $dashboardUrl;
                 $institutesListUrl = $dashboardUrl;
@@ -618,17 +619,6 @@
                         'url' => $kpiAwaitingApprovalUrl,
                     ],
                     [
-                        'palette' => 3,
-                        'icon' => $carouselIsAd ? 'ti-calendar-off' : 'ti-user-share',
-                        'iconType' => 'tabler',
-                        'trendKey' => null,
-                        'hideTrend' => true,
-                        'value' => (int) ($registrationAdminKeyMetrics['on_deputation'] ?? 0),
-                        'label' => (string) ($hrmsCarouselPack['tile3Label'] ?? 'On Deputation'),
-                        'dataId' => 'carousel-card-on-deputation',
-                        'url' => $kpiApplicationsUrl,
-                    ],
-                    [
                         'palette' => 5,
                         'icon' => $carouselIsAd ? 'ti-clock-hour-4' : 'ti-briefcase-off',
                         'iconType' => 'tabler',
@@ -638,6 +628,17 @@
                         'label' => (string) ($hrmsCarouselPack['tile4Label'] ?? 'Open Vacancy Slots'),
                         'dataId' => 'carousel-card-open-positions',
                         'url' => $carouselIsAd ? $kpiApplicationsUrl : $kpiAwaitingApprovalUrl,
+                    ],
+                    [
+                        'palette' => 3,
+                        'icon' => $carouselIsAd ? 'ti-calendar-off' : 'ti-user-share',
+                        'iconType' => 'tabler',
+                        'trendKey' => null,
+                        'hideTrend' => true,
+                        'value' => (int) ($registrationAdminKeyMetrics['on_deputation'] ?? 0),
+                        'label' => (string) ($hrmsCarouselPack['tile3Label'] ?? 'On Deputation'),
+                        'dataId' => 'carousel-card-on-deputation',
+                        'url' => $carouselIsAd ? $kpiApplicationsUrl : $kpiOnDeputationUrl,
                     ],
                 ];
                 
@@ -1478,6 +1479,8 @@
                                 // AD substitute cards keep count-style totals from the substitute pack.
                                 $medicalRemaining = (float) ($houseMedicalTotals['medicalBalance'] ?? 0);
                                 $houseRemaining = (float) ($houseMedicalTotals['houseBalance'] ?? 0);
+                                $medicalHasBudget = (bool) ($houseMedicalTotals['medicalHasBudgetRecord'] ?? false);
+                                $houseHasBudget = (bool) ($houseMedicalTotals['houseHasBudgetRecord'] ?? false);
                                 $medicalTotalAmount = $budgetIsSubstitute
                                     ? (float) ($houseMedicalTotals['medicalTotal'] ?? 0)
                                     : (float) ($houseMedicalTotals['medicalBudget'] ?? 0);
@@ -1618,8 +1621,12 @@
                                                 </button>
                                             </div>
                                             <div class="text-textmuted dark:text-textmuted/50 text-[12px] mt-1">
-                                                {{ $upperTotalLabel }}
-                                                <span id="medical-reimbursement-total-value" class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $upperSecondaryDisplay }}</span>
+                                                @if(! $budgetIsSubstitute && ! $medicalHasBudget)
+                                                    {{ __('No budget set') }}
+                                                @else
+                                                    {{ $upperTotalLabel }}
+                                                    <span id="medical-reimbursement-total-value" class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $upperSecondaryDisplay }}</span>
+                                                @endif
                                             </div>
                                         </div>
                                         <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Claims" data-spark-color="success" data-trends='@json($medicalTrendPayload)'></div>
@@ -1661,8 +1668,12 @@
                                                 </button>
                                             </div>
                                             <div class="text-textmuted dark:text-textmuted/50 text-[12px] mt-1">
-                                                {{ $lowerTotalLabel }}
-                                                <span id="house-requisition-total-value" class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $lowerSecondaryDisplay }}</span>
+                                                @if(! $budgetIsSubstitute && ! $houseHasBudget)
+                                                    {{ __('No budget set') }}
+                                                @else
+                                                    {{ $lowerTotalLabel }}
+                                                    <span id="house-requisition-total-value" class="text-defaulttextcolor dark:text-defaulttextcolor/80 font-semibold">{{ $lowerSecondaryDisplay }}</span>
+                                                @endif
                                             </div>
                                         </div>
                                         <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Claims" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>

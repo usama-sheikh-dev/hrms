@@ -60,8 +60,11 @@ class MyHrmsLeave extends Page
                 return [
                     'id' => $r->id,
                     'typeName' => $r->leaveType
-                        ? HrmsLeaveNature::displayForLeaveRequest($r)
+                        ? HrmsLeaveNature::typeNameForLeaveRequest($r)
                         : '—',
+                    'typeBadgeClass' => $r->leaveType
+                        ? HrmsLeaveNature::typeBadgeClassForLeaveRequest($r)
+                        : 'bg-secondary/10 text-secondary',
                     'startDate' => $r->startDate?->format('Y-m-d'),
                     'endDate' => $r->endDate?->format('Y-m-d'),
                     'totalDays' => (int) $r->totalDays,
