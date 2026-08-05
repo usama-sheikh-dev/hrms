@@ -1,15 +1,11 @@
 {{-- Sanctioned Strength — same list UI as deputy-directors / org-units --}}
 @php
     $rowsPaginator = $this->getTableRecords();
-    $summary = $this->detailDataset['summary'] ?? [];
-    $summarySanctioned = (int) ($summary['sanctioned'] ?? 0);
-    $summaryFilled = (int) ($summary['filled'] ?? 0);
-    $summaryVacant = (int) ($summary['vacant'] ?? 0);
+    $filterWireTarget = 'searchInput,postFilter,bpsFilter,quotaFilter,occupancyFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $hasActiveFilters = $this->hasActiveListFilters();
     $formatNum = static fn (mixed $v): string => ($v === null || $v === '')
         ? '—'
         : (is_numeric($v) ? number_format((int) $v) : (string) $v);
-    $filterWireTarget = 'searchInput,postFilter,bpsFilter,quotaFilter,occupancyFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
-    $hasActiveFilters = $this->hasActiveListFilters();
 
     $cols = [
         ['key' => 'postName', 'label' => __('Name of Post'), 'align' => 'start'],
@@ -40,10 +36,10 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
+                        <div class="box-header flex items-center justify-between gap-3 flex-wrap lg:flex-nowrap">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                            <div class="flex items-center gap-2 sm:gap-3 flex-nowrap flex-1 min-w-0 justify-end">
+                                <div class="w-[150px] min-w-[140px] max-w-[170px] shrink-0 relative" wire:ignore wire:key="ss-filter-post">
                                     <x-reusable-dropdown
                                         :options="$this->postOptions()"
                                         valueField="id"
@@ -55,7 +51,7 @@
                                         colSpan=""
                                     />
                                 </div>
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                <div class="w-[120px] min-w-[110px] max-w-[140px] shrink-0 relative" wire:ignore wire:key="ss-filter-bps">
                                     <x-reusable-dropdown
                                         :options="$this->bpsOptions()"
                                         valueField="id"
@@ -67,31 +63,31 @@
                                         colSpan=""
                                     />
                                 </div>
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                <div class="w-[150px] min-w-[140px] max-w-[170px] shrink-0 relative" wire:ignore wire:key="ss-filter-quota">
                                     <x-reusable-dropdown
                                         :options="$this->quotaOptions()"
                                         valueField="id"
                                         displayField="name"
                                         wireModel="quotaFilter"
-                                        placeholder="{{ __('Regular / Deputation') }}"
+                                        placeholder="{{ __('All') }}"
                                         searchPlaceholder="{{ __('Search...') }}"
                                         :reactive="true"
                                         colSpan=""
                                     />
                                 </div>
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                <div class="w-[140px] min-w-[130px] max-w-[160px] shrink-0 relative" wire:ignore wire:key="ss-filter-occupancy">
                                     <x-reusable-dropdown
                                         :options="$this->occupancyOptions()"
                                         valueField="id"
                                         displayField="name"
                                         wireModel="occupancyFilter"
-                                        placeholder="{{ __('Filled / Vacant') }}"
+                                        placeholder="{{ __('All') }}"
                                         searchPlaceholder="{{ __('Search...') }}"
                                         :reactive="true"
                                         colSpan=""
                                     />
                                 </div>
-                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
+                                <div class="relative w-[220px] min-w-[180px] max-w-[240px] shrink-0" wire:key="ss-filter-search">
                                     <input
                                         type="search"
                                         wire:model.live.debounce.300ms="searchInput"
@@ -100,35 +96,22 @@
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
-                                @if ($hasActiveFilters)
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
-                                        title="{{ __('Reset all filters') }}"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
-                                    </button>
-                                @endif
+                                <div class="shrink-0 min-w-[7.5rem]" wire:key="ss-filter-reset">
+                                    @if ($hasActiveFilters)
+                                        <button
+                                            type="button"
+                                            wire:click="resetFilters"
+                                            class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
+                                            title="{{ __('Reset all filters') }}"
+                                        >
+                                            <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
+                                        </button>
+                                    @endif
+                                </div>
                             </div>
                         </div>
 
                         <div class="box-body" id="hrms-sanctioned-strength-list-box-body">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-                                <div class="rounded-lg border border-defaultborder dark:border-defaultborder/20 bg-light dark:bg-bodybg px-4 py-3">
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-defaulttextcolor/70 mb-1">{{ __('Total') }}</p>
-                                    <p class="text-2xl font-bold text-defaulttextcolor mb-0">{{ number_format($summarySanctioned) }}</p>
-                                </div>
-                                <div class="rounded-lg border border-defaultborder dark:border-defaultborder/20 bg-light dark:bg-bodybg px-4 py-3">
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-defaulttextcolor/70 mb-1">{{ __('Filled') }}</p>
-                                    <p class="text-2xl font-bold text-primary mb-0">{{ number_format($summaryFilled) }}</p>
-                                </div>
-                                <div class="rounded-lg border border-defaultborder dark:border-defaultborder/20 bg-light dark:bg-bodybg px-4 py-3">
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-defaulttextcolor/70 mb-1">{{ __('Vacant') }}</p>
-                                    <p class="text-2xl font-bold text-warning mb-0">{{ number_format($summaryVacant) }}</p>
-                                </div>
-                            </div>
-
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
@@ -160,7 +143,7 @@
                                     </thead>
                                     <tbody
                                         wire:key="hrms-sanctioned-strength-table-body"
-                                        wire:loading.class="opacity-50"
+                                        wire:loading.class="opacity-60"
                                         wire:target="{{ $filterWireTarget }}"
                                     >
                                         @forelse ($rowsPaginator as $row)

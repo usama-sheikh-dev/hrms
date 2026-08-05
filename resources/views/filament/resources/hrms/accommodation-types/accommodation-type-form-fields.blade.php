@@ -15,22 +15,22 @@
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
             <x-reusable-text-field
-                wireModel="data.code"
-                label="Code"
-                :required="true"
-                errorKey="data.code"
-                placeholder="Enter code"
-                :maxlength="50"
-                :colSpan="$twoCol"
-            />
-
-            <x-reusable-text-field
                 wireModel="data.name"
                 label="Name"
                 :required="true"
                 errorKey="data.name"
                 placeholder="Enter name"
                 :maxlength="100"
+                :colSpan="$twoCol"
+            />
+
+            <x-reusable-text-field
+                wireModel="data.code"
+                label="Code"
+                :required="true"
+                errorKey="data.code"
+                placeholder="Enter code"
+                :maxlength="50"
                 :colSpan="$twoCol"
             />
 

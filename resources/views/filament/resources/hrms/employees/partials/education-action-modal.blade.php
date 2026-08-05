@@ -21,7 +21,7 @@
         :label="__('Highest Qualification')"
         errorKey="educationForm.qualificationId"
         :colSpan="$twoCol"
-        :options="$this->qualificationOptions"
+        :options="$this->qualificationOptionsForSelect()"
     />
     <x-reusable-text-field
         wireModel="educationForm.degreeName"

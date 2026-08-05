@@ -52,6 +52,7 @@ class HrmsEmployeeForm
                         TextInput::make('fullName')
                             ->label('Full Name')
                             ->placeholder('e.g. Ali Khan')
+                            ->required()
                             ->rules(HrmsEmployeePersonalInfoRules::fullNameRules())
                             ->validationMessages(HrmsEmployeePersonalInfoRules::validationMessages())
                             ->maxLength(HrmsEmployeePersonalInfoRules::FULL_NAME_MAX),
@@ -122,6 +123,7 @@ class HrmsEmployeeForm
                             ->label('Mobile Number')
                             ->tel()
                             ->placeholder('0300-1234567')
+                            ->required()
                             ->rules(HrmsEmployeePersonalInfoRules::pakistaniMobileRules())
                             ->validationMessages(HrmsEmployeePersonalInfoRules::validationMessages())
                             ->maxLength(12)
@@ -196,6 +198,7 @@ class HrmsEmployeeForm
                         TextInput::make('cnic')
                             ->label('CNIC No.')
                             ->placeholder('xxxxx-xxxxxxx-x')
+                            ->required()
                             ->rules(HrmsEmployeePersonalInfoRules::cnicRules())
                             ->validationMessages(HrmsEmployeePersonalInfoRules::validationMessages())
                             ->maxLength(15)
@@ -1357,7 +1360,6 @@ class HrmsEmployeeForm
 
         return District::query()
             ->where('provinceId', (int) $provinceId)
-            ->where('isActive', 1)
             ->orderBy('districtName', 'asc')
             ->pluck('districtName', 'districtId')
             ->all();

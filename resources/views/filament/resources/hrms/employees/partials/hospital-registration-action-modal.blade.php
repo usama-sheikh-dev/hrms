@@ -1,6 +1,7 @@
 @php
     $form = $this->hospitalRegistrationForm ?? [];
-    $downloadUrl = filled($form['employeeId'] ?? null)
+    $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
+    $downloadUrl = ($canDownload && filled($form['employeeId'] ?? null))
         ? route('hrms.employees.hospital-registration.download', ['employee' => $form['employeeId']])
         : null;
 @endphp

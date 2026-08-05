@@ -7,21 +7,18 @@
                 'reportTitle' => __('Leave Reports'),
             ])
 
-            <div class="grid grid-cols-12 gap-6">
-                <div class="col-span-12">
-                    <div class="box relative" id="leave-report-box">
-                        @include('filament.pages.hrms-reports.partials.leave-report-filters', [
-                            'leaveTypeOptions' => $leaveTypeOptions,
-                            'statusOptions' => $statusOptions,
-                            'employeeTypeOptions' => $employeeTypeOptions,
-                            'showReset' => $showFiltersReset,
-                            'showExport' => true,
-                        ])
+            <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible">
+                @include('filament.pages.hrms-reports.partials.leave-report-filters', [
+                    'boxTitle' => $listBoxTitle,
+                    'leaveTypeOptions' => $leaveTypeOptions,
+                    'statusOptions' => $statusOptions,
+                    'employeeTypeOptions' => $employeeTypeOptions,
+                    'showReset' => $showFiltersReset,
+                    'showExport' => true,
+                ])
 
-                        <div class="box-body" id="hrms-leave-report-box-body">
-                            @include('filament.pages.hrms-reports.partials.leave-report-table')
-                        </div>
-                    </div>
+                <div class="box-body hrms-ref-panel-body px-3 py-4 md:px-5 md:py-5 bg-white border-t border-slate-100">
+                    @include('filament.pages.hrms-reports.partials.leave-report-table')
                 </div>
             </div>
         </div>
