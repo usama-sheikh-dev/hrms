@@ -58,7 +58,7 @@ class GilgitBaltistanDistrictsSeeder extends Seeder
             ->first();
 
         if (! $province) {
-            $this->command?->error('Gilgit Baltistan province not found in tbl_ref_province. Seed provinces first.');
+            $this->command?->warn('Gilgit Baltistan province not found in tbl_ref_province; skipping GB districts.');
 
             return;
         }

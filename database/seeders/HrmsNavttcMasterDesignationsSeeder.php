@@ -23,10 +23,15 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
         $rows = require $path;
 
         $wings = $this->resolveWingsByCode();
-        $hqWingId = $wings['HQ'] ?? HrmsOrgWing::query()->orderBy('id')->value('id');
+        $hqWingId = $this->firstValidWingId($wings['HQ'] ?? null)
+            ?? $this->firstValidWingId(HrmsOrgWing::query()->orderBy('id')->value('id'));
         $regularTypeId = HrmsEmployeeType::query()
             ->where('code', HrmsEmployeeTypeCatalog::CODE_REGULAR)
             ->value('id');
+
+        if ($hqWingId === null) {
+            $this->command?->warn('HrmsNavttcMasterDesignationsSeeder: no org wings found; seeding designations without wing placement.');
+        }
 
         $created = 0;
         $updated = 0;
@@ -44,14 +49,26 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
                 : (is_string($legacyLevel) ? str_replace('BPS ', 'BPS-', $legacyLevel) : null);
             $orgWingId = $this->resolveOrgWingId($title, $wings, $hqWingId);
 
-            $designation = HrmsDesignation::query()
-                ->where('orgWingId', $orgWingId)
-                ->where('name', $title)
-                ->first();
+            $designationQuery = HrmsDesignation::query()->where('name', $title);
+            if ($orgWingId === null) {
+                $designationQuery->whereNull('orgWingId');
+            } else {
+                $designationQuery->where('orgWingId', $orgWingId);
+            }
+            $designation = $designationQuery->first();
+
+            // Fall back to same-name row so re-seeds update instead of duplicating.
+            if (! $designation) {
+                $designation = HrmsDesignation::query()
+                    ->where('name', $title)
+                    ->orderBy('id')
+                    ->first();
+            }
 
             if ($designation) {
                 $designation->payScaleGrade = $payScaleGrade;
                 $designation->status = 'active';
+                $designation->orgWingId = $orgWingId;
                 if ($regularTypeId && blank($designation->employeeTypeId)) {
                     $designation->employeeTypeId = (int) $regularTypeId;
                 }
@@ -102,12 +119,22 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
                 })
                 ->value('id');
 
-            if ($wingId) {
+            if ($wingId && $this->firstValidWingId((int) $wingId) !== null) {
                 $out[$key] = (int) $wingId;
             }
         }
 
         return $out;
+    }
+
+    private function firstValidWingId(mixed $wingId): ?int
+    {
+        $id = is_numeric($wingId) ? (int) $wingId : 0;
+        if ($id <= 0) {
+            return null;
+        }
+
+        return HrmsOrgWing::query()->whereKey($id)->exists() ? $id : null;
     }
 
     /**
@@ -121,16 +148,16 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
         $t = strtolower($title);
 
         if (preg_match('/\b(pd&a|p&bd|planning|nsis|m&e|innovation|project appraisal)\b/', $t)) {
-            return $wings['PD'] ?? $hqWingId;
+            return $this->firstValidWingId($wings['PD'] ?? null) ?? $hqWingId;
         }
         if (preg_match('/\b(finance|accounts|admin|hr|estate|a&f|procurement|audit)\b/', $t)) {
-            return $wings['AF'] ?? $hqWingId;
+            return $this->firstValidWingId($wings['AF'] ?? null) ?? $hqWingId;
         }
         if (preg_match('/\b(accreditation|certification|affiliation|registration|quality)\b/', $t)) {
-            return $wings['AC'] ?? $hqWingId;
+            return $this->firstValidWingId($wings['AC'] ?? null) ?? $hqWingId;
         }
         if (preg_match('/\b(curricula|standards|s&c|assessment|trade|ttb|training)\b/', $t)) {
-            return $wings['SC'] ?? $hqWingId;
+            return $this->firstValidWingId($wings['SC'] ?? null) ?? $hqWingId;
         }
 
         return $hqWingId;
