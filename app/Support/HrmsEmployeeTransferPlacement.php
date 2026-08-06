@@ -290,15 +290,16 @@ final class HrmsEmployeeTransferPlacement
             default => null,
         };
 
-        if ($relation !== null && $transfer->relationLoaded($relation)) {
-            $unit = $transfer->{$relation};
+        if ($relation !== null) {
+            $unit = $transfer->relationLoaded($relation)
+                ? $transfer->{$relation}
+                : $transfer->{$relation}()->first();
+
             if ($unit) {
                 return filled($unit->code ?? null) ? $unit->name.' · '.$unit->code : $unit->name;
             }
         }
 
-        $options = HrmsEmployeeOrgPlacement::optionsForLevel($level, null);
-
-        return $options[$id] ?? null;
+        return null;
     }
 }

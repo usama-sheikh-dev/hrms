@@ -121,6 +121,7 @@
                 :colSpan="$twoCol"
                 placeholder="Select marital status"
                 :options="$maritalOptions"
+                :reactive="true"
             />
 
             @if($maritalStatus === 'married')
@@ -132,14 +133,15 @@
                     :colSpan="$twoCol"
                 />
 
-                <x-hrms.form-select-field
-                    wireModel="data.spouseInService"
-                    label="Whether spouse is in-service?"
-                    errorKey="data.spouseInService"
-                    :colSpan="$twoCol"
-                    placeholder="Select spouse in-service status"
-                    :options="$yesNoOptions"
-                />
+                    <x-hrms.form-select-field
+                        wireModel="data.spouseInService"
+                        label="Whether spouse is in-service?"
+                        errorKey="data.spouseInService"
+                        :colSpan="$twoCol"
+                        placeholder="Select spouse in-service status"
+                        :options="$yesNoOptions"
+                        :reactive="true"
+                    />
 
                 @if($spouseInService === 'yes')
                     <x-reusable-text-field
@@ -225,6 +227,7 @@
                 :colSpan="$twoCol"
                 placeholder="Select dual nationality"
                 :options="$yesNoOptions"
+                :reactive="true"
             />
 
             @if($dualNationality === 'yes')
@@ -274,6 +277,7 @@
                 :colSpan="$twoCol"
                 placeholder="Select province"
                 :options="$provinceOptions"
+                :reactive="true"
             />
 
             <div wire:key="domicile-district-{{ md5((string) ($provinceId ?? '')) }}" class="{{ $twoCol }}">
@@ -385,6 +389,7 @@
                 :colSpan="$twoCol"
                 placeholder="Select type of employment"
                 :options="$employmentTypeOptions"
+                :reactive="true"
             />
 
             @if($showProject)
@@ -396,6 +401,7 @@
                     :colSpan="$twoCol"
                     placeholder="Select project"
                     :options="$projectOptions"
+                    :reactive="true"
                 />
             @endif
 
@@ -410,6 +416,7 @@
                         :placeholder="$designationPlaceholder"
                         :disabled="! $canSelectDesignation"
                         :options="$designationOptions"
+                        :reactive="true"
                     />
                 </div>
             @endif
@@ -501,6 +508,7 @@
                     :colSpan="$twoCol"
                     placeholder="Select period"
                     :options="$deputationYearOptions"
+                    :reactive="true"
                 />
 
                 <x-reusable-text-field
@@ -520,6 +528,7 @@
                     :colSpan="$twoCol"
                     placeholder="Select first time posting in NAVTTC"
                     :options="$yesNoOptions"
+                    :reactive="true"
                 />
 
                 @if($firstTimePosting === 'no')
@@ -554,6 +563,7 @@
                     :colSpan="$twoCol"
                     placeholder="Select period"
                     :options="$contractMonthOptions"
+                    :reactive="true"
                 />
 
                 <x-reusable-text-field

@@ -87,6 +87,105 @@
     $employmentEnd = \App\Support\HrmsEmployeeEmploymentEnd::summarize($employee);
     $employmentEndsIn = $employmentEnd['label'];
     $employmentEndsBadgeClasses = $employmentEnd['badgeClasses'];
+    $employmentTypeCode = $employee->employeeType?->code;
+    $isRegularEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_REGULAR
+        || $employmentTypeCode === 'promotion';
+    $isDeputationEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_DEPUTATION;
+    $isContractPsdp = \App\Support\HrmsEmployeeTypeCatalog::isContractPsdpCode($employmentTypeCode)
+        || ($employmentTypeCode === 'contract' && ($employee->contractScheme ?? null) === 'psdp');
+    $isContractSpps = \App\Support\HrmsEmployeeTypeCatalog::isContractSppsCode($employmentTypeCode)
+        || ($employee->contractScheme ?? null) === 'spps';
+    $isResourceEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON;
+    $isShortTermEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_SHORT_TERM;
+    $showProjectOnEmployment = $isContractPsdp || $isShortTermEmployment || filled($employee->projectId);
+    $designationEmploymentLabel = $isDeputationEmployment
+        ? __('Deputation against the post of')
+        : __('Designation');
+    $payScaleEmploymentLabel = $isContractSpps || $isContractPsdp
+        ? __('Pay scale')
+        : __('BPS / Pay scale');
+    $employmentFields = [
+        ['label' => __('Type of Employment'), 'value' => $employee->employeeType?->name],
+        [
+            'label' => __('Project Name'),
+            'value' => $employee->project?->name,
+            'visible' => $showProjectOnEmployment,
+        ],
+        ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
+        [
+            'label' => __('Date of Entry into Government Service'),
+            'value' => $employee->governmentServiceEntryDate?->format('d-m-Y'),
+            'visible' => $isRegularEmployment,
+        ],
+        [
+            'label' => __('Date of joining in NAVTTC'),
+            'value' => $employee->joiningDate?->format('d-m-Y') ?? '—',
+        ],
+        [
+            'label' => $payScaleEmploymentLabel,
+            'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+            'visible' => ! $isResourceEmployment,
+        ],
+        [
+            'label' => __('Quota'),
+            'value' => $employee->quota?->name,
+            'visible' => $isRegularEmployment,
+        ],
+        [
+            'label' => __('Date of Superannuation / Retirement'),
+            'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+            'visible' => $isRegularEmployment || $isDeputationEmployment,
+        ],
+        [
+            'label' => __('Previous Department Name (In case of through proper channel appointment)'),
+            'value' => $employee->previousDepartmentName,
+            'visible' => $isRegularEmployment,
+        ],
+        [
+            'label' => __('Designation in previous department with BPS'),
+            'value' => $employee->previousDesignationWithBps,
+            'visible' => $isRegularEmployment,
+        ],
+        [
+            'label' => __('Initial deputation period (in years)'),
+            'value' => $employee->initialDeputationPeriodYears,
+            'visible' => $isDeputationEmployment,
+        ],
+        [
+            'label' => __('Date of Completion of deputation period'),
+            'value' => $employee->deputationCompletionDate?->format('d-m-Y'),
+            'visible' => $isDeputationEmployment,
+        ],
+        [
+            'label' => __('Whether it is first time posting in NAVTTC?'),
+            'value' => $yesNoLabel($employee->firstTimePostingInNavttc),
+            'visible' => $isDeputationEmployment,
+        ],
+        [
+            'label' => __('Term'),
+            'value' => $employee->deputationTermNumber,
+            'visible' => $isDeputationEmployment && $employee->firstTimePostingInNavttc === 'no',
+        ],
+        [
+            'label' => __('File No.'),
+            'value' => $employee->deputationFileNo,
+            'visible' => $isDeputationEmployment && $employee->firstTimePostingInNavttc === 'no',
+        ],
+        [
+            'label' => __('Employment ends in'),
+            'value' => $employmentEndsIn,
+            'badgeClasses' => $employmentEndsBadgeClasses,
+        ],
+        [
+            'label' => __('Duration (remaining)'),
+            'value' => $employeeTypeDuration,
+        ],
+        [
+            'label' => __('End date'),
+            'value' => $employeeTypeEndDate,
+            'visible' => ! ($isRegularEmployment || $isDeputationEmployment) || blank($employee->dateOfRetirement),
+        ],
+    ];
 @endphp
 
 @if($layout === 'cards')
@@ -113,7 +212,10 @@
         $personalFieldCount = collect($personalFields)
             ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
             ->count() + 4; // email, official email, residential, permanent
-        $postingFieldCount = 7; // role, designation, type, joining, ends-in, duration, end date
+        $employmentFieldCount = collect($employmentFields)
+            ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
+            ->count();
+        $postingFieldCount = 2; // role, designation (+ organogram / posting history below)
         $recordsLabel = fn (int $count): string => $count === 1
             ? __('1 record')
             : __(':count records', ['count' => $count]);
@@ -183,10 +285,34 @@
             </div>
         </x-hrms.collapsible-section>
 
-        {{-- 2. Posting Details --}}
+        {{-- 2. Employment Details --}}
         <x-hrms.collapsible-section
             variant="numbered"
             :index="2"
+            :title="__('Employment Details')"
+            :count="$employmentFieldCount"
+            :count-label="__(':count field(s)', ['count' => $employmentFieldCount])"
+            :open="false"
+        >
+            <dl class="{{ $fieldGrid }}">
+                @foreach($employmentFields as $field)
+                    @if(! array_key_exists('visible', $field) || $field['visible'])
+                        <x-hrms.detail-field :label="$field['label']">
+                            @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
+                                <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
+                            @else
+                                {{ filled($field['value'] ?? null) ? $field['value'] : '—' }}
+                            @endif
+                        </x-hrms.detail-field>
+                    @endif
+                @endforeach
+            </dl>
+        </x-hrms.collapsible-section>
+
+        {{-- 3. Posting Details --}}
+        <x-hrms.collapsible-section
+            variant="numbered"
+            :index="3"
             :title="__('Posting Details')"
             :count="$postingFieldCount"
             :count-label="__(':count field(s)', ['count' => $postingFieldCount])"
@@ -194,19 +320,6 @@
             <dl class="{{ $fieldGrid }} mb-3">
                 <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
                 <x-hrms.detail-field :label="__('Designation / post')" :value="$positionLabel" />
-                <x-hrms.detail-field :label="__('Employee type')" :value="$employee->employeeType?->name" />
-                <x-hrms.detail-field :label="__('Joining date')">
-                    {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
-                </x-hrms.detail-field>
-                <x-hrms.detail-field :label="__('Employment ends in')">
-                    @if(filled($employmentEndsBadgeClasses))
-                        <span class="{{ $employmentEndsBadgeClasses }}">{{ $employmentEndsIn }}</span>
-                    @else
-                        {{ $employmentEndsIn }}
-                    @endif
-                </x-hrms.detail-field>
-                <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$employeeTypeDuration" />
-                <x-hrms.detail-field :label="__('End date')">{{ $employeeTypeEndDate }}</x-hrms.detail-field>
             </dl>
             @if(filled($placementPath))
                 <p class="hrms-hierarchy-path mb-3 break-words">{{ $placementPath }}</p>
@@ -228,10 +341,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 3. Service Records --}}
+        {{-- 4. Service Records --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="3"
+            :index="4"
             :title="__('Service Records')"
             :count="$moduleCounts['service_records']"
             :count-label="$recordsLabel($moduleCounts['service_records'])"
@@ -244,10 +357,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 4. Extension --}}
+        {{-- 5. Extension --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="4"
+            :index="5"
             :title="__('Extension')"
             :count="$moduleCounts['extension']"
             :count-label="$recordsLabel($moduleCounts['extension'])"
@@ -260,10 +373,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 5. Transfer --}}
+        {{-- 6. Transfer --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="5"
+            :index="6"
             :title="__('Transfer')"
             :count="$moduleCounts['transfer']"
             :count-label="$recordsLabel($moduleCounts['transfer'])"
@@ -276,10 +389,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 6. Death Case --}}
+        {{-- 7. Death Case --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="6"
+            :index="7"
             :title="__('Death Case')"
             :count="$moduleCounts['death_case']"
             :count-label="$recordsLabel($moduleCounts['death_case'])"
@@ -292,10 +405,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 7. Disciplinary Proceedings --}}
+        {{-- 8. Disciplinary Proceedings --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="7"
+            :index="8"
             :title="__('Disciplinary Proceedings')"
             :count="$moduleCounts['disciplinary']"
             :count-label="$recordsLabel($moduleCounts['disciplinary'])"
@@ -308,10 +421,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 8. Deputation --}}
+        {{-- 9. Deputation --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="8"
+            :index="9"
             :title="__('Deputation')"
             :count="$moduleCounts['deputation']"
             :count-label="$recordsLabel($moduleCounts['deputation'])"
@@ -324,10 +437,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 9. Education --}}
+        {{-- 10. Education --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="9"
+            :index="10"
             :title="__('Education')"
             :count="$moduleCounts['education']"
             :count-label="$recordsLabel($moduleCounts['education'])"
@@ -355,10 +468,10 @@
             @endif
         </x-hrms.collapsible-section>
 
-        {{-- 10. Training --}}
+        {{-- 11. Training --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="10"
+            :index="11"
             :title="__('Training')"
             :count="$moduleCounts['training']"
             :count-label="$recordsLabel($moduleCounts['training'])"
@@ -383,10 +496,10 @@
             @endif
         </x-hrms.collapsible-section>
 
-        {{-- 11. Documents --}}
+        {{-- 12. Documents --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="11"
+            :index="12"
             :title="__('Documents')"
             :count="$moduleCounts['documents']"
             :count-label="$recordsLabel($moduleCounts['documents'])"
@@ -428,10 +541,10 @@
             @endif
         </x-hrms.collapsible-section>
 
-        {{-- 12. House Requisition --}}
+        {{-- 13. House Requisition --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="12"
+            :index="13"
             :title="__('House Requisition')"
             :count="$moduleCounts['house_requisition']"
             :count-label="$recordsLabel($moduleCounts['house_requisition'])"
@@ -444,10 +557,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 13. Medical Reimbursement --}}
+        {{-- 14. Medical Reimbursement --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="13"
+            :index="14"
             :title="__('Medical Reimbursement')"
             :count="$moduleCounts['medical_reimbursement']"
             :count-label="$recordsLabel($moduleCounts['medical_reimbursement'])"
@@ -517,42 +630,41 @@
             />
         </div>
 
-        {{-- Employment --}}
+        {{-- Employment Details --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Employment information') }}</h3>
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Employment Details') }}</h3>
             <dl class="{{ $fieldGrid }} mb-4">
-                <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
-                <x-hrms.detail-field :label="__('Designation')" :value="$positionLabel" />
-                <x-hrms.detail-field :label="__('Employee type')" :value="$employee->employeeType?->name" />
-                <x-hrms.detail-field :label="__('Joining date')">
-                    {{ $employee->joiningDate?->format('M j, Y') ?? '—' }}
-                </x-hrms.detail-field>
-                <x-hrms.detail-field :label="__('Employment ends in')">
-                    @if(filled($employmentEndsBadgeClasses))
-                        <span class="{{ $employmentEndsBadgeClasses }}">{{ $employmentEndsIn }}</span>
-                    @else
-                        {{ $employmentEndsIn }}
+                @foreach($employmentFields as $field)
+                    @if(! array_key_exists('visible', $field) || $field['visible'])
+                        <x-hrms.detail-field :label="$field['label']">
+                            @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
+                                <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
+                            @else
+                                {{ filled($field['value'] ?? null) ? $field['value'] : '—' }}
+                            @endif
+                        </x-hrms.detail-field>
                     @endif
-                </x-hrms.detail-field>
-                <x-hrms.detail-field :label="__('Duration (remaining)')" :value="$employeeTypeDuration" />
-                <x-hrms.detail-field :label="__('End date')">{{ $employeeTypeEndDate }}</x-hrms.detail-field>
+                @endforeach
             </dl>
-            @if(filled($placementPath))
+            @if(filled($placementPath) || count($placementSteps) > 0)
+                <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Posting Details') }}</h4>
                 <dl class="{{ $fieldGrid }} mb-4">
-                    <x-hrms.detail-field :label="__('Organogram path')" col-span="2">{{ $placementPath }}</x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
+                    <x-hrms.detail-field :label="__('Designation / post')" :value="$positionLabel" />
+                    @if(filled($placementPath))
+                        <x-hrms.detail-field :label="__('Organogram path')" col-span="2">{{ $placementPath }}</x-hrms.detail-field>
+                    @endif
                 </dl>
-            @endif
-            @if(count($placementSteps) > 0)
-                <ol class="hrms-employee-org-steps list-none ps-0 mb-0 max-w-3xl">
-                    @foreach($placementSteps as $step)
-                        <li class="hrms-employee-org-steps__item">
-                            <span class="hrms-employee-org-steps__label">{{ $step['label'] }}</span>
-                            <span class="hrms-employee-org-steps__value">{{ $step['name'] }}</span>
-                        </li>
-                    @endforeach
-                </ol>
-            @elseif(! filled($placementPath))
-                <p class="text-sm text-slate-500 mb-0">{{ __('No organogram placement recorded.') }}</p>
+                @if(count($placementSteps) > 0)
+                    <ol class="hrms-employee-org-steps list-none ps-0 mb-0 max-w-3xl">
+                        @foreach($placementSteps as $step)
+                            <li class="hrms-employee-org-steps__item">
+                                <span class="hrms-employee-org-steps__label">{{ $step['label'] }}</span>
+                                <span class="hrms-employee-org-steps__value">{{ $step['name'] }}</span>
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
             @endif
         </div>
 

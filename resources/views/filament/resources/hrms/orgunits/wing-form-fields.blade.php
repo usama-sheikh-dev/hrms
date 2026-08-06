@@ -2,7 +2,7 @@
     use App\Support\HrmsOrganogram;
 
     $headName = $headName ?? HrmsOrganogram::headUnitName();
-    $codeLocked = $codeLocked ?? false;
+    $codeLocked = true;
 @endphp
 
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
@@ -18,6 +18,7 @@
         errorKey="data.name"
         placeholder="e.g. Director General (Planning & Development)"
         :maxlength="150"
+        modelModifier="live"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 
@@ -26,9 +27,11 @@
         label="Code"
         :required="true"
         errorKey="data.code"
-        placeholder="WING-PD"
+        placeholder="{{ __('Generated from name') }}"
         :maxlength="40"
         :readonly="$codeLocked"
+        :htmlRequired="false"
+        infoText="{{ __('Assigned automatically from the name. You cannot edit this value.') }}"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 </div>

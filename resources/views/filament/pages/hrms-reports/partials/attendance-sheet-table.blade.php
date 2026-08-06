@@ -49,6 +49,7 @@
             @forelse($records as $row)
                 @php
                     $displayName = $row->employeeName ?: ($row->employee?->full_name ?? '');
+                    $employeeCode = $row->employee?->employeeCode ?? '';
                     $formatTime = static function (?string $time): string {
                         if (! $time) {
                             return '—';
@@ -78,6 +79,9 @@
                 >
                     <td class="text-start">
                         <div>{{ $displayName ?: '—' }}</div>
+                        @if(filled($employeeCode))
+                            <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $employeeCode }}</div>
+                        @endif
                     </td>
                     <td>{{ $row->employeeTitle ?: '—' }}</td>
                     <td>{{ $row->wing ?: '—' }}</td>

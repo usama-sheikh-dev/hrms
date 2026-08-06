@@ -442,6 +442,8 @@ class Dashboard extends Page
                 'medicalBudget' => 0.0,
                 'medicalBalance' => (float) ($subs['missingDocumentsTotal'] ?? 0),
                 'medicalCount' => (int) ($subs['missingDocumentsTotal'] ?? 0),
+                'houseHasBudgetRecord' => false,
+                'medicalHasBudgetRecord' => false,
             ];
             $this->keyMetrics['hrmsHouseMedicalBalanceTrends'] = [
                 'medical' => $subs['missingDocumentsTrend'] ?? ['labels' => [], 'series' => ['balance' => []]],
@@ -480,6 +482,9 @@ class Dashboard extends Page
         $this->keyMetrics['hrmsNewEmployeesListUrl'] = $employeesIndexUrl
             .(str_contains($employeesIndexUrl, '?') ? '&' : '?')
             .'preset=new_hires';
+        $this->keyMetrics['hrmsOnDeputationListUrl'] = $employeesIndexUrl
+            .(str_contains($employeesIndexUrl, '?') ? '&' : '?')
+            .'employmentType=deputation';
     }
 
     /**

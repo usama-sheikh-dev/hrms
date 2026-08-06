@@ -135,10 +135,7 @@ class EditHrmsOrgUnit extends EditRecord
             'status' => 'Status',
         ];
 
-        if (! HrmsOrganogram::isCanonicalWing($record)) {
-            $fields['code'] = 'Code';
-        }
-
+        // Code is read-only / system-owned — omit from Missing: checklist.
         if (HrmsOrganogram::usesOfficeScope($level)) {
             $fields['officeScope'] = 'Office type';
         }
@@ -166,10 +163,10 @@ class EditHrmsOrgUnit extends EditRecord
 
         return [
             HrmsDeleteAction::make()
-                ->label('Remove')
-                ->modalHeading('Remove unit')
+                ->label('Inactive')
+                ->modalHeading('Inactive')
                 ->modalDescription('This marks the unit as inactive. Units with active children cannot be removed.')
-                ->modalSubmitActionLabel('Remove')
+                ->modalSubmitActionLabel('Inactive')
                 ->successNotification(
                     fn (DeleteAction $action): Notification => HrmsOrgUnitResource::deleteSuccessNotification($action->getRecord())
                 )

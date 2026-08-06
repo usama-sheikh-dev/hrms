@@ -2224,6 +2224,44 @@
         margin-left: 0;
     }
 
+    /* Leave report: filters left, search/export right */
+    .hrms-ui-ref .hrms-leave-report-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar {
+        justify-content: stretch;
+        align-items: stretch;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__block {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__search-stack {
+        flex: 1 1 auto;
+        min-width: 16rem;
+        max-width: none;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__search-stack .hrms-list-filter-search {
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__search-stack .hrms-list-filter-search .form-control {
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__search-stack .hrms-list-filter-action-btn,
+    .hrms-ui-ref .hrms-leave-report-filters__search-stack .ti-btn {
+        width: auto;
+        justify-content: center;
+    }
+
+    /* Narrow filter trigger; open panel stays wide enough for option text */
+    .hrms-ui-ref .hrms-list-filter-dropdown--narrow .hs-dropdown-menu {
+        min-width: 11rem !important;
+    }
+
     .hrms-ui-ref .hrms-list-box-header--toolbar .hrms-list-box-header__toolbar {
         display: flex;
         justify-content: flex-end;
@@ -3061,8 +3099,8 @@
     }
 
     .hrms-ref-form-user-mgmt-layout .fi-fo-select:not(.fi-fo-select-native) div.fi-select-input {
-        display: flex !important;
-        align-items: center !important;
+        display: block !important;
+        position: relative !important;
         width: 100% !important;
         min-height: 2.5rem !important;
     }
@@ -3454,9 +3492,21 @@
         border-radius: 0.5rem !important;
         border: 1px solid #e2e8f0 !important;
         box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.35) !important;
-        overflow: hidden !important;
+        /* visible so month/year dropdowns are not clipped (overflow:hidden caused blank/broken UI) */
+        overflow: visible !important;
         padding: 0 !important;
         width: 307px !important;
+        pointer-events: auto !important;
+        z-index: 99998 !important;
+    }
+
+    /* Body-appended calendars must receive clicks even when .fi-layout uses pointer-events:none */
+    html[data-nav-layout="vertical"] .flatpickr-calendar,
+    html[data-nav-layout="vertical"] .flatpickr-calendar.open,
+    html.fi .flatpickr-calendar,
+    html.fi .flatpickr-calendar.open {
+        pointer-events: auto !important;
+        z-index: 99998 !important;
     }
 
     .flatpickr-calendar .flatpickr-months {
@@ -4531,8 +4581,8 @@
     }
 
     .hrms-ref-form-user-mgmt-layout .fi-fo-select:not(.fi-fo-select-native) div.fi-select-input {
-        display: flex !important;
-        align-items: center !important;
+        display: block !important;
+        position: relative !important;
         width: 100% !important;
         min-height: 2.5rem !important;
     }
@@ -4721,6 +4771,36 @@
         overflow: visible !important;
     }
 
+    .hrms-employee-create-form-wrap .hrms-personal-information-fields,
+    .hrms-employee-create-form-wrap .hrms-employment-detail-fields,
+    .hrms-employee-create-form-wrap .hrms-emp-section-save,
+    .hrms-employee-create-form-wrap .hrms-family-members-field,
+    .hrms-employee-create-form-wrap .hrms-file-upload-field,
+    .hrms-employee-create-form-wrap .hrms-profile-photo-field {
+        pointer-events: auto !important;
+    }
+
+    .hrms-employee-create-form-wrap .hrms-emp-section-save,
+    .hrms-employee-create-form-wrap .hrms-family-members-field {
+        position: relative;
+        z-index: 20;
+    }
+
+    .hrms-employee-create-form-wrap .hrms-emp-section-save button,
+    .hrms-employee-create-form-wrap .hrms-family-members-field button {
+        pointer-events: auto !important;
+        position: relative;
+        z-index: 21;
+    }
+
+    .hrms-employee-panels .hrms-emp-panel--open .hrms-emp-panel__body {
+        pointer-events: auto !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-fo-select:not(.fi-fo-select-native) .fi-dropdown-panel {
+        z-index: 80 !important;
+    }
+
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section.fi-collapsed {
         overflow: hidden !important;
     }
@@ -4738,11 +4818,14 @@
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.65rem !important;
         padding: 0.55rem 0.85rem !important;
         border-bottom: 1px solid #eef2f7 !important;
-        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%) !important;
+        background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%) !important;
         cursor: pointer;
-        min-height: 0 !important;
+        min-height: 2.55rem !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section.fi-collapsible > .fi-section-header {
@@ -4754,13 +4837,31 @@
         pointer-events: auto !important;
         margin-inline-start: auto;
         color: #64748b !important;
+        width: 1.75rem !important;
+        height: 1.75rem !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-heading {
-        font-size: 0.95rem !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+        font-size: 0.875rem !important;
         font-weight: 600 !important;
         color: #0f172a !important;
         line-height: 1.25 !important;
+    }
+
+    /* Match Remix icons on Personal / Employment to module accordion icons */
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header > .fi-icon {
+        display: inline-flex !important;
+        width: auto !important;
+        height: auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        color: inherit !important;
+        flex-shrink: 0;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header .hrms-emp-panel__icon {
+        flex-shrink: 0;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-description {
@@ -4790,10 +4891,6 @@
         row-gap: 0.5rem !important;
     }
 
-    .hrms-employee-edit-modules {
-        gap: 0.5rem !important;
-    }
-
     .hrms-employee-edit-modules .box-body > .space-y-5,
     .hrms-employee-edit-modules .box-body > .space-y-3 {
         gap: 0.75rem;
@@ -4806,9 +4903,19 @@
         margin-top: 0.75rem;
     }
 
-    /* Shared View + Edit employee accordion panels */
-    .hrms-employee-panels {
-        gap: 0.4rem !important;
+    /* Edit Employee accordion only — do not restyle View/Create panel stacks */
+    .hrms-employee-edit-panels {
+        display: block;
+    }
+
+    .hrms-employee-edit-panels > .hrms-emp-panel-slot {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .hrms-employee-edit-panels > .hrms-emp-panel-slot:last-child {
+        margin-bottom: 0 !important;
     }
 
     .hrms-emp-panel-wrap {
@@ -4833,6 +4940,11 @@
     .hrms-emp-panel--open {
         border-color: rgba(47, 71, 152, 0.35);
         box-shadow: 0 6px 16px -8px rgba(47, 71, 152, 0.22);
+        overflow: visible;
+    }
+
+    .hrms-emp-panel--open > .hrms-emp-panel__body {
+        overflow: visible;
     }
 
     .hrms-emp-panel--open::before {
@@ -4943,6 +5055,11 @@
     .hrms-emp-panel__body {
         padding: 0.75rem 0.85rem 0.9rem;
         background: #ffffff;
+    }
+
+    /* Alpine x-show owns visibility — do not force-hide via inline style substring (breaks after remorph). */
+    .hrms-emp-panel:not(.hrms-emp-panel--open) > .hrms-emp-panel__body {
+        display: none !important;
     }
 
     /* Numbered accordion (Employee View) ? matches reference: index badge + subtitle + Click to expand */
@@ -5124,6 +5241,11 @@
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header {
         padding: 0.55rem 0.85rem !important;
         min-height: 2.55rem !important;
+    }
+
+    .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-header-heading {
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
     }
 
     .hrms-employee-create-premium .hrms-employee-create-form-wrap .fi-section-content-ctn {

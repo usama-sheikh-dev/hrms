@@ -1022,6 +1022,8 @@ final class HrmsDashboardMetrics
      *     medicalBudget: float,
      *     medicalBalance: float,
      *     medicalCount: int,
+     *     houseHasBudgetRecord: bool,
+     *     medicalHasBudgetRecord: bool,
      * }
      */
     public static function houseMedicalTotals(?Carbon $from = null, ?Carbon $to = null): array
@@ -1035,6 +1037,8 @@ final class HrmsDashboardMetrics
             'medicalBudget' => 0.0,
             'medicalBalance' => 0.0,
             'medicalCount' => 0,
+            'houseHasBudgetRecord' => false,
+            'medicalHasBudgetRecord' => false,
         ];
 
         if (! Schema::hasTable('hrms_employee_house_requisitions')
@@ -1074,6 +1078,8 @@ final class HrmsDashboardMetrics
             'medicalBudget' => $medicalBudget['budgetAllocatedRaw'] + $medicalBudget['reappropriationRaw'],
             'medicalBalance' => $medicalBudget['balanceRaw'],
             'medicalCount' => $medicalBudget['claimCount'] > 0 ? $medicalBudget['claimCount'] : (int) ($medical->aggregate_count ?? 0),
+            'houseHasBudgetRecord' => (bool) ($houseBudget['hasBudgetRecord'] ?? false),
+            'medicalHasBudgetRecord' => (bool) ($medicalBudget['hasBudgetRecord'] ?? false),
         ];
     }
 

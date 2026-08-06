@@ -1,16 +1,32 @@
 @php
     use App\Support\HrmsOfficeScope;
-    use App\Support\HrmsOrganogram;
 
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
-    $officeScopeOptions = $this->officeScopeOptionsForActionModals();
-    $designations = $this->designationOptionsForActionModals();
-    $postingScope = $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
-    $postingDesignations = $this->postingDesignationOptions();
-    $postingUsesProject = $this->postingUsesProjectPositions();
-    $postingProjectOptions = $postingUsesProject ? $this->postingProjectOptions() : [];
-    $postingAllowsTimeScale = $this->postingSelectedDesignationAllowsTimeScale();
-    $trainingLocationOptions = \App\Models\HrmsEmployeeTraining::locationTypeOptions();
+
+    // Only resolve options for the module being rendered — this partial re-renders on
+    // every Livewire request and eager option queries made Service Records remorphs blank/slow.
+    $officeScopeOptions = [];
+    $designations = [];
+    $postingScope = HrmsOfficeScope::HEAD_OFFICE;
+    $postingDesignations = [];
+    $postingUsesProject = false;
+    $postingProjectOptions = [];
+    $postingAllowsTimeScale = false;
+    $trainingLocationOptions = [];
+
+    if ($moduleKey === 'posting') {
+        $officeScopeOptions = $this->officeScopeOptionsForActionModals();
+        $postingScope = $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+        $postingDesignations = $this->postingDesignationOptions();
+        $postingUsesProject = $this->postingUsesProjectPositions();
+        $postingProjectOptions = $postingUsesProject ? $this->postingProjectOptions() : [];
+        $postingAllowsTimeScale = $this->postingSelectedDesignationAllowsTimeScale();
+    } elseif ($moduleKey === 'transfer') {
+        $officeScopeOptions = $this->officeScopeOptionsForActionModals();
+        $designations = $this->designationOptionsForActionModals();
+    } elseif ($moduleKey === 'education_training') {
+        $trainingLocationOptions = \App\Models\HrmsEmployeeTraining::locationTypeOptions();
+    }
 
     $saveActions = [
         'posting' => 'savePostingAction',
@@ -33,7 +49,7 @@
         'extension' => __('Save extension'),
         'transfer' => __('Save transfer'),
         'death_case' => __('Save death case'),
-        'disciplinary' => __('Save'),
+        'disciplinary' => filled($this->editingDisciplinaryId ?? null) ? __('Update') : __('Save'),
         'deputation' => __('Save deputation'),
         'education' => __('Save education'),
         'education_training' => __('Save training'),
@@ -76,7 +92,7 @@
         @break
 
     @case('disciplinary')
-        @include('filament.resources.hrms.employees.partials.forms.disciplinary-action-form', ['twoCol' => $twoCol])
+        @include('filament.resources.hrms.employees.partials.forms.disciplinary-action-form', ['twoCol' => $twoCol, 'inline' => true])
         @break
 
     @case('deputation')
@@ -109,14 +125,27 @@
 
 @if(! in_array($moduleKey, ['extension', 'death_case', 'education', 'documents', 'house_requisition', 'medical_reimbursement'], true))
     {{-- Partials above already include their own Save when inline-aware; others need a Save row. --}}
-    <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
-        <button
-            type="button"
-            class="ti-btn ti-btn-primary !border-0 btn-wave"
-            wire:click="{{ $saveActions[$moduleKey] }}"
-            wire:loading.attr="disabled"
-        >
-            {{ $saveLabels[$moduleKey] ?? __('Save') }}
-        </button>
-    </div>
+    @php
+        $saveAction = $saveActions[$moduleKey] ?? null;
+        $saveLabel = $saveLabels[$moduleKey] ?? __('Save');
+    @endphp
+    @if(filled($saveAction))
+        <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
+            <button
+                type="button"
+                class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center"
+                wire:click="{{ $saveAction }}"
+                wire:loading.attr="disabled"
+                wire:loading.class="opacity-70 cursor-wait"
+                wire:target="{{ $saveAction }}"
+            >
+                <span wire:loading.remove wire:target="{{ $saveAction }}" class="inline-flex items-center">
+                    {{ $saveLabel }}
+                </span>
+                <span wire:loading wire:target="{{ $saveAction }}" class="inline-flex items-center">
+                    <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Saving…') }}
+                </span>
+            </button>
+        </div>
+    @endif
 @endif

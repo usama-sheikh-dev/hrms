@@ -7,6 +7,7 @@
     $employeesPaginator = $this->getTableRecords();
     $hasActiveFilters = filled($this->listSearch)
         || filled($this->designationFilter)
+        || filled($this->employmentTypeFilter)
         || filled($this->sortColumn)
         || filled($this->dateFrom)
         || filled($this->dateTo)
@@ -18,6 +19,7 @@
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
     $designationOptions = $this->designationFilterOptions();
+    $employmentTypeOptions = $this->employmentTypeFilterOptions();
 @endphp
 
 {{-- Same DOM as registration_sys institutes / user-management (no fi-hrms-shell layout wrapper) --}}
@@ -52,10 +54,22 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
-                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                        <div class="box-header !flex-nowrap flex items-start justify-between gap-3">
+                            <h5 class="box-title mb-0 shrink-0 whitespace-nowrap leading-[40px]">{{ $boxTitle }}</h5>
+                            <div class="flex items-center gap-2 sm:gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                <div class="w-[200px] min-w-[180px] max-w-[220px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$employmentTypeOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="employmentTypeFilter"
+                                    placeholder="Employment Types"
+                                    searchPlaceholder="Search employment types..."
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
+                                <div class="w-[200px] min-w-[180px] max-w-[220px] relative">
                                     <x-reusable-dropdown
                                         :options="$designationOptions"
                                         valueField="id"
@@ -67,7 +81,7 @@
                                         colSpan=""
                                     />
                                 </div>
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                <div class="w-[160px] min-w-[140px] max-w-[180px] relative">
                                     <x-reusable-dropdown
                                         :options="$statusOptions"
                                         valueField="id"
@@ -79,25 +93,16 @@
                                         colSpan=""
                                     />
                                 </div>
-                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
+                                <div class="relative w-[200px] min-w-[180px] max-w-[240px] shrink">
                                     <input
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
                                         placeholder="Search employees..."
-                                        style="padding: 0.6rem 0.75rem !important;"
+                                        style="padding: 0.6rem 0.75rem !important; height: 40px; box-sizing: border-box;"
                                     >
                                 </div>
-                                @if ($hasActiveFilters)
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
-                                        title="Reset all filters"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>Reset Filters
-                                    </button>
-                                @endif
+                                <x-hrms.list-filter-reset :show="$hasActiveFilters" />
                             </div>
                         </div>
 
@@ -108,22 +113,10 @@
                                         <tr>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('fullName')">
                                                 <div class="flex items-center gap-2">
-                                                    <span>{{ __('Employee') }}</span>
+                                                    <span>{{ __('Name') }}</span>
                                                     @if ($this->getSortDirection('fullName') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif ($this->getSortDirection('fullName') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('empNumber')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('File Number') }}</span>
-                                                    @if ($this->getSortDirection('empNumber') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('empNumber') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -190,11 +183,10 @@
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $employee->full_name }}</div>
-                                                    <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
-                                                        {{ $employee->employeeCode ? __('Code: :code', ['code' => $employee->employeeCode]) : __('Code: —') }}
-                                                    </div>
+                                                    @if(filled($employee->employeeCode))
+                                                        <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $employee->employeeCode }}</div>
+                                                    @endif
                                                 </td>
-                                                <td>{{ filled($employee->empNumber) ? $employee->empNumber : '—' }}</td>
                                                 <td>{{ $employee->email ?: '—' }}</td>
                                                 <td>{{ $employee->designation ? HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
                                                 <td>
@@ -295,7 +287,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="7" class="text-center py-4">
+                                                <td colspan="6" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No employees found.') }}</p>
                                                 </td>
                                             </tr>

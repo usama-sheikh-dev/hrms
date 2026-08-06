@@ -13,6 +13,7 @@ use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use Livewire\WithFileUploads;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeeType;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
@@ -256,6 +257,11 @@ class ListHrmsEmployees extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedEmploymentTypeFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -265,6 +271,7 @@ class ListHrmsEmployees extends ListRecords
     {
         $this->listSearch = '';
         $this->designationFilter = '';
+        $this->employmentTypeFilter = '';
         $this->statusFilter = 'all';
         $this->dateFrom = '';
         $this->dateTo = '';
@@ -318,6 +325,41 @@ class ListHrmsEmployees extends ListRecords
             $options[] = [
                 'id' => (string) $designation->id,
                 'name' => HrmsNavttcRoleLevels::designationDisplayName($designation),
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Employment-type filter options (code => label), scoped to the current portal role.
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public function employmentTypeFilterOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('Employment Types')]];
+
+        $query = HrmsEmployeeType::query()
+            ->active()
+            ->listed()
+            ->orderBy('sortOrder')
+            ->orderBy('name');
+
+        $allowed = HrmsAdPortalAccess::managedEmploymentTypeCodes();
+        if ($allowed !== null) {
+            $query->whereIn('code', $allowed);
+        }
+
+        foreach ($query->get(['code', 'name']) as $type) {
+            $code = trim((string) $type->code);
+            if ($code === '') {
+                continue;
+            }
+
+            $options[] = [
+                'id' => $code,
+                'name' => (string) $type->name,
             ];
         }
 
