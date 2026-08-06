@@ -3204,6 +3204,24 @@
     }
 
     /*
+     | Settings / custom ti-tables: dark:text-* is white while shells stay #fff → Name column
+     | looks empty. Force readable body/header text; badges keep their own text-* colors.
+     */
+    html.dark .main-content.app-content table.ti-custom-table tbody td,
+    html.fi.dark .main-content.app-content table.ti-custom-table tbody td,
+    html.dark .fi-hrms-shell table.ti-custom-table tbody td,
+    html.fi.dark .fi-hrms-shell table.ti-custom-table tbody td {
+        color: #0f172a !important;
+    }
+
+    html.dark .main-content.app-content table.ti-custom-table thead th,
+    html.fi.dark .main-content.app-content table.ti-custom-table thead th,
+    html.dark .fi-hrms-shell table.ti-custom-table thead th,
+    html.fi.dark .fi-hrms-shell table.ti-custom-table thead th {
+        color: #334155 !important;
+    }
+
+    /*
      | Form / modal actions ? registration_sys parity (gap-2, ti-btn-outline-primary + ti-btn-primary).
      */
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions,
@@ -4693,6 +4711,24 @@
 
     html.fi.dark .fi-hrms-shell .box {
         background-color: #ffffff !important;
+    }
+
+    /*
+     | Settings / custom ti-tables: dark:text-* is white while shells stay #fff → Name column
+     | looks empty. Force readable body/header text; badges keep their own text-* colors.
+     */
+    html.dark .main-content.app-content table.ti-custom-table tbody td,
+    html.fi.dark .main-content.app-content table.ti-custom-table tbody td,
+    html.dark .fi-hrms-shell table.ti-custom-table tbody td,
+    html.fi.dark .fi-hrms-shell table.ti-custom-table tbody td {
+        color: #0f172a !important;
+    }
+
+    html.dark .main-content.app-content table.ti-custom-table thead th,
+    html.fi.dark .main-content.app-content table.ti-custom-table thead th,
+    html.dark .fi-hrms-shell table.ti-custom-table thead th,
+    html.fi.dark .fi-hrms-shell table.ti-custom-table thead th {
+        color: #334155 !important;
     }
 
     /*

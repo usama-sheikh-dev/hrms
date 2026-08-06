@@ -66,6 +66,7 @@
     </div>
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
+    <x-hrms.flatpickr-date-init />
 </div>
 
 <script>
@@ -130,6 +131,11 @@
                 form.addEventListener('input', onInteract, true);
                 form.addEventListener('change', onInteract, true);
                 form.addEventListener('blur', () => this.validateAll(), true);
+                // Flatpickr sets Livewire without input/change events — refresh Missing: line.
+                form.addEventListener('hrms-flatpickr-change', () => {
+                    this.$nextTick(() => this.validateAll());
+                    setTimeout(() => this.validateAll(), 50);
+                }, true);
 
                 this.$nextTick(() => {
                     this.validateAll();

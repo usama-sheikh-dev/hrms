@@ -2744,12 +2744,23 @@ trait ManagesHrmsEmployeeActionModals
             $this->validatePendingDocuments();
         }
 
+        $stored = 0;
         if (method_exists($this, 'buildPendingDocumentsFromUploads')) {
             $pending = $this->buildPendingDocumentsFromUploads();
-            if ($pending !== []) {
-                HrmsEmployeeDocumentStorage::storePendingForEmployee($employee, $pending);
-                $this->clearPendingDocumentUploads();
+            if ($pending === []) {
+                $this->setEmployeeActionAlert('error', __('Wait for the file upload to finish, then save again.'));
+
+                return;
             }
+
+            $stored = HrmsEmployeeDocumentStorage::storePendingForEmployee($employee, $pending);
+            $this->clearPendingDocumentUploads();
+        }
+
+        if ($stored < 1) {
+            $this->setEmployeeActionAlert('error', __('Document upload failed. Please choose the file again and save.'));
+
+            return;
         }
 
         $this->reloadExistingDocuments();

@@ -162,8 +162,28 @@
 
             <div
                 class="mb-5"
-                x-data
-                @attendance-import-reset-file.window="if ($refs.attImportFile) { $refs.attImportFile.value = ''; }"
+                x-data="{
+                    uploading: false,
+                    uploadFailed: false,
+                }"
+                @attendance-import-reset-file.window="
+                    if ($refs.attImportFile) { $refs.attImportFile.value = ''; }
+                    uploading = false;
+                    uploadFailed = false;
+                "
+                x-on:livewire-upload-start="uploading = true; uploadFailed = false"
+                x-on:livewire-upload-finish="uploading = false; uploadFailed = false"
+                x-on:livewire-upload-cancel="uploading = false"
+                x-on:livewire-upload-error="
+                    uploading = false;
+                    uploadFailed = true;
+                    window.dispatchEvent(new CustomEvent('attendance-import-toast', {
+                        detail: {
+                            type: 'error',
+                            message: @js(__('File upload failed. On live, set APP_URL to the exact https public URL and ensure the reverse proxy sends X-Forwarded-Proto.')),
+                        },
+                    }));
+                "
             >
                 <label class="ti-form-label mb-2 block">
                     {{ __('Attendance file') }} <span class="text-danger">*</span>
@@ -181,8 +201,11 @@
                 @error('importFile')
                     <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                 @enderror
-                <div wire:loading wire:target="importFile" class="text-sm text-primary mt-2">
+                <div x-show="uploading" x-cloak class="text-sm text-primary mt-2">
                     <i class="ri-loader-4-line animate-spin me-1"></i>{{ __('Uploading file…') }}
+                </div>
+                <div x-show="uploadFailed" x-cloak class="text-sm text-danger mt-2">
+                    {{ __('Upload failed. Check that the live APP_URL uses https and matches this site, then try again.') }}
                 </div>
             </div>
 

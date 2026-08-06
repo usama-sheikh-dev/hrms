@@ -43,8 +43,9 @@
                 :required="true"
                 errorKey="form.dateFrom"
                 placeholder="dd-mm-yyyy"
-                :maxDate="null"
-                :wireLive="true"
+                maxDate=""
+                minDate=""
+                :wireLive="false"
                 :colSpan="$twoCol"
             />
         </div>

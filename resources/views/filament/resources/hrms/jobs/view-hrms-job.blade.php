@@ -232,11 +232,8 @@
 
                                 <h3 class="text-xs font-semibold uppercase text-slate-500 mb-2">{{ $heading }}</h3>
 
-                                <div class="text-sm text-slate-700 whitespace-pre-line rounded-lg border border-slate-100 bg-slate-50/60 px-4 py-3 min-h-[3rem]">
-
-                                    {{ filled($text) ? $text : '—' }}
-
-                                </div>
+                                {{-- Keep text flush to the tag: whitespace-pre-line preserves Blade indent as a fake first-line indent --}}
+                                <div class="text-sm text-slate-700 whitespace-pre-line rounded-lg border border-slate-100 bg-slate-50/60 px-4 py-3 min-h-[3rem]">{{ filled($text) ? $text : '—' }}</div>
 
                             </div>
 

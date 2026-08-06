@@ -14,7 +14,7 @@
 
     <div
         wire:loading.flex
-        wire:target="importFile,importAttendance"
+        wire:target="importAttendance"
         class="fixed inset-0 z-[12000] items-center justify-center bg-black/35 backdrop-blur-[2px]"
         aria-live="polite"
         aria-busy="true"

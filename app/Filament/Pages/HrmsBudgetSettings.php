@@ -122,8 +122,6 @@ class HrmsBudgetSettings extends Page
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        HrmsFyBudgetService::syncAllActiveBudgets();
-
         if (! Schema::hasTable('hrms_fy_budgets')) {
             return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
         }
