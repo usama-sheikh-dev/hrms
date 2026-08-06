@@ -69,6 +69,7 @@ final class HrmsFyBudgetService
      *     balanceRaw: float,
      *     claimCount: int,
      *     isActive: bool,
+     *     hasBudgetRecord: bool,
      * }
      */
     public static function snapshot(string $category, ?Carbon $on = null): array
@@ -101,6 +102,7 @@ final class HrmsFyBudgetService
             'balanceRaw' => $computed['balanceRaw'],
             'claimCount' => $spent['count'],
             'isActive' => (bool) ($settings['isActive'] ?? false),
+            'hasBudgetRecord' => (bool) ($settings['hasRecord'] ?? false),
         ];
     }
 
@@ -291,22 +293,24 @@ final class HrmsFyBudgetService
 
     /**
      * Amount in force as of a date: latest row with effectiveFrom <= as-of (history preserved when switching).
+     * Allocated amounts come only from Budget Settings (`hrms_fy_budgets`) — never invent config defaults
+     * when the dynamic module has no record.
      *
      * @param  array{start: Carbon, end: Carbon, key: string, label: string}  $fy
-     * @return array{budgetAllocatedForTheFy: float, reappropriation: float, effectiveFrom: string|null, isActive: bool}
+     * @return array{budgetAllocatedForTheFy: float, reappropriation: float, effectiveFrom: string|null, isActive: bool, hasRecord: bool}
      */
     private static function resolveSettings(string $category, array $fy, ?Carbon $on = null): array
     {
-        $configKey = $category === self::CATEGORY_HOUSE ? 'house' : 'medical';
-        $defaults = [
-            'budgetAllocatedForTheFy' => (float) config("hrms.{$configKey}_budget.allocated_for_fy", 0),
-            'reappropriation' => (float) config("hrms.{$configKey}_budget.reappropriation", 0),
+        $empty = [
+            'budgetAllocatedForTheFy' => 0.0,
+            'reappropriation' => 0.0,
             'effectiveFrom' => null,
             'isActive' => false,
+            'hasRecord' => false,
         ];
 
         if (! Schema::hasTable('hrms_fy_budgets')) {
-            return $defaults;
+            return $empty;
         }
 
         $asOf = ($on ?? Carbon::today())->toDateString();
@@ -326,7 +330,7 @@ final class HrmsFyBudgetService
         }
 
         if (! $row) {
-            return $defaults;
+            return $empty;
         }
 
         return [
@@ -334,6 +338,7 @@ final class HrmsFyBudgetService
             'reappropriation' => (float) $row->reappropriation,
             'effectiveFrom' => $row->effectiveFrom?->format('d-m-Y'),
             'isActive' => (bool) ($row->isActive ?? true),
+            'hasRecord' => true,
         ];
     }
 

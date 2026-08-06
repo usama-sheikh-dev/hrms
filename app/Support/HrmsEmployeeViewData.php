@@ -33,6 +33,7 @@ final class HrmsEmployeeViewData
             'domicileProvince',
             'domicileDistrict',
             'hrQualification',
+            'quota',
             'postings',
             'serviceRecords',
             'familyMembers',

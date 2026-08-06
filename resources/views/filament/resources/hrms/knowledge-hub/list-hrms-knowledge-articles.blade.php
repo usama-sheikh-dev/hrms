@@ -161,7 +161,7 @@
                                                 style="cursor: pointer;"
                                             >
                                                 <td>
-                                                    <span class="badge bg-primary/10 text-primary">{{ $article->categoryLabel() }}</span>
+                                                    <span class="badge {{ \App\Support\HrmsKnowledgeHubCatalog::categoryBadgeClass($article->category) }}">{{ $article->categoryLabel() }}</span>
                                                 </td>
                                                 <td class="text-start">
                                                     <div>{{ $article->title }}</div>
@@ -172,11 +172,12 @@
                                                     @endif
                                                 </td>
                                                 <td>
-                                                    @if ($article->status === 'published')
-                                                        <span class="badge bg-success/10 text-success">{{ __('Published') }}</span>
-                                                    @else
-                                                        <span class="badge bg-secondary/10 text-secondary">{{ __('Draft') }}</span>
-                                                    @endif
+                                                    @php
+                                                        $statusBadgeClass = \App\Support\HrmsKnowledgeHubCatalog::statusBadgeClass($article->status);
+                                                        $statusLabel = \App\Support\HrmsKnowledgeHubCatalog::statusOptions()[$article->status]
+                                                            ?? ucfirst((string) ($article->status ?: '—'));
+                                                    @endphp
+                                                    <span class="badge {{ $statusBadgeClass }}">{{ $statusLabel }}</span>
                                                 </td>
                                                 <td class="text-sm">
                                                     {{ $article->publishedAt?->format('d M Y') ?? '—' }}

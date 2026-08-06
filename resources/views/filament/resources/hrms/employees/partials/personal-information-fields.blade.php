@@ -1,0 +1,352 @@
+@php
+    use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+    use App\Models\Province;
+    use App\Filament\Resources\HrmsEmployees\Pages\CreateHrmsEmployee;
+
+    $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
+    $provinceId = $this->data['domicileProvinceId'] ?? null;
+    $maritalStatus = $this->data['maritalStatus'] ?? null;
+    $spouseInService = $this->data['spouseInService'] ?? null;
+    $dualNationality = $this->data['dualNationality'] ?? null;
+
+    $provinceOptions = Province::query()->orderBy('provinceName')->pluck('provinceName', 'provinceId');
+    $districtOptions = HrmsEmployeeForm::domicileDistrictOptions($provinceId);
+    $maritalOptions = HrmsEmployeeForm::maritalStatusOptions();
+    $yesNoOptions = HrmsEmployeeForm::yesNoOptions();
+    $genderOptions = [
+        'male' => 'Male',
+        'female' => 'Female',
+        'other' => 'Other',
+    ];
+    $bloodGroupOptions = [
+        'A+' => 'A+', 'A-' => 'A-',
+        'B+' => 'B+', 'B-' => 'B-',
+        'AB+' => 'AB+', 'AB-' => 'AB-',
+        'O+' => 'O+', 'O-' => 'O-',
+    ];
+
+    $isCreate = $this instanceof CreateHrmsEmployee;
+@endphp
+
+{{-- Stable grid — never remount the whole block on field changes (that steals focus / wipes typing). --}}
+<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full hrms-personal-information-fields">
+    <x-reusable-text-field
+        wireModel="data.fullName"
+        label="Full Name"
+        :required="true"
+        errorKey="data.fullName"
+        placeholder="e.g. Ali Khan"
+        :maxlength="50"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-text-field
+        wireModel="data.fatherName"
+        label="Father's name"
+        errorKey="data.fatherName"
+        placeholder="e.g. Muhammad Khan"
+        :maxlength="150"
+        :colSpan="$twoCol"
+    />
+
+    <x-hrms.form-select-field
+        wireModel="data.maritalStatus"
+        label="Marital status"
+        :required="true"
+        errorKey="data.maritalStatus"
+        :colSpan="$twoCol"
+        placeholder="Select marital status"
+        :options="$maritalOptions"
+        :reactive="true"
+        :initialValue="$maritalStatus"
+    />
+
+    @if($maritalStatus === 'married')
+        <div wire:key="spouse-block" class="contents">
+            <x-reusable-text-field
+                wireModel="data.spouseName"
+                label="Spouse Name"
+                errorKey="data.spouseName"
+                :maxlength="150"
+                :colSpan="$twoCol"
+            />
+
+            <x-hrms.form-select-field
+                wireModel="data.spouseInService"
+                label="Whether spouse is in-service?"
+                errorKey="data.spouseInService"
+                :colSpan="$twoCol"
+                placeholder="Select spouse in-service status"
+                :options="$yesNoOptions"
+                :reactive="true"
+                :initialValue="$spouseInService"
+            />
+
+            @if($spouseInService === 'yes')
+                <x-reusable-text-field
+                    wireModel="data.spouseDepartment"
+                    label="Name of department with city"
+                    :required="true"
+                    errorKey="data.spouseDepartment"
+                    placeholder="e.g. Finance Department, Islamabad"
+                    :maxlength="250"
+                    :colSpan="$twoCol"
+                />
+            @endif
+        </div>
+    @endif
+
+    <x-reusable-text-field
+        wireModel="data.email"
+        label="Email Address (Personal)"
+        :required="true"
+        errorKey="data.email"
+        type="email"
+        placeholder="name@navttc.gov.pk"
+        :maxlength="150"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-text-field
+        wireModel="data.officialEmail"
+        label="Email Address (Official) (If any)"
+        errorKey="data.officialEmail"
+        type="email"
+        placeholder="name@navttc.gov.pk"
+        :maxlength="150"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-contact-number
+        wireModel="data.phone"
+        label="Mobile Number"
+        :required="true"
+        errorKey="data.phone"
+        type="mobile"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-contact-number
+        wireModel="data.officePhone"
+        label="Office Phone No. (If any)"
+        errorKey="data.officePhone"
+        type="telephone"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-contact-number
+        wireModel="data.emergencyContactNumber"
+        label="Emergency contact number"
+        :required="true"
+        errorKey="data.emergencyContactNumber"
+        type="mobile"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-text-field
+        wireModel="data.emergencyContactName"
+        label="Name of the person to contact in case of emergency"
+        errorKey="data.emergencyContactName"
+        :maxlength="150"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-text-field
+        wireModel="data.emergencyContactRelationship"
+        label="Relationship"
+        errorKey="data.emergencyContactRelationship"
+        placeholder="e.g. Father, Spouse, Sibling"
+        :maxlength="100"
+        :colSpan="$twoCol"
+    />
+
+    <x-hrms.form-select-field
+        wireModel="data.dualNationality"
+        label="Dual Nationality"
+        errorKey="data.dualNationality"
+        :colSpan="$twoCol"
+        placeholder="Select dual nationality"
+        :options="$yesNoOptions"
+        :reactive="true"
+        :initialValue="$dualNationality"
+    />
+
+    @if($dualNationality === 'yes')
+        <div wire:key="dual-nationality-country-{{ (string) ($dualNationality ?? '') }}" class="contents">
+            <x-reusable-text-field
+                wireModel="data.dualNationalityCountry"
+                label="Name of the Country"
+                :required="true"
+                errorKey="data.dualNationalityCountry"
+                placeholder="e.g. United Kingdom"
+                :maxlength="100"
+                :colSpan="$twoCol"
+            />
+        </div>
+    @endif
+
+    <x-reusable-cnic-field
+        wireModel="data.cnic"
+        label="CNIC No."
+        :required="true"
+        errorKey="data.cnic"
+        storeFormat="formatted"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-text-field
+        wireModel="data.passportNo"
+        label="Passport No. (Optional)"
+        errorKey="data.passportNo"
+        :maxlength="50"
+        :colSpan="$twoCol"
+        autocomplete="off"
+    />
+
+    <x-reusable-date-picker
+        wireModel="data.dateOfBirth"
+        label="Date of Birth"
+        :required="true"
+        errorKey="data.dateOfBirth"
+        maxDate="today"
+        :reactive="true"
+        :colSpan="$twoCol"
+    />
+
+    <x-hrms.form-select-field
+        wireModel="data.domicileProvinceId"
+        label="Domicile (Province)"
+        :required="true"
+        errorKey="data.domicileProvinceId"
+        :colSpan="$twoCol"
+        placeholder="Select province"
+        :options="$provinceOptions"
+        :reactive="true"
+        :initialValue="$provinceId"
+    />
+
+    <div wire:key="domicile-district-{{ (string) ($provinceId ?? 'none') }}" class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="data.domicileDistrictId"
+            label="Domicile (District)"
+            errorKey="data.domicileDistrictId"
+            colSpan="col-span-12"
+            :placeholder="filled($provinceId) ? 'Select district' : 'Select province first'"
+            :disabled="! filled($provinceId)"
+            :options="$districtOptions"
+            :reactive="false"
+            :initialValue="$this->data['domicileDistrictId'] ?? null"
+        />
+    </div>
+
+    <x-reusable-text-field
+        wireModel="data.placeOfBirth"
+        label="Place of Birth"
+        errorKey="data.placeOfBirth"
+        :maxlength="150"
+        :colSpan="$twoCol"
+    />
+
+    <x-hrms.form-select-field
+        wireModel="data.gender"
+        label="Gender"
+        :required="true"
+        errorKey="data.gender"
+        :colSpan="$twoCol"
+        placeholder="Select gender"
+        :options="$genderOptions"
+        :reactive="false"
+        :initialValue="$this->data['gender'] ?? null"
+    />
+
+    <x-hrms.form-select-field
+        wireModel="data.bloodGroup"
+        label="Blood group"
+        :required="true"
+        errorKey="data.bloodGroup"
+        :colSpan="$twoCol"
+        placeholder="Select blood group"
+        :options="$bloodGroupOptions"
+        :reactive="false"
+        :initialValue="$this->data['bloodGroup'] ?? null"
+    />
+
+    <div class="{{ $twoCol }}">
+        @include('filament.resources.hrms.employees.partials.profile-photo-upload')
+    </div>
+
+    <x-reusable-text-field
+        wireModel="data.chronicDisease"
+        label="Chronic Disease (if any)"
+        errorKey="data.chronicDisease"
+        placeholder="e.g. Diabetes, Hypertension"
+        :maxlength="255"
+        :colSpan="$twoCol"
+    />
+
+    <div class="col-span-12 grid grid-cols-12 sm:gap-x-6 gap-y-3">
+        <x-hrms.form-textarea-field
+            wireModel="data.address"
+            label="Residential/Postal Address"
+            :required="true"
+            errorKey="data.address"
+            placeholder="Street, city, province"
+            :rows="3"
+            :colSpan="$twoCol"
+        />
+
+        <x-hrms.form-textarea-field
+            wireModel="data.permanentAddress"
+            label="Permanent Address"
+            errorKey="data.permanentAddress"
+            placeholder="Street, city, province"
+            :rows="3"
+            :colSpan="$twoCol"
+        />
+    </div>
+
+    <x-reusable-text-field
+        wireModel="data.bankBranchName"
+        label="Bank / Branch Name"
+        errorKey="data.bankBranchName"
+        :maxlength="255"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-text-field
+        wireModel="data.accountNumberIban"
+        label="Account Number (IBAN)"
+        errorKey="data.accountNumberIban"
+        :maxlength="50"
+        :colSpan="$twoCol"
+    />
+
+    <x-reusable-text-field
+        wireModel="data.accountTitle"
+        label="Title of Account"
+        errorKey="data.accountTitle"
+        :maxlength="150"
+        :colSpan="$twoCol"
+    />
+
+    @if(! $isCreate)
+        @include('filament.resources.hrms.employees.partials.family-members-personal-section')
+
+        <div class="col-span-full flex justify-end gap-2 mt-2 pt-3 border-t border-slate-100 relative z-30 hrms-emp-section-save">
+            <button
+                type="submit"
+                wire:key="save-personal-information-btn"
+                class="ti-btn ti-btn-primary inline-flex items-center justify-center"
+                wire:loading.class="opacity-70 cursor-wait"
+                wire:target="savePersonalInformation"
+            >
+                <span wire:loading.remove wire:target="savePersonalInformation" class="inline-flex items-center">
+                    <i class="ri-save-line me-1"></i>{{ __('Save personal information') }}
+                </span>
+                <span wire:loading wire:target="savePersonalInformation" class="inline-flex items-center">
+                    <i class="ri-loader-2-fill text-[1rem] animate-spin me-1"></i>{{ __('Saving...') }}
+                </span>
+            </button>
+        </div>
+    @endif
+</div>

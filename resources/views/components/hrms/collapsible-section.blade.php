@@ -7,12 +7,26 @@
     'compact' => true,
     'icon' => null,
     'index' => null,
+    /** Stable Livewire key segment — required for edit modules so Alpine open state survives morphs */
+    'key' => null,
     /** numbered = View-style accordion (index + subtitle + Click to expand) */
     'variant' => 'default',
+    /** When true, first open calls Livewire ensureModuleFormReady(key) in the background */
+    'lazyModule' => false,
 ])
 
 @php
-    $sectionId = 'hrms-collapse-'.uniqid();
+    $stableKey = $key
+        ?? ($index !== null ? 'idx-'.$index : \Illuminate\Support\Str::slug((string) $title));
+    $recordKey = '';
+    try {
+        if (isset($this) && is_object($this) && method_exists($this, 'getRecord')) {
+            $recordKey = (string) ($this->getRecord()?->getKey() ?? '');
+        }
+    } catch (\Throwable) {
+        $recordKey = '';
+    }
+    $sectionId = 'hrms-collapse-'.$stableKey.($recordKey !== '' ? '-r'.$recordKey : '');
     $isNumbered = $variant === 'numbered' || $index !== null;
     $subtitle = $countLabel;
     if ($subtitle === null && $count !== null) {
@@ -20,17 +34,68 @@
             ? __('1 record')
             : __(':count records', ['count' => $count]);
     }
+    $startsOpen = (bool) $open;
+    $alreadyReady = $lazyModule
+        && isset($this)
+        && is_object($this)
+        && property_exists($this, 'readyModules')
+        && (bool) ($this->readyModules[$stableKey] ?? false);
 @endphp
 
+{{--
+  Alpine owns open/close (instant). Livewire only hydrates lazy forms in the background.
+  wire:ignore.self keeps Alpine open state across remorphs when the form HTML arrives.
+--}}
 <div
-    class="col-span-12 hrms-emp-panel-wrap"
-    x-data="{ open: @js((bool) $open) }"
+    {{ $attributes->class(['col-span-12', 'hrms-emp-panel-wrap']) }}
     wire:key="{{ $sectionId }}"
+    wire:ignore.self
+    x-data="{
+        open: @js($startsOpen),
+        panelKey: @js($stableKey),
+        lazy: @js((bool) $lazyModule),
+        hydrateRequested: @js($alreadyReady),
+        toggle() {
+            if (this.open) {
+                this.open = false;
+                return;
+            }
+
+            window.dispatchEvent(new CustomEvent('hrms-employee-panels-close', {
+                detail: { except: this.panelKey },
+            }));
+
+            this.open = true;
+
+            this.$nextTick(() => {
+                window.initHrmsFlatpickrDates?.(this.$el.querySelector('.hrms-emp-panel') || document);
+            });
+
+            if (this.lazy && ! this.hydrateRequested) {
+                this.hydrateRequested = true;
+                Promise.resolve(this.$wire.ensureModuleFormReady(this.panelKey))
+                    .then(() => {
+                        this.$nextTick(() => {
+                            window.initHrmsFlatpickrDates?.(this.$el.querySelector('.hrms-emp-panel') || document);
+                        });
+                    })
+                    .catch(() => {
+                        this.hydrateRequested = false;
+                    });
+            }
+        },
+    }"
+    x-on:hrms-employee-panels-close.window="
+        if ($event.detail?.except !== panelKey) {
+            open = false;
+        }
+    "
 >
     <div
         @class([
             'hrms-emp-panel',
             'hrms-emp-panel--numbered' => $isNumbered,
+            'hrms-emp-panel--open' => $startsOpen,
         ])
         :class="{ 'hrms-emp-panel--open': open }"
     >
@@ -38,7 +103,7 @@
             <button
                 type="button"
                 class="hrms-emp-panel__toggle"
-                @click="open = ! open"
+                @click.stop="toggle()"
                 :aria-expanded="open.toString()"
             >
                 @if($isNumbered && $index !== null)
@@ -80,7 +145,12 @@
             @endif
         </div>
 
-        <div class="hrms-emp-panel__body" x-show="open" x-cloak>
+        {{-- No inline style="display:none" — that fought Alpine after Livewire remorphs. --}}
+        <div
+            class="hrms-emp-panel__body"
+            x-show="open"
+            x-cloak
+        >
             {{ $slot }}
         </div>
     </div>

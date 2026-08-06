@@ -116,9 +116,10 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         $fields = [
             'name' => $singular.' name',
-            'code' => 'Code',
             'status' => 'Status',
         ];
+
+        // Code is system-generated from the name (read-only) — omit from Missing: checklist.
 
         if (HrmsOrganogram::usesOfficeScope($level)) {
             $fields['officeScope'] = 'Office type';
@@ -148,21 +149,13 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     public function updatedDataName(?string $value): void
     {
-        if (! filled($value) || blank($this->data['code'] ?? null)) {
+        if (! filled($value)) {
+            $this->data['code'] = '';
+
             return;
         }
 
-        $prefix = match ($this->orgLevel) {
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'RO',
-            HrmsOrganogram::LEVEL_SUB_OFFICE => 'SO',
-            HrmsOrganogram::LEVEL_WING => 'WING',
-            HrmsOrganogram::LEVEL_SECTION => 'RO',
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'DD',
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'AD',
-            default => 'ORG',
-        };
-
-        $this->data['code'] = HrmsOrganogram::suggestCodeFromName($value, $prefix);
+        $this->data['code'] = $this->suggestOrgUnitCodeFromName((string) $value);
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array
@@ -172,8 +165,10 @@ class CreateHrmsOrgUnit extends CreateRecord
             ? $this->data['status']
             : 'active';
         $data['isFixed'] = false;
-        $data['name'] = $this->data['name'] ?? $data['name'] ?? '';
-        $data['code'] = $this->data['code'] ?? $data['code'] ?? '';
+        $data['name'] = trim((string) ($this->data['name'] ?? $data['name'] ?? ''));
+        // Always assign a system code from the name — create form code field is read-only.
+        $data['code'] = $this->suggestOrgUnitCodeFromName($data['name']);
+        $this->data['code'] = $data['code'];
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
             $data['parentId'] = HrmsOrganogram::headUnit()?->id;
@@ -390,5 +385,20 @@ class CreateHrmsOrgUnit extends CreateRecord
         $parent = HrmsOrgUnit::query()->find($parentId);
 
         return $parent?->officeScope ?? HrmsOfficeScope::HEAD_OFFICE;
+    }
+
+    private function suggestOrgUnitCodeFromName(string $name): string
+    {
+        $prefix = match ($this->orgLevel) {
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'RO',
+            HrmsOrganogram::LEVEL_SUB_OFFICE => 'SO',
+            HrmsOrganogram::LEVEL_WING => 'WING',
+            HrmsOrganogram::LEVEL_SECTION => 'DIR',
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'DD',
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'AD',
+            default => 'ORG',
+        };
+
+        return HrmsOrganogram::suggestCodeFromName($name, $prefix);
     }
 }

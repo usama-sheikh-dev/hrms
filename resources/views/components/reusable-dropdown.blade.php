@@ -137,9 +137,21 @@
     {{-- reactive=false: uses wire:model.defer (for stepper forms, no server calls until save) --}}
     @if($wireModel)
         @if($reactive)
-            <input type="hidden" wire:model.live="{{ $wireModel }}" name="{{ $name }}" x-ref="hiddenInput">
+            <input
+                type="hidden"
+                wire:model.live="{{ $wireModel }}"
+                name="{{ $name }}"
+                value="{{ $initialValue !== null && $initialValue !== '' ? $initialValue : '' }}"
+                x-ref="hiddenInput"
+            >
         @else
-            <input type="hidden" wire:model.defer="{{ $wireModel }}" name="{{ $name }}" x-ref="hiddenInput">
+            <input
+                type="hidden"
+                wire:model.defer="{{ $wireModel }}"
+                name="{{ $name }}"
+                value="{{ $initialValue !== null && $initialValue !== '' ? $initialValue : '' }}"
+                x-ref="hiddenInput"
+            >
         @endif
     @else
         {{-- alpineModel: x-model only (avoid :value fighting nested parent bindings). --}}

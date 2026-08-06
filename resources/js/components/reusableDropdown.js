@@ -26,7 +26,9 @@ window.reusableDropdown = function reusableDropdown(config) {
         onSelect: typeof config.onSelect === 'function' ? config.onSelect : null,
         isOpen: false,
         searchQuery: '',
-        selectedValue: config.selectedValue || null,
+        selectedValue: (config.selectedValue === undefined || config.selectedValue === null || config.selectedValue === '')
+            ? null
+            : config.selectedValue,
         selectedTitle: '',
         options: Array.isArray(config.options) ? config.options : [],
         filteredOptions: Array.isArray(config.options) ? [...config.options] : [],
@@ -104,6 +106,29 @@ window.reusableDropdown = function reusableDropdown(config) {
                     this.filteredOptgroups = Array.isArray(this.optgroups) ? [...this.optgroups] : [];
                 }
             } catch (_) {}
+        },
+
+        /** Force re-read options + selection (used after dependent Livewire updates). */
+        refreshFromDom() {
+            this.mergeOptionsFromDataset();
+            this.syncSelectedFromLivewire();
+            if ((!this.selectedTitle || String(this.selectedTitle).trim() === '') && this.selectedValue) {
+                this.setSelectedTitle(this.selectedValue);
+            }
+            // Never auto-pick the first option when the current value is missing from the
+            // (possibly mid-morph) options list — that silently rewrites sibling selects
+            // on Livewire remorph (e.g. Transfer Regional Office Multan → Lahore).
+            // Keep the known selection; the label may briefly be empty until options catch up.
+            if (
+                this.selectedValue !== undefined
+                && this.selectedValue !== null
+                && String(this.selectedValue).trim() !== ''
+            ) {
+                const h = this.$refs?.hiddenInput;
+                if (h && String(h.value).trim() === '') {
+                    h.value = String(this.selectedValue);
+                }
+            }
         },
 
         findOptionByValue(value) {
@@ -212,9 +237,20 @@ window.reusableDropdown = function reusableDropdown(config) {
                     removeMorphHook = Livewire.hook('morph.updated', ({ el }) => {
                         if (el === this.$el || (this.$el && this.$el.contains(el))) {
                             updateOptions();
+                        } else if (this.$el && el && el.contains && el.contains(this.$el)) {
+                            // Parent remorphed (e.g. Extension charge type) — refresh this dropdown.
+                            this.refreshFromDom();
                         }
                     });
                 }
+
+                const handleChargeOptionsUpdated = () => {
+                    this.$nextTick(() => this.refreshFromDom());
+                };
+                if (typeof Livewire !== 'undefined' && typeof Livewire.on === 'function') {
+                    Livewire.on('hrms-extension-charge-options-updated', handleChargeOptionsUpdated);
+                }
+                document.addEventListener('hrms-extension-charge-options-updated', handleChargeOptionsUpdated);
 
                 const handleFiltersReset = () => {
                     this.$nextTick(() => this.syncSelectedFromLivewire());
@@ -228,6 +264,7 @@ window.reusableDropdown = function reusableDropdown(config) {
                     document.removeEventListener('livewire:update', updateOptions);
                     document.removeEventListener('livewire:navigated', updateOptions);
                     document.removeEventListener('filters-reset', handleFiltersReset);
+                    document.removeEventListener('hrms-extension-charge-options-updated', handleChargeOptionsUpdated);
                     if (typeof removeMorphHook === 'function') {
                         removeMorphHook();
                     }
@@ -235,6 +272,17 @@ window.reusableDropdown = function reusableDropdown(config) {
             }
 
             if (this.wireModel && !this.deferred) {
+                // Show label immediately from server-rendered initialValue (edit forms).
+                if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                    this.setSelectedTitle(this.selectedValue);
+                    this.$nextTick(() => {
+                        const h = this.$refs?.hiddenInput;
+                        if (h && String(h.value).trim() === '') {
+                            h.value = this.selectedValue;
+                        }
+                    });
+                }
+
                 const runInitialSync = () => {
                     this.syncSelectedFromLivewire();
                 };
@@ -244,6 +292,7 @@ window.reusableDropdown = function reusableDropdown(config) {
                     setTimeout(runInitialSync, 0);
                     setTimeout(runInitialSync, 50);
                     setTimeout(runInitialSync, 150);
+                    setTimeout(runInitialSync, 400);
                 });
 
                 this.$watch(
@@ -267,10 +316,13 @@ window.reusableDropdown = function reusableDropdown(config) {
                             }
                         }
                         const empty = resolved === undefined || resolved === null || String(resolved).trim() === '';
-                        const prevEmpty =
-                            this.selectedValue === undefined || this.selectedValue === null || this.selectedValue === '';
                         if (empty) {
-                            this.clearWireSelection();
+                            // Do not wipe a known initial selection on a transient empty read.
+                            if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                                this.setSelectedTitle(this.selectedValue);
+                                return;
+                            }
+                            this.clearWireSelection({ silent: true });
                             return;
                         }
                         if (String(resolved) !== String(this.selectedValue ?? '')) {
@@ -368,11 +420,23 @@ window.reusableDropdown = function reusableDropdown(config) {
             };
             setTimeout(() => document.addEventListener('click', handleClickOutside, false), 100);
 
+            // Close when focusing another field (e.g. Passport) so a floating menu
+            // cannot steal the click and change Dual Nationality / other selects.
+            const handleFocusIn = (event) => {
+                if (!this.isOpen) return;
+                const target = event.target;
+                if (this.$el && !this.$el.contains(target)) {
+                    this.closeDropdown();
+                }
+            };
+            document.addEventListener('focusin', handleFocusIn, false);
+
             this.$el.addEventListener('alpine:destroyed', () => {
                 window.removeEventListener('resize', handleResize);
                 window.removeEventListener('scroll', handleScroll, true);
                 document.removeEventListener('closeAllDropdowns', handleCloseAll);
                 document.removeEventListener('click', handleClickOutside, false);
+                document.removeEventListener('focusin', handleFocusIn, false);
             });
         },
 
@@ -385,12 +449,20 @@ window.reusableDropdown = function reusableDropdown(config) {
             this.selectedTitle = option ? option[this.displayField] : '';
         },
 
-        /** Clear Alpine + hidden input when Livewire resets filter props (e.g. resetFilters). */
-        clearWireSelection() {
+        /**
+         * Clear Alpine + hidden input when Livewire resets filter props (e.g. resetFilters).
+         * @param {{ silent?: boolean }} [opts] silent=true skips input events (UI sync from server only).
+         */
+        clearWireSelection(opts = {}) {
+            const silent = !!(opts && opts.silent);
             const h = this.$refs?.hiddenInput;
             if (h && String(h.value).trim() !== '') {
                 h.value = '';
-                h.dispatchEvent(new Event('input', { bubbles: true }));
+                // Never dispatch input while syncing FROM Livewire — that retriggers wire:model.live
+                // and remorphs the page (wipes deferred text inputs / flickers domicile).
+                if (!silent) {
+                    h.dispatchEvent(new Event('input', { bubbles: true }));
+                }
             }
             this.selectedValue = null;
             this.selectedTitle = '';
@@ -407,7 +479,17 @@ window.reusableDropdown = function reusableDropdown(config) {
                 let v = this.getCurrentWireValue();
                 const empty = v === undefined || v === null || String(v).trim() === '';
                 if (empty) {
-                    this.clearWireSelection();
+                    // Keep server-rendered / initialValue selection when Livewire briefly reads empty.
+                    if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                        this.setSelectedTitle(this.selectedValue);
+                        const keepHidden = this.$refs?.hiddenInput;
+                        if (keepHidden && String(keepHidden.value).trim() === '') {
+                            keepHidden.value = this.selectedValue;
+                        }
+                        return;
+                    }
+                    // Silent: mirror server empty state without firing another Livewire commit.
+                    this.clearWireSelection({ silent: true });
                     return;
                 }
                 if (String(v) !== String(this.selectedValue ?? '')) {
@@ -416,7 +498,7 @@ window.reusableDropdown = function reusableDropdown(config) {
                 const h = this.$refs?.hiddenInput;
                 if (h && String(h.value) !== String(v)) {
                     h.value = v;
-                    h.dispatchEvent(new Event('input', { bubbles: true }));
+                    // Silent sync — do not dispatch input (would loop wire:model.live).
                 }
                 this.setSelectedTitle(v);
             } catch (_) {}
@@ -648,13 +730,19 @@ window.reusableDropdown = function reusableDropdown(config) {
             if (hiddenInput) {
                 hiddenInput.value = this.selectedValue;
                 hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
-                if (this.deferred) {
+                if (!this.reactive) {
+                    // Deferred / non-live: also fire change so wire:model.defer / blur picks up.
                     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             }
 
+            // Do not wire.set here for deferred selects — that remorphs the page and wipes
+            // in-progress text inputs (passport, place of birth, etc.). Reactive selects rely
+            // on wire:model.live + the input event above.
             const wire = this.$wire || resolveWireFromElement(this.$el);
-            if (this.wireModel && wire && !this.deferred && !this.reactive) {
+            if (this.wireModel && wire && this.reactive) {
+                // Input event already notified Livewire via wire:model.live.
+            } else if (this.wireModel && wire && this.deferred) {
                 try {
                     if (typeof wire.set === 'function') {
                         wire.set(this.wireModel, this.selectedValue);

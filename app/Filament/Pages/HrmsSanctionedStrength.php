@@ -41,7 +41,7 @@ class HrmsSanctionedStrength extends Page
     /** all | regular | deputation */
     public string $quotaFilter = 'all';
 
-    /** all | filled | vacant | partial */
+    /** all | filled | vacant */
     public string $occupancyFilter = 'all';
 
     public static function getSlug(?Panel $panel = null): string
@@ -58,6 +58,13 @@ class HrmsSanctionedStrength extends Page
 
         return Hrms::mayLoginToPanel($user)
             || Hrms::can($user, 'HRMS_REPORTS', 'read');
+    }
+
+    public function mount(): void
+    {
+        if ($this->occupancyFilter === 'partial') {
+            $this->occupancyFilter = 'all';
+        }
     }
 
     /**
@@ -136,7 +143,7 @@ class HrmsSanctionedStrength extends Page
             'postName' => $this->postFilter !== '' ? $this->postFilter : null,
             'bps' => $this->bpsFilter !== '' ? $this->bpsFilter : null,
             'quota' => in_array($this->quotaFilter, ['regular', 'deputation'], true) ? $this->quotaFilter : null,
-            'occupancy' => in_array($this->occupancyFilter, ['filled', 'vacant', 'partial'], true)
+            'occupancy' => in_array($this->occupancyFilter, ['filled', 'vacant'], true)
                 ? $this->occupancyFilter
                 : null,
         ]);
@@ -198,7 +205,7 @@ class HrmsSanctionedStrength extends Page
     public function quotaOptions(): array
     {
         return [
-            ['id' => 'all', 'name' => __('All')],
+            ['id' => 'all', 'name' => __('All quotas')],
             ['id' => 'regular', 'name' => __('Regular')],
             ['id' => 'deputation', 'name' => __('Deputation')],
         ];
@@ -210,10 +217,9 @@ class HrmsSanctionedStrength extends Page
     public function occupancyOptions(): array
     {
         return [
-            ['id' => 'all', 'name' => __('All')],
+            ['id' => 'all', 'name' => __('All occupancy')],
             ['id' => 'filled', 'name' => __('Filled')],
             ['id' => 'vacant', 'name' => __('Vacant')],
-            ['id' => 'partial', 'name' => __('Partially filled')],
         ];
     }
 }

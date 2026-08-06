@@ -77,12 +77,13 @@
                         $showJobsNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser);
                         $showKnowledgeHubAdmin = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_KNOWLEDGE_HUB', 'read');
                         $showKnowledgeHubSelf = ! $showKnowledgeHubAdmin && \App\Filament\Pages\MyHrmsKnowledgeHub::canAccess();
+                        $showSanctionedStrengthNav = \App\Filament\Pages\HrmsSanctionedStrength::canAccess();
                         $showReportsNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_REPORTS', 'read');
                         $showSettingsNav = $canHrms && \App\Support\HrmsSettingsNav::userCanSeeAny();
 
                         $showWorkforceSection = $showEmployeeNav || $showAttendanceNav || $showLeaveNav;
                         $showTalentSection = $showJobsNav || $showKnowledgeHubAdmin || $showKnowledgeHubSelf;
-                        $showInsightsSection = $showReportsNav || $showSettingsNav;
+                        $showInsightsSection = $showSanctionedStrengthNav || $showReportsNav || $showSettingsNav;
                     @endphp
 
                     {{-- Overview: Dashboard, Organization --}}
@@ -181,7 +182,13 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Filament\Pages\HrmsSanctionedStrength::canAccess())
+                    @endif
+
+                    {{-- Insights & Tools: Sanctioned Strength, Reports, Settings --}}
+                    @if($showInsightsSection)
+                        <li class="slide__category slide__category--accent-analytics"><span class="category-name">{{ __('Insights & Tools') }}</span></li>
+
+                        @if($showSanctionedStrengthNav)
                         <li class="slide {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) }}" class="side-menu__item {{ \App\Support\HrmsRouting::routeIsFilamentPage(\App\Support\HrmsRouting::PAGE_SANCTIONED_STRENGTH) ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="sanctioned_strength" />
@@ -189,7 +196,8 @@
                             </a>
                         </li>
                         @endif
-                        @if(\App\Support\Hrms::can(auth()->user(), 'HRMS_REPORTS', 'read'))
+
+                        @if($showReportsNav)
                         <li class="slide {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::pageUrl(\App\Support\HrmsRouting::PAGE_REPORTS) }}" class="side-menu__item {{ request()->routeIs('filament.admin.pages.reports*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="reports" />

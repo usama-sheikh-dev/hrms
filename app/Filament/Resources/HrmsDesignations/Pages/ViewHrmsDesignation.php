@@ -28,8 +28,12 @@ class ViewHrmsDesignation extends ViewRecord
     protected function getViewData(): array
     {
         /** @var HrmsDesignation $designation */
-        $designation = $this->record->load(['employeeTypes']);
+        $designation = $this->record->load(['employeeType', 'employeeTypes']);
         $resource = static::getResource();
+        $employmentTypeNames = $designation->resolvedEmployeeTypes()
+            ->pluck('name')
+            ->filter()
+            ->implode(', ');
 
         return [
             'designation' => $designation,
@@ -39,7 +43,7 @@ class ViewHrmsDesignation extends ViewRecord
             'editUrl' => $resource::canEdit($designation)
                 ? $resource::getUrl('edit', ['record' => $designation])
                 : null,
-            'employmentTypes' => $designation->employeeTypes->pluck('name')->filter()->implode(', ') ?: '—',
+            'employmentTypes' => $employmentTypeNames !== '' ? $employmentTypeNames : '—',
         ];
     }
 }

@@ -1,6 +1,11 @@
 @php
     $causeOptions = \App\Support\HrmsDeathCaseOptions::causeOptions();
     $relationOptions = \App\Support\HrmsDeathCaseOptions::nextOfKinRelationOptions();
+    $causeValue = $this->deathCaseForm['causeOfDeath'] ?? null;
+    $relationValue = $this->deathCaseForm['nextOfKinRelation'] ?? null;
+    $epoch = (int) ($this->deathCaseFormEpoch ?? 0);
+    $isEditing = filled($this->editingDeathCaseId ?? null);
+    $existingDocument = $this->deathCaseExistingDocumentPath ?? null;
 @endphp
 
 @unless($inline ?? false)
@@ -26,13 +31,16 @@
     </div>
 @endunless
 
-<h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Record death case') }}</h4>
-<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
+<h4 class="text-sm font-semibold text-slate-800 mb-3">
+    {{ $isEditing ? __('Edit death case') : __('Record death case') }}
+</h4>
+<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="death-case-form-{{ $epoch }}">
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Date of Death') }} <span class="text-danger">*</span></label>
         <input
             type="text"
-            wire:model.live="deathCaseForm.dateOfDeath"
+            wire:model="deathCaseForm.dateOfDeath"
+            value="{{ $this->deathCaseForm['dateOfDeath'] ?? '' }}"
             class="form-control w-full hrms-flatpickr-date-input @error('deathCaseForm.dateOfDeath') border-danger @enderror"
             placeholder="dd-mm-yyyy"
             autocomplete="off"
@@ -49,14 +57,18 @@
         :placeholder="__('City / hospital / location')"
         :colSpan="$twoCol"
     />
-    <x-hrms.form-select-field
-        wireModel="deathCaseForm.causeOfDeath"
-        :label="__('Cause of Death')"
-        :required="true"
-        errorKey="deathCaseForm.causeOfDeath"
-        :colSpan="$twoCol"
-        :options="$causeOptions"
-    />
+    <div class="{{ $twoCol }}" wire:key="death-cause-{{ $epoch }}" wire:ignore>
+        <x-hrms.form-select-field
+            wireModel="deathCaseForm.causeOfDeath"
+            :label="__('Cause of Death')"
+            :required="true"
+            errorKey="deathCaseForm.causeOfDeath"
+            colSpan=""
+            :options="$causeOptions"
+            :reactive="true"
+            :initialValue="$causeValue"
+        />
+    </div>
     <x-reusable-text-field
         wireModel="deathCaseForm.deathCertificateNo"
         :label="__('Death Certificate No.')"
@@ -68,7 +80,8 @@
         <label class="ti-form-label mb-2 block">{{ __('Date of Intimation') }}</label>
         <input
             type="text"
-            wire:model.live="deathCaseForm.intimationDate"
+            wire:model="deathCaseForm.intimationDate"
+            value="{{ $this->deathCaseForm['intimationDate'] ?? '' }}"
             class="form-control w-full hrms-flatpickr-date-input @error('deathCaseForm.intimationDate') border-danger @enderror"
             placeholder="dd-mm-yyyy"
             autocomplete="off"
@@ -85,13 +98,17 @@
         :placeholder="__('Full name')"
         :colSpan="$twoCol"
     />
-    <x-hrms.form-select-field
-        wireModel="deathCaseForm.nextOfKinRelation"
-        :label="__('Next of Kin Relation')"
-        errorKey="deathCaseForm.nextOfKinRelation"
-        :colSpan="$twoCol"
-        :options="$relationOptions"
-    />
+    <div class="{{ $twoCol }}" wire:key="death-relation-{{ $epoch }}" wire:ignore>
+        <x-hrms.form-select-field
+            wireModel="deathCaseForm.nextOfKinRelation"
+            :label="__('Next of Kin Relation')"
+            errorKey="deathCaseForm.nextOfKinRelation"
+            colSpan=""
+            :options="$relationOptions"
+            :reactive="true"
+            :initialValue="$relationValue"
+        />
+    </div>
     <x-reusable-text-field
         wireModel="deathCaseForm.nextOfKinContact"
         :label="__('Next of Kin Contact')"
@@ -106,7 +123,7 @@
             rows="3"
             class="form-control w-full @error('deathCaseForm.remarks') border-danger @enderror"
             placeholder="{{ __('Additional notes') }}"
-        ></textarea>
+        >{{ $this->deathCaseForm['remarks'] ?? '' }}</textarea>
         @error('deathCaseForm.remarks')
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
         @enderror
@@ -120,10 +137,21 @@
             errorKey="deathCaseDocumentFile"
             colSpan=""
         />
+        @if(filled($existingDocument))
+            <p class="text-xs text-slate-500 mt-1 mb-0">
+                <a
+                    href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($existingDocument) }}"
+                    target="_blank"
+                    rel="noopener"
+                    class="text-primary hover:underline"
+                >{{ __('View current document') }}</a>
+                <span class="text-slate-400">— {{ __('Upload a new file to replace it') }}</span>
+            </p>
+        @endif
     </div>
     <div class="col-span-12">
         <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-            <input type="checkbox" wire:model.live="deathCaseForm.markDeceased" class="ti-form-check-input" />
+            <input type="checkbox" wire:model.live="deathCaseForm.markDeceased" class="ti-form-check-input" @checked(! empty($this->deathCaseForm['markDeceased'])) />
             <span>{{ __('Mark employee as deceased (set inactive)') }}</span>
         </label>
     </div>
@@ -132,6 +160,8 @@
 <div class="flex justify-end gap-2">
     @unless($inline ?? false)
         <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-        <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDeathCaseAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
     @endunless
+    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDeathCaseAction" wire:loading.attr="disabled">
+        {{ $isEditing ? __('Update') : __('Save') }}
+    </button>
 </div>

@@ -273,15 +273,15 @@
                                                                                 window.addEventListener('confirmation-modal:result', handler);
                                                                                 window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                                     id: rid,
-                                                                                    title: @js('Delete '.$deleteSingular),
-                                                                                    message: @js('Are you sure you want to delete this '.strtolower($deleteSingular).'? This will mark it as inactive.'),
-                                                                                    acceptText: 'Delete',
+                                                                                    title: 'Inactive',
+                                                                                    message: @js('Are you sure you want to mark this '.strtolower($deleteSingular).' as inactive? You can still see it when filtering by inactive or all.'),
+                                                                                    acceptText: 'Inactive',
                                                                                     cancelText: 'Cancel',
                                                                                     variant: 'danger',
                                                                                 }}));
                                                                             "
                                                                         >
-                                                                            <i class="ri-delete-bin-6-line me-2"></i>Delete
+                                                                            <i class="ri-forbid-line me-2"></i>{{ __('Inactive') }}
                                                                         </button>
                                                                     </li>
                                                                 @endif

@@ -111,7 +111,7 @@
                             @if($isDaily)
                                 @include('filament.resources.hrms.attendances.partials.attendance-list-table', [
                                     'records' => $this->getDailyRecords(),
-                                    'showDate' => false,
+                                    'showDate' => true,
                                     'canEdit' => $canEditList,
                                 ])
                             @else

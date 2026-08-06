@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployeeType;
 use App\Models\HrmsOrgWing;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Database\Seeder;
 
 class HrmsNavttcMasterDesignationsSeeder extends Seeder
@@ -22,6 +24,9 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
 
         $wings = $this->resolveWingsByCode();
         $hqWingId = $wings['HQ'] ?? HrmsOrgWing::query()->orderBy('id')->value('id');
+        $regularTypeId = HrmsEmployeeType::query()
+            ->where('code', HrmsEmployeeTypeCatalog::CODE_REGULAR)
+            ->value('id');
 
         $created = 0;
         $updated = 0;
@@ -47,6 +52,9 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
             if ($designation) {
                 $designation->payScaleGrade = $payScaleGrade;
                 $designation->status = 'active';
+                if ($regularTypeId && blank($designation->employeeTypeId)) {
+                    $designation->employeeTypeId = (int) $regularTypeId;
+                }
                 $designation->save();
                 $updated++;
 
@@ -58,6 +66,7 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
                 'orgWingId' => $orgWingId,
                 'payScaleGrade' => $payScaleGrade,
                 'status' => 'active',
+                'employeeTypeId' => $regularTypeId ? (int) $regularTypeId : null,
             ]);
             $created++;
         }

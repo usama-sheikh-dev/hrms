@@ -80,6 +80,28 @@ class HrmsDesignation extends Model
         );
     }
 
+    /**
+     * Employment types for display: pivot tags when present, otherwise the FK type.
+     *
+     * @return \Illuminate\Support\Collection<int, HrmsEmployeeType>
+     */
+    public function resolvedEmployeeTypes(): \Illuminate\Support\Collection
+    {
+        $types = $this->relationLoaded('employeeTypes')
+            ? $this->employeeTypes
+            : $this->employeeTypes()->orderBy('sortOrder')->orderBy('name')->get();
+
+        if ($types->isNotEmpty()) {
+            return $types->values();
+        }
+
+        $fallback = $this->relationLoaded('employeeType')
+            ? $this->employeeType
+            : $this->employeeType()->first();
+
+        return $fallback ? collect([$fallback]) : collect();
+    }
+
     public function employees(): HasMany
     {
         return $this->hasMany(HrmsEmployee::class, 'designationId');
@@ -93,6 +115,7 @@ class HrmsDesignation extends Model
     /**
      * Designation options filtered by employment type (and optional project / SPPS).
      * Unique by name so duplicate catalog rows (e.g. Regular + Deputation copies) do not appear twice.
+     * Membership is driven by the designation↔type pivot (Create/Edit sync this).
      *
      * @return array<int, string>
      */
@@ -109,14 +132,10 @@ class HrmsDesignation extends Model
 
         return static::query()
             ->active()
-            ->where(function ($query) use ($typeId): void {
-                $query
-                    ->where('employeeTypeId', $typeId)
-                    ->orWhereHas(
-                        'employeeTypes',
-                        fn ($q) => $q->where('hrms_employee_types.id', $typeId),
-                    );
-            })
+            ->whereHas(
+                'employeeTypes',
+                fn ($q) => $q->where('hrms_employee_types.id', $typeId),
+            )
             ->when(
                 $withoutProject,
                 fn ($query) => $query->whereNull('projectId'),
