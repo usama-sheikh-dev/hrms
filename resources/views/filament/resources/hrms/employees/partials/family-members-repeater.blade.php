@@ -6,7 +6,7 @@
     $relationshipOptions = HrmsEmployeeFamilyMember::relationshipOptions();
 @endphp
 
-<div class="hrms-family-members-field w-full">
+<div class="hrms-family-members-field w-full relative z-10">
     @if($hasRows)
         <div class="space-y-4">
             @foreach($this->familyMemberRows as $key => $row)
@@ -24,24 +24,19 @@
                                 <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                             @enderror
                         </div>
-                        <div class="min-w-0">
-                            <label class="ti-form-label text-xs mb-1 block">{{ __('Date of Birth') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="familyMemberRows.{{ $key }}.dateOfBirth"
-                                class="form-control w-full text-sm hrms-flatpickr-date-input @error('familyMemberRows.'.$key.'.dateOfBirth') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                                readonly
+                        <div class="min-w-0" wire:key="family-member-dob-{{ $key }}">
+                            <x-reusable-date-picker
+                                wireModel="familyMemberRows.{{ $key }}.dateOfBirth"
+                                :label="__('Date of Birth')"
+                                errorKey="familyMemberRows.{{ $key }}.dateOfBirth"
+                                colSpan="min-w-0 w-full"
+                                maxDate="today"
                             />
-                            @error('familyMemberRows.'.$key.'.dateOfBirth')
-                                <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                            @enderror
                         </div>
                         <div class="min-w-0">
                             <label class="ti-form-label text-xs mb-1 block">{{ __('Gender') }}</label>
                             <select
-                                wire:model.live="familyMemberRows.{{ $key }}.gender"
+                                wire:model="familyMemberRows.{{ $key }}.gender"
                                 class="form-control form-select w-full text-sm @error('familyMemberRows.'.$key.'.gender') border-danger @enderror"
                             >
                                 <option value="">{{ __('Select gender') }}</option>
@@ -56,7 +51,7 @@
                         <div class="min-w-0">
                             <label class="ti-form-label text-xs mb-1 block">{{ __('Relationship') }} <span class="text-danger">*</span></label>
                             <select
-                                wire:model.live="familyMemberRows.{{ $key }}.relationship"
+                                wire:model="familyMemberRows.{{ $key }}.relationship"
                                 class="form-control form-select w-full text-sm @error('familyMemberRows.'.$key.'.relationship') border-danger @enderror"
                             >
                                 <option value="">{{ __('Select relationship') }}</option>
@@ -87,12 +82,20 @@
         </div>
     @endif
 
-    <button
-        type="button"
-        wire:click="addFamilyMember"
-        wire:loading.attr="disabled"
-        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3"
-    >
-        <span class="me-1 font-semibold" aria-hidden="true">+</span>{{ __('Add More') }}
-    </button>
+    <div class="mt-3 relative z-20">
+        <button
+            type="button"
+            wire:click="addFamilyMember"
+            wire:loading.class="opacity-70 cursor-wait"
+            wire:target="addFamilyMember"
+            class="ti-btn ti-btn-sm ti-btn-outline-primary"
+        >
+            <span wire:loading.remove wire:target="addFamilyMember" class="inline-flex items-center">
+                <span class="me-1 font-semibold" aria-hidden="true">+</span>{{ __('Add More') }}
+            </span>
+            <span wire:loading wire:target="addFamilyMember" class="inline-flex items-center">
+                <i class="ri-loader-2-fill text-[1rem] animate-spin me-1"></i>{{ __('Adding...') }}
+            </span>
+        </button>
+    </div>
 </div>

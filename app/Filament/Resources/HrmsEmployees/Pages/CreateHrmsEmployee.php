@@ -111,6 +111,60 @@ class CreateHrmsEmployee extends CreateRecord
         return [$set, $get];
     }
 
+    /**
+     * Human-readable labels for `data.*` validation (no "data." prefix in error messages).
+     *
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return [
+            'data.fullName' => __('Full Name'),
+            'data.fatherName' => __("Father's name"),
+            'data.maritalStatus' => __('Marital status'),
+            'data.spouseName' => __('Spouse Name'),
+            'data.spouseInService' => __('Whether spouse is in-service'),
+            'data.spouseDepartment' => __('Name of department with city'),
+            'data.email' => __('Email Address (Personal)'),
+            'data.officialEmail' => __('Email Address (Official)'),
+            'data.phone' => __('Mobile Number'),
+            'data.officePhone' => __('Office Phone No.'),
+            'data.emergencyContactNumber' => __('Emergency contact number'),
+            'data.emergencyContactName' => __('Emergency contact name'),
+            'data.emergencyContactRelationship' => __('Relationship'),
+            'data.dualNationality' => __('Dual Nationality'),
+            'data.dualNationalityCountry' => __('Name of the Country'),
+            'data.cnic' => __('CNIC No.'),
+            'data.passportNo' => __('Passport No.'),
+            'data.dateOfBirth' => __('Date of Birth'),
+            'data.domicileProvinceId' => __('Domicile (Province)'),
+            'data.domicileDistrictId' => __('Domicile (District)'),
+            'data.placeOfBirth' => __('Place of Birth'),
+            'data.gender' => __('Gender'),
+            'data.bloodGroup' => __('Blood group'),
+            'data.profilePhoto' => __('Profile photo'),
+            'data.chronicDisease' => __('Chronic Disease'),
+            'data.address' => __('Residential/Postal Address'),
+            'data.permanentAddress' => __('Permanent Address'),
+            'data.bankBranchName' => __('Bank / Branch Name'),
+            'data.accountNumberIban' => __('Account Number (IBAN)'),
+            'data.accountTitle' => __('Title of Account'),
+            'data.employeeTypeId' => __('Type of Employment'),
+            'data.projectId' => __('Project Name'),
+            'data.designationId' => __('Designation'),
+            'data.payScaleGrade' => __('Pay Scale Grade'),
+            'data.joiningDate' => __('Joining Date'),
+            'data.governmentServiceEntryDate' => __('Date of Entry into Government Service'),
+            'data.quotaId' => __('Quota'),
+            'data.initialDeputationPeriodYears' => __('Initial deputation period'),
+            'data.firstTimePostingInNavttc' => __('First time posting in NAVTTC'),
+            'data.deputationTermNumber' => __('Deputation term'),
+            'data.deputationFileNo' => __('File No.'),
+            'data.initialContractPeriodMonths' => __('Initial contract period'),
+            'data.contractScheme' => __('Contract scheme'),
+        ];
+    }
+
     public function updatedDataMaritalStatus(mixed $value): void
     {
         if ($value !== 'married') {

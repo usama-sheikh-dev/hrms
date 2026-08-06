@@ -70,21 +70,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Medical reimbursement — default FY budget (overridden by hrms_fy_budgets)
+    | Medical / House FY budget — legacy env overrides (optional)
     |--------------------------------------------------------------------------
+    | Dashboard and modules read amounts from Budget Settings (`hrms_fy_budgets`).
+    | These env keys are unused when that table exists; kept at 0 so missing
+    | records never invent a silent default allocation.
     */
     'medical_budget' => [
-        'allocated_for_fy' => (float) env('HRMS_MEDICAL_BUDGET_ALLOCATED', 5_000_000),
+        'allocated_for_fy' => (float) env('HRMS_MEDICAL_BUDGET_ALLOCATED', 0),
         'reappropriation' => (float) env('HRMS_MEDICAL_BUDGET_REAPPROPRIATION', 0),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | House requisition — default FY budget (overridden by hrms_fy_budgets)
-    |--------------------------------------------------------------------------
-    */
     'house_budget' => [
-        'allocated_for_fy' => (float) env('HRMS_HOUSE_BUDGET_ALLOCATED', 5_000_000),
+        'allocated_for_fy' => (float) env('HRMS_HOUSE_BUDGET_ALLOCATED', 0),
         'reappropriation' => (float) env('HRMS_HOUSE_BUDGET_REAPPROPRIATION', 0),
     ],
 ];

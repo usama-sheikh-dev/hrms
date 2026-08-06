@@ -1,8 +1,7 @@
 @php
-    /** @var \App\Models\HrmsEmployee $employee */
-    $employee = $this->getRecord();
-    $employee->loadMissing(\App\Support\HrmsEmployeeViewData::relations());
-
+    // Do not loadMissing view relations here — this partial re-renders on every Livewire
+    // request and that eager-load made the page blank/blur while remorphing.
+    $panelsOnly = $panelsOnly ?? false;
     $modules = [
         [
             'key' => 'posting',
@@ -73,18 +72,40 @@
     }
 @endphp
 
+@if(! $panelsOnly)
 <div class="grid grid-cols-12 gap-2 hrms-employee-edit-modules hrms-employee-panels">
+@endif
     @foreach($modules as $module)
-        <x-hrms.collapsible-section
-            :title="$module['title']"
-            :icon="$module['icon']"
-            :open="false"
-        >
-            <div class="hrms-ref-form-user-mgmt-layout space-y-3">
-                @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
-                    'moduleKey' => $module['key'],
-                ])
-            </div>
-        </x-hrms.collapsible-section>
+        @php
+            $moduleKey = $module['key'];
+            $isReady = (bool) ($this->readyModules[$moduleKey] ?? false);
+        @endphp
+        <div class="hrms-emp-panel-slot" style="margin-bottom: 1rem !important;">
+            <x-hrms.collapsible-section
+                :title="$module['title']"
+                :icon="$module['icon']"
+                :key="$moduleKey"
+                :open="false"
+                :lazyModule="true"
+            >
+                <div
+                    class="hrms-ref-form-user-mgmt-layout space-y-3"
+                    wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}"
+                >
+                    @if($isReady)
+                        @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
+                            'moduleKey' => $moduleKey,
+                        ])
+                    @else
+                        <div class="flex items-center gap-2 py-3 text-sm text-slate-500">
+                            <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                            <span>{{ __('Loading form…') }}</span>
+                        </div>
+                    @endif
+                </div>
+            </x-hrms.collapsible-section>
+        </div>
     @endforeach
+@if(! $panelsOnly)
 </div>
+@endif

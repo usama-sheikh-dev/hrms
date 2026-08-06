@@ -105,7 +105,10 @@ class ListHrmsDesignations extends ListRecords
     public function getTableRecords(): LengthAwarePaginator
     {
         $query = HrmsDesignation::query()
-            ->with(['employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name')])
+            ->with([
+                'employeeType',
+                'employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name'),
+            ])
             // Hide untyped clone rows when another same-name designation already has employment types.
             ->where(function ($q): void {
                 $q->whereHas('employeeTypes')
@@ -137,10 +140,13 @@ class ListHrmsDesignations extends ListRecords
 
         if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
             $employeeTypeId = (int) $this->employeeTypeFilter;
-            $query->whereHas(
-                'employeeTypes',
-                fn ($q) => $q->where('hrms_employee_types.id', $employeeTypeId),
-            );
+            $query->where(function ($q) use ($employeeTypeId): void {
+                $q->where('hrms_designations.employeeTypeId', $employeeTypeId)
+                    ->orWhereHas(
+                        'employeeTypes',
+                        fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
+                    );
+            });
         }
 
         if ($this->listSearch !== '') {
@@ -150,6 +156,9 @@ class ListHrmsDesignations extends ListRecords
                     ->orWhere('hrms_designations.payScaleGrade', 'LIKE', $search)
                     ->orWhereHas('orgWing', function ($wq) use ($search): void {
                         $wq->where('name', 'LIKE', $search);
+                    })
+                    ->orWhereHas('employeeType', function ($eq) use ($search): void {
+                        $eq->where('hrms_employee_types.name', 'LIKE', $search);
                     })
                     ->orWhereHas('employeeTypes', function ($eq) use ($search): void {
                         $eq->where('hrms_employee_types.name', 'LIKE', $search);

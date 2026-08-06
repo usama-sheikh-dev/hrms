@@ -45,9 +45,9 @@ class HrmsOrgUnitsTable
                 EditAction::make(),
                 HrmsDeleteAction::make()
                     ->visible(fn (HrmsOrgUnit $record): bool => ! $record->isFixed)
-                    ->label('Delete')
-                    ->modalHeading('Remove organogram unit')
-                    ->modalSubmitActionLabel('Remove'),
+                    ->label('Inactive')
+                    ->modalHeading('Inactive')
+                    ->modalSubmitActionLabel('Inactive'),
             ])
             ->recordActionsColumnLabel('Actions')
             ->defaultSort('name');

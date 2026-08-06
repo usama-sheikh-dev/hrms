@@ -2,15 +2,27 @@
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
 
-    $officeScopeOptions = $this->officeScopeOptionsForActionModals();
-    $designations = $this->designationOptionsForActionModals();
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $modal = $this->activeEmployeeActionModal;
+
+    // Edit Employee uses inline accordion modules — skip heavy option queries unless a modal is open.
+    $officeScopeOptions = [];
+    $designations = [];
     $postingScope = $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
-    $postingDesignations = $modal === 'posting' ? $this->postingDesignationOptions() : [];
-    $postingUsesProject = $modal === 'posting' && $this->postingUsesProjectPositions();
-    $postingProjectOptions = $modal === 'posting' && $postingUsesProject ? $this->postingProjectOptions() : [];
-    $postingAllowsTimeScale = $modal === 'posting' && $this->postingSelectedDesignationAllowsTimeScale();
+    $postingDesignations = [];
+    $postingUsesProject = false;
+    $postingProjectOptions = [];
+    $postingAllowsTimeScale = false;
+
+    if (filled($modal)) {
+        $officeScopeOptions = $this->officeScopeOptionsForActionModals();
+        $designations = $this->designationOptionsForActionModals();
+        $postingDesignations = $modal === 'posting' ? $this->postingDesignationOptions() : [];
+        $postingUsesProject = $modal === 'posting' && $this->postingUsesProjectPositions();
+        $postingProjectOptions = $modal === 'posting' && $postingUsesProject ? $this->postingProjectOptions() : [];
+        $postingAllowsTimeScale = $modal === 'posting' && $this->postingSelectedDesignationAllowsTimeScale();
+    }
+
     $moreActions = [
         [
             'key' => 'posting',
@@ -200,215 +212,15 @@
                     </button>
                 </div>
 
-                <div class="mb-4">
-                    <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Posting') }}</h4>
-                    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                        <x-reusable-text-field
-                            wireModel="postingForm.employeeTypeName"
-                            :label="__('Type of Employment')"
-                            errorKey="postingForm.employeeTypeName"
-                            :readonly="true"
-                            :colSpan="$twoCol"
-                        />
-
-                        @if($postingUsesProject)
-                            <x-hrms.form-select-field
-                                wireModel="postingForm.projectId"
-                                :label="__('Project Name')"
-                                errorKey="postingForm.projectId"
-                                :colSpan="$twoCol"
-                                :placeholder="__('Select project')"
-                                :options="$postingProjectOptions"
-                            />
-                        @endif
-
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.designationId"
-                            :label="__('NAVTTC Role / Designation in NAVTTC')"
-                            :required="true"
-                            errorKey="postingForm.designationId"
-                            :colSpan="$twoCol"
-                            :placeholder="filled($this->postingForm['employeeTypeId'] ?? null) ? __('Select role') : __('Employment type missing on employee')"
-                            :options="$postingDesignations"
-                        />
-
-                        @if($postingAllowsTimeScale)
-                            <div class="col-span-12 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                                <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 mb-3 cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        wire:model.live="postingForm.timeScaleEnabled"
-                                        class="form-check-input"
-                                    />
-                                    <span>{{ __('Time Scale') }}</span>
-                                </label>
-                                @if($this->postingForm['timeScaleEnabled'] ?? false)
-                                    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                                        <x-reusable-text-field
-                                            wireModel="postingForm.timeScaleBps"
-                                            :label="__('Time Scale BPS')"
-                                            errorKey="postingForm.timeScaleBps"
-                                            type="number"
-                                            :min="1"
-                                            :max="22"
-                                            :placeholder="__('e.g. 17')"
-                                            :colSpan="$twoCol"
-                                        />
-                                        <div class="{{ $twoCol }}">
-                                            <label class="ti-form-label mb-2 block">{{ __('Date of Time Scale') }}</label>
-                                            <input
-                                                type="text"
-                                                wire:model.live="postingForm.timeScaleDate"
-                                                class="form-control w-full hrms-flatpickr-date-input @error('postingForm.timeScaleDate') border-danger @enderror"
-                                                placeholder="dd-mm-yyyy"
-                                                autocomplete="off"
-                                            />
-                                            @error('postingForm.timeScaleDate')
-                                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                    <p class="text-[11px] text-slate-500 mt-2 mb-0">
-                                        {{ __('Incumbent pay scale is elevated, but pay scale of the post remains unchanged.') }}
-                                    </p>
-                                @endif
-                            </div>
-                        @endif
-
-                        <x-hrms.form-select-field
-                            wireModel="postingForm.officeScope"
-                            :label="__('Office Type / Place of Posting')"
-                            :required="false"
-                            errorKey="postingForm.officeScope"
-                            :colSpan="$twoCol"
-                            :options="$officeScopeOptions"
-                        />
-
-                        @if($postingScope === HrmsOfficeScope::REGIONAL_OFFICE || $postingScope === HrmsOfficeScope::SUB_OFFICE)
-                            <x-hrms.form-select-field
-                                wireModel="postingForm.orgRegionalOfficeId"
-                                :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE])"
-                                errorKey="postingForm.orgRegionalOfficeId"
-                                :colSpan="$twoCol"
-                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
-                            />
-                        @endif
-
-                        @if($postingScope === HrmsOfficeScope::SUB_OFFICE)
-                            <x-hrms.form-select-field
-                                wireModel="postingForm.orgSubOfficeId"
-                                :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE])"
-                                errorKey="postingForm.orgSubOfficeId"
-                                :colSpan="$twoCol"
-                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_OFFICE)"
-                            />
-                        @endif
-
-                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
-                            <x-hrms.form-select-field
-                                wireModel="postingForm.orgWingId"
-                                :label="__('Wing')"
-                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_WING)"
-                                errorKey="postingForm.orgWingId"
-                                :colSpan="$twoCol"
-                                :placeholder="__('Select wing')"
-                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_WING)"
-                            />
-                        @endif
-
-                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
-                            <x-hrms.form-select-field
-                                wireModel="postingForm.orgSectionId"
-                                :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION])"
-                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SECTION)"
-                                errorKey="postingForm.orgSectionId"
-                                :colSpan="$twoCol"
-                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION)"
-                            />
-                        @endif
-
-                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
-                            <x-hrms.form-select-field
-                                wireModel="postingForm.orgSubSection1Id"
-                                :label="__('Deputy Director')"
-                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)"
-                                errorKey="postingForm.orgSubSection1Id"
-                                :colSpan="$twoCol"
-                                :placeholder="__('Select deputy director')"
-                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
-                            />
-                        @endif
-
-                        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
-                            <x-hrms.form-select-field
-                                wireModel="postingForm.orgSubSection2Id"
-                                :label="__('Assistant Director')"
-                                :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)"
-                                errorKey="postingForm.orgSubSection2Id"
-                                :colSpan="$twoCol"
-                                :placeholder="__('Select assistant director')"
-                                :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2)"
-                            />
-                        @endif
-
-                        @if($this->postingUsesPeriodFields())
-                            <div class="{{ $twoCol }}">
-                                <label class="ti-form-label mb-2 block">
-                                    {{ __('Joining Date / Period From') }} <span class="text-danger">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    wire:model.live="postingForm.dateFrom"
-                                    class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateFrom') border-danger @enderror"
-                                    placeholder="dd-mm-yyyy"
-                                    autocomplete="off"
-                                    readonly
-                                    data-max-date="today"
-                                />
-                                @error('postingForm.dateFrom')
-                                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                                @enderror
-                            </div>
-
-                            <div class="{{ $twoCol }}">
-                                <label class="ti-form-label mb-2 block">{{ __('Period To') }}</label>
-                                <input
-                                    type="text"
-                                    wire:model.live="postingForm.dateTo"
-                                    class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateTo') border-danger @enderror"
-                                    placeholder="dd-mm-yyyy"
-                                    autocomplete="off"
-                                    readonly
-                                />
-                                @error('postingForm.dateTo')
-                                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                                @enderror
-                            </div>
-
-                            <x-reusable-text-field
-                                wireModel="postingForm.duration"
-                                :label="$this->postingDurationUnitLabel()"
-                                errorKey="postingForm.duration"
-                                type="number"
-                                :readonly="true"
-                                :placeholder="__('Auto from period')"
-                                :colSpan="$twoCol"
-                            />
-                        @endif
-
-                        @if($this->postingIsAdminPool())
-                            <x-hrms.form-textarea-field
-                                wireModel="postingForm.remarks"
-                                :label="__('Description')"
-                                :required="true"
-                                errorKey="postingForm.remarks"
-                                :placeholder="__('Enter Admin Pool details')"
-                                :rows="4"
-                                :colSpan="'col-span-12'"
-                            />
-                        @endif
-                    </div>
-                </div>
+                @include('filament.resources.hrms.employees.partials.forms.posting-action-form', [
+                    'twoCol' => $twoCol,
+                    'postingScope' => $postingScope,
+                    'postingDesignations' => $postingDesignations,
+                    'postingUsesProject' => $postingUsesProject,
+                    'postingProjectOptions' => $postingProjectOptions,
+                    'postingAllowsTimeScale' => $postingAllowsTimeScale,
+                    'officeScopeOptions' => $officeScopeOptions,
+                ])
 
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
@@ -616,56 +428,11 @@
                         <i class="ri-close-line text-xl"></i>
                     </button>
                 </div>
-                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 mb-4">
-                    @include('filament.resources.hrms.employees.partials.transfer-placement-fields', [
-                        'side' => 'from',
-                        'title' => __('From placement'),
-                        'officeScopeOptions' => $officeScopeOptions,
-                        'designationOptions' => $designations,
-                    ])
-                    @include('filament.resources.hrms.employees.partials.transfer-placement-fields', [
-                        'side' => 'to',
-                        'title' => __('To placement'),
-                        'officeScopeOptions' => $officeScopeOptions,
-                        'designationOptions' => $designations,
-                    ])
-                    <div>
-                        <label class="ti-form-label text-xs mb-1">{{ __('Order number') }}</label>
-                        <input type="text" wire:model.blur="transferForm.orderNumber" class="form-control w-full text-sm" />
-                    </div>
-                    <div>
-                        <label class="ti-form-label text-xs mb-1">{{ __('Order date') }}</label>
-                        <input type="date" wire:model.live="transferForm.orderDate" class="form-control w-full text-sm" />
-                    </div>
-                    <div>
-                        <label class="ti-form-label text-xs mb-1">{{ __('Effective date') }} <span class="text-danger">*</span></label>
-                        <input type="date" wire:model.live="transferForm.effectiveDate" class="form-control w-full text-sm" />
-                        @error('transferForm.effectiveDate')<span class="text-danger text-xs">{{ $message }}</span>@enderror
-                        @error('transferForm.toOrgWingId')<span class="text-danger text-xs block">{{ $message }}</span>@enderror
-                    </div>
-                    <div>
-                        <x-hrms.form-select-field
-                            wireModel="transferForm.status"
-                            :label="__('Status')"
-                            colSpan=""
-                            :options="[
-                                'pending' => __('Pending'),
-                                'approved' => __('Approved'),
-                                'completed' => __('Completed'),
-                                'cancelled' => __('Cancelled'),
-                            ]"
-                        />
-                    </div>
-                    <div class="xl:col-span-2">
-                        <label class="ti-form-label text-xs mb-1">{{ __('Reason') }}</label>
-                        <textarea wire:model.blur="transferForm.reason" rows="2" class="form-control w-full text-sm"></textarea>
-                    </div>
-                    <div class="xl:col-span-2">
-                        <label class="ti-form-label text-xs mb-1">{{ __('Remarks') }}</label>
-                        <textarea wire:model.blur="transferForm.remarks" rows="2" class="form-control w-full text-sm"></textarea>
-                    </div>
-                </div>
-                <div class="flex justify-end gap-2">
+                @include('filament.resources.hrms.employees.partials.forms.transfer-action-form', [
+                    'officeScopeOptions' => $officeScopeOptions,
+                    'designations' => $designations,
+                ])
+                <div class="flex justify-end gap-2 mt-4">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
                     <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveTransferAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
                 </div>

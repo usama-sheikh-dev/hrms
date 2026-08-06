@@ -8,8 +8,10 @@
     'disabled' => false,
     'options' => [],
     'placeholder' => null,
-    'reactive' => true,
+    /** Default false: only dependent fields (province→district, marital→spouse) should pass true. */
+    'reactive' => false,
     'searchPlaceholder' => 'Search...',
+    'initialValue' => null,
 ])
 
 @php
@@ -33,4 +35,5 @@
     :searchPlaceholder="$searchPlaceholder"
     :options="$normalizedOptions"
     :reactive="$reactive"
+    :initialValue="$initialValue"
 />

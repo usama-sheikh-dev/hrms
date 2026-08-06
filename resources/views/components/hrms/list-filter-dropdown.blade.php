@@ -6,6 +6,8 @@
     'subDisplayField' => null,
     /** Kept for BC; institutes-style widths are always used (registration_sys list filters). */
     'compact' => false,
+    /** Narrow trigger for short labels (e.g. Status) — panel can still open wider. */
+    'narrow' => false,
     'fullWidth' => false,
     'label' => '',
 ])
@@ -27,8 +29,11 @@
         />
     </div>
 @else
-    {{-- Match registration_sys institutes: w-[220px] min-w-[200px] max-w-[260px] --}}
-    <div class="hrms-list-filter-dropdown relative shrink-0 z-[1] w-[220px] min-w-[200px] max-w-[260px]">
+    <div @class([
+        'hrms-list-filter-dropdown relative shrink-0 z-[1]',
+        'hrms-list-filter-dropdown--narrow w-[7.5rem] min-w-[7rem] max-w-[8.5rem]' => $narrow,
+        'w-[220px] min-w-[200px] max-w-[260px]' => ! $narrow,
+    ])>
         <x-reusable-dropdown
             :options="$options"
             valueField="id"

@@ -101,12 +101,9 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
             $designationIds = array_values(array_unique($designationIds));
             $sanctionedNames = array_values(array_unique($sanctionedNames));
 
-            // Any other designations tagged as Regular/Deputation that are not in the
-            // sanctioned 25-post list should not appear in those Create dropdowns.
-            HrmsDesignation::query()
-                ->whereIn('employeeTypeId', $typeIdList)
-                ->whereNotIn('id', $designationIds)
-                ->update(['employeeTypeId' => null]);
+            // Keep Regular/Deputation Create-Employee dropdowns limited to the sanctioned list
+            // via the pivot only. Do not wipe employeeTypeId on other catalog rows — that field
+            // is mandatory on create and must remain visible in the designations list.
 
             if (
                 $designationIds === []

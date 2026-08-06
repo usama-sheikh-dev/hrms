@@ -8,7 +8,7 @@
             <tr>
                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employee')">
                     <div class="flex items-center gap-2">
-                        <span>{{ __('Employee') }}</span>
+                        <span>{{ __('Name') }}</span>
                         @if($this->getSortDirection('employee') === 'asc')
                             <i class="ri-arrow-up-s-line text-primary"></i>
                         @elseif($this->getSortDirection('employee') === 'desc')
@@ -95,7 +95,11 @@
                         @endif
                     </td>
                     <td class="align-middle">{{ $row->employee?->employeeType?->name ?? '—' }}</td>
-                    <td class="align-middle">{{ \App\Support\HrmsLeaveNature::displayForLeaveRequest($row) }}</td>
+                    <td class="align-middle">
+                        <span class="badge {{ \App\Support\HrmsLeaveNature::typeBadgeClassForLeaveRequest($row) }}">
+                            {{ \App\Support\HrmsLeaveNature::typeNameForLeaveRequest($row) }}
+                        </span>
+                    </td>
                     <td class="align-middle whitespace-nowrap">
                         <span class="badge {{ $badgeClass }}">{{ $st !== '' ? ucfirst($st) : '—' }}</span>
                     </td>
