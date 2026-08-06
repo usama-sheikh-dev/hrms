@@ -13,18 +13,13 @@
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
-            'wing' => 'Wing',
+            'employeeTypeId' => 'Employment type',
             'employeeTitle' => 'Designation',
             'employeeId' => 'Employee',
             'attendanceDate' => 'Date',
             'attendanceTypeId' => 'Status',
         ];
-    $formWireKey = md5(json_encode([
-        $this->data['wing'] ?? null,
-        $this->data['employeeTitle'] ?? null,
-        $this->data['employeeId'] ?? null,
-        $this->data['attendanceTypeId'] ?? null,
-    ]));
+    $formWireKey = $pageMode;
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>

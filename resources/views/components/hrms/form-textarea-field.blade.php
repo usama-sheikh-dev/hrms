@@ -8,7 +8,18 @@
     'colSpan' => 'col-span-12',
     'infoText' => null,
     'hideLabel' => false,
+    /** defer | blur | live — defer avoids Space/Backspace remorph wipe while typing */
+    'modelModifier' => 'defer',
 ])
+
+@php
+    $modifier = in_array($modelModifier, ['defer', 'blur', 'live'], true) ? $modelModifier : 'defer';
+    $wireModelDirective = match ($modifier) {
+        'live' => 'wire:model.live',
+        'blur' => 'wire:model.blur',
+        default => 'wire:model.defer',
+    };
+@endphp
 
 <div class="{{ $colSpan }}">
     @if(! $hideLabel && filled($label))
@@ -23,7 +34,7 @@
         </label>
     @endif
     <textarea
-        wire:model.live="{{ $wireModel }}"
+        {{ $wireModelDirective }}="{{ $wireModel }}"
         rows="{{ $rows }}"
         @if($hideLabel && ($placeholder || $label)) aria-label="{{ $placeholder ?: $label }}" @endif
         @if($placeholder) placeholder="{{ $placeholder }}" @endif

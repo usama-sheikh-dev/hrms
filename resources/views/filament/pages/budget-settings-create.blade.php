@@ -10,11 +10,7 @@
             'amount' => 'Amount',
             'dateFrom' => 'Date from',
         ];
-    $formWireKey = md5(json_encode([
-        $this->form['category'] ?? null,
-        $this->form['amount'] ?? null,
-        $this->form['dateFrom'] ?? null,
-    ]));
+    $formWireKey = 'create';
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-budget-settings-form'], $this->getPageClasses()))>

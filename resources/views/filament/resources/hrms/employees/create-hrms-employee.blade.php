@@ -6,15 +6,7 @@
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [];
-    $formWireKey = md5(json_encode([
-        $this->data['employeeTypeId'] ?? null,
-        $this->data['maritalStatus'] ?? null,
-        $this->data['spouseInService'] ?? null,
-        $this->data['dualNationality'] ?? null,
-        $this->data['firstTimePostingInNavttc'] ?? null,
-        $this->data['contractScheme'] ?? null,
-        $this->data['projectId'] ?? null,
-    ]));
+    $formWireKey = 'create';
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-employee-form'], $this->getPageClasses()))>
