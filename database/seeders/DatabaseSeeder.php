@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
             HrmsInactiveReasonsSeeder::class,
             HrmsQualificationsSeeder::class,
             PakistanDistrictsSeeder::class,
+            GilgitBaltistanDistrictsSeeder::class,
             HrmsAccommodationTypesSeeder::class,
             HrmsChargeTypesSeeder::class,
             HrmsAttendanceTypesSeeder::class,
