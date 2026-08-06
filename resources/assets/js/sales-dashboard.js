@@ -1414,13 +1414,8 @@ if (document.querySelector("#registration-trends")) {
           followCursor: false,
           theme: "light",
           style: { fontSize: "12px" },
-          // Keep the popup pinned in the plot so parent overflow cannot hide it under the card.
-          fixed: {
-            enabled: true,
-            position: "topRight",
-            offsetX: -8,
-            offsetY: 8,
-          },
+          // Follow the hovered month (same as Employees By Office) — do not pin topRight
+          // or the popup spills outside the card into the sidebar.
           onDatasetHover: { highlightDataSeries: true },
           y: {
             formatter: function (val) {

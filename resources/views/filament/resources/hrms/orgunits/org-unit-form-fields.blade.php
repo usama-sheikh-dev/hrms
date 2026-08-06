@@ -295,7 +295,7 @@
         errorKey="data.name"
         placeholder="Name"
         :maxlength="150"
-        :modelModifier="$record ? 'defer' : 'live'"
+        modelModifier="blur"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 

@@ -17,11 +17,7 @@
             'body' => 'Content',
             'status' => 'Status',
         ];
-    $formWireKey = md5(json_encode([
-        $this->data['category'] ?? null,
-        $this->data['status'] ?? null,
-        $this->data['title'] ?? null,
-    ]));
+    $formWireKey = $pageMode;
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-knowledge-article-form'], $this->getPageClasses()))>

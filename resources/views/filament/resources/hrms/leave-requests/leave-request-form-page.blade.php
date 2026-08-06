@@ -22,11 +22,7 @@
             'endDate' => 'To Date',
             'reason' => 'Reason / details',
         ];
-    $formWireKey = md5(json_encode([
-        $this->data['leaveTypeId'] ?? null,
-        $this->data['lfpSubType'] ?? null,
-        $this->data['employeeId'] ?? null,
-    ]));
+    $formWireKey = $pageMode;
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref'], $this->getPageClasses()))>
