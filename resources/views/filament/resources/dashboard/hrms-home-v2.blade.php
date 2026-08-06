@@ -268,7 +268,7 @@
                 #nvqf-dashboard-root #qab-performance-overview-table tbody td.text-center {
                     text-align: center !important;
                 }
-                /* Leave Trends: allow Apex tooltip above the plot; scroll legend / wide charts */
+                /* Leave Trends: scroll legend / wide charts; tooltip follows hover (not fixed topRight) */
                 #nvqf-dashboard-root .leave-trends-box {
                     overflow: visible !important;
                 }
@@ -294,11 +294,7 @@
                 }
                 #nvqf-dashboard-root .leave-trends-chart .apexcharts-tooltip {
                     z-index: 70 !important;
-                    opacity: 1 !important;
                     pointer-events: none;
-                }
-                #nvqf-dashboard-root .leave-trends-chart .apexcharts-tooltip.apexcharts-active {
-                    opacity: 1 !important;
                 }
                 #nvqf-dashboard-root .leave-trends-chart .apexcharts-xaxistooltip,
                 #nvqf-dashboard-root .leave-trends-chart .apexcharts-yaxistooltip {

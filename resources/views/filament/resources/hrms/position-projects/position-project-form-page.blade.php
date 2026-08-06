@@ -13,12 +13,7 @@
             'code' => 'Code',
             'name' => 'Name',
         ];
-    $formWireKey = md5(json_encode([
-        $this->data['code'] ?? null,
-        $this->data['name'] ?? null,
-        $this->data['status'] ?? null,
-        $pageMode,
-    ]));
+    $formWireKey = $pageMode;
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-position-project-form'], $this->getPageClasses()))>

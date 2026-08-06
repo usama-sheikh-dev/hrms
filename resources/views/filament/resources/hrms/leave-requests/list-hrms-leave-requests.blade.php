@@ -339,7 +339,7 @@
                     @endif
                 </p>
                 <textarea
-                    wire:model.live="reviewNote"
+                    wire:model.defer="reviewNote"
                     rows="3"
                     class="form-control mb-4"
                     placeholder="{{ $this->reviewAction === 'approve' ? 'Optional note' : 'Reason for rejection' }}"
@@ -362,7 +362,7 @@
                     Only pending requests can be cancelled; the status becomes cancelled. You may add an optional note for the record (employee, HR managers, or support).
                 </p>
                 <textarea
-                    wire:model.live="cancelNote"
+                    wire:model.defer="cancelNote"
                     rows="3"
                     class="form-control mb-4"
                     placeholder="Optional note (reason / reference)"

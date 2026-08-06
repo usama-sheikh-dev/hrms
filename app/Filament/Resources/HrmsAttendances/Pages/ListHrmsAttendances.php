@@ -56,6 +56,8 @@ class ListHrmsAttendances extends ListRecords
     /** @var mixed */
     public $importFile = null;
 
+    public bool $showImportModal = false;
+
     protected function getHeaderActions(): array
     {
         return [];
@@ -201,13 +203,32 @@ class ListHrmsAttendances extends ListRecords
         $this->dispatchFiltersReset();
     }
 
+    public function openImportModal(): void
+    {
+        abort_unless(HrmsAttendanceResource::canCreate(), 403);
+
+        $this->resetErrorBag('importFile');
+        $this->importFile = null;
+        $this->showImportModal = true;
+        $this->dispatch('attendance-import-reset-file');
+    }
+
+    public function closeImportModal(): void
+    {
+        $this->showImportModal = false;
+        $this->importFile = null;
+        $this->resetErrorBag('importFile');
+        $this->dispatch('attendance-import-reset-file');
+    }
+
     public function updatedImportFile(): void
     {
+        // File is chosen in the import modal; wait for explicit Import click.
         if ($this->importFile === null) {
             return;
         }
 
-        $this->importAttendance();
+        $this->resetErrorBag('importFile');
     }
 
     public function importAttendance(): void
@@ -236,6 +257,7 @@ class ListHrmsAttendances extends ListRecords
         $this->importFile = null;
         $this->dispatch('attendance-import-reset-file');
         $this->page = 1;
+        $this->showImportModal = false;
 
         if ($result->imported === 0 && $result->errors === []) {
             $this->dispatch('attendance-import-toast', type: 'error', message: __('No rows were imported.'));
