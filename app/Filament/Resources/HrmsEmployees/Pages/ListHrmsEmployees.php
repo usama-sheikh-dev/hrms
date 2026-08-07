@@ -304,6 +304,7 @@ class ListHrmsEmployees extends ListRecords
 
         foreach (HrmsDesignation::query()
             ->active()
+            ->withNonEmptyName()
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']) as $designation) {
@@ -316,7 +317,12 @@ class ListHrmsEmployees extends ListRecords
                 continue;
             }
 
-            $nameKey = mb_strtolower($name);
+            $label = trim(HrmsNavttcRoleLevels::designationDisplayName($designation));
+            if ($label === '') {
+                continue;
+            }
+
+            $nameKey = mb_strtolower($label);
             if (isset($seenNames[$nameKey])) {
                 continue;
             }
@@ -324,7 +330,7 @@ class ListHrmsEmployees extends ListRecords
 
             $options[] = [
                 'id' => (string) $designation->id,
-                'name' => HrmsNavttcRoleLevels::designationDisplayName($designation),
+                'name' => $label,
             ];
         }
 

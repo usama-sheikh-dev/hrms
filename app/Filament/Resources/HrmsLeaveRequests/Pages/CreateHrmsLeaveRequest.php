@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsLeaveRequests\Concerns\CalculatesLeavePeriodDays;
 use App\Filament\Resources\HrmsLeaveRequests\Concerns\NormalizesLeavePayload;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
+use App\Models\HrmsLeaveRequest;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsLeaveNature;
@@ -142,8 +143,10 @@ class CreateHrmsLeaveRequest extends CreateRecord
         }
 
         $user = auth()->user();
-        $displayName = $user?->name ?? $user?->email ?? 'HR';
-        $merged['recordedByName'] = $displayName;
+        $displayName = HrmsLeaveRequest::formatDisplayRecordedByName(
+            (string) ($user?->name ?? $user?->email ?? 'HR')
+        );
+        $merged['recordedByName'] = $displayName !== '' ? $displayName : 'HR';
 
         $attachment = $merged['supportingDocument'] ?? null;
         unset($merged['supportingDocument'], $merged['existingAttachmentPath'], $merged['existingAttachmentName']);

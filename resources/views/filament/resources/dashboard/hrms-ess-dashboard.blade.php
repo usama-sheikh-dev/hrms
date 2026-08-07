@@ -78,7 +78,7 @@
                                 @forelse($recentLeave as $req)
                                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                         <td class="font-medium">{{ $req['typeName'] }}</td>
-                                        <td class="text-sm">{{ $req['startDate'] }} → {{ $req['endDate'] }}</td>
+                                        <td class="text-sm whitespace-nowrap">{{ $req['dateRange'] ?? (($req['startDate'] ?? '—').' → '.($req['endDate'] ?? '—')) }}</td>
                                         <td class="text-end text-sm tabular-nums">{{ $req['totalDays'] }}</td>
                                         <td>
                                             <x-hrms.status-badge :status="$req['status'] ?? 'approved'" domain="leave" />

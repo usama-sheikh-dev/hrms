@@ -1246,30 +1246,40 @@ if (document.querySelector("#registration-trends")) {
   }
 
   function getLeaveTrendsChartColors(count) {
-    var palette = [1, 4, 3, 5, 2, 6, 1, 4, 3, 5];
-    var fallbacks = [
-      "92, 103, 247",
-      "245, 158, 11",
-      "16, 185, 129",
-      "236, 72, 153",
-      "47, 71, 152",
-      "239, 68, 68",
+    // Distinct colors for every leave type (no repeating palette slots).
+    var uniqueRgb = [
+      "47, 71, 152",    // Casual — navy
+      "245, 158, 11",   // Sick — amber
+      "16, 185, 129",   // Annual — emerald
+      "236, 72, 153",   // Emergency — pink
+      "92, 103, 247",   // Full Pay — indigo
+      "239, 68, 68",    // Half Pay — red
+      "14, 165, 233",   // EOL — sky
+      "168, 85, 247",   // R&R — violet
+      "234, 179, 8",    // Not Due — yellow
+      "249, 115, 22",   // Maternity — orange
+      "20, 184, 166",   // Paternity — teal
+      "217, 70, 239",   // Ex-Pakistan — fuchsia
+      "100, 116, 139",  // Disability — slate
+      "59, 130, 246",   // spare — blue
+      "132, 204, 22",   // spare — lime
+      "190, 24, 93",    // spare — rose
     ];
     var colors = [];
     for (var i = 0; i < count; i++) {
-      var slot = palette[i % palette.length];
-      var fallback = fallbacks[i % fallbacks.length];
-      colors.push("rgb(" + getNvqfPaletteRgb(slot, fallback) + ")");
+      colors.push("rgb(" + uniqueRgb[i % uniqueRgb.length] + ")");
     }
     return colors;
   }
 
   function leaveTrendsHasData(leaveData) {
-    var series = filterLeaveTrendsSeries((leaveData && leaveData.series) || []);
+    var series = (leaveData && leaveData.series) || [];
     return series.length > 0;
   }
 
   function filterLeaveTrendsSeries(series) {
+    // Kept for callers that want "only types with activity"; Leave Trends chart
+    // now shows the full catalog (including zeros).
     return (series || []).filter(function (item) {
       var data = (item && item.data) || [];
       var total = 0;
@@ -1280,6 +1290,27 @@ if (document.querySelector("#registration-trends")) {
     });
   }
 
+  /**
+   * Compact Leave Trends x-axis labels so 12 months fit the card (no scrollbar).
+   * Uses short year: "Jan '26". Full "Mon YYYY" stays in the tooltip.
+   */
+  function formatLeaveTrendAxisLabels(labels) {
+    return (labels || []).map(function (label) {
+      var text = String(label || "").trim();
+      var monthYear = text.match(/^([A-Za-z]{3})\s+(20\d{2})$/);
+      if (!monthYear) {
+        return text;
+      }
+
+      return monthYear[1] + " '" + monthYear[2].slice(2);
+    });
+  }
+
+  /**
+   * Leave Trends / QAB Performance Overview chart.
+   * HRMS Leave Trends is shared across Admin, Director, AD-I, and AD-II via the same
+   * #qab-performance-overview-chart node — keep behaviour here, not in role forks.
+   */
   window.initQabPerformanceOverviewChart = function () {
     if (typeof ApexCharts === "undefined") return;
 
@@ -1311,8 +1342,10 @@ if (document.querySelector("#registration-trends")) {
       chartElement.getAttribute("data-leave-trends") === "1";
 
     if (isLeaveTrends) {
-      var leaveLabels = overviewData.labels || [];
-      var leaveSeriesRaw = filterLeaveTrendsSeries(overviewData.series || []);
+      var leaveLabelsRaw = overviewData.labels || [];
+      var leaveLabels = formatLeaveTrendAxisLabels(leaveLabelsRaw);
+      // Show every leave type from the catalog (zeros included), not only types with requests.
+      var leaveSeriesRaw = overviewData.series || [];
       if (!leaveSeriesRaw.length) {
         renderChartEmptyState(chartElement, 360);
         return;
@@ -1332,24 +1365,26 @@ if (document.querySelector("#registration-trends")) {
         };
       });
 
-      // Widen the plot when many leave categories / months crowd the columns.
       var categoryCount = Math.max(leaveLabels.length, 1);
       var seriesCount = leaveSeries.length;
-      var minGroupWidth = Math.max(48, seriesCount * 14);
-      var neededWidth = Math.max(chartElement.clientWidth || 0, categoryCount * minGroupWidth + 80);
-      var useHorizontalScroll = neededWidth > (chartElement.clientWidth || neededWidth);
-      var legendNeedsScroll = seriesCount > 6;
-      var chartHeight = baseHeight + (legendNeedsScroll ? 28 : 0);
+      var legendNeedsScroll = seriesCount > 5;
+
+      // Always fit the card width — never expand / never horizontal scroll.
+      var rotateLabels = categoryCount > 4;
+      var chartHeight =
+        baseHeight + (legendNeedsScroll ? 48 : 0) + (rotateLabels ? 28 : 8);
 
       var leaveOptions = {
         series: leaveSeries,
         chart: {
           type: "bar",
           height: chartHeight,
-          width: useHorizontalScroll ? neededWidth : "100%",
+          width: "100%",
           parentHeightOffset: 0,
           toolbar: { show: false },
           fontFamily: "Helvetica, Arial, sans-serif",
+          redrawOnParentResize: true,
+          redrawOnWindowResize: true,
           animations: {
             enabled: true,
             easing: "easeinout",
@@ -1359,8 +1394,8 @@ if (document.querySelector("#registration-trends")) {
         plotOptions: {
           bar: {
             horizontal: false,
-            columnWidth: seriesCount > 4 ? "72%" : "55%",
-            borderRadius: 6,
+            columnWidth: seriesCount > 4 ? "78%" : categoryCount >= 10 ? "70%" : "55%",
+            borderRadius: 4,
             borderRadiusApplication: "end",
           },
         },
@@ -1370,14 +1405,26 @@ if (document.querySelector("#registration-trends")) {
         grid: {
           borderColor: "rgba(167, 180, 201 ,0.2)",
           strokeDashArray: 4,
-          padding: { top: 10, right: 10, bottom: 4, left: 10 },
+          padding: {
+            top: 8,
+            right: 4,
+            bottom: rotateLabels ? 8 : 4,
+            left: 4,
+          },
         },
         xaxis: buildNvqfTrendChartXaxisOptions(leaveLabels, {
           labels: {
-            rotate: -45,
-            trim: true,
-            hideOverlappingLabels: true,
-            maxHeight: 120,
+            rotate: rotateLabels ? -45 : 0,
+            rotateAlways: rotateLabels,
+            trim: false,
+            hideOverlappingLabels: false,
+            maxHeight: rotateLabels ? 72 : 36,
+            style: {
+              colors: "#8c9097",
+              fontSize: categoryCount >= 10 ? "9px" : "10px",
+              fontWeight: 600,
+              cssClass: "apexcharts-xaxis-label",
+            },
           },
         }),
         yaxis: {
@@ -1399,13 +1446,12 @@ if (document.querySelector("#registration-trends")) {
           show: true,
           position: "top",
           horizontalAlign: "center",
-          fontSize: "11px",
+          fontSize: "10px",
           fontWeight: 600,
           labels: { colors: "#74767c" },
           markers: { width: 8, height: 8, radius: 12, strokeWidth: 0 },
-          itemMargin: { horizontal: 8, vertical: 2 },
-          // Apex will wrap; CSS caps height and enables scroll when categories overflow.
-          height: legendNeedsScroll ? 56 : undefined,
+          itemMargin: { horizontal: 6, vertical: 2 },
+          height: legendNeedsScroll ? 72 : undefined,
         },
         tooltip: {
           enabled: true,
@@ -1414,27 +1460,75 @@ if (document.querySelector("#registration-trends")) {
           followCursor: false,
           theme: "light",
           style: { fontSize: "12px" },
-          // Follow the hovered month (same as Employees By Office) — do not pin topRight
-          // or the popup spills outside the card into the sidebar.
           onDatasetHover: { highlightDataSeries: true },
-          y: {
-            formatter: function (val) {
-              var n = typeof val === "number" ? val : parseFloat(val);
-              return (isNaN(n) ? 0 : Math.round(n)).toLocaleString();
-            },
+          custom: function (opts) {
+            var dataPointIndex =
+              opts && typeof opts.dataPointIndex === "number"
+                ? opts.dataPointIndex
+                : -1;
+            var series = (opts && opts.series) || [];
+            var w = opts && opts.w;
+            var title =
+              dataPointIndex >= 0 && leaveLabelsRaw[dataPointIndex]
+                ? String(leaveLabelsRaw[dataPointIndex])
+                : leaveLabels[dataPointIndex] || "";
+
+            var rows = [];
+            for (var i = 0; i < series.length; i++) {
+              var raw = series[i] && series[i][dataPointIndex];
+              var n = typeof raw === "number" ? raw : parseFloat(raw);
+              if (isNaN(n) || n === 0) {
+                continue;
+              }
+              var name =
+                (w &&
+                  w.globals &&
+                  w.globals.seriesNames &&
+                  w.globals.seriesNames[i]) ||
+                (leaveSeries[i] && leaveSeries[i].name) ||
+                "";
+              var color =
+                (w &&
+                  w.globals &&
+                  w.globals.colors &&
+                  w.globals.colors[i]) ||
+                leaveColors[i] ||
+                "#64748b";
+              rows.push(
+                '<div class="apexcharts-tooltip-series-group apexcharts-active" style="order: 1; display: flex; align-items: center;">' +
+                  '<span class="apexcharts-tooltip-marker" style="background-color: ' +
+                  color +
+                  ';"></span>' +
+                  '<div class="apexcharts-tooltip-text" style="font-family: Helvetica, Arial, sans-serif; font-size: 12px;">' +
+                  '<div class="apexcharts-tooltip-y-group">' +
+                  '<span class="apexcharts-tooltip-text-y-label">' +
+                  name +
+                  ": </span>" +
+                  '<span class="apexcharts-tooltip-text-y-value">' +
+                  Math.round(n).toLocaleString() +
+                  "</span>" +
+                  "</div></div></div>"
+              );
+            }
+
+            if (!rows.length) {
+              return "";
+            }
+
+            return (
+              '<div class="apexcharts-tooltip-title" style="font-family: Helvetica, Arial, sans-serif; font-size: 12px;">' +
+              title +
+              "</div>" +
+              rows.join("")
+            );
           },
         },
       };
 
-      // Scroll wrapper so wide charts / long legends stay readable without clipping tooltips.
       var scrollHost = document.getElementById("qab-performance-overview-chart-view");
       if (scrollHost) {
         scrollHost.classList.add("leave-trends-chart-scroll");
-        if (useHorizontalScroll) {
-          scrollHost.classList.add("leave-trends-chart-scroll--x");
-        } else {
-          scrollHost.classList.remove("leave-trends-chart-scroll--x");
-        }
+        scrollHost.classList.remove("leave-trends-chart-scroll--x");
       }
 
       window.qabPerformanceOverviewChart = new ApexCharts(chartElement, leaveOptions);
@@ -2604,6 +2698,11 @@ if (document.querySelector("#registration-trends")) {
 
     chartElement.innerHTML = "";
     var chartHeight = getRegistrationAdminWidgetChartHeight(chartElement);
+    // Semi-donut: keep enough bottom space so "Total" + count are not clipped
+    // (shared Gender card for Admin / Director / AD-I / AD-II).
+    var bottomPad = Math.min(-72, Math.round(chartHeight * -0.32));
+    var centerLabel =
+      chartElement.getAttribute("data-center-label") || "Total";
     var options = {
       series: [registration, affiliation, pending],
       labels: ["Male", "Female", "Others"],
@@ -2614,6 +2713,7 @@ if (document.querySelector("#registration-trends")) {
         toolbar: { show: false },
         offsetX: 0,
         offsetY: 0,
+        parentHeightOffset: 0,
       },
       dataLabels: {
         enabled: false,
@@ -2633,33 +2733,37 @@ if (document.querySelector("#registration-trends")) {
         pie: {
           startAngle: -90,
           endAngle: 90,
-          offsetY: 20,
+          offsetY: 8,
           expandOnClick: false,
           donut: {
-            size: "80%",
+            size: "78%",
             background: "transparent",
             labels: {
               show: true,
+              // Apex uses name/value for the center Total label + count.
+              // Keep them visible so AD-I / AD-II / Admin all show "Total".
               name: {
                 show: true,
-                fontSize: "20px",
+                fontSize: "13px",
+                fontWeight: 600,
                 color: "#495057",
-                offsetY: -25,
+                offsetY: -6,
               },
               value: {
                 show: true,
-                fontSize: "15px",
-                color: undefined,
-                offsetY: -20,
-                formatter: function (val) {
-                  return val + "%";
+                fontSize: "20px",
+                fontWeight: 700,
+                color: "#212529",
+                offsetY: 2,
+                formatter: function () {
+                  return Number(total).toLocaleString();
                 },
               },
               total: {
                 show: true,
                 showAlways: true,
-                label: "Total",
-                fontSize: "22px",
+                label: centerLabel,
+                fontSize: "13px",
                 fontWeight: 600,
                 color: "#495057",
                 formatter: function () {
@@ -2672,7 +2776,10 @@ if (document.querySelector("#registration-trends")) {
       },
       grid: {
         padding: {
-          bottom: -140,
+          top: 4,
+          right: 8,
+          left: 8,
+          bottom: bottomPad,
         },
       },
       tooltip: {

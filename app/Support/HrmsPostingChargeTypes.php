@@ -113,6 +113,10 @@ final class HrmsPostingChargeTypes
             if (! $designation) {
                 return;
             }
+            $name = trim((string) $designation->name);
+            if ($name === '') {
+                return;
+            }
             $id = (string) $designation->getKey();
             if (isset($seenIds[$id])) {
                 return;
@@ -120,7 +124,7 @@ final class HrmsPostingChargeTypes
             $seenIds[$id] = true;
             $options[] = [
                 'id' => $id,
-                'name' => (string) $designation->name,
+                'name' => $name,
             ];
         };
 
