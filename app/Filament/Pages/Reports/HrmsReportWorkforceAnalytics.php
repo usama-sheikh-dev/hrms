@@ -188,36 +188,60 @@ class HrmsReportWorkforceAnalytics extends Page
 
     public function updatedOfficeType(): void
     {
+        if ($this->officeType !== HrmsOfficeScope::REGIONAL_OFFICE) {
+            $this->orgRegionalOfficeFilters = [];
+        }
+
+        if ($this->officeType !== HrmsOfficeScope::SUB_OFFICE) {
+            $this->orgSubOfficeFilters = [];
+        }
+
+        $this->clearDrillDownSelections();
+        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgRegionalOfficeFilters(): void
     {
+        $this->clearDrillDownSelections();
+        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgSubOfficeFilters(): void
     {
+        $this->clearDrillDownSelections();
+        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgWingFilters(): void
     {
+        $this->orgSectionFilters = [];
+        $this->orgSubSection1Filters = [];
+        $this->orgSubSection2Filters = [];
+        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgSectionFilters(): void
     {
+        $this->orgSubSection1Filters = [];
+        $this->orgSubSection2Filters = [];
+        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgSubSection1Filters(): void
     {
+        $this->orgSubSection2Filters = [];
+        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgSubSection2Filters(): void
     {
+        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
@@ -233,6 +257,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
     public function updatedAppointmentModeFilters(): void
     {
+        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
@@ -322,15 +347,19 @@ class HrmsReportWorkforceAnalytics extends Page
 
         $this->tableSearch = trim($this->searchInput);
         $this->appliedOfficeType = $this->officeType;
-        $this->appliedOrgRegionalOfficeFilters = $this->orgRegionalOfficeFilters;
-        $this->appliedOrgSubOfficeFilters = $this->orgSubOfficeFilters;
+        $this->appliedOrgRegionalOfficeFilters = $this->officeType === HrmsOfficeScope::REGIONAL_OFFICE
+            ? $this->orgRegionalOfficeFilters
+            : [];
+        $this->appliedOrgSubOfficeFilters = $this->officeType === HrmsOfficeScope::SUB_OFFICE
+            ? $this->orgSubOfficeFilters
+            : [];
         $this->appliedOrgWingFilters = $this->orgWingFilters;
         $this->appliedOrgSectionFilters = $this->orgSectionFilters;
         $this->appliedOrgSubSection1Filters = $this->orgSubSection1Filters;
         $this->appliedOrgSubSection2Filters = $this->orgSubSection2Filters;
         $this->appliedDesignationFilters = $this->designationFilters;
         $this->appliedBpsBandFilters = $this->bpsBandFilters;
-        $this->appliedAppointmentModeFilters = $this->appointmentModeFilters;
+        $this->appliedAppointmentModeFilters = $this->clampAppointmentModeFilters($this->appointmentModeFilters);
         $this->appliedGenderFilters = $this->genderFilters;
         $this->appliedQualificationFilters = $this->qualificationFilters;
         $this->appliedStatusFilters = $this->statusFilters;
@@ -465,7 +494,7 @@ class HrmsReportWorkforceAnalytics extends Page
                 'domicileDistrict',
             ]);
 
-        HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query);
+        HrmsAdPortalAccess::constrainEmployeesQuery($query);
 
         if ($this->appliedOfficeType !== '') {
             HrmsEmployeeReportFilterCatalog::applyOfficeTypeFilter($query, $this->appliedOfficeType);
@@ -725,7 +754,7 @@ class HrmsReportWorkforceAnalytics extends Page
                 'orgSubSection1',
                 'orgSubSection2',
             ])
-            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query))
+            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQuery($query))
             ->find($this->detailEmployeeId);
     }
 
@@ -788,6 +817,27 @@ class HrmsReportWorkforceAnalytics extends Page
         return $this->drillDownActiveCount() > 0;
     }
 
+    /**
+     * Drop employment-type codes the current portal cannot manage.
+     *
+     * @param  list<string>  $filters
+     * @return list<string>
+     */
+    protected function clampAppointmentModeFilters(array $filters): array
+    {
+        $allowed = HrmsAdPortalAccess::managedEmploymentTypeCodes(auth()->user());
+        if ($allowed === null) {
+            return array_values(array_map('strval', $filters));
+        }
+
+        $allowedLookup = array_fill_keys($allowed, true);
+
+        return array_values(array_filter(
+            array_map('strval', $filters),
+            static fn (string $code): bool => isset($allowedLookup[$code]),
+        ));
+    }
+
     protected function drillDownActiveCount(): int
     {
         return count($this->orgRegionalOfficeFilters)
@@ -812,23 +862,41 @@ class HrmsReportWorkforceAnalytics extends Page
     protected function getViewData(): array
     {
         $officeType = $this->officeType;
+        $showRegionalOffice = $officeType === HrmsOfficeScope::REGIONAL_OFFICE;
+        $showSubOffice = $officeType === HrmsOfficeScope::SUB_OFFICE;
 
-        // All filters visible at once — options stay independent (any combination works).
-        $regionalOptions = HrmsEmployeeReportFilterCatalog::orgRegionalOfficeOptions();
-        $subOfficeOptions = HrmsEmployeeReportFilterCatalog::orgSubOfficeOptions();
+        $regionalOptions = $showRegionalOffice
+            ? HrmsEmployeeReportFilterCatalog::orgRegionalOfficeOptions()
+            : [];
+        $subOfficeOptions = $showSubOffice
+            ? HrmsEmployeeReportFilterCatalog::orgSubOfficeOptions()
+            : [];
 
         $wingOptions = $officeType !== ''
             ? HrmsEmployeeReportFilterCatalog::orgWingOptionsForOfficeType(
                 $officeType,
-                $this->orgRegionalOfficeFilters,
-                $this->orgSubOfficeFilters,
+                $showRegionalOffice ? $this->orgRegionalOfficeFilters : [],
+                $showSubOffice ? $this->orgSubOfficeFilters : [],
             )
             : HrmsEmployeeReportFilterCatalog::orgWingOptions();
 
-        $sectionOptions = HrmsEmployeeReportFilterCatalog::orgSectionOptions();
-        $ddOptions = HrmsEmployeeReportFilterCatalog::orgSubSection1Options();
-        $adOptions = HrmsEmployeeReportFilterCatalog::orgSubSection2Options();
-        $designationOptions = HrmsEmployeeReportFilterCatalog::designationOptions();
+        $sectionOptions = HrmsEmployeeReportFilterCatalog::orgSectionOptions($this->orgWingFilters);
+
+        $sectionIdsForCascade = $this->orgSectionFilters !== []
+            ? HrmsEmployeeReportFilterCatalog::expandOrgSectionIds($this->orgSectionFilters)
+            : [];
+        $ddOptions = HrmsEmployeeReportFilterCatalog::orgSubSection1Options(
+            $sectionIdsForCascade !== [] ? array_map('strval', $sectionIdsForCascade) : [],
+        );
+        $adOptions = HrmsEmployeeReportFilterCatalog::orgSubSection2Options($this->orgSubSection1Filters);
+
+        $designationOptions = HrmsEmployeeReportFilterCatalog::designationOptionsForAnalyticsFilters(
+            $this->orgWingFilters,
+            $this->orgSectionFilters,
+            $this->orgSubSection1Filters,
+            $this->orgSubSection2Filters,
+            $this->appointmentModeFilters,
+        );
 
         return [
             'officeTypeOptions' => HrmsOfficeScope::postingDropdownOptions(),
@@ -840,7 +908,7 @@ class HrmsReportWorkforceAnalytics extends Page
             'orgSubSection2Options' => $adOptions,
             'designationOptions' => $designationOptions,
             'bpsBandOptions' => HrmsEmployeeReportFilterCatalog::bpsBandOptions(),
-            'appointmentModeOptions' => HrmsEmployeeReportFilterCatalog::appointmentModeOptions(),
+            'appointmentModeOptions' => HrmsEmployeeReportFilterCatalog::appointmentModeOptions(auth()->user()),
             'genderCheckboxOptions' => [],
             'qualificationOptions' => HrmsEmployeeReportFilterCatalog::qualificationOptions(),
             'statusCheckboxOptions' => array_values(array_filter(

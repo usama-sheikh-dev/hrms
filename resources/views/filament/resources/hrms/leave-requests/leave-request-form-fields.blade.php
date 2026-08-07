@@ -1,6 +1,5 @@
 @php
     use App\Models\HrmsEmployee;
-    use App\Support\HrmsAdPortalAccess;
     use App\Support\HrmsLeaveAccess;
     use App\Support\HrmsLeaveNature;
 
@@ -10,7 +9,7 @@
     $employeeQuery = HrmsEmployee::query()
         ->where('isActive', true)
         ->where('status', 'active');
-    HrmsAdPortalAccess::constrainEmployeesQuery($employeeQuery);
+    // Leave is AD-II’s module for the whole workforce — same visibility as Admin.
 
     $employeeOptions = $employeeQuery
         ->orderBy('fullName')

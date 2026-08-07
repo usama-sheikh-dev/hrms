@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsLeaveRequests\Tables;
 
+use App\Models\HrmsLeaveRequest;
 use App\Support\Hrms;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -27,14 +28,17 @@ class HrmsLeaveRequestsTable
                     ->label('Type')
                     ->placeholder('—'),
                 TextColumn::make('startDate')
-                    ->label('From')
-                    ->date(),
-                TextColumn::make('endDate')
-                    ->label('To')
-                    ->date(),
+                    ->label('Date')
+                    ->formatStateUsing(fn ($state, HrmsLeaveRequest $record): string => $record->displayDateRange())
+                    ->sortable(),
                 TextColumn::make('totalDays')
                     ->label('Days')
                     ->alignEnd(),
+                TextColumn::make('reason')
+                    ->label('Reason')
+                    ->formatStateUsing(fn ($state, HrmsLeaveRequest $record): string => $record->displayReason() ?: '—')
+                    ->wrap()
+                    ->toggleable(),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge(),

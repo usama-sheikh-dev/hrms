@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\HrmsNavttcRoleLevels;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -113,6 +114,55 @@ class HrmsDesignation extends Model
     }
 
     /**
+     * Exclude blank / whitespace-only designation names from dropdowns and filters.
+     */
+    public function scopeWithNonEmptyName($query)
+    {
+        return $query
+            ->whereNotNull('name')
+            ->whereRaw("TRIM(name) <> ''");
+    }
+
+    /**
+     * Map designations to reusable-dropdown options, skipping empty labels.
+     *
+     * @param  iterable<int, self>  $designations
+     * @return list<array{id: string, name: string}>
+     */
+    public static function toFilterOptions(iterable $designations, bool $uniqueByName = true): array
+    {
+        $options = [];
+        $seenNames = [];
+
+        foreach ($designations as $designation) {
+            $name = trim((string) ($designation->name ?? ''));
+            if ($name === '') {
+                continue;
+            }
+
+            $label = trim(HrmsNavttcRoleLevels::designationDisplayName($designation));
+            if ($label === '') {
+                continue;
+            }
+
+            if ($uniqueByName) {
+                $nameKey = mb_strtolower($label);
+                if (isset($seenNames[$nameKey])) {
+                    continue;
+                }
+                $seenNames[$nameKey] = true;
+            }
+
+            $options[] = [
+                'id' => (string) $designation->id,
+                'name' => $label,
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
      * Designation options filtered by employment type (and optional project / SPPS).
      * Unique by name so duplicate catalog rows (e.g. Regular + Deputation copies) do not appear twice.
      * Membership is driven by the designation↔type pivot (Create/Edit sync this).
@@ -132,6 +182,7 @@ class HrmsDesignation extends Model
 
         return static::query()
             ->active()
+            ->withNonEmptyName()
             ->whereHas(
                 'employeeTypes',
                 fn ($q) => $q->where('hrms_employee_types.id', $typeId),
@@ -147,7 +198,8 @@ class HrmsDesignation extends Model
             ->orderBy('id')
             ->orderBy('payScaleGrade')
             ->orderBy('name')
-            ->get(['id', 'name', 'payScaleGrade'])
+            ->get(['id', 'name', 'payScaleGrade', 'roleLevelCode', 'orgSubSection2Id'])
+            ->filter(fn (self $designation): bool => trim((string) $designation->name) !== '')
             ->unique(fn (self $designation): string => mb_strtolower(trim((string) $designation->name)))
             ->sortBy([
                 fn (self $designation): string => (string) ($designation->payScaleGrade ?? ''),

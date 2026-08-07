@@ -16,28 +16,41 @@
 
 @php
     use App\Models\HrmsInactiveReason;
+    use App\Support\HrmsOfficeScope;
 
     $showInactiveReasons = in_array('inactive', $this->statusFilters ?? [], true);
     $inactiveReasonOptions = $inactiveReasonCheckboxOptions !== []
         ? $inactiveReasonCheckboxOptions
         : HrmsInactiveReason::checkboxOptions();
 
-    // Fixed filter order — Inactive reason is rendered separately (avoids Livewire morph reuse).
-    $allDropdowns = [
-        [
+    $officeType = (string) ($this->officeType ?? '');
+    $showRegionalOffice = $officeType === HrmsOfficeScope::REGIONAL_OFFICE;
+    $showSubOffice = $officeType === HrmsOfficeScope::SUB_OFFICE;
+
+    // Fixed filter order — Regional / Sub office are conditional on Office type.
+    $allDropdowns = [];
+
+    if ($showRegionalOffice) {
+        $allDropdowns[] = [
             'label' => __('Regional office'),
             'wireModel' => 'orgRegionalOfficeFilters',
             'options' => $orgRegionalOfficeOptions,
             'placeholder' => __('All regional offices'),
             'searchPlaceholder' => __('Search regional offices...'),
-        ],
-        [
+        ];
+    }
+
+    if ($showSubOffice) {
+        $allDropdowns[] = [
             'label' => __('Sub office'),
             'wireModel' => 'orgSubOfficeFilters',
             'options' => $orgSubOfficeOptions,
             'placeholder' => __('All sub offices'),
             'searchPlaceholder' => __('Search sub offices...'),
-        ],
+        ];
+    }
+
+    $allDropdowns = array_merge($allDropdowns, [
         [
             'label' => __('Wing / DG'),
             'wireModel' => 'orgWingFilters',
@@ -101,7 +114,7 @@
             'placeholder' => __('All education / qualifications'),
             'searchPlaceholder' => __('Search education...'),
         ],
-    ];
+    ]);
 @endphp
 
 <div class="hrms-workforce-analytics-filters">
@@ -120,7 +133,28 @@
                 />
 
                 @foreach($allDropdowns as $dropdown)
-                    <div wire:key="ea-filter-{{ $dropdown['wireModel'] }}">
+                    @php
+                        // Remount Alpine when cascade parents or option catalogs change.
+                        $optionsKey = md5(json_encode($dropdown['options'] ?? []));
+                        $cascadeKey = match ($dropdown['wireModel']) {
+                            'orgWingFilters' => $officeType.'|'.md5(json_encode([
+                                $this->orgRegionalOfficeFilters ?? [],
+                                $this->orgSubOfficeFilters ?? [],
+                            ])),
+                            'orgSectionFilters' => md5(json_encode($this->orgWingFilters ?? [])),
+                            'orgSubSection1Filters' => md5(json_encode($this->orgSectionFilters ?? [])),
+                            'orgSubSection2Filters' => md5(json_encode($this->orgSubSection1Filters ?? [])),
+                            'designationFilters' => md5(json_encode([
+                                $this->orgWingFilters ?? [],
+                                $this->orgSectionFilters ?? [],
+                                $this->orgSubSection1Filters ?? [],
+                                $this->orgSubSection2Filters ?? [],
+                                $this->appointmentModeFilters ?? [],
+                            ])),
+                            default => $officeType,
+                        };
+                    @endphp
+                    <div wire:key="ea-filter-{{ $dropdown['wireModel'] }}-{{ $cascadeKey }}-{{ $optionsKey }}">
                         <x-hrms.list-filter-multiselect
                             :options="$dropdown['options']"
                             :wireModel="$dropdown['wireModel']"

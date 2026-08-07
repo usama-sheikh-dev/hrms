@@ -117,6 +117,53 @@ final class HrmsFyBudgetService
     }
 
     /**
+     * Update an existing budget row, then re-sync which row is active for that category.
+     */
+    public static function updateBudget(
+        HrmsFyBudget $budget,
+        string $category,
+        mixed $budgetAllocated,
+        Carbon|string $effectiveFrom,
+        mixed $reappropriation = 0,
+        ?Carbon $on = null,
+    ): HrmsFyBudget {
+        $effective = $effectiveFrom instanceof Carbon
+            ? $effectiveFrom->copy()->startOfDay()
+            : Carbon::parse(self::normalizeDateInput((string) $effectiveFrom))->startOfDay();
+
+        $asOf = ($on ?? Carbon::today())->copy()->startOfDay();
+        $fy = self::pakistanFy($effective);
+        $amount = HrmsBudgetCalculator::toFloat($budgetAllocated);
+        $reapp = HrmsBudgetCalculator::toFloat($reappropriation);
+        $previousCategory = (string) $budget->category;
+
+        return DB::transaction(function () use ($budget, $category, $fy, $effective, $amount, $reapp, $asOf, $previousCategory): HrmsFyBudget {
+            $payload = [
+                'category' => $category,
+                'fyKey' => $fy['key'],
+                'fyStartDate' => $fy['start']->toDateString(),
+                'fyEndDate' => $fy['end']->toDateString(),
+                'budgetAllocatedForTheFy' => $amount,
+                'reappropriation' => $reapp,
+            ];
+
+            if (Schema::hasColumn('hrms_fy_budgets', 'effectiveFrom')) {
+                $payload['effectiveFrom'] = $effective->toDateString();
+            }
+
+            $budget->fill($payload);
+            $budget->save();
+
+            self::syncActiveForCategory($category, $asOf);
+            if ($previousCategory !== $category) {
+                self::syncActiveForCategory($previousCategory, $asOf);
+            }
+
+            return $budget->fresh() ?? $budget;
+        });
+    }
+
+    /**
      * Create a budget for a category. The previous budget is deactivated only once
      * this row's effectiveFrom date has arrived (latest applicable wins).
      */

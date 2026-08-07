@@ -13,17 +13,21 @@ final class HrmsAttendanceFormOptions
 {
     /**
      * Employment types for the manual attendance cascade.
+     * AD-II owns Attendance for the whole workforce — show every listed type.
      *
      * @return list<array{id: int|string, name: string}>
      */
     public static function employmentTypeOptions(): array
     {
-        $map = HrmsAdPortalAccess::employmentTypeSelectOptions();
-
-        return collect($map)
-            ->map(fn (string $name, int|string $id): array => [
-                'id' => (int) $id,
-                'name' => $name,
+        return HrmsEmployeeType::query()
+            ->active()
+            ->listed()
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (HrmsEmployeeType $type): array => [
+                'id' => (int) $type->id,
+                'name' => (string) $type->formLabel,
             ])
             ->values()
             ->all();
@@ -84,7 +88,7 @@ final class HrmsAttendanceFormOptions
             ->where('status', 'active')
             ->where('employeeTypeId', $typeId);
 
-        HrmsAdPortalAccess::constrainEmployeesQuery($query);
+        // Attendance is AD-II’s module for all employment types — do not apply AD type ownership.
 
         self::constrainEmployeesByEmploymentTypeAndDesignation($query, $typeId, $designationName);
 

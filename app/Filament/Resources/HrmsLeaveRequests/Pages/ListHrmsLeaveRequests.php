@@ -10,7 +10,6 @@ use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Models\HrmsLeaveRequest;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
 use App\Support\Hrms;
-use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsLeaveNature;
 use App\Support\HrmsOrganogram;
@@ -213,13 +212,7 @@ class ListHrmsLeaveRequests extends ListRecords
                 $query->whereRaw('1 = 0');
             }
         } else {
-            $typeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes($user);
-            if ($typeCodes !== null) {
-                $query->whereHas(
-                    'employee.employeeType',
-                    fn ($q) => $q->whereIn('hrms_employee_types.code', $typeCodes),
-                );
-            }
+            // Leave Management (AD-II): all employees — same as Admin / Attendance.
         }
 
         $query->where('status', 'approved');

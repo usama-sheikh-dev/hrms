@@ -44,14 +44,12 @@
                                 <x-hrms.detail-field :label="__('Status')">
                                     <span class="{{ $badgeClass }}">{{ ucfirst($status ?: '—') }}</span>
                                 </x-hrms.detail-field>
-                                <x-hrms.detail-field :label="__('From date')">
-                                    {{ $leave->startDate?->format('M j, Y') ?? '—' }}
-                                </x-hrms.detail-field>
-                                <x-hrms.detail-field :label="__('To date')">
-                                    {{ $leave->endDate?->format('M j, Y') ?? '—' }}
+                                <x-hrms.detail-field :label="__('Leave dates')">
+                                    {{ $leave->displayDateRange() }}
                                 </x-hrms.detail-field>
                                 <x-hrms.detail-field :label="__('Period of leave (days)')" :value="filled($leave->totalDays) ? (string) $leave->totalDays : null" />
-                                <x-hrms.detail-field :label="__('Reason / details')" col-span="2">{{ $leave->reason ?: '—' }}</x-hrms.detail-field>
+                                @php $reasonText = $leave->displayReason(); @endphp
+                                <x-hrms.detail-field :label="__('Reason / details')" col-span="2">{{ $reasonText !== '' ? $reasonText : '—' }}</x-hrms.detail-field>
                             </div>
                         </div>
                     </div>
@@ -66,7 +64,7 @@
                                     <x-hrms.detail-field :label="__('Recorded')">
                                         {{ $leave->createdAt?->format('M j, Y h:i A') ?? '—' }}
                                     </x-hrms.detail-field>
-                                    <x-hrms.detail-field :label="__('Recorded by')" :value="$leave->recordedByName" />
+                                    <x-hrms.detail-field :label="__('Recorded by')" :value="$leave->displayRecordedByName()" />
                                     @if(filled($leave->approvedAt))
                                         <x-hrms.detail-field :label="__('Approved at')">
                                             {{ $leave->approvedAt?->format('M j, Y h:i A') ?? '—' }}

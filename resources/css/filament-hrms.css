@@ -2269,6 +2269,88 @@
         min-width: min(100%, 12rem);
     }
 
+    /*
+     | Attendance Daily/Monthly filters:
+     | Row 1 — date/status (left) + search (right), same baseline via items-center.
+     | Row 2 — export under search (right-aligned), tight gap above the table.
+     */
+    .hrms-ui-ref #attendances-box > .hrms-list-box-header,
+    .hrms-ui-ref #attendance-report-box > .hrms-list-box-header,
+    .hrms-ui-ref .hrms-attendance-list-filters.hrms-list-box-header {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        position: relative;
+        padding-top: 0.75rem;
+        padding-bottom: 0.35rem;
+        gap: 0.5rem;
+    }
+
+    .hrms-ui-ref #attendances-box > .box-body,
+    .hrms-ui-ref #attendance-report-box > .box-body {
+        padding-top: 0.35rem;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar {
+        justify-content: stretch;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__block {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__row {
+        align-items: center;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__left {
+        align-items: center;
+    }
+
+    /* Kill leftover label height so date/status match search baseline */
+    .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-single-date .ti-form-label,
+    .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-date-range .ti-form-label,
+    .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-dropdown .ti-form-label {
+        display: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: 0 !important;
+        line-height: 0 !important;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__search.hrms-list-filter-search,
+    .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-search {
+        width: min(100%, 18rem);
+        min-width: 14rem;
+        max-width: 20rem;
+        margin-left: auto;
+        flex: 0 1 18rem;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__search .form-control,
+    .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-search .form-control {
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__actions {
+        margin-top: 0;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__actions .hrms-list-filter-action-btn,
+    .hrms-ui-ref .hrms-attendance-list-filters__actions .ti-btn {
+        width: auto;
+        justify-content: center;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-single-date {
+        width: 11rem;
+        min-width: 9.5rem;
+        max-width: 13rem;
+    }
+
     .hrms-ui-ref .hrms-list-filter-toolbar {
         display: flex;
         flex-wrap: nowrap;
@@ -4057,11 +4139,27 @@
         min-width: 100% !important;
     }
 
-    /* Leave list: wrap Type / Reason fully; no horizontal table scroll */
+    /* Leave list: keep columns readable; scroll horizontally instead of overlapping */
+    .main-content .box-body .table-bordered.hrms-leave-table-wrap,
+    .main-content .box-body .hrms-leave-table-wrap {
+        overflow-x: auto !important;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+    }
+
     .main-content .box-body .table-bordered > table.hrms-leave-requests-table {
-        table-layout: fixed !important;
+        table-layout: auto !important;
         width: 100% !important;
-        min-width: 0 !important;
+        min-width: 72rem !important;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .main-content .box-body .table-bordered > table.hrms-leave-requests-table th,
+    .main-content .box-body .table-bordered > table.hrms-leave-requests-table td {
+        vertical-align: middle;
+        overflow: visible;
     }
 
     .main-content .box-body .table-bordered > table.hrms-leave-requests-table th.hrms-leave-cell-wrap,
@@ -4072,25 +4170,37 @@
         vertical-align: top;
     }
 
+    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-name {
+        min-width: 10rem;
+    }
+
     .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-type {
-        width: 16%;
+        min-width: 10rem;
+        max-width: 14rem;
     }
 
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-reason {
-        width: 20%;
-    }
-
-    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-days {
-        width: 5.5rem;
-        text-align: center !important;
+    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-date {
+        min-width: 10.5rem;
         white-space: nowrap !important;
     }
 
+    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-days {
+        width: 4.75rem;
+        min-width: 4.75rem;
+        max-width: 5.25rem;
+        text-align: center !important;
+        white-space: nowrap !important;
+        padding-inline: 0.75rem !important;
+    }
+
+    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-reason {
+        min-width: 12rem;
+        max-width: 18rem;
+    }
+
     .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-recorded {
-        width: 9.5rem;
-        vertical-align: middle;
+        min-width: 9.5rem;
         white-space: normal !important;
-        overflow: visible;
     }
 
     .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-recorded-date {
@@ -4104,6 +4214,23 @@
         overflow-wrap: anywhere;
         word-break: break-word;
         line-height: 1.3;
+    }
+
+    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-status {
+        min-width: 6.5rem;
+        white-space: nowrap !important;
+    }
+
+    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-actions {
+        width: 5.5rem;
+        min-width: 5.5rem;
+        white-space: nowrap !important;
+        position: relative;
+        z-index: 2;
+    }
+
+    .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-actions .hs-dropdown-menu {
+        z-index: 40;
     }
 
     @media (min-width: 992px) {
