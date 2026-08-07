@@ -22,6 +22,9 @@
     $componentKey = $wireModel ?: ($name ?: ($label ?: 'unlabeled'));
     $componentId = 'multiselect-' . md5($componentKey);
     $name = $name ?? ($wireModel ? (str_starts_with($wireModel, 'data.') ? str_replace('data.', '', $wireModel) : $wireModel) : null);
+    // Escape for HTML attribute so & / quotes in labels do not break JSON.parse.
+    $optionsJson = e(json_encode(array_values($options ?? []), JSON_UNESCAPED_UNICODE));
+    $optgroupsJson = e(json_encode(array_values($optgroups ?? []), JSON_UNESCAPED_UNICODE));
 @endphp
 
 <div @if($colSpan) class="{{ $colSpan }}" @endif>
@@ -34,12 +37,19 @@
         </label>
     @endif
     
-    <div class="relative" x-data="reusableMultiselect({
+    {{-- wire:ignore.self: Livewire may update data-* options, but must not morph Alpine-rendered <li>s
+         (that strips labels and leaves empty checkboxes after cascade filter changes). --}}
+    <div
+        class="relative"
+        wire:ignore.self
+        data-dropdown-options="{{ $optionsJson }}"
+        data-dropdown-optgroups="{{ $optgroupsJson }}"
+        x-data="reusableMultiselect({
         componentId: @js($componentId),
         wireModel: @js($wireModel),
         selectedValues: [],
-        options: @js($options),
-        optgroups: @js($optgroups ?? []),
+        options: @js(array_values($options ?? [])),
+        optgroups: @js(array_values($optgroups ?? [])),
         valueField: @js($valueField),
         displayField: @js($displayField),
         placeholder: @js($placeholder),
@@ -108,7 +118,7 @@
             <!-- Options List -->
             <ul :class="@js($maxHeight) + ' overflow-y-auto'" style="max-height: 240px;">
                 <!-- Regular Options -->
-                <template x-for="(option, index) in filteredOptions" :key="index">
+                <template x-for="option in filteredOptions" :key="String(option[valueField])">
                     <li 
                         class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors flex items-center gap-2"
                         :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
@@ -125,7 +135,7 @@
                 </template>
                 
                 <!-- Optgroups -->
-                <template x-for="(group, groupIndex) in filteredOptgroups" :key="groupIndex">
+                <template x-for="(group, groupIndex) in filteredOptgroups" :key="'g-'+groupIndex+'-'+(group.label || '')">
                     <li>
                         <div class="{{ $optgroupHeaderClass }}">
                             <span x-text="group.label"></span>
@@ -133,7 +143,7 @@
                         <template x-if="!group.options || group.options.length === 0">
                             <div class="px-6 py-2 text-sm text-textmuted dark:text-white/50 italic">No record found.</div>
                         </template>
-                        <template x-for="(option, index) in group.options" :key="index">
+                        <template x-for="option in group.options" :key="String(option[valueField])">
                             <li 
                                 class="px-6 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors flex items-center gap-2"
                                 :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
@@ -152,7 +162,7 @@
                 </template>
                 
                 <!-- No Results -->
-                <template x-if="filteredOptions.length === 0 && filteredOptgroups.length === 0">
+                <template x-if="(!filteredOptions || filteredOptions.length === 0) && (!filteredOptgroups || filteredOptgroups.length === 0)">
                     <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center">No options found</li>
                 </template>
             </ul>

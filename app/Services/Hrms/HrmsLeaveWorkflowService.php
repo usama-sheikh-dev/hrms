@@ -112,7 +112,10 @@ final class HrmsLeaveWorkflowService
         $totalDays = $this->inclusiveCalendarDays($start, $end);
         $year = (int) $start->format('Y');
         $attachment = isset($data['attachmentFileName']) ? trim((string) $data['attachmentFileName']) : null;
-        $recordedBy = isset($data['recordedByName']) ? trim((string) $data['recordedByName']) : null;
+        $recordedByRaw = isset($data['recordedByName']) ? trim((string) $data['recordedByName']) : null;
+        $recordedBy = $recordedByRaw !== null && $recordedByRaw !== ''
+            ? (HrmsLeaveRequest::formatDisplayRecordedByName($recordedByRaw) ?: null)
+            : null;
 
         $nature = HrmsLeaveNature::normalizedNatureAttributes($data);
 

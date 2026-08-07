@@ -18,8 +18,7 @@
                         <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                             <tr>
                                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Type') }}</th>
-                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('From') }}</th>
-                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('To') }}</th>
+                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Date') }}</th>
                                 <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Days') }}</th>
                                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Reason / details') }}</th>
                                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Attachment') }}</th>
@@ -33,10 +32,9 @@
                                     <td>
                                         <span class="badge {{ $req['typeBadgeClass'] ?? 'bg-secondary/10 text-secondary' }}">{{ $req['typeName'] }}</span>
                                     </td>
-                                    <td class="text-sm">{{ $req['startDate'] ?? '—' }}</td>
-                                    <td class="text-sm">{{ $req['endDate'] ?? '—' }}</td>
+                                    <td class="text-sm whitespace-nowrap">{{ $req['dateRange'] ?? '—' }}</td>
                                     <td class="text-end text-sm tabular-nums">{{ $req['totalDays'] ?? '—' }}</td>
-                                    <td class="text-sm">{{ $req['reason'] ?? '—' }}</td>
+                                    <td class="text-sm">{{ filled($req['reason'] ?? null) ? $req['reason'] : '—' }}</td>
                                     <td class="text-sm">
                                         @if(filled($req['attachmentFileName'] ?? null))
                                             <i class="ri-attachment-2"></i> {{ $req['attachmentFileName'] }}
@@ -56,7 +54,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center py-4">
+                                    <td colspan="7" class="text-center py-4">
                                         <p class="text-muted mb-0">
                                             {{ __('No leave on file yet. HR will add records when your leave is approved and entered in the system.') }}
                                         </p>

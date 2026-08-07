@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Models\HrmsFyBudget;
 use App\Support\Hrms;
 use App\Support\HrmsFyBudgetService;
 use App\Support\HrmsRouting;
 use Carbon\Carbon;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class HrmsBudgetSettingsCreate extends Page
@@ -127,6 +128,14 @@ class HrmsBudgetSettingsCreate extends Page
             ? __('House Requisition')
             : __('Medical Reimbursement');
 
+        $hadActivePrevious = HrmsFyBudget::query()
+            ->where('category', $category)
+            ->when(
+                Schema::hasColumn('hrms_fy_budgets', 'isActive'),
+                fn ($q) => $q->where('isActive', true),
+            )
+            ->exists();
+
         HrmsFyBudgetService::activateBudget(
             $category,
             $validated['form']['amount'],
@@ -135,27 +144,31 @@ class HrmsBudgetSettingsCreate extends Page
         );
 
         if ($effectiveTodayOrPast) {
-            $message = __(':label budget is active from :date. The previous budget for this type was deactivated.', [
-                'label' => $label,
-                'date' => $dateFrom->format('d-m-Y'),
-            ]);
+            $message = $hadActivePrevious
+                ? __(':label budget is active from :date. The previous budget for this type was deactivated.', [
+                    'label' => $label,
+                    'date' => $dateFrom->format('d-m-Y'),
+                ])
+                : __(':label budget saved successfully. It is active from :date.', [
+                    'label' => $label,
+                    'date' => $dateFrom->format('d-m-Y'),
+                ]);
         } else {
-            $message = __(':label budget saved. It will become active on :date; the previous budget stays active until then.', [
-                'label' => $label,
-                'date' => $dateFrom->format('d-m-Y'),
-            ]);
+            $message = $hadActivePrevious
+                ? __(':label budget saved. It will become active on :date; the previous budget stays active until then.', [
+                    'label' => $label,
+                    'date' => $dateFrom->format('d-m-Y'),
+                ])
+                : __(':label budget saved successfully. It will become active on :date.', [
+                    'label' => $label,
+                    'date' => $dateFrom->format('d-m-Y'),
+                ]);
         }
 
         session()->flash('alertType', 'success');
         session()->flash('alertMessage', $message);
 
-        Notification::make()
-            ->success()
-            ->title(__('Budget saved'))
-            ->body($message)
-            ->send();
-
-        $this->redirect(HrmsBudgetSettings::getUrl(), navigate: true);
+        $this->redirect(HrmsBudgetSettings::getUrl());
     }
 
     public function resetCreateForm(): void

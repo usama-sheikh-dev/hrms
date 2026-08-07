@@ -4,10 +4,19 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
-use App\Models\HrmsOrgWing;
 use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
+/**
+ * Seeds the shared NAVTTC designation name/BPS catalog.
+ *
+ * Intentionally does NOT set organogram placement (orgWingId, etc.).
+ * Placement belongs on the employee (and on HQ role-mapped designation rows
+ * that carry roleLevelCode). Stamping a wing on catalog titles caused
+ * "designation does not match organogram placement" on Create Employee.
+ */
 class HrmsNavttcMasterDesignationsSeeder extends Seeder
 {
     public function run(): void
@@ -22,8 +31,6 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
         /** @var list<array{title: string, bps: ?int, level: ?string}> $rows */
         $rows = require $path;
 
-        $wings = $this->resolveWingsByCode();
-        $hqWingId = $wings['HQ'] ?? HrmsOrgWing::query()->orderBy('id')->value('id');
         $regularTypeId = HrmsEmployeeType::query()
             ->where('code', HrmsEmployeeTypeCatalog::CODE_REGULAR)
             ->value('id');
@@ -42,11 +49,10 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
             $payScaleGrade = isset($row['bps'])
                 ? 'BPS-'.(int) $row['bps']
                 : (is_string($legacyLevel) ? str_replace('BPS ', 'BPS-', $legacyLevel) : null);
-            $orgWingId = $this->resolveOrgWingId($title, $wings, $hqWingId);
 
             $designation = HrmsDesignation::query()
-                ->where('orgWingId', $orgWingId)
                 ->where('name', $title)
+                ->orderBy('id')
                 ->first();
 
             if ($designation) {
@@ -54,6 +60,15 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
                 $designation->status = 'active';
                 if ($regularTypeId && blank($designation->employeeTypeId)) {
                     $designation->employeeTypeId = (int) $regularTypeId;
+                }
+                // Catalog rows must not force a wing; clear only when not HQ-mapped.
+                if (blank($designation->roleLevelCode)) {
+                    $designation->orgWingId = null;
+                    $designation->orgRegionalOfficeId = null;
+                    $designation->orgSubOfficeId = null;
+                    $designation->orgSectionId = null;
+                    $designation->orgSubSection1Id = null;
+                    $designation->orgSubSection2Id = null;
                 }
                 $designation->save();
                 $updated++;
@@ -63,7 +78,6 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
 
             HrmsDesignation::query()->create([
                 'name' => $title,
-                'orgWingId' => $orgWingId,
                 'payScaleGrade' => $payScaleGrade,
                 'status' => 'active',
                 'employeeTypeId' => $regularTypeId ? (int) $regularTypeId : null,
@@ -71,68 +85,64 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
             $created++;
         }
 
+        $cleared = $this->clearCatalogOrganogramStamps();
+
         $this->command?->info(sprintf(
-            'NAVTTC master designations: %d created, %d updated (%d rows in catalog).',
+            'NAVTTC master designations: %d created, %d updated (%d rows in catalog)%s.',
             $created,
             $updated,
             count($rows),
+            $cleared > 0 ? ", cleared organogram stamps on {$cleared} catalog row(s)" : '',
         ));
     }
 
     /**
-     * @return array<string, int>
+     * Remove wing/section stamps left on shared catalog titles (no roleLevelCode).
+     * Keeps placement on HQ-mapped designations that carry a role level.
      */
-    private function resolveWingsByCode(): array
+    private function clearCatalogOrganogramStamps(): int
     {
-        $map = [
-            'HQ' => ['WING-HQ', 'HEAD-ED'],
-            'PD' => ['WING-PD', 'org-wing-pd'],
-            'AF' => ['WING-AF', 'org-wing-af'],
-            'AC' => ['WING-AC', 'org-wing-ac'],
-            'SC' => ['WING-SC', 'org-wing-sc'],
+        if (! Schema::hasTable('hrms_designations')) {
+            return 0;
+        }
+
+        $columns = [
+            'orgWingId',
+            'orgRegionalOfficeId',
+            'orgSubOfficeId',
+            'orgSectionId',
+            'orgSubSection1Id',
+            'orgSubSection2Id',
         ];
-
-        $out = [];
-        foreach ($map as $key => $codes) {
-            $wingId = HrmsOrgWing::query()
-                ->where(function ($q) use ($codes, $key): void {
-                    $q->whereIn('code', $codes)
-                        ->orWhereIn('externalId', $codes)
-                        ->orWhere('code', 'LIKE', '%'.$key.'%');
-                })
-                ->value('id');
-
-            if ($wingId) {
-                $out[$key] = (int) $wingId;
-            }
+        $columns = array_values(array_filter(
+            $columns,
+            fn (string $col): bool => Schema::hasColumn('hrms_designations', $col),
+        ));
+        if ($columns === []) {
+            return 0;
         }
 
-        return $out;
-    }
+        $query = DB::table('hrms_designations')
+            ->where(function ($q): void {
+                $q->whereNull('roleLevelCode')->orWhere('roleLevelCode', '');
+            })
+            ->where(function ($q) use ($columns): void {
+                foreach ($columns as $column) {
+                    $q->orWhereNotNull($column);
+                }
+            });
 
-    /**
-     * @param  array<string, int>  $wings
-     */
-    private function resolveOrgWingId(
-        string $title,
-        array $wings,
-        ?int $hqWingId,
-    ): ?int {
-        $t = strtolower($title);
-
-        if (preg_match('/\b(pd&a|p&bd|planning|nsis|m&e|innovation|project appraisal)\b/', $t)) {
-            return $wings['PD'] ?? $hqWingId;
-        }
-        if (preg_match('/\b(finance|accounts|admin|hr|estate|a&f|procurement|audit)\b/', $t)) {
-            return $wings['AF'] ?? $hqWingId;
-        }
-        if (preg_match('/\b(accreditation|certification|affiliation|registration|quality)\b/', $t)) {
-            return $wings['AC'] ?? $hqWingId;
-        }
-        if (preg_match('/\b(curricula|standards|s&c|assessment|trade|ttb|training)\b/', $t)) {
-            return $wings['SC'] ?? $hqWingId;
+        $count = (clone $query)->count();
+        if ($count === 0) {
+            return 0;
         }
 
-        return $hqWingId;
+        $payload = [];
+        foreach ($columns as $column) {
+            $payload[$column] = null;
+        }
+        $query->update($payload);
+
+        return $count;
     }
 }

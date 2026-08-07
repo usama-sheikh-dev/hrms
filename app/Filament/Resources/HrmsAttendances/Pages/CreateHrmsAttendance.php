@@ -52,9 +52,10 @@ class CreateHrmsAttendance extends CreateRecord
         $this->data['attendanceDate'] = $this->data['attendanceDate'] ?? now()->format('d-m-Y');
         $this->data['attendanceTypeId'] = $this->data['attendanceTypeId']
             ?? (string) (HrmsAttendanceStatuses::idForName(HrmsAttendanceStatuses::ABSENT) ?? '');
-        $this->data['wing'] = $this->data['wing'] ?? '';
+        $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? '';
         $this->data['employeeTitle'] = $this->data['employeeTitle'] ?? '';
         $this->data['employeeId'] = $this->data['employeeId'] ?? '';
+        $this->data['wing'] = $this->data['wing'] ?? '';
         $this->data['checkInTime'] = $this->data['checkInTime'] ?? '';
         $this->data['checkOutTime'] = $this->data['checkOutTime'] ?? '';
         $this->data['checkInNote'] = $this->data['checkInNote'] ?? '';
@@ -69,9 +70,9 @@ class CreateHrmsAttendance extends CreateRecord
     protected function beforeValidate(): void
     {
         $this->validate([
-            'data.employeeId' => ['required', 'integer', 'exists:hrms_employees,id'],
-            'data.wing' => ['required', 'string', 'max:150'],
+            'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'data.employeeTitle' => ['required', 'string', 'max:150'],
+            'data.employeeId' => ['required', 'integer', 'exists:hrms_employees,id'],
             'data.attendanceDate' => ['required', 'string'],
             'data.checkInTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
             'data.checkOutTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
@@ -88,6 +89,7 @@ class CreateHrmsAttendance extends CreateRecord
     {
         $merged = $this->mergeLivewireAttendanceData($data);
         $merged = $this->normalizeAttendanceTimesAndDate($merged);
+        $merged = $this->syncAttendanceWingFromEmployee($merged);
 
         return app(HrmsAttendanceService::class)->saveManual($merged, (int) auth()->id());
     }
@@ -130,7 +132,7 @@ class CreateHrmsAttendance extends CreateRecord
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'wing' => 'Wing',
+            'employeeTypeId' => 'Employment type',
             'employeeTitle' => 'Designation',
             'employeeId' => 'Employee',
             'attendanceDate' => 'Date',

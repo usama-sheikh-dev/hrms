@@ -6,14 +6,13 @@ namespace App\Support;
 
 use App\Models\HrmsEmployee;
 use App\Models\User;
-use App\Support\HrmsAdPortalAccess;
 use InvalidArgumentException;
 
 final class HrmsLeaveAccess
 {
     /**
-     * HR / admin roles that may see and act on all employees' leave data
-     * (AD portals remain employment-type scoped at the query/UI layer).
+     * HR / admin roles that may see and act on all employees' leave data.
+     * AD-II owns Leave Management (all employment types), same as Attendance.
      */
     public static function isHrOrAdmin(?User $user): bool
     {
@@ -70,13 +69,8 @@ final class HrmsLeaveAccess
             return self::authEmployeeId($user) === $employeeId;
         }
 
-        if (! HrmsAdPortalAccess::isAssistantDirector($user)) {
-            return true;
-        }
-
-        $employee = HrmsEmployee::query()->find($employeeId);
-
-        return $employee !== null && HrmsAdPortalAccess::canAccessEmployee($employee, $user);
+        // Leave is not employment-type scoped for Admin / AD portals.
+        return $employeeId > 0 && HrmsEmployee::query()->whereKey($employeeId)->exists();
     }
 
     /**

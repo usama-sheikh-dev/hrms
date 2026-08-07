@@ -80,6 +80,9 @@ class EditHrmsQuota extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        // Custom Blade binds to $this->data; Filament getState() has no field components.
+        $data = array_merge($this->data ?? [], $data);
+
         $data['name'] = trim((string) ($data['name'] ?? ''));
         $data['sortOrder'] = (int) ($this->record instanceof HrmsQuota ? ($this->record->sortOrder ?? 0) : 0);
         $data['status'] = $this->record instanceof HrmsQuota

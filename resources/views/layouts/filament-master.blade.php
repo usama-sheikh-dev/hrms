@@ -15,6 +15,9 @@
                     r.style.setProperty('--body-bg', '240 244 252');
                     r.style.setProperty('--default-body-bg-color', '240 244 252');
                     localStorage.setItem('theme', 'light');
+                    // Theme kit may re-apply html.dark from this key and wipe Filament classes,
+                    // leaving white table shells with white text (empty-looking Name columns).
+                    localStorage.removeItem('xintradarktheme');
                 } catch (e) {}
             })();
         </script>
@@ -604,6 +607,14 @@
         
         <!-- Hide loader and show content when everything is ready -->
         <script>
+            function hrmsMarkPageLoaded() {
+                document.body.classList.add('loaded');
+                var loader = document.getElementById('loader');
+                if (loader) {
+                    loader.classList.add('loader-disable');
+                }
+            }
+
             // Mark body as loaded when DOM and Alpine are ready
             document.addEventListener('DOMContentLoaded', function() {
                 var checkReady = setInterval(function() {
@@ -611,9 +622,7 @@
                         clearInterval(checkReady);
                         checkReady = null;
                         requestAnimationFrame(function() {
-                            requestAnimationFrame(function() {
-                                document.body.classList.add('loaded');
-                            });
+                            requestAnimationFrame(hrmsMarkPageLoaded);
                         });
                     }
                 }, 120);
@@ -621,8 +630,15 @@
                     if (checkReady != null) {
                         clearInterval(checkReady);
                     }
-                    document.body.classList.add('loaded');
+                    hrmsMarkPageLoaded();
                 }, 1000);
+            });
+
+            // Livewire SPA navigate does not re-fire DOMContentLoaded — hide loader again.
+            document.addEventListener('livewire:navigated', function() {
+                requestAnimationFrame(hrmsMarkPageLoaded);
+                setTimeout(hrmsMarkPageLoaded, 50);
+                setTimeout(hrmsMarkPageLoaded, 300);
             });
         </script>
         <!-- END SCRIPTS -->

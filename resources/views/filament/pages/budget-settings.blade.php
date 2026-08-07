@@ -162,6 +162,9 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            @if (! empty($canEditBudget))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody
@@ -203,10 +206,41 @@
                                                 <td class="text-sm text-defaulttextcolor/70">
                                                     {{ $budget->createdAt?->format('d-m-Y H:i') ?? '—' }}
                                                 </td>
+                                                @if (! empty($canEditBudget))
+                                                    <td class="text-start" onclick="event.stopPropagation()">
+                                                        @php
+                                                            $editUrl = \App\Filament\Pages\HrmsBudgetSettingsEdit::getUrl(['record' => $budget->id]);
+                                                        @endphp
+                                                        <div
+                                                            class="hs-dropdown ti-dropdown"
+                                                            wire:key="hrms-fy-budget-dd-{{ $budget->id }}"
+                                                            data-hs-dropdown-strategy="fixed"
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                class="ti-btn ti-btn-sm ti-btn-secondary ti-dropdown-toggle hs-dropdown-toggle"
+                                                                id="dropdownFyBudget{{ $budget->id }}"
+                                                                aria-expanded="false"
+                                                            >
+                                                                {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
+                                                            </button>
+                                                            <ul
+                                                                class="hs-dropdown-menu ti-dropdown-menu hidden"
+                                                                aria-labelledby="dropdownFyBudget{{ $budget->id }}"
+                                                            >
+                                                                <li>
+                                                                    <a href="{{ $editUrl }}" class="ti-dropdown-item">
+                                                                        <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
+                                                                    </a>
+                                                                </li>
+                                                            </ul>
+                                                        </div>
+                                                    </td>
+                                                @endif
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="text-center py-4">
+                                                <td colspan="{{ ! empty($canEditBudget) ? 7 : 6 }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No budget records yet.') }}</p>
                                                 </td>
                                             </tr>

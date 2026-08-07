@@ -14,12 +14,7 @@
             'positionsCount' => 'Vacancies',
             'closesAt' => 'Closing date',
         ];
-    $formWireKey = md5(json_encode([
-        $this->data['title'] ?? null,
-        $this->data['bps'] ?? null,
-        $this->data['closesAt'] ?? null,
-        $this->data['employmentType'] ?? null,
-    ]));
+    $formWireKey = $pageMode;
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-job-form'], $this->getPageClasses()))>

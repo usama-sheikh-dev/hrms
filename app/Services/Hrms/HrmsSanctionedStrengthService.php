@@ -73,7 +73,13 @@ final class HrmsSanctionedStrengthService
                     $employees,
                 );
 
-                $rows[] = array_merge($catalogRow, $live);
+                $merged = array_merge($catalogRow, $live);
+                if (trim((string) ($merged['bps'] ?? '')) === '') {
+                    $merged['bps'] = self::bpsLabelFromPosts($postsBySerial[$serial] ?? [])
+                        ?? self::bpsLabelFromDesignationName($postName);
+                }
+
+                $rows[] = $merged;
             } elseif (in_array($rowType, ['total', 'grand_total'], true)) {
                 $rows[] = $catalogRow;
             }
@@ -132,6 +138,63 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
+     * Prefer a BPS label already stored on cadre posts (e.g. BPS-17 → 17).
+     *
+     * @param  list<object>  $posts
+     */
+    private static function bpsLabelFromPosts(array $posts): ?string
+    {
+        foreach ($posts as $post) {
+            $grade = trim((string) ($post->payScaleGrade ?? ''));
+            if ($grade === '') {
+                continue;
+            }
+
+            $bps = \App\Support\HrmsNavttcRoleLevels::parseBpsFromLevel($grade);
+            if ($bps !== null && $bps > 0) {
+                return (string) $bps;
+            }
+
+            if (preg_match('/(\d+)\s*\/\s*(\d+)/', $grade, $m) === 1) {
+                return $m[1].'/'.$m[2];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Fall back to designation catalog payScaleGrade when the static sheet left BPS blank.
+     */
+    private static function bpsLabelFromDesignationName(string $postName): ?string
+    {
+        $postName = trim($postName);
+        if ($postName === '' || ! self::tableExists('hrms_designations')) {
+            return null;
+        }
+
+        $designation = \App\Models\HrmsDesignation::query()
+            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($postName)])
+            ->first(['payScaleGrade']);
+
+        if ($designation === null) {
+            $designation = \App\Models\HrmsDesignation::query()
+                ->where('name', 'like', $postName.'%')
+                ->orderBy('id')
+                ->first(['payScaleGrade']);
+        }
+
+        $grade = trim((string) ($designation?->payScaleGrade ?? ''));
+        if ($grade === '') {
+            return null;
+        }
+
+        $bps = \App\Support\HrmsNavttcRoleLevels::parseBpsFromLevel($grade);
+
+        return $bps !== null && $bps > 0 ? (string) $bps : null;
+    }
+
+    /**
      * Load all cadre SS-NNN-* posts once (excludes Naib Qasid SS-NQ-*).
      *
      * @return array<int, list<object>>
@@ -145,7 +208,7 @@ final class HrmsSanctionedStrengthService
         $posts = HrmsPost::query()
             ->where('postCode', 'like', 'SS-%')
             ->where('postCode', 'not like', 'SS-NQ-%')
-            ->get(['id', 'quotaType', 'designationId', 'postCode']);
+            ->get(['id', 'quotaType', 'designationId', 'postCode', 'payScaleGrade']);
 
         $bySerial = [];
         foreach ($posts as $post) {

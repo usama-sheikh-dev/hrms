@@ -34,22 +34,10 @@
                 </th>
                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('startDate')">
                     <div class="flex items-center gap-2">
-                        <span>{{ __('From') }}</span>
+                        <span>{{ __('Date') }}</span>
                         @if($this->getSortDirection('startDate') === 'asc')
                             <i class="ri-arrow-up-s-line text-primary"></i>
                         @elseif($this->getSortDirection('startDate') === 'desc')
-                            <i class="ri-arrow-down-s-line text-primary"></i>
-                        @else
-                            <i class="ri-arrow-up-down-line text-gray-400"></i>
-                        @endif
-                    </div>
-                </th>
-                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('endDate')">
-                    <div class="flex items-center gap-2">
-                        <span>{{ __('To') }}</span>
-                        @if($this->getSortDirection('endDate') === 'asc')
-                            <i class="ri-arrow-up-s-line text-primary"></i>
-                        @elseif($this->getSortDirection('endDate') === 'desc')
                             <i class="ri-arrow-down-s-line text-primary"></i>
                         @else
                             <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -103,14 +91,14 @@
                     <td class="align-middle whitespace-nowrap">
                         <span class="badge {{ $badgeClass }}">{{ $st !== '' ? ucfirst($st) : '—' }}</span>
                     </td>
-                    <td class="align-middle whitespace-nowrap">{{ $row->startDate?->format('M j, Y') ?? '—' }}</td>
-                    <td class="align-middle whitespace-nowrap">{{ $row->endDate?->format('M j, Y') ?? '—' }}</td>
+                    <td class="align-middle whitespace-nowrap">{{ $row->displayDateRange() }}</td>
                     <td class="text-end align-middle tabular-nums">{{ $row->totalDays ?? '—' }}</td>
-                    <td class="text-sm align-middle max-w-[14rem] truncate" title="{{ $row->reason ?? '' }}">{{ $row->reason ?? '—' }}</td>
+                    @php $reasonText = $row->displayReason(); @endphp
+                    <td class="text-sm align-middle max-w-[14rem] truncate" title="{{ $reasonText }}">{{ $reasonText !== '' ? $reasonText : '—' }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="px-4 py-10 text-center text-slate-500">
+                    <td colspan="7" class="px-4 py-10 text-center text-slate-500">
                         {{ __('No leave records for the selected filters.') }}
                     </td>
                 </tr>

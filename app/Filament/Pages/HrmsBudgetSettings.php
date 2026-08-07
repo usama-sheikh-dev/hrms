@@ -107,6 +107,7 @@ class HrmsBudgetSettings extends Page
             'dashboardUrl' => Dashboard::getUrl(),
             'createLabel' => __('Set budget'),
             'createUrl' => $canCreate ? HrmsBudgetSettingsCreate::getUrl() : null,
+            'canEditBudget' => $canCreate,
             'categoryFilterOptions' => [
                 ['id' => 'all', 'name' => __('All types')],
                 ['id' => HrmsFyBudgetService::CATEGORY_MEDICAL, 'name' => __('Medical Reimbursement')],
@@ -122,8 +123,6 @@ class HrmsBudgetSettings extends Page
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        HrmsFyBudgetService::syncAllActiveBudgets();
-
         if (! Schema::hasTable('hrms_fy_budgets')) {
             return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
         }

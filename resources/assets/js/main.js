@@ -1,9 +1,20 @@
 (function () {
     'use strict';
-    if (localStorage.getItem("xintradarktheme")) {
-        document.querySelector("html").setAttribute("class", "dark")
-        document.querySelector("html").setAttribute("data-menu-styles", "dark")
-        document.querySelector("html").setAttribute("data-header-styles", "transparent")
+    // HRMS Filament shell is light-only. Never replace html class with "dark" —
+    // that drops .fi / .light and makes table body text white-on-white.
+    var htmlEl = document.querySelector('html');
+    var isHrmsFilamentShell = htmlEl
+        && (htmlEl.classList.contains('fi') || htmlEl.classList.contains('nvqf-filament-theme-blend'));
+
+    if (localStorage.getItem("xintradarktheme") && !isHrmsFilamentShell) {
+        htmlEl.classList.add('dark');
+        htmlEl.classList.remove('light');
+        htmlEl.setAttribute("data-menu-styles", "dark")
+        htmlEl.setAttribute("data-header-styles", "transparent")
+    } else if (isHrmsFilamentShell) {
+        localStorage.removeItem('xintradarktheme');
+        htmlEl.classList.remove('dark');
+        if (!htmlEl.classList.contains('light')) htmlEl.classList.add('light');
     }
     if (localStorage.xintrartl) {
         let html = document.querySelector('html');
@@ -38,24 +49,35 @@
                 .style.setProperty("--primary-rgb", localStorage.primaryRGB);
         }
         if (localStorage.bodyBgRGB) {
-            document
-              .querySelector("html")
-              .style.setProperty("--body-bg", localStorage.bodyBgRGB);
-            document
-              .querySelector("html")
-              .style.setProperty("--dark-bg", localStorage.darkBgRGB);
-              document
-                .querySelector("html")
-                .style.setProperty("--light", localStorage.darkBgRGB);
             let html = document.querySelector("html");
-            html.classList.add("dark");
-            html.classList.remove("light");
-            html.setAttribute("data-menu-styles", "dark");
-            html.setAttribute("data-header-styles", "transparent");
+            if (html.classList.contains('fi') || html.classList.contains('nvqf-filament-theme-blend')) {
+                // Keep HRMS Filament on the forced light shell.
+            } else {
+                document
+                  .querySelector("html")
+                  .style.setProperty("--body-bg", localStorage.bodyBgRGB);
+                document
+                  .querySelector("html")
+                  .style.setProperty("--dark-bg", localStorage.darkBgRGB);
+                  document
+                    .querySelector("html")
+                    .style.setProperty("--light", localStorage.darkBgRGB);
+                html.classList.add("dark");
+                html.classList.remove("light");
+                html.setAttribute("data-menu-styles", "dark");
+                html.setAttribute("data-header-styles", "transparent");
+            }
           }
         if (localStorage.xintradarktheme) {
             let html = document.querySelector('html');
-            html.setAttribute('class', 'dark');
+            if (html.classList.contains('fi') || html.classList.contains('nvqf-filament-theme-blend')) {
+                localStorage.removeItem('xintradarktheme');
+                html.classList.remove('dark');
+                if (!html.classList.contains('light')) html.classList.add('light');
+            } else {
+                html.classList.add('dark');
+                html.classList.remove('light');
+            }
         }
         if (localStorage.xintralayout) {
             let html = document.querySelector('html');

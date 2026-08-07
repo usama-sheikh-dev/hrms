@@ -69,6 +69,9 @@ class CreateHrmsShortTermProject extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        // Custom Blade binds to $this->data; Filament getState() has no field components.
+        $data = array_merge($this->data ?? [], $data);
+
         $data['code'] = trim((string) ($data['code'] ?? ''));
         $data['name'] = trim((string) ($data['name'] ?? ''));
         $data['category'] = HrmsProject::CATEGORY_SHORT_TERM;

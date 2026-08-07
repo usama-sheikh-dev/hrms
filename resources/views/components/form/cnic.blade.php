@@ -94,7 +94,7 @@
                 });
             }
         }"
-        x-on:keypress="if (!/^\d$/.test($event.key) || $event.target.value.replace(/\D/g, '').length >= 13) $event.preventDefault();"
+        x-on:keydown="const allow = ['Backspace','Delete','Tab','Escape','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End']; if (allow.includes($event.key) || $event.ctrlKey || $event.metaKey || $event.altKey) return; if (!/^\d$/.test($event.key) || $event.target.value.replace(/\D/g, '').length >= 13) $event.preventDefault();"
         x-on:input="$event.target.value = formatCNIC($event.target.value);"
         @if(filled($resolvedErrorKey) && $blurValidate)
         x-on:blur="$wire.validateOnly?.('{{ $resolvedErrorKey }}')"

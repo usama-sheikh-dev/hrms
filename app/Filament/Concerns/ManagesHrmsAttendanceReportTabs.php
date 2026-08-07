@@ -9,7 +9,6 @@ use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
 use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsAttendanceReportService;
-use App\Support\HrmsAdPortalAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -196,9 +195,7 @@ trait ManagesHrmsAttendanceReportTabs
             return null;
         }
 
-        return HrmsEmployee::query()
-            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQuery($query))
-            ->find($this->detailEmployeeId);
+        return HrmsEmployee::query()->find($this->detailEmployeeId);
     }
 
     /**
@@ -504,34 +501,15 @@ trait ManagesHrmsAttendanceReportTabs
     }
 
     /**
-     * AD portals: attendance rows for employment-type scoped employees.
+     * Attendance Daily / Monthly (and exports): same visibility as Admin.
+     * AD-II owns this module for the whole workforce — do not filter by
+     * employment-type ownership or manager hierarchy.
      *
      * @param  Builder<HrmsAttendance>  $query
      */
     protected function applyAttendanceHierarchyScope(Builder $query): void
     {
-        $typeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
-        if ($typeCodes !== null) {
-            $query->whereHas(
-                'employee.employeeType',
-                fn (Builder $tq) => $tq->whereIn('hrms_employee_types.code', $typeCodes),
-            );
-
-            return;
-        }
-
-        $hierarchyIds = HrmsAdPortalAccess::hierarchyEmployeeIds();
-        if ($hierarchyIds === null) {
-            return;
-        }
-
-        if ($hierarchyIds === []) {
-            $query->whereRaw('1 = 0');
-
-            return;
-        }
-
-        $query->whereIn('employeeId', $hierarchyIds);
+        // Unrestricted on purpose (Admin-equivalent for Attendance).
     }
 
     protected function applyAttendanceEmployeeSearchFilter(Builder $query): void
@@ -581,7 +559,7 @@ trait ManagesHrmsAttendanceReportTabs
      */
     protected function applyEmployeeSummaryFilters(Builder $query, string $dateFrom, string $dateTo): Builder
     {
-        HrmsAdPortalAccess::constrainEmployeesQuery($query);
+        // Attendance summaries are not limited by AD employment-type ownership.
 
         if ($this->employeeFilter !== '') {
             $query->where('id', (int) $this->employeeFilter);

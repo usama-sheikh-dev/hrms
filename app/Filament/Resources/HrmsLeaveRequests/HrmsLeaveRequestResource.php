@@ -12,7 +12,6 @@ use App\Filament\Resources\HrmsLeaveRequests\Schemas\HrmsLeaveRequestForm;
 use App\Filament\Resources\HrmsLeaveRequests\Tables\HrmsLeaveRequestsTable;
 use App\Models\HrmsLeaveRequest;
 use App\Support\Hrms;
-use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsRouting;
 use BackedEnum;
@@ -89,10 +88,6 @@ class HrmsLeaveRequestResource extends Resource
         }
 
         if (HrmsLeaveAccess::canViewAllLeaveRequests(auth()->user())) {
-            if (HrmsAdPortalAccess::isAssistantDirector(auth()->user())) {
-                return HrmsLeaveAccess::canActOnBehalfOfEmployee(auth()->user(), (int) $record->employeeId);
-            }
-
             return true;
         }
 

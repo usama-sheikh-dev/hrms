@@ -86,13 +86,53 @@
             min-height: 0;
             flex: 1 1 auto;
         }
-        #nvqf-dashboard-root .hrms-ad-deputation-spark {
-            width: 100% !important;
-            max-width: 100%;
-            margin-inline-start: 0;
+        /* AD Missing Documents / Deputation Ending Soon: no bottom accent bars / charts */
+        #nvqf-dashboard-root .hrms-ad-deputation-card.nvqf-ref-kpi::after,
+        #nvqf-dashboard-root .hrms-ad-deputation-card.nvqf-palette-card::after {
+            display: none !important;
+            content: none !important;
         }
-        #nvqf-dashboard-root .hrms-ad-deputation-spark .apexcharts-canvas {
-            margin-inline-start: 0 !important;
+        #nvqf-dashboard-root .hrms-ad-deputation-card .hrms-budget-trend-chart,
+        #nvqf-dashboard-root .hrms-ad-deputation-stack .hrms-budget-trend-chart,
+        #nvqf-dashboard-root .hrms-ad-deputation-card .apexcharts-canvas {
+            display: none !important;
+        }
+        #nvqf-dashboard-root .hrms-ad-kpi-rule {
+            width: 100%;
+            height: 0;
+            border: 0;
+            border-top: 1px solid #1e3a5f;
+            opacity: 0.85;
+            margin: 0;
+            padding-top: 0;
+        }
+        /* Gender semi-donut: keep Total + count fully visible for all roles */
+        #nvqf-dashboard-root .hrms-gender-card {
+            overflow: visible !important;
+        }
+        #nvqf-dashboard-root .hrms-gender-card .box-body,
+        #nvqf-dashboard-root .hrms-gender-chart {
+            overflow: visible !important;
+            min-height: 248px;
+        }
+        #nvqf-dashboard-root .hrms-gender-chart .apexcharts-canvas,
+        #nvqf-dashboard-root .hrms-gender-chart .apexcharts-svg,
+        #nvqf-dashboard-root #orders .apexcharts-datalabels-group,
+        #nvqf-dashboard-root #orders .apexcharts-datalabel-label,
+        #nvqf-dashboard-root #orders .apexcharts-datalabel-value {
+            overflow: visible !important;
+        }
+        #nvqf-dashboard-root #orders .apexcharts-datalabel-label,
+        #nvqf-dashboard-root #orders .apexcharts-datalabels-group text.apexcharts-text {
+            font-size: 13px !important;
+            fill: #495057 !important;
+            opacity: 1 !important;
+        }
+        #nvqf-dashboard-root #orders .apexcharts-datalabel-value {
+            font-size: 20px !important;
+            font-weight: 700 !important;
+            fill: #212529 !important;
+            opacity: 1 !important;
         }
         #nvqf-dashboard-root .hrms-budget-trend-chart {
             width: 140px;
@@ -268,44 +308,49 @@
                 #nvqf-dashboard-root #qab-performance-overview-table tbody td.text-center {
                     text-align: center !important;
                 }
-                /* Leave Trends: allow Apex tooltip above the plot; scroll legend / wide charts */
+                /* Leave Trends: fit chart in card; scroll only when months need it */
                 #nvqf-dashboard-root .leave-trends-box {
-                    overflow: visible !important;
+                    overflow: hidden;
                 }
                 #nvqf-dashboard-root .leave-trends-box-body,
-                #nvqf-dashboard-root .leave-trends-box .cedefop-bar-block,
+                #nvqf-dashboard-root .leave-trends-box .cedefop-bar-block {
+                    overflow: hidden;
+                    min-width: 0;
+                }
+                #nvqf-dashboard-root .leave-trends-chart-scroll,
                 #nvqf-dashboard-root #qab-performance-overview-chart-view {
-                    overflow: visible !important;
-                }
-                #nvqf-dashboard-root .leave-trends-chart-scroll {
                     position: relative;
-                    overflow: visible;
+                    overflow: hidden !important;
+                    max-width: 100%;
+                    min-width: 0;
                 }
-                #nvqf-dashboard-root .leave-trends-chart-scroll--x {
-                    overflow-x: auto;
-                    overflow-y: hidden;
-                    padding-bottom: 0.25rem;
-                    -webkit-overflow-scrolling: touch;
-                    scrollbar-width: thin;
+                #nvqf-dashboard-root .leave-trends-chart-scroll--x,
+                #nvqf-dashboard-root #qab-performance-overview-chart-view.leave-trends-chart-scroll--x {
+                    overflow: hidden !important;
+                }
+                #nvqf-dashboard-root .leave-trends-chart {
+                    max-width: 100%;
+                    min-width: 0;
                 }
                 #nvqf-dashboard-root .leave-trends-chart .apexcharts-canvas,
                 #nvqf-dashboard-root .leave-trends-chart .apexcharts-svg {
-                    overflow: visible !important;
+                    max-width: 100% !important;
+                    width: 100% !important;
+                }
+                #nvqf-dashboard-root .leave-trends-chart-scroll--x .leave-trends-chart .apexcharts-canvas,
+                #nvqf-dashboard-root .leave-trends-chart-scroll--x .leave-trends-chart .apexcharts-svg {
+                    max-width: 100% !important;
                 }
                 #nvqf-dashboard-root .leave-trends-chart .apexcharts-tooltip {
                     z-index: 70 !important;
-                    opacity: 1 !important;
                     pointer-events: none;
-                }
-                #nvqf-dashboard-root .leave-trends-chart .apexcharts-tooltip.apexcharts-active {
-                    opacity: 1 !important;
                 }
                 #nvqf-dashboard-root .leave-trends-chart .apexcharts-xaxistooltip,
                 #nvqf-dashboard-root .leave-trends-chart .apexcharts-yaxistooltip {
                     z-index: 71 !important;
                 }
                 #nvqf-dashboard-root .leave-trends-chart .apexcharts-legend {
-                    max-height: 64px;
+                    max-height: 80px;
                     overflow-x: hidden !important;
                     overflow-y: auto !important;
                     flex-wrap: wrap !important;
@@ -493,6 +538,10 @@
             <!-- Section: Key Metrics (Overview) - all data from getKeyMetrics() -->
             @php
                 $keyMetrics = $keyMetrics ?? $this->keyMetrics ?? [];
+                // Shared HRMS dashboard sections (Admin / Director / AD-I / AD-II). Leave Trends
+                // uses one blade + sales-dashboard.js path so chart fixes apply to every role.
+                $hrmsDashboardSections = \App\Support\HrmsAdPortalAccess::dashboardSections();
+                $showHrmsLeaveTrends = (bool) ($hrmsDashboardSections['leave'] ?? true);
                 $regDashboardUserRole = $keyMetrics['regDashboardUserRole'] ?? null;
                 $regDashboardIsAdmin = $keyMetrics['regDashboardIsAdmin'] ?? false;
                 $isInstituteUser = $keyMetrics['isInstituteUser'] ?? false;
@@ -1430,7 +1479,8 @@
                             </div>
                         </div>
                         <div class="xxl:col-span-3 xl:col-span-6 pb-4 col-span-12 h-full">
-                            <div class="box overflow-hidden h-full flex flex-col mb-0 hrms-metrics-equal-card">
+                            {{-- Gender: shared for Admin / Director / AD-I / AD-II via #orders chart --}}
+                            <div class="box overflow-visible h-full flex flex-col mb-0 hrms-metrics-equal-card hrms-gender-card">
                                 <div class="box-header justify-between shrink-0">
                                     <div class="box-title flex items-center gap-2">
                                         <i class="ti ti-gender-bigender text-primary"></i>
@@ -1438,7 +1488,7 @@
                                     </div>
                                 </div>
                                 <div class="box-body p-0 flex flex-col flex-1 overflow-visible">
-                                    <div id="orders" class="registration-admin-widget-chart flex flex-1 min-h-[232px] w-full items-center justify-center overflow-visible" data-widget-metrics='@json($widgetCertificatesMetrics)'></div>
+                                    <div id="orders" class="registration-admin-widget-chart hrms-gender-chart flex flex-1 min-h-[248px] w-full items-center justify-center overflow-visible" data-center-label="Total" data-widget-metrics='@json($widgetCertificatesMetrics)'></div>
                                     <div class="border-t border-dashed p-4 border-defaultborder dark:border-defaultborder/10">
                                         <div class="flex gap-4 items-center justify-between text-center p-4 bg-light rounded-md">
                                             <div>
@@ -1527,7 +1577,7 @@
                                     : number_format($houseTotalAmount, 2);
                             @endphp
                             @if($budgetIsSubstitute)
-                            {{-- AD-I: same column height shell as Admin Medical/House stack --}}
+                            {{-- AD-I: Missing Documents / Deputation Ending Soon — counts + horizontal rule (no sparklines) --}}
                             <div class="hrms-budget-column-stack hrms-ad-deputation-stack">
                                 <div class="box overflow-hidden flex flex-col flex-1 mb-0 min-h-0">
                                     <div class="box-body p-0 flex flex-col flex-1 min-h-0">
@@ -1549,10 +1599,8 @@
                                                         aria-live="polite"
                                                     >{{ $upperPrimaryDisplay }}</span>
                                                 </h4>
-                                                <div class="mt-auto pt-3">
-                                                    <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart hrms-ad-deputation-spark" data-chart-name="{{ $upperLabel }}" data-spark-color="danger" data-trends='@json($medicalTrendPayload)'></div>
-                                                </div>
                                             </div>
+                                            <div class="hrms-ad-kpi-rule mt-auto pt-4" aria-hidden="true"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -1577,10 +1625,8 @@
                                                         aria-live="polite"
                                                     >{{ $lowerPrimaryDisplay }}</span>
                                                 </h4>
-                                                <div class="mt-auto pt-3">
-                                                    <div id="house-balance-trend-chart" class="hrms-budget-trend-chart hrms-ad-deputation-spark" data-chart-name="{{ $lowerLabel }}" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
-                                                </div>
                                             </div>
+                                            <div class="hrms-ad-kpi-rule mt-auto pt-4" aria-hidden="true"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -1629,7 +1675,7 @@
                                                 @endif
                                             </div>
                                         </div>
-                                        <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Claims" data-spark-color="success" data-trends='@json($medicalTrendPayload)'></div>
+                                        <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="{{ __('Spent') }}" data-spark-color="success" data-trends='@json($medicalTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>
@@ -1676,7 +1722,7 @@
                                                 @endif
                                             </div>
                                         </div>
-                                        <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Claims" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
+                                        <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="{{ __('Spent') }}" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>
@@ -2040,7 +2086,13 @@
                                 </div>
                             </div>
                         </div>
-                        @unless($isQabManager)
+                        {{--
+                          Leave Trends: shared widget for Admin, Director (readonly), AD-I, AD-II.
+                          Chart/table behaviour lives in sales-dashboard.js → initQabPerformanceOverviewChart
+                          and HrmsDashboardMetrics::leaveTrendsCalendarYear (role-scoped employee IDs).
+                          Do not fork a role-specific copy of this card.
+                        --}}
+                        @if($showHrmsLeaveTrends && ! $isQabManager)
                         <div class="xxl:col-span-6 col-span-12 flex flex-col min-h-0" wire:ignore>
                             <div class="box leave-trends-box cedefop-bar-stack h-full flex flex-col min-h-0">
                                 <div class="box-header justify-between flex-wrap gap-y-2 shrink-0">
@@ -2113,7 +2165,7 @@
                                 </div>
                             </div>
                         </div>
-                        @endunless
+                        @endif
                     </div>
 
                 </div>

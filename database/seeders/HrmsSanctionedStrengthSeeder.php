@@ -53,6 +53,15 @@ class HrmsSanctionedStrengthSeeder extends Seeder
                 ? HrmsPayScaleGrades::normalize('BPS-'.$bps)
                 : null;
 
+            if ($payScaleGrade === null && $designationId > 0) {
+                $fromDesignation = HrmsDesignation::query()
+                    ->whereKey($designationId)
+                    ->value('payScaleGrade');
+                $payScaleGrade = filled($fromDesignation)
+                    ? HrmsPayScaleGrades::normalize((string) $fromDesignation)
+                    : null;
+            }
+
             foreach ($this->buildPostRows($serial, $row, $designationId, $payScaleGrade, $asOf, $now) as $postRow) {
                 $batch[] = $postRow;
 

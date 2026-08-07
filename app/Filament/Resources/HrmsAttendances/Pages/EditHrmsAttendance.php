@@ -60,6 +60,11 @@ class EditHrmsAttendance extends EditRecord
             ?? '');
         $this->data['wing'] = (string) ($this->record->wing ?? '');
         $this->data['employeeTitle'] = (string) ($this->record->employeeTitle ?? '');
+        $this->data['employeeTypeId'] = (string) (
+            $this->record->employee?->employeeTypeId
+            ?? \App\Models\HrmsEmployee::query()->whereKey($this->record->employeeId)->value('employeeTypeId')
+            ?? ''
+        );
         $this->data['checkInNote'] = (string) ($this->record->checkInNote ?? '');
         $this->data['checkOutNote'] = (string) ($this->record->checkOutNote ?? '');
     }
@@ -72,9 +77,9 @@ class EditHrmsAttendance extends EditRecord
     protected function beforeValidate(): void
     {
         $this->validate([
-            'data.employeeId' => ['required', 'integer', 'exists:hrms_employees,id'],
-            'data.wing' => ['required', 'string', 'max:150'],
+            'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'data.employeeTitle' => ['required', 'string', 'max:150'],
+            'data.employeeId' => ['required', 'integer', 'exists:hrms_employees,id'],
             'data.checkInTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
             'data.checkOutTime' => ['nullable', 'string', 'max:8', 'regex:/^$|^\d{2}:\d{2}(:\d{2})?$/'],
             'data.attendanceTypeId' => ['required', 'integer', 'exists:hrms_attendance_types,id'],
@@ -94,6 +99,7 @@ class EditHrmsAttendance extends EditRecord
             ?? $this->parseAttendanceDateToYmd($merged['attendanceDate'] ?? '');
 
         $merged = $this->normalizeAttendanceTimesAndDate($merged);
+        $merged = $this->syncAttendanceWingFromEmployee($merged);
 
         app(HrmsAttendanceService::class)->saveManual($merged, (int) auth()->id());
         $record->refresh();
@@ -139,7 +145,7 @@ class EditHrmsAttendance extends EditRecord
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'wing' => 'Wing',
+            'employeeTypeId' => 'Employment type',
             'employeeTitle' => 'Designation',
             'employeeId' => 'Employee',
             'attendanceTypeId' => 'Status',
