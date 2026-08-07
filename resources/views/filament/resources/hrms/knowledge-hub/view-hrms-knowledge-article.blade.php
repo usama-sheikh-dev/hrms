@@ -74,9 +74,8 @@
 
                             <div>
                                 <label class="ti-form-label text-xs font-semibold text-textmuted mb-1">{{ __('Body') }}</label>
-                                <div class="mt-2 rounded-lg border border-slate-200/90 dark:border-defaultborder/20 bg-slate-50/70 dark:bg-bodybg/40 px-4 py-4 text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-                                    {{ filled($article->body) ? $article->body : '—' }}
-                                </div>
+                                {{-- Keep text flush to the tag: whitespace-pre-* preserves Blade indent as a fake first-line indent --}}
+                                <div class="mt-2 rounded-lg border border-slate-200/90 dark:border-defaultborder/20 bg-slate-50/70 dark:bg-bodybg/40 px-4 py-4 text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">{{ filled($article->body) ? $article->body : '—' }}</div>
                             </div>
                         </div>
                     </div>

@@ -2771,7 +2771,7 @@ if (document.querySelector("#registration-trends")) {
     window.initRegistrationAdminWidgetCharts();
   }
 
-  function readBudgetSparklineData(chartElement) {
+    function readBudgetSparklineData(chartElement) {
     var feeData = null;
 
     if (chartElement && chartElement.dataset.trends) {
@@ -2796,6 +2796,21 @@ if (document.querySelector("#registration-trends")) {
     values = values.map(function (v) {
       return Number(v) || 0;
     });
+
+    // Drop empty leading months so a single recent claim month fills the sparkline
+    // (otherwise 8×0 + one spike looks like a blank chart with a tick on the right).
+    var firstNonZero = -1;
+    for (var i = 0; i < values.length; i++) {
+      if (values[i] > 0) {
+        firstNonZero = i;
+        break;
+      }
+    }
+    if (firstNonZero > 0) {
+      var trimFrom = Math.max(0, firstNonZero - 1);
+      values = values.slice(trimFrom);
+      labels = labels.slice(trimFrom);
+    }
 
     if (!values.length) {
       values = [0];
@@ -2874,7 +2889,7 @@ if (document.querySelector("#registration-trends")) {
         y: {
           title: {
             formatter: function () {
-              return "";
+              return chartName + ": ";
             },
           },
           formatter: function (val) {
@@ -2884,6 +2899,15 @@ if (document.querySelector("#registration-trends")) {
         marker: { show: false },
       },
       dataLabels: { enabled: false },
+      markers: {
+        size: spark.values.some(function (v) {
+          return Number(v) > 0;
+        })
+          ? 3
+          : 0,
+        strokeWidth: 0,
+        hover: { size: 5 },
+      },
       grid: { borderColor: "transparent", padding: { left: 0, right: 0 } },
       xaxis: { crosshairs: { show: false } },
       yaxis: { max: maxVal * 1.15, min: 0 },

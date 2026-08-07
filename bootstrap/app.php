@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
     // Ensure Artisan discovers custom command classes in app/Console/Commands
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware) {
+        // Livewire signed upload URLs fail (401) behind HTTPS reverse proxies
+        // unless Laravel trusts X-Forwarded-* headers from the proxy.
+        $middleware->trustProxies(at: '*');
+
         // Add middleware to handle large upload errors (413)
         $middleware->web(append: [
             \App\Http\Middleware\HandleLargeUploadErrors::class,

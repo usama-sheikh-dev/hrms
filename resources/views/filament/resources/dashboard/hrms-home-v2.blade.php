@@ -1625,7 +1625,7 @@
                                                 @endif
                                             </div>
                                         </div>
-                                        <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Claims" data-spark-color="success" data-trends='@json($medicalTrendPayload)'></div>
+                                        <div id="medical-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="{{ __('Spent') }}" data-spark-color="success" data-trends='@json($medicalTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>
@@ -1672,7 +1672,7 @@
                                                 @endif
                                             </div>
                                         </div>
-                                        <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="Claims" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
+                                        <div id="house-balance-trend-chart" class="hrms-budget-trend-chart" data-chart-name="{{ __('Spent') }}" data-spark-color="success" data-trends='@json($houseTrendPayload)'></div>
                                     </div>
                                 </div>
                             </div>

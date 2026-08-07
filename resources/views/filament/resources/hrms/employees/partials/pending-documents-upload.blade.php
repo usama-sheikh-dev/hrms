@@ -110,7 +110,7 @@
                                     <div class="hrms-pending-doc-input-cell">
                                         <input
                                             type="text"
-                                            wire:model.blur="pendingDocumentTypes.{{ $key }}"
+                                            wire:model.defer="pendingDocumentTypes.{{ $key }}"
                                             class="form-control w-full hrms-pending-doc-text-input"
                                             placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}"
                                             maxlength="100"
