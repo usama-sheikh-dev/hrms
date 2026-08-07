@@ -21,6 +21,14 @@ ul.analytics-activity li {
   .apexcharts-pie text {
     @apply fill-defaulttextcolor dark:fill-defaulttextcolor/60 #{!important};
   }
+  .apexcharts-datalabels-group,
+  .apexcharts-datalabel-label,
+  .apexcharts-datalabel-value {
+    overflow: visible !important;
+  }
+  .apexcharts-datalabel-value {
+    font-weight: 700 !important;
+  }
   .apexcharts-legend {
     @apply px-11 py-0 m-2 #{!important};
   }

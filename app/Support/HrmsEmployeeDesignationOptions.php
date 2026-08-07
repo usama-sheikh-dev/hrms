@@ -481,10 +481,12 @@ final class HrmsEmployeeDesignationOptions
 
         return HrmsDesignation::query()
             ->active()
+            ->withNonEmptyName()
             ->where('orgWingId', $orgWingId)
             ->orderBy('name', 'asc')
-            ->pluck('name', 'id')
-            ->mapWithKeys(fn ($name, $id) => ['d:'.$id => $name])
+            ->get(['id', 'name'])
+            ->filter(fn (HrmsDesignation $d): bool => trim((string) $d->name) !== '')
+            ->mapWithKeys(fn (HrmsDesignation $d): array => ['d:'.$d->id => trim((string) $d->name)])
             ->all();
     }
 
@@ -495,9 +497,11 @@ final class HrmsEmployeeDesignationOptions
     {
         return HrmsDesignation::query()
             ->active()
+            ->withNonEmptyName()
             ->orderBy('name', 'asc')
-            ->pluck('name', 'id')
-            ->mapWithKeys(fn ($name, $id) => ['d:'.$id => $name])
+            ->get(['id', 'name'])
+            ->filter(fn (HrmsDesignation $d): bool => trim((string) $d->name) !== '')
+            ->mapWithKeys(fn (HrmsDesignation $d): array => ['d:'.$d->id => trim((string) $d->name)])
             ->all();
     }
 

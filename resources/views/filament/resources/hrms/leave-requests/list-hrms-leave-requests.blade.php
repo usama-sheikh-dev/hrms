@@ -54,6 +54,7 @@
                                             valueField="id"
                                             displayField="name"
                                             wireModel="leaveTypeFilter"
+                                            name="leaveTypeFilter"
                                             placeholder="All types"
                                             searchPlaceholder="Search leave types..."
                                             :reactive="true"
@@ -64,9 +65,12 @@
                                 <div class="relative w-full max-w-[300px] sm:w-[300px]">
                                     <input
                                         type="search"
+                                        id="hrms-leave-list-search"
+                                        name="leave_list_search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
                                         placeholder="Search employee, type, reason..."
+                                        autocomplete="off"
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
@@ -84,11 +88,11 @@
                         </div>
 
                         <div class="box-body">
-                            <div class="table-bordered overflow-x-hidden overflow-y-visible relative min-h-[120px]">
-                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover table-fixed w-full hrms-leave-requests-table">
+                            <div class="table-bordered overflow-auto relative min-h-[120px] hrms-leave-table-wrap">
+                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover w-full hrms-leave-requests-table">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employee')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 hrms-leave-col-name" wire:click="sortTableColumn('employee')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Name') }}</span>
                                                     @if($this->getSortDirection('employee') === 'asc')
@@ -101,7 +105,7 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 hrms-leave-cell-wrap hrms-leave-col-type">Type</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('startDate')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 hrms-leave-col-date" wire:click="sortTableColumn('startDate')">
                                                 <div class="flex items-center gap-2">
                                                     <span>Date</span>
                                                     @if($this->getSortDirection('startDate') === 'asc')
@@ -138,7 +142,7 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 hrms-leave-col-status" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>Status</span>
                                                     @if($this->getSortDirection('status') === 'asc')
@@ -150,7 +154,7 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">Actions</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 hrms-leave-col-actions">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody
@@ -181,7 +185,7 @@
                                                     style="cursor: pointer;"
                                                 @endif
                                             >
-                                                <td class="font-medium align-middle">
+                                                <td class="font-medium align-middle hrms-leave-col-name">
                                                     @php
                                                         $lrEmpName = $row->employee?->full_name ?? '';
                                                     @endphp
@@ -197,16 +201,18 @@
                                                     @endphp
                                                     <span class="badge {{ $typeBadgeClass }}">{{ $typeLabel }}</span>
                                                 </td>
-                                                <td class="align-middle whitespace-nowrap">
-                                                    <div>From: {{ $row->startDate?->format('M j, Y') ?? '—' }}</div>
-                                                    <div class="mt-0.5">To: {{ $row->endDate?->format('M j, Y') ?? '—' }}</div>
+                                                <td class="align-middle whitespace-nowrap hrms-leave-col-date">
+                                                    {{ $row->displayDateRange() }}
                                                 </td>
                                                 <td class="text-center align-middle tabular-nums hrms-leave-col-days">{{ $row->totalDays ?? '—' }}</td>
-                                                <td class="text-sm align-middle hrms-leave-cell-wrap hrms-leave-col-reason !whitespace-normal break-words">{{ $row->reason ?? '—' }}</td>
+                                                <td class="text-sm align-middle hrms-leave-cell-wrap hrms-leave-col-reason !whitespace-normal break-words">
+                                                    @php $reasonText = $row->displayReason(); @endphp
+                                                    {{ $reasonText !== '' ? $reasonText : '—' }}
+                                                </td>
                                                 <td class="align-middle hrms-leave-col-recorded">
                                                     @php
                                                         $recordedAt = $row->createdAt;
-                                                        $recordedBy = trim((string) ($row->recordedByName ?? ''));
+                                                        $recordedBy = $row->displayRecordedByName();
                                                     @endphp
                                                     <div class="hrms-leave-recorded-date whitespace-nowrap">
                                                         {{ $recordedAt ? $recordedAt->format('M j, Y') : '—' }}
@@ -217,10 +223,10 @@
                                                         </div>
                                                     @endif
                                                 </td>
-                                                <td class="align-middle whitespace-nowrap">
+                                                <td class="align-middle whitespace-nowrap hrms-leave-col-status">
                                                     <span class="badge {{ $badgeClass }}">{{ ucfirst($st ?: '—') }}</span>
                                                 </td>
-                                                <td class="align-middle" @if(filled($viewUrl)) onclick="event.stopPropagation()" @endif>
+                                                <td class="align-middle hrms-leave-col-actions" @if(filled($viewUrl)) onclick="event.stopPropagation()" @endif>
                                                     @php
                                                         $lrCanEdit = \App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource::canEdit($row);
                                                         $lrCanApprove = \App\Support\Hrms::ability(auth()->user(), 'leave.approve') && $row->status === 'pending';

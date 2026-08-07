@@ -1,14 +1,16 @@
-{{-- Budget settings create form — employee create field pattern --}}
+{{-- Budget settings create/edit form — employee create field pattern --}}
 @php
     use App\Support\HrmsFyBudgetService;
 
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $listUrl = $listUrl ?? \App\Filament\Pages\HrmsBudgetSettings::getUrl();
+    $boxTitle = $boxTitle ?? __('Set budget');
+    $submitLabel = $submitLabel ?? __('Save');
 @endphp
 
 <div class="box">
     <div class="box-header">
-        <div class="box-title">{{ __('Set budget') }}</div>
+        <div class="box-title">{{ $boxTitle }}</div>
     </div>
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
@@ -69,7 +71,7 @@
             x-bind:class="{ 'pointer-events-none opacity-60': !isFormValid }"
         >
             <span wire:loading.remove wire:target="saveBudget" class="inline-flex items-center">
-                <i class="ri-save-line me-1"></i>Save
+                <i class="ri-save-line me-1"></i>{{ $submitLabel }}
             </span>
             <span wire:loading wire:target="saveBudget" class="inline-flex items-center">
                 <i class="ri-loader-4-line animate-spin me-1"></i>Saving...

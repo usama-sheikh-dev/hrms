@@ -9,7 +9,6 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Models\HrmsLeaveRequest;
 use App\Support\Hrms;
-use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsLeaveNature;
 use App\Support\HrmsOrganogram;
@@ -137,13 +136,7 @@ class HrmsReportLeave extends Page
                 $query->whereRaw('1 = 0');
             }
         } else {
-            $typeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes($user);
-            if ($typeCodes !== null) {
-                $query->whereHas(
-                    'employee.employeeType',
-                    fn ($q) => $q->whereIn('hrms_employee_types.code', $typeCodes),
-                );
-            }
+            // Leave reports: AD portals see all employment types (module owned by AD-II).
         }
 
         $from = $this->resolvedDateFromYmd();
@@ -228,7 +221,7 @@ class HrmsReportLeave extends Page
                 $leave->endDate?->format('Y-m-d') ?? '',
                 (string) ($leave->totalDays ?? ''),
                 (string) ($leave->status ?? ''),
-                (string) ($leave->reason ?? ''),
+                $leave->displayReason(),
             ];
         }
 

@@ -548,7 +548,8 @@ final class HrmsDashboardMetrics
     }
 
     /**
-     * Calendar-year leave requests by month × leave type (QAB Statistics card).
+     * Leave Trends for the shared HRMS dashboard (Admin, Director, AD-I, AD-II).
+     * One implementation serves every role; ADs receive hierarchy/type-scoped $employeeIds.
      *
      * @param  list<int>|null  $employeeIds
      * @return array{
@@ -649,10 +650,8 @@ final class HrmsDashboardMetrics
         foreach ($types as $type) {
             $typeId = (int) $type->id;
             $data = array_values($countsByType[$typeId] ?? array_fill(0, $bucketCount, 0));
-            // Drop leave categories with no records in the selected window.
-            if (array_sum($data) <= 0) {
-                continue;
-            }
+            // Include every active leave type so the chart legend matches the catalog
+            // (zeros still plot; types with no requests in the window show as empty).
             $series[] = [
                 'name' => self::leaveTypeChartLabel((string) $type->name, (string) ($type->code ?? '')),
                 'data' => $data,
@@ -720,9 +719,13 @@ final class HrmsDashboardMetrics
             ->orderBy('sortOrder')
             ->orderBy('name');
 
-        $allowedTypeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
-        if ($allowedTypeCodes !== null) {
-            $typeQuery->whereIn('code', $allowedTypeCodes);
+        // Restrict type legend only when the dashboard is employment-type scoped (AD-I).
+        // Unrestricted viewers (Admin, Director, AD-II) see every listed employment type.
+        if ($employeeIds !== null) {
+            $allowedTypeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
+            if ($allowedTypeCodes !== null) {
+                $typeQuery->whereIn('code', $allowedTypeCodes);
+            }
         }
 
         $types = $typeQuery->get();

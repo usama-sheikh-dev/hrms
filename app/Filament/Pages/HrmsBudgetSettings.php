@@ -107,6 +107,7 @@ class HrmsBudgetSettings extends Page
             'dashboardUrl' => Dashboard::getUrl(),
             'createLabel' => __('Set budget'),
             'createUrl' => $canCreate ? HrmsBudgetSettingsCreate::getUrl() : null,
+            'canEditBudget' => $canCreate,
             'categoryFilterOptions' => [
                 ['id' => 'all', 'name' => __('All types')],
                 ['id' => HrmsFyBudgetService::CATEGORY_MEDICAL, 'name' => __('Medical Reimbursement')],

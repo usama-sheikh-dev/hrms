@@ -469,12 +469,13 @@
             @endif
 
             @if($isRegular || $isDeputation)
-                <x-reusable-text-field
+                <x-reusable-date-picker
                     wireModel="data.dateOfRetirement"
                     label="Date of Superannuation / Retirement"
                     errorKey="data.dateOfRetirement"
                     placeholder="dd-mm-yyyy"
-                    :readonly="true"
+                    maxDate=""
+                    minDate=""
                     :colSpan="$twoCol"
                 />
             @endif

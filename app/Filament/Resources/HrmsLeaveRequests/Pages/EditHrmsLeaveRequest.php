@@ -119,7 +119,7 @@ class EditHrmsLeaveRequest extends EditRecord
         $this->data['startDate'] = $lr->startDate?->format('d-m-Y') ?? '';
         $this->data['endDate'] = $lr->endDate?->format('d-m-Y') ?? '';
         $this->data['totalDays'] = (int) $lr->totalDays;
-        $this->data['reason'] = (string) ($lr->reason ?? '');
+        $this->data['reason'] = $lr->displayReason();
         $this->data['supportingDocument'] = null;
         $this->data['existingAttachmentPath'] = $lr->attachmentFilePath;
         $this->data['existingAttachmentName'] = $lr->attachmentFileName;
