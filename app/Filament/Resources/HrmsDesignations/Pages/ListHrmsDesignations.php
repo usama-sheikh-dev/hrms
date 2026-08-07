@@ -169,9 +169,10 @@ class ListHrmsDesignations extends ListRecords
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
         if ($this->sortColumn && in_array($this->sortColumn, ['name', 'payScaleGrade', 'status'], true)) {
-            $query->orderBy('hrms_designations.'.$this->sortColumn, $dir);
+            $query->orderBy('hrms_designations.'.$this->sortColumn, $dir)
+                ->orderByDesc('hrms_designations.id');
         } else {
-            $query->orderBy('hrms_designations.name', 'asc');
+            \App\Support\HrmsCodedListSorting::newestFirst($query, 'hrms_designations');
         }
 
         return $query->paginate(
@@ -188,7 +189,7 @@ class ListHrmsDesignations extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = 'asc';
+            $this->sortDirection = in_array($column, ['createdAt', 'id'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }

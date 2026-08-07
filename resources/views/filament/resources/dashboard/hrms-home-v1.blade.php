@@ -179,13 +179,17 @@
                 </div>
             </section>
 
+            <div class="mb-6">
+                <x-hrms.dashboard-strength-grand-bar :dataset="$sanctionedStrength" />
+            </div>
+
             <div class="grid grid-cols-12 gap-x-6 gap-y-4 mb-6 hrms-dashboard-charts-row items-stretch">
                 <x-hrms.dashboard-attendance-trends :trends="$attendanceMonthly" />
                 <x-hrms.dashboard-employee-types-chart :data="$employeesByType" />
             </div>
 
             <div class="grid grid-cols-12 gap-x-6 gap-y-4">
-                <x-hrms.dashboard-sanctioned-strength-table :dataset="$sanctionedStrength" />
+                <x-hrms.dashboard-sanctioned-strength-table :dataset="$sanctionedStrength" :show-grand-bar="false" />
             </div>
         </div>
     </div>

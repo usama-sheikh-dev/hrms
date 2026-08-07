@@ -29,7 +29,9 @@ final class HrmsAccommodationTypeForm
                             ->label('Code')
                             ->required()
                             ->maxLength(50)
-                            ->placeholder('Enter code'),
+                            ->disabled()
+                            ->dehydrated()
+                            ->placeholder('Auto-generated on save'),
                         Select::make('status')
                             ->label('Status')
                             ->options([

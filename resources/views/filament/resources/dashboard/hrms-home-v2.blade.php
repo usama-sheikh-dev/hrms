@@ -537,6 +537,8 @@
 
             <!-- Section: Key Metrics (Overview) - all data from getKeyMetrics() -->
             @php
+                // Shared workforce strength totals — shown under Key Metrics for every HRMS role.
+                $hrmsSanctionedStrengthDataset = \App\Support\HrmsDashboardMetrics::sanctionedStrengthDataCheck();
                 $keyMetrics = $keyMetrics ?? $this->keyMetrics ?? [];
                 // Shared HRMS dashboard sections (Admin / Director / AD-I / AD-II). Leave Trends
                 // uses one blade + sales-dashboard.js path so chart fixes apply to every role.
@@ -809,6 +811,9 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                        <div class="mb-4 mt-4">
+                            <x-hrms.dashboard-strength-grand-bar :dataset="$hrmsSanctionedStrengthDataset" />
                         </div>
                         {{-- Application Data (institute): same detailed KPI row as admin — Classrooms, Labs, CCTV, Fire Safety --}}
                         <div class="dashboard-section-header mb-3 mt-0">
@@ -1091,6 +1096,9 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                    <div class="mb-4 mt-4">
+                        <x-hrms.dashboard-strength-grand-bar :dataset="$hrmsSanctionedStrengthDataset" />
                     </div>
                     @endif
 
@@ -2178,10 +2186,10 @@
                 <div class="dashboard-section-content">
                     <div class="grid grid-cols-12 gap-x-6 gap-y-4">
                         @php
-                            $sanctionedStrength = \App\Support\HrmsDashboardMetrics::sanctionedStrengthDataCheck();
+                            $sanctionedStrength = $hrmsSanctionedStrengthDataset ?? \App\Support\HrmsDashboardMetrics::sanctionedStrengthDataCheck();
                             $sanctionedStrength['title'] = __('Employee Strength');
                         @endphp
-                        <x-hrms.dashboard-sanctioned-strength-table :dataset="$sanctionedStrength" />
+                        <x-hrms.dashboard-sanctioned-strength-table :dataset="$sanctionedStrength" :show-grand-bar="false" />
                     </div>
                 </div>
             </div>

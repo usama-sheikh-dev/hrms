@@ -30,8 +30,8 @@ class HrmsEmployeesTable
                     'domicileProvince',
                     'hrQualification',
                 ])
-                ->orderByDesc('isActive')
-                ->orderBy('fullName'))
+                ->orderByDesc('createdAt')
+                ->orderByDesc('id'))
             ->emptyStateHeading('No employee yet')
             ->emptyStateDescription('Add an employee to see them listed here.')
             ->columns([
