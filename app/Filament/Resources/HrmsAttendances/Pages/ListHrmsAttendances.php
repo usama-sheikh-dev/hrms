@@ -11,6 +11,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Imports\HrmsAttendanceImport;
 use App\Imports\HrmsAttendanceImportResult;
+use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
@@ -231,25 +232,74 @@ class ListHrmsAttendances extends ListRecords
         $this->resetErrorBag('importFile');
     }
 
+    public function downloadAttendanceImportTemplate()
+    {
+        abort_unless(HrmsAttendanceResource::canCreate(), 403);
+
+        $headers = HrmsAttendanceImport::ALL_HEADERS;
+        $sampleStatus = HrmsAttendanceStatuses::names()[0] ?? 'Present';
+        $rows = [
+            ['Ali Khan', 'Assistant Director', 'Accreditation & Certification', '06/08/2026', '09:00 AM', '05:00 PM', $sampleStatus],
+            ['Sara Ahmed', 'Deputy Director', '', '06/08/2026', '09:15', '17:00', 'Late'],
+        ];
+
+        $filename = 'attendance-import-template.csv';
+
+        return response()->streamDownload(function () use ($headers, $rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+
+            // Help Excel on Windows recognize UTF-8 CSV.
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $headers);
+            foreach ($rows as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     public function importAttendance(): void
     {
         abort_unless(HrmsAttendanceResource::canCreate(), 403);
 
-        $this->validate([
-            'importFile' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
-        ], [
-            'importFile.required' => 'Choose an Excel or CSV file to import.',
-            'importFile.mimes' => 'The file must be .xlsx, .xls, or .csv.',
-        ]);
+        try {
+            $this->validate([
+                'importFile' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:10240'],
+            ], [
+                'importFile.required' => __('Choose an Excel or CSV file to import. Download the sample template if you need the correct format.'),
+                'importFile.mimes' => __('Unsupported file type. Upload a .xlsx, .xls, or .csv file using the sample template.'),
+                'importFile.max' => __('The file must not be larger than 10 MB.'),
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->dispatch(
+                'attendance-import-toast',
+                type: 'error',
+                message: collect($e->validator->errors()->all())->first() ?? __('Please choose a valid attendance file.'),
+            );
+
+            throw $e;
+        }
 
         $result = new HrmsAttendanceImportResult;
 
         try {
-            Excel::import(new HrmsAttendanceImport($result, auth()->id() ? (int) auth()->id() : null), $this->importFile);
+            Excel::import(
+                new HrmsAttendanceImport($result, auth()->id() ? (int) auth()->id() : null),
+                $this->importFile
+            );
         } catch (\Throwable $e) {
             $this->importFile = null;
             $this->dispatch('attendance-import-reset-file');
-            $this->dispatch('attendance-import-toast', type: 'error', message: __('Import failed: :error', ['error' => $e->getMessage()]));
+            $this->dispatch(
+                'attendance-import-toast',
+                type: 'error',
+                message: $this->friendlyImportExceptionMessage($e),
+            );
 
             return;
         }
@@ -257,31 +307,49 @@ class ListHrmsAttendances extends ListRecords
         $this->importFile = null;
         $this->dispatch('attendance-import-reset-file');
         $this->page = 1;
+
+        if ($result->imported === 0) {
+            $shown = array_slice($result->errors, 0, 3);
+            $this->dispatch(
+                'attendance-import-toast',
+                type: 'error',
+                message: $shown !== []
+                    ? __('Import failed. :issues', ['issues' => implode(' ', $shown)])
+                    : __('No rows were imported. Download the sample template and check Name and Date columns.'),
+            );
+
+            return;
+        }
+
         $this->showImportModal = false;
+        $this->alertType = '';
+        $this->alertMessage = '';
+        $message = $result->errors === []
+            ? __('Attendance imported successfully.')
+            : __('Attendance imported successfully. :count row(s) saved with some issues.', ['count' => $result->imported]);
+        $this->dispatch('attendance-import-toast', type: 'success', message: $message);
+    }
 
-        if ($result->imported === 0 && $result->errors === []) {
-            $this->dispatch('attendance-import-toast', type: 'error', message: __('No rows were imported.'));
+    private function friendlyImportExceptionMessage(\Throwable $e): string
+    {
+        $raw = trim($e->getMessage());
+        $lower = strtolower($raw);
 
-            return;
+        if (
+            str_contains($lower, 'identify a reader')
+            || str_contains($lower, 'unsupported file')
+            || str_contains($lower, 'could not open')
+            || str_contains($lower, 'is not readable')
+            || str_contains($lower, 'encoding')
+        ) {
+            return __('Unsupported or unreadable file. Please upload a valid .xlsx, .xls, or .csv file that matches the sample template.');
         }
 
-        if ($result->imported > 0) {
-            $this->alertType = '';
-            $this->alertMessage = '';
-            $message = $result->errors === []
-                ? __('Attendance imported successfully.')
-                : __('Attendance imported successfully. :count row(s) saved with some issues.', ['count' => $result->imported]);
-            $this->dispatch('attendance-import-toast', type: 'success', message: $message);
-
-            return;
+        if ($raw === '') {
+            return __('Import failed. Please download the sample template and try again.');
         }
 
-        $shown = array_slice($result->errors, 0, 3);
-        $this->dispatch(
-            'attendance-import-toast',
-            type: 'error',
-            message: __('Import failed. :issues', ['issues' => implode(' ', $shown)]),
-        );
+        return __('Import failed: :error', ['error' => $raw]);
     }
 
     /**

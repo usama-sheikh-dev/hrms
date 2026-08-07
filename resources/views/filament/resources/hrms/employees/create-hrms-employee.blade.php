@@ -62,6 +62,8 @@
     </div>
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
+
+    <x-hrms.flatpickr-date-init />
 </div>
 
 <script>

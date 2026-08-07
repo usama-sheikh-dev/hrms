@@ -60,7 +60,7 @@
                         {{ __('Import attendance') }}
                     </h3>
                     <p class="text-sm text-slate-600 mb-0">
-                        {{ __('Prepare an Excel or CSV file with the columns below, then upload it.') }}
+                        {{ __('Download the sample CSV, keep the header row exactly as shown, then upload your file.') }}
                     </p>
                 </div>
                 <button
@@ -74,13 +74,28 @@
                 </button>
             </div>
 
+            <div class="mb-4 flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    class="ti-btn ti-btn-outline-primary btn-wave inline-flex items-center"
+                    wire:click="downloadAttendanceImportTemplate"
+                    wire:loading.attr="disabled"
+                    wire:target="downloadAttendanceImportTemplate"
+                >
+                    <i class="ri-download-2-line me-1"></i>{{ __('Download sample CSV template') }}
+                </button>
+                <span class="text-xs text-slate-500">
+                    {{ __('Includes headers and two example rows.') }}
+                </span>
+            </div>
+
             {{-- How it works --}}
             <div class="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div class="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2.5">
                     <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">1</span>
                     <div class="min-w-0">
-                        <p class="text-sm font-semibold text-slate-900 mb-0">{{ __('Match columns') }}</p>
-                        <p class="text-xs text-slate-500 mb-0">{{ __('Use the headers shown below.') }}</p>
+                        <p class="text-sm font-semibold text-slate-900 mb-0">{{ __('Download template') }}</p>
+                        <p class="text-xs text-slate-500 mb-0">{{ __('Use the sample CSV headers.') }}</p>
                     </div>
                 </div>
                 <div class="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2.5">
@@ -162,8 +177,31 @@
 
             <div
                 class="mb-5"
-                x-data
-                @attendance-import-reset-file.window="if ($refs.attImportFile) { $refs.attImportFile.value = ''; }"
+                x-data="{
+                    uploading: false,
+                    uploadFailed: false,
+                    fileReady: false,
+                }"
+                @attendance-import-reset-file.window="
+                    if ($refs.attImportFile) { $refs.attImportFile.value = ''; }
+                    uploading = false;
+                    uploadFailed = false;
+                    fileReady = false;
+                "
+                x-on:livewire-upload-start="uploading = true; uploadFailed = false; fileReady = false"
+                x-on:livewire-upload-finish="uploading = false; uploadFailed = false; fileReady = true"
+                x-on:livewire-upload-cancel="uploading = false; fileReady = false"
+                x-on:livewire-upload-error="
+                    uploading = false;
+                    uploadFailed = true;
+                    fileReady = false;
+                    window.dispatchEvent(new CustomEvent('attendance-import-toast', {
+                        detail: {
+                            type: 'error',
+                            message: @js(__('File upload failed. On live, set APP_URL to the exact https public URL and ensure the reverse proxy sends X-Forwarded-Proto.')),
+                        },
+                    }));
+                "
             >
                 <label class="ti-form-label mb-2 block">
                     {{ __('Attendance file') }} <span class="text-danger">*</span>
@@ -172,44 +210,52 @@
                     type="file"
                     wire:model="importFile"
                     x-ref="attImportFile"
-                    accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+                    accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                     class="form-control w-full @error('importFile') border-danger @enderror"
                 >
                 <p class="text-xs text-slate-500 mt-1 mb-0">
-                    {{ __('Accepted: .xlsx, .xls, .csv (max 10 MB)') }}
+                    {{ __('Accepted: .xlsx, .xls, .csv (max 10 MB). Headers must match the sample template.') }}
                 </p>
                 @error('importFile')
                     <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                 @enderror
-                <div wire:loading wire:target="importFile" class="text-sm text-primary mt-2">
+                <div x-show="uploading" x-cloak class="text-sm text-primary mt-2">
                     <i class="ri-loader-4-line animate-spin me-1"></i>{{ __('Uploading file…') }}
                 </div>
-            </div>
+                <div x-show="uploadFailed" x-cloak class="text-sm text-danger mt-2">
+                    {{ __('Upload failed. Check the file type, or try the sample CSV template.') }}
+                </div>
+                <div x-show="fileReady && !uploading && !uploadFailed" x-cloak class="text-sm text-success mt-2">
+                    <i class="ri-checkbox-circle-line me-1"></i>{{ __('File ready. Click Import to continue.') }}
+                </div>
 
-            <div class="flex justify-end gap-2">
-                <button
-                    type="button"
-                    class="ti-btn ti-btn-outline-primary btn-wave"
-                    wire:click="closeImportModal"
-                    wire:loading.attr="disabled"
-                    wire:target="importAttendance,importFile"
-                >
-                    {{ __('Cancel') }}
-                </button>
-                <button
-                    type="button"
-                    class="ti-btn ti-btn-primary btn-wave inline-flex items-center"
-                    wire:click="importAttendance"
-                    wire:loading.attr="disabled"
-                    wire:target="importAttendance,importFile"
-                >
-                    <span wire:loading.remove wire:target="importAttendance">
-                        <i class="ri-upload-2-line me-1"></i>{{ __('Import') }}
-                    </span>
-                    <span wire:loading wire:target="importAttendance">
-                        <i class="ri-loader-4-line animate-spin me-1"></i>{{ __('Importing…') }}
-                    </span>
-                </button>
+                <div class="flex justify-end gap-2 mt-5">
+                    <button
+                        type="button"
+                        class="ti-btn ti-btn-outline-primary btn-wave"
+                        wire:click="closeImportModal"
+                        wire:loading.attr="disabled"
+                        wire:target="importAttendance,importFile"
+                    >
+                        {{ __('Cancel') }}
+                    </button>
+                    <button
+                        type="button"
+                        class="ti-btn ti-btn-primary btn-wave inline-flex items-center"
+                        wire:click="importAttendance"
+                        wire:loading.attr="disabled"
+                        wire:target="importAttendance,importFile"
+                        x-bind:disabled="uploading || uploadFailed"
+                        x-bind:class="{ 'pointer-events-none opacity-60': uploading || uploadFailed }"
+                    >
+                        <span wire:loading.remove wire:target="importAttendance">
+                            <i class="ri-upload-2-line me-1"></i>{{ __('Import') }}
+                        </span>
+                        <span wire:loading wire:target="importAttendance">
+                            <i class="ri-loader-4-line animate-spin me-1"></i>{{ __('Importing…') }}
+                        </span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>

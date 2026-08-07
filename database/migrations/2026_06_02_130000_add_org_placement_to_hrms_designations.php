@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Support\HrmsOrganogram;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -32,7 +31,15 @@ return new class extends Migration
             }
         });
 
-        if (HrmsOrganogram::usesTierTables()) {
+        // Prefer tier tables whenever they exist. Do not use usesTierTables() here:
+        // that also requires seeded head rows, which are not present during migrate.
+        $useTierTables = Schema::hasTable('hrms_org_heads')
+            && Schema::hasTable('hrms_org_wings')
+            && Schema::hasTable('hrms_org_sections')
+            && Schema::hasTable('hrms_org_section_1')
+            && Schema::hasTable('hrms_org_section_2');
+
+        if ($useTierTables) {
             Schema::table('hrms_designations', function (Blueprint $table): void {
                 $table->foreign('orgHeadId')
                     ->references('id')->on('hrms_org_heads')

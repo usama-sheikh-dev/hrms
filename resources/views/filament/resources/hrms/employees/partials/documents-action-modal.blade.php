@@ -22,10 +22,23 @@
     </div>
 @endunless
 
+<div
+    class="hrms-documents-panel w-full"
+    x-data="{
+        uploadingCount: 0,
+        get isUploading() { return this.uploadingCount > 0; },
+        onUploadStart() { this.uploadingCount++; },
+        onUploadEnd() { this.uploadingCount = Math.max(0, this.uploadingCount - 1); },
+    }"
+    x-on:livewire-upload-start="onUploadStart()"
+    x-on:livewire-upload-finish="onUploadEnd()"
+    x-on:livewire-upload-cancel="onUploadEnd()"
+    x-on:livewire-upload-error="onUploadEnd()"
+>
 <div class="hrms-pending-documents-field w-full mb-4">
     <div class="mb-3">
         <p class="ti-form-label mb-0.5">{{ __('Documents') }}</p>
-        <p class="text-[11px] text-slate-500 mb-0">{{ __('Document Type and Document File are required for each new row. PDF or image, max 5MB.') }}</p>
+        <p class="text-[11px] text-slate-500 mb-0">{{ __('Document Type and Document File are required for each new row. PDF or image, max 5MB. Wait until upload reaches 100% before saving.') }}</p>
     </div>
 
     @if($showTable)
@@ -110,7 +123,8 @@
                         @foreach($this->pendingDocumentTypes as $key => $type)
                             <tr wire:key="pending-doc-{{ $key }}" class="border-t border-slate-100">
                                 <td class="px-4 py-3 align-top">
-                                    <input type="text" wire:model.blur="pendingDocumentTypes.{{ $key }}" class="form-control w-full" placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}" maxlength="100" />
+                                    {{-- defer: blur/live sync mid-upload remorphs the row and cancels Livewire file upload --}}
+                                    <input type="text" wire:model.defer="pendingDocumentTypes.{{ $key }}" class="form-control w-full" placeholder="{{ __('e.g. CNIC, degree, appointment letter') }}" maxlength="100" />
                                     @error('pendingDocumentTypes.'.$key)<span class="text-danger text-xs mt-1 block">{{ $message }}</span>@enderror
                                 </td>
                                 <td class="px-4 py-3 align-top">
@@ -118,7 +132,7 @@
                                     @error('pendingDocumentFiles.'.$key)<span class="text-danger text-xs mt-1 block">{{ $message }}</span>@enderror
                                 </td>
                                 <td class="px-4 py-3 align-top text-end">
-                                    <button type="button" wire:click="removePendingDocument('{{ $key }}')" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger"><i class="ri-delete-bin-line"></i></button>
+                                    <button type="button" wire:click="removePendingDocument('{{ $key }}')" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger" x-bind:disabled="isUploading"><i class="ri-delete-bin-line"></i></button>
                                 </td>
                             </tr>
                         @endforeach
@@ -132,17 +146,29 @@
         </div>
     @endif
 
-    <button type="button" wire:click="addPendingDocument" class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3">
+    <button type="button" wire:click="addPendingDocument" class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3" x-bind:disabled="isUploading">
         <i class="ri-add-line me-1"></i>{{ __('Add document') }}
     </button>
 </div>
 
-<div class="flex justify-end gap-2">
-    @unless($inline ?? false)
-        <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-    @endunless
-    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDocumentsAction" wire:loading.attr="disabled">
-        <span wire:loading.remove wire:target="saveDocumentsAction">{{ __('Save') }}</span>
-        <span wire:loading wire:target="saveDocumentsAction">{{ __('Saving…') }}</span>
-    </button>
+<div class="flex flex-col items-end gap-2">
+    <p class="text-xs text-amber-700 mb-0" x-show="isUploading" x-cloak>{{ __('Upload in progress — Save is disabled until it finishes.') }}</p>
+    <div class="flex justify-end gap-2">
+        @unless($inline ?? false)
+            <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+        @endunless
+        <button
+            type="button"
+            class="ti-btn ti-btn-primary btn-wave"
+            wire:click="saveDocumentsAction"
+            wire:loading.attr="disabled"
+            wire:target="saveDocumentsAction"
+            x-bind:disabled="isUploading"
+            x-bind:class="{ 'pointer-events-none opacity-60': isUploading }"
+        >
+            <span wire:loading.remove wire:target="saveDocumentsAction">{{ __('Save') }}</span>
+            <span wire:loading wire:target="saveDocumentsAction">{{ __('Saving…') }}</span>
+        </button>
+    </div>
+</div>
 </div>
