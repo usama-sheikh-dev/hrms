@@ -20,9 +20,11 @@
                 label="Code"
                 :required="true"
                 errorKey="data.code"
-                placeholder="Enter code"
+                placeholder="{{ $isCreate ? __('Auto-generated on save') : '' }}"
                 :maxlength="80"
+                :readonly="true"
                 :colSpan="$twoCol"
+                infoText="{{ $isCreate ? __('Assigned automatically as PROJ-#### on save.') : null }}"
             />
 
             <x-reusable-text-field

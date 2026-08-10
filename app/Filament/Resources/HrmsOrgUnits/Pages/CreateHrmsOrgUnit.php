@@ -149,13 +149,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     public function updatedDataName(?string $value): void
     {
-        if (! filled($value)) {
-            $this->data['code'] = '';
-
-            return;
-        }
-
-        $this->data['code'] = $this->suggestOrgUnitCodeFromName((string) $value);
+        // Sequential code is assigned on save — not derived from name.
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array
@@ -166,8 +160,10 @@ class CreateHrmsOrgUnit extends CreateRecord
             : 'active';
         $data['isFixed'] = false;
         $data['name'] = trim((string) ($this->data['name'] ?? $data['name'] ?? ''));
-        // Always assign a system code from the name — create form code field is read-only.
-        $data['code'] = $this->suggestOrgUnitCodeFromName($data['name']);
+        // Always assign a sequential system code — create form code field is read-only.
+        $data['code'] = filled($this->data['code'] ?? null)
+            ? (string) $this->data['code']
+            : $this->nextOrgUnitCode();
         $this->data['code'] = $data['code'];
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
@@ -233,6 +229,10 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     protected function beforeValidate(): void
     {
+        if (! filled($this->data['code'] ?? null)) {
+            $this->data['code'] = $this->nextOrgUnitCode();
+        }
+
         $rules = [
             'data.name' => ['required', 'string', 'max:150'],
             'data.code' => [
@@ -387,18 +387,15 @@ class CreateHrmsOrgUnit extends CreateRecord
         return $parent?->officeScope ?? HrmsOfficeScope::HEAD_OFFICE;
     }
 
+    private function nextOrgUnitCode(): string
+    {
+        $prefix = \App\Services\HrmsCodeGenerator::prefixForOrgLevel((string) $this->orgLevel);
+
+        return \App\Services\HrmsCodeGenerator::next($prefix, 'hrms_org_units', 'code');
+    }
+
     private function suggestOrgUnitCodeFromName(string $name): string
     {
-        $prefix = match ($this->orgLevel) {
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'RO',
-            HrmsOrganogram::LEVEL_SUB_OFFICE => 'SO',
-            HrmsOrganogram::LEVEL_WING => 'WING',
-            HrmsOrganogram::LEVEL_SECTION => 'DIR',
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'DD',
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'AD',
-            default => 'ORG',
-        };
-
-        return HrmsOrganogram::suggestCodeFromName($name, $prefix);
+        return $this->nextOrgUnitCode();
     }
 }

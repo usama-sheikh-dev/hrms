@@ -5,6 +5,8 @@
     /** When set, only render that module: posting|service_records|family_tree|extension|transfer|death_case|disciplinary|deputation|house_requisition|medical_reimbursement */
     'section' => null,
     'alwaysShow' => false,
+    /** Module keys to skip when rendering the full (section=null) history block */
+    'omitSections' => [],
 ])
 
 @php
@@ -50,7 +52,8 @@
     $cardClass = 'rounded-lg border border-slate-200 bg-white p-4 shadow-sm';
     $gridClass = 'hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3';
     $empty = fn (string $message) => '<p class="text-sm text-slate-500 mb-0">'.e($message).'</p>';
-    $show = fn (?string $key): bool => $section === null || $section === $key;
+    $omitSections = collect($omitSections)->filter()->values()->all();
+    $show = fn (?string $key): bool => ($section === null || $section === $key) && ! in_array($key, $omitSections, true);
     $isSectionMode = filled($section);
 @endphp
 
@@ -188,26 +191,26 @@
             <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('House requisitions') }}</h5>
         @endunless
 
-        <div class="mb-3 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-3">
-            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                <h6 class="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-0">{{ __('Budget information') }}</h6>
-                <p class="text-xs text-slate-500 mb-0">
-                    {{ $houseBudget['fyLabel'] }}
-                    ({{ $houseBudget['fyStart'] }} – {{ $houseBudget['fyEnd'] }})
+        @if($houseRequisitions->isNotEmpty())
+            <div class="mb-3 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-3">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                    <h6 class="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-0">{{ __('Budget information') }}</h6>
+                    <p class="text-xs text-slate-500 mb-0">
+                        {{ $houseBudget['fyLabel'] }}
+                        ({{ $houseBudget['fyStart'] }} – {{ $houseBudget['fyEnd'] }})
+                    </p>
+                </div>
+                <dl class="{{ $gridClass }}">
+                    <x-hrms.detail-field :label="__('Budget allocated for the FY')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($houseBudget['budgetAllocatedRaw'])" />
+                    <x-hrms.detail-field :label="__('Reappropriation')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($houseBudget['reappropriationRaw'])" />
+                    <x-hrms.detail-field :label="__('Expenditure')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($houseBudget['expenditureRaw'])" />
+                    <x-hrms.detail-field :label="__('Balance')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($houseBudget['balanceRaw'])" />
+                </dl>
+                <p class="text-xs text-slate-500 mt-2 mb-0">
+                    {{ __(':count requisition(s) recorded in this financial year.', ['count' => $houseBudget['claimCount']]) }}
                 </p>
             </div>
-            <dl class="{{ $gridClass }}">
-                <x-hrms.detail-field :label="__('Budget allocated for the FY')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($houseBudget['budgetAllocatedRaw'])" />
-                <x-hrms.detail-field :label="__('Reappropriation')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($houseBudget['reappropriationRaw'])" />
-                <x-hrms.detail-field :label="__('Expenditure')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($houseBudget['expenditureRaw'])" />
-                <x-hrms.detail-field :label="__('Balance')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($houseBudget['balanceRaw'])" />
-            </dl>
-            <p class="text-xs text-slate-500 mt-2 mb-0">
-                {{ __(':count requisition(s) recorded in this financial year.', ['count' => $houseBudget['claimCount']]) }}
-            </p>
-        </div>
 
-        @if($houseRequisitions->isNotEmpty())
             <div class="space-y-3">
                 @foreach($houseRequisitions as $row)
                     <div class="{{ $cardClass }}" wire:key="view-house-{{ $row->getKey() }}">
@@ -263,26 +266,26 @@
             <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Medical reimbursements') }}</h5>
         @endunless
 
-        <div class="mb-3 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-3">
-            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                <h6 class="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-0">{{ __('Budget information') }}</h6>
-                <p class="text-xs text-slate-500 mb-0">
-                    {{ $medicalBudget['fyLabel'] }}
-                    ({{ $medicalBudget['fyStart'] }} – {{ $medicalBudget['fyEnd'] }})
+        @if($medicalReimbursements->isNotEmpty())
+            <div class="mb-3 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-3">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                    <h6 class="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-0">{{ __('Budget information') }}</h6>
+                    <p class="text-xs text-slate-500 mb-0">
+                        {{ $medicalBudget['fyLabel'] }}
+                        ({{ $medicalBudget['fyStart'] }} – {{ $medicalBudget['fyEnd'] }})
+                    </p>
+                </div>
+                <dl class="{{ $gridClass }}">
+                    <x-hrms.detail-field :label="__('Budget allocated for the FY')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($medicalBudget['budgetAllocatedRaw'])" />
+                    <x-hrms.detail-field :label="__('Reappropriation')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($medicalBudget['reappropriationRaw'])" />
+                    <x-hrms.detail-field :label="__('Expenditure')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($medicalBudget['expenditureRaw'])" />
+                    <x-hrms.detail-field :label="__('Balance')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($medicalBudget['balanceRaw'])" />
+                </dl>
+                <p class="text-xs text-slate-500 mt-2 mb-0">
+                    {{ __(':count reimbursement(s) recorded in this financial year.', ['count' => $medicalBudget['claimCount']]) }}
                 </p>
             </div>
-            <dl class="{{ $gridClass }}">
-                <x-hrms.detail-field :label="__('Budget allocated for the FY')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($medicalBudget['budgetAllocatedRaw'])" />
-                <x-hrms.detail-field :label="__('Reappropriation')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($medicalBudget['reappropriationRaw'])" />
-                <x-hrms.detail-field :label="__('Expenditure')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($medicalBudget['expenditureRaw'])" />
-                <x-hrms.detail-field :label="__('Balance')" :value="\App\Support\HrmsBudgetCalculator::formatAmount($medicalBudget['balanceRaw'])" />
-            </dl>
-            <p class="text-xs text-slate-500 mt-2 mb-0">
-                {{ __(':count reimbursement(s) recorded in this financial year.', ['count' => $medicalBudget['claimCount']]) }}
-            </p>
-        </div>
 
-        @if($medicalReimbursements->isNotEmpty())
             <div class="space-y-3">
                 @foreach($medicalReimbursements as $row)
                     <div class="{{ $cardClass }}" wire:key="view-medical-{{ $row->getKey() }}">
@@ -413,7 +416,7 @@
                 @endforeach
             </div>
         @elseif($alwaysShow)
-            {!! $empty(__('No death case records recorded yet.')) !!}
+            {!! $empty(__('No death cases recorded yet.')) !!}
         @endif
     </div>
 @endif

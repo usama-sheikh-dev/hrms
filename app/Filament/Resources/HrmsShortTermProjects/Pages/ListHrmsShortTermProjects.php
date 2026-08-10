@@ -101,9 +101,15 @@ class ListHrmsShortTermProjects extends ListRecords
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
         if ($this->sortColumn && in_array($this->sortColumn, ['name', 'code', 'status'], true)) {
-            $query->orderBy($this->sortColumn, $dir);
+            \App\Support\HrmsCodedListSorting::apply(
+                $query,
+                $this->sortColumn,
+                $dir,
+                ['name', 'code', 'status'],
+                ['code'],
+            );
         } else {
-            $query->orderBy('name');
+            \App\Support\HrmsCodedListSorting::newestFirst($query);
         }
 
         return $query->paginate(
@@ -120,7 +126,7 @@ class ListHrmsShortTermProjects extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = 'asc';
+            $this->sortDirection = in_array($column, ['code', 'createdAt', 'id'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }

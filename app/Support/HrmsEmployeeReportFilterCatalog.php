@@ -119,6 +119,23 @@ final class HrmsEmployeeReportFilterCatalog
      * @param  list<string>  $employmentTypeCodes  filter values (codes / legacy slugs)
      * @return list<array{id: string, name: string}>
      */
+    /**
+     * Designation filter options for Employee Analytics.
+     *
+     * - No employment type selected → all active designations.
+     * - Employment type(s) selected → only designations associated with those types
+     *   (FK employeeTypeId and/or designation↔type pivot).
+     *
+     * Org path arguments are accepted for call-site compatibility but do not narrow
+     * this catalog; organization is filtered on the employee query separately.
+     *
+     * @param  list<string|int>  $wingIds
+     * @param  list<string|int>  $sectionIds
+     * @param  list<string|int>  $subSection1Ids
+     * @param  list<string|int>  $subSection2Ids
+     * @param  list<string>  $employmentTypeCodes  filter values (codes / legacy slugs)
+     * @return list<array{id: string, name: string}>
+     */
     public static function designationOptionsForAnalyticsFilters(
         array $wingIds = [],
         array $sectionIds = [],
@@ -126,22 +143,25 @@ final class HrmsEmployeeReportFilterCatalog
         array $subSection2Ids = [],
         array $employmentTypeCodes = [],
     ): array {
+        unset($wingIds, $sectionIds, $subSection1Ids, $subSection2Ids);
+
         $typeCodes = self::employeeTypeCodesForFilter($employmentTypeCodes);
+        if ($typeCodes === []) {
+            return self::designationOptions();
+        }
 
-        // When employment type is selected, build labels from that catalog directly
-        // (avoids intersecting stale full-list rows and keeps names attached to ids).
-        if ($typeCodes !== []) {
-            $typeIds = HrmsEmployeeType::query()
-                ->whereIn('code', $typeCodes)
-                ->pluck('id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
+        $typeIds = HrmsEmployeeType::query()
+            ->whereIn('code', $typeCodes)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
 
-            if ($typeIds === []) {
-                return [];
-            }
+        if ($typeIds === []) {
+            return [];
+        }
 
-            $query = HrmsDesignation::query()
+        return HrmsDesignation::toFilterOptions(
+            HrmsDesignation::query()
                 ->active()
                 ->withNonEmptyName()
                 ->where(function (Builder $q) use ($typeIds): void {
@@ -152,38 +172,9 @@ final class HrmsEmployeeReportFilterCatalog
                         );
                 })
                 ->orderBy('name')
-                ->orderBy('id');
-
-            $hasOrgPath = self::intIds($wingIds) !== []
-                || self::intIds($sectionIds) !== []
-                || self::intIds($subSection1Ids) !== []
-                || self::intIds($subSection2Ids) !== [];
-
-            if ($hasOrgPath) {
-                $orgIds = collect(
-                    self::designationOptionsForOrgPath($wingIds, $sectionIds, $subSection1Ids, $subSection2Ids),
-                )->pluck('id')->map(static fn ($id): int => (int) $id)->all();
-
-                if ($orgIds === []) {
-                    return [];
-                }
-
-                $query->whereIn('id', $orgIds);
-            }
-
-            return HrmsDesignation::toFilterOptions(
-                $query->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']),
-            );
-        }
-
-        $hasOrgPath = self::intIds($wingIds) !== []
-            || self::intIds($sectionIds) !== []
-            || self::intIds($subSection1Ids) !== []
-            || self::intIds($subSection2Ids) !== [];
-
-        return $hasOrgPath
-            ? self::designationOptionsForOrgPath($wingIds, $sectionIds, $subSection1Ids, $subSection2Ids)
-            : self::designationOptions();
+                ->orderBy('id')
+                ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']),
+        );
     }
 
     /**
@@ -199,20 +190,28 @@ final class HrmsEmployeeReportFilterCatalog
     /**
      * Unique pay scales from the designation table (BPS, PPS, SPPS, Lump-Sum, …).
      *
+     * When designation IDs are provided, only payscales used by those designations.
+     * Otherwise returns every distinct active payscale.
+     *
+     * @param  list<string|int>  $designationIds
      * @return list<array{id: string, name: string}>
      */
-    public static function bpsBandOptions(): array
+    public static function bpsBandOptions(array $designationIds = []): array
     {
         $seen = [];
         $options = [];
 
-        foreach (
-            HrmsDesignation::query()
-                ->active()
-                ->whereNotNull('payScaleGrade')
-                ->where('payScaleGrade', '!=', '')
-                ->pluck('payScaleGrade') as $grade
-        ) {
+        $query = HrmsDesignation::query()
+            ->active()
+            ->whereNotNull('payScaleGrade')
+            ->where('payScaleGrade', '!=', '');
+
+        $ids = self::intIds($designationIds);
+        if ($ids !== []) {
+            $query->whereIn('id', $ids);
+        }
+
+        foreach ($query->pluck('payScaleGrade') as $grade) {
             $normalized = HrmsPayScaleGrades::normalize((string) $grade);
             if (! filled($normalized)) {
                 continue;

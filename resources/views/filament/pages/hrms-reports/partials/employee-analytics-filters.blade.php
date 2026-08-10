@@ -27,11 +27,10 @@
     $showRegionalOffice = $officeType === HrmsOfficeScope::REGIONAL_OFFICE;
     $showSubOffice = $officeType === HrmsOfficeScope::SUB_OFFICE;
 
-    // Fixed filter order — Regional / Sub office are conditional on Office type.
-    $allDropdowns = [];
+    $orgDropdowns = [];
 
     if ($showRegionalOffice) {
-        $allDropdowns[] = [
+        $orgDropdowns[] = [
             'label' => __('Regional office'),
             'wireModel' => 'orgRegionalOfficeFilters',
             'options' => $orgRegionalOfficeOptions,
@@ -41,7 +40,7 @@
     }
 
     if ($showSubOffice) {
-        $allDropdowns[] = [
+        $orgDropdowns[] = [
             'label' => __('Sub office'),
             'wireModel' => 'orgSubOfficeFilters',
             'options' => $orgSubOfficeOptions,
@@ -50,7 +49,7 @@
         ];
     }
 
-    $allDropdowns = array_merge($allDropdowns, [
+    $orgDropdowns = array_merge($orgDropdowns, [
         [
             'label' => __('Wing / DG'),
             'wireModel' => 'orgWingFilters',
@@ -79,6 +78,17 @@
             'placeholder' => __('All AD'),
             'searchPlaceholder' => __('Search AD...'),
         ],
+    ]);
+
+    // Always one row: Employment type → Designation → BPS (cascade left-to-right).
+    $cascadeDropdowns = [
+        [
+            'label' => __('Employment type'),
+            'wireModel' => 'appointmentModeFilters',
+            'options' => $appointmentModeOptions,
+            'placeholder' => __('All employment types'),
+            'searchPlaceholder' => __('Search employment types...'),
+        ],
         [
             'label' => __('Designation'),
             'wireModel' => 'designationFilters',
@@ -93,13 +103,9 @@
             'placeholder' => __('All BPS scales'),
             'searchPlaceholder' => __('Search BPS...'),
         ],
-        [
-            'label' => __('Employment type'),
-            'wireModel' => 'appointmentModeFilters',
-            'options' => $appointmentModeOptions,
-            'placeholder' => __('All employment types'),
-            'searchPlaceholder' => __('Search employment types...'),
-        ],
+    ];
+
+    $otherDropdowns = [
         [
             'label' => __('Status'),
             'wireModel' => 'statusFilters',
@@ -114,7 +120,7 @@
             'placeholder' => __('All education / qualifications'),
             'searchPlaceholder' => __('Search education...'),
         ],
-    ]);
+    ];
 @endphp
 
 <div class="hrms-workforce-analytics-filters">
@@ -132,38 +138,29 @@
                     :fullWidth="true"
                 />
 
-                @foreach($allDropdowns as $dropdown)
-                    @php
-                        // Remount Alpine when cascade parents or option catalogs change.
-                        $optionsKey = md5(json_encode($dropdown['options'] ?? []));
-                        $cascadeKey = match ($dropdown['wireModel']) {
-                            'orgWingFilters' => $officeType.'|'.md5(json_encode([
-                                $this->orgRegionalOfficeFilters ?? [],
-                                $this->orgSubOfficeFilters ?? [],
-                            ])),
-                            'orgSectionFilters' => md5(json_encode($this->orgWingFilters ?? [])),
-                            'orgSubSection1Filters' => md5(json_encode($this->orgSectionFilters ?? [])),
-                            'orgSubSection2Filters' => md5(json_encode($this->orgSubSection1Filters ?? [])),
-                            'designationFilters' => md5(json_encode([
-                                $this->orgWingFilters ?? [],
-                                $this->orgSectionFilters ?? [],
-                                $this->orgSubSection1Filters ?? [],
-                                $this->orgSubSection2Filters ?? [],
-                                $this->appointmentModeFilters ?? [],
-                            ])),
-                            default => $officeType,
-                        };
-                    @endphp
-                    <div wire:key="ea-filter-{{ $dropdown['wireModel'] }}-{{ $cascadeKey }}-{{ $optionsKey }}">
-                        <x-hrms.list-filter-multiselect
-                            :options="$dropdown['options']"
-                            :wireModel="$dropdown['wireModel']"
-                            :placeholder="$dropdown['placeholder']"
-                            :searchPlaceholder="$dropdown['searchPlaceholder']"
-                            :label="$dropdown['label']"
-                            :fullWidth="true"
-                        />
-                    </div>
+                @foreach($orgDropdowns as $dropdown)
+                    @include('filament.pages.hrms-reports.partials.employee-analytics-filter-multiselect', [
+                        'dropdown' => $dropdown,
+                        'officeType' => $officeType,
+                    ])
+                @endforeach
+            </div>
+
+            <div class="hrms-employee-advanced-search__grid hrms-employee-advanced-search__grid--cascade-row">
+                @foreach($cascadeDropdowns as $dropdown)
+                    @include('filament.pages.hrms-reports.partials.employee-analytics-filter-multiselect', [
+                        'dropdown' => $dropdown,
+                        'officeType' => $officeType,
+                    ])
+                @endforeach
+            </div>
+
+            <div class="hrms-employee-advanced-search__grid">
+                @foreach($otherDropdowns as $dropdown)
+                    @include('filament.pages.hrms-reports.partials.employee-analytics-filter-multiselect', [
+                        'dropdown' => $dropdown,
+                        'officeType' => $officeType,
+                    ])
 
                     @if($dropdown['wireModel'] === 'statusFilters' && $showInactiveReasons)
                         <div wire:key="ea-filter-inactiveReasonFilters">
