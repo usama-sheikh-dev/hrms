@@ -2492,6 +2492,11 @@
         .hrms-ui-ref .hrms-employee-advanced-search__grid {
             grid-template-columns: repeat(3, minmax(0, 1fr));
         }
+
+        /* Employment type | Designation | BPS — always one dedicated row */
+        .hrms-ui-ref .hrms-employee-advanced-search__grid--cascade-row {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
     }
 
     .hrms-ui-ref .hrms-employee-advanced-search .hrms-list-filter-multiselect .ti-form-label,
@@ -2685,6 +2690,14 @@
         background: #f1f5f9;
         color: #94a3b8;
         font-size: 2rem;
+    }
+
+    .hrms-ui-ref .hrms-detail-field__value .hrms-employee-view-summary__photo {
+        display: block;
+    }
+
+    .hrms-ui-ref .hrms-detail-field__value .hrms-employee-view-summary__photo--placeholder {
+        display: inline-flex;
     }
 
     .hrms-ui-ref .hrms-employee-view-summary__name {

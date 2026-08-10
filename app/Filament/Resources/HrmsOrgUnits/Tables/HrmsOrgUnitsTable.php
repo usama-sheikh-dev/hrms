@@ -50,7 +50,7 @@ class HrmsOrgUnitsTable
                     ->modalSubmitActionLabel('Inactive'),
             ])
             ->recordActionsColumnLabel('Actions')
-            ->defaultSort('name');
+            ->defaultSort('id', 'desc');
     }
 
     /**

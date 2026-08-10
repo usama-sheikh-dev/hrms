@@ -285,12 +285,13 @@
             :colSpan="$twoCol"
         />
 
-        <x-reusable-text-field
+        <x-reusable-date-picker
             wireModel="data.resourcePersonExpiryDate"
             label="Date of Expiry"
             errorKey="data.resourcePersonExpiryDate"
             placeholder="dd-mm-yyyy"
-            :readonly="true"
+            maxDate=""
+            minDate=""
             :colSpan="$twoCol"
         />
     @endif

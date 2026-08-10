@@ -191,10 +191,18 @@ class ListHrmsEmployees extends ListRecords
         } elseif ($this->sortColumn === 'status') {
             $query->orderBy('hrms_employees.isActive', $dir === 'asc' ? 'desc' : 'asc')
                 ->orderBy('hrms_employees.status', $dir);
-        } elseif ($this->sortColumn && in_array($this->sortColumn, ['employeeCode', 'empNumber', 'email', 'joiningDate', 'fullName'], true)) {
+        } elseif ($this->sortColumn && in_array($this->sortColumn, ['employeeCode', 'empNumber'], true)) {
+            \App\Support\HrmsCodedListSorting::byPrefixedCode(
+                $query,
+                $this->sortColumn,
+                $dir,
+                'hrms_employees',
+            );
+        } elseif ($this->sortColumn && in_array($this->sortColumn, ['email', 'joiningDate', 'fullName'], true)) {
             $query->orderBy('hrms_employees.'.$this->sortColumn, $dir);
         } else {
-            $query->orderBy('hrms_employees.fullName', 'asc');
+            // Newest employees first (create order).
+            \App\Support\HrmsCodedListSorting::newestFirst($query, 'hrms_employees');
         }
 
         return $query->paginate(
@@ -211,7 +219,7 @@ class ListHrmsEmployees extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = 'asc';
+            $this->sortDirection = in_array($column, ['employeeCode', 'empNumber', 'joiningDate', 'createdAt', 'id'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }
