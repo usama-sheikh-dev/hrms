@@ -165,3 +165,30 @@
     @endunless
     <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveHouseRequisitionAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
 </div>
+
+@php
+    $houseEmployee = null;
+    if (method_exists($this, 'getRecord')) {
+        $houseEmployee = $this->getRecord();
+    }
+    if (! $houseEmployee && filled($this->actionEmployeeId ?? null)) {
+        $houseEmployee = \App\Models\HrmsEmployee::query()
+            ->with('houseRequisitions')
+            ->find((int) $this->actionEmployeeId);
+    }
+    if ($houseEmployee && ! $houseEmployee->relationLoaded('houseRequisitions')) {
+        $houseEmployee->load('houseRequisitions');
+    }
+@endphp
+
+@if($houseEmployee)
+    <div class="mt-6 pt-4 border-t border-slate-200" wire:key="house-history-{{ $houseEmployee->houseRequisitions->count() }}">
+        <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Saved house requisitions') }}</h4>
+        <x-hrms.employee-record-history-tables
+            :employee="$houseEmployee"
+            section="house_requisition"
+            :always-show="true"
+            :show-service-records="false"
+        />
+    </div>
+@endif

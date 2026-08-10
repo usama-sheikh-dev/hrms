@@ -72,8 +72,10 @@ class CreateHrmsAccommodationType extends CreateRecord
         // Custom Blade binds to $this->data; Filament getState() has no field components.
         $data = array_merge($this->data ?? [], $data);
 
-        $data['code'] = trim((string) ($data['code'] ?? ''));
         $data['name'] = trim((string) ($data['name'] ?? ''));
+        $data['code'] = filled($data['code'] ?? null)
+            ? trim((string) $data['code'])
+            : \App\Services\HrmsCodeGenerator::next('ACC', 'hrms_accommodation_types', 'code');
         $data['sortOrder'] = (int) (HrmsAccommodationType::query()->max('sortOrder') ?? 0) + 1;
         $data['status'] = 'active';
 
@@ -82,6 +84,10 @@ class CreateHrmsAccommodationType extends CreateRecord
 
     protected function beforeValidate(): void
     {
+        if (! filled($this->data['code'] ?? null)) {
+            $this->data['code'] = \App\Services\HrmsCodeGenerator::next('ACC', 'hrms_accommodation_types', 'code');
+        }
+
         $this->validate([
             'data.code' => ['required', 'string', 'max:50', Rule::unique('hrms_accommodation_types', 'code')],
             'data.name' => ['required', 'string', 'max:100'],
@@ -97,7 +103,6 @@ class CreateHrmsAccommodationType extends CreateRecord
     {
         return [
             'name' => 'Name',
-            'code' => 'Code',
         ];
     }
 

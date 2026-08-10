@@ -48,11 +48,13 @@ class ListHrmsOrgSubOffice extends ListHrmsOrgUnits
         }
 
         $sortable = ['name', 'code', 'status', 'createdAt'];
-        if ($this->sortColumn && in_array($this->sortColumn, $sortable, true)) {
-            $query->orderBy($this->sortColumn, $this->sortDirection === 'desc' ? 'desc' : 'asc');
-        } else {
-            $query->orderBy('name', 'asc');
-        }
+        \App\Support\HrmsCodedListSorting::apply(
+            $query,
+            $this->sortColumn,
+            $this->sortDirection === 'desc' ? 'desc' : 'asc',
+            $sortable,
+            ['code'],
+        );
 
         return $query->paginate(
             $this->tableRecordsPerPage,

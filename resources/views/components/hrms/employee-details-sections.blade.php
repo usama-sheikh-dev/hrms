@@ -20,28 +20,40 @@
         'single', 'no' => __('Single'),
         default => '—',
     };
+    $profileUrl = filled($employee->profilePhoto)
+        ? asset('storage/'.$employee->profilePhoto)
+        : null;
     $personalFields = [
+        ['label' => __('Full Name'), 'value' => $employee->full_name ?: $employee->fullName],
         ['label' => __("Father's name"), 'value' => $employee->fatherName],
         ['label' => __('Marital status'), 'value' => $maritalStatusLabel($employee->maritalStatus)],
         ['label' => __('Spouse Name'), 'value' => $employee->spouseName, 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true)],
         ['label' => __('Whether spouse is in-service?'), 'value' => $yesNoLabel($employee->spouseInService), 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true)],
         ['label' => __('Name of department with city'), 'value' => $employee->spouseDepartment, 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true) && $employee->spouseInService === 'yes'],
+        ['key' => 'email', 'label' => __('Email Address (Personal)'), 'value' => $employee->email],
+        ['label' => __('Email Address (Official) (If any)'), 'value' => $employee->officialEmail],
         ['label' => __('Mobile Number'), 'value' => $employee->phone],
         ['label' => __('Office Phone No. (If any)'), 'value' => $employee->officePhone],
         ['label' => __('Emergency contact number'), 'value' => $employee->emergencyContactNumber],
-        ['label' => __('Emergency contact name'), 'value' => $employee->emergencyContactName],
-        ['label' => __('Emergency contact relationship'), 'value' => $employee->emergencyContactRelationship],
+        ['label' => __('Name of the person to contact in case of emergency'), 'value' => $employee->emergencyContactName],
+        ['label' => __('Relationship'), 'value' => $employee->emergencyContactRelationship],
         ['label' => __('Dual Nationality'), 'value' => $yesNoLabel($employee->dualNationality)],
         ['label' => __('Name of the Country'), 'value' => $employee->dualNationalityCountry, 'visible' => $employee->dualNationality === 'yes'],
         ['label' => __('CNIC No.'), 'value' => $employee->cnic],
         ['label' => __('Passport No. (Optional)'), 'value' => $employee->passportNo],
+        ['label' => __('Date of Birth'), 'value' => $employee->dateOfBirth?->format('d-m-Y') ?? '—'],
         ['label' => __('Domicile (Province)'), 'value' => $employee->domicileProvince?->provinceName],
         ['label' => __('Domicile (District)'), 'value' => $employee->domicileDistrict?->districtName],
         ['label' => __('Place of Birth'), 'value' => $employee->placeOfBirth],
-        ['label' => __('Date of Birth'), 'value' => $employee->dateOfBirth?->format('d-m-Y') ?? '—'],
         ['label' => __('Gender'), 'value' => $employee->gender ? ucfirst($employee->gender) : '—'],
         ['label' => __('Blood group'), 'value' => $employee->bloodGroup],
+        ['key' => 'profile_photo', 'label' => __('Uploaded Photo'), 'value' => $profileUrl],
         ['label' => __('Chronic Disease (if any)'), 'value' => $employee->chronicDisease],
+        ['key' => 'address', 'label' => __('Residential/Postal Address'), 'value' => $employee->address, 'colSpan' => 2],
+        ['key' => 'permanent_address', 'label' => __('Permanent Address'), 'value' => $employee->permanentAddress, 'colSpan' => 2],
+        ['label' => __('Bank / Branch Name'), 'value' => $employee->bankBranchName],
+        ['label' => __('Account Number (IBAN)'), 'value' => $employee->accountNumberIban],
+        ['label' => __('Title of Account'), 'value' => $employee->accountTitle],
         [
             'label' => __('Inactive Reason'),
             'value' => $employee->inactiveReason,
@@ -52,9 +64,6 @@
             'value' => $employee->inactiveDate?->format('d-m-Y'),
             'visible' => ! $employee->isCurrentlyActive() && filled($employee->inactiveDate),
         ],
-        ['label' => __('Bank / Branch Name'), 'value' => $employee->bankBranchName],
-        ['label' => __('Title of Account'), 'value' => $employee->accountTitle],
-        ['label' => __('Account Number (IBAN)'), 'value' => $employee->accountNumberIban],
     ];
     $positionLabel = $employee->designation
         ? trim($employee->designation->name.(filled($employee->designation->payScaleGrade) ? ' — '.$employee->designation->payScaleGrade : ''))
@@ -64,9 +73,6 @@
         ? 'badge bg-success/10 text-success'
         : 'badge bg-secondary/10 text-secondary';
     $statusLabel = $isActive ? __('Active') : __('Inactive');
-    $profileUrl = filled($employee->profilePhoto)
-        ? asset('storage/'.$employee->profilePhoto)
-        : null;
     $placementPath = \App\Support\HrmsEmployeeOrgPlacement::formatPlacementPath(
         $employee->orgHeadId,
         $employee->orgRegionalOfficeId ?? null,
@@ -203,7 +209,10 @@
             'death_case' => ($employee->relationLoaded('deathCases') ? $employee->deathCases : $employee->deathCases()->get())->count(),
             'disciplinary' => $employee->disciplinaryActions->count(),
             'deputation' => $employee->deputations->count(),
-            'education' => max($educationRows->count(), filled($employee->qualificationId) || filled($employee->degreeName) ? 1 : 0),
+            'education' => max(
+                $educationRows->count(),
+                filled($employee->qualificationId) || filled($employee->degreeName) || filled($employee->specialization) || filled($employee->technicalQualification) ? 1 : 0
+            ),
             'training' => $employee->trainings->count(),
             'documents' => $employee->documents->count(),
             'house_requisition' => $employee->houseRequisitions->count(),
@@ -211,11 +220,10 @@
         ];
         $personalFieldCount = collect($personalFields)
             ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
-            ->count() + 4; // email, official email, residential, permanent
+            ->count();
         $employmentFieldCount = collect($employmentFields)
             ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
             ->count();
-        $postingFieldCount = 2; // role, designation (+ organogram / posting history below)
         $recordsLabel = fn (int $count): string => $count === 1
             ? __('1 record')
             : __(':count records', ['count' => $count]);
@@ -256,21 +264,57 @@
             :open="false"
         >
             <dl class="{{ $fieldGrid }}">
-                <x-hrms.detail-field :label="__('Email')">
-                    @if(filled($employee->email))
-                        <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
-                    @else
-                        —
-                    @endif
-                </x-hrms.detail-field>
-                <x-hrms.detail-field :label="__('Official email')" :value="$employee->officialEmail" />
                 @foreach($personalFields as $field)
                     @if(! array_key_exists('visible', $field) || $field['visible'])
-                        <x-hrms.detail-field :label="$field['label']" :value="$field['value']" />
+                        @php $fieldKey = $field['key'] ?? null; @endphp
+                        @if($fieldKey === 'profile_photo')
+                            <x-hrms.detail-field :label="$field['label']">
+                                @if(filled($employee->profilePhoto))
+                                    @php
+                                        $photoPath = (string) $employee->profilePhoto;
+                                        $photoName = basename($photoPath);
+                                        $photoDownloadUrl = route('file.download', ['path' => $photoPath]);
+                                        $canDownloadPhoto = \App\Support\Hrms::canDownloadStoredFiles();
+                                    @endphp
+                                    <div class="flex items-center gap-2 flex-wrap mt-0.5">
+                                        <div class="flex items-center gap-1 text-sm text-muted min-w-0">
+                                            <i class="ri-attachment-2 text-primary shrink-0"></i>
+                                            <span class="font-medium text-defaulttextcolor dark:text-white truncate" style="max-width: 180px;" title="{{ $photoName }}">{{ $photoName }}</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
+                                            onclick="window.openMediaPreview && window.openMediaPreview(@js($photoName), @js($photoPath))"
+                                        >
+                                            <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                        </button>
+                                        @if($canDownloadPhoto)
+                                            <a href="{{ $photoDownloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
+                                                <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
+                                            </a>
+                                        @endif
+                                    </div>
+                                @else
+                                    —
+                                @endif
+                            </x-hrms.detail-field>
+                        @elseif($fieldKey === 'email')
+                            <x-hrms.detail-field :label="$field['label']">
+                                @if(filled($employee->email))
+                                    <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
+                                @else
+                                    —
+                                @endif
+                            </x-hrms.detail-field>
+                        @else
+                            <x-hrms.detail-field
+                                :label="$field['label']"
+                                :value="$field['value']"
+                                :col-span="$field['colSpan'] ?? null"
+                            />
+                        @endif
                     @endif
                 @endforeach
-                <x-hrms.detail-field :label="__('Residential / postal address')" col-span="2">{{ $employee->address ?: '—' }}</x-hrms.detail-field>
-                <x-hrms.detail-field :label="__('Permanent address')" col-span="2">{{ $employee->permanentAddress ?: '—' }}</x-hrms.detail-field>
             </dl>
 
             <div class="mt-5 pt-4 border-t border-slate-100">
@@ -314,30 +358,16 @@
             variant="numbered"
             :index="3"
             :title="__('Posting Details')"
-            :count="$postingFieldCount"
-            :count-label="__(':count field(s)', ['count' => $postingFieldCount])"
+            :count="$moduleCounts['posting']"
+            :count-label="$recordsLabel($moduleCounts['posting'])"
         >
-            <dl class="{{ $fieldGrid }} mb-3">
-                <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
-                <x-hrms.detail-field :label="__('Designation / post')" :value="$positionLabel" />
-            </dl>
-            @if(filled($placementPath))
-                <p class="hrms-hierarchy-path mb-3 break-words">{{ $placementPath }}</p>
-            @elseif(count($placementSteps) > 0)
-                <ol class="hrms-employee-org-steps list-none ps-0 mb-3">
-                    @foreach($placementSteps as $step)
-                        <li class="hrms-employee-org-steps__item">
-                            <span class="hrms-employee-org-steps__label">{{ $step['label'] }}</span>
-                            <span class="hrms-employee-org-steps__value">{{ $step['name'] }}</span>
-                        </li>
-                    @endforeach
-                </ol>
-            @endif
-            <x-hrms.employee-record-history-tables
+            <x-hrms.employee-posting-records
                 :employee="$employee"
-                section="posting"
-                :always-show="true"
-                :show-service-records="false"
+                :role-label="$roleLabel"
+                :position-label="$positionLabel"
+                :placement-path="$placementPath"
+                :placement-steps="$placementSteps"
+                :field-grid="$fieldGrid"
             />
         </x-hrms.collapsible-section>
 
@@ -445,27 +475,11 @@
             :count="$moduleCounts['education']"
             :count-label="$recordsLabel($moduleCounts['education'])"
         >
-            @if($educationRows->isNotEmpty())
-                <div class="space-y-2">
-                    @foreach($educationRows as $education)
-                        <div class="{{ $recordCardClass }}">
-                            <dl class="{{ $fieldGrid }}">
-                                <x-hrms.detail-field :label="__('Highest Qualification')" :value="$education->qualification?->name" />
-                                <x-hrms.detail-field :label="__('Name of Degree')" :value="$education->degreeName" />
-                                <x-hrms.detail-field :label="__('Specialization')" :value="$education->specialization" />
-                                <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$education->technicalQualification" col-span="2" />
-                            </dl>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <dl class="{{ $fieldGrid }}">
-                    <x-hrms.detail-field :label="__('Highest Qualification')" :value="$employee->hrQualification?->name" />
-                    <x-hrms.detail-field :label="__('Name of Degree')" :value="$employee->degreeName" />
-                    <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-                    <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$employee->technicalQualification" col-span="2" />
-                </dl>
-            @endif
+            <x-hrms.employee-education-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
+            />
         </x-hrms.collapsible-section>
 
         {{-- 11. Training --}}
@@ -476,24 +490,11 @@
             :count="$moduleCounts['training']"
             :count-label="$recordsLabel($moduleCounts['training'])"
         >
-            @if($employee->trainings->isNotEmpty())
-                <div class="space-y-2">
-                    @foreach($employee->trainings as $training)
-                        <div class="{{ $recordCardClass }}">
-                            <dl class="{{ $fieldGrid }}">
-                                <x-hrms.detail-field :label="__('Title')" :value="$training->title" />
-                                <x-hrms.detail-field :label="__('Local / Foreign')" :value="$training->locationTypeLabel()" />
-                                <x-hrms.detail-field :label="__('Organized by')" :value="$training->organizedBy" />
-                                <x-hrms.detail-field :label="__('Country / City')" :value="$training->countryCity" />
-                                <x-hrms.detail-field :label="__('From')" :value="$training->dateFrom?->format('d-m-Y')" />
-                                <x-hrms.detail-field :label="__('To')" :value="$training->dateTo?->format('d-m-Y')" />
-                            </dl>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <p class="text-sm text-slate-500 mb-0">{{ __('No trainings recorded.') }}</p>
-            @endif
+            <x-hrms.employee-training-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
+            />
         </x-hrms.collapsible-section>
 
         {{-- 12. Documents --}}
@@ -504,41 +505,11 @@
             :count="$moduleCounts['documents']"
             :count-label="$recordsLabel($moduleCounts['documents'])"
         >
-            @if($employee->documents->isNotEmpty())
-                <div class="space-y-2">
-                    @foreach($employee->documents as $doc)
-                        @php
-                            $downloadUrl = filled($doc->filePath) ? route('file.download', ['path' => $doc->filePath]) : null;
-                            $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
-                        @endphp
-                        <div class="{{ $recordCardClass }}">
-                            <dl class="{{ $fieldGrid }}">
-                                <x-hrms.detail-field :label="__('Document type')" :value="$doc->documentType" />
-                                <x-hrms.detail-field :label="__('File name')" :value="$doc->fileName" />
-                                <x-hrms.detail-field :label="__('Uploaded')" :value="$doc->createdAt?->format('d-m-Y')" />
-                            </dl>
-                            @if(filled($doc->filePath))
-                                <div class="mt-3 flex items-center gap-2 flex-wrap">
-                                    <button
-                                        type="button"
-                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
-                                        onclick="window.openMediaPreview && window.openMediaPreview(@js($doc->fileName), @js($doc->filePath))"
-                                    >
-                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
-                                    </button>
-                                    @if($canDownload && $downloadUrl)
-                                        <a href="{{ $downloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
-                                            <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
-                                        </a>
-                                    @endif
-                                </div>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <p class="text-sm text-slate-500 mb-0">{{ __('No documents uploaded.') }}</p>
-            @endif
+            <x-hrms.employee-document-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
+            />
         </x-hrms.collapsible-section>
 
         {{-- 13. House Requisition --}}
@@ -611,11 +582,55 @@
             <dl class="{{ $fieldGrid }}">
                 @foreach($personalFields as $field)
                     @if(! array_key_exists('visible', $field) || $field['visible'])
-                        <x-hrms.detail-field :label="$field['label']" :value="$field['value']" />
+                        @php $fieldKey = $field['key'] ?? null; @endphp
+                        @if($fieldKey === 'profile_photo')
+                            <x-hrms.detail-field :label="$field['label']">
+                                @if(filled($employee->profilePhoto))
+                                    @php
+                                        $photoPath = (string) $employee->profilePhoto;
+                                        $photoName = basename($photoPath);
+                                        $photoDownloadUrl = route('file.download', ['path' => $photoPath]);
+                                        $canDownloadPhoto = \App\Support\Hrms::canDownloadStoredFiles();
+                                    @endphp
+                                    <div class="flex items-center gap-2 flex-wrap mt-0.5">
+                                        <div class="flex items-center gap-1 text-sm text-muted min-w-0">
+                                            <i class="ri-attachment-2 text-primary shrink-0"></i>
+                                            <span class="font-medium text-defaulttextcolor dark:text-white truncate" style="max-width: 180px;" title="{{ $photoName }}">{{ $photoName }}</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
+                                            onclick="window.openMediaPreview && window.openMediaPreview(@js($photoName), @js($photoPath))"
+                                        >
+                                            <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                        </button>
+                                        @if($canDownloadPhoto)
+                                            <a href="{{ $photoDownloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
+                                                <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
+                                            </a>
+                                        @endif
+                                    </div>
+                                @else
+                                    —
+                                @endif
+                            </x-hrms.detail-field>
+                        @elseif($fieldKey === 'email')
+                            <x-hrms.detail-field :label="$field['label']">
+                                @if(filled($employee->email))
+                                    <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
+                                @else
+                                    —
+                                @endif
+                            </x-hrms.detail-field>
+                        @else
+                            <x-hrms.detail-field
+                                :label="$field['label']"
+                                :value="$field['value']"
+                                :col-span="$field['colSpan'] ?? null"
+                            />
+                        @endif
                     @endif
                 @endforeach
-                <x-hrms.detail-field :label="__('Residential / postal address')" col-span="2">{{ $employee->address ?: '—' }}</x-hrms.detail-field>
-                <x-hrms.detail-field :label="__('Permanent address')" col-span="2">{{ $employee->permanentAddress ?: '—' }}</x-hrms.detail-field>
             </dl>
         </div>
 
@@ -633,7 +648,7 @@
         {{-- Employment Details --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Employment Details') }}</h3>
-            <dl class="{{ $fieldGrid }} mb-4">
+            <dl class="{{ $fieldGrid }}">
                 @foreach($employmentFields as $field)
                     @if(! array_key_exists('visible', $field) || $field['visible'])
                         <x-hrms.detail-field :label="$field['label']">
@@ -646,138 +661,140 @@
                     @endif
                 @endforeach
             </dl>
-            @if(filled($placementPath) || count($placementSteps) > 0)
-                <h4 class="text-sm font-semibold text-slate-800 mb-2">{{ __('Posting Details') }}</h4>
-                <dl class="{{ $fieldGrid }} mb-4">
-                    <x-hrms.detail-field :label="__('NAVTTC role')" :value="$roleLabel" />
-                    <x-hrms.detail-field :label="__('Designation / post')" :value="$positionLabel" />
-                    @if(filled($placementPath))
-                        <x-hrms.detail-field :label="__('Organogram path')" col-span="2">{{ $placementPath }}</x-hrms.detail-field>
-                    @endif
-                </dl>
-                @if(count($placementSteps) > 0)
-                    <ol class="hrms-employee-org-steps list-none ps-0 mb-0 max-w-3xl">
-                        @foreach($placementSteps as $step)
-                            <li class="hrms-employee-org-steps__item">
-                                <span class="hrms-employee-org-steps__label">{{ $step['label'] }}</span>
-                                <span class="hrms-employee-org-steps__value">{{ $step['name'] }}</span>
-                            </li>
-                        @endforeach
-                    </ol>
-                @endif
-            @endif
         </div>
 
-        {{-- Service history --}}
+        {{-- Posting Details --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Service history') }}</h3>
-            <x-hrms.employee-record-history-tables :employee="$employee" />
-            @php
-                $historyEmptyUnified = $employee->serviceRecords->isEmpty()
-                    && $employee->disciplinaryActions->isEmpty()
-                    && $employee->transfers->isEmpty()
-                    && $employee->appointmentPeriods->isEmpty()
-                    && $employee->deputations->isEmpty()
-                    && $employee->houseRequisitions->isEmpty()
-                    && $employee->medicalReimbursements->isEmpty()
-                    && $employee->postings->isEmpty();
-            @endphp
-            @if($historyEmptyUnified)
-                <p class="text-sm text-slate-500 mb-0">{{ __('No service records recorded yet.') }}</p>
-            @endif
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Posting Details') }}</h3>
+            <x-hrms.employee-posting-records
+                :employee="$employee"
+                :role-label="$roleLabel"
+                :position-label="$positionLabel"
+                :placement-path="$placementPath"
+                :placement-steps="$placementSteps"
+                :field-grid="$fieldGrid"
+            />
+        </div>
+
+        {{-- Service Records --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Service Records') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="service_records"
+                :always-show="true"
+                :show-hr-actions="false"
+            />
+        </div>
+
+        {{-- Extension --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Extension') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="extension"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </div>
+
+        {{-- Transfer --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Transfer') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="transfer"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </div>
+
+        {{-- Death Case --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Death Case') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="death_case"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </div>
+
+        {{-- Disciplinary Proceedings --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Disciplinary Proceedings') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="disciplinary"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </div>
+
+        {{-- Deputation --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Deputation') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="deputation"
+                :always-show="true"
+                :show-service-records="false"
+            />
         </div>
 
         {{-- Education --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Education') }}</h3>
-            @php
-                $educationRowsUnified = $employee->relationLoaded('educations')
-                    ? $employee->educations
-                    : $employee->educations()->with('qualification')->get();
-            @endphp
-            @if($educationRowsUnified->isNotEmpty())
-                <div class="space-y-3">
-                    @foreach($educationRowsUnified as $education)
-                        <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                            <dl class="{{ $fieldGrid }}">
-                                <x-hrms.detail-field :label="__('Highest Qualification')" :value="$education->qualification?->name" />
-                                <x-hrms.detail-field :label="__('Name of Degree')" :value="$education->degreeName" />
-                                <x-hrms.detail-field :label="__('Specialization')" :value="$education->specialization" />
-                                <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$education->technicalQualification" col-span="2" />
-                            </dl>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <dl class="{{ $fieldGrid }}">
-                    <x-hrms.detail-field :label="__('Highest Qualification')" :value="$employee->hrQualification?->name" />
-                    <x-hrms.detail-field :label="__('Name of Degree')" :value="$employee->degreeName" />
-                    <x-hrms.detail-field :label="__('Specialization')" :value="$employee->specialization" />
-                    <x-hrms.detail-field :label="__('Technical Qualification / Courses')" :value="$employee->technicalQualification" />
-                </dl>
-            @endif
+            <x-hrms.employee-education-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                card-class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+                stack-class="space-y-3"
+            />
+        </div>
+
+        {{-- Training --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Training') }}</h3>
+            <x-hrms.employee-training-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                card-class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+                stack-class="space-y-3"
+            />
         </div>
 
         {{-- Documents --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
             <h3 class="hrms-employee-details-unified__heading">{{ __('Documents') }}</h3>
-            @if($employee->documents->isNotEmpty())
-                <div class="space-y-3">
-                    @foreach($employee->documents as $doc)
-                        @php
-                            $downloadUrl = filled($doc->filePath) ? route('file.download', ['path' => $doc->filePath]) : null;
-                            $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
-                        @endphp
-                        <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                            <dl class="{{ $fieldGrid }}">
-                                <x-hrms.detail-field :label="__('Document type')" :value="$doc->documentType" />
-                                <x-hrms.detail-field :label="__('File name')" :value="$doc->fileName" />
-                                <x-hrms.detail-field :label="__('Uploaded')" :value="$doc->createdAt?->format('d-m-Y')" />
-                            </dl>
-                            @if(filled($doc->filePath))
-                                <div class="mt-3 flex items-center gap-2 flex-wrap">
-                                    <button
-                                        type="button"
-                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
-                                        onclick="window.openMediaPreview && window.openMediaPreview(@js($doc->fileName), @js($doc->filePath))"
-                                    >
-                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
-                                    </button>
-                                    @if($canDownload && $downloadUrl)
-                                        <a href="{{ $downloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
-                                            <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
-                                        </a>
-                                    @endif
-                                </div>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <p class="text-sm text-slate-500 mb-0">{{ __('No documents uploaded.') }}</p>
-            @endif
+            <x-hrms.employee-document-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                card-class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+                stack-class="space-y-3"
+            />
         </div>
 
-        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-t border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Trainings') }}</h3>
-            @if($employee->trainings->isNotEmpty())
-                <div class="space-y-3">
-                    @foreach($employee->trainings as $training)
-                        <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                            <dl class="{{ $fieldGrid }}">
-                                <x-hrms.detail-field :label="__('Title')" :value="$training->title" />
-                                <x-hrms.detail-field :label="__('Local / Foreign')" :value="$training->locationTypeLabel()" />
-                                <x-hrms.detail-field :label="__('Organized by')" :value="$training->organizedBy" />
-                                <x-hrms.detail-field :label="__('Country / City')" :value="$training->countryCity" />
-                                <x-hrms.detail-field :label="__('From')" :value="$training->dateFrom?->format('d-m-Y')" />
-                                <x-hrms.detail-field :label="__('To')" :value="$training->dateTo?->format('d-m-Y')" />
-                            </dl>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <p class="text-sm text-slate-500 mb-0">{{ __('No trainings recorded.') }}</p>
-            @endif
+        {{-- House Requisition --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('House Requisition') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="house_requisition"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </div>
+
+        {{-- Medical Reimbursement --}}
+        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Medical Reimbursement') }}</h3>
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="medical_reimbursement"
+                :always-show="true"
+                :show-service-records="false"
+            />
         </div>
     </div>
 @endif

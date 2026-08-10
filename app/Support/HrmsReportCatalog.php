@@ -25,20 +25,20 @@ final class HrmsReportCatalog
     {
         return [
             [
-                'slug' => self::SLUG_ATTENDANCE,
-                'title' => 'Attendance Reports',
-                'description' => 'Daily summary, monthly employee stats, late arrivals, absentees, and missing check-out.',
-                'icon' => 'ti ti-calendar-stats',
-                'variant' => 'attendance',
-                'pageClass' => \App\Filament\Pages\Reports\HrmsReportAttendance::class,
-            ],
-            [
                 'slug' => self::SLUG_EMPLOYEE_ANALYTICS,
                 'title' => 'Employee Reports',
                 'description' => 'Filter by office type, designation, employment type, and status; drill down the organogram with checkboxes, then export selected columns.',
                 'icon' => 'ti ti-chart-bar',
                 'variant' => 'analytics',
                 'pageClass' => \App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics::class,
+            ],
+            [
+                'slug' => self::SLUG_ATTENDANCE,
+                'title' => 'Attendance Reports',
+                'description' => 'Daily summary, monthly employee stats, late arrivals, absentees, and missing check-out.',
+                'icon' => 'ti ti-calendar-stats',
+                'variant' => 'attendance',
+                'pageClass' => \App\Filament\Pages\Reports\HrmsReportAttendance::class,
             ],
             [
                 'slug' => self::SLUG_LEAVE,

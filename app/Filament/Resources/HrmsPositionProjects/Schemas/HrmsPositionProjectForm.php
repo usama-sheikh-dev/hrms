@@ -31,7 +31,9 @@ final class HrmsPositionProjectForm
                             ->label('Code')
                             ->required()
                             ->maxLength(80)
-                            ->placeholder('Enter code'),
+                            ->disabled()
+                            ->dehydrated()
+                            ->placeholder('Auto-generated on save'),
                         TextInput::make('name')
                             ->label('Name')
                             ->required()

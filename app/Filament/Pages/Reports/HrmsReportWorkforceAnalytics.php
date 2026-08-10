@@ -197,21 +197,18 @@ class HrmsReportWorkforceAnalytics extends Page
         }
 
         $this->clearDrillDownSelections();
-        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgRegionalOfficeFilters(): void
     {
         $this->clearDrillDownSelections();
-        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgSubOfficeFilters(): void
     {
         $this->clearDrillDownSelections();
-        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
@@ -220,7 +217,6 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->orgSectionFilters = [];
         $this->orgSubSection1Filters = [];
         $this->orgSubSection2Filters = [];
-        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
@@ -228,25 +224,23 @@ class HrmsReportWorkforceAnalytics extends Page
     {
         $this->orgSubSection1Filters = [];
         $this->orgSubSection2Filters = [];
-        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgSubSection1Filters(): void
     {
         $this->orgSubSection2Filters = [];
-        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedOrgSubSection2Filters(): void
     {
-        $this->designationFilters = [];
         $this->dismissExportAndResults();
     }
 
     public function updatedDesignationFilters(): void
     {
+        $this->bpsBandFilters = [];
         $this->dismissExportAndResults();
     }
 
@@ -258,6 +252,7 @@ class HrmsReportWorkforceAnalytics extends Page
     public function updatedAppointmentModeFilters(): void
     {
         $this->designationFilters = [];
+        $this->bpsBandFilters = [];
         $this->dismissExportAndResults();
     }
 
@@ -891,11 +886,7 @@ class HrmsReportWorkforceAnalytics extends Page
         $adOptions = HrmsEmployeeReportFilterCatalog::orgSubSection2Options($this->orgSubSection1Filters);
 
         $designationOptions = HrmsEmployeeReportFilterCatalog::designationOptionsForAnalyticsFilters(
-            $this->orgWingFilters,
-            $this->orgSectionFilters,
-            $this->orgSubSection1Filters,
-            $this->orgSubSection2Filters,
-            $this->appointmentModeFilters,
+            employmentTypeCodes: $this->appointmentModeFilters,
         );
 
         return [
@@ -907,7 +898,7 @@ class HrmsReportWorkforceAnalytics extends Page
             'orgSubSection1Options' => $ddOptions,
             'orgSubSection2Options' => $adOptions,
             'designationOptions' => $designationOptions,
-            'bpsBandOptions' => HrmsEmployeeReportFilterCatalog::bpsBandOptions(),
+            'bpsBandOptions' => HrmsEmployeeReportFilterCatalog::bpsBandOptions($this->designationFilters),
             'appointmentModeOptions' => HrmsEmployeeReportFilterCatalog::appointmentModeOptions(auth()->user()),
             'genderCheckboxOptions' => [],
             'qualificationOptions' => HrmsEmployeeReportFilterCatalog::qualificationOptions(),

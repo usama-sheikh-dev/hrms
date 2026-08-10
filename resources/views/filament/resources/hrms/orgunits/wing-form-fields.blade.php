@@ -27,11 +27,11 @@
         label="Code"
         :required="true"
         errorKey="data.code"
-        placeholder="{{ __('Generated from name') }}"
+        placeholder="{{ __('Auto-generated on save') }}"
         :maxlength="40"
         :readonly="$codeLocked"
         :htmlRequired="false"
-        infoText="{{ __('Assigned automatically from the name. You cannot edit this value.') }}"
+        infoText="{{ __('Assigned automatically as WING-#### on save. You cannot edit this value.') }}"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 </div>

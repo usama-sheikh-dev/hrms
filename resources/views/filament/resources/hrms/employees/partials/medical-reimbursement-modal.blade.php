@@ -59,3 +59,30 @@
     @endunless
     <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveMedicalReimbursementAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
 </div>
+
+@php
+    $medicalEmployee = null;
+    if (method_exists($this, 'getRecord')) {
+        $medicalEmployee = $this->getRecord();
+    }
+    if (! $medicalEmployee && filled($this->actionEmployeeId ?? null)) {
+        $medicalEmployee = \App\Models\HrmsEmployee::query()
+            ->with('medicalReimbursements')
+            ->find((int) $this->actionEmployeeId);
+    }
+    if ($medicalEmployee && ! $medicalEmployee->relationLoaded('medicalReimbursements')) {
+        $medicalEmployee->load('medicalReimbursements');
+    }
+@endphp
+
+@if($medicalEmployee)
+    <div class="mt-6 pt-4 border-t border-slate-200" wire:key="medical-history-{{ $medicalEmployee->medicalReimbursements->count() }}">
+        <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Saved medical reimbursements') }}</h4>
+        <x-hrms.employee-record-history-tables
+            :employee="$medicalEmployee"
+            section="medical_reimbursement"
+            :always-show="true"
+            :show-service-records="false"
+        />
+    </div>
+@endif

@@ -72,8 +72,10 @@ class CreateHrmsShortTermProject extends CreateRecord
         // Custom Blade binds to $this->data; Filament getState() has no field components.
         $data = array_merge($this->data ?? [], $data);
 
-        $data['code'] = trim((string) ($data['code'] ?? ''));
         $data['name'] = trim((string) ($data['name'] ?? ''));
+        $data['code'] = filled($data['code'] ?? null)
+            ? trim((string) $data['code'])
+            : \App\Services\HrmsCodeGenerator::next('PROJ', 'hrms_projects', 'code');
         $data['category'] = HrmsProject::CATEGORY_SHORT_TERM;
         $data['status'] = 'active';
 
@@ -82,6 +84,10 @@ class CreateHrmsShortTermProject extends CreateRecord
 
     protected function beforeValidate(): void
     {
+        if (! filled($this->data['code'] ?? null)) {
+            $this->data['code'] = \App\Services\HrmsCodeGenerator::next('PROJ', 'hrms_projects', 'code');
+        }
+
         $this->validate([
             'data.code' => ['required', 'string', 'max:80', Rule::unique('hrms_projects', 'code')],
             'data.name' => ['required', 'string', 'max:255'],
@@ -96,7 +102,6 @@ class CreateHrmsShortTermProject extends CreateRecord
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'code' => 'Code',
             'name' => 'Name',
         ];
     }

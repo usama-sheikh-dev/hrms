@@ -91,24 +91,7 @@ class HrmsJob extends Model
 
     public static function generateJobCode(): string
     {
-        $year = now()->format('Y');
-        $prefix = 'JOB-'.$year.'-';
-        $last = static::query()
-            ->where('jobCode', 'LIKE', $prefix.'%')
-            ->orderByDesc('id')
-            ->value('jobCode');
-
-        $seq = 1;
-        if (is_string($last) && preg_match('/-(\d+)$/', $last, $m)) {
-            $seq = (int) $m[1] + 1;
-        }
-
-        do {
-            $code = $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
-            $seq++;
-        } while (static::query()->where('jobCode', $code)->exists());
-
-        return $code;
+        return \App\Services\HrmsCodeGenerator::next('JOB', 'hrms_jobs', 'jobCode');
     }
 
     public function isPublished(): bool

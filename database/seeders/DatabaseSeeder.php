@@ -41,6 +41,9 @@ class DatabaseSeeder extends Seeder
             HrmsLeaveTypesSeeder::class,
             HrmsSanctionedStrengthSeeder::class,
             HrmsLeaveBalancesBackfillSeeder::class,
+
+            // Normalize display codes to PREFIX-#### (skips semantic catalogs).
+            HrmsStandardizeCodesSeeder::class,
         ]);
     }
 
