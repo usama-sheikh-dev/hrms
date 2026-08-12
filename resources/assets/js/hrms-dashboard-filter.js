@@ -22,7 +22,6 @@
     var trigger = $(TRIGGER_ID);
     if (!trigger) return;
     trigger.setAttribute("aria-expanded", expanded ? "true" : "false");
-    trigger.classList.toggle("is-filter-active", !!expanded === false ? false : trigger.classList.contains("is-filter-active"));
   }
 
   function setTriggerActiveDot(active) {
@@ -34,7 +33,23 @@
   function removeFilterPanelBackdrop() {
     var backdropId = PANEL_ID + "-backdrop";
     var backdrop = document.getElementById(backdropId);
-    if (backdrop) backdrop.remove();
+    if (backdrop) {
+      backdrop.remove();
+    }
+
+    document.querySelectorAll(".hs-overlay-backdrop").forEach(function (el) {
+      if (el.id === backdropId || !el.id) {
+        // Only remove our named backdrop; leave other overlays alone when id mismatches.
+        if (el.id === backdropId) el.remove();
+      }
+    });
+
+    document.querySelectorAll("[data-hs-overlay-backdrop-template]").forEach(function (el) {
+      if (el.id === backdropId) {
+        el.remove();
+      }
+    });
+
     document.body.classList.remove("overflow-hidden", "hs-overlay-open", "overlay-open");
     document.documentElement.classList.remove("overflow-hidden", "hs-overlay-open", "overlay-open");
     document.body.style.overflow = "";
@@ -49,78 +64,82 @@
     window.setTimeout(removeFilterPanelBackdrop, 200);
   }
 
-  function ensureBackdrop() {
-    var backdropId = PANEL_ID + "-backdrop";
-    if (document.getElementById(backdropId)) return;
-    var backdrop = document.createElement("div");
-    backdrop.id = backdropId;
-    backdrop.className =
-      "hs-overlay-backdrop transition duration fixed inset-0 bg-gray-900 bg-opacity-50 dark:bg-opacity-80 dark:bg-neutral-900";
-    // Must sit above HRMS sidebar (z-index 160) so the dim covers nav like registration_sys.
-    backdrop.style.zIndex = "10150";
-    backdrop.addEventListener("click", closeFilterPanel);
-    document.body.appendChild(backdrop);
-    document.body.classList.add("overflow-hidden", "hs-overlay-open", "overlay-open");
+  function prepareFilterPanelForOpen() {
+    var panel = $(PANEL_ID);
+    if (!panel) return;
+
+    // CSS requires .open/.opened for display:flex — HS alone is not always enough after Livewire morph.
+    panel.classList.remove("hidden");
+    panel.classList.add("open", "opened");
+    panel.style.pointerEvents = "auto";
+    panel.style.display = "flex";
+    panel.style.transform = "translateX(0)";
+    panel.setAttribute("aria-hidden", "false");
   }
 
   function closeFilterPanel() {
     var panel = $(PANEL_ID);
     if (!panel) return;
+
     panel.classList.remove("open", "opened");
     panel.classList.add("hidden");
     panel.setAttribute("aria-hidden", "true");
-    panel.style.display = "none";
-    panel.style.pointerEvents = "none";
+    panel.removeAttribute("aria-overlay");
+    panel.style.pointerEvents = "";
+    panel.style.display = "";
+    panel.style.transform = "";
+
     scheduleBackdropCleanup();
-    var trigger = $(TRIGGER_ID);
-    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    setTriggerExpanded(false);
+
+    try {
+      if (typeof window.HSOverlay !== "undefined" && typeof window.HSOverlay.getInstance === "function") {
+        var instance = window.HSOverlay.getInstance("#" + PANEL_ID, true);
+        if (instance && typeof instance.close === "function") {
+          instance.close(true);
+        }
+      }
+    } catch (e) {}
+
+    scheduleBackdropCleanup();
+    panel.dispatchEvent(new CustomEvent("close.hs.overlay", { bubbles: true }));
   }
 
   function openFilterPanel() {
-    var panel = $(PANEL_ID);
-    if (!panel) return;
-    movePanelToBody();
-    panel.classList.remove("hidden");
-    panel.classList.add("open", "opened");
-    panel.setAttribute("aria-hidden", "false");
-    panel.style.display = "flex";
-    panel.style.pointerEvents = "";
-    panel.style.transform = "translateX(0)";
-    panel.style.zIndex = "10160";
-    ensureBackdrop();
-    var trigger = $(TRIGGER_ID);
-    if (trigger) trigger.setAttribute("aria-expanded", "true");
+    prepareFilterPanelForOpen();
+    setTriggerExpanded(true);
+
+    try {
+      if (typeof window.HSOverlay !== "undefined" && typeof window.HSOverlay.getInstance === "function") {
+        var instance = window.HSOverlay.getInstance("#" + PANEL_ID, true);
+        if (instance && typeof instance.open === "function") {
+          instance.open();
+          return;
+        }
+      }
+    } catch (e) {}
+
+    // Fallback when Preline is not ready: show panel + dimmer like previous HRMS path.
+    var backdropId = PANEL_ID + "-backdrop";
+    if (!document.getElementById(backdropId)) {
+      var backdrop = document.createElement("div");
+      backdrop.id = backdropId;
+      backdrop.className =
+        "hs-overlay-backdrop transition duration fixed inset-0 bg-gray-900 bg-opacity-50 dark:bg-opacity-80 dark:bg-neutral-900";
+      backdrop.addEventListener("click", closeFilterPanel);
+      document.body.appendChild(backdrop);
+      document.body.classList.add("overflow-hidden", "hs-overlay-open", "overlay-open");
+    }
   }
 
   function isPanelOpen() {
     var panel = $(PANEL_ID);
     if (!panel) return false;
-    return panel.classList.contains("open") || panel.classList.contains("opened");
-  }
-
-  function movePanelToBody() {
-    var panels = document.querySelectorAll("#" + PANEL_ID);
-    if (!panels.length) return;
-    var keep = panels[panels.length - 1];
-    panels.forEach(function (el) {
-      if (el !== keep) el.remove();
-    });
-    if (keep.parentElement === document.body) return;
-
-    // Moving an Alpine root without re-init leaves nested dropdowns non-reactive
-    // (selectedTitle stays empty â†’ UI stuck on "Select preset").
-    var hadAlpine = !!(keep._x_dataStack && keep._x_dataStack.length);
-    if (hadAlpine && window.Alpine && typeof window.Alpine.destroyTree === "function") {
-      try {
-        window.Alpine.destroyTree(keep);
-      } catch (e) {}
-    }
-    document.body.appendChild(keep);
-    if (hadAlpine && window.Alpine && typeof window.Alpine.initTree === "function") {
-      try {
-        window.Alpine.initTree(keep);
-      } catch (e) {}
-    }
+    return (
+      panel.classList.contains("open") ||
+      panel.classList.contains("opened") ||
+      panel.getAttribute("aria-overlay") === "true"
+    );
   }
 
   function showLoadingOverlay() {
@@ -1193,23 +1212,48 @@
     });
   }
 
-  function bindTrigger() {
-    // Header inline script owns open/close (capture-phase). Avoid double-toggle.
-    if (window.__hrmsDashboardFilterInlineBound) return;
+  function bindPanelEvents() {
+    var panel = $(PANEL_ID);
+    if (!panel || panel.dataset.bound === "1") return;
+    panel.dataset.bound = "1";
+
+    // Let Preline HSOverlay open via data-hs-overlay; force visible classes like registration_sys.
+    panel.addEventListener("open.hs.overlay", function () {
+      prepareFilterPanelForOpen();
+      setTriggerExpanded(true);
+    });
+    panel.addEventListener("close.hs.overlay", function () {
+      setTriggerExpanded(false);
+      scheduleBackdropCleanup();
+    });
+
+    document.addEventListener("click", function (event) {
+      var target = event.target;
+      if (!target || typeof target.closest !== "function") return;
+      var backdrop = target.closest("#" + PANEL_ID + "-backdrop");
+      if (backdrop) {
+        closeFilterPanel();
+      }
+    });
+  }
+
+  function bindTriggerFallback() {
+    // registration_sys: Preline data-hs-overlay owns the trigger. Only fall back when HS is missing.
+    if (typeof window.HSOverlay !== "undefined") return;
 
     var trigger = $(TRIGGER_ID);
     if (!trigger || trigger.dataset.hrmsFilterTriggerBound === "1") return;
     trigger.dataset.hrmsFilterTriggerBound = "1";
+
     trigger.addEventListener("click", function (event) {
       event.preventDefault();
-      event.stopPropagation();
       if (isPanelOpen()) closeFilterPanel();
       else openFilterPanel();
     });
   }
 
   function bindDocumentCloseHandlers() {
-    if (window.__hrmsDashboardFilterDocBound || window.__hrmsDashboardFilterInlineBound) return;
+    if (window.__hrmsDashboardFilterDocBound) return;
     window.__hrmsDashboardFilterDocBound = true;
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && isPanelOpen()) closeFilterPanel();
@@ -1276,28 +1320,19 @@
 
   function init() {
     registerAlpine();
-    movePanelToBody();
     upgradePanelAlpine();
     bindApplyResetButtons();
     bindMutualExclusivity();
     bindLivewireFilterEvent();
-    // Prefer header inline open/close; only bind as fallback.
-    if (!window.__hrmsDashboardFilterInlineBound) {
-      bindTrigger();
-      bindDocumentCloseHandlers();
-    }
+    bindPanelEvents();
+    bindTriggerFallback();
+    bindDocumentCloseHandlers();
   }
 
   window.applyHrmsDashboardFilters = applyFiltersFromDom;
   window.resetHrmsDashboardFilters = resetFiltersFromDom;
-
-  // Keep module open/close available, but do not overwrite inline handlers.
-  if (!window.closeHrmsDashboardFilterPanel) {
-    window.closeHrmsDashboardFilterPanel = closeFilterPanel;
-  }
-  if (!window.openHrmsDashboardFilterPanel) {
-    window.openHrmsDashboardFilterPanel = openFilterPanel;
-  }
+  window.closeHrmsDashboardFilterPanel = closeFilterPanel;
+  window.openHrmsDashboardFilterPanel = openFilterPanel;
   window.hrmsDashboardFilterPanel = function () {
     return buildPanelState({});
   };
@@ -1312,7 +1347,9 @@
 
   document.addEventListener("livewire:navigated", function () {
     var trigger = $(TRIGGER_ID);
+    var panel = $(PANEL_ID);
     if (trigger) delete trigger.dataset.hrmsFilterTriggerBound;
+    if (panel) delete panel.dataset.bound;
     window.setTimeout(init, 0);
   });
 })();

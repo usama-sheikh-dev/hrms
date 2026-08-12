@@ -67,7 +67,7 @@
     });
 </script>
 <div id="hrms-dashboard-filter-panel"
-    class="hs-overlay hidden ti-offcanvas ti-offcanvas-right hrms-dashboard-filter-panel !z-[10160]"
+    class="hs-overlay hidden ti-offcanvas ti-offcanvas-right hrms-dashboard-filter-panel !z-[210]"
     tabindex="-1"
     aria-labelledby="hrms-dashboard-filter-panel-title"
     aria-hidden="true"
@@ -80,13 +80,12 @@
         <h6 id="hrms-dashboard-filter-panel-title" class="ti-offcanvas-title !text-[1.125rem] !font-semibold mb-0 text-defaulttextcolor dark:text-defaulttextcolor/90">
             {{ __('Dashboard Filters') }}
         </h6>
-            <button type="button"
-                class="ti-btn ti-btn-sm ti-btn-icon ti-btn-light"
-                data-hrms-filter-close
-                @click.prevent="closePanel()"
-                aria-label="{{ __('Close filters') }}">
-                <i class="ri-close-line text-lg"></i>
-            </button>
+        <button type="button"
+            class="ti-btn ti-btn-sm ti-btn-icon ti-btn-light"
+            @click.prevent="closePanel()"
+            aria-label="{{ __('Close filters') }}">
+            <i class="ri-close-line text-lg"></i>
+        </button>
     </div>
 
     <div class="hrms-dashboard-filter-content flex-1 min-h-0 overflow-y-auto">
@@ -160,15 +159,24 @@
         <div class="grid grid-cols-2 gap-3 w-full">
             <button type="button"
                 class="ti-btn ti-btn-outline-primary btn-wave w-full"
-                data-hrms-filter-reset
-                id="hrms-dashboard-filter-reset-btn">
+                id="hrms-dashboard-filter-reset-btn"
+                @click="resetFilters()"
+                :disabled="isApplying || isDefault"
+                :class="{ 'opacity-50 pointer-events-none': isDefault }">
                 <i class="ri-refresh-line me-1"></i>{{ __('Reset') }}
             </button>
             <button type="button"
                 class="ti-btn ti-btn-primary btn-wave w-full"
-                data-hrms-filter-apply
-                id="hrms-dashboard-filter-apply-btn">
-                <i class="ri-filter-3-line me-1"></i>{{ __('Apply Filters') }}
+                id="hrms-dashboard-filter-apply-btn"
+                @click="applyFilters()"
+                :disabled="isApplying">
+                <span x-show="!isApplying" x-cloak class="inline-flex items-center justify-center gap-1">
+                    <i class="ri-filter-3-line"></i>{{ __('Apply Filters') }}
+                </span>
+                <span x-show="isApplying" x-cloak class="inline-flex items-center justify-center gap-2">
+                    <span class="nvqf-overlay-spin h-4 w-4 rounded-full border-2 border-white border-t-transparent shrink-0" aria-hidden="true"></span>
+                    {{ __('Applying...') }}
+                </span>
             </button>
         </div>
     </div>
