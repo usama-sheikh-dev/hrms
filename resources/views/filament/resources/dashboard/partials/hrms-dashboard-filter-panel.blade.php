@@ -160,7 +160,8 @@
             <button type="button"
                 class="ti-btn ti-btn-outline-primary btn-wave w-full"
                 id="hrms-dashboard-filter-reset-btn"
-                @click="resetFilters()"
+                data-hrms-filter-reset
+                @click.prevent="resetFilters()"
                 :disabled="isApplying || isDefault"
                 :class="{ 'opacity-50 pointer-events-none': isDefault }">
                 <i class="ri-refresh-line me-1"></i>{{ __('Reset') }}
@@ -168,7 +169,8 @@
             <button type="button"
                 class="ti-btn ti-btn-primary btn-wave w-full"
                 id="hrms-dashboard-filter-apply-btn"
-                @click="applyFilters()"
+                data-hrms-filter-apply
+                @click.prevent="applyFilters()"
                 :disabled="isApplying">
                 <span x-show="!isApplying" x-cloak class="inline-flex items-center justify-center gap-1">
                     <i class="ri-filter-3-line"></i>{{ __('Apply Filters') }}

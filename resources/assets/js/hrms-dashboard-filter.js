@@ -79,16 +79,20 @@
 
   function closeFilterPanel() {
     var panel = $(PANEL_ID);
-    if (!panel) return;
+    if (!panel) {
+      scheduleBackdropCleanup();
+      setTriggerExpanded(false);
+      return;
+    }
 
     panel.classList.remove("open", "opened");
     panel.classList.add("hidden");
     panel.setAttribute("aria-hidden", "true");
     panel.removeAttribute("aria-overlay");
-    panel.style.pointerEvents = "";
-    panel.style.display = "";
-    panel.style.transform = "";
+    panel.style.cssText = "";
+    panel.style.display = "none";
 
+    restorePanelFromBody(panel);
     scheduleBackdropCleanup();
     setTriggerExpanded(false);
 
@@ -102,43 +106,81 @@
     } catch (e) {}
 
     scheduleBackdropCleanup();
-    panel.dispatchEvent(new CustomEvent("close.hs.overlay", { bubbles: true }));
+  }
+
+  function ensureFilterBackdrop() {
+    var backdropId = PANEL_ID + "-backdrop";
+    var existing = document.getElementById(backdropId);
+    if (existing) {
+      existing.style.zIndex = "10490";
+      existing.style.display = "block";
+      return;
+    }
+
+    var backdrop = document.createElement("div");
+    backdrop.id = backdropId;
+    backdrop.className = "hs-overlay-backdrop hrms-dashboard-filter-backdrop";
+    backdrop.setAttribute("aria-hidden", "true");
+    backdrop.style.cssText =
+      "position:fixed;inset:0;z-index:10490;background:rgba(15,23,42,0.45);display:block;pointer-events:auto;";
+    backdrop.addEventListener("click", function () {
+      closeFilterPanel();
+    });
+    document.body.appendChild(backdrop);
+    document.body.classList.add("overflow-hidden", "hs-overlay-open", "overlay-open");
+  }
+
+  function mountPanelToBody(panel) {
+    if (!panel || panel.parentElement === document.body) return;
+    panel.__hrmsFilterOriginalParent = panel.parentElement;
+    panel.__hrmsFilterNextSibling = panel.nextSibling;
+    document.body.appendChild(panel);
+  }
+
+  function restorePanelFromBody(panel) {
+    if (!panel || !panel.__hrmsFilterOriginalParent) return;
+    try {
+      if (panel.__hrmsFilterNextSibling && panel.__hrmsFilterNextSibling.parentElement === panel.__hrmsFilterOriginalParent) {
+        panel.__hrmsFilterOriginalParent.insertBefore(panel, panel.__hrmsFilterNextSibling);
+      } else {
+        panel.__hrmsFilterOriginalParent.appendChild(panel);
+      }
+    } catch (e) {
+      document.body.appendChild(panel);
+    }
+    panel.__hrmsFilterOriginalParent = null;
+    panel.__hrmsFilterNextSibling = null;
   }
 
   function openFilterPanel() {
-    prepareFilterPanelForOpen();
-    setTriggerExpanded(true);
-
-    try {
-      if (typeof window.HSOverlay !== "undefined" && typeof window.HSOverlay.getInstance === "function") {
-        var instance = window.HSOverlay.getInstance("#" + PANEL_ID, true);
-        if (instance && typeof instance.open === "function") {
-          instance.open();
-          return;
-        }
-      }
-    } catch (e) {}
-
-    // Fallback when Preline is not ready: show panel + dimmer like previous HRMS path.
-    var backdropId = PANEL_ID + "-backdrop";
-    if (!document.getElementById(backdropId)) {
-      var backdrop = document.createElement("div");
-      backdrop.id = backdropId;
-      backdrop.className =
-        "hs-overlay-backdrop transition duration fixed inset-0 bg-gray-900 bg-opacity-50 dark:bg-opacity-80 dark:bg-neutral-900";
-      backdrop.addEventListener("click", closeFilterPanel);
-      document.body.appendChild(backdrop);
-      document.body.classList.add("overflow-hidden", "hs-overlay-open", "overlay-open");
+    var panel = $(PANEL_ID);
+    if (!panel) {
+      console.warn("[HRMS Filter] Panel #" + PANEL_ID + " not found in DOM");
+      return;
     }
+
+    // Escape Filament/Livewire stacking + overflow traps.
+    mountPanelToBody(panel);
+    prepareFilterPanelForOpen();
+    panel.style.cssText =
+      "display:flex !important;position:fixed !important;top:0 !important;right:0 !important;" +
+      "bottom:0 !important;width:min(350px,100vw) !important;max-width:100vw !important;" +
+      "height:100% !important;max-height:100vh !important;z-index:10500 !important;" +
+      "transform:translateX(0) !important;pointer-events:auto !important;background:#fff !important;" +
+      "box-shadow:-4px 0 24px rgba(15,23,42,0.12) !important;flex-direction:column !important;";
+    ensureFilterBackdrop();
+    setTriggerExpanded(true);
   }
 
   function isPanelOpen() {
     var panel = $(PANEL_ID);
     if (!panel) return false;
+    if (panel.style.display === "none") return false;
     return (
       panel.classList.contains("open") ||
       panel.classList.contains("opened") ||
-      panel.getAttribute("aria-overlay") === "true"
+      panel.getAttribute("aria-overlay") === "true" ||
+      panel.style.display === "flex"
     );
   }
 
@@ -1237,18 +1279,29 @@
     });
   }
 
+  function toggleFilterPanel() {
+    if (isPanelOpen()) {
+      closeFilterPanel();
+    } else {
+      openFilterPanel();
+    }
+  }
+
   function bindTriggerFallback() {
-    // registration_sys: Preline data-hs-overlay owns the trigger. Only fall back when HS is missing.
-    if (typeof window.HSOverlay !== "undefined") return;
+    // Prefer the button onclick (toggleHrmsDashboardFilterPanel). Keep a single
+    // bubble-phase fallback if onclick is stripped by Livewire morph.
+    if (window.__hrmsDashboardFilterTriggerDelegated) return;
+    window.__hrmsDashboardFilterTriggerDelegated = true;
 
-    var trigger = $(TRIGGER_ID);
-    if (!trigger || trigger.dataset.hrmsFilterTriggerBound === "1") return;
-    trigger.dataset.hrmsFilterTriggerBound = "1";
-
-    trigger.addEventListener("click", function (event) {
+    document.addEventListener("click", function (event) {
+      var target = event.target;
+      if (!target || typeof target.closest !== "function") return;
+      var trigger = target.closest("#" + TRIGGER_ID + ", .hrms-dashboard-filter-trigger");
+      if (!trigger) return;
+      // Inline onclick already handled this click.
+      if (event.defaultPrevented) return;
       event.preventDefault();
-      if (isPanelOpen()) closeFilterPanel();
-      else openFilterPanel();
+      toggleFilterPanel();
     });
   }
 
@@ -1333,6 +1386,7 @@
   window.resetHrmsDashboardFilters = resetFiltersFromDom;
   window.closeHrmsDashboardFilterPanel = closeFilterPanel;
   window.openHrmsDashboardFilterPanel = openFilterPanel;
+  window.toggleHrmsDashboardFilterPanel = toggleFilterPanel;
   window.hrmsDashboardFilterPanel = function () {
     return buildPanelState({});
   };
@@ -1346,9 +1400,7 @@
   }
 
   document.addEventListener("livewire:navigated", function () {
-    var trigger = $(TRIGGER_ID);
     var panel = $(PANEL_ID);
-    if (trigger) delete trigger.dataset.hrmsFilterTriggerBound;
     if (panel) delete panel.dataset.bound;
     window.setTimeout(init, 0);
   });
