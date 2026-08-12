@@ -3,6 +3,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito:wght@500;600&display=swap" rel="stylesheet">
+{{-- Same theme bundles registration_sys loads for Filament auth (x-alert / Bootstrap utilities). --}}
+<link rel="stylesheet" href="{{ Vite::asset('resources/sass/app.scss') }}" data-navigate-track="reload">
+<link rel="stylesheet" href="{{ Vite::asset('resources/css/app.css') }}" data-navigate-track="reload">
 <style>
     @font-face {
         font-family: "remixicon";
@@ -764,105 +767,9 @@
         }
     }
 
-    /*
-     * Auth alerts — HRMS Filament simple pages do not load theme Bootstrap/app.css
-     * (registration_sys does via custom-styles). Use .nvqf-auth-alert only.
-     */
-    .nvqf-login-page .nvqf-login-alert {
+    /* x-alert spacing — theme Bootstrap styles come from app.scss/app.css above */
+    .nvqf-login-alert {
         margin-bottom: 1rem;
-        width: 100%;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        gap: 0.65rem !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-        margin: 0 !important;
-        padding: 0.75rem 0.9rem !important;
-        border-radius: 10px !important;
-        border: 1px solid #e2e8f5 !important;
-        border-inline-start-width: 0.313rem !important;
-        border-inline-start-style: solid !important;
-        background: #fff !important;
-        box-shadow: 0 1px 3px rgba(15, 23, 41, 0.08) !important;
-        font-size: 0.88rem !important;
-        line-height: 1.45 !important;
-        color: #526080 !important;
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert__icon {
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        flex-shrink: 0 !important;
-        line-height: 0 !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert__icon svg {
-        display: block !important;
-        width: 1.5rem !important;
-        height: 1.5rem !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert__message {
-        flex: 1 1 auto !important;
-        min-width: 0 !important;
-        color: inherit !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert__close {
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        flex-shrink: 0 !important;
-        margin-left: auto !important;
-        border: none !important;
-        background: transparent !important;
-        padding: 0.25rem !important;
-        cursor: pointer !important;
-        color: #64748b !important;
-        line-height: 1 !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert__close:hover {
-        color: #0f1729 !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert--success {
-        border-inline-start-color: #22c55e !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert--success .nvqf-auth-alert__icon {
-        color: #22c55e !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert--danger {
-        border-inline-start-color: #ef4444 !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert--danger .nvqf-auth-alert__icon {
-        color: #ef4444 !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert--warning {
-        border-inline-start-color: #f59e0b !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert--warning .nvqf-auth-alert__icon {
-        color: #f59e0b !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert--info {
-        border-inline-start-color: #3b82f6 !important;
-    }
-
-    .nvqf-login-page .nvqf-auth-alert--info .nvqf-auth-alert__icon {
-        color: #3b82f6 !important;
     }
 
     /* Mobile: brand panel + form must both scroll into view (no clipping from 100vh + center flex). */
