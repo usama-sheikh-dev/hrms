@@ -34,12 +34,12 @@
 
             @if($this->alertMessage)
                 <div class="nvqf-login-alert">
-                    <x-alert
-                        type="{{ $this->alertType }}"
-                        message="{{ $this->alertMessage }}"
-                        :autoDismiss="true"
-                        :dismissTimeout="5000"
-                    />
+                    @include('filament.auth.partials.auth-alert', [
+                        'type' => $this->alertType,
+                        'message' => $this->alertMessage,
+                        'autoDismiss' => true,
+                        'dismissTimeout' => 5000,
+                    ])
                 </div>
             @endif
 
