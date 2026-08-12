@@ -3830,8 +3830,33 @@
      */
 
     /*
-     | NVQF login page ? registration_sys-1 field parity (loads last to beat Filament utilities).
+     | NVQF auth pages (login / forgot / reset) — registration_sys field parity
+     | (loads last to beat Filament utilities).
      */
+    html.fi .nvqf-login-page .nvqf-forgot-password-wrap {
+        text-align: right !important;
+        margin: 0.5rem 0 1rem !important;
+        width: 100% !important;
+    }
+
+    html.fi .nvqf-login-page .nvqf-forgot-password-link {
+        color: #526080 !important;
+        font-size: 0.88rem !important;
+        font-weight: 500 !important;
+        text-decoration: none !important;
+    }
+
+    html.fi .nvqf-login-page .nvqf-forgot-password-link:hover {
+        color: #4B62BE !important;
+        text-decoration: underline !important;
+    }
+
+    html.fi .nvqf-login-page .nvqf-auth-submit-wrap {
+        display: grid !important;
+        width: 100% !important;
+        margin-top: 1rem !important;
+    }
+
     html.fi .nvqf-login-page .nvqf-panel-form .fi-input-wrp,
     html.fi.dark .nvqf-login-page .nvqf-panel-form .fi-input-wrp {
         border: none !important;
