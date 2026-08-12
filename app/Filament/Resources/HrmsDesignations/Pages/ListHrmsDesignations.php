@@ -105,7 +105,10 @@ class ListHrmsDesignations extends ListRecords
     public function getTableRecords(): LengthAwarePaginator
     {
         $query = HrmsDesignation::query()
-            ->with(['employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name')])
+            ->with([
+                'employeeType',
+                'employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name'),
+            ])
             // Hide untyped clone rows when another same-name designation already has employment types.
             ->where(function ($q): void {
                 $q->whereHas('employeeTypes')
@@ -137,10 +140,13 @@ class ListHrmsDesignations extends ListRecords
 
         if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
             $employeeTypeId = (int) $this->employeeTypeFilter;
-            $query->whereHas(
-                'employeeTypes',
-                fn ($q) => $q->where('hrms_employee_types.id', $employeeTypeId),
-            );
+            $query->where(function ($q) use ($employeeTypeId): void {
+                $q->where('hrms_designations.employeeTypeId', $employeeTypeId)
+                    ->orWhereHas(
+                        'employeeTypes',
+                        fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
+                    );
+            });
         }
 
         if ($this->listSearch !== '') {
@@ -151,6 +157,9 @@ class ListHrmsDesignations extends ListRecords
                     ->orWhereHas('orgWing', function ($wq) use ($search): void {
                         $wq->where('name', 'LIKE', $search);
                     })
+                    ->orWhereHas('employeeType', function ($eq) use ($search): void {
+                        $eq->where('hrms_employee_types.name', 'LIKE', $search);
+                    })
                     ->orWhereHas('employeeTypes', function ($eq) use ($search): void {
                         $eq->where('hrms_employee_types.name', 'LIKE', $search);
                     });
@@ -160,9 +169,10 @@ class ListHrmsDesignations extends ListRecords
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
         if ($this->sortColumn && in_array($this->sortColumn, ['name', 'payScaleGrade', 'status'], true)) {
-            $query->orderBy('hrms_designations.'.$this->sortColumn, $dir);
+            $query->orderBy('hrms_designations.'.$this->sortColumn, $dir)
+                ->orderByDesc('hrms_designations.id');
         } else {
-            $query->orderBy('hrms_designations.name', 'asc');
+            \App\Support\HrmsCodedListSorting::newestFirst($query, 'hrms_designations');
         }
 
         return $query->paginate(
@@ -179,7 +189,7 @@ class ListHrmsDesignations extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = 'asc';
+            $this->sortDirection = in_array($column, ['createdAt', 'id'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }
@@ -266,8 +276,8 @@ class ListHrmsDesignations extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? 'You marked "'.$name.'" as inactive.'
-            : 'Designation was marked as inactive.';
+            ? $name.' has been marked inactive.'
+            : 'Designation has been marked inactive.';
         $this->page = 1;
     }
 

@@ -37,8 +37,8 @@
             </div>
 
             <x-alert
-                type="{{ $this->alertType ?? '' }}"
-                message="{{ $this->alertMessage ?? '' }}"
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />
@@ -88,24 +88,24 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('code')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Code') }}</span>
-                                                    @if ($this->getSortDirection('code') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('code') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Name') }}</span>
                                                     @if ($this->getSortDirection('name') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif ($this->getSortDirection('name') === 'desc')
+                                                        <i class="ri-arrow-down-s-line text-primary"></i>
+                                                    @else
+                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                    @endif
+                                                </div>
+                                            </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('code')">
+                                                <div class="flex items-center gap-2">
+                                                    <span>{{ __('Code') }}</span>
+                                                    @if ($this->getSortDirection('code') === 'asc')
+                                                        <i class="ri-arrow-up-s-line text-primary"></i>
+                                                    @elseif ($this->getSortDirection('code') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -134,6 +134,7 @@
                                     >
                                         @forelse ($typesPaginator as $type)
                                             @php
+                                                $viewUrl = $resource::getUrl('view', ['record' => $type]);
                                                 $editUrl = $resource::canEdit($type)
                                                     ? $resource::getUrl('edit', ['record' => $type])
                                                     : null;
@@ -142,20 +143,15 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-accommodation-type-row-{{ $type->id }}"
-                                                @class([
-                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
-                                                    'cursor-pointer' => filled($editUrl),
-                                                ])
-                                                @if (filled($editUrl))
-                                                    onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $editUrl }}'"
-                                                    style="cursor: pointer;"
-                                                @endif
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer"
+                                                onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
+                                                style="cursor: pointer;"
                                             >
                                                 <td class="text-start">
-                                                    <div>{{ $type->code }}</div>
+                                                    <div>{{ $type->name }}</div>
                                                 </td>
                                                 <td class="text-start">
-                                                    <div>{{ $type->name }}</div>
+                                                    <div>{{ $type->code }}</div>
                                                 </td>
                                                 <td>
                                                     @if ($type->status === 'active')
@@ -164,7 +160,7 @@
                                                         <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td @if (filled($editUrl)) onclick="event.stopPropagation()" @endif>
+                                                <td onclick="event.stopPropagation()">
                                                     <div
                                                         class="hs-dropdown ti-dropdown"
                                                         wire:key="hrms-accommodation-type-dd-{{ $type->id }}"
@@ -182,6 +178,11 @@
                                                             class="hs-dropdown-menu ti-dropdown-menu hidden"
                                                             aria-labelledby="dropdownAccommodationType{{ $type->id }}"
                                                         >
+                                                            <li>
+                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
+                                                                    <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                                </a>
+                                                            </li>
                                                             @if ($editUrl)
                                                                 <li>
                                                                     <a href="{{ $editUrl }}" class="ti-dropdown-item">

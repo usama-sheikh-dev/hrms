@@ -13,11 +13,19 @@
     'name' => null, // Optional HTML name attribute (auto-generated from wireModel)
     'infoText' => null, // Optional help text for info icon tooltip
     'readonly' => false, // Non-editable; prefer over disabled so Livewire wire:model still syncs
+    /** defer | blur | live — blur avoids mid-typing remorph wipe on busy Livewire pages */
+    'modelModifier' => 'defer',
+    /** When false, omit HTML required (avoids browser blocking form submit on custom fields) */
+    'htmlRequired' => true,
 ])
 
 @php
     $name = $name ?? (str_starts_with($wireModel, 'data.') ? str_replace('data.', '', $wireModel) : $wireModel);
     $hasExplicitNameAttr = $attributes->has('name') || $attributes->has(':name') || $attributes->has('x-bind:name');
+    $modifier = in_array($modelModifier, ['defer', 'blur', 'live'], true) ? $modelModifier : 'defer';
+    $wireModelDirective = $modifier === 'live'
+        ? 'wire:model.live'
+        : ($modifier === 'blur' ? 'wire:model.blur' : 'wire:model.defer');
 @endphp
 
 <div class="{{ $colSpan }}">
@@ -32,7 +40,7 @@
     </label>
     <input
         type="{{ $type }}"
-        @if(!empty($wireModel)) wire:model.defer="{{ $wireModel }}" @endif
+        @if(!empty($wireModel)) {{ $wireModelDirective }}="{{ $wireModel }}" @endif
         @if(!$hasExplicitNameAttr && !empty($name)) name="{{ $name }}" @endif
         style="padding: 0.6rem 0.75rem !important;"
         @if($readonly) readonly @endif
@@ -50,7 +58,7 @@
         @if($min !== null) min="{{ $min }}" @endif
         @if($max !== null) max="{{ $max }}" @endif
         @if($maxlength !== null) maxlength="{{ $maxlength }}" @endif
-        @if($required && !$readonly) required @endif
+        @if($required && !$readonly && $htmlRequired) required @endif
     >
     @error($errorKey ?? $wireModel)
         <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>

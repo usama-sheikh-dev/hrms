@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Schema;
 
 class HrmsEmployee extends Model
 {
@@ -54,6 +55,7 @@ class HrmsEmployee extends Model
         'dateOfBirth',
         'gender',
         'bloodGroup',
+        'chronicDisease',
         'duration',
         'address',
         'permanentAddress',
@@ -86,6 +88,8 @@ class HrmsEmployee extends Model
         'governmentServiceEntryDate',
         'status',
         'isActive',
+        'inactiveReason',
+        'inactiveDate',
         'specialization',
         'degreeName',
         'technicalQualification',
@@ -118,6 +122,7 @@ class HrmsEmployee extends Model
             'initialDeputationPeriodYears' => 'integer',
             'isActive' => 'boolean',
             'dateOfBirth' => 'date',
+            'inactiveDate' => 'date',
             'joiningDate' => 'date',
             'governmentServiceEntryDate' => 'date',
             'dateOfRetirement' => 'date',
@@ -135,6 +140,11 @@ class HrmsEmployee extends Model
     public function orgRegionalOffice(): BelongsTo
     {
         return $this->belongsTo(HrmsOrgRegionalOffice::class, 'orgRegionalOfficeId');
+    }
+
+    public function orgSubOffice(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSubOffice::class, 'orgSubOfficeId');
     }
 
     public function orgWing(): BelongsTo
@@ -204,6 +214,11 @@ class HrmsEmployee extends Model
     public function serviceRecords(): HasMany
     {
         return $this->hasMany(HrmsEmployeeServiceRecord::class, 'employeeId')->orderByDesc('dateFrom');
+    }
+
+    public function familyMembers(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeFamilyMember::class, 'employeeId')->orderBy('sortOrder')->orderBy('id');
     }
 
     public function currentPosting(): HasOne
@@ -332,7 +347,7 @@ class HrmsEmployee extends Model
         return $this->markInactive();
     }
 
-    public function markInactive(): bool
+    public function markInactive(?string $reason = null, ?string $inactiveDate = null): bool
     {
         if (! $this->isActive && $this->status === 'inactive') {
             return true;
@@ -340,6 +355,14 @@ class HrmsEmployee extends Model
 
         $this->isActive = false;
         $this->status = 'inactive';
+        if (Schema::hasColumn($this->getTable(), 'inactiveReason')) {
+            $this->inactiveReason = filled($reason) ? trim($reason) : null;
+        }
+        if (Schema::hasColumn($this->getTable(), 'inactiveDate')) {
+            $this->inactiveDate = filled($inactiveDate)
+                ? $inactiveDate
+                : now()->toDateString();
+        }
 
         return $this->save();
     }
@@ -352,6 +375,12 @@ class HrmsEmployee extends Model
 
         $this->isActive = true;
         $this->status = 'active';
+        if (Schema::hasColumn($this->getTable(), 'inactiveReason')) {
+            $this->inactiveReason = null;
+        }
+        if (Schema::hasColumn($this->getTable(), 'inactiveDate')) {
+            $this->inactiveDate = null;
+        }
 
         return $this->save();
     }

@@ -18,9 +18,9 @@ class HrmsJob extends Model
     const UPDATED_AT = 'updatedAt';
 
     /** @var list<string> */
-    public const STATUSES = ['draft', 'open', 'closed', 'on_hold'];
+    public const STATUSES = ['draft', 'open'];
 
-    /** Statuses available when creating or editing a job posting. */
+    /** Statuses available when creating or editing a job posting (Draft / Published). */
     public const FORM_STATUSES = ['draft', 'open'];
 
     /**
@@ -91,24 +91,7 @@ class HrmsJob extends Model
 
     public static function generateJobCode(): string
     {
-        $year = now()->format('Y');
-        $prefix = 'JOB-'.$year.'-';
-        $last = static::query()
-            ->where('jobCode', 'LIKE', $prefix.'%')
-            ->orderByDesc('id')
-            ->value('jobCode');
-
-        $seq = 1;
-        if (is_string($last) && preg_match('/-(\d+)$/', $last, $m)) {
-            $seq = (int) $m[1] + 1;
-        }
-
-        do {
-            $code = $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
-            $seq++;
-        } while (static::query()->where('jobCode', $code)->exists());
-
-        return $code;
+        return \App\Services\HrmsCodeGenerator::next('JOB', 'hrms_jobs', 'jobCode');
     }
 
     public function isPublished(): bool

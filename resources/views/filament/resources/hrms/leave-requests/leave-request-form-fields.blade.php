@@ -6,9 +6,12 @@
     $showOnBehalfEmployeePicker = HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user());
     $isEdit = isset($this->record) && $this->record && $this->record->exists;
 
-    $employeeOptions = HrmsEmployee::query()
+    $employeeQuery = HrmsEmployee::query()
         ->where('isActive', true)
-        ->where('status', 'active')
+        ->where('status', 'active');
+    // Leave is AD-II’s module for the whole workforce — same visibility as Admin.
+
+    $employeeOptions = $employeeQuery
         ->orderBy('fullName')
         ->get(['id', 'fullName', 'employeeCode'])
         ->map(fn ($e) => [

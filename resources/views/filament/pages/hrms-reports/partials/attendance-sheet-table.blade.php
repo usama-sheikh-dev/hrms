@@ -15,7 +15,7 @@
             <tr>
                 @foreach([
                     ['key' => 'employee', 'label' => 'Name'],
-                    ['key' => 'title', 'label' => 'Title'],
+                    ['key' => 'title', 'label' => 'Designation'],
                     ['key' => 'wing', 'label' => 'Wing'],
                     ...($showDate ? [['key' => 'attendanceDate', 'label' => 'Date']] : []),
                     ['key' => 'status', 'label' => 'Status'],
@@ -49,6 +49,7 @@
             @forelse($records as $row)
                 @php
                     $displayName = $row->employeeName ?: ($row->employee?->full_name ?? '');
+                    $employeeCode = $row->employee?->employeeCode ?? '';
                     $formatTime = static function (?string $time): string {
                         if (! $time) {
                             return '—';
@@ -78,9 +79,12 @@
                 >
                     <td class="text-start">
                         <div>{{ $displayName ?: '—' }}</div>
+                        @if(filled($employeeCode))
+                            <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $employeeCode }}</div>
+                        @endif
                     </td>
-                    <td>{{ $row->employeeTitle ?: '—' }}</td>
-                    <td>{{ $row->wing ?: '—' }}</td>
+                    <td>{{ $row->displayDesignation() ?: '—' }}</td>
+                    <td>{{ $row->displayWing() ?: '—' }}</td>
                     @if($showDate)
                         <td class="tabular-nums">{{ $formatDate($row->attendanceDate) }}</td>
                     @endif

@@ -3,13 +3,14 @@
     'text' => 'Submit',
     'loadingText' => 'Submitting...',
     'icon' => 'ri-save-line',
-    'type' => 'submit',
+    'type' => 'button',
     'class' => 'ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center',
 ])
 
 <button
     type="{{ $type }}"
     class="{{ $class }}"
+    wire:click="{{ $wireTarget }}"
     wire:target="{{ $wireTarget }}"
     wire:loading.attr="disabled"
 >
@@ -24,4 +25,3 @@
         <span>{{ $loadingText }}</span>
     </span>
 </button>
-

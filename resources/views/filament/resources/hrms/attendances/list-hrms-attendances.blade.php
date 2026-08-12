@@ -14,7 +14,7 @@
 
     <div
         wire:loading.flex
-        wire:target="importFile"
+        wire:target="importAttendance"
         class="fixed inset-0 z-[12000] items-center justify-center bg-black/35 backdrop-blur-[2px]"
         aria-live="polite"
         aria-busy="true"
@@ -43,34 +43,13 @@
                         </a>
                     @endif
                     @if(!empty($canImportAttendance))
-                        <div
-                            class="inline-flex"
-                            x-data
-                            @attendance-import-reset-file.window="if ($refs.attImportFile) { $refs.attImportFile.value = ''; }"
+                        <button
+                            type="button"
+                            wire:click="openImportModal"
+                            class="ti-btn ti-btn-outline-primary btn-wave shrink-0"
                         >
-                            <input
-                                type="file"
-                                wire:model="importFile"
-                                x-ref="attImportFile"
-                                accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
-                                class="sr-only"
-                                tabindex="-1"
-                            >
-                            <button
-                                type="button"
-                                @click.prevent="$refs.attImportFile.click()"
-                                wire:loading.attr="disabled"
-                                wire:target="importFile"
-                                class="ti-btn ti-btn-outline-primary btn-wave shrink-0"
-                            >
-                                <span wire:loading.remove wire:target="importFile">
-                                    <i class="ri-upload-2-line" style="padding-right: 10px; !importent"></i>{{ __('Import') }}
-                                </span>
-                                <span wire:loading wire:target="importFile">
-                                    <i class="ri-loader-4-line animate-spin me-1"></i>{{ __('Importing…') }}
-                                </span>
-                            </button>
-                        </div>
+                            <i class="ri-upload-2-line me-1"></i>{{ __('Import') }}
+                        </button>
                     @endif
                 </div>
             </div>
@@ -80,8 +59,8 @@
             @enderror
 
             <x-alert
-                type="{{ $this->alertType ?? '' }}"
-                message="{{ $this->alertMessage ?? '' }}"
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />
@@ -99,19 +78,21 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box relative" id="attendances-box">
-                        @include('filament.resources.hrms.attendances.partials.attendance-list-filters', [
-                            'boxTitle' => $listBoxTitle,
-                            'activeTab' => $this->attendanceViewTab,
-                            'statusOptions' => $statusOptions,
-                            'showReset' => $showFiltersReset,
-                            'showExport' => true,
-                        ])
+                        <div wire:key="attendance-list-filters-{{ $this->attendanceViewTab }}">
+                            @include('filament.resources.hrms.attendances.partials.attendance-list-filters', [
+                                'boxTitle' => $listBoxTitle,
+                                'activeTab' => $this->attendanceViewTab,
+                                'statusOptions' => $statusOptions,
+                                'showReset' => $showFiltersReset,
+                                'showExport' => true,
+                            ])
+                        </div>
 
                         <div class="box-body" id="hrms-attendances-list-box-body" wire:key="attendance-view-{{ $this->attendanceViewTab }}">
                             @if($isDaily)
                                 @include('filament.resources.hrms.attendances.partials.attendance-list-table', [
                                     'records' => $this->getDailyRecords(),
-                                    'showDate' => false,
+                                    'showDate' => true,
                                     'canEdit' => $canEditList,
                                 ])
                             @else
@@ -145,5 +126,8 @@
         </div>
     </div>
 
+    @include('filament.resources.hrms.attendances.partials.attendance-import-modal')
     @include('filament.resources.hrms.partials.livewire-page-tail')
+    <x-hrms.flatpickr-date-init />
+    <x-hrms.list-filter-month-init />
 </div>

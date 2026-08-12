@@ -43,28 +43,37 @@
     "#qab-performance-overview-chart",
   ];
 
+  var isResizingRegistrationDashboardTrendCharts = false;
+
   function resizeRegistrationDashboardTrendCharts() {
-    var charts = [
-      window.registrationTrendsChart,
-      window.feeCollectionTrendsChart,
-      window.qabPerformanceOverviewChart,
-    ];
-    charts.forEach(function (chart) {
-      if (!chart || typeof chart.resize !== "function") return;
-      try {
-        chart.resize();
-      } catch (e) {}
-    });
+    // chart.resize() can re-enter ResizeObserver synchronously and freeze the tab.
+    if (isResizingRegistrationDashboardTrendCharts) return;
+    isResizingRegistrationDashboardTrendCharts = true;
+    try {
+      var charts = [
+        window.registrationTrendsChart,
+        window.feeCollectionTrendsChart,
+        window.qabPerformanceOverviewChart,
+      ];
+      charts.forEach(function (chart) {
+        if (!chart || typeof chart.resize !== "function") return;
+        try {
+          chart.resize();
+        } catch (e) {}
+      });
+    } finally {
+      window.requestAnimationFrame(function () {
+        isResizingRegistrationDashboardTrendCharts = false;
+      });
+    }
   }
 
   function scheduleRegistrationDashboardTrendChartsResize() {
     bindRegistrationDashboardTrendChartsResize();
-    requestAnimationFrame(function () {
+    window.requestAnimationFrame(function () {
       resizeRegistrationDashboardTrendCharts();
-      setTimeout(resizeRegistrationDashboardTrendCharts, 0);
-      setTimeout(resizeRegistrationDashboardTrendCharts, 150);
-      setTimeout(resizeRegistrationDashboardTrendCharts, 400);
-      setTimeout(resizeRegistrationDashboardTrendCharts, 800);
+      window.setTimeout(resizeRegistrationDashboardTrendCharts, 150);
+      window.setTimeout(resizeRegistrationDashboardTrendCharts, 400);
     });
   }
 
@@ -74,8 +83,8 @@
 
     var resizeTimer;
     window.addEventListener("resize", function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(resizeRegistrationDashboardTrendCharts, 120);
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(resizeRegistrationDashboardTrendCharts, 120);
     });
 
     window.addEventListener("load", function () {
@@ -83,8 +92,10 @@
     });
 
     if (document.documentElement) {
+      var layoutTimer;
       var layoutObserver = new MutationObserver(function () {
-        scheduleRegistrationDashboardTrendChartsResize();
+        window.clearTimeout(layoutTimer);
+        layoutTimer = window.setTimeout(scheduleRegistrationDashboardTrendChartsResize, 80);
       });
       layoutObserver.observe(document.documentElement, {
         attributes: true,
@@ -97,7 +108,9 @@
         var el = document.querySelector(selector);
         if (!el) return;
         var ro = new ResizeObserver(function () {
-          resizeRegistrationDashboardTrendCharts();
+          if (isResizingRegistrationDashboardTrendCharts) return;
+          window.clearTimeout(el.__hrmsChartResizeTimer);
+          el.__hrmsChartResizeTimer = window.setTimeout(resizeRegistrationDashboardTrendCharts, 80);
         });
         ro.observe(el);
         var parent = el.parentElement;
@@ -372,8 +385,33 @@ window.initRegistrationTrendsChart = function() {
     return;
   }
   
-  // Get latest data from window.dashboardData
-  var registrationTrendsData = window.dashboardData?.registrationTrends || { labels: [], data: [] };
+  // Prefer last applied filter cache, then data-trends attribute, then dashboardData.
+  var registrationTrendsData = null;
+  if (window.__hrmsMasterFilterCharts && window.__hrmsMasterFilterCharts.registrationTrends) {
+    registrationTrendsData = window.__hrmsMasterFilterCharts.registrationTrends;
+  }
+  if (!registrationTrendsData || typeof registrationTrendsData !== "object") {
+    try {
+      var rawTrends = chartElement.getAttribute("data-trends");
+      if (rawTrends) {
+        registrationTrendsData = JSON.parse(rawTrends);
+      }
+    } catch (e) {
+      registrationTrendsData = null;
+    }
+  }
+  if (!registrationTrendsData || typeof registrationTrendsData !== "object") {
+    registrationTrendsData = (window.dashboardData && window.dashboardData.registrationTrends) || {
+      labels: [],
+      data: [],
+    };
+  } else {
+    window.dashboardData = window.dashboardData || {};
+    window.dashboardData.registrationTrends = registrationTrendsData;
+    try {
+      chartElement.setAttribute("data-trends", JSON.stringify(registrationTrendsData));
+    } catch (e) {}
+  }
   var isQabTrends = isRegistrationTrendsQabMode(chartElement, registrationTrendsData);
   var isAttendanceTrends =
     registrationTrendsData.attendanceTrends === true ||
@@ -491,16 +529,31 @@ window.initRegistrationTrendsChart = function() {
 
     if (isAttendanceTrends) {
       // Same overlapping smooth area style as Application Trends — only labels change.
-      registrationSeries[0].name = "Total";
-      registrationSeries[1].name = "Present";
-      registrationSeries[2].name = "Absent";
-      registrationSeries[3].name = "Late";
+      registrationSeries[0].name = "Attendance Rate";
+      registrationSeries[1].name = "Present %";
+      registrationSeries[2].name = "Absent %";
+      registrationSeries[3].name = "Late %";
       // Drop opaque per-series fills so large Absent counts don't look like stacked bars.
       for (var si = 1; si < registrationSeries.length; si++) {
         delete registrationSeries[si].fill;
       }
     }
   }
+
+  var attendanceYaxis = isAttendanceTrends
+    ? Object.assign({}, vis.yaxis, {
+        min: 0,
+        max: 100,
+        tickAmount: 5,
+        labels: Object.assign({}, (vis.yaxis && vis.yaxis.labels) || {}, {
+          formatter: function (val) {
+            var n = Number(val);
+            if (!isFinite(n)) n = 0;
+            return n.toFixed(0) + "%";
+          },
+        }),
+      })
+    : vis.yaxis;
 
   var options = {
     chart: {
@@ -549,12 +602,21 @@ window.initRegistrationTrendsChart = function() {
         }
       : vis.fill,
     colors: vis.colors,
-    yaxis: vis.yaxis,
+    yaxis: attendanceYaxis,
     xaxis: buildNvqfTrendChartXaxisOptions(registrationTrendsData.labels || []),
     tooltip: {
       shared: true,
       intersect: false,
       theme: "light",
+      y: isAttendanceTrends
+        ? {
+            formatter: function (val) {
+              var n = Number(val);
+              if (!isFinite(n)) n = 0;
+              return n.toFixed(1) + "%";
+            },
+          }
+        : undefined,
     },
   };
 
@@ -1184,20 +1246,28 @@ if (document.querySelector("#registration-trends")) {
   }
 
   function getLeaveTrendsChartColors(count) {
-    var palette = [1, 4, 3, 5, 2, 6, 1, 4, 3, 5];
-    var fallbacks = [
-      "92, 103, 247",
-      "245, 158, 11",
-      "16, 185, 129",
-      "236, 72, 153",
-      "47, 71, 152",
-      "239, 68, 68",
+    // Distinct colors for every leave type (no repeating palette slots).
+    var uniqueRgb = [
+      "47, 71, 152",    // Casual — navy
+      "245, 158, 11",   // Sick — amber
+      "16, 185, 129",   // Annual — emerald
+      "236, 72, 153",   // Emergency — pink
+      "92, 103, 247",   // Full Pay — indigo
+      "239, 68, 68",    // Half Pay — red
+      "14, 165, 233",   // EOL — sky
+      "168, 85, 247",   // R&R — violet
+      "234, 179, 8",    // Not Due — yellow
+      "249, 115, 22",   // Maternity — orange
+      "20, 184, 166",   // Paternity — teal
+      "217, 70, 239",   // Ex-Pakistan — fuchsia
+      "100, 116, 139",  // Disability — slate
+      "59, 130, 246",   // spare — blue
+      "132, 204, 22",   // spare — lime
+      "190, 24, 93",    // spare — rose
     ];
     var colors = [];
     for (var i = 0; i < count; i++) {
-      var slot = palette[i % palette.length];
-      var fallback = fallbacks[i % fallbacks.length];
-      colors.push("rgb(" + getNvqfPaletteRgb(slot, fallback) + ")");
+      colors.push("rgb(" + uniqueRgb[i % uniqueRgb.length] + ")");
     }
     return colors;
   }
@@ -1207,6 +1277,40 @@ if (document.querySelector("#registration-trends")) {
     return series.length > 0;
   }
 
+  function filterLeaveTrendsSeries(series) {
+    // Kept for callers that want "only types with activity"; Leave Trends chart
+    // now shows the full catalog (including zeros).
+    return (series || []).filter(function (item) {
+      var data = (item && item.data) || [];
+      var total = 0;
+      for (var i = 0; i < data.length; i++) {
+        total += Number(data[i]) || 0;
+      }
+      return total > 0;
+    });
+  }
+
+  /**
+   * Compact Leave Trends x-axis labels so 12 months fit the card (no scrollbar).
+   * Uses short year: "Jan '26". Full "Mon YYYY" stays in the tooltip.
+   */
+  function formatLeaveTrendAxisLabels(labels) {
+    return (labels || []).map(function (label) {
+      var text = String(label || "").trim();
+      var monthYear = text.match(/^([A-Za-z]{3})\s+(20\d{2})$/);
+      if (!monthYear) {
+        return text;
+      }
+
+      return monthYear[1] + " '" + monthYear[2].slice(2);
+    });
+  }
+
+  /**
+   * Leave Trends / QAB Performance Overview chart.
+   * HRMS Leave Trends is shared across Admin, Director, AD-I, and AD-II via the same
+   * #qab-performance-overview-chart node — keep behaviour here, not in role forks.
+   */
   window.initQabPerformanceOverviewChart = function () {
     if (typeof ApexCharts === "undefined") return;
 
@@ -1238,16 +1342,20 @@ if (document.querySelector("#registration-trends")) {
       chartElement.getAttribute("data-leave-trends") === "1";
 
     if (isLeaveTrends) {
-      var leaveLabels = overviewData.labels || [];
+      var leaveLabelsRaw = overviewData.labels || [];
+      var leaveLabels = formatLeaveTrendAxisLabels(leaveLabelsRaw);
+      // Show every leave type from the catalog (zeros included), not only types with requests.
       var leaveSeriesRaw = overviewData.series || [];
-      if (!leaveTrendsHasData(overviewData) || !leaveSeriesRaw.length) {
+      if (!leaveSeriesRaw.length) {
         renderChartEmptyState(chartElement, 360);
         return;
       }
 
       chartElement.innerHTML = "";
+      chartElement.classList.add("leave-trends-chart");
+
       var layout = getNvqfTrendChartLayout(chartElement);
-      var chartHeight = layout.chartHeight || 360;
+      var baseHeight = layout.chartHeight || 360;
       var leaveColors = getLeaveTrendsChartColors(leaveSeriesRaw.length);
       var leaveSeries = leaveSeriesRaw.map(function (item) {
         return {
@@ -1257,13 +1365,26 @@ if (document.querySelector("#registration-trends")) {
         };
       });
 
+      var categoryCount = Math.max(leaveLabels.length, 1);
+      var seriesCount = leaveSeries.length;
+      var legendNeedsScroll = seriesCount > 5;
+
+      // Always fit the card width — never expand / never horizontal scroll.
+      var rotateLabels = categoryCount > 4;
+      var chartHeight =
+        baseHeight + (legendNeedsScroll ? 48 : 0) + (rotateLabels ? 28 : 8);
+
       var leaveOptions = {
         series: leaveSeries,
         chart: {
           type: "bar",
           height: chartHeight,
+          width: "100%",
+          parentHeightOffset: 0,
           toolbar: { show: false },
           fontFamily: "Helvetica, Arial, sans-serif",
+          redrawOnParentResize: true,
+          redrawOnWindowResize: true,
           animations: {
             enabled: true,
             easing: "easeinout",
@@ -1273,8 +1394,8 @@ if (document.querySelector("#registration-trends")) {
         plotOptions: {
           bar: {
             horizontal: false,
-            columnWidth: leaveSeries.length > 4 ? "70%" : "55%",
-            borderRadius: 6,
+            columnWidth: seriesCount > 4 ? "78%" : categoryCount >= 10 ? "70%" : "55%",
+            borderRadius: 4,
             borderRadiusApplication: "end",
           },
         },
@@ -1284,14 +1405,26 @@ if (document.querySelector("#registration-trends")) {
         grid: {
           borderColor: "rgba(167, 180, 201 ,0.2)",
           strokeDashArray: 4,
-          padding: { top: 10, right: 10, bottom: 4, left: 10 },
+          padding: {
+            top: 8,
+            right: 4,
+            bottom: rotateLabels ? 8 : 4,
+            left: 4,
+          },
         },
         xaxis: buildNvqfTrendChartXaxisOptions(leaveLabels, {
           labels: {
-            rotate: -45,
-            trim: true,
-            hideOverlappingLabels: true,
-            maxHeight: 120,
+            rotate: rotateLabels ? -45 : 0,
+            rotateAlways: rotateLabels,
+            trim: false,
+            hideOverlappingLabels: false,
+            maxHeight: rotateLabels ? 72 : 36,
+            style: {
+              colors: "#8c9097",
+              fontSize: categoryCount >= 10 ? "9px" : "10px",
+              fontWeight: 600,
+              cssClass: "apexcharts-xaxis-label",
+            },
           },
         }),
         yaxis: {
@@ -1313,23 +1446,90 @@ if (document.querySelector("#registration-trends")) {
           show: true,
           position: "top",
           horizontalAlign: "center",
-          fontSize: "11px",
+          fontSize: "10px",
           fontWeight: 600,
           labels: { colors: "#74767c" },
           markers: { width: 8, height: 8, radius: 12, strokeWidth: 0 },
+          itemMargin: { horizontal: 6, vertical: 2 },
+          height: legendNeedsScroll ? 72 : undefined,
         },
         tooltip: {
+          enabled: true,
           shared: true,
           intersect: false,
+          followCursor: false,
           theme: "light",
-          y: {
-            formatter: function (val) {
-              var n = typeof val === "number" ? val : parseFloat(val);
-              return (isNaN(n) ? 0 : Math.round(n)).toLocaleString();
-            },
+          style: { fontSize: "12px" },
+          onDatasetHover: { highlightDataSeries: true },
+          custom: function (opts) {
+            var dataPointIndex =
+              opts && typeof opts.dataPointIndex === "number"
+                ? opts.dataPointIndex
+                : -1;
+            var series = (opts && opts.series) || [];
+            var w = opts && opts.w;
+            var title =
+              dataPointIndex >= 0 && leaveLabelsRaw[dataPointIndex]
+                ? String(leaveLabelsRaw[dataPointIndex])
+                : leaveLabels[dataPointIndex] || "";
+
+            var rows = [];
+            for (var i = 0; i < series.length; i++) {
+              var raw = series[i] && series[i][dataPointIndex];
+              var n = typeof raw === "number" ? raw : parseFloat(raw);
+              if (isNaN(n) || n === 0) {
+                continue;
+              }
+              var name =
+                (w &&
+                  w.globals &&
+                  w.globals.seriesNames &&
+                  w.globals.seriesNames[i]) ||
+                (leaveSeries[i] && leaveSeries[i].name) ||
+                "";
+              var color =
+                (w &&
+                  w.globals &&
+                  w.globals.colors &&
+                  w.globals.colors[i]) ||
+                leaveColors[i] ||
+                "#64748b";
+              rows.push(
+                '<div class="apexcharts-tooltip-series-group apexcharts-active" style="order: 1; display: flex; align-items: center;">' +
+                  '<span class="apexcharts-tooltip-marker" style="background-color: ' +
+                  color +
+                  ';"></span>' +
+                  '<div class="apexcharts-tooltip-text" style="font-family: Helvetica, Arial, sans-serif; font-size: 12px;">' +
+                  '<div class="apexcharts-tooltip-y-group">' +
+                  '<span class="apexcharts-tooltip-text-y-label">' +
+                  name +
+                  ": </span>" +
+                  '<span class="apexcharts-tooltip-text-y-value">' +
+                  Math.round(n).toLocaleString() +
+                  "</span>" +
+                  "</div></div></div>"
+              );
+            }
+
+            if (!rows.length) {
+              return "";
+            }
+
+            return (
+              '<div class="apexcharts-tooltip-title" style="font-family: Helvetica, Arial, sans-serif; font-size: 12px;">' +
+              title +
+              "</div>" +
+              rows.join("")
+            );
           },
         },
       };
+
+      var scrollHost = document.getElementById("qab-performance-overview-chart-view");
+      if (scrollHost) {
+        scrollHost.classList.add("leave-trends-chart-scroll");
+        scrollHost.classList.remove("leave-trends-chart-scroll--x");
+      }
 
       window.qabPerformanceOverviewChart = new ApexCharts(chartElement, leaveOptions);
       renderRegistrationDashboardTrendChart(window.qabPerformanceOverviewChart);
@@ -2498,6 +2698,11 @@ if (document.querySelector("#registration-trends")) {
 
     chartElement.innerHTML = "";
     var chartHeight = getRegistrationAdminWidgetChartHeight(chartElement);
+    // Semi-donut: keep enough bottom space so "Total" + count are not clipped
+    // (shared Gender card for Admin / Director / AD-I / AD-II).
+    var bottomPad = Math.min(-72, Math.round(chartHeight * -0.32));
+    var centerLabel =
+      chartElement.getAttribute("data-center-label") || "Total";
     var options = {
       series: [registration, affiliation, pending],
       labels: ["Male", "Female", "Others"],
@@ -2508,6 +2713,7 @@ if (document.querySelector("#registration-trends")) {
         toolbar: { show: false },
         offsetX: 0,
         offsetY: 0,
+        parentHeightOffset: 0,
       },
       dataLabels: {
         enabled: false,
@@ -2527,33 +2733,37 @@ if (document.querySelector("#registration-trends")) {
         pie: {
           startAngle: -90,
           endAngle: 90,
-          offsetY: 20,
+          offsetY: 8,
           expandOnClick: false,
           donut: {
-            size: "80%",
+            size: "78%",
             background: "transparent",
             labels: {
               show: true,
+              // Apex uses name/value for the center Total label + count.
+              // Keep them visible so AD-I / AD-II / Admin all show "Total".
               name: {
                 show: true,
-                fontSize: "20px",
+                fontSize: "13px",
+                fontWeight: 600,
                 color: "#495057",
-                offsetY: -25,
+                offsetY: -6,
               },
               value: {
                 show: true,
-                fontSize: "15px",
-                color: undefined,
-                offsetY: -20,
-                formatter: function (val) {
-                  return val + "%";
+                fontSize: "20px",
+                fontWeight: 700,
+                color: "#212529",
+                offsetY: 2,
+                formatter: function () {
+                  return Number(total).toLocaleString();
                 },
               },
               total: {
                 show: true,
                 showAlways: true,
-                label: "Total",
-                fontSize: "22px",
+                label: centerLabel,
+                fontSize: "13px",
                 fontWeight: 600,
                 color: "#495057",
                 formatter: function () {
@@ -2566,7 +2776,10 @@ if (document.querySelector("#registration-trends")) {
       },
       grid: {
         padding: {
-          bottom: -140,
+          top: 4,
+          right: 8,
+          left: 8,
+          bottom: bottomPad,
         },
       },
       tooltip: {
@@ -2665,7 +2878,7 @@ if (document.querySelector("#registration-trends")) {
     window.initRegistrationAdminWidgetCharts();
   }
 
-  function readBudgetSparklineData(chartElement) {
+    function readBudgetSparklineData(chartElement) {
     var feeData = null;
 
     if (chartElement && chartElement.dataset.trends) {
@@ -2690,6 +2903,21 @@ if (document.querySelector("#registration-trends")) {
     values = values.map(function (v) {
       return Number(v) || 0;
     });
+
+    // Drop empty leading months so a single recent claim month fills the sparkline
+    // (otherwise 8×0 + one spike looks like a blank chart with a tick on the right).
+    var firstNonZero = -1;
+    for (var i = 0; i < values.length; i++) {
+      if (values[i] > 0) {
+        firstNonZero = i;
+        break;
+      }
+    }
+    if (firstNonZero > 0) {
+      var trimFrom = Math.max(0, firstNonZero - 1);
+      values = values.slice(trimFrom);
+      labels = labels.slice(trimFrom);
+    }
 
     if (!values.length) {
       values = [0];
@@ -2718,8 +2946,12 @@ if (document.querySelector("#registration-trends")) {
     var minVal = Math.min.apply(null, spark.values);
     if (!isFinite(maxVal)) maxVal = 1;
     if (!isFinite(minVal)) minVal = 0;
-    if (maxVal === minVal) {
-      maxVal = minVal + 1;
+    if (maxVal <= 0) {
+      maxVal = 1;
+      minVal = 0;
+    } else if (maxVal === minVal) {
+      maxVal = maxVal * 1.25;
+      minVal = 0;
     }
 
     var sparkColor = chartElement.getAttribute("data-spark-color") || "success";
@@ -2729,15 +2961,27 @@ if (document.querySelector("#registration-trends")) {
         : getNvqfPaletteRgb(3, "16, 185, 129");
     var sparkGradient = buildPaletteSparklineGradient(rgb);
     var chartName = chartElement.getAttribute("data-chart-name") || "Balance";
+    var isAdDeputationSpark = chartElement.classList.contains(
+      "hrms-ad-deputation-spark"
+    );
+    var parentWidth =
+      chartElement.clientWidth ||
+      (chartElement.parentElement ? chartElement.parentElement.clientWidth : 0) ||
+      160;
+    var sparkWidth = isAdDeputationSpark
+      ? Math.max(120, parentWidth)
+      : Math.max(120, Math.min(160, parentWidth || 140));
+    var sparkHeight = isAdDeputationSpark ? 56 : 70;
 
     var options = {
       series: [{ name: chartName, data: spark.values }],
       chart: {
-        height: 85,
-        width: 100,
+        height: sparkHeight,
+        width: sparkWidth,
         type: "area",
         zoom: { enabled: false },
         sparkline: { enabled: true },
+        animations: { enabled: true, easing: "easeinout", speed: 600 },
       },
       tooltip: {
         enabled: true,
@@ -2752,7 +2996,7 @@ if (document.querySelector("#registration-trends")) {
         y: {
           title: {
             formatter: function () {
-              return "";
+              return chartName + ": ";
             },
           },
           formatter: function (val) {
@@ -2762,11 +3006,25 @@ if (document.querySelector("#registration-trends")) {
         marker: { show: false },
       },
       dataLabels: { enabled: false },
-      grid: { borderColor: "transparent" },
+      markers: {
+        size: spark.values.some(function (v) {
+          return Number(v) > 0;
+        })
+          ? 3
+          : 0,
+        strokeWidth: 0,
+        hover: { size: 5 },
+      },
+      grid: { borderColor: "transparent", padding: { left: 0, right: 0 } },
       xaxis: { crosshairs: { show: false } },
-      yaxis: { max: maxVal * 1.1, min: Math.min(0, minVal) },
+      yaxis: { max: maxVal * 1.15, min: 0 },
       colors: sparkGradient.colors,
-      stroke: { width: [0.75] },
+      stroke: {
+        show: true,
+        curve: "smooth",
+        width: 2,
+        lineCap: "round",
+      },
       fill: sparkGradient.fill,
     };
 

@@ -205,15 +205,55 @@ final class HrmsAttendanceService
                 $employeeName = $employee->full_name;
             }
 
+            $employeeTitle = trim((string) ($attributes['employeeTitle'] ?? ''));
+            $wing = trim((string) ($attributes['wing'] ?? ''));
+            if ($employee && ($employeeTitle === '' || $wing === '')) {
+                $employee->loadMissing([
+                    'orgWing:id,name',
+                    'orgSection:id,name',
+                    'orgRegionalOffice:id,name',
+                    'orgSubOffice:id,name',
+                    'orgHead:id,name',
+                    'designation:id,name',
+                    'currentPosting',
+                ]);
+
+                if ($employeeTitle === '') {
+                    $employeeTitle = trim((string) ($employee->designation?->name ?? ''));
+                }
+
+                if ($wing === '') {
+                    $wing = trim((string) ($employee->orgWing?->name ?? ''));
+                    if ($wing === '') {
+                        $postingWingId = (int) ($employee->currentPosting?->orgWingId ?? 0);
+                        if ($postingWingId > 0) {
+                            $wing = trim((string) (
+                                \App\Models\HrmsOrgWing::query()->whereKey($postingWingId)->value('name') ?? ''
+                            ));
+                        }
+                    }
+                    if ($wing === '') {
+                        foreach ([
+                            $employee->orgSection?->name,
+                            $employee->orgRegionalOffice?->name,
+                            $employee->orgSubOffice?->name,
+                            $employee->orgHead?->name,
+                        ] as $label) {
+                            $label = trim((string) ($label ?? ''));
+                            if ($label !== '') {
+                                $wing = $label;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
             $record->fill([
                 'employeeId' => $employeeId,
                 'employeeName' => $employeeName !== '' ? $employeeName : null,
-                'employeeTitle' => filled($attributes['employeeTitle'] ?? null)
-                    ? (string) $attributes['employeeTitle']
-                    : null,
-                'wing' => filled($attributes['wing'] ?? null)
-                    ? (string) $attributes['wing']
-                    : null,
+                'employeeTitle' => $employeeTitle !== '' ? $employeeTitle : null,
+                'wing' => $wing !== '' ? $wing : null,
                 'attendanceDate' => $date,
                 'checkInTime' => $attributes['checkInTime'] ?? null,
                 'checkOutTime' => $attributes['checkOutTime'] ?? null,

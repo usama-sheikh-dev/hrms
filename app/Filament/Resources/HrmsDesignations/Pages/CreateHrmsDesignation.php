@@ -71,7 +71,11 @@ class CreateHrmsDesignation extends CreateRecord
         if (! (bool) $value) {
             $this->data['timeScaleBps'] = null;
             $this->data['timeScaleDate'] = null;
+
+            return;
         }
+
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     /**
@@ -80,6 +84,9 @@ class CreateHrmsDesignation extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        // Custom Blade binds to $this->data; Filament getState() has no field components.
+        $data = array_merge($this->data ?? [], $data);
+
         $data['name'] = trim((string) ($data['name'] ?? ''));
         $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
             filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
@@ -173,7 +180,7 @@ class CreateHrmsDesignation extends CreateRecord
 
         if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
             $fields['timeScaleBps'] = 'Time Scale BPS';
-            $fields['timeScaleDate'] = 'Date of Time Scale';
+            $fields['timeScaleDate'] = 'Set Date of Time Scale';
         }
 
         return $fields;

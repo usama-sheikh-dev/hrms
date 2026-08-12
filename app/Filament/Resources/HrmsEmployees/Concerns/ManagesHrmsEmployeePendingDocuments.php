@@ -19,6 +19,8 @@ trait ManagesHrmsEmployeePendingDocuments
     {
         $key = 'doc_'.Str::lower(Str::random(8));
         $this->pendingDocumentTypes[$key] = '';
+        // Livewire file uploads require the nested path to exist before upload starts.
+        $this->pendingDocumentFiles[$key] = null;
     }
 
     public function removePendingDocument(string $key): void
@@ -28,6 +30,9 @@ trait ManagesHrmsEmployeePendingDocuments
 
     protected function validatePendingDocuments(): void
     {
+        $rules = [];
+        $messages = [];
+
         foreach ($this->pendingDocumentTypes as $key => $type) {
             $type = trim((string) $type);
             $file = $this->pendingDocumentFiles[$key] ?? null;
@@ -36,22 +41,19 @@ trait ManagesHrmsEmployeePendingDocuments
                 continue;
             }
 
-            if ($type === '') {
-                $this->addError('pendingDocumentTypes.'.$key, __('Document type is required when a file is uploaded.'));
-
-                continue;
-            }
-
-            if ($file === null) {
-                $this->addError('pendingDocumentFiles.'.$key, __('Please choose a file for this document type.'));
-
-                continue;
-            }
-
-            if (strlen($type) > 100) {
-                $this->addError('pendingDocumentTypes.'.$key, __('Document type must not exceed 100 characters.'));
-            }
+            $rules['pendingDocumentTypes.'.$key] = ['required', 'string', 'max:100'];
+            $rules['pendingDocumentFiles.'.$key] = ['required'];
+            $messages['pendingDocumentTypes.'.$key.'.required'] = __('Document type is required when a file is uploaded.');
+            $messages['pendingDocumentFiles.'.$key.'.required'] = __('Please choose a file for this document type.');
         }
+
+        if ($rules === []) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'pendingDocumentTypes' => __('Add at least one document before saving.'),
+            ]);
+        }
+
+        $this->validate($rules, $messages);
     }
 
     /**
@@ -65,7 +67,7 @@ trait ManagesHrmsEmployeePendingDocuments
             $type = trim((string) $type);
             $file = $this->pendingDocumentFiles[$key] ?? null;
 
-            if ($type === '' && $file === null) {
+            if ($type === '' || $file === null) {
                 continue;
             }
 

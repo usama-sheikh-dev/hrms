@@ -63,7 +63,13 @@ class HrmsLeaveRequestResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_LEAVE', 'read');
+        $user = auth()->user();
+
+        if (Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        return Hrms::can($user, 'HRMS_LEAVE', 'read');
     }
 
     public static function canCreate(): bool

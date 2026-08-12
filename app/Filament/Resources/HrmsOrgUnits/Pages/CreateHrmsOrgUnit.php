@@ -61,7 +61,10 @@ class CreateHrmsOrgUnit extends CreateRecord
             $this->redirectIfMissingHead();
         }
 
-        $this->data['code'] = $this->data['code'] ?? '';
+        // Prefill next sequential code (HEAD-0002, WING-0005, …) so the field is not empty.
+        $this->data['code'] = filled($this->data['code'] ?? null)
+            ? (string) $this->data['code']
+            : $this->nextOrgUnitCode();
         $this->data['parentId'] = $this->data['parentId'] ?? null;
         $this->data['branchRegionalOfficeId'] = $this->data['branchRegionalOfficeId'] ?? null;
         $this->data['cascadeWingId'] = $this->data['cascadeWingId'] ?? null;
@@ -116,9 +119,10 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         $fields = [
             'name' => $singular.' name',
-            'code' => 'Code',
             'status' => 'Status',
         ];
+
+        // Code is system-generated from the name (read-only) — omit from Missing: checklist.
 
         if (HrmsOrganogram::usesOfficeScope($level)) {
             $fields['officeScope'] = 'Office type';
@@ -148,21 +152,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     public function updatedDataName(?string $value): void
     {
-        if (! filled($value) || blank($this->data['code'] ?? null)) {
-            return;
-        }
-
-        $prefix = match ($this->orgLevel) {
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'RO',
-            HrmsOrganogram::LEVEL_SUB_OFFICE => 'SO',
-            HrmsOrganogram::LEVEL_WING => 'WING',
-            HrmsOrganogram::LEVEL_SECTION => 'RO',
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'DD',
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'AD',
-            default => 'ORG',
-        };
-
-        $this->data['code'] = HrmsOrganogram::suggestCodeFromName($value, $prefix);
+        // Sequential code is assigned on save — not derived from name.
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array
@@ -172,8 +162,10 @@ class CreateHrmsOrgUnit extends CreateRecord
             ? $this->data['status']
             : 'active';
         $data['isFixed'] = false;
-        $data['name'] = $this->data['name'] ?? $data['name'] ?? '';
-        $data['code'] = $this->data['code'] ?? $data['code'] ?? '';
+        $data['name'] = trim((string) ($this->data['name'] ?? $data['name'] ?? ''));
+        // Prefer the prefilled sequence; fall back to a fresh next code if it was taken concurrently.
+        $data['code'] = $this->resolveCreateOrgUnitCode();
+        $this->data['code'] = $data['code'];
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
             $data['parentId'] = HrmsOrganogram::headUnit()?->id;
@@ -186,15 +178,15 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['officeScope'] = null;
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
-            $scope = $this->normalizeHqRegionalOfficeScope($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            $scope = $this->normalizeOrganogramOfficeScope($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
             $data['officeScope'] = $scope;
-            $data['parentId'] = HrmsOrganogram::headUnit()?->id;
+            $data['parentId'] = $this->resolveWingParentId($scope);
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
             );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
@@ -202,7 +194,7 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
             );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
@@ -210,7 +202,7 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeHqRegionalOfficeScope(
+            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
                 $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
             );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
@@ -238,6 +230,10 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     protected function beforeValidate(): void
     {
+        if (! filled($this->data['code'] ?? null)) {
+            $this->data['code'] = $this->nextOrgUnitCode();
+        }
+
         $rules = [
             'data.name' => ['required', 'string', 'max:150'],
             'data.code' => [
@@ -251,6 +247,10 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingScopeValues())];
+            $wingScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            if (in_array($wingScope, [HrmsOfficeScope::REGIONAL_OFFICE, HrmsOfficeScope::SUB_OFFICE], true)) {
+                $rules['data.parentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
+            }
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::sectionScopeValues())];
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
@@ -350,13 +350,24 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_HEAD));
     }
 
-    private function normalizeHqRegionalOfficeScope(?string $scope): string
+    private function normalizeOrganogramOfficeScope(?string $scope): string
     {
         $scope = (string) ($scope ?? HrmsOfficeScope::HEAD_OFFICE);
 
-        return in_array($scope, HrmsOfficeScope::hqRegionalScopeValues(), true)
+        return in_array($scope, HrmsOfficeScope::organogramScopeValues(), true)
             ? $scope
             : HrmsOfficeScope::HEAD_OFFICE;
+    }
+
+    private function resolveWingParentId(string $scope): ?int
+    {
+        if ($scope === HrmsOfficeScope::HEAD_OFFICE || $scope === HrmsOfficeScope::ADMIN_POOL) {
+            return HrmsOrganogram::headUnit()?->id;
+        }
+
+        return filled($this->data['parentId'] ?? null)
+            ? (int) $this->data['parentId']
+            : null;
     }
 
     private function resolveInheritedOfficeScope(?int $parentId): string
@@ -375,5 +386,30 @@ class CreateHrmsOrgUnit extends CreateRecord
         $parent = HrmsOrgUnit::query()->find($parentId);
 
         return $parent?->officeScope ?? HrmsOfficeScope::HEAD_OFFICE;
+    }
+
+    private function nextOrgUnitCode(): string
+    {
+        $prefix = \App\Services\HrmsCodeGenerator::prefixForOrgLevel((string) $this->orgLevel);
+
+        return \App\Services\HrmsCodeGenerator::next($prefix, 'hrms_org_units', 'code');
+    }
+
+    /**
+     * Use the prefilled code when still free; otherwise allocate the next unique sequence.
+     */
+    private function resolveCreateOrgUnitCode(): string
+    {
+        $candidate = trim((string) ($this->data['code'] ?? ''));
+        if ($candidate !== '' && ! \Illuminate\Support\Facades\DB::table('hrms_org_units')->where('code', $candidate)->exists()) {
+            return $candidate;
+        }
+
+        return $this->nextOrgUnitCode();
+    }
+
+    private function suggestOrgUnitCodeFromName(string $name): string
+    {
+        return $this->nextOrgUnitCode();
     }
 }

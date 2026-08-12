@@ -94,6 +94,8 @@ final class HrmsLeaveWorkflowService
             throw new InvalidArgumentException('You are not allowed to record leave for other employees.');
         }
 
+        HrmsLeaveAccess::assertEmployeeMaySubmitLeaveFor(auth()->user(), $employeeId);
+
         $start = $this->parseDate($data['startDate'] ?? '');
         $end = $this->parseDate($data['endDate'] ?? '');
 
@@ -110,7 +112,10 @@ final class HrmsLeaveWorkflowService
         $totalDays = $this->inclusiveCalendarDays($start, $end);
         $year = (int) $start->format('Y');
         $attachment = isset($data['attachmentFileName']) ? trim((string) $data['attachmentFileName']) : null;
-        $recordedBy = isset($data['recordedByName']) ? trim((string) $data['recordedByName']) : null;
+        $recordedByRaw = isset($data['recordedByName']) ? trim((string) $data['recordedByName']) : null;
+        $recordedBy = $recordedByRaw !== null && $recordedByRaw !== ''
+            ? (HrmsLeaveRequest::formatDisplayRecordedByName($recordedByRaw) ?: null)
+            : null;
 
         $nature = HrmsLeaveNature::normalizedNatureAttributes($data);
 

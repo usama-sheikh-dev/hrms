@@ -25,13 +25,18 @@
                 var clone = el.cloneNode(true);
                 el.parentNode.replaceChild(clone, el);
             });
-            var fresh = document.querySelectorAll('table tbody .hs-dropdown');
+            // Only re-init the filtered (non custom) dropdowns — never pass
+            // [data-table-actions-dropdown] nodes to Preline autoInit.
+            var fresh = Array.from(document.querySelectorAll('table tbody .hs-dropdown')).filter(function (el) {
+                return !el.hasAttribute('data-table-actions-dropdown')
+                    && !el.classList.contains('--prevent-on-load-init');
+            });
             if (!fresh.length) {
                 return;
             }
             if (typeof HSStaticMethods !== 'undefined' && HSStaticMethods.dropdown && typeof HSStaticMethods.dropdown.autoInit === 'function') {
                 try {
-                    HSStaticMethods.dropdown.autoInit(Array.from(fresh));
+                    HSStaticMethods.dropdown.autoInit(fresh);
                 } catch (e) {
                     HSStaticMethods.autoInit();
                 }

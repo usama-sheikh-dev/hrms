@@ -101,9 +101,15 @@ class ListHrmsPositionProjects extends ListRecords
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
         if ($this->sortColumn && in_array($this->sortColumn, ['name', 'code', 'status'], true)) {
-            $query->orderBy($this->sortColumn, $dir);
+            \App\Support\HrmsCodedListSorting::apply(
+                $query,
+                $this->sortColumn,
+                $dir,
+                ['name', 'code', 'status'],
+                ['code'],
+            );
         } else {
-            $query->orderBy('name');
+            \App\Support\HrmsCodedListSorting::newestFirst($query);
         }
 
         return $query->paginate(
@@ -120,7 +126,7 @@ class ListHrmsPositionProjects extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = 'asc';
+            $this->sortDirection = in_array($column, ['code', 'createdAt', 'id'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }
@@ -202,7 +208,7 @@ class ListHrmsPositionProjects extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was disabled.'
+            ? $name.' was disabled.'
             : 'PSDP project was disabled.';
         $this->page = 1;
     }
@@ -233,7 +239,7 @@ class ListHrmsPositionProjects extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? '"'.$name.'" was enabled.'
+            ? $name.' was enabled.'
             : 'PSDP project was enabled.';
         $this->page = 1;
     }

@@ -74,6 +74,8 @@
     .hrms-reports-index-card--checkout .hrms-reports-index-card__cta { color: rgb(126 34 206); }
     .hrms-reports-index-card--analytics .hrms-reports-index-card__icon { background: rgb(16 185 129 / 0.12); color: rgb(5 150 105); }
     .hrms-reports-index-card--analytics .hrms-reports-index-card__cta { color: rgb(5 150 105); }
+    .hrms-reports-index-card--leave .hrms-reports-index-card__icon { background: rgb(244 63 94 / 0.1); color: rgb(190 18 60); }
+    .hrms-reports-index-card--leave .hrms-reports-index-card__cta { color: rgb(190 18 60); }
 
     .hrms-report-page .box-header { position: relative; overflow: visible; }
     .hrms-report-page [id^="dropdownMenu-"] { z-index: 9999 !important; }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Profiles\Pages;
 
-use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Models\HrmsEmployee;
 use App\Models\InstituteUser;
 use App\Models\User;
@@ -17,9 +16,6 @@ use Livewire\WithFileUploads;
 
 class Profile extends Page
 {
-    use ManagesHrmsEmployeeServiceRecords {
-        addServiceRecord as protected traitAddServiceRecord;
-    }
     use WithFileUploads;
 
     protected static ?string $title = 'Profile';
@@ -75,36 +71,59 @@ class Profile extends Page
         return Auth::check();
     }
 
-    public static function recordsTabUrl(): string
-    {
-        return static::getUrl().'?tab=records';
-    }
-
     public function mount(): void
     {
         $this->hydrateFromUser(Auth::user());
+        $this->refreshHrmsEmployeeForProfile();
 
         $tab = request()->query('tab');
-        if (in_array($tab, ['account', 'employee', 'records'], true)) {
+        if (in_array($tab, ['account', 'employee'], true)) {
             $this->profileTab = $tab;
         }
+
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function setProfileTab(string $tab): void
     {
-        if (in_array($tab, ['account', 'employee', 'records'], true)) {
+        if (in_array($tab, ['account', 'employee'], true)) {
             $this->profileTab = $tab;
         }
 
-        if ($tab === 'records') {
-            $this->dispatch('hrms-flatpickr-refresh');
-        }
+        $this->refreshHrmsEmployeeForProfile();
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
-    public function addServiceRecord(): void
+    /**
+     * Employee record with the same relations used on View Employee (13 modules).
+     */
+    public function profileEmployee(): ?HrmsEmployee
     {
-        $this->traitAddServiceRecord();
-        $this->profileTab = 'records';
+        if (! $this->hrmsEmployee instanceof HrmsEmployee) {
+            return null;
+        }
+
+        $this->hrmsEmployee->loadMissing(HrmsEmployeeViewData::relations());
+
+        return $this->hrmsEmployee;
+    }
+
+    protected function refreshHrmsEmployeeForProfile(): void
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return;
+        }
+
+        $employee = HrmsEmployeeViewData::forLoginUser((int) $user->getAuthIdentifier());
+        if (! $employee) {
+            return;
+        }
+
+        $this->hrmsEmployee = $employee;
+        $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
+        $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
+        $this->showHrmsEmployeeDetails = true;
     }
 
     protected function hydrateFromUser($user): void
@@ -129,7 +148,6 @@ class Profile extends Page
             $this->hrmsRoleLabel = HrmsEmployeeViewData::roleLabel($employee);
             $this->hrmsPlacementSteps = HrmsEmployeeViewData::placementSteps($employee);
             $this->showHrmsEmployeeDetails = true;
-            $this->hydrateServiceRecordsFromEmployee($employee);
             $this->linkedEmployeeLabel = trim($employee->full_name ?: $employee->employeeCode ?: 'Employee #'.$employee->id);
 
             if (HrmsEmployeeViewData::canOpenAdminEmployeeView($user)) {
@@ -237,29 +255,6 @@ class Profile extends Page
         if ($this->hrmsEmployee instanceof HrmsEmployee) {
             $this->hrmsEmployee->loadMissing(HrmsEmployeeViewData::relations());
         }
-    }
-
-    public function saveMyEmployeeRecords(): void
-    {
-        if (! $this->hrmsEmployee instanceof HrmsEmployee) {
-            return;
-        }
-
-        $this->validateServiceRecords();
-
-        if ($this->getErrorBag()->isNotEmpty()) {
-            return;
-        }
-
-        $this->syncServiceRecordsForEmployee($this->hrmsEmployee);
-
-        $this->hrmsEmployee->load(HrmsEmployeeViewData::relations());
-        $this->hydrateServiceRecordsFromEmployee($this->hrmsEmployee);
-
-        $this->profileTab = 'records';
-        $this->alertType = 'success';
-        $this->alertMessage = __('Your service records have been saved.');
-        $this->dispatch('alert-timeout');
     }
 
     public function getAccountStatusBadgeLabelProperty(): string

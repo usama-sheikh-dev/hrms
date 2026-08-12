@@ -448,9 +448,32 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     }
   }
 
-  /* Preline positions the panel with fixed strategy; keep it above the rail */
+  /* Preline/Alpine positions the panel fixed; keep it above the rail and unclipped */
+  .nvqf-sidebar-profile-dropdown {
+    overflow: visible !important;
+  }
+
   .nvqf-sidebar-profile-dropdown .nvqf-sidebar-profile-menu {
     z-index: 1060 !important;
+  }
+
+  /* Compact floating profile card (positioned fixed via Alpine above the chip) */
+  .nvqf-sidebar-profile-menu.header-profile-dropdown,
+  .nvqf-sidebar-profile-menu.ti-dropdown-menu {
+    width: 14rem !important;
+    min-width: 13rem !important;
+    max-width: min(20rem, calc(100vw - 6rem)) !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    flex: none !important;
+    z-index: 1080 !important;
+    overflow: hidden !important;
+    opacity: 1 !important;
+  }
+
+  .sidebar-footer.nvqf-sidebar-footer-row {
+    overflow: visible !important;
   }
 
   .user-chip {
@@ -476,6 +499,25 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
   .user-chip-text {
     min-width: 0;
   }
+
+  .user-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f1729;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .user-role {
+    font-size: 10px;
+    color: #9aabbf;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 @media (min-width: 992px) {
@@ -494,9 +536,10 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     transition: $nvqf-sidebar-content-transition;
   }
 
-  /* registration_sys: do not inset .app-header — keep full-bleed so Switch System is flush right */
+  /* Offset fixed header so title/content clear the sidebar rail */
   [data-nav-layout="vertical"] .page .app-header {
-    padding-inline-start: 0 !important;
+    padding-inline-start: $nvqf-sidebar-w !important;
+    padding-inline-start: $nvqf-sidebar-w !important;
     transition: $nvqf-sidebar-content-transition;
   }
 
@@ -719,7 +762,8 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     }
 
     .page .app-header {
-      padding-inline-start: 0 !important;
+      padding-inline-start: $nvqf-sidebar-collapsed-w !important;
+      padding-inline-start: $nvqf-sidebar-collapsed-w !important;
     }
 
     .page .main-content,

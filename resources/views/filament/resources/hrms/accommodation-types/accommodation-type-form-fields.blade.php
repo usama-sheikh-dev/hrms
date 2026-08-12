@@ -15,16 +15,6 @@
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
             <x-reusable-text-field
-                wireModel="data.code"
-                label="Code"
-                :required="true"
-                errorKey="data.code"
-                placeholder="Enter code"
-                :maxlength="50"
-                :colSpan="$twoCol"
-            />
-
-            <x-reusable-text-field
                 wireModel="data.name"
                 label="Name"
                 :required="true"
@@ -32,6 +22,18 @@
                 placeholder="Enter name"
                 :maxlength="100"
                 :colSpan="$twoCol"
+            />
+
+            <x-reusable-text-field
+                wireModel="data.code"
+                label="Code"
+                :required="true"
+                errorKey="data.code"
+                placeholder="{{ $isCreate ? __('Auto-generated on save') : '' }}"
+                :maxlength="50"
+                :readonly="true"
+                :colSpan="$twoCol"
+                infoText="{{ $isCreate ? __('Assigned automatically as ACC-#### on save. Existing house-requisition codes are left unchanged.') : null }}"
             />
 
             @if (! $isCreate)

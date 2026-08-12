@@ -4,8 +4,12 @@ namespace App\Providers;
 
 use App\Models\HrmsEmployee;
 use App\Observers\HrmsEmployeeObserver;
+use App\Support\HrmsValidationAttributes;
+use App\Validation\HrmsFriendlyValidator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -18,6 +22,22 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         HrmsEmployee::observe(HrmsEmployeeObserver::class);
+
+        // Friendly labels for nested Livewire/Filament keys (no "data." / "trainingForm." in messages).
+        Validator::resolver(function ($translator, $data, $rules, $messages, $attributes) {
+            return new HrmsFriendlyValidator(
+                $translator,
+                $data,
+                $rules,
+                $messages,
+                array_merge(HrmsValidationAttributes::all(), $attributes)
+            );
+        });
+
+        // Keep signed URLs (Livewire /livewire/upload-file) on https when APP_URL is https.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
 
         RateLimiter::for('hrms-mail-send', function () {
             $perSecond = (int) config('hrms_notifications.mail_rate_per_second', 1);

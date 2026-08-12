@@ -11,8 +11,12 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Models\HrmsEmployee;
 use App\Support\Hrms;
 use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsEmployeeInactiveReasonOptions;
+use App\Models\HrmsInactiveReason;
 use App\Support\HrmsEmployeeReportFilterCatalog;
+use App\Support\HrmsOfficeScope;
 use App\Support\HrmsReportCatalog;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,7 +35,46 @@ class HrmsReportWorkforceAnalytics extends Page
 
     protected string $view = 'filament.pages.hrms-reports.workforce-analytics';
 
+    public string $officeType = '';
+
+    public string $searchInput = '';
+
     public ?int $detailEmployeeId = null;
+
+    public bool $showExportColumns = false;
+
+    public bool $filtersApplied = false;
+
+    public string $openExportSection = '';
+
+    /** @var list<string> */
+    public array $selectedExportColumns = [];
+
+    /** Location picks (when regional / sub). */
+    /** @var list<string> */
+    public array $orgRegionalOfficeFilters = [];
+
+    /** @var list<string> */
+    public array $orgSubOfficeFilters = [];
+
+    /** Dynamic drill-down checkboxes. */
+    /** @var list<string> */
+    public array $orgWingFilters = [];
+
+    /** @var list<string> */
+    public array $orgSectionFilters = [];
+
+    /** @var list<string> */
+    public array $orgSubSection1Filters = [];
+
+    /** @var list<string> */
+    public array $orgSubSection2Filters = [];
+
+    /** @var list<string> */
+    public array $designationFilters = [];
+
+    /** @var list<string> */
+    public array $bpsBandFilters = [];
 
     public string $postNameFilter = '';
 
@@ -45,6 +88,81 @@ class HrmsReportWorkforceAnalytics extends Page
 
     public string $qualificationFilter = '';
 
+    /** @var list<string> */
+    public array $appointmentModeFilters = [];
+
+    /** @var list<string> */
+    public array $genderFilters = [];
+
+    /** @var list<string> */
+    public array $qualificationFilters = [];
+
+    /** @var list<string> */
+    public array $statusFilters = [];
+
+    /** @var list<string> */
+    public array $inactiveReasonFilters = [];
+
+    /** Applied copies. */
+    public string $appliedOfficeType = '';
+
+    /** @var list<string> */
+    public array $appliedOrgRegionalOfficeFilters = [];
+
+    /** @var list<string> */
+    public array $appliedOrgSubOfficeFilters = [];
+
+    /** @var list<string> */
+    public array $appliedOrgWingFilters = [];
+
+    /** @var list<string> */
+    public array $appliedOrgSectionFilters = [];
+
+    /** @var list<string> */
+    public array $appliedOrgSubSection1Filters = [];
+
+    /** @var list<string> */
+    public array $appliedOrgSubSection2Filters = [];
+
+    /** @var list<string> */
+    public array $appliedDesignationFilters = [];
+
+    /** @var list<string> */
+    public array $appliedBpsBandFilters = [];
+
+    /** @var list<string> */
+    public array $appliedAppointmentModeFilters = [];
+
+    /** @var list<string> */
+    public array $appliedGenderFilters = [];
+
+    /** @var list<string> */
+    public array $appliedQualificationFilters = [];
+
+    /** @var list<string> */
+    public array $appliedStatusFilters = [];
+
+    /** @var list<string> */
+    public array $appliedInactiveReasonFilters = [];
+
+    public function mount(): void
+    {
+        $this->selectedExportColumns = HrmsEmployeeReportFilterCatalog::defaultExportColumns();
+        $this->openExportSection = '';
+    }
+
+    public function toggleExportSection(string $group): void
+    {
+        $this->openExportSection = $this->openExportSection === $group ? '' : $group;
+    }
+
+    public function showFieldsPanel(): void
+    {
+        $this->showExportColumns = true;
+        $this->filtersApplied = false;
+        $this->detailEmployeeId = null;
+    }
+
     public static function getSlug(?Panel $panel = null): string
     {
         return HrmsReportCatalog::SLUG_EMPLOYEE_ANALYTICS;
@@ -56,14 +174,359 @@ class HrmsReportWorkforceAnalytics extends Page
     }
 
     /**
+     * Any change on the Employee reports filter card hides export fields + results
+     * and clears field selections so the next Show fields starts fresh.
+     */
+    protected function dismissExportAndResults(): void
+    {
+        $this->showExportColumns = false;
+        $this->filtersApplied = false;
+        $this->selectedExportColumns = HrmsEmployeeReportFilterCatalog::defaultExportColumns();
+        $this->openExportSection = '';
+        $this->detailEmployeeId = null;
+    }
+
+    public function updatedOfficeType(): void
+    {
+        if ($this->officeType !== HrmsOfficeScope::REGIONAL_OFFICE) {
+            $this->orgRegionalOfficeFilters = [];
+        }
+
+        if ($this->officeType !== HrmsOfficeScope::SUB_OFFICE) {
+            $this->orgSubOfficeFilters = [];
+        }
+
+        $this->clearDrillDownSelections();
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedOrgRegionalOfficeFilters(): void
+    {
+        $this->clearDrillDownSelections();
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedOrgSubOfficeFilters(): void
+    {
+        $this->clearDrillDownSelections();
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedOrgWingFilters(): void
+    {
+        $this->orgSectionFilters = [];
+        $this->orgSubSection1Filters = [];
+        $this->orgSubSection2Filters = [];
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedOrgSectionFilters(): void
+    {
+        $this->orgSubSection1Filters = [];
+        $this->orgSubSection2Filters = [];
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedOrgSubSection1Filters(): void
+    {
+        $this->orgSubSection2Filters = [];
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedOrgSubSection2Filters(): void
+    {
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedDesignationFilters(): void
+    {
+        $this->bpsBandFilters = [];
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedBpsBandFilters(): void
+    {
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedAppointmentModeFilters(): void
+    {
+        $this->designationFilters = [];
+        $this->bpsBandFilters = [];
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedStatusFilters(): void
+    {
+        if (! in_array('inactive', $this->statusFilters, true)) {
+            $this->inactiveReasonFilters = [];
+        }
+
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedInactiveReasonFilters(): void
+    {
+        $this->dismissExportAndResults();
+    }
+
+    public function updatedQualificationFilters(): void
+    {
+        $this->dismissExportAndResults();
+    }
+
+    protected function clearDrillDownSelections(): void
+    {
+        $this->orgWingFilters = [];
+        $this->orgSectionFilters = [];
+        $this->orgSubSection1Filters = [];
+        $this->orgSubSection2Filters = [];
+    }
+
+    protected function clearFieldSelections(): void
+    {
+        $this->designationFilters = [];
+        $this->bpsBandFilters = [];
+        $this->appointmentModeFilters = [];
+        $this->genderFilters = [];
+        $this->qualificationFilters = [];
+        $this->statusFilters = [];
+        $this->inactiveReasonFilters = [];
+        $this->statusFilter = '';
+    }
+
+    protected function clearHierarchyChildrenFrom(string $level): void
+    {
+        if ($level === 'wing') {
+            $this->orgWingFilters = [];
+            $this->orgSectionFilters = [];
+            $this->orgSubSection1Filters = [];
+            $this->orgSubSection2Filters = [];
+
+            return;
+        }
+
+        if ($level === 'section') {
+            $this->orgSectionFilters = [];
+            $this->orgSubSection1Filters = [];
+            $this->orgSubSection2Filters = [];
+
+            return;
+        }
+
+        if ($level === 'dd') {
+            $this->orgSubSection1Filters = [];
+            $this->orgSubSection2Filters = [];
+        }
+    }
+
+    public function applyFilters(): void
+    {
+        if (! $this->showExportColumns) {
+            Notification::make()
+                ->title(__('Click Show fields first to choose export columns'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if ($this->selectedExportColumns === []) {
+            Notification::make()
+                ->title(__('Select at least one export column'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $this->tableSearch = trim($this->searchInput);
+        $this->appliedOfficeType = $this->officeType;
+        $this->appliedOrgRegionalOfficeFilters = $this->officeType === HrmsOfficeScope::REGIONAL_OFFICE
+            ? $this->orgRegionalOfficeFilters
+            : [];
+        $this->appliedOrgSubOfficeFilters = $this->officeType === HrmsOfficeScope::SUB_OFFICE
+            ? $this->orgSubOfficeFilters
+            : [];
+        $this->appliedOrgWingFilters = $this->orgWingFilters;
+        $this->appliedOrgSectionFilters = $this->orgSectionFilters;
+        $this->appliedOrgSubSection1Filters = $this->orgSubSection1Filters;
+        $this->appliedOrgSubSection2Filters = $this->orgSubSection2Filters;
+        $this->appliedDesignationFilters = $this->designationFilters;
+        $this->appliedBpsBandFilters = $this->bpsBandFilters;
+        $this->appliedAppointmentModeFilters = $this->clampAppointmentModeFilters($this->appointmentModeFilters);
+        $this->appliedGenderFilters = $this->genderFilters;
+        $this->appliedQualificationFilters = $this->qualificationFilters;
+        $this->appliedStatusFilters = $this->statusFilters;
+        $this->appliedInactiveReasonFilters = in_array('inactive', $this->statusFilters, true)
+            ? $this->inactiveReasonFilters
+            : [];
+        $this->filtersApplied = true;
+        $this->detailEmployeeId = null;
+        $this->page = 1;
+    }
+
+    public function hideFieldsPanel(): void
+    {
+        $this->dismissExportAndResults();
+    }
+
+    public function toggleExportColumnsPanel(): void
+    {
+        if ($this->showExportColumns) {
+            $this->hideFieldsPanel();
+        } else {
+            $this->showFieldsPanel();
+        }
+    }
+
+    public function resetFilters(): void
+    {
+        $this->officeType = '';
+        $this->searchInput = '';
+        $this->tableSearch = '';
+        $this->orgRegionalOfficeFilters = [];
+        $this->orgSubOfficeFilters = [];
+        $this->clearDrillDownSelections();
+        $this->designationFilters = [];
+        $this->bpsBandFilters = [];
+        $this->appointmentModeFilters = [];
+        $this->genderFilters = [];
+        $this->qualificationFilters = [];
+        $this->statusFilters = [];
+        $this->inactiveReasonFilters = [];
+        $this->statusFilter = '';
+        $this->appliedOfficeType = '';
+        $this->appliedOrgRegionalOfficeFilters = [];
+        $this->appliedOrgSubOfficeFilters = [];
+        $this->appliedOrgWingFilters = [];
+        $this->appliedOrgSectionFilters = [];
+        $this->appliedOrgSubSection1Filters = [];
+        $this->appliedOrgSubSection2Filters = [];
+        $this->appliedDesignationFilters = [];
+        $this->appliedBpsBandFilters = [];
+        $this->appliedAppointmentModeFilters = [];
+        $this->appliedGenderFilters = [];
+        $this->appliedQualificationFilters = [];
+        $this->appliedStatusFilters = [];
+        $this->appliedInactiveReasonFilters = [];
+        $this->selectedExportColumns = HrmsEmployeeReportFilterCatalog::defaultExportColumns();
+        $this->filtersApplied = false;
+        $this->showExportColumns = false;
+        $this->resetAttendanceListFilters();
+        $this->postNameFilter = '';
+        $this->bpsBandFilter = '';
+        $this->appointmentModeFilter = '';
+        $this->centreFilter = '';
+        $this->genderFilter = '';
+        $this->qualificationFilter = '';
+        $this->detailEmployeeId = null;
+        $this->page = 1;
+        $this->dispatchFiltersReset();
+    }
+
+    public function toggleCheckbox(string $property, string $value): void
+    {
+        if (! property_exists($this, $property) || ! is_array($this->{$property})) {
+            return;
+        }
+
+        /** @var list<string> $current */
+        $current = $this->{$property};
+        if (in_array($value, $current, true)) {
+            $this->{$property} = array_values(array_filter(
+                $current,
+                static fn (string $item): bool => $item !== $value,
+            ));
+        } else {
+            $current[] = $value;
+            $this->{$property} = $current;
+        }
+
+        match ($property) {
+            'orgRegionalOfficeFilters' => $this->updatedOrgRegionalOfficeFilters(),
+            'orgSubOfficeFilters' => $this->updatedOrgSubOfficeFilters(),
+            'orgWingFilters' => $this->updatedOrgWingFilters(),
+            'orgSectionFilters' => $this->updatedOrgSectionFilters(),
+            'orgSubSection1Filters' => $this->updatedOrgSubSection1Filters(),
+            default => null,
+        };
+    }
+
+    /**
      * @return Builder<HrmsEmployee>
      */
     protected function employeeListQuery(): Builder
     {
         $query = HrmsEmployee::query()
-            ->with(['employeeType', 'designation', 'orgRegionalOffice', 'hrQualification']);
+            ->with([
+                'employeeType',
+                'designation',
+                'hrQualification',
+                'orgHead',
+                'orgRegionalOffice',
+                'orgSubOffice',
+                'orgWing',
+                'orgSection',
+                'orgSubSection1',
+                'orgSubSection2',
+                'currentPosting.designation',
+                'postings.designation',
+                'serviceRecords',
+                'appointmentPeriods',
+                'transfers',
+                'deathCases',
+                'disciplinaryActions',
+                'deputations',
+                'educations.qualification',
+                'trainings',
+                'documents',
+                'houseRequisitions',
+                'medicalReimbursements',
+                'project',
+                'quota',
+                'domicileProvince',
+                'domicileDistrict',
+            ]);
 
-        HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query);
+        HrmsAdPortalAccess::constrainEmployeesQuery($query);
+
+        if ($this->appliedOfficeType !== '') {
+            HrmsEmployeeReportFilterCatalog::applyOfficeTypeFilter($query, $this->appliedOfficeType);
+        }
+
+        $this->applyIdListFilter($query, 'orgRegionalOfficeId', $this->appliedOrgRegionalOfficeFilters);
+        $this->applyIdListFilter($query, 'orgSubOfficeId', $this->appliedOrgSubOfficeFilters);
+        $this->applyIdListFilter($query, 'orgWingId', $this->appliedOrgWingFilters);
+        $this->applyIdListFilter(
+            $query,
+            'orgSectionId',
+            array_map('strval', HrmsEmployeeReportFilterCatalog::expandOrgSectionIds($this->appliedOrgSectionFilters)),
+        );
+        $this->applyIdListFilter($query, 'orgSubSection1Id', $this->appliedOrgSubSection1Filters);
+        $this->applyIdListFilter($query, 'orgSubSection2Id', $this->appliedOrgSubSection2Filters);
+
+        if ($this->appliedDesignationFilters !== []) {
+            $ids = HrmsEmployeeReportFilterCatalog::designationIdsFromFilter($this->appliedDesignationFilters);
+            if ($ids === []) {
+                $query->whereRaw('0 = 1');
+            } else {
+                $query->whereIn('designationId', $ids);
+            }
+        }
+
+        if ($this->appliedBpsBandFilters !== []) {
+            HrmsEmployeeReportFilterCatalog::applyBpsBandFilters($query, $this->appliedBpsBandFilters);
+        }
+
+        if ($this->appliedAppointmentModeFilters !== []) {
+            $typeCodes = HrmsEmployeeReportFilterCatalog::employeeTypeCodesForFilter($this->appliedAppointmentModeFilters);
+            if ($typeCodes === []) {
+                $query->whereRaw('0 = 1');
+            } else {
+                $query->whereHas('employeeType', fn (Builder $q): Builder => $q->whereIn('code', $typeCodes));
+            }
+        }
 
         if ($this->postNameFilter !== '') {
             $designationIds = HrmsEmployeeReportFilterCatalog::designationIdsMatchingPosts([$this->postNameFilter]);
@@ -91,20 +554,62 @@ class HrmsReportWorkforceAnalytics extends Page
             }
         }
 
-        if ($this->centreFilter !== '') {
-            if ($this->centreFilter === 'hq') {
-                $query->whereNull('orgRegionalOfficeId');
-            } else {
-                $query->where('orgRegionalOfficeId', (int) $this->centreFilter);
+        if ($this->appliedGenderFilters !== []) {
+            $genders = array_map(
+                static fn (string $g): string => strtolower(trim($g)),
+                $this->appliedGenderFilters,
+            );
+            $query->whereIn('gender', $genders);
+        }
+
+        if ($this->appliedQualificationFilters !== []) {
+            $query->whereIn('qualificationId', array_map('intval', $this->appliedQualificationFilters));
+        }
+
+        if ($this->appliedStatusFilters !== []) {
+            $query->where(function (Builder $outer): void {
+                foreach ($this->appliedStatusFilters as $status) {
+                    if ($status === 'active') {
+                        $outer->orWhere(fn (Builder $q): Builder => $q->active());
+                    } elseif ($status === 'inactive') {
+                        $outer->orWhere(function (Builder $q): void {
+                            $q->where('isActive', false)->orWhere('status', 'inactive');
+                        });
+                    }
+                }
+            });
+        }
+
+        if ($this->appliedInactiveReasonFilters !== []) {
+            $knownLabels = HrmsEmployeeInactiveReasonOptions::knownStoredLabels();
+            $matchLabels = [];
+            $includeOther = false;
+
+            foreach ($this->appliedInactiveReasonFilters as $reasonId) {
+                if (HrmsEmployeeInactiveReasonOptions::requiresOtherDetail($reasonId)) {
+                    $includeOther = true;
+
+                    continue;
+                }
+
+                if (HrmsEmployeeInactiveReasonOptions::isValidId($reasonId)) {
+                    $matchLabels[] = HrmsEmployeeInactiveReasonOptions::label($reasonId);
+                }
             }
-        }
 
-        if ($this->genderFilter !== '') {
-            $query->where('gender', strtolower(trim($this->genderFilter)));
-        }
+            $query->where(function (Builder $outer) use ($matchLabels, $includeOther, $knownLabels): void {
+                if ($matchLabels !== []) {
+                    $outer->orWhereIn('inactiveReason', $matchLabels);
+                }
 
-        if ($this->qualificationFilter !== '') {
-            $query->where('qualificationId', (int) $this->qualificationFilter);
+                if ($includeOther) {
+                    $outer->orWhere(function (Builder $q) use ($knownLabels): void {
+                        $q->whereNotNull('inactiveReason')
+                            ->where('inactiveReason', '!=', '')
+                            ->whereNotIn('inactiveReason', $knownLabels);
+                    });
+                }
+            });
         }
 
         if ($this->tableSearch !== '') {
@@ -141,26 +646,36 @@ class HrmsReportWorkforceAnalytics extends Page
     }
 
     /**
+     * @param  Builder<HrmsEmployee>  $query
+     * @param  list<string>  $values
+     */
+    protected function applyIdListFilter(Builder $query, string $column, array $values): void
+    {
+        if ($values === []) {
+            return;
+        }
+
+        $ids = array_values(array_unique(array_map('intval', array_filter($values, static fn ($v): bool => is_numeric($v)))));
+        if ($ids === []) {
+            $query->whereRaw('0 = 1');
+
+            return;
+        }
+
+        $query->whereIn($column, $ids);
+    }
+
+    /**
      * @return LengthAwarePaginator<int, HrmsEmployee>
      */
     public function getEmployeeListRecords(): LengthAwarePaginator
     {
+        if (! $this->filtersApplied) {
+            return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
+        }
+
         return $this->employeeListQuery()
             ->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
-    }
-
-    public function resetFilters(): void
-    {
-        $this->resetAttendanceListFilters();
-        $this->postNameFilter = '';
-        $this->bpsBandFilter = '';
-        $this->appointmentModeFilter = '';
-        $this->centreFilter = '';
-        $this->genderFilter = '';
-        $this->qualificationFilter = '';
-        $this->detailEmployeeId = null;
-        $this->page = 1;
-        $this->dispatchFiltersReset();
     }
 
     public function updatedTableSearch(): void
@@ -222,64 +737,118 @@ class HrmsReportWorkforceAnalytics extends Page
         }
 
         return HrmsEmployee::query()
-            ->with(['employeeType', 'designation', 'orgRegionalOffice'])
-            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query))
+            ->with([
+                'employeeType',
+                'designation',
+                'hrQualification',
+                'orgHead',
+                'orgRegionalOffice',
+                'orgSubOffice',
+                'orgWing',
+                'orgSection',
+                'orgSubSection1',
+                'orgSubSection2',
+            ])
+            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQuery($query))
             ->find($this->detailEmployeeId);
     }
 
-    public function exportCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function exportCsv(): ?\Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $rows = $this->employeeListQuery()->get()->map(fn (HrmsEmployee $employee): array => [
-            $employee->employeeCode,
-            $employee->full_name,
-            HrmsEmployeeReportFilterCatalog::centreLabel($employee),
-            $employee->designation?->name ?? '',
-            HrmsEmployeeReportFilterCatalog::bpsLabel($employee),
-            HrmsEmployeeReportFilterCatalog::appointmentModeLabel($employee),
-            $employee->employeeType?->name ?? '',
-            ucfirst((string) $employee->status),
-            $employee->email ?? '',
-        ])->all();
+        if (! $this->filtersApplied) {
+            Notification::make()
+                ->title(__('Run Search before exporting'))
+                ->warning()
+                ->send();
+
+            return null;
+        }
+
+        $selected = array_values(array_filter(
+            $this->selectedExportColumns,
+            static fn (string $key): bool => collect(HrmsEmployeeReportFilterCatalog::exportColumnCatalog())
+                ->contains(fn (array $col): bool => $col['key'] === $key),
+        ));
+
+        if ($selected === []) {
+            Notification::make()
+                ->title(__('Select at least one column to export'))
+                ->warning()
+                ->send();
+
+            return null;
+        }
+
+        $employees = $this->employeeListQuery()->get();
+        $headers = [];
+        $rows = [];
+
+        foreach ($employees as $index => $employee) {
+            $mapped = HrmsEmployeeReportFilterCatalog::exportRow($employee, $selected);
+            if ($index === 0) {
+                $headers = $mapped['headers'];
+            }
+            $rows[] = $mapped['values'];
+        }
+
+        if ($headers === []) {
+            $headers = collect(HrmsEmployeeReportFilterCatalog::exportColumnCatalog())
+                ->whereIn('key', $selected)
+                ->pluck('label')
+                ->map(fn ($label): string => (string) $label)
+                ->values()
+                ->all();
+        }
 
         return $this->downloadCsv(
             'employee-analytics-'.now()->format('Y-m-d').'.csv',
-            [
-                __('Employee Code'),
-                __('Employee'),
-                __('Centre'),
-                __('Designation'),
-                __('BPS'),
-                __('Mode of appointment'),
-                __('Employment type'),
-                __('Status'),
-                __('Email'),
-            ],
+            $headers,
             $rows,
         );
     }
 
     protected function hasEmployeeAnalyticsFiltersActive(): bool
     {
-        return filled($this->tableSearch)
-            || filled($this->sortColumn)
-            || $this->postNameFilter !== ''
-            || $this->bpsBandFilter !== ''
-            || $this->appointmentModeFilter !== ''
-            || $this->centreFilter !== ''
-            || $this->genderFilter !== ''
-            || $this->qualificationFilter !== '';
+        return $this->drillDownActiveCount() > 0;
     }
 
     /**
-     * @param  list<array{id: string, name: string}>  $options
-     * @return list<array{id: string, name: string}>
+     * Drop employment-type codes the current portal cannot manage.
+     *
+     * @param  list<string>  $filters
+     * @return list<string>
      */
-    protected function withAllOption(array $options, string $allLabel): array
+    protected function clampAppointmentModeFilters(array $filters): array
     {
-        return array_merge(
-            [['id' => '', 'name' => $allLabel]],
-            $options,
-        );
+        $allowed = HrmsAdPortalAccess::managedEmploymentTypeCodes(auth()->user());
+        if ($allowed === null) {
+            return array_values(array_map('strval', $filters));
+        }
+
+        $allowedLookup = array_fill_keys($allowed, true);
+
+        return array_values(array_filter(
+            array_map('strval', $filters),
+            static fn (string $code): bool => isset($allowedLookup[$code]),
+        ));
+    }
+
+    protected function drillDownActiveCount(): int
+    {
+        return count($this->orgRegionalOfficeFilters)
+            + count($this->orgSubOfficeFilters)
+            + count($this->orgWingFilters)
+            + count($this->orgSectionFilters)
+            + count($this->orgSubSection1Filters)
+            + count($this->orgSubSection2Filters)
+            + count($this->designationFilters)
+            + count($this->bpsBandFilters)
+            + count($this->appointmentModeFilters)
+            + count($this->genderFilters)
+            + count($this->qualificationFilters)
+            + count($this->statusFilters)
+            + count($this->inactiveReasonFilters)
+            + (filled($this->officeType) ? 1 : 0);
     }
 
     /**
@@ -287,35 +856,59 @@ class HrmsReportWorkforceAnalytics extends Page
      */
     protected function getViewData(): array
     {
-        $genderOptions = HrmsEmployeeReportFilterCatalog::genderOptions();
-        // genderOptions already includes an "All genders" empty option
-        if ($genderOptions === [] || (($genderOptions[0]['id'] ?? null) !== '')) {
-            $genderOptions = $this->withAllOption($genderOptions, __('All genders'));
-        }
+        $officeType = $this->officeType;
+        $showRegionalOffice = $officeType === HrmsOfficeScope::REGIONAL_OFFICE;
+        $showSubOffice = $officeType === HrmsOfficeScope::SUB_OFFICE;
+
+        $regionalOptions = $showRegionalOffice
+            ? HrmsEmployeeReportFilterCatalog::orgRegionalOfficeOptions()
+            : [];
+        $subOfficeOptions = $showSubOffice
+            ? HrmsEmployeeReportFilterCatalog::orgSubOfficeOptions()
+            : [];
+
+        $wingOptions = $officeType !== ''
+            ? HrmsEmployeeReportFilterCatalog::orgWingOptionsForOfficeType(
+                $officeType,
+                $showRegionalOffice ? $this->orgRegionalOfficeFilters : [],
+                $showSubOffice ? $this->orgSubOfficeFilters : [],
+            )
+            : HrmsEmployeeReportFilterCatalog::orgWingOptions();
+
+        $sectionOptions = HrmsEmployeeReportFilterCatalog::orgSectionOptions($this->orgWingFilters);
+
+        $sectionIdsForCascade = $this->orgSectionFilters !== []
+            ? HrmsEmployeeReportFilterCatalog::expandOrgSectionIds($this->orgSectionFilters)
+            : [];
+        $ddOptions = HrmsEmployeeReportFilterCatalog::orgSubSection1Options(
+            $sectionIdsForCascade !== [] ? array_map('strval', $sectionIdsForCascade) : [],
+        );
+        $adOptions = HrmsEmployeeReportFilterCatalog::orgSubSection2Options($this->orgSubSection1Filters);
+
+        $designationOptions = HrmsEmployeeReportFilterCatalog::designationOptionsForAnalyticsFilters(
+            employmentTypeCodes: $this->appointmentModeFilters,
+        );
 
         return [
-            'postNameOptions' => $this->withAllOption(
-                HrmsEmployeeReportFilterCatalog::postNameOptions(),
-                __('All posts'),
-            ),
-            'bpsBandOptions' => $this->withAllOption(
-                HrmsEmployeeReportFilterCatalog::bpsBandOptions(),
-                __('All BPS bands'),
-            ),
-            'appointmentModeOptions' => $this->withAllOption(
-                HrmsEmployeeReportFilterCatalog::appointmentModeOptions(),
-                __('All Employee types'),
-            ),
-            'centreOptions' => $this->withAllOption(
-                HrmsEmployeeReportFilterCatalog::centreOptions(),
-                __('All centres'),
-            ),
-            'genderOptions' => $genderOptions,
-            'qualificationOptions' => $this->withAllOption(
-                HrmsEmployeeReportFilterCatalog::qualificationOptions(),
-                __('All qualifications'),
-            ),
-            'showFiltersReset' => $this->hasEmployeeAnalyticsFiltersActive(),
+            'officeTypeOptions' => HrmsOfficeScope::postingDropdownOptions(),
+            'orgRegionalOfficeOptions' => $regionalOptions,
+            'orgSubOfficeOptions' => $subOfficeOptions,
+            'orgWingOptions' => $wingOptions,
+            'orgSectionOptions' => $sectionOptions,
+            'orgSubSection1Options' => $ddOptions,
+            'orgSubSection2Options' => $adOptions,
+            'designationOptions' => $designationOptions,
+            'bpsBandOptions' => HrmsEmployeeReportFilterCatalog::bpsBandOptions($this->designationFilters),
+            'appointmentModeOptions' => HrmsEmployeeReportFilterCatalog::appointmentModeOptions(auth()->user()),
+            'genderCheckboxOptions' => [],
+            'qualificationOptions' => HrmsEmployeeReportFilterCatalog::qualificationOptions(),
+            'statusCheckboxOptions' => array_values(array_filter(
+                HrmsEmployeeReportFilterCatalog::statusOptions(),
+                static fn (array $opt): bool => $opt['id'] !== '',
+            )),
+            'inactiveReasonCheckboxOptions' => HrmsInactiveReason::checkboxOptions(),
+            'exportColumnCatalog' => HrmsEmployeeReportFilterCatalog::exportColumnCatalog(),
+            'drillDownActiveCount' => $this->drillDownActiveCount(),
         ];
     }
 }

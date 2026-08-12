@@ -76,18 +76,26 @@ final class HrmsEmployeeTransferPlacement
      */
     public static function formStateFromEmployee(HrmsEmployee $employee): array
     {
+        $employee->loadMissing('currentPosting');
+        $current = $employee->currentPosting;
         $state = self::emptyFormState();
 
         foreach (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL as $field) {
-            $value = $employee->{$field};
+            $value = $current?->{$field} ?: $employee->{$field};
             $state[self::field('from', $field)] = filled($value) ? (string) $value : '';
         }
 
-        $state['fromDesignationId'] = filled($employee->designationId)
-            ? (string) $employee->designationId
-            : '';
-        $state['fromOfficeScope'] = self::inferOfficeScope($employee);
+        $designationId = $current?->designationId ?: $employee->designationId;
+        $state['fromDesignationId'] = filled($designationId) ? (string) $designationId : '';
+        $state['fromOfficeScope'] = filled($current?->officeScope)
+            ? (string) $current->officeScope
+            : self::inferOfficeScope($employee);
         $state['orderDate'] = now()->format('Y-m-d');
+
+        if (! filled($state['fromOrgHeadId'] ?? null)) {
+            $headId = $current?->orgHeadId ?: $employee->orgHeadId ?: HrmsOrganogram::headUnitId();
+            $state['fromOrgHeadId'] = filled($headId) ? (string) $headId : '';
+        }
 
         return $state;
     }
@@ -215,7 +223,22 @@ final class HrmsEmployeeTransferPlacement
             $parentId = HrmsOrganogram::headUnitId();
         }
 
-        return HrmsEmployeeOrgPlacement::optionsForLevel($level, $parentId, null, $officeScope);
+        $options = HrmsEmployeeOrgPlacement::optionsForLevel($level, $parentId, null, $officeScope);
+
+        $selectedField = self::fieldForLevel($side, $level);
+        $selectedId = filled($form[$selectedField] ?? null) ? (int) $form[$selectedField] : null;
+        if (
+            $selectedId
+            && ! array_key_exists($selectedId, $options)
+            && ! array_key_exists((string) $selectedId, $options)
+        ) {
+            $label = self::unitNameForLevel($level, $selectedId);
+            if ($label !== null) {
+                $options[$selectedId] = $label;
+            }
+        }
+
+        return $options;
     }
 
     public static function wingParentIdForSide(array $form, string $side): ?int
@@ -273,6 +296,26 @@ final class HrmsEmployeeTransferPlacement
         return filled($value) ? (int) $value : null;
     }
 
+    private static function unitNameForLevel(string $level, int $id): ?string
+    {
+        $unit = match ($level) {
+            HrmsOrganogram::LEVEL_HEAD => \App\Models\HrmsOrgHead::query()->find($id),
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => \App\Models\HrmsOrgRegionalOffice::query()->find($id),
+            HrmsOrganogram::LEVEL_SUB_OFFICE => \App\Models\HrmsOrgSubOffice::query()->find($id),
+            HrmsOrganogram::LEVEL_WING => \App\Models\HrmsOrgWing::query()->find($id),
+            HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgSection::query()->find($id),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgSection1::query()->find($id),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => \App\Models\HrmsOrgSection2::query()->find($id),
+            default => null,
+        };
+
+        if (! $unit) {
+            return null;
+        }
+
+        return filled($unit->code ?? null) ? $unit->name.' · '.$unit->code : (string) $unit->name;
+    }
+
     private static function resolveUnitLabel(
         string $level,
         int $id,
@@ -290,15 +333,16 @@ final class HrmsEmployeeTransferPlacement
             default => null,
         };
 
-        if ($relation !== null && $transfer->relationLoaded($relation)) {
-            $unit = $transfer->{$relation};
+        if ($relation !== null) {
+            $unit = $transfer->relationLoaded($relation)
+                ? $transfer->{$relation}
+                : $transfer->{$relation}()->first();
+
             if ($unit) {
                 return filled($unit->code ?? null) ? $unit->name.' · '.$unit->code : $unit->name;
             }
         }
 
-        $options = HrmsEmployeeOrgPlacement::optionsForLevel($level, null);
-
-        return $options[$id] ?? null;
+        return null;
     }
 }

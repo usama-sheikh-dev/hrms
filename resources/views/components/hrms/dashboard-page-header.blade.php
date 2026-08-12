@@ -37,6 +37,7 @@
                     aria-label="{{ __('Open dashboard filters') }}">
                     <i class="ri-filter-3-line align-middle text-[0.9375rem] leading-none" aria-hidden="true"></i>
                     <span>{{ __('Filter') }}</span>
+                    <span class="hrms-dashboard-filter-trigger__dot" aria-hidden="true"></span>
                 </button>
             @endif
             @include('layouts.components.nvqf-text-size-control')

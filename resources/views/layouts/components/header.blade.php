@@ -7,6 +7,8 @@
         'Welcome to NAVTTC Online Human Resource Management System'
     );
     $isDashboardPage = request()->routeIs('filament.admin.pages.dashboard');
+    // Always show on every authenticated HRMS page (this layout is admin-panel only).
+    $showWelcomeStrip = auth()->check();
 @endphp
 
 <header class="app-header sticky" id="header">
@@ -68,23 +70,21 @@
         </div>
         <!-- End::header-element -->
 
-        @auth
-            @if ($isDashboardPage)
-                <div class="header-element nvqf-header-overview min-w-0 flex-1 items-center" aria-label="{{ $welcomeTitle }}">
-                    <div class="nvqf-header-overview__inner flex min-w-0 flex-col justify-center gap-0 ps-0 lg:ps-2">
-                        <div class="topbar-title">{{ $welcomeTitle }}</div>
-                        <div class="topbar-sub" role="status">
-                            <span class="topbar-sub__dot" aria-hidden="true"></span>
-                            <span class="topbar-sub__text">{{ __('Live') }}</span>
-                            <span class="topbar-sub__sep" aria-hidden="true">·</span>
-                            <span class="topbar-sub__text">{{ __('Updated just now') }}</span>
-                            <span class="topbar-sub__sep" aria-hidden="true">·</span>
-                            <time class="topbar-sub__text whitespace-nowrap" datetime="{{ now()->format('Y-m') }}">{{ now()->format('F Y') }}</time>
-                        </div>
+        @if ($showWelcomeStrip)
+            <div class="header-element nvqf-header-overview min-w-0 flex-1 items-center" aria-label="{{ $welcomeTitle }}">
+                <div class="nvqf-header-overview__inner flex min-w-0 flex-col justify-center gap-0 ps-0 lg:ps-2">
+                    <div class="topbar-title">{{ $welcomeTitle }}</div>
+                    <div class="topbar-sub" role="status">
+                        <span class="topbar-sub__dot" aria-hidden="true"></span>
+                        <span class="topbar-sub__text">{{ __('Live') }}</span>
+                        <span class="topbar-sub__sep" aria-hidden="true">·</span>
+                        <span class="topbar-sub__text">{{ __('Updated just now') }}</span>
+                        <span class="topbar-sub__sep" aria-hidden="true">·</span>
+                        <time class="topbar-sub__text whitespace-nowrap" datetime="{{ now()->format('Y-m') }}">{{ now()->format('F Y') }}</time>
                     </div>
                 </div>
-            @endif
-        @endauth
+            </div>
+        @endif
 
     </div>
     <!-- End::header-content-left -->

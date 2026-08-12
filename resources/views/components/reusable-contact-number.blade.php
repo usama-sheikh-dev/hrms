@@ -28,152 +28,130 @@
     ];
 
     $formatConfig = $config[$type] ?? $config['mobile'];
+    $name = $name ?? (str_starts_with($wireModel, 'data.') ? str_replace('data.', '', $wireModel) : $wireModel);
+    $hasExplicitNameAttr = $attributes->has('name') || $attributes->has(':name') || $attributes->has('x-bind:name');
+    $inputId = 'contact-'.md5((string) $wireModel.'-'.(string) $label);
 @endphp
 
-<div class="{{ $colSpan }}">
-    <label class="ti-form-label">
+{{--
+  Do NOT combine Alpine formatting with wire:model.* on the same input.
+  Programmatic e.target.value updates break Livewire's deferred tracking, so Save
+  sees an empty value while the UI still shows digits ("field is required").
+--}}
+<div
+    class="{{ $colSpan }}"
+    wire:key="{{ $inputId }}"
+    x-data="{
+        wireModel: @js($wireModel),
+        label: @js($label),
+        required: @js($required),
+        expectedDigits: {{ (int) $formatConfig['maxDigits'] }},
+        splitAt: {{ (int) $formatConfig['splitAt'] }},
+        maxDigits: {{ (int) $formatConfig['maxDigits'] }},
+        validationError: null,
+        displayValue: '',
+
+        formatValue(value) {
+            if (! value) return '';
+            let digits = String(value).replace(/[^0-9]/g, '');
+            if (digits.length > this.splitAt) {
+                return digits.slice(0, this.splitAt) + '-' + digits.slice(this.splitAt);
+            }
+            return digits;
+        },
+
+        digitsOnly(value) {
+            return String(value || '').replace(/[^0-9]/g, '');
+        },
+
+        validate(digits) {
+            this.validationError = null;
+            if (this.required && ! digits) {
+                this.validationError = this.label + ' is required.';
+                return false;
+            }
+            if (digits && digits.length !== this.expectedDigits) {
+                this.validationError = this.label + ' must be exactly ' + this.expectedDigits + ' digits.';
+                return false;
+            }
+            return true;
+        },
+
+        syncToLivewire(formatted) {
+            if (! this.wireModel || ! this.$wire) {
+                return;
+            }
+            try {
+                // Always deferred — never live. A live $wire.set on blur races the Save
+                // click and leaves the Save button stuck on wire:loading / disabled.
+                this.$wire.set(this.wireModel, formatted, false);
+            } catch (_) {}
+        },
+
+        handleInput(e) {
+            let digits = this.digitsOnly(e.target.value);
+            if (digits.length > this.maxDigits) {
+                digits = digits.slice(0, this.maxDigits);
+            }
+            const formatted = this.formatValue(digits);
+            this.displayValue = formatted;
+            e.target.value = formatted;
+            this.syncToLivewire(formatted);
+            this.validate(digits);
+        },
+
+        handleBlur(e) {
+            let digits = this.digitsOnly(e.target.value);
+            if (digits.length > this.maxDigits) {
+                digits = digits.slice(0, this.maxDigits);
+            }
+            const formatted = this.formatValue(digits);
+            this.displayValue = formatted;
+            e.target.value = formatted;
+            this.syncToLivewire(formatted);
+            this.validate(digits);
+        },
+
+        initFromWire() {
+            if (! this.wireModel || ! this.$wire) {
+                return;
+            }
+            try {
+                let value = this.$wire.get(this.wireModel) || '';
+                if (value) {
+                    this.displayValue = value.includes('-') ? value : this.formatValue(value);
+                }
+            } catch (_) {}
+        },
+    }"
+    x-init="initFromWire()"
+>
+    <label class="ti-form-label" for="{{ $inputId }}">
         {{ $label }}
         @if ($required)
             <span class="text-danger">*</span>
         @endif
     </label>
 
-    @php
-        $name = $name ?? (str_starts_with($wireModel, 'data.') ? str_replace('data.', '', $wireModel) : $wireModel);
-        $hasExplicitNameAttr = $attributes->has('name') || $attributes->has(':name') || $attributes->has('x-bind:name');
-    @endphp
-
     <input
+        id="{{ $inputId }}"
         type="text"
-        @if(!empty($wireModel)) wire:model.defer="{{ $wireModel }}" @endif
         @if(!$hasExplicitNameAttr && !empty($name)) name="{{ $name }}" @endif
         @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}" @endif
-        @if(!empty($name)) data-field-name="{{ $name }}" @endif
-        data-validation-type="{{ $type }}"
-        data-validation-digits="{{ $formatConfig['maxDigits'] }}"
-        data-required="{{ $required ? 'true' : 'false' }}"
         class="form-control @error($errorKey ?? $wireModel) border-danger ring-2 ring-red-500 @enderror"
         style="padding: 0.6rem 0.75rem !important;"
         placeholder="{{ $formatConfig['placeholder'] }}"
         maxlength="{{ $formatConfig['maxlength'] }}"
-        {{ $attributes->merge([]) }}
-        x-data="{
-            fieldName: @js($name),
-            label: @js($label),
-            required: @js($required),
-            expectedDigits: {{ $formatConfig['maxDigits'] }},
-            validationError: null,
-            
-            formatValue(value) {
-                if (!value) return '';
-                let digits = String(value).replace(/[^0-9]/g, '');
-                if (digits.length > {{ $formatConfig['splitAt'] }}) {
-                    return digits.slice(0, {{ $formatConfig['splitAt'] }}) + '-' +
-                           digits.slice({{ $formatConfig['splitAt'] }});
-                }
-                return digits;
-            },
-
-            validate(digits) {
-                // Reset error
-                this.validationError = null;
-                
-                // If field is required, must have digits
-                if (this.required && !digits) {
-                    this.validationError = this.label + ' is required.';
-                    return false;
-                }
-                
-                // If digits provided, must be exact length
-                if (digits && digits.length !== this.expectedDigits) {
-                    this.validationError = this.label + ' must be exactly ' + this.expectedDigits + ' digits.';
-                    return false;
-                }
-                
-                return true;
-            },
-
-            emitValidation(digits, isValid) {
-                // Emit custom event for parent form validation
-                const event = new CustomEvent('contact-number-validated', {
-                    bubbles: true,
-                    detail: {
-                        field: this.fieldName,
-                        isValid: isValid,
-                        message: this.validationError,
-                        digits: digits
-                    }
-                });
-                this.$el.dispatchEvent(event);
-            },
-
-            handleInput(e) {
-                let digits = e.target.value.replace(/[^0-9]/g, '');
-                if (digits.length > {{ $formatConfig['maxDigits'] }}) {
-                    digits = digits.slice(0, {{ $formatConfig['maxDigits'] }});
-                }
-                const formatted = this.formatValue(digits);
-                e.target.value = formatted;
-                
-                // Update Livewire only when wireModel exists
-                if (this.$wire && @js((bool) $wireModel)) {
-                    this.$wire.set(@js($wireModel), formatted, false);
-                }
-                
-                // Validate and emit
-                const isValid = this.validate(digits);
-                this.emitValidation(digits, isValid);
-            },
-
-            handleFocus(e) {
-                if (e.target.value && !e.target.value.includes('-')) {
-                    e.target.value = this.formatValue(e.target.value);
-                }
-            },
-
-            handleBlur(e) {
-                let digits = e.target.value.replace(/[^0-9]/g, '');
-                if (digits.length <= {{ $formatConfig['maxDigits'] }}) {
-                    const formatted = this.formatValue(digits);
-                    e.target.value = formatted;
-                    if (this.$wire && @js((bool) $wireModel)) {
-                        this.$wire.set(@js($wireModel), formatted, false);
-                    }
-                }
-                
-                // Validate on blur (final check)
-                const isValid = this.validate(digits);
-                this.emitValidation(digits, isValid);
-            }
-        }"
-
-        x-init="$nextTick(() => {
-            if (@js((bool) $wireModel) && $wire) {
-                let value = $wire.get(@js($wireModel)) || '';
-                if (value) {
-                    if (value.includes('-')) {
-                        $el.value = value;
-                    } else {
-                        $el.value = formatValue(value);
-                        $wire.set(@js($wireModel), $el.value, false);
-                    }
-                }
-            }
-        })"
-
+        autocomplete="tel"
+        x-model="displayValue"
         x-on:input="handleInput($event)"
-        x-on:focus="handleFocus($event)"
         x-on:blur="handleBlur($event)"
-        x-bind:class="(typeof validationError !== 'undefined' && validationError) ? 'border-danger ring-2 ring-red-500' : ''"
-        @if($required) required @endif
+        x-bind:class="validationError ? 'border-danger ring-2 ring-red-500' : ''"
+        {{ $attributes->merge([]) }}
     >
 
-    {{-- Component-level validation error --}}
-    <template x-if="typeof validationError !== 'undefined' && validationError">
-        <div class="text-danger text-sm mt-1 block font-medium" x-text="validationError"></div>
-    </template>
+    <div class="text-danger text-sm mt-1 block font-medium" x-show="validationError" x-text="validationError" x-cloak></div>
 
-    {{-- Server-side validation error (from Laravel) --}}
     @error($errorKey ?? $wireModel)
         <span class="text-danger text-sm mt-1 block font-medium">
             {{ $message }}

@@ -202,14 +202,17 @@ class ListHrmsLeaveRequests extends ListRecords
     protected function scopedLeaveQuery()
     {
         $query = HrmsLeaveRequest::query()->with(['employee', 'leaveType']);
+        $user = auth()->user();
 
-        if (! HrmsLeaveAccess::canViewAllLeaveRequests(auth()->user())) {
-            $empId = HrmsLeaveAccess::authEmployeeId(auth()->user());
+        if (! HrmsLeaveAccess::canViewAllLeaveRequests($user)) {
+            $empId = HrmsLeaveAccess::authEmployeeId($user);
             if ($empId !== null) {
                 $query->where('employeeId', $empId);
             } else {
                 $query->whereRaw('1 = 0');
             }
+        } else {
+            // Leave Management (AD-II): all employees — same as Admin / Attendance.
         }
 
         $query->where('status', 'approved');

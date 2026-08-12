@@ -16,8 +16,8 @@
             <x-reusable-page-breadcrumb :current="'Profile'" class="mb-2" />
 
             <x-alert
-                type="{{ $alertType ?? '' }}"
-                message="{{ $alertMessage ?? '' }}"
+                :type="$alertType ?? ''"
+                :message="$alertMessage ?? ''"
                 :dismissible="true"
                 :autoDismiss="true"
             />
@@ -116,123 +116,75 @@
 
                                 <div class="xl:col-span-8 col-span-12">
                                     <div class="box overflow-hidden border border-defaultborder dark:border-defaultborder/10">
-                                        <div class="box-body">
-                                            <ul class="nav nav-tabs tab-style-6 mb-3 p-0 flex bg-white dark:bg-bodybg flex-wrap" id="profileTab" role="tablist">
-                                                <li class="nav-item" role="presentation">
-                                                    <button
-                                                        type="button"
-                                                        class="nav-link w-full text-start rounded-md {{ $profileTab === 'account' ? 'active' : '' }}"
-                                                        wire:click="setProfileTab('account')"
-                                                        role="tab"
-                                                    >{{ __('Account') }}</button>
-                                                </li>
-                                                @if($showHrmsEmployeeDetails && $hrmsEmployee)
-                                                    <li class="nav-item" role="presentation">
-                                                        <button
-                                                            type="button"
-                                                            class="nav-link w-full text-start rounded-md {{ $profileTab === 'employee' ? 'active' : '' }}"
-                                                            wire:click="setProfileTab('employee')"
-                                                            role="tab"
-                                                        >{{ __('Employee information') }}</button>
-                                                    </li>
-                                                    <li class="nav-item" role="presentation">
-                                                        <button
-                                                            type="button"
-                                                            class="nav-link w-full text-start rounded-md {{ $profileTab === 'records' ? 'active' : '' }}"
-                                                            wire:click="setProfileTab('records')"
-                                                            role="tab"
-                                                        >{{ __('My records') }}</button>
-                                                    </li>
-                                                @endif
-                                            </ul>
-                                            <div class="tab-content" id="profile-tabs">
-                                                <div @class(['tab-pane p-0 border-0', 'show active' => $profileTab === 'account']) id="profile-about-tab-pane" role="tabpanel" @if($profileTab !== 'account') hidden @endif>
-                                                    <ul class="ti-list-group list-group-flush border rounded-3">
-                                                        <li class="ti-list-group-item p-4">
-                                                            <span class="font-medium text-[15px] block mb-3"><span class="me-1">&#10024;</span>About Info</span>
-                                                            <p class="text-textmuted dark:text-textmuted/50 mb-0">
-                                                                {{ __('Your login account details. Open the Employee information tab to view your full HR record.') }}
-                                                            </p>
-                                                        </li>
-                                                        <li class="ti-list-group-item p-4">
-                                                            <span class="font-medium text-[15px] block mb-3">Account Overview</span>
-                                                            <div class="grid grid-cols-12 sm:gap-x-4 gap-y-3">
-                                                                <div class="xl:col-span-6 col-span-12">
-                                                                    <div class="flex items-start gap-3">
-                                                                        <span class="avatar avatar-sm avatar-rounded !text-primary p-1 bg-primary/10 flex-shrink-0">
-                                                                            <i class="ri-user-line align-middle text-[15px]"></i>
-                                                                        </span>
-                                                                        <div>
-                                                                            <span class="font-medium text-defaulttextcolor block text-sm mb-1">Full Name</span>
-                                                                            <span class="text-textmuted dark:text-textmuted/50 text-sm">{{ $name ?: 'N/A' }}</span>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="xl:col-span-6 col-span-12">
-                                                                    <div class="flex items-start gap-3">
-                                                                        <span class="avatar avatar-sm avatar-rounded !text-info p-1 bg-info/10 flex-shrink-0">
-                                                                            <i class="ri-mail-line align-middle text-[15px]"></i>
-                                                                        </span>
-                                                                        <div>
-                                                                            <span class="font-medium text-defaulttextcolor block text-sm mb-1">Email</span>
-                                                                            <span class="text-textmuted dark:text-textmuted/50 text-sm">{{ $email ?: 'N/A' }}</span>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="xl:col-span-6 col-span-12">
-                                                                    <div class="flex items-start gap-3">
-                                                                        <span class="avatar avatar-sm avatar-rounded !text-secondary p-1 bg-secondary/10 flex-shrink-0">
-                                                                            <i class="ri-at-line align-middle text-[15px]"></i>
-                                                                        </span>
-                                                                        <div>
-                                                                            <span class="font-medium text-defaulttextcolor block text-sm mb-1">Username</span>
-                                                                            <span class="text-textmuted dark:text-textmuted/50 text-sm">{{ $username ?: 'N/A' }}</span>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="xl:col-span-6 col-span-12">
-                                                                    <div class="flex items-start gap-3">
-                                                                        <span class="avatar avatar-sm avatar-rounded !text-primarytint3color p-1 bg-primarytint3color/10 flex-shrink-0">
-                                                                            <i class="ri-shield-user-line align-middle text-[15px]"></i>
-                                                                        </span>
-                                                                        <div>
-                                                                            <span class="font-medium text-defaulttextcolor block text-sm mb-1">Roles</span>
-                                                                            <span class="text-textmuted dark:text-textmuted/50 text-sm">{{ $roleLabels ?: 'N/A' }}</span>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </li>
-                                                    </ul>
+                                        <div class="box-body space-y-4">
+                                            @if($showHrmsEmployeeDetails && $this->profileEmployee())
+                                                <div class="hrms-ui-ref profile-employee-details" wire:key="profile-employee-panels-{{ $this->profileEmployee()->id }}">
+                                                    <x-hrms.employee-details-sections
+                                                        layout="cards"
+                                                        :employee="$this->profileEmployee()"
+                                                        :role-label="$hrmsRoleLabel"
+                                                        :placement-steps="$hrmsPlacementSteps"
+                                                    />
                                                 </div>
-                                                @if($showHrmsEmployeeDetails && $hrmsEmployee)
-                                                    <div @class(['tab-pane p-0 border-0', 'show active' => $profileTab === 'employee']) id="profile-employee-tab-pane" role="tabpanel" @if($profileTab !== 'employee') hidden @endif wire:key="profile-employee-tab">
-                                                        <div class="hrms-ui-ref profile-employee-details">
-                                                            <x-hrms.employee-details-sections
-                                                                layout="unified"
-                                                                :employee="$hrmsEmployee"
-                                                                :role-label="$hrmsRoleLabel"
-                                                                :placement-steps="$hrmsPlacementSteps"
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                    <div @class(['tab-pane p-0 border-0', 'show active' => $profileTab === 'records']) id="profile-records-tab-pane" role="tabpanel" @if($profileTab !== 'records') hidden @endif wire:key="profile-records-tab">
-                                                        <div class="hrms-ui-ref profile-employee-records p-4">
-                                                            <p class="text-sm text-textmuted mb-4">{{ __('Add or update your service history.') }}</p>
-                                                            <div class="box border border-defaultborder rounded-xl p-4 mb-4">
-                                                                <h4 class="font-semibold text-[15px] mb-3">{{ __('Service records') }}</h4>
-                                                                @include('filament.resources.hrms.employees.partials.service-records-repeater')
+                                            @else
+                                                <ul class="ti-list-group list-group-flush border rounded-3">
+                                                    <li class="ti-list-group-item p-4">
+                                                        <span class="font-medium text-[15px] block mb-3"><span class="me-1">&#10024;</span>{{ __('About Info') }}</span>
+                                                        <p class="text-textmuted dark:text-textmuted/50 mb-0">
+                                                            {{ __('Your login account details. No linked HR employee record was found for this account.') }}
+                                                        </p>
+                                                    </li>
+                                                    <li class="ti-list-group-item p-4">
+                                                        <span class="font-medium text-[15px] block mb-3">{{ __('Account Overview') }}</span>
+                                                        <div class="grid grid-cols-12 sm:gap-x-4 gap-y-3">
+                                                            <div class="xl:col-span-6 col-span-12">
+                                                                <div class="flex items-start gap-3">
+                                                                    <span class="avatar avatar-sm avatar-rounded !text-primary p-1 bg-primary/10 flex-shrink-0">
+                                                                        <i class="ri-user-line align-middle text-[15px]"></i>
+                                                                    </span>
+                                                                    <div>
+                                                                        <span class="font-medium text-defaulttextcolor block text-sm mb-1">{{ __('Full Name') }}</span>
+                                                                        <span class="text-textmuted dark:text-textmuted/50 text-sm">{{ $name ?: 'N/A' }}</span>
+                                                                    </div>
+                                                                </div>
                                                             </div>
-                                                            <div class="flex justify-end">
-                                                                <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveMyEmployeeRecords" wire:loading.attr="disabled">
-                                                                    <span wire:loading.remove wire:target="saveMyEmployeeRecords">{{ __('Save records') }}</span>
-                                                                    <span wire:loading wire:target="saveMyEmployeeRecords">{{ __('Saving…') }}</span>
-                                                                </button>
+                                                            <div class="xl:col-span-6 col-span-12">
+                                                                <div class="flex items-start gap-3">
+                                                                    <span class="avatar avatar-sm avatar-rounded !text-info p-1 bg-info/10 flex-shrink-0">
+                                                                        <i class="ri-mail-line align-middle text-[15px]"></i>
+                                                                    </span>
+                                                                    <div>
+                                                                        <span class="font-medium text-defaulttextcolor block text-sm mb-1">{{ __('Email') }}</span>
+                                                                        <span class="text-textmuted dark:text-textmuted/50 text-sm">{{ $email ?: 'N/A' }}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="xl:col-span-6 col-span-12">
+                                                                <div class="flex items-start gap-3">
+                                                                    <span class="avatar avatar-sm avatar-rounded !text-secondary p-1 bg-secondary/10 flex-shrink-0">
+                                                                        <i class="ri-at-line align-middle text-[15px]"></i>
+                                                                    </span>
+                                                                    <div>
+                                                                        <span class="font-medium text-defaulttextcolor block text-sm mb-1">{{ __('Username') }}</span>
+                                                                        <span class="text-textmuted dark:text-textmuted/50 text-sm">{{ $username ?: 'N/A' }}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="xl:col-span-6 col-span-12">
+                                                                <div class="flex items-start gap-3">
+                                                                    <span class="avatar avatar-sm avatar-rounded !text-primarytint3color p-1 bg-primarytint3color/10 flex-shrink-0">
+                                                                        <i class="ri-shield-user-line align-middle text-[15px]"></i>
+                                                                    </span>
+                                                                    <div>
+                                                                        <span class="font-medium text-defaulttextcolor block text-sm mb-1">{{ __('Roles') }}</span>
+                                                                        <span class="text-textmuted dark:text-textmuted/50 text-sm">{{ $roleLabels ?: 'N/A' }}</span>
+                                                                    </div>
+                                                                </div>
                                                             </div>
                                                         </div>
-                                                    </div>
-                                                @endif
-                                            </div>
+                                                    </li>
+                                                </ul>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -371,9 +323,7 @@
             const comp = getProfileLivewireComponent();
             if (!comp) return;
 
-            if (tab === 'records') {
-                comp.call('setProfileTab', 'records');
-            } else if (tab === 'employee') {
+            if (tab === 'employee') {
                 comp.call('setProfileTab', 'employee');
             }
         }

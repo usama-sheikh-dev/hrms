@@ -101,10 +101,18 @@ class ListHrmsJobs extends ListRecords
             });
         }
 
-        if ($this->sortColumn && in_array($this->sortColumn, ['title', 'status', 'positionsCount', 'createdAt', 'updatedAt', 'id'], true)) {
-            $query->orderBy($this->sortColumn, $this->sortDirection === 'desc' ? 'desc' : 'asc');
+        if ($this->sortColumn && in_array($this->sortColumn, ['title', 'status', 'positionsCount', 'createdAt', 'updatedAt', 'id', 'jobCode'], true)) {
+            if ($this->sortColumn === 'jobCode') {
+                \App\Support\HrmsCodedListSorting::byPrefixedCode(
+                    $query,
+                    'jobCode',
+                    $this->sortDirection === 'desc' ? 'desc' : 'asc',
+                );
+            } else {
+                $query->orderBy($this->sortColumn, $this->sortDirection === 'desc' ? 'desc' : 'asc');
+            }
         } else {
-            $query->orderByDesc('updatedAt')->orderByDesc('id');
+            \App\Support\HrmsCodedListSorting::newestFirst($query);
         }
 
         return $query->paginate(
@@ -202,7 +210,7 @@ class ListHrmsJobs extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($title)
-            ? 'You deleted "'.$title.'" successfully.'
+            ? 'You deleted '.$title.' successfully.'
             : 'You deleted this job posting successfully.';
         $this->page = 1;
     }

@@ -9,7 +9,6 @@ use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
 use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsAttendanceReportService;
-use App\Support\HrmsAdPortalAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -161,7 +160,15 @@ trait ManagesHrmsAttendanceReportTabs
      */
     public function getDailyRecords(): LengthAwarePaginator
     {
-        $query = $this->applyDailyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee']));
+        $query = $this->applyDailyTabFilters(HrmsAttendance::query()->with([
+            'attendanceType',
+            'employee.designation:id,name',
+            'employee.orgWing:id,name',
+            'employee.orgSection:id,name',
+            'employee.orgRegionalOffice:id,name',
+            'employee.orgSubOffice:id,name',
+            'employee.orgHead:id,name',
+        ]));
 
         $this->applySheetAttendanceSort($query);
 
@@ -173,7 +180,15 @@ trait ManagesHrmsAttendanceReportTabs
      */
     public function getMonthlyRecords(): LengthAwarePaginator
     {
-        $query = $this->applyMonthlyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee']));
+        $query = $this->applyMonthlyTabFilters(HrmsAttendance::query()->with([
+            'attendanceType',
+            'employee.designation:id,name',
+            'employee.orgWing:id,name',
+            'employee.orgSection:id,name',
+            'employee.orgRegionalOffice:id,name',
+            'employee.orgSubOffice:id,name',
+            'employee.orgHead:id,name',
+        ]));
 
         $this->applySheetAttendanceSort($query);
 
@@ -196,9 +211,7 @@ trait ManagesHrmsAttendanceReportTabs
             return null;
         }
 
-        return HrmsEmployee::query()
-            ->tap(fn (Builder $query): Builder => HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query))
-            ->find($this->detailEmployeeId);
+        return HrmsEmployee::query()->find($this->detailEmployeeId);
     }
 
     /**
@@ -233,7 +246,15 @@ trait ManagesHrmsAttendanceReportTabs
         $suffix = $day ?? 'all';
 
         return $this->exportSheetCsv(
-            $this->applyDailyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee'])),
+            $this->applyDailyTabFilters(HrmsAttendance::query()->with([
+                'attendanceType',
+                'employee.designation:id,name',
+                'employee.orgWing:id,name',
+                'employee.orgSection:id,name',
+                'employee.orgRegionalOffice:id,name',
+                'employee.orgSubOffice:id,name',
+                'employee.orgHead:id,name',
+            ])),
             'attendance-records-'.$suffix.'.csv',
         );
     }
@@ -247,7 +268,15 @@ trait ManagesHrmsAttendanceReportTabs
         }
 
         return $this->exportSheetCsv(
-            $this->applyMonthlyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee'])),
+            $this->applyMonthlyTabFilters(HrmsAttendance::query()->with([
+                'attendanceType',
+                'employee.designation:id,name',
+                'employee.orgWing:id,name',
+                'employee.orgSection:id,name',
+                'employee.orgRegionalOffice:id,name',
+                'employee.orgSubOffice:id,name',
+                'employee.orgHead:id,name',
+            ])),
             'attendance-records-'.$suffix.'.csv',
         );
     }
@@ -266,7 +295,7 @@ trait ManagesHrmsAttendanceReportTabs
 
         return $this->streamAttendanceCsv(
             $filename,
-            ['Name', 'Title', 'Wing', 'Date', 'In', 'Out', 'Status'],
+            ['Name', 'Designation', 'Wing', 'Date', 'Status', 'In', 'Out'],
             $data,
         );
     }
@@ -278,12 +307,12 @@ trait ManagesHrmsAttendanceReportTabs
     {
         return [
             $row->employeeName ?? $row->employee?->full_name ?? '',
-            $row->employeeTitle ?? '',
-            $row->wing ?? '',
+            $row->displayDesignation(),
+            $row->displayWing(),
             $row->attendanceDate?->format('d/m/Y') ?? (string) $row->attendanceDate,
+            $row->statusLabel(),
             $row->checkInTime ? $this->formatTimeForExport((string) $row->checkInTime) : '',
             $row->checkOutTime ? $this->formatTimeForExport((string) $row->checkOutTime) : '',
-            $row->statusLabel(),
         ];
     }
 
@@ -298,9 +327,9 @@ trait ManagesHrmsAttendanceReportTabs
 
     public function updatedReportDay(): void
     {
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
         $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
-        if ($day !== null && $day > $today) {
+        if ($day !== null && $day > $todayYmd) {
             $this->reportDay = now()->format('d-m-Y');
         }
 
@@ -345,11 +374,11 @@ trait ManagesHrmsAttendanceReportTabs
 
     public function updatedAttendanceDateFrom(): void
     {
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
-        if ($from !== null && $from > $today) {
+        if ($from !== null && $from > $todayYmd) {
             $this->dateFrom = now()->format('d-m-Y');
-            $from = $today;
+            $from = $todayYmd;
         }
 
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
@@ -365,11 +394,11 @@ trait ManagesHrmsAttendanceReportTabs
 
     public function updatedAttendanceDateTo(): void
     {
-        $today = now()->format('Y-m-d');
+        $todayYmd = now()->format('Y-m-d');
         $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
-        if ($to !== null && $to > $today) {
+        if ($to !== null && $to > $todayYmd) {
             $this->dateTo = now()->format('d-m-Y');
-            $to = $today;
+            $to = $todayYmd;
         }
 
         $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
@@ -504,24 +533,15 @@ trait ManagesHrmsAttendanceReportTabs
     }
 
     /**
-     * AD reports: only attendance rows for employees in the manager hierarchy.
+     * Attendance Daily / Monthly (and exports): same visibility as Admin.
+     * AD-II owns this module for the whole workforce — do not filter by
+     * employment-type ownership or manager hierarchy.
      *
      * @param  Builder<HrmsAttendance>  $query
      */
     protected function applyAttendanceHierarchyScope(Builder $query): void
     {
-        $hierarchyIds = HrmsAdPortalAccess::hierarchyEmployeeIds();
-        if ($hierarchyIds === null) {
-            return;
-        }
-
-        if ($hierarchyIds === []) {
-            $query->whereRaw('1 = 0');
-
-            return;
-        }
-
-        $query->whereIn('employeeId', $hierarchyIds);
+        // Unrestricted on purpose (Admin-equivalent for Attendance).
     }
 
     protected function applyAttendanceEmployeeSearchFilter(Builder $query): void
@@ -571,7 +591,7 @@ trait ManagesHrmsAttendanceReportTabs
      */
     protected function applyEmployeeSummaryFilters(Builder $query, string $dateFrom, string $dateTo): Builder
     {
-        HrmsAdPortalAccess::constrainEmployeesQueryByHierarchy($query);
+        // Attendance summaries are not limited by AD employment-type ownership.
 
         if ($this->employeeFilter !== '') {
             $query->where('id', (int) $this->employeeFilter);

@@ -62,7 +62,8 @@
         $digitLenCap = $digitsMax ?? $maxlength ?? null;
         $maxExpr = $digitLenCap ? (int) $digitLenCap : 'null';
         $lenCheck = $digitLenCap ? " || \$event.target.value.replace(/\\D/g, '').length >= {$maxExpr}" : '';
-        $keypressDigitsOnly = "if (!/^\\d$/.test(\$event.key){$lenCheck}) \$event.preventDefault();";
+        // keydown (not keypress): allow Backspace/Delete/arrows/shortcuts; block Space and other non-digits.
+        $keypressDigitsOnly = "const allow = ['Backspace','Delete','Tab','Escape','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End']; if (allow.includes(\$event.key) || \$event.ctrlKey || \$event.metaKey || \$event.altKey) return; if (!/^\\d$/.test(\$event.key){$lenCheck}) \$event.preventDefault();";
         $inputDigitsOnly = "\$event.target.value = \$event.target.value.replace(/\\D/g, '')" . ($digitLenCap ? ".substring(0, {$maxExpr})" : '') . ";";
     }
 
@@ -127,7 +128,7 @@
                 @if($min !== null) min="{{ $min }}" @endif
                 @if($max !== null) max="{{ $max }}" @endif
                 @if($maxlength !== null) maxlength="{{ $maxlength }}" @endif
-                @if($keypressDigitsOnly !== '') x-on:keypress="{{ $keypressDigitsOnly }}" @endif
+                @if($keypressDigitsOnly !== '') x-on:keydown="{{ $keypressDigitsOnly }}" @endif
                 @if($hasDeferredValidation)
                     x-bind:class="{ 'border-danger ring-2 ring-red-500': typeof errors !== 'undefined' && !!errors['{{ $alpineErrorKey }}'] }"
                     x-on:blur="{{ $onBlurJs }}"
@@ -198,7 +199,7 @@
                 @if($min !== null) min="{{ $min }}" @endif
                 @if($max !== null) max="{{ $max }}" @endif
                 @if($maxlength !== null) maxlength="{{ $maxlength }}" @endif
-                @if($keypressDigitsOnly !== '') x-on:keypress="{{ $keypressDigitsOnly }}" @endif
+                @if($keypressDigitsOnly !== '') x-on:keydown="{{ $keypressDigitsOnly }}" @endif
                 @if($hasDeferredValidation)
                     x-bind:class="{ 'border-danger ring-2 ring-red-500': typeof errors !== 'undefined' && !!errors['{{ $alpineErrorKey }}'] }"
                     x-on:blur="{{ $onBlurJs }}"

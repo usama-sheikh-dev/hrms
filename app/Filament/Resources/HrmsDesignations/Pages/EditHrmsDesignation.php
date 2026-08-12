@@ -102,7 +102,11 @@ class EditHrmsDesignation extends EditRecord
         if (! (bool) $value) {
             $this->data['timeScaleBps'] = null;
             $this->data['timeScaleDate'] = null;
+
+            return;
         }
+
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     /**
@@ -111,6 +115,9 @@ class EditHrmsDesignation extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        // Custom Blade binds to $this->data; Filament getState() has no field components.
+        $data = array_merge($this->data ?? [], $data);
+
         $data['name'] = trim((string) ($data['name'] ?? ''));
         $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
             filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
@@ -178,7 +185,7 @@ class EditHrmsDesignation extends EditRecord
 
         if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
             $fields['timeScaleBps'] = 'Time Scale BPS';
-            $fields['timeScaleDate'] = 'Date of Time Scale';
+            $fields['timeScaleDate'] = 'Set Date of Time Scale';
         }
 
         return $fields;

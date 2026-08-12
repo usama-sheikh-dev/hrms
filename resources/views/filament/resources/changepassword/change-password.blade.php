@@ -96,8 +96,8 @@
                                                 @if(!empty($alertMessage))
                                                     <div class="mb-3">
                                                         <x-alert
-                                                            type="{{ $alertType ?? '' }}"
-                                                            message="{{ $alertMessage ?? '' }}"
+                                                            :type="$alertType ?? ''"
+                                                            :message="$alertMessage ?? ''"
                                                             :dismissible="true"
                                                             :autoDismiss="true"
                                                         />

@@ -10,15 +10,10 @@
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
-            'code' => 'Code',
             'name' => 'Name',
+            'code' => 'Code',
         ];
-    $formWireKey = md5(json_encode([
-        $this->data['code'] ?? null,
-        $this->data['name'] ?? null,
-        $this->data['status'] ?? null,
-        $pageMode,
-    ]));
+    $formWireKey = $pageMode;
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-accommodation-type-form'], $this->getPageClasses()))>

@@ -11,7 +11,7 @@ class HrmsRolesSeeder extends Seeder
 {
     /**
      * Finalized HRMS Portal Access (RBAC) roles for systemId 8.
-     * Stable roleIds start at 801 (Admin, Director, AD-I, AD-II).
+     * Stable roleIds start at 801 (Admin, Director, AD-I, AD-II, Employee).
      *
      * @return list<array{roleId: int, roleCode: string, roleName: string, description: string, displayOrder: int}>
      */
@@ -43,8 +43,15 @@ class HrmsRolesSeeder extends Seeder
                 'roleId' => 804,
                 'roleCode' => 'HRMS_AD_II',
                 'roleName' => 'AD-II',
-                'description' => 'Partial access — limited operational rights (no payroll run / leave approve / org master write)',
+                'description' => 'Partial access — Short Term/PSDP employees, house/medical, leave & attendance (no leave approve / payroll run / org master write)',
                 'displayOrder' => 4,
+            ],
+            [
+                'roleId' => 805,
+                'roleCode' => 'HRMS_EMPLOYEE',
+                'roleName' => 'Employee',
+                'description' => 'Employee self-service — own leave, attendance, knowledge hub, and profile only',
+                'displayOrder' => 5,
             ],
         ];
     }

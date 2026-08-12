@@ -139,7 +139,7 @@ class HrmsEmployeeResource extends Resource
         }
 
         $body = filled($name)
-            ? '"'.$name.'" has been disabled and removed from the active employee list.'
+            ? $name.' has been disabled and removed from the active employee list.'
             : 'This employee has been disabled and removed from the active list.';
 
         return Notification::make()

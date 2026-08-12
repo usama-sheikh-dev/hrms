@@ -11,9 +11,11 @@
     $resolvedWireKey = filled($wireKey) ? $wireKey : 'hrms-row-dd-'.$dropdownId;
 @endphp
 
+{{-- wire:ignore: keep Actions DOM stable when More/modals remorph the parent Livewire view --}}
 <div
     {{ $attributes->class(['hs-dropdown', 'ti-dropdown', '--prevent-on-load-init']) }}
     wire:key="{{ $resolvedWireKey }}"
+    wire:ignore
     data-table-actions-dropdown
     data-hs-dropdown-strategy="fixed"
 >

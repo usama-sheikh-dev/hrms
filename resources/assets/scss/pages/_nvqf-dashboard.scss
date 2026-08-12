@@ -922,6 +922,12 @@
         }
     }
 
+    /* AD substitute KPI cards: suppress the shared KPI accent bar */
+    .hrms-ad-deputation-card.nvqf-ref-kpi.nvqf-palette-card::after {
+        display: none !important;
+        content: none !important;
+    }
+
     .nvqf-ref-kpi[data-palette-tint='true'][data-palette-index='1'] .nvqf-ref-kpi-icon-wrap,
     .nvqf-ref-kpi[data-palette-tint='true'][data-palette-index='1'] > .mb-3 {
         background: rgba(var(--nvqf-palette-1-rgb), 0.09);
@@ -2591,6 +2597,57 @@ body.registration-geo-modal-open {
 #nvqf-dashboard-root .visit-status-slice-tooltip {
     pointer-events: none;
     white-space: nowrap;
+}
+
+/* Leave Trends chart: keep months inside the card; scroll only when needed */
+#nvqf-dashboard-root .leave-trends-box {
+    overflow: hidden;
+}
+
+#nvqf-dashboard-root .leave-trends-box-body,
+#nvqf-dashboard-root .leave-trends-box .cedefop-bar-block {
+    overflow: hidden;
+    min-width: 0;
+}
+
+#nvqf-dashboard-root .leave-trends-chart-scroll,
+#nvqf-dashboard-root #qab-performance-overview-chart-view {
+    position: relative;
+    overflow: hidden !important;
+    max-width: 100%;
+    min-width: 0;
+}
+
+#nvqf-dashboard-root .leave-trends-chart-scroll--x,
+#nvqf-dashboard-root #qab-performance-overview-chart-view.leave-trends-chart-scroll--x {
+    overflow: hidden !important;
+}
+
+#nvqf-dashboard-root .leave-trends-chart {
+    max-width: 100%;
+    min-width: 0;
+}
+
+#nvqf-dashboard-root .leave-trends-chart .apexcharts-canvas,
+#nvqf-dashboard-root .leave-trends-chart .apexcharts-svg {
+    max-width: 100% !important;
+    width: 100% !important;
+}
+
+#nvqf-dashboard-root .leave-trends-chart-scroll--x .leave-trends-chart .apexcharts-canvas,
+#nvqf-dashboard-root .leave-trends-chart-scroll--x .leave-trends-chart .apexcharts-svg {
+    max-width: 100% !important;
+}
+
+#nvqf-dashboard-root .leave-trends-chart .apexcharts-tooltip {
+    z-index: 70 !important;
+}
+
+#nvqf-dashboard-root .leave-trends-chart .apexcharts-legend {
+    max-height: 80px;
+    overflow-y: auto !important;
+    flex-wrap: wrap !important;
+    scrollbar-width: thin;
 }
 
 #nvqf-dashboard-root .visit-status-chart-wrap .apexcharts-canvas,

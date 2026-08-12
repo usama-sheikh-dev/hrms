@@ -20,16 +20,18 @@ final class HrmsAccommodationTypeForm
             ->components([
                 Section::make('Accommodation type')
                     ->schema([
-                        TextInput::make('code')
-                            ->label('Code')
-                            ->required()
-                            ->maxLength(50)
-                            ->placeholder('Enter code'),
                         TextInput::make('name')
                             ->label('Name')
                             ->required()
                             ->maxLength(100)
                             ->placeholder('Enter name'),
+                        TextInput::make('code')
+                            ->label('Code')
+                            ->required()
+                            ->maxLength(50)
+                            ->disabled()
+                            ->dehydrated()
+                            ->placeholder('Auto-generated on save'),
                         Select::make('status')
                             ->label('Status')
                             ->options([

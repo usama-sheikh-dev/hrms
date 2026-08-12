@@ -23,15 +23,17 @@ final class HrmsEmployeeDocumentStorage
 
     /**
      * @param  list<array{documentType?: string, file?: mixed}>|null  $rows
+     * @return int Number of documents stored
      */
-    public static function storePendingForEmployee(HrmsEmployee $employee, ?array $rows): void
+    public static function storePendingForEmployee(HrmsEmployee $employee, ?array $rows): int
     {
         if (! is_array($rows) || $rows === []) {
-            return;
+            return 0;
         }
 
         $employeeId = (int) $employee->getKey();
         $uploadedBy = Auth::user()?->getAttribute('loginId');
+        $stored = 0;
 
         foreach ($rows as $row) {
             if (! is_array($row)) {
@@ -57,7 +59,10 @@ final class HrmsEmployeeDocumentStorage
                 'filePath' => $path,
                 'uploadedBy' => $uploadedBy,
             ]);
+            $stored++;
         }
+
+        return $stored;
     }
 
     public static function resolveUploadedFile(mixed $raw): TemporaryUploadedFile|UploadedFile|null

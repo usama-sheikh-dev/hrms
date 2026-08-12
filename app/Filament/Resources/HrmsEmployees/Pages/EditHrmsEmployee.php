@@ -5,6 +5,10 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 use App\Filament\Actions\HrmsDisableAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
@@ -14,10 +18,13 @@ use App\Support\HrmsEmailActivityType;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsEmployeeViewData;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsValidationAttributes;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
 use App\Support\HrmsEmployeeTypeTerms;
@@ -25,22 +32,796 @@ use Livewire\WithFileUploads;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Forms\Components\Hidden;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\View;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
+use Illuminate\Validation\Rule;
 
 class EditHrmsEmployee extends EditRecord
 {
     use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsEmployeeActionModals;
+    use ManagesHrmsEmployeeFamilyMembers;
+    use ManagesHrmsEmployeePendingDocuments;
+    use ManagesHrmsEmployeeServiceRecords;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
-    protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
+    protected string $view = 'filament.resources.hrms.employees.edit-hrms-employee';
+
+    public string $alertType = '';
+
+    public string $alertMessage = '';
+
+    /**
+     * Modules whose forms have been lazy-initialized (avoids rendering empty form arrays).
+     *
+     * @var array<string, bool>
+     */
+    public array $readyModules = [];
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+        $this->getRecord()->loadMissing(HrmsEmployeeViewData::relations());
+
+        $this->employeeModulesInline = true;
+        $employeeId = (int) $this->getRecord()->getKey();
+
+        $record = $this->getRecord();
+        if ($record instanceof HrmsEmployee) {
+            $this->hydrateFamilyMembersFromEmployee($record);
+        }
+
+        // Do NOT hydrate every module form on mount — that makes every Livewire request
+        // (including Save personal) huge/slow so the Save button appears dead.
+        // Module forms initialize on first panel open via ensureModuleFormReady().
+        if ($this->prepareEmployeeActionModal($employeeId)) {
+            $this->activeEmployeeActionModal = null;
+        }
+
+        // Always land on Edit with panels collapsed (SPA / wire:ignore can otherwise restore open state).
+        $this->js('window.dispatchEvent(new CustomEvent("hrms-employee-panels-close"))');
+    }
+
+    /**
+     * Lazy-load one module form when its accordion is first opened (Alpine already opened the panel).
+     */
+    public function ensureModuleFormReady(string $moduleKey): void
+    {
+        if (($this->readyModules[$moduleKey] ?? false) === true) {
+            $this->js('window.initHrmsFlatpickrDates?.(document)');
+
+            return;
+        }
+
+        $employeeId = (int) $this->getRecord()->getKey();
+        $this->actionEmployeeId = $employeeId;
+        $record = $this->getRecord();
+        if ($record instanceof HrmsEmployee) {
+            $this->actionEmployeeLabel = trim($record->full_name.($record->employeeCode ? ' · '.$record->employeeCode : ''));
+        }
+
+        match ($moduleKey) {
+            'posting' => $this->initializePostingForm(),
+            'service_records' => $this->initializeServiceRecordsForm(),
+            'extension' => $this->initializeExtensionForm(),
+            'transfer' => $this->initializeTransferForm(),
+            'death_case' => $this->initializeDeathCaseForm(),
+            'disciplinary' => $this->initializeDisciplinaryForm(),
+            'deputation' => $this->initializeDeputationForm(),
+            'education' => $this->initializeEducationForm(),
+            'education_training' => $this->initializeTrainingForm(),
+            'documents' => $this->initializeDocumentsForm(),
+            'house_requisition' => $this->initializeHouseRequisitionForm(),
+            'medical_reimbursement' => $this->initializeMedicalReimbursementForm(),
+            default => null,
+        };
+
+        $this->readyModules[$moduleKey] = true;
+        $this->activeEmployeeActionModal = null;
+        $this->js('window.initHrmsFlatpickrDates?.(document)');
+    }
+
+    public function openEmployeeModuleAction(string $action): void
+    {
+        $employeeId = (int) $this->getRecord()->getKey();
+
+        if (! $this->prepareEmployeeActionModal($employeeId)) {
+            if (filled($this->alertMessage)) {
+                Notification::make()
+                    ->danger()
+                    ->title($this->alertMessage)
+                    ->send();
+            }
+
+            return;
+        }
+
+        $this->selectEmployeeMoreAction($action);
+    }
+
+    public function refreshEmployeeModulesAfterAction(): void
+    {
+        $record = $this->getRecord();
+        if (! $record instanceof HrmsEmployee) {
+            return;
+        }
+
+        $record->unsetRelations();
+        $record->load(HrmsEmployeeViewData::relations());
+    }
+
+    public function clearAlert(): void
+    {
+        $this->alertMessage = '';
+        $this->alertType = '';
+    }
+
+    /** Used by <x-alert> auto-dismiss / close button (kept for shared alert component callers). */
+    public function closeAlert(): void
+    {
+        $this->clearAlert();
+    }
+
+    /**
+     * Edit Employee uses Filament toast only (no page banner). Other pages keep x-alert banners.
+     */
+    protected function notifyEditToast(string $status, string $title, ?string $body = null, ?int $seconds = null): void
+    {
+        $this->clearAlert();
+
+        $notification = Notification::make()->title($title);
+
+        if (filled($body)) {
+            $notification->body($body);
+        }
+
+        match ($status) {
+            'success' => $notification->success()->seconds($seconds ?? 6),
+            'warning' => $notification->warning()->seconds($seconds ?? 8),
+            'danger', 'error' => $notification->danger()->seconds($seconds ?? 8),
+            default => $notification->seconds($seconds ?? 6),
+        };
+
+        $notification->send();
+    }
+
+    /**
+     * Human-readable labels for nested validation keys (no "data." / form prefixes).
+     *
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return HrmsValidationAttributes::all();
+    }
+
+    public function updatedDataDomicileProvinceId(mixed $value): void
+    {
+        $this->data['domicileDistrictId'] = null;
+    }
+
+    public function updatedDataMaritalStatus(mixed $value): void
+    {
+        if ($value !== 'married') {
+            $this->data['spouseName'] = null;
+            $this->data['spouseInService'] = null;
+            $this->data['spouseDepartment'] = null;
+            $this->data['spouseCity'] = null;
+        }
+    }
+
+    public function updatedDataSpouseInService(mixed $value): void
+    {
+        if ($value !== 'yes') {
+            $this->data['spouseDepartment'] = null;
+            $this->data['spouseCity'] = null;
+        }
+    }
+
+    public function updatedDataDualNationality(mixed $value): void
+    {
+        if ($value !== 'yes') {
+            $this->data['dualNationalityCountry'] = null;
+        }
+    }
+
+    public function updatedDataEmployeeTypeId(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+
+        $set('projectId', null);
+        $set('contractScheme', null);
+        $set('designationId', null);
+        $set('payScaleGrade', null);
+        $set('quotaId', null);
+        $set('governmentServiceEntryDate', null);
+        // Keep joiningDate so Deputation/Contract completion can sync if already entered.
+        $set('previousDepartmentName', null);
+        $set('previousDesignationWithBps', null);
+        $set('initialDeputationPeriodYears', null);
+        $set('deputationCompletionDate', null);
+        $set('firstTimePostingInNavttc', null);
+        $set('deputationTermNumber', null);
+        $set('deputationFileNo', null);
+        $set('initialContractPeriodMonths', null);
+        $set('contractInitialExpiryDate', null);
+        $set('resourcePersonTermDays', null);
+        $set('resourcePersonExpiryDate', null);
+        $set('dateOfRetirement', null);
+
+        HrmsEmployeeForm::syncAppointmentTerms($set, $get);
+        HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
+
+        if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
+            $set('initialDeputationPeriodYears', 3);
+            $set('firstTimePostingInNavttc', 'yes');
+            HrmsEmployeeForm::syncDeputationDates($set, $get);
+        }
+
+        if (HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
+            if (HrmsEmployeeForm::isContractSpps($get('employeeTypeId'))) {
+                $set('contractScheme', 'spps');
+            } else {
+                $set('contractScheme', 'psdp');
+            }
+            $set('initialContractPeriodMonths', 12);
+            HrmsEmployeeForm::syncContractDates($set, $get);
+        }
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))) {
+            $set('resourcePersonTermDays', 89);
+            HrmsEmployeeForm::syncFixedTermDates($set, $get);
+        }
+
+        if (HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))) {
+            $set('resourcePersonTermDays', 89);
+            HrmsEmployeeForm::syncFixedTermDates($set, $get);
+        }
+    }
+
+    public function updatedDataProjectId(): void
+    {
+        $this->data['designationId'] = null;
+        $this->data['payScaleGrade'] = null;
+    }
+
+    public function updatedDataDesignationId(mixed $value): void
+    {
+        [$set] = $this->dataSetGet();
+        HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
+    }
+
+    public function updatedDataDateOfBirth(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncAppointmentTerms($set, $get);
+        HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
+        HrmsEmployeeForm::syncDeputationDates($set, $get);
+    }
+
+    public function updatedDataJoiningDate(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncAppointmentTerms($set, $get);
+        HrmsEmployeeForm::syncDeputationDates($set, $get);
+        HrmsEmployeeForm::syncContractDates($set, $get);
+        HrmsEmployeeForm::syncFixedTermDates($set, $get);
+    }
+
+    public function updatedDataInitialDeputationPeriodYears(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncDeputationDates($set, $get);
+    }
+
+    public function updatedDataInitialContractPeriodMonths(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncContractDates($set, $get);
+    }
+
+    public function updatedDataFirstTimePostingInNavttc(mixed $value): void
+    {
+        if ($value !== 'no') {
+            $this->data['deputationTermNumber'] = null;
+            $this->data['deputationFileNo'] = null;
+        }
+    }
+
+    /**
+     * @return array{0: callable(string, mixed): void, 1: callable(string): mixed}
+     */
+    protected function dataSetGet(): array
+    {
+        $set = function (string $key, mixed $value): void {
+            data_set($this->data, $key, $value);
+        };
+        $get = function (string $key): mixed {
+            return data_get($this->data, $key);
+        };
+
+        return [$set, $get];
+    }
+
+    /**
+     * Footer Save — avoid wire:click="save" (typed bool params can break Livewire calls).
+     */
+    public function saveChanges(): void
+    {
+        try {
+            $this->save(shouldRedirect: false);
+            $this->notifyEditToast('success', __('Employee updated successfully.'));
+            $this->dispatch('hrms-scroll-to-top');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->notifyEditToast('danger', __('Please fix the errors below, then click Save again.'));
+            $this->dispatch('hrms-scroll-to-top');
+
+            throw $exception;
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->notifyEditToast('danger', __('Save failed'), $exception->getMessage());
+            $this->dispatch('hrms-scroll-to-top');
+        }
+    }
+
+    /**
+     * Save only Personal information (+ family tree), without validating Employment Detail.
+     * Uses Livewire `$this->data` (Create/hrms Blade fields), not Filament Select getState().
+     */
+    public function savePersonalInformation(): void
+    {
+        $this->authorizeAccess();
+
+        $recordId = (int) $this->getRecord()->getKey();
+
+        $rules = [
+            'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
+            'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
+            'data.email' => [
+                'required',
+                'email',
+                'max:150',
+                Rule::unique('hrms_employees', 'email')->ignore($recordId),
+            ],
+            'data.officialEmail' => [
+                'nullable',
+                'email',
+                'max:150',
+                Rule::unique('hrms_employees', 'officialEmail')->ignore($recordId),
+            ],
+            'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
+            'data.emergencyContactNumber' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
+            'data.cnic' => HrmsEmployeePersonalInfoRules::cnicRules(),
+            'data.dateOfBirth' => ['required', 'string'],
+            'data.domicileProvinceId' => ['required'],
+            'data.gender' => ['required', Rule::in(['male', 'female', 'other'])],
+            'data.bloodGroup' => ['required'],
+            'data.address' => ['required', 'string', 'max:'.HrmsEmployeePersonalInfoRules::ADDRESS_MAX],
+        ];
+
+        if (($this->data['maritalStatus'] ?? null) === 'married' && ($this->data['spouseInService'] ?? null) === 'yes') {
+            $rules['data.spouseDepartment'] = ['required', 'string', 'max:250'];
+        }
+
+        if (($this->data['dualNationality'] ?? null) === 'yes') {
+            $rules['data.dualNationalityCountry'] = ['required', 'string', 'max:100'];
+        }
+
+        // Validate outside the DB try — let Livewire finish the request cleanly (avoids stuck Save loader).
+        try {
+            $this->validate($rules);
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->notifyEditToast('danger', __('Please fix the errors in Personal information, then save again.'));
+            $this->dispatch('hrms-scroll-to-top');
+
+            throw $exception;
+        }
+
+        $transactionStarted = false;
+
+        try {
+            $this->beginDatabaseTransaction();
+            $transactionStarted = true;
+
+            $data = [];
+            foreach (self::personalInformationSaveKeys() as $key) {
+                if (array_key_exists($key, $this->data ?? [])) {
+                    $data[$key] = $this->data[$key];
+                }
+            }
+
+            $data['spouseCity'] = null;
+            $data['cnic'] = HrmsEmployeePersonalInfoRules::normalizeCnic($data['cnic'] ?? null);
+            $data['dateOfBirth'] = $this->normalizePersonalDate($data['dateOfBirth'] ?? null);
+            $data['phone'] = HrmsEmployeePersonalInfoRules::normalizeMobile($data['phone'] ?? null);
+            $data['emergencyContactNumber'] = HrmsEmployeePersonalInfoRules::normalizeMobile($data['emergencyContactNumber'] ?? null);
+            $data['officePhone'] = HrmsEmployeePersonalInfoRules::normalizeOfficePhone($data['officePhone'] ?? null);
+
+            $data['profilePhoto'] = HrmsEmployeeDocumentStorage::storeProfilePhoto(
+                $data['profilePhoto'] ?? null,
+                $this->record->profilePhoto,
+            );
+
+            $this->record->update($data);
+            $this->record->refresh();
+
+            $this->resetErrorBag();
+            $this->validateFamilyMembers();
+            if ($this->getErrorBag()->isNotEmpty()) {
+                $this->commitDatabaseTransaction();
+                $transactionStarted = false;
+                $this->notifyEditToast('warning', __('Family Tree needs correction'), __('Personal fields saved, but family members need correction.'));
+                $this->dispatch('hrms-scroll-to-top');
+
+                return;
+            }
+
+            $this->syncFamilyMembersForEmployee($this->record);
+            $this->hydrateFamilyMembersFromEmployee($this->record->load('familyMembers'));
+
+            $this->commitDatabaseTransaction();
+            $transactionStarted = false;
+            $this->rememberData();
+            $this->fillForm();
+            $this->hydrateFamilyMembersFromEmployee($this->record->load('familyMembers'));
+
+            $this->notifyEditToast('success', __('Personal information saved successfully.'));
+            $this->dispatch('hrms-scroll-to-top');
+            $this->dispatch('hrms-flatpickr-refresh');
+        } catch (\Throwable $exception) {
+            if ($transactionStarted) {
+                $this->rollBackDatabaseTransaction();
+            }
+            report($exception);
+            $this->notifyEditToast('danger', __('Save failed'), $exception->getMessage());
+            $this->dispatch('hrms-scroll-to-top');
+        }
+    }
+
+    protected function normalizePersonalDate(mixed $value): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        $value = trim((string) $value);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $value;
+        }
+
+        try {
+            return \Carbon\Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
+        } catch (\Throwable) {
+            try {
+                return \Carbon\Carbon::parse($value)->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+    }
+
+    /**
+     * Save only Employment Detail fields from Livewire `$this->data`.
+     */
+    public function saveEmploymentDetail(): void
+    {
+        $transactionStarted = false;
+
+        try {
+            $this->authorizeAccess();
+
+            $typeId = $this->data['employeeTypeId'] ?? null;
+            $isRegular = HrmsEmployeeForm::isRegularEmploymentType($typeId);
+            $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
+            $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
+            $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
+            $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
+            $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $this->data['contractScheme'] ?? null);
+
+            $rules = [
+                'data.employeeTypeId' => ['required'],
+            ];
+
+            if ($isRegular || $isDeputation || $isContract || $isResource || $isShortTerm) {
+                $rules['data.designationId'] = ['required'];
+                $rules['data.joiningDate'] = ['required', 'string'];
+            }
+
+            if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
+                $rules['data.payScaleGrade'] = ['required', 'string'];
+            }
+
+            if ($isRegular) {
+                $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
+                $rules['data.quotaId'] = ['required'];
+            }
+
+            if ($isPsdp || $isShortTerm) {
+                $rules['data.projectId'] = ['required'];
+            }
+
+            if ($isDeputation) {
+                $rules['data.initialDeputationPeriodYears'] = ['required'];
+                $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
+                if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
+                    $rules['data.deputationTermNumber'] = ['required'];
+                    $rules['data.deputationFileNo'] = ['required', 'string', 'max:100'];
+                }
+            }
+
+            if ($isContract) {
+                $rules['data.initialContractPeriodMonths'] = ['required'];
+            }
+
+            $this->validate($rules);
+
+            if (! HrmsAdPortalAccess::canManageEmployeeTypeId($typeId)) {
+                abort(403, __('You cannot assign this employment type.'));
+            }
+
+            $this->beginDatabaseTransaction();
+            $transactionStarted = true;
+
+            $data = [];
+            foreach (self::employmentDetailSaveKeys() as $key) {
+                if (array_key_exists($key, $this->data ?? [])) {
+                    $data[$key] = $this->data[$key];
+                }
+            }
+
+            foreach ([
+                'joiningDate',
+                'governmentServiceEntryDate',
+                'dateOfRetirement',
+                'deputationCompletionDate',
+                'contractInitialExpiryDate',
+                'resourcePersonExpiryDate',
+            ] as $dateKey) {
+                if (array_key_exists($dateKey, $data)) {
+                    $data[$dateKey] = $this->normalizePersonalDate($data[$dateKey] ?? null);
+                }
+            }
+
+            $merged = array_merge($this->record->attributesToArray(), $data);
+            $merged = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($merged));
+            $data = array_intersect_key($merged, array_flip(self::employmentDetailSaveKeys()));
+
+            // Preserve existing end date on edit (extensions update via Extension panel).
+            $existingEnd = $this->record instanceof HrmsEmployee
+                ? $this->record->dateOfRetirement?->toDateString()
+                : null;
+            if (filled($existingEnd)) {
+                $data['dateOfRetirement'] = $existingEnd;
+            }
+
+            $this->record->update($data);
+            $this->record->refresh();
+
+            $this->commitDatabaseTransaction();
+            $transactionStarted = false;
+            $this->rememberData();
+            $this->fillForm();
+
+            $this->notifyEditToast('success', __('Employment detail saved successfully.'));
+            $this->dispatch('hrms-scroll-to-top');
+            $this->dispatch('hrms-flatpickr-refresh');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            if ($transactionStarted) {
+                $this->rollBackDatabaseTransaction();
+            }
+            $this->notifyEditToast('danger', __('Please fix the errors in Employment Detail, then save again.'));
+            $this->dispatch('hrms-scroll-to-top');
+
+            throw $exception;
+        } catch (\Throwable $exception) {
+            if ($transactionStarted) {
+                $this->rollBackDatabaseTransaction();
+            }
+            report($exception);
+            $this->notifyEditToast('danger', __('Save failed'), $exception->getMessage());
+            $this->dispatch('hrms-scroll-to-top');
+        }
+    }
+
+    /**
+     * @param  list<string>  $allowedKeys
+     */
+    protected function saveEmployeeSectionOnly(
+        string $sectionId,
+        array $allowedKeys,
+        string $successMessage,
+        bool $syncFamily,
+    ): void {
+        $transactionStarted = false;
+
+        try {
+            $this->authorizeAccess();
+
+            $section = $this->form->getComponent(
+                fn (Component $component): bool => $component instanceof \Filament\Schemas\Components\Section
+                    && $component->getCustomId() === $sectionId,
+                withActions: false,
+                withHidden: true,
+            );
+
+            if (! $section instanceof \Filament\Schemas\Components\Section) {
+                throw new \RuntimeException(__('Form section not found.'));
+            }
+
+            $this->beginDatabaseTransaction();
+            $transactionStarted = true;
+
+            $oldContainer = $section->getContainer();
+
+            $sectionState = Schema::make($this)
+                ->components([$section])
+                ->model($this->getRecord())
+                ->operation($oldContainer->getOperation())
+                ->statePath('data')
+                ->getState();
+
+            $section->container($oldContainer);
+
+            $data = array_intersect_key($sectionState, array_flip($allowedKeys));
+
+            // Profile photo is bound via Blade View (wire:model="data.profilePhoto"), not a Filament field.
+            if (in_array('profilePhoto', $allowedKeys, true) && array_key_exists('profilePhoto', $this->data ?? [])) {
+                $data['profilePhoto'] = $this->data['profilePhoto'];
+            }
+
+            if (array_key_exists('profilePhoto', $data)) {
+                $data['profilePhoto'] = HrmsEmployeeDocumentStorage::storeProfilePhoto(
+                    $data['profilePhoto'] ?? null,
+                    $this->record->profilePhoto,
+                );
+            }
+
+            if ($sectionId === 'hrms-employee-personal-information') {
+                $data['spouseCity'] = null;
+            }
+
+            if ($sectionId === 'hrms-employee-employment-detail') {
+                if (! HrmsAdPortalAccess::canManageEmployeeTypeId($data['employeeTypeId'] ?? $this->record->employeeTypeId)) {
+                    abort(403, __('You cannot assign this employment type.'));
+                }
+
+                $merged = array_merge($this->record->attributesToArray(), $data);
+                $merged = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($merged));
+                $data = array_intersect_key($merged, array_flip($allowedKeys));
+            }
+
+            $this->record->update($data);
+            $this->record->refresh();
+
+            if ($syncFamily) {
+                $this->resetErrorBag();
+                $this->validateFamilyMembers();
+                if ($this->getErrorBag()->isNotEmpty()) {
+                    $this->commitDatabaseTransaction();
+                    $transactionStarted = false;
+                    $this->notifyEditToast('warning', __('Family Tree needs correction'), __('Personal fields saved, but family members need correction.'));
+                    $this->dispatch('hrms-scroll-to-top');
+
+                    return;
+                }
+
+                $this->syncFamilyMembersForEmployee($this->record);
+                $this->hydrateFamilyMembersFromEmployee($this->record->load('familyMembers'));
+            }
+
+            $this->commitDatabaseTransaction();
+            $transactionStarted = false;
+            $this->rememberData();
+            $this->fillForm();
+
+            if ($syncFamily && $this->record instanceof HrmsEmployee) {
+                $this->hydrateFamilyMembersFromEmployee($this->record->load('familyMembers'));
+            }
+
+            $this->notifyEditToast('success', $successMessage);
+            $this->dispatch('hrms-scroll-to-top');
+            $this->dispatch('hrms-flatpickr-refresh');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            if ($transactionStarted) {
+                $this->rollBackDatabaseTransaction();
+            }
+            $this->notifyEditToast('danger', __('Please fix the errors in this section, then save again.'));
+            $this->dispatch('hrms-scroll-to-top');
+
+            throw $exception;
+        } catch (\Throwable $exception) {
+            if ($transactionStarted) {
+                $this->rollBackDatabaseTransaction();
+            }
+            report($exception);
+            $this->notifyEditToast('danger', __('Save failed'), $exception->getMessage());
+            $this->dispatch('hrms-scroll-to-top');
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected static function personalInformationSaveKeys(): array
+    {
+        return [
+            'fullName',
+            'fatherName',
+            'maritalStatus',
+            'spouseName',
+            'spouseInService',
+            'spouseDepartment',
+            'spouseCity',
+            'email',
+            'officialEmail',
+            'phone',
+            'officePhone',
+            'emergencyContactNumber',
+            'emergencyContactName',
+            'emergencyContactRelationship',
+            'dualNationality',
+            'dualNationalityCountry',
+            'cnic',
+            'passportNo',
+            'dateOfBirth',
+            'domicileProvinceId',
+            'domicileDistrictId',
+            'placeOfBirth',
+            'gender',
+            'bloodGroup',
+            'profilePhoto',
+            'chronicDisease',
+            'address',
+            'permanentAddress',
+            'bankBranchName',
+            'accountNumberIban',
+            'accountTitle',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected static function employmentDetailSaveKeys(): array
+    {
+        return [
+            'employeeTypeId',
+            'contractScheme',
+            'projectId',
+            'designationId',
+            'payScaleGrade',
+            'quotaId',
+            'governmentServiceEntryDate',
+            'joiningDate',
+            'previousDepartmentName',
+            'previousDesignationWithBps',
+            'dateOfRetirement',
+            'initialDeputationPeriodYears',
+            'deputationCompletionDate',
+            'firstTimePostingInNavttc',
+            'deputationTermNumber',
+            'deputationFileNo',
+            'deputationExtensionYears',
+            'deputationExtendedFrom',
+            'deputationExpiryDate',
+            'initialContractPeriodMonths',
+            'contractInitialExpiryDate',
+            'contractExtensionMonths',
+            'contractExtendedFrom',
+            'contractExpiryDate',
+            'resourcePersonTermDays',
+            'resourcePersonExpiryDate',
+        ];
+    }
 
     protected function getHeaderActions(): array
     {
@@ -78,6 +859,21 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
+     * Same idea as Create: real fields live in the custom Blade view via wire:model.
+     * Keep a tiny schema so Filament EditRecord state path still initializes.
+     */
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Hidden::make('_hrmsEditFormAnchor')
+                    ->dehydrated(false)
+                    ->default(null),
+            ])
+            ->columns(1);
+    }
+
+    /**
      * @return array<string>
      */
     public function getPageClasses(): array
@@ -85,15 +881,20 @@ class EditHrmsEmployee extends EditRecord
         return array_merge(parent::getPageClasses(), ['hrms-employee-form']);
     }
 
-    /**
-     * Status, active flag, and login link are not on the form; keep stored values on save.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    public function mount(int|string $record): void
+    protected function fillForm(): void
     {
-        parent::mount($record);
+        $this->callHook('beforeFill');
+
+        $data = $this->mutateFormDataBeforeFill(
+            $this->getRecord()->attributesToArray(),
+        );
+
+        // Filament schema only has an anchor Hidden; Blade personal/employment fields
+        // bind to $this->data directly — keep the full mutated record state.
+        $this->form->fill($data);
+        $this->data = array_merge($this->data ?? [], $data);
+
+        $this->callHook('afterFill');
     }
 
     protected function mutateFormDataBeforeFill(array $data): array
@@ -106,6 +907,42 @@ class EditHrmsEmployee extends EditRecord
 
         if (filled($data['spouseDepartment'] ?? null) && filled($data['spouseCity'] ?? null)) {
             $data['spouseDepartment'] = trim((string) $data['spouseDepartment']).', '.trim((string) $data['spouseCity']);
+        }
+
+        // Keep dropdown state types aligned with option keys so create-time selections stay selected.
+        foreach ([
+            'employeeTypeId',
+            'quotaId',
+            'domicileProvinceId',
+            'domicileDistrictId',
+            'initialDeputationPeriodYears',
+            'initialContractPeriodMonths',
+            'resourcePersonTermDays',
+        ] as $intKey) {
+            if (array_key_exists($intKey, $data) && filled($data[$intKey])) {
+                $data[$intKey] = (int) $data[$intKey];
+            }
+        }
+
+        foreach (['designationId', 'projectId'] as $stringIdKey) {
+            if (array_key_exists($stringIdKey, $data) && filled($data[$stringIdKey])) {
+                $data[$stringIdKey] = (string) $data[$stringIdKey];
+            }
+        }
+
+        foreach ([
+            'maritalStatus',
+            'spouseInService',
+            'dualNationality',
+            'gender',
+            'bloodGroup',
+            'contractScheme',
+            'firstTimePostingInNavttc',
+            'deputationTermNumber',
+        ] as $stringKey) {
+            if (array_key_exists($stringKey, $data) && $data[$stringKey] !== null && $data[$stringKey] !== '') {
+                $data[$stringKey] = (string) $data[$stringKey];
+            }
         }
 
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
@@ -195,6 +1032,26 @@ class EditHrmsEmployee extends EditRecord
                 $data['resourcePersonExpiryDate'] = $end->toDateString();
             } catch (\Throwable) {
                 // leave empty
+            }
+        }
+
+        // Blade date pickers expect dd-mm-yyyy.
+        foreach ([
+            'dateOfBirth',
+            'joiningDate',
+            'governmentServiceEntryDate',
+            'dateOfRetirement',
+            'deputationCompletionDate',
+            'contractInitialExpiryDate',
+            'resourcePersonExpiryDate',
+        ] as $dateKey) {
+            if (! filled($data[$dateKey] ?? null)) {
+                continue;
+            }
+            try {
+                $data[$dateKey] = \Carbon\Carbon::parse((string) $data[$dateKey])->format('d-m-Y');
+            } catch (\Throwable) {
+                // leave raw
             }
         }
 
@@ -314,7 +1171,7 @@ class EditHrmsEmployee extends EditRecord
         $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+            if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
                 $message = NavttcHqHierarchy::validateSelection(
                     $roleCode,
                     $this->data['navttcWing'] ?? null,
@@ -356,7 +1213,7 @@ class EditHrmsEmployee extends EditRecord
 
             if (! filled($mapped['designationId'] ?? null)) {
                 $this->addError(
-                    $officeScope === HrmsOfficeScope::HEAD_OFFICE ? 'navttcWing' : 'orgWingId',
+                    HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null) ? 'navttcWing' : 'orgWingId',
                     'Could not resolve the designation for the selected post. Sync the organogram and designation catalog.',
                 );
             }
@@ -384,9 +1241,32 @@ class EditHrmsEmployee extends EditRecord
         }
     }
 
+    protected function afterSave(): void
+    {
+        $record = $this->getRecord();
+        if (! $record instanceof HrmsEmployee) {
+            return;
+        }
+
+        $this->resetErrorBag();
+        $this->validateFamilyMembers();
+        if ($this->getErrorBag()->isNotEmpty()) {
+            Notification::make()
+                ->warning()
+                ->title(__('Employee saved, but family members need correction. Please review Family Tree.'))
+                ->send();
+
+            return;
+        }
+
+        $this->syncFamilyMembersForEmployee($record);
+        $this->hydrateFamilyMembersFromEmployee($record->load('familyMembers'));
+    }
+
     protected function getRedirectUrl(): ?string
     {
-        return static::getResource()::getUrl('index');
+        // Stay on edit — section saves and full save should not leave the page.
+        return null;
     }
 
     protected function getSavedNotification(): ?Notification
@@ -405,12 +1285,14 @@ class EditHrmsEmployee extends EditRecord
         return [];
     }
 
-    public function getFormActionsContentComponent(): Component
+    /**
+     * No global Cancel / Save — each accordion panel has its own save action.
+     */
+    public function getFormContentComponent(): Component
     {
-        return View::make('filament.resources.hrms.employees.partials.employee-edit-form-footer')
-            ->extraAttributes([
-                'class' => 'fi-hrms-employee-form-footer w-full',
-            ]);
+        return Form::make([EmbeddedSchema::make('form')])
+            ->id('form')
+            ->livewireSubmitHandler($this->getSubmitFormLivewireMethodName());
     }
 
     /**

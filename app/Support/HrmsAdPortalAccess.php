@@ -14,10 +14,15 @@ use Illuminate\Support\Facades\Auth;
  * AD-I / AD-II portal access: employment-type ownership + manager hierarchy scoping.
  *
  * AD-I: Regular, Deputation, Resource Person, Contract (SPPS)
- * AD-II: Short Term, Contract (PSDP), House Requisition, Medical Reimbursement
- * Both: Knowledge Hub, hierarchy-scoped Reports, admin Dashboard (shared for now)
- * Hidden from both ADs: Organization, Job Postings, Attendance, Leave, Settings
- * Settings: Administrator (full) + Director (read-only via permissions)
+ * AD-II: Short Term, Contract (PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
+ *        (via Employee → More actions, not sidebar); Leave Management + Attendance + dashboard
+ *        workforce cards (all employment types; no leave approve)
+ * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard layout
+ * Hidden from both ADs (sidebar): Organization, Job Postings, Settings
+ * Hidden from AD-I only: Attendance, Leave (AD-II has these modules)
+ * Dashboard: same card layout for all portals; AD-I gets employment-type scoped KPIs;
+ * AD-II matches Admin for Employees / Gender / By Type / Leave & Attendance trends;
+ * AD-I fills House/Medical slots with leave/headcount substitutes.
  */
 final class HrmsAdPortalAccess
 {
@@ -79,12 +84,65 @@ final class HrmsAdPortalAccess
     }
 
     /**
-     * Organization / Jobs / Attendance / Leave — never shown to AD-I / AD-II.
+     * Dashboard slot map — same layout for all portals; content packs differ by role.
+     *
+     * @return array{
+     *     employees: bool,
+     *     jobs: bool,
+     *     attendance: bool,
+     *     leave: bool,
+     *     organization: bool,
+     *     houseMedical: bool,
+     *     budgetColumnMode: 'house_medical'|'ad_substitutes',
+     *     carouselMode: 'admin'|'ad'
+     * }
+     */
+    public static function dashboardSections(?User $user = null): array
+    {
+        $user = self::user($user);
+        $isAd = $user !== null && self::isAssistantDirector($user);
+        $showHouseMedical = ! $isAd
+            || self::canManageHouseRequisition($user)
+            || self::canManageMedicalReimbursement($user);
+
+        return [
+            // Same sections visible for Admin, Director (readonly), AD-I, and AD-II.
+            // Leave Trends on the dashboard uses this 'leave' flag + shared chart JS/CSS.
+            'employees' => true,
+            'jobs' => true,
+            'attendance' => true,
+            'leave' => true,
+            'organization' => true,
+            'houseMedical' => $showHouseMedical,
+            'budgetColumnMode' => $showHouseMedical ? 'house_medical' : 'ad_substitutes',
+            'carouselMode' => $isAd ? 'ad' : 'admin',
+        ];
+    }
+
+    /**
+     * Organization / Jobs — never shown to AD-I / AD-II.
+     * Attendance / Leave — available to AD-II (and Admin/Director) when permission allows; hidden from AD-I.
      */
     public static function canAccessAdminModuleNav(string $permissionCode, ?User $user = null): bool
     {
         $user = self::user($user);
-        if (! $user || self::isAssistantDirector($user)) {
+        if (! $user) {
+            return false;
+        }
+
+        if (Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        if (in_array($permissionCode, ['HRMS_ATTENDANCE', 'HRMS_LEAVE'], true)) {
+            if (self::isAdI($user)) {
+                return false;
+            }
+
+            return Hrms::can($user, $permissionCode, 'read');
+        }
+
+        if (self::isAssistantDirector($user)) {
             return false;
         }
 
@@ -132,6 +190,19 @@ final class HrmsAdPortalAccess
 
         return Hrms::can($user, 'HRMS_MEDICAL_REIMBURSEMENT', 'create')
             || Hrms::can($user, 'HRMS_MEDICAL_REIMBURSEMENT', 'update');
+    }
+
+    /**
+     * Hospital Registration Form — Admin, AD-I, and AD-II portals only.
+     */
+    public static function canAccessHospitalRegistrationForm(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user) {
+            return false;
+        }
+
+        return self::isAdmin($user) || self::isAdI($user) || self::isAdII($user);
     }
 
     /**
@@ -222,7 +293,7 @@ final class HrmsAdPortalAccess
     }
 
     /**
-     * Apply AD employment-type + hierarchy scope to an employees query (list / CRUD).
+     * Apply AD employment-type + hierarchy scope to an employees query (list / CRUD / reports).
      */
     public static function constrainEmployeesQuery(Builder $query, ?User $user = null): Builder
     {
@@ -240,7 +311,7 @@ final class HrmsAdPortalAccess
     }
 
     /**
-     * Reports: hierarchy only (all employment types under the AD).
+     * Hierarchy-only scope (no employment-type filter). Prefer {@see constrainEmployeesQuery()} for AD portals.
      */
     public static function constrainEmployeesQueryByHierarchy(Builder $query, ?User $user = null): Builder
     {
@@ -257,12 +328,36 @@ final class HrmsAdPortalAccess
     }
 
     /**
+     * Whether dashboard KPIs should apply AD portal employee constraints without plucking IDs.
+     * AD-II mirrors Admin (false). AD-I stays employment-type scoped (true).
+     */
+    public static function dashboardUsesPortalEmployeeScope(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user || ! self::isAssistantDirector($user)) {
+            return false;
+        }
+
+        // AD-II owns Attendance + Leave for the whole workforce — dashboard KPIs match Admin.
+        if (self::isAdII($user) && ! self::isAdI($user)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Employee ids for dashboard workforce cards (Employees, Gender, By Type, Leave/Attendance trends).
+     * AD-II mirrors Admin (null = unrestricted). AD-I stays employment-type scoped.
+     *
+     * Prefer {@see dashboardUsesPortalEmployeeScope()} + {@see HrmsDashboardMetrics::usingPortalEmployeeScope()}
+     * on the Dashboard so large ID arrays are never materialized.
+     *
      * @return list<int>|null null = unrestricted
      */
     public static function scopedEmployeeIdsForDashboard(?User $user = null): ?array
     {
-        $user = self::user($user);
-        if (! $user || ! self::isAssistantDirector($user)) {
+        if (! self::dashboardUsesPortalEmployeeScope($user)) {
             return null;
         }
 
@@ -273,11 +368,21 @@ final class HrmsAdPortalAccess
     }
 
     /**
+     * Employee ids visible on reports for the current portal (employment type + hierarchy).
+     *
      * @return list<int>|null null = unrestricted
      */
     public static function scopedEmployeeIdsForReports(?User $user = null): ?array
     {
-        return self::hierarchyEmployeeIds($user);
+        $user = self::user($user);
+        if (! $user || ! self::isAssistantDirector($user)) {
+            return null;
+        }
+
+        $ids = HrmsEmployee::query();
+        self::constrainEmployeesQuery($ids, $user);
+
+        return $ids->pluck('id')->map(fn ($id): int => (int) $id)->all();
     }
 
     public static function canAccessEmployee(?HrmsEmployee $employee, ?User $user = null): bool

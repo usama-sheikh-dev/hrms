@@ -7,8 +7,6 @@
     $leaveSummary = $employeeId ? HrmsEss::leaveSummaryLast30Days($employeeId) : [];
     $recentLeave = $employeeId ? HrmsEss::recentLeaveRows($employeeId, 4) : [];
     $leaveUrl = \App\Filament\Pages\MyHrmsLeave::getUrl();
-    $recordCounts = $employeeId ? HrmsEss::employeeRecordCounts($employeeId) : ['serviceRecords' => 0];
-    $myRecordsUrl = \App\Filament\Resources\Profiles\Pages\Profile::recordsTabUrl();
 @endphp
 
 <div class="fi-hrms-shell hrms-ui-ref hrms-ess-dashboard">
@@ -60,20 +58,6 @@
                 </x-hrms.metric-grid>
 
                 <div class="grid grid-cols-12 gap-6">
-                    <x-hrms.list-data-panel :title="__('My service records')" class="col-span-12">
-                        <x-slot name="filters">
-                            <a href="{{ $myRecordsUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave shrink-0">
-                                <span class="font-semibold me-1" aria-hidden="true">+</span>{{ __('Manage records') }}
-                            </a>
-                        </x-slot>
-                        <div class="grid grid-cols-1 sm:grid-cols-1 gap-4 p-1">
-                            <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-3">
-                                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">{{ __('Service records') }}</p>
-                                <p class="text-2xl font-semibold text-slate-800 tabular-nums mb-0">{{ $recordCounts['serviceRecords'] ?? 0 }}</p>
-                            </div>
-                        </div>
-                    </x-hrms.list-data-panel>
-
                     <x-hrms.list-data-panel :title="__('Recent leave')" class="col-span-12">
                         <x-slot name="filters">
                             <a href="{{ $leaveUrl }}" class="ti-btn ti-btn-sm ti-btn-secondary btn-wave shrink-0">
@@ -94,7 +78,7 @@
                                 @forelse($recentLeave as $req)
                                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                         <td class="font-medium">{{ $req['typeName'] }}</td>
-                                        <td class="text-sm">{{ $req['startDate'] }} → {{ $req['endDate'] }}</td>
+                                        <td class="text-sm whitespace-nowrap">{{ $req['dateRange'] ?? (($req['startDate'] ?? '—').' → '.($req['endDate'] ?? '—')) }}</td>
                                         <td class="text-end text-sm tabular-nums">{{ $req['totalDays'] }}</td>
                                         <td>
                                             <x-hrms.status-badge :status="$req['status'] ?? 'approved'" domain="leave" />

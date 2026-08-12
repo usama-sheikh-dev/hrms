@@ -37,15 +37,19 @@
     @apply min-w-0 flex-1;
   }
 
-  /* NVQF dashboard: stacked title + subtitle (prototype: .topbar-title / .topbar-sub) */
+  /* Welcome strip: stacked title + subtitle — all authenticated HRMS pages */
   .nvqf-header-overview {
     @apply py-0;
     /* .header-element forces display:flex — that beats Tailwind `hidden` on small screens */
     display: none !important;
 
-    @media (min-width: 1024px) {
+    @media (min-width: 992px) {
       display: flex !important;
       align-items: center;
+      visibility: visible !important;
+      opacity: 1 !important;
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
     .nvqf-header-overview__inner {

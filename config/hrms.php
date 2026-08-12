@@ -58,4 +58,31 @@ return [
     |
     */
     'recruitment_interview_slot_minutes' => (int) env('HRMS_RECRUITMENT_INTERVIEW_SLOT_MINUTES', 60),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Financial year (Pakistan federal: 1 July – 30 June)
+    |--------------------------------------------------------------------------
+    */
+    'fy' => [
+        'start_month' => (int) env('HRMS_FY_START_MONTH', 7),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Medical / House FY budget — legacy env overrides (optional)
+    |--------------------------------------------------------------------------
+    | Dashboard and modules read amounts from Budget Settings (`hrms_fy_budgets`).
+    | These env keys are unused when that table exists; kept at 0 so missing
+    | records never invent a silent default allocation.
+    */
+    'medical_budget' => [
+        'allocated_for_fy' => (float) env('HRMS_MEDICAL_BUDGET_ALLOCATED', 0),
+        'reappropriation' => (float) env('HRMS_MEDICAL_BUDGET_REAPPROPRIATION', 0),
+    ],
+
+    'house_budget' => [
+        'allocated_for_fy' => (float) env('HRMS_HOUSE_BUDGET_ALLOCATED', 0),
+        'reappropriation' => (float) env('HRMS_HOUSE_BUDGET_REAPPROPRIATION', 0),
+    ],
 ];

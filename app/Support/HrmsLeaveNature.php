@@ -262,6 +262,63 @@ final class HrmsLeaveNature
     }
 
     /**
+     * Short leave-type label for list tables (matches filter dropdown names; no LFP/Ex-Pakistan extras).
+     */
+    public static function typeNameForLeaveRequest(HrmsLeaveRequest $request): string
+    {
+        $type = self::resolvedLeaveTypeForRequest($request);
+
+        return $type ? (string) $type->name : '—';
+    }
+
+    /**
+     * Badge classes for leave type chips in list tables (same pattern as status badges).
+     */
+    public static function typeBadgeClassForLeaveRequest(HrmsLeaveRequest $request): string
+    {
+        $type = self::resolvedLeaveTypeForRequest($request);
+        $code = $type?->code;
+
+        return match ($code) {
+            self::CODE_CASUAL => 'bg-primary/10 text-primary',
+            self::CODE_SICK => 'bg-warning/10 text-warning',
+            self::CODE_ANNUAL, self::CODE_RR => 'bg-success/10 text-success',
+            self::CODE_EMERGENCY, self::CODE_EOL => 'bg-danger/10 text-danger',
+            self::CODE_LFP => 'bg-info/10 text-info',
+            self::CODE_LHP => 'bg-orange-500/10 text-orange-600',
+            self::CODE_NOT_DUE => 'bg-slate-200 text-slate-700',
+            self::CODE_MATERNITY, self::CODE_PATERNITY => 'bg-pink-500/10 text-pink-600',
+            self::CODE_EX_PAKISTAN => 'bg-indigo-500/10 text-indigo-600',
+            self::CODE_DISABILITY => 'bg-secondary/10 text-secondary',
+            default => 'bg-secondary/10 text-secondary',
+        };
+    }
+
+    protected static function resolvedLeaveTypeForRequest(HrmsLeaveRequest $request): ?HrmsLeaveType
+    {
+        $type = $request->leaveType;
+        if (! $type) {
+            return null;
+        }
+
+        if (filled($type->code) && $type->status === 'active') {
+            return $type;
+        }
+
+        $legacy = self::legacyNameToNatureCode()[(string) $type->name] ?? null;
+        if ($legacy === null) {
+            return $type;
+        }
+
+        $target = HrmsLeaveType::query()
+            ->where('code', $legacy['code'])
+            ->where('status', 'active')
+            ->first();
+
+        return $target ?? $type;
+    }
+
+    /**
      * Re-point leave requests & balances from Casual/Sick/Annual/Emergency to official nature types.
      */
     public static function migrateLegacyLeaveRecords(): void

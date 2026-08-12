@@ -16,6 +16,20 @@ final class HrmsAttendanceTemplateInstructionsSheet implements FromArray, WithTi
     }
 
     /**
+     * @return list<string>
+     */
+    public static function instructionLines(): array
+    {
+        $rows = (new self)->array();
+
+        return collect($rows)
+            ->map(fn (array $row): string => trim((string) ($row[0] ?? '')))
+            ->filter(fn (string $line): bool => $line !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return list<list<string>>
      */
     public function array(): array

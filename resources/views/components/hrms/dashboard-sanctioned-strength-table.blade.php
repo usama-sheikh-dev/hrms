@@ -1,7 +1,8 @@
-{{-- Sanctioned strength — collapsible accordion tables + grand total bar. --}}
+{{-- Sanctioned strength — collapsible accordion tables (+ optional grand total bar). --}}
 @props([
     'dataset' => [],
     'colClass' => 'col-span-12',
+    'showGrandBar' => false,
 ])
 
 @php
@@ -407,47 +408,6 @@
             background: linear-gradient(90deg, #f97316 0%, #d85a30 100%);
             box-shadow: 0 0 6px rgba(216, 90, 48, 0.3);
         }
-        .strength-grand-bar {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 1rem 1.25rem;
-            margin-top: 1rem;
-            padding: 1.125rem 1.375rem;
-            border-radius: 14px;
-            background: linear-gradient(135deg, #0f4d8c 0%, #185fa5 48%, #1e6bb8 100%);
-            box-shadow: 0 4px 20px rgba(24, 95, 165, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-        }
-        @media (min-width: 640px) {
-            .strength-grand-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        }
-        @media (min-width: 992px) {
-            .strength-grand-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-        }
-        .strength-grand-bar__item {
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-            min-width: 0;
-            padding-left: 0.75rem;
-            border-left: 1px solid rgba(255, 255, 255, 0.15);
-        }
-        .strength-grand-bar__item:first-child { padding-left: 0; border-left: none; }
-        .strength-grand-bar__label {
-            font-size: 10px;
-            font-weight: 600;
-            letter-spacing: 0.07em;
-            text-transform: uppercase;
-            color: #a8d4f5;
-        }
-        .strength-grand-bar__value {
-            font-family: 'Outfit', system-ui, sans-serif;
-            font-size: 20px;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-            color: #fff;
-            line-height: 1.15;
-            letter-spacing: -0.02em;
-        }
         @media (max-width: 639px) {
             .strength-acc-header {
                 flex-wrap: wrap;
@@ -460,10 +420,6 @@
             }
             .strength-inner-table .strength-col-bps,
             .strength-inner-table .strength-hide-bps-mobile { display: none; }
-            .strength-grand-bar__item {
-                padding-left: 0;
-                border-left: none;
-            }
         }
     </style>
 
@@ -472,11 +428,6 @@
             <div class="strength-panel-header__title-row">
                 <h3 class="strength-panel-header__title">{{ $sectionTitle }}</h3>
             </div>
-            @if(filled($sectionAsOf))
-                <p class="strength-panel-header__meta text-sm text-slate-500 mb-0 mt-1">
-                    {{ __('As of :date', ['date' => \Illuminate\Support\Carbon::parse($sectionAsOf)->format('d M Y')]) }}
-                </p>
-            @endif
         </header>
 
         <div class="strength-accordion">
@@ -766,29 +717,8 @@
             @endif
         </div>
 
-        @if($grandTotal !== [])
-            <div class="strength-grand-bar">
-                <div class="strength-grand-bar__item">
-                    <span class="strength-grand-bar__label">{{ __('Sanctioned') }}</span>
-                    <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['sanctioned'] ?? null) }}</span>
-                </div>
-                <div class="strength-grand-bar__item">
-                    <span class="strength-grand-bar__label">{{ __('Regular') }}</span>
-                    <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['regular'] ?? null) }}</span>
-                </div>
-                <div class="strength-grand-bar__item">
-                    <span class="strength-grand-bar__label">{{ __('Deputation') }}</span>
-                    <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['deputation'] ?? null) }}</span>
-                </div>
-                <div class="strength-grand-bar__item">
-                    <span class="strength-grand-bar__label">{{ __('Filled') }}</span>
-                    <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['filled'] ?? null) }}</span>
-                </div>
-                <div class="strength-grand-bar__item">
-                    <span class="strength-grand-bar__label">{{ __('Vacant') }}</span>
-                    <span class="strength-grand-bar__value">{{ $formatNum($grandTotal['vacant'] ?? null) }}</span>
-                </div>
-            </div>
+        @if($showGrandBar && $grandTotal !== [])
+            <x-hrms.dashboard-strength-grand-bar :grand-total="$grandTotal" class="mt-4" />
         @endif
     </div>
 

@@ -17,6 +17,15 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
 {
     private const MAX_ROWS = 5000;
 
+    /** @var list<string> */
+    public const REQUIRED_HEADERS = ['Name', 'Date'];
+
+    /** @var list<string> */
+    public const OPTIONAL_HEADERS = ['Title', 'Wing', 'In', 'Out', 'Status'];
+
+    /** @var list<string> */
+    public const ALL_HEADERS = ['Name', 'Title', 'Wing', 'Date', 'In', 'Out', 'Status'];
+
     public function __construct(
         private readonly HrmsAttendanceImportResult $result,
         private readonly ?int $markedByLoginId,
@@ -25,13 +34,20 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
     public function collection(Collection $rows): void
     {
         if ($rows->isEmpty()) {
-            $this->result->errors[] = 'The spreadsheet has no data rows.';
+            $this->result->errors[] = __('The spreadsheet has no data rows. Download the sample template and add at least one attendance row.');
+
+            return;
+        }
+
+        $headerError = $this->validateHeadingRow($rows);
+        if ($headerError !== null) {
+            $this->result->errors[] = $headerError;
 
             return;
         }
 
         if ($rows->count() > self::MAX_ROWS) {
-            $this->result->errors[] = 'Maximum '.self::MAX_ROWS.' data rows allowed per import.';
+            $this->result->errors[] = __('Maximum :max data rows allowed per import.', ['max' => self::MAX_ROWS]);
 
             return;
         }
@@ -52,13 +68,57 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
                 $service->importSheetRow($payload, $this->markedByLoginId);
                 $this->result->imported++;
             } catch (\Throwable $e) {
-                $this->result->errors[] = 'Row '.$rowNumber.': '.$e->getMessage();
+                $this->result->errors[] = __('Row :row: :error', [
+                    'row' => $rowNumber,
+                    'error' => $e->getMessage(),
+                ]);
             }
         }
 
         if ($this->result->imported === 0 && $this->result->errors === []) {
-            $this->result->errors[] = 'No rows were imported. Add data rows or check that Name and Date are filled.';
+            $this->result->errors[] = __('No rows were imported. Add data rows or check that Name and Date are filled.');
         }
+    }
+
+    /**
+     * WithHeadingRow turns headers into snake/slug keys (e.g. "Name" → "name").
+     */
+    private function validateHeadingRow(Collection $rows): ?string
+    {
+        $first = $rows->first();
+        if (! $first instanceof Collection) {
+            $first = collect($first ?? []);
+        }
+
+        $keys = $first->keys()
+            ->map(fn ($key): string => strtolower(trim(str_replace([' ', '-'], '_', (string) $key))))
+            ->filter(fn (string $key): bool => $key !== '')
+            ->values()
+            ->all();
+
+        if ($keys === []) {
+            return __('Could not read column headers. Save the file as CSV or Excel (.xlsx) using the sample template headers.');
+        }
+
+        $hasName = (bool) array_intersect($keys, ['name', 'employee_name']);
+        $hasDate = (bool) array_intersect($keys, ['date', 'attendance_date']);
+
+        if (! $hasName || ! $hasDate) {
+            $missing = [];
+            if (! $hasName) {
+                $missing[] = 'Name';
+            }
+            if (! $hasDate) {
+                $missing[] = 'Date';
+            }
+
+            return __('Unsupported or incorrect CSV/Excel format. Missing required column(s): :cols. Download the sample template and use headers: :headers.', [
+                'cols' => implode(', ', $missing),
+                'headers' => implode(', ', self::ALL_HEADERS),
+            ]);
+        }
+
+        return null;
     }
 
     /**
@@ -74,18 +134,20 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
         }
 
         if ($name === '') {
-            throw new InvalidArgumentException('Name is required.');
+            throw new InvalidArgumentException(__('Name is required.'));
         }
 
         if ($dateRaw === null || $dateRaw === '') {
-            throw new InvalidArgumentException('Date is required.');
+            throw new InvalidArgumentException(__('Date is required.'));
         }
 
         $statusRaw = $this->stringCell($row, ['status']);
         $status = HrmsAttendanceStatuses::normalize($statusRaw);
         if ($statusRaw !== '' && ! HrmsAttendanceStatuses::isKnown($status)) {
             throw new InvalidArgumentException(
-                'Status must be one of: '.implode(', ', HrmsAttendanceStatuses::names()).'.'
+                __('Status must be one of: :statuses.', [
+                    'statuses' => implode(', ', HrmsAttendanceStatuses::names()),
+                ])
             );
         }
 
@@ -132,7 +194,7 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
     private function parseSpreadsheetDate(mixed $value): string
     {
         if ($value === null || $value === '') {
-            throw new InvalidArgumentException('Date is empty.');
+            throw new InvalidArgumentException(__('Date is empty.'));
         }
 
         if (is_numeric($value)) {
@@ -152,7 +214,13 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
             return $s;
         }
 
-        return Carbon::parse($s)->format('Y-m-d');
+        try {
+            return Carbon::parse($s)->format('Y-m-d');
+        } catch (\Throwable) {
+            throw new InvalidArgumentException(
+                __('Date ":value" is invalid. Use DD/MM/YYYY (example: 06/08/2026).', ['value' => $s])
+            );
+        }
     }
 
     private function parseSpreadsheetTime(mixed $value): ?string
@@ -185,6 +253,12 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
             return str_pad($parts[0], 2, '0', STR_PAD_LEFT).':'.$parts[1].':00';
         }
 
-        return Carbon::parse($s)->format('H:i:s');
+        try {
+            return Carbon::parse($s)->format('H:i:s');
+        } catch (\Throwable) {
+            throw new InvalidArgumentException(
+                __('Time ":value" is invalid. Use HH:MM or a 12-hour time (example: 09:00 AM).', ['value' => $s])
+            );
+        }
     }
 }

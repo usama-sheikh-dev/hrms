@@ -1,44 +1,69 @@
 @php
-    use App\Models\HrmsEmployee;
     use App\Support\HrmsAttendanceFormOptions;
     use App\Support\HrmsAttendanceStatuses;
 
     $isAttendanceEdit = isset($this->record) && $this->record && $this->record->exists;
 
-    $employeeOptions = HrmsEmployee::query()
-        ->where('isActive', true)
-        ->where('status', 'active')
-        ->orderBy('fullName')
-        ->get(['id', 'fullName', 'employeeCode'])
-        ->map(fn ($e) => [
-            'id' => $e->id,
-            'name' => ($e->employeeCode ? $e->employeeCode.' — ' : '').$e->full_name,
-        ])
-        ->values()
-        ->all();
+    $selectedTypeId = filled($this->data['employeeTypeId'] ?? null)
+        ? (int) $this->data['employeeTypeId']
+        : null;
+    $selectedDesignation = trim((string) ($this->data['employeeTitle'] ?? ''));
 
     $statusOptions = HrmsAttendanceStatuses::typeOptions(includeAll: false);
-
-    $wingOptions = HrmsAttendanceFormOptions::wingOptions();
-    $selectedWing = trim((string) ($this->data['wing'] ?? ''));
-    $designationOptions = $selectedWing !== ''
-        ? HrmsAttendanceFormOptions::designationOptions($selectedWing)
+    $employmentTypeOptions = HrmsAttendanceFormOptions::employmentTypeOptions();
+    $designationOptions = $selectedTypeId
+        ? HrmsAttendanceFormOptions::designationOptions($selectedTypeId)
         : [];
+    $employeeOptions = HrmsAttendanceFormOptions::employeeOptions(
+        $selectedTypeId,
+        $selectedDesignation !== '' ? $selectedDesignation : null,
+    );
+
+    // Edit keeps the current employee selectable even if filters would exclude them.
+    if ($isAttendanceEdit && filled($this->data['employeeId'] ?? null)) {
+        $currentId = (int) $this->data['employeeId'];
+        $hasCurrent = collect($employeeOptions)->contains(
+            fn (array $opt): bool => (int) $opt['id'] === $currentId
+        );
+        if (! $hasCurrent) {
+            $employee = \App\Models\HrmsEmployee::query()->find($currentId);
+            if ($employee) {
+                array_unshift($employeeOptions, [
+                    'id' => $employee->id,
+                    'name' => ($employee->employeeCode ? $employee->employeeCode.' — ' : '').$employee->full_name,
+                ]);
+            }
+        }
+    }
+
+    $designationPlaceholder = match (true) {
+        ! $selectedTypeId => 'Select employment type first',
+        $designationOptions === [] => 'No designations for this employment type',
+        default => 'Select designation',
+    };
+
+    $employeePlaceholder = match (true) {
+        ! $selectedTypeId => 'Select employment type first',
+        $selectedDesignation === '' => 'Select designation first',
+        $employeeOptions === [] => 'No employees for this employment type / designation',
+        default => 'Select employee',
+    };
+    $employeeDisabled = $isAttendanceEdit || ! $selectedTypeId || $selectedDesignation === '';
 @endphp
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
     <x-reusable-dropdown
-        wireModel="data.wing"
-        label="Wing"
+        wireModel="data.employeeTypeId"
+        label="Employment type"
         :required="true"
-        errorKey="data.wing"
-        placeholder="Select wing"
-        :options="$wingOptions"
+        errorKey="data.employeeTypeId"
+        placeholder="Select employment type"
+        :options="$employmentTypeOptions"
         :reactive="true"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 
     <div
-        wire:key="attendance-designation-{{ md5($selectedWing) }}"
+        wire:key="attendance-designation-{{ md5((string) $selectedTypeId) }}"
         class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     >
         <x-reusable-dropdown
@@ -46,24 +71,30 @@
             label="Designation"
             :required="true"
             errorKey="data.employeeTitle"
-            :placeholder="$selectedWing === '' ? 'Select wing first' : 'Select designation'"
+            :placeholder="$designationPlaceholder"
             :options="$designationOptions"
-            :disabled="$selectedWing === ''"
+            :disabled="! $selectedTypeId"
+            :reactive="true"
             colSpan="col-span-12"
         />
     </div>
 
-    <x-reusable-dropdown
-        wireModel="data.employeeId"
-        label="Employee"
-        :required="true"
-        errorKey="data.employeeId"
-        placeholder="Select employee"
-        :options="$employeeOptions"
-        :disabled="$isAttendanceEdit"
-        :reactive="true"
-        colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
-    />
+    <div
+        wire:key="attendance-employee-{{ md5(($selectedTypeId ?? '').'|'.$selectedDesignation) }}"
+        class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+    >
+        <x-reusable-dropdown
+            wireModel="data.employeeId"
+            label="Employee"
+            :required="true"
+            errorKey="data.employeeId"
+            :placeholder="$employeePlaceholder"
+            :options="$employeeOptions"
+            :disabled="$employeeDisabled"
+            :reactive="true"
+            colSpan="col-span-12"
+        />
+    </div>
 
     @if($isAttendanceEdit)
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
@@ -147,4 +178,3 @@
         </div>
     </div>
 </div>
-

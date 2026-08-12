@@ -60,15 +60,19 @@ class MyHrmsLeave extends Page
                 return [
                     'id' => $r->id,
                     'typeName' => $r->leaveType
-                        ? HrmsLeaveNature::displayForLeaveRequest($r)
+                        ? HrmsLeaveNature::typeNameForLeaveRequest($r)
                         : '—',
+                    'typeBadgeClass' => $r->leaveType
+                        ? HrmsLeaveNature::typeBadgeClassForLeaveRequest($r)
+                        : 'bg-secondary/10 text-secondary',
                     'startDate' => $r->startDate?->format('Y-m-d'),
                     'endDate' => $r->endDate?->format('Y-m-d'),
+                    'dateRange' => $r->displayDateRange(),
                     'totalDays' => (int) $r->totalDays,
-                    'reason' => (string) ($r->reason ?? ''),
+                    'reason' => $r->displayReason(),
                     'attachmentFileName' => $r->attachmentFileName,
                     'recordedAt' => $r->createdAt?->format('Y-m-d'),
-                    'recordedByName' => $r->recordedByName,
+                    'recordedByName' => $r->displayRecordedByName(),
                     'status' => (string) $r->status,
                 ];
             })

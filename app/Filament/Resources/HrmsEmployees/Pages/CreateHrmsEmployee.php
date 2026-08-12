@@ -4,9 +4,11 @@ namespace App\Filament\Resources\HrmsEmployees\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployeeType;
+use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeAppointmentPeriodWriter;
@@ -17,6 +19,7 @@ use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
+use App\Support\HrmsValidationAttributes;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
 use Filament\Notifications\Notification;
@@ -32,6 +35,7 @@ class CreateHrmsEmployee extends CreateRecord
 {
     use AppliesHrmsEmployeeTypeTerms;
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsEmployeeFamilyMembers;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;
@@ -108,6 +112,16 @@ class CreateHrmsEmployee extends CreateRecord
         return [$set, $get];
     }
 
+    /**
+     * Human-readable labels for nested validation keys (no "data." prefix in error messages).
+     *
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return HrmsValidationAttributes::all();
+    }
+
     public function updatedDataMaritalStatus(mixed $value): void
     {
         if ($value !== 'married') {
@@ -148,7 +162,7 @@ class CreateHrmsEmployee extends CreateRecord
         $set('payScaleGrade', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
-        $set('joiningDate', null);
+        // Keep joiningDate so Deputation/Contract completion can sync if already entered.
         $set('previousDepartmentName', null);
         $set('previousDesignationWithBps', null);
         $set('initialDeputationPeriodYears', null);
@@ -167,6 +181,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
             $set('initialDeputationPeriodYears', 3);
+            $set('firstTimePostingInNavttc', 'yes');
             HrmsEmployeeForm::syncDeputationDates($set, $get);
         }
 
@@ -360,11 +375,43 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected function afterCreate(): void
     {
-        if ($this->record) {
-            HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
-
-            app(HrmsEmployeeNotificationService::class)->notifyEmployeeCreated($this->record);
+        if (! $this->record) {
+            return;
         }
+
+        $this->resetErrorBag();
+        $this->validateFamilyMembers();
+        if ($this->getErrorBag()->isNotEmpty()) {
+            // Keep employee created; surface family validation so user can fix on edit if needed.
+            Notification::make()
+                ->warning()
+                ->title(__('Employee saved, but family members were not saved. Please review Family Tree on edit.'))
+                ->send();
+        } else {
+            $this->syncFamilyMembersForEmployee($this->record);
+        }
+
+        HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
+
+        $credentials = HrmsEmployeeLoginProvisioner::pullLastCredentials();
+        if ($credentials === null && ! filled($this->record->uid)) {
+            try {
+                $credentials = app(HrmsEmployeeLoginProvisioner::class)
+                    ->provisionIfNeeded($this->record);
+            } catch (\Throwable) {
+                $credentials = null;
+            }
+        }
+
+        app(HrmsEmployeeNotificationService::class)->notifyEmployeeCreated(
+            $this->record,
+            $credentials !== null
+                ? [
+                    'username' => $credentials['username'],
+                    'password' => $credentials['password'],
+                ]
+                : null,
+        );
     }
 
     protected function beforeValidate(): void
@@ -441,7 +488,7 @@ class CreateHrmsEmployee extends CreateRecord
         $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+            if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
                 $message = NavttcHqHierarchy::validateSelection(
                     $roleCode,
                     $this->data['navttcWing'] ?? null,
@@ -459,7 +506,7 @@ class CreateHrmsEmployee extends CreateRecord
             return;
         }
 
-        if ($officeScope === HrmsOfficeScope::HEAD_OFFICE) {
+        if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
             $message = HrmsEmployeeRoleOrgPlacement::validateSelection(
                 $roleCode,
                 $this->data['orgWingId'] ?? null,

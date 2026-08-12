@@ -15,6 +15,9 @@
                     r.style.setProperty('--body-bg', '240 244 252');
                     r.style.setProperty('--default-body-bg-color', '240 244 252');
                     localStorage.setItem('theme', 'light');
+                    // Theme kit may re-apply html.dark from this key and wipe Filament classes,
+                    // leaving white table shells with white text (empty-looking Name columns).
+                    localStorage.removeItem('xintradarktheme');
                 } catch (e) {}
             })();
         </script>
@@ -263,7 +266,7 @@
                  | on large Filament/Livewire trees. This layout always uses vertical nav + NVQF rail.
                  */
                 html[data-nav-layout="vertical"][data-toggled$="-closed"] .app-header {
-                    padding-inline-start: 0 !important;
+                    padding-inline-start: 5rem !important;
                 }
 
                 html[data-nav-layout="vertical"][data-toggled$="-closed"] .main-content,
@@ -491,6 +494,28 @@
                 color: #526080 !important;
                 border-color: transparent !important;
             }
+
+            /*
+             | Header inset — must clear the fixed NVQF sidebar (230px / 5rem collapsed).
+             | Inline + last in <head> so it wins over stale Vite builds of filament-hrms.css.
+             | Same approach as registration_sys _header.scss (.app-header { @apply ps-60 }).
+             */
+            @media (min-width: 992px) {
+                html[data-nav-layout="vertical"] .page .app-header,
+                html .page .app-header,
+                .page .app-header,
+                header.app-header {
+                    padding-inline-start: 230px !important;
+                    padding-left: 230px !important;
+                }
+
+                html[data-nav-layout="vertical"][data-toggled$="-closed"] .page .app-header,
+                html[data-toggled$="-closed"] .page .app-header,
+                html[data-toggled$="-closed"] header.app-header {
+                    padding-inline-start: 5rem !important;
+                    padding-left: 5rem !important;
+                }
+            }
         </style>
 
     </head>
@@ -582,6 +607,14 @@
         
         <!-- Hide loader and show content when everything is ready -->
         <script>
+            function hrmsMarkPageLoaded() {
+                document.body.classList.add('loaded');
+                var loader = document.getElementById('loader');
+                if (loader) {
+                    loader.classList.add('loader-disable');
+                }
+            }
+
             // Mark body as loaded when DOM and Alpine are ready
             document.addEventListener('DOMContentLoaded', function() {
                 var checkReady = setInterval(function() {
@@ -589,9 +622,7 @@
                         clearInterval(checkReady);
                         checkReady = null;
                         requestAnimationFrame(function() {
-                            requestAnimationFrame(function() {
-                                document.body.classList.add('loaded');
-                            });
+                            requestAnimationFrame(hrmsMarkPageLoaded);
                         });
                     }
                 }, 120);
@@ -599,8 +630,15 @@
                     if (checkReady != null) {
                         clearInterval(checkReady);
                     }
-                    document.body.classList.add('loaded');
+                    hrmsMarkPageLoaded();
                 }, 1000);
+            });
+
+            // Livewire SPA navigate does not re-fire DOMContentLoaded — hide loader again.
+            document.addEventListener('livewire:navigated', function() {
+                requestAnimationFrame(hrmsMarkPageLoaded);
+                setTimeout(hrmsMarkPageLoaded, 50);
+                setTimeout(hrmsMarkPageLoaded, 300);
             });
         </script>
         <!-- END SCRIPTS -->

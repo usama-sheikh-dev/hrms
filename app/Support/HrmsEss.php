@@ -335,11 +335,12 @@ final class HrmsEss
             'typeName' => (string) ($r->leaveType?->name ?? '—'),
             'startDate' => $r->startDate?->format('Y-m-d'),
             'endDate' => $r->endDate?->format('Y-m-d'),
+            'dateRange' => $r->displayDateRange(),
             'totalDays' => (int) $r->totalDays,
-            'reason' => (string) ($r->reason ?? ''),
+            'reason' => $r->displayReason(),
             'attachmentFileName' => $r->attachmentFileName,
             'recordedAt' => $r->createdAt?->format('Y-m-d'),
-            'recordedByName' => $r->recordedByName,
+            'recordedByName' => $r->displayRecordedByName(),
             'status' => (string) $r->status,
         ];
     }

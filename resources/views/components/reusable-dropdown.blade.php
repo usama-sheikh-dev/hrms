@@ -37,7 +37,8 @@
 @endphp
 
 <div @if($colSpan) class="{{ $colSpan }}" @endif>
-<div class="relative" 
+<div class="relative"
+    data-dropdown-options='@json($options)'
     x-data="reusableDropdown({
         componentId: @js($wireModel ? $componentId : null),
         wireModel: @js($wireModel),
@@ -49,7 +50,7 @@
         subDisplayField: @js($subDisplayField),
         initialDisabled: @js($disabled),
         reactive: @js($reactive)
-    })" 
+    })"
     x-init="init()">
     @if($label)
         <label class="ti-form-label">
@@ -85,16 +86,13 @@
     
     <div 
         :id="'dropdownMenu-' + domId"
-        class="absolute w-full bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 rounded shadow-lg"
+        class="w-full bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 rounded shadow-lg"
         :class="{
-            'mt-2 mb-0': !showAbove,
-            'mb-2 mt-0': showAbove
+            'absolute': !floatingMenu,
+            'mt-2 mb-0': !floatingMenu && !showAbove,
+            'mb-2 mt-0': !floatingMenu && showAbove
         }"
-        :style="{
-            bottom: showAbove ? '100%' : 'auto',
-            top: showAbove ? 'auto' : '100%',
-            zIndex: isOpen ? '9999' : '9999'
-        }"
+        :style="menuPanelStyle + (showAbove && !floatingMenu ? '; bottom: 100%; top: auto;' : (!floatingMenu ? '; top: 100%; bottom: auto;' : ''))"
         x-show="isOpen"
         x-cloak
         x-transition:enter="transition ease-out duration-100"
@@ -103,7 +101,8 @@
         x-transition:leave="transition ease-in duration-75"
         x-transition:leave-start="transform opacity-100 scale-100"
         x-transition:leave-end="transform opacity-0 scale-95"
-        style="display: none; position: absolute !important; z-index: 9999 !important;"
+        style="display: none; z-index: 9999;"
+        @click.stop
     >
         <input 
             type="text" 
@@ -128,7 +127,7 @@
                 </li>
             </template>
             <template x-if="filteredOptions.length === 0">
-                <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center">No options found</li>
+                <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center" x-text="emptyOptionsLabel()"></li>
             </template>
         </ul>
     </div>
@@ -138,17 +137,33 @@
     {{-- reactive=false: uses wire:model.defer (for stepper forms, no server calls until save) --}}
     @if($wireModel)
         @if($reactive)
-            <input type="hidden" wire:model.live="{{ $wireModel }}" name="{{ $name }}" x-ref="hiddenInput">
+            <input
+                type="hidden"
+                wire:model.live="{{ $wireModel }}"
+                name="{{ $name }}"
+                value="{{ $initialValue !== null && $initialValue !== '' ? $initialValue : '' }}"
+                x-ref="hiddenInput"
+            >
         @else
-            <input type="hidden" wire:model.defer="{{ $wireModel }}" name="{{ $name }}" x-ref="hiddenInput">
+            <input
+                type="hidden"
+                wire:model.defer="{{ $wireModel }}"
+                name="{{ $name }}"
+                value="{{ $initialValue !== null && $initialValue !== '' ? $initialValue : '' }}"
+                x-ref="hiddenInput"
+            >
         @endif
     @else
+        {{-- alpineModel: x-model only (avoid :value fighting nested parent bindings). --}}
         <input
             type="hidden"
             x-ref="hiddenInput"
-            @if(!empty($alpineModel)) x-model="{{ $alpineModel }}" @endif
+            @if(!empty($alpineModel))
+                x-model="{{ $alpineModel }}"
+            @else
+                :value="selectedValue"
+            @endif
             @if(!empty($alpineName)) x-bind:name="{{ $alpineName }}" @elseif(!empty($name)) name="{{ $name }}" @endif
-            :value="selectedValue"
         >
     @endif
     </div>

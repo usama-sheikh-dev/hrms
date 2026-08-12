@@ -13,12 +13,7 @@
             'employeeTypeId' => 'Employment Type',
             'name' => 'Designation name',
         ];
-    $formWireKey = md5(json_encode([
-        $this->data['employeeTypeId'] ?? null,
-        $this->data['allowsTimeScale'] ?? null,
-        $this->data['payScaleGrade'] ?? null,
-        $pageMode,
-    ]));
+    $formWireKey = $pageMode;
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-designation-form'], $this->getPageClasses()))>
@@ -72,6 +67,8 @@
             </div>
         </div>
     </div>
+
+    <x-hrms.flatpickr-date-init />
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

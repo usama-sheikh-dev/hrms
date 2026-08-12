@@ -28,11 +28,7 @@ class HrmsOrgUnitsTable
         if (HrmsOrganogram::usesOfficeScope($level)) {
             $filters[] = SelectFilter::make('officeScope')
                 ->label('Office type')
-                ->options([
-                    HrmsOfficeScope::HEAD_OFFICE => HrmsOfficeScope::label(HrmsOfficeScope::HEAD_OFFICE),
-                    HrmsOfficeScope::REGIONAL_OFFICE => HrmsOfficeScope::label(HrmsOfficeScope::REGIONAL_OFFICE),
-                    HrmsOfficeScope::SUB_OFFICE => HrmsOfficeScope::label(HrmsOfficeScope::SUB_OFFICE),
-                ]);
+                ->options(collect(HrmsOfficeScope::dropdownOptions())->pluck('name', 'id')->all());
         }
 
         return $table
@@ -49,12 +45,12 @@ class HrmsOrgUnitsTable
                 EditAction::make(),
                 HrmsDeleteAction::make()
                     ->visible(fn (HrmsOrgUnit $record): bool => ! $record->isFixed)
-                    ->label('Delete')
-                    ->modalHeading('Remove organogram unit')
-                    ->modalSubmitActionLabel('Remove'),
+                    ->label('Inactive')
+                    ->modalHeading('Inactive')
+                    ->modalSubmitActionLabel('Inactive'),
             ])
             ->recordActionsColumnLabel('Actions')
-            ->defaultSort('name');
+            ->defaultSort('id', 'desc');
     }
 
     /**
