@@ -108,6 +108,16 @@ window.reusableDropdown = function reusableDropdown(config) {
             } catch (_) {}
         },
 
+        emptyOptionsLabel() {
+            try {
+                if (this.$el?.closest?.('.hrms-cascade-loading-active')) {
+                    return 'Loading…';
+                }
+            } catch (_) {}
+
+            return 'No options found';
+        },
+
         /** Force re-read options + selection (used after dependent Livewire updates). */
         refreshFromDom() {
             this.mergeOptionsFromDataset();
@@ -511,6 +521,9 @@ window.reusableDropdown = function reusableDropdown(config) {
             }
 
             if (!this.isOpen) {
+                // Parent cascade remounts can leave Alpine briefly stale; re-read options before open.
+                this.refreshFromDom();
+
                 window.dispatchEvent(
                     new CustomEvent('reusable-dropdown-opened', {
                         detail: { id: this.componentId, type: 'single' },
@@ -524,6 +537,7 @@ window.reusableDropdown = function reusableDropdown(config) {
 
                 this.isOpen = true;
                 this.$nextTick(() => {
+                    this.refreshFromDom();
                     requestAnimationFrame(() => {
                         this.positionMenu();
                         const list = document.querySelector(`#dropdownMenu-${this.componentId} ul`);
@@ -532,6 +546,12 @@ window.reusableDropdown = function reusableDropdown(config) {
                         if (searchInput) searchInput.focus();
                     });
                 });
+                setTimeout(() => {
+                    if (this.isOpen) this.refreshFromDom();
+                }, 120);
+                setTimeout(() => {
+                    if (this.isOpen) this.refreshFromDom();
+                }, 320);
             } else {
                 this.closeDropdown();
             }

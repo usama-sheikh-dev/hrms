@@ -24,17 +24,46 @@ use Illuminate\Support\Facades\Schema;
  * Read-only executive dashboard KPIs — reads stored rows only, no business logic.
  *
  * Optional `$employeeIds`:
- * - null = unrestricted (Admin / Director)
- * - list = scope employee-derived counts to those ids (AD-I / AD-II)
+ * - null = unrestricted (Admin / Director / AD-II), unless {@see usingPortalEmployeeScope()} is active
+ * - list = scope employee-derived counts to those ids
  * - [] = zero-safe empty payloads
+ *
+ * Prefer {@see usingPortalEmployeeScope()} for AD-I so queries use employment-type
+ * constraints instead of materializing large ID arrays.
  */
 final class HrmsDashboardMetrics
 {
+    private static bool $portalEmployeeScope = false;
+
+    /**
+     * Run dashboard KPI callbacks with AD portal employee constraints (no ID pluck).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function usingPortalEmployeeScope(callable $callback): mixed
+    {
+        $previous = self::$portalEmployeeScope;
+        self::$portalEmployeeScope = true;
+
+        try {
+            return $callback();
+        } finally {
+            self::$portalEmployeeScope = $previous;
+        }
+    }
+
     /**
      * @param  list<int>|null  $employeeIds
      */
     private static function constrainEmployeesQuery(Builder $query, ?array $employeeIds): Builder
     {
+        if (self::$portalEmployeeScope) {
+            return HrmsAdPortalAccess::constrainEmployeesQuery($query);
+        }
+
         if ($employeeIds === null) {
             return $query;
         }
@@ -47,11 +76,48 @@ final class HrmsDashboardMetrics
     }
 
     /**
+     * Scope leave/attendance rows by employeeId without materializing ID lists for AD portal.
+     *
+     * @param  list<int>|null  $employeeIds
+     */
+    private static function constrainEmployeeIdColumn(Builder $query, string $column, ?array $employeeIds): Builder
+    {
+        if (self::$portalEmployeeScope) {
+            $sub = HrmsEmployee::query()->select('hrms_employees.id');
+            HrmsAdPortalAccess::constrainEmployeesQuery($sub);
+
+            return $query->whereIn($column, $sub);
+        }
+
+        if ($employeeIds === null) {
+            return $query;
+        }
+
+        if ($employeeIds === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereIn($column, $employeeIds);
+    }
+
+    /**
      * @param  list<int>|null  $employeeIds
      */
     private static function emptyEmployeeIds(?array $employeeIds): bool
     {
+        if (self::$portalEmployeeScope) {
+            return false;
+        }
+
         return is_array($employeeIds) && $employeeIds === [];
+    }
+
+    /**
+     * @param  list<int>|null  $employeeIds
+     */
+    private static function usesEmployeeScope(?array $employeeIds): bool
+    {
+        return self::$portalEmployeeScope || $employeeIds !== null;
     }
 
     /**
@@ -108,11 +174,11 @@ final class HrmsDashboardMetrics
             ->whereDate('startDate', '<=', $today)
             ->whereDate('endDate', '>=', $today);
 
-        if ($employeeIds !== null) {
-            if ($employeeIds === []) {
+        if (self::usesEmployeeScope($employeeIds)) {
+            if (self::emptyEmployeeIds($employeeIds)) {
                 return 0;
             }
-            $query->whereIn('employeeId', $employeeIds);
+            self::constrainEmployeeIdColumn($query, 'employeeId', $employeeIds);
         }
 
         return $query->count();
@@ -340,14 +406,10 @@ final class HrmsDashboardMetrics
                 ->where('status', 'pending')
                 ->whereDate('createdAt', '>=', $from->format('Y-m-d'))
                 ->whereDate('createdAt', '<=', $to->format('Y-m-d'));
-            if ($employeeIds !== null) {
-                if ($employeeIds === []) {
-                    $pendingLeave = 0;
-                } else {
-                    $pendingLeave = $pendingQuery->whereIn('employeeId', $employeeIds)->count();
-                }
+            if (self::emptyEmployeeIds($employeeIds)) {
+                $pendingLeave = 0;
             } else {
-                $pendingLeave = $pendingQuery->count();
+                $pendingLeave = self::constrainEmployeeIdColumn($pendingQuery, 'employeeId', $employeeIds)->count();
             }
         }
 
@@ -364,12 +426,10 @@ final class HrmsDashboardMetrics
                 ->where('status', 'approved')
                 ->whereDate('startDate', '<=', $to->format('Y-m-d'))
                 ->whereDate('endDate', '>=', $from->format('Y-m-d'));
-            if ($employeeIds !== null) {
-                $onLeave = $employeeIds === []
-                    ? 0
-                    : $leaveOverlap->whereIn('employeeId', $employeeIds)->count();
+            if (self::emptyEmployeeIds($employeeIds)) {
+                $onLeave = 0;
             } else {
-                $onLeave = $leaveOverlap->count();
+                $onLeave = self::constrainEmployeeIdColumn($leaveOverlap, 'employeeId', $employeeIds)->count();
             }
         }
 
@@ -391,14 +451,11 @@ final class HrmsDashboardMetrics
     {
         $query = HrmsLeaveRequest::query()->where('status', 'pending');
 
-        if ($employeeIds !== null) {
-            if ($employeeIds === []) {
-                return 0;
-            }
-            $query->whereIn('employeeId', $employeeIds);
+        if (self::emptyEmployeeIds($employeeIds)) {
+            return 0;
         }
 
-        return $query->count();
+        return self::constrainEmployeeIdColumn($query, 'employeeId', $employeeIds)->count();
     }
 
     /**
@@ -468,9 +525,7 @@ final class HrmsDashboardMetrics
                 ->whereDate('attendanceDate', '>=', $start->format('Y-m-d'))
                 ->whereDate('attendanceDate', '<=', $end->format('Y-m-d'));
 
-            if ($employeeIds !== null) {
-                $query->whereIn('employeeId', $employeeIds);
-            }
+            self::constrainEmployeeIdColumn($query, 'employeeId', $employeeIds);
 
             $rows = $query
                 ->selectRaw("DATE_FORMAT(attendanceDate, '%Y-%m') as bucket_key")
@@ -620,9 +675,7 @@ final class HrmsDashboardMetrics
                 ->whereDate('startDate', '<=', $end->format('Y-m-d'))
                 ->whereIn('leaveTypeId', $types->pluck('id'));
 
-            if ($employeeIds !== null) {
-                $query->whereIn('employeeId', $employeeIds);
-            }
+            self::constrainEmployeeIdColumn($query, 'employeeId', $employeeIds);
 
             $groupExpr = $useDaily
                 ? "DATE_FORMAT(startDate, '%Y-%m-%d')"
@@ -721,7 +774,7 @@ final class HrmsDashboardMetrics
 
         // Restrict type legend only when the dashboard is employment-type scoped (AD-I).
         // Unrestricted viewers (Admin, Director, AD-II) see every listed employment type.
-        if ($employeeIds !== null) {
+        if (self::usesEmployeeScope($employeeIds)) {
             $allowedTypeCodes = HrmsAdPortalAccess::managedEmploymentTypeCodes();
             if ($allowedTypeCodes !== null) {
                 $typeQuery->whereIn('code', $allowedTypeCodes);
@@ -742,29 +795,16 @@ final class HrmsDashboardMetrics
             ];
         }
 
-        $scopedEmployeeIds = $employeeIds;
+        $countsQuery = self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds);
         if ($from !== null && $to !== null) {
-            $scopedEmployeeIds = self::applyEmployedDuringDateRange(
-                self::constrainEmployeesQuery(HrmsEmployee::query(), $employeeIds),
-                $from,
-                $to
-            )->pluck('id')->map(fn ($id) => (int) $id)->all();
-
-            if ($scopedEmployeeIds === []) {
-                return [
-                    'labels' => $types->map(fn ($t) => $t->chartLabel)->all(),
-                    'fullLabels' => $types->map(fn ($t) => $t->formLabel)->all(),
-                    'values' => array_fill(0, $types->count(), 0),
-                ];
-            }
+            $countsQuery = self::applyEmployedDuringDateRange($countsQuery, $from, $to);
         }
 
-        $countsQuery = self::constrainEmployeesQuery(HrmsEmployee::query(), $scopedEmployeeIds)
+        $counts = (clone $countsQuery)
             ->selectRaw('employeeTypeId, COUNT(*) as aggregate')
             ->whereIn('employeeTypeId', $types->pluck('id'))
-            ->groupBy('employeeTypeId');
-
-        $counts = $countsQuery->pluck('aggregate', 'employeeTypeId');
+            ->groupBy('employeeTypeId')
+            ->pluck('aggregate', 'employeeTypeId');
 
         $labels = [];
         $fullLabels = [];

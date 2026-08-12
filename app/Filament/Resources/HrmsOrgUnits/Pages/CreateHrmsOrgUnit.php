@@ -61,7 +61,10 @@ class CreateHrmsOrgUnit extends CreateRecord
             $this->redirectIfMissingHead();
         }
 
-        $this->data['code'] = $this->data['code'] ?? '';
+        // Prefill next sequential code (HEAD-0002, WING-0005, …) so the field is not empty.
+        $this->data['code'] = filled($this->data['code'] ?? null)
+            ? (string) $this->data['code']
+            : $this->nextOrgUnitCode();
         $this->data['parentId'] = $this->data['parentId'] ?? null;
         $this->data['branchRegionalOfficeId'] = $this->data['branchRegionalOfficeId'] ?? null;
         $this->data['cascadeWingId'] = $this->data['cascadeWingId'] ?? null;
@@ -160,10 +163,8 @@ class CreateHrmsOrgUnit extends CreateRecord
             : 'active';
         $data['isFixed'] = false;
         $data['name'] = trim((string) ($this->data['name'] ?? $data['name'] ?? ''));
-        // Always assign a sequential system code — create form code field is read-only.
-        $data['code'] = filled($this->data['code'] ?? null)
-            ? (string) $this->data['code']
-            : $this->nextOrgUnitCode();
+        // Prefer the prefilled sequence; fall back to a fresh next code if it was taken concurrently.
+        $data['code'] = $this->resolveCreateOrgUnitCode();
         $this->data['code'] = $data['code'];
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
@@ -392,6 +393,19 @@ class CreateHrmsOrgUnit extends CreateRecord
         $prefix = \App\Services\HrmsCodeGenerator::prefixForOrgLevel((string) $this->orgLevel);
 
         return \App\Services\HrmsCodeGenerator::next($prefix, 'hrms_org_units', 'code');
+    }
+
+    /**
+     * Use the prefilled code when still free; otherwise allocate the next unique sequence.
+     */
+    private function resolveCreateOrgUnitCode(): string
+    {
+        $candidate = trim((string) ($this->data['code'] ?? ''));
+        if ($candidate !== '' && ! \Illuminate\Support\Facades\DB::table('hrms_org_units')->where('code', $candidate)->exists()) {
+            return $candidate;
+        }
+
+        return $this->nextOrgUnitCode();
     }
 
     private function suggestOrgUnitCodeFromName(string $name): string

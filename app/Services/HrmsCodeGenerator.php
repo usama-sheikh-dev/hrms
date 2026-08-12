@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Shared HRMS display-code generator: PREFIX-0001, PREFIX-0002, …
+ *
+ * The $width argument is the *minimum* zero-padded length (default 4).
+ * When the sequence exceeds 9999, codes grow naturally (PREFIX-10000, …)
+ * — str_pad does not truncate — so uniqueness is preserved (no duplicates).
  */
 final class HrmsCodeGenerator
 {
@@ -36,12 +40,23 @@ final class HrmsCodeGenerator
             $seq = max(1, $max + 1);
 
             do {
-                $code = $prefix.'-'.str_pad((string) $seq, $width, '0', STR_PAD_LEFT);
+                $code = self::format($prefix, $seq, $width);
                 $seq++;
             } while (DB::table($table)->where($column, $code)->exists());
 
             return $code;
         });
+    }
+
+    /**
+     * Format PREFIX + zero-padded sequence. Width is a floor, never a cap.
+     */
+    public static function format(string $prefix, int $seq, int $width = 4): string
+    {
+        $digits = (string) max(0, $seq);
+        $padTo = max($width, strlen($digits));
+
+        return strtoupper(trim($prefix)).'-'.str_pad($digits, $padTo, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -89,7 +104,7 @@ final class HrmsCodeGenerator
                 }
 
                 $counters[$rowPrefix] = ($counters[$rowPrefix] ?? 0) + 1;
-                $code = $rowPrefix.'-'.str_pad((string) $counters[$rowPrefix], $width, '0', STR_PAD_LEFT);
+                $code = self::format($rowPrefix, $counters[$rowPrefix], $width);
                 DB::table($table)->where($idColumn, $row->{$idColumn})->update([$column => $code]);
             }
 

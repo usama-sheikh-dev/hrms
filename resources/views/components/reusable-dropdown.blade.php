@@ -127,7 +127,7 @@
                 </li>
             </template>
             <template x-if="filteredOptions.length === 0">
-                <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center">No options found</li>
+                <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center" x-text="emptyOptionsLabel()"></li>
             </template>
         </ul>
     </div>

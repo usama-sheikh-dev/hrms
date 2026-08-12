@@ -69,4 +69,61 @@ class HrmsAttendance extends Model
 
         return (string) ($this->attendanceType()->value('name') ?? '—');
     }
+
+    /** Sheet designation with live employee fallback for older rows. */
+    public function displayDesignation(): string
+    {
+        $title = trim((string) ($this->employeeTitle ?? ''));
+        if ($title !== '') {
+            return $title;
+        }
+
+        $employee = $this->employee;
+        if (! $employee) {
+            return '';
+        }
+
+        if (! $employee->relationLoaded('designation')) {
+            $employee->loadMissing('designation:id,name');
+        }
+
+        return trim((string) ($employee->designation?->name ?? ''));
+    }
+
+    /** Sheet wing/placement with live employee fallback for older rows. */
+    public function displayWing(): string
+    {
+        $wing = trim((string) ($this->wing ?? ''));
+        if ($wing !== '') {
+            return $wing;
+        }
+
+        $employee = $this->employee;
+        if (! $employee) {
+            return '';
+        }
+
+        $employee->loadMissing([
+            'orgWing:id,name',
+            'orgSection:id,name',
+            'orgRegionalOffice:id,name',
+            'orgSubOffice:id,name',
+            'orgHead:id,name',
+        ]);
+
+        foreach ([
+            $employee->orgWing?->name,
+            $employee->orgSection?->name,
+            $employee->orgRegionalOffice?->name,
+            $employee->orgSubOffice?->name,
+            $employee->orgHead?->name,
+        ] as $label) {
+            $label = trim((string) ($label ?? ''));
+            if ($label !== '') {
+                return $label;
+            }
+        }
+
+        return '';
+    }
 }

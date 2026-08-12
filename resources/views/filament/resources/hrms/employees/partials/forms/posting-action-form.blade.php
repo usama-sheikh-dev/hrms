@@ -134,7 +134,13 @@
         @endif
 
         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
-            <div wire:key="posting-wing-{{ $officeScope }}-{{ $roId }}-{{ $soId }}-{{ $designationId }}" class="{{ $twoCol }}">
+            <div
+                wire:key="posting-wing-{{ $officeScope }}-{{ $roId }}-{{ $soId }}-{{ $designationId }}"
+                class="{{ $twoCol }} relative"
+                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
+                wire:target="postingForm.officeScope, postingForm.orgRegionalOfficeId, postingForm.orgSubOfficeId, postingForm.designationId"
+            >
+                <x-hrms.field-loading-overlay wireTarget="postingForm.officeScope, postingForm.orgRegionalOfficeId, postingForm.orgSubOfficeId, postingForm.designationId" />
                 <x-hrms.form-select-field
                     wireModel="postingForm.orgWingId"
                     :label="__('Wing')"
@@ -150,7 +156,13 @@
         @endif
 
         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
-            <div wire:key="posting-section-{{ $wingId }}-{{ $designationId }}" class="{{ $twoCol }}">
+            <div
+                wire:key="posting-section-{{ $wingId }}-{{ $designationId }}"
+                class="{{ $twoCol }} relative"
+                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
+                wire:target="postingForm.orgWingId, postingForm.designationId"
+            >
+                <x-hrms.field-loading-overlay wireTarget="postingForm.orgWingId, postingForm.designationId" />
                 <x-hrms.form-select-field
                     wireModel="postingForm.orgSectionId"
                     :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION])"
@@ -166,7 +178,13 @@
         @endif
 
         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
-            <div wire:key="posting-ss1-{{ $sectionId }}-{{ $designationId }}" class="{{ $twoCol }}">
+            <div
+                wire:key="posting-ss1-{{ $sectionId }}-{{ $designationId }}"
+                class="{{ $twoCol }} relative"
+                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
+                wire:target="postingForm.orgSectionId, postingForm.designationId"
+            >
+                <x-hrms.field-loading-overlay wireTarget="postingForm.orgSectionId, postingForm.designationId" />
                 <x-hrms.form-select-field
                     wireModel="postingForm.orgSubSection1Id"
                     :label="__('Deputy Director')"
@@ -182,7 +200,13 @@
         @endif
 
         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
-            <div wire:key="posting-ss2-{{ $ss1Id }}-{{ $designationId }}" class="{{ $twoCol }}">
+            <div
+                wire:key="posting-ss2-{{ $ss1Id }}-{{ $designationId }}"
+                class="{{ $twoCol }} relative"
+                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
+                wire:target="postingForm.orgSubSection1Id, postingForm.designationId"
+            >
+                <x-hrms.field-loading-overlay wireTarget="postingForm.orgSubSection1Id, postingForm.designationId" />
                 <x-hrms.form-select-field
                     wireModel="postingForm.orgSubSection2Id"
                     :label="__('Assistant Director')"

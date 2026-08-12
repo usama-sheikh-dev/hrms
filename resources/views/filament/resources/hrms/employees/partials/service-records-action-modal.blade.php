@@ -20,6 +20,11 @@
 <div class="flex justify-end gap-2 mt-4">
     @unless($inline ?? false)
         <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-        <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveServiceRecordsAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+        <x-reusable-livewire-save-button
+            wireTarget="saveServiceRecordsAction"
+            :text="__('Save')"
+            :loadingText="__('Saving…')"
+            icon="ri-save-line"
+        />
     @endunless
 </div>

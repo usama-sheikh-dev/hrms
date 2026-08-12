@@ -20,14 +20,16 @@
             />
 
             <div class="box">
-                @include('filament.pages.ess.partials.ess-attendance-report-filters', [
-                    'boxTitle' => $this->attendanceViewTab === MyHrmsAttendance::TAB_DAILY
-                        ? __('Daily attendance')
-                        : __('Monthly summary'),
-                    'activeTab' => $this->attendanceViewTab,
-                    'statusOptions' => $statusOptions,
-                    'showReset' => $showFiltersReset,
-                ])
+                <div wire:key="ess-attendance-filters-{{ $this->attendanceViewTab }}">
+                    @include('filament.pages.ess.partials.ess-attendance-report-filters', [
+                        'boxTitle' => $this->attendanceViewTab === MyHrmsAttendance::TAB_DAILY
+                            ? __('Daily attendance')
+                            : __('Monthly summary'),
+                        'activeTab' => $this->attendanceViewTab,
+                        'statusOptions' => $statusOptions,
+                        'showReset' => $showFiltersReset,
+                    ])
+                </div>
 
                 <div class="box-body border-t border-slate-100" wire:key="ess-attendance-view-{{ $this->attendanceViewTab }}">
                     @if($this->attendanceViewTab === MyHrmsAttendance::TAB_DAILY)
@@ -42,4 +44,5 @@
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
     <x-hrms.flatpickr-date-init />
+    <x-hrms.list-filter-month-init />
 </div>

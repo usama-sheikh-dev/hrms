@@ -14,10 +14,10 @@ class HrmsChargeTypesSeeder extends Seeder
      * @var list<array{code: string, name: string, positionRule: string, sortOrder: int}>
      */
     public const TYPES = [
-        ['code' => 'additional_charge', 'name' => 'Additional Charge', 'positionRule' => 'current', 'sortOrder' => 1],
-        ['code' => 'current_charge', 'name' => 'Current Charge', 'positionRule' => 'one_up', 'sortOrder' => 2],
-        ['code' => 'acting_charge', 'name' => 'Acting Charge', 'positionRule' => 'one_up', 'sortOrder' => 3],
-        ['code' => 'look_after_charge', 'name' => 'Look After Charge', 'positionRule' => 'one_up', 'sortOrder' => 4],
+        ['code' => 'additional_charge', 'name' => 'Additional Charge', 'positionRule' => 'current_and_one_up', 'sortOrder' => 1],
+        ['code' => 'current_charge', 'name' => 'Current Charge', 'positionRule' => 'current', 'sortOrder' => 2],
+        ['code' => 'acting_charge', 'name' => 'Acting Charge', 'positionRule' => 'current', 'sortOrder' => 3],
+        ['code' => 'look_after_charge', 'name' => 'Look After Charge', 'positionRule' => 'current', 'sortOrder' => 4],
     ];
 
     public function run(): void

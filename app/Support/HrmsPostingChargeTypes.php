@@ -76,26 +76,33 @@ final class HrmsPostingChargeTypes
     {
         $rule = HrmsChargeType::positionRuleFor($chargeType);
         if ($rule !== null) {
-            return $rule === HrmsChargeType::POSITION_CURRENT;
+            return in_array($rule, [
+                HrmsChargeType::POSITION_CURRENT,
+                HrmsChargeType::POSITION_CURRENT_AND_ONE_UP,
+            ], true);
         }
 
-        return $chargeType === self::ADDITIONAL;
+        // Fallback: Additional = current + one-up; Current / Acting / Look After = current only.
+        return filled($chargeType);
     }
 
     public static function usesOneUpDesignation(?string $chargeType): bool
     {
         $rule = HrmsChargeType::positionRuleFor($chargeType);
         if ($rule !== null) {
-            return $rule === HrmsChargeType::POSITION_ONE_UP;
+            return in_array($rule, [
+                HrmsChargeType::POSITION_ONE_UP,
+                HrmsChargeType::POSITION_CURRENT_AND_ONE_UP,
+            ], true);
         }
 
-        return in_array($chargeType, [self::CURRENT, self::ACTING, self::LOOK_AFTER], true);
+        return $chargeType === self::ADDITIONAL;
     }
 
     /**
      * Designation choices for Extension → Type of Charge.
-     * Additional Charge: current + one level up.
-     * Other charge types: one level up only.
+     * Additional Charge: current designation + one hierarchy step up (single preferred title).
+     * Current / Acting / Look After: current designation only.
      *
      * @return list<array{id: string, name: string}>
      */
@@ -128,15 +135,63 @@ final class HrmsPostingChargeTypes
             ];
         };
 
-        if ($chargeType === self::ADDITIONAL) {
+        if (self::usesCurrentDesignation($chargeType)) {
             $push(self::resolveCurrentDesignation($employee));
         }
 
-        foreach (self::oneUpDesignations($employee) as $designation) {
-            $push($designation);
+        if (self::usesOneUpDesignation($chargeType)) {
+            $push(self::preferredOneUpDesignation($employee));
         }
 
         return $options;
+    }
+
+    /**
+     * Single next-higher designation for charge dropdowns.
+     * Prefers the generic parent role title (e.g. "Deputy Director") over wing-specific variants.
+     */
+    public static function preferredOneUpDesignation(HrmsEmployee $employee): ?HrmsDesignation
+    {
+        $candidates = self::oneUpDesignations($employee);
+        if ($candidates === []) {
+            return null;
+        }
+
+        if (count($candidates) === 1) {
+            return $candidates[0];
+        }
+
+        $parentTitles = [];
+        foreach (self::roleCodesToTryForOneUp($employee) as $roleCode) {
+            $parentCode = HrmsNavttcRoleLevels::parentRoleCode($roleCode);
+            if (! filled($parentCode)) {
+                continue;
+            }
+            $title = mb_strtolower(trim((string) (HrmsNavttcRoleLevels::get($parentCode)['title'] ?? '')));
+            if ($title !== '' && ! in_array($title, $parentTitles, true)) {
+                $parentTitles[] = $title;
+            }
+        }
+
+        foreach ($parentTitles as $titleLower) {
+            foreach ($candidates as $designation) {
+                if (mb_strtolower(trim((string) $designation->name)) === $titleLower) {
+                    return $designation;
+                }
+            }
+        }
+
+        usort($candidates, static function (HrmsDesignation $a, HrmsDesignation $b): int {
+            $aParen = str_contains((string) $a->name, '(');
+            $bParen = str_contains((string) $b->name, '(');
+            if ($aParen !== $bParen) {
+                return $aParen ? 1 : -1;
+            }
+
+            return strlen(trim((string) $a->name)) <=> strlen(trim((string) $b->name));
+        });
+
+        return $candidates[0] ?? null;
     }
 
     /**
@@ -363,7 +418,7 @@ final class HrmsPostingChargeTypes
     }
 
     /**
-     * Prefer first matching option for the charge type (current for Additional, else one-up).
+     * Prefer first matching option for the charge type (current designation when present).
      */
     public static function resolvePositionDesignation(HrmsEmployee $employee, ?string $chargeType): ?HrmsDesignation
     {

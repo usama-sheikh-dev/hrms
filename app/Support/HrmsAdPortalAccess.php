@@ -328,20 +328,36 @@ final class HrmsAdPortalAccess
     }
 
     /**
+     * Whether dashboard KPIs should apply AD portal employee constraints without plucking IDs.
+     * AD-II mirrors Admin (false). AD-I stays employment-type scoped (true).
+     */
+    public static function dashboardUsesPortalEmployeeScope(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user || ! self::isAssistantDirector($user)) {
+            return false;
+        }
+
+        // AD-II owns Attendance + Leave for the whole workforce — dashboard KPIs match Admin.
+        if (self::isAdII($user) && ! self::isAdI($user)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Employee ids for dashboard workforce cards (Employees, Gender, By Type, Leave/Attendance trends).
      * AD-II mirrors Admin (null = unrestricted). AD-I stays employment-type scoped.
+     *
+     * Prefer {@see dashboardUsesPortalEmployeeScope()} + {@see HrmsDashboardMetrics::usingPortalEmployeeScope()}
+     * on the Dashboard so large ID arrays are never materialized.
      *
      * @return list<int>|null null = unrestricted
      */
     public static function scopedEmployeeIdsForDashboard(?User $user = null): ?array
     {
-        $user = self::user($user);
-        if (! $user || ! self::isAssistantDirector($user)) {
-            return null;
-        }
-
-        // AD-II owns Attendance + Leave for the whole workforce — dashboard KPIs match Admin.
-        if (self::isAdII($user) && ! self::isAdI($user)) {
+        if (! self::dashboardUsesPortalEmployeeScope($user)) {
             return null;
         }
 
