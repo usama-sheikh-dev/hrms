@@ -159,15 +159,23 @@
         @endunless
         <button
             type="button"
-            class="ti-btn ti-btn-primary btn-wave"
+            class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center"
             wire:click="saveDocumentsAction"
             wire:loading.attr="disabled"
+            wire:loading.class="opacity-70 cursor-wait"
             wire:target="saveDocumentsAction"
             x-bind:disabled="isUploading"
             x-bind:class="{ 'pointer-events-none opacity-60': isUploading }"
         >
-            <span wire:loading.remove wire:target="saveDocumentsAction">{{ __('Save') }}</span>
-            <span wire:loading wire:target="saveDocumentsAction">{{ __('Saving…') }}</span>
+            <span wire:loading.remove wire:target="saveDocumentsAction" class="inline-flex items-center">
+                <i class="ri-save-line me-1" aria-hidden="true"></i>{{ __('Save') }}
+            </span>
+            <span wire:loading wire:target="saveDocumentsAction" class="inline-flex items-center">
+                <span class="loading me-2">
+                    <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
+                </span>
+                <span>{{ __('Saving…') }}</span>
+            </span>
         </button>
     </div>
 </div>

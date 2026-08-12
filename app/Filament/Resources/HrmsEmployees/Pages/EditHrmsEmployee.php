@@ -24,6 +24,7 @@ use App\Support\HrmsEmployeeViewData;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsValidationAttributes;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
 use App\Support\HrmsEmployeeTypeTerms;
@@ -194,199 +195,13 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Human-readable labels for `data.*` validation (no "data." prefix in error messages).
+     * Human-readable labels for nested validation keys (no "data." / form prefixes).
      *
      * @return array<string, string>
      */
     protected function validationAttributes(): array
     {
-        return array_merge([
-            'data.fullName' => __('Full Name'),
-            'data.fatherName' => __("Father's name"),
-            'data.maritalStatus' => __('Marital status'),
-            'data.spouseName' => __('Spouse Name'),
-            'data.spouseInService' => __('Whether spouse is in-service'),
-            'data.spouseDepartment' => __('Name of department with city'),
-            'data.email' => __('Email Address (Personal)'),
-            'data.officialEmail' => __('Email Address (Official)'),
-            'data.phone' => __('Mobile Number'),
-            'data.officePhone' => __('Office Phone No.'),
-            'data.emergencyContactNumber' => __('Emergency contact number'),
-            'data.emergencyContactName' => __('Emergency contact name'),
-            'data.emergencyContactRelationship' => __('Relationship'),
-            'data.dualNationality' => __('Dual Nationality'),
-            'data.dualNationalityCountry' => __('Name of the Country'),
-            'data.cnic' => __('CNIC No.'),
-            'data.passportNo' => __('Passport No.'),
-            'data.dateOfBirth' => __('Date of Birth'),
-            'data.domicileProvinceId' => __('Domicile (Province)'),
-            'data.domicileDistrictId' => __('Domicile (District)'),
-            'data.placeOfBirth' => __('Place of Birth'),
-            'data.gender' => __('Gender'),
-            'data.bloodGroup' => __('Blood group'),
-            'data.profilePhoto' => __('Profile photo'),
-            'data.chronicDisease' => __('Chronic Disease'),
-            'data.address' => __('Residential/Postal Address'),
-            'data.permanentAddress' => __('Permanent Address'),
-            'data.bankBranchName' => __('Bank / Branch Name'),
-            'data.accountNumberIban' => __('Account Number (IBAN)'),
-            'data.accountTitle' => __('Title of Account'),
-            'data.employeeTypeId' => __('Type of Employment'),
-            'data.projectId' => __('Project Name'),
-            'data.designationId' => __('Designation'),
-            'data.payScaleGrade' => __('Pay Scale Grade'),
-            'data.joiningDate' => __('Joining Date'),
-            'data.governmentServiceEntryDate' => __('Date of Entry into Government Service'),
-            'data.quotaId' => __('Quota'),
-            'data.initialDeputationPeriodYears' => __('Initial deputation period'),
-            'data.firstTimePostingInNavttc' => __('First time posting in NAVTTC'),
-            'data.deputationTermNumber' => __('Deputation term'),
-            'data.deputationFileNo' => __('File No.'),
-            'data.initialContractPeriodMonths' => __('Initial contract period'),
-            'data.contractScheme' => __('Contract scheme'),
-        ], $this->employeeModuleValidationAttributes());
-    }
-
-    /**
-     * Clean labels for nested module form fields (avoids "extension form.charge period").
-     *
-     * @return array<string, string>
-     */
-    protected function employeeModuleValidationAttributes(): array
-    {
-        return [
-            // Extension
-            'extensionForm.deputationExtensionYears' => __('Extension period (years)'),
-            'extensionForm.deputationExtendedFrom' => __('Extended from'),
-            'extensionForm.deputationExpiryDate' => __('Date of Expiry'),
-            'extensionForm.contractExtensionMonths' => __('Extension period (months)'),
-            'extensionForm.contractExtendedFrom' => __('Extended from'),
-            'extensionForm.contractExpiryDate' => __('Date of Expiry'),
-            'extensionForm.resourcePersonTermDays' => __('Further term (days)'),
-            'extensionForm.resourcePersonExtendedFrom' => __('Extended from'),
-            'extensionForm.resourcePersonExpiryDate' => __('Date of Expiry'),
-            'extensionForm.chargeType' => __('Type of Charge'),
-            'extensionForm.chargeDesignationId' => __('Designation'),
-            'extensionForm.chargePeriod' => __('Charge Period'),
-            'extensionForm.chargePeriodFrom' => __('Period from'),
-            'extensionForm.chargePeriodTo' => __('Period To'),
-            'extensionForm.chargeDuration' => __('Duration'),
-
-            // Posting
-            'postingForm.employeeTypeId' => __('Type of Employment'),
-            'postingForm.projectId' => __('Project'),
-            'postingForm.designationId' => __('Designation'),
-            'postingForm.officeScope' => __('Office Type / Place of Posting'),
-            'postingForm.orgRegionalOfficeId' => __('Regional Office'),
-            'postingForm.orgSubOfficeId' => __('Sub Office'),
-            'postingForm.orgWingId' => __('Wing'),
-            'postingForm.orgSectionId' => __('Section'),
-            'postingForm.orgSubSection1Id' => __('Sub Section 1'),
-            'postingForm.orgSubSection2Id' => __('Sub Section 2'),
-            'postingForm.dateFrom' => __('Period From'),
-            'postingForm.dateTo' => __('Period To'),
-            'postingForm.duration' => __('Duration'),
-            'postingForm.timeScaleEnabled' => __('Time scale'),
-            'postingForm.timeScaleBps' => __('Time scale BPS'),
-            'postingForm.timeScaleDate' => __('Time scale date'),
-            'postingForm.remarks' => __('Description'),
-
-            // Transfer
-            'transferForm.fromOfficeScope' => __('From office type'),
-            'transferForm.toOfficeScope' => __('To office type'),
-            'transferForm.fromDesignationId' => __('From designation'),
-            'transferForm.toDesignationId' => __('To designation'),
-            'transferForm.orderNumber' => __('Order number'),
-            'transferForm.orderDate' => __('Order date'),
-            'transferForm.effectiveDate' => __('Effective date'),
-            'transferForm.reason' => __('Reason'),
-            'transferForm.status' => __('Status'),
-            'transferForm.remarks' => __('Remarks'),
-            'transferForm.toOrgWingId' => __('To placement'),
-
-            // Service records
-            'serviceRecordRows.*.sanctionedDesignation' => __('Designation'),
-            'serviceRecordRows.*.workingAsDesignation' => __('Working as'),
-            'serviceRecordRows.*.dateFrom' => __('From'),
-            'serviceRecordRows.*.dateTo' => __('To'),
-
-            // Disciplinary
-            'disciplinaryForm.penaltyType' => __('Penalty type'),
-            'disciplinaryForm.penalty' => __('Penalty'),
-            'disciplinaryForm.dateOfPenalty' => __('Date of penalty'),
-            'disciplinaryForm.authority' => __('Authority'),
-            'disciplinaryForm.remarks' => __('Remarks'),
-
-            // Deputation
-            'deputationForm.parentOffice' => __('Parent office'),
-            'deputationForm.parentOfficeDesignation' => __('Parent office designation'),
-            'deputationForm.parentOfficePayScale' => __('Parent office pay scale'),
-            'deputationForm.occupationalGroupCtp' => __('Occupational group / CTP'),
-            'deputationForm.dateOfEntryIntoGovtService' => __('Date of entry into govt service'),
-            'deputationForm.dateOfSuperannuation' => __('Date of superannuation'),
-            'deputationForm.initialDeputationPeriodYears' => __('Initial deputation period'),
-            'deputationForm.dateOfJoiningInNavttc' => __('Date of joining in NAVTTC'),
-            'deputationForm.extendedWithEffectFrom' => __('Extended with effect from'),
-            'deputationForm.dateOfExpiryOfDeputation' => __('Date of expiry of deputation'),
-            'deputationForm.deputationAgainstDesignationId' => __('Deputation against designation'),
-            'deputationForm.fileNo' => __('File No.'),
-            'deputationForm.remarks' => __('Remarks'),
-
-            // Training
-            'trainingForm.title' => __('Training title'),
-            'trainingForm.locationType' => __('Location type'),
-            'trainingForm.organizedBy' => __('Organized by'),
-            'trainingForm.countryCity' => __('Country / City'),
-            'trainingForm.dateFrom' => __('From'),
-            'trainingForm.dateTo' => __('To'),
-
-            // Education
-            'educationForm.qualificationId' => __('Qualification'),
-            'educationForm.degreeName' => __('Degree name'),
-            'educationForm.specialization' => __('Specialization'),
-            'educationForm.technicalQualification' => __('Technical qualification'),
-
-            // Death case
-            'deathCaseForm.dateOfDeath' => __('Date of death'),
-            'deathCaseForm.placeOfDeath' => __('Place of death'),
-            'deathCaseForm.causeOfDeath' => __('Cause of death'),
-            'deathCaseForm.deathCertificateNo' => __('Death certificate no.'),
-            'deathCaseForm.intimationDate' => __('Intimation date'),
-            'deathCaseForm.nextOfKinName' => __('Next of kin name'),
-            'deathCaseForm.nextOfKinRelation' => __('Next of kin relation'),
-            'deathCaseForm.nextOfKinContact' => __('Next of kin contact'),
-            'deathCaseForm.remarks' => __('Remarks'),
-
-            // House requisition
-            'houseRequisitionForm.typeOfAccommodation' => __('Type of accommodation'),
-            'houseRequisitionForm.remainingPeriodOfDeputationService' => __('Remaining period of deputation/service'),
-            'houseRequisitionForm.accommodationAllottedBy' => __('Accommodation allotted by'),
-            'houseRequisitionForm.allottedAccommodationAddress' => __('Allotted accommodation address'),
-            'houseRequisitionForm.standardRentRatePerMonth' => __('Standard rent rate per month'),
-            'houseRequisitionForm.paidFromDate' => __('Paid from'),
-            'houseRequisitionForm.paidToDate' => __('Paid to'),
-            'houseRequisitionForm.hiringType' => __('Hiring type'),
-            'houseRequisitionForm.nameOfOwner' => __('Name of owner'),
-            'houseRequisitionForm.hiredHouseAddress' => __('Hired house address'),
-            'houseRequisitionForm.periodOfLeaseAgreementYears' => __('Period of lease agreement'),
-            'houseRequisitionForm.startDateOfLeaseAgreement' => __('Start date of lease'),
-            'houseRequisitionForm.endDateOfLeaseAgreement' => __('End date of lease'),
-            'houseRequisitionForm.hiringRate' => __('Hiring rate'),
-            'houseRequisitionForm.hiringPaidFromDate' => __('Hiring paid from'),
-            'houseRequisitionForm.hiringPaidToDate' => __('Hiring paid to'),
-            'houseRequisitionForm.amountPaidForThePeriod' => __('Amount paid for the period'),
-
-            // Medical reimbursement
-            'medicalReimbursementForm.reimbursementAmount' => __('Reimbursement amount'),
-            'medicalReimbursementForm.dateOfSanction' => __('Date of sanction'),
-            'medicalReimbursementForm.natureOfTreatment' => __('Nature of treatment'),
-
-            // Family members
-            'familyMembers.*.name' => __('Family member name'),
-            'familyMembers.*.relationship' => __('Relationship'),
-            'familyMembers.*.dateOfBirth' => __('Date of birth'),
-            'familyMembers.*.cnic' => __('CNIC'),
-        ];
+        return HrmsValidationAttributes::all();
     }
 
     public function updatedDataDomicileProvinceId(mixed $value): void
@@ -429,7 +244,7 @@ class EditHrmsEmployee extends EditRecord
         $set('payScaleGrade', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
-        $set('joiningDate', null);
+        // Keep joiningDate so Deputation/Contract completion can sync if already entered.
         $set('previousDepartmentName', null);
         $set('previousDesignationWithBps', null);
         $set('initialDeputationPeriodYears', null);
@@ -448,6 +263,7 @@ class EditHrmsEmployee extends EditRecord
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
             $set('initialDeputationPeriodYears', 3);
+            $set('firstTimePostingInNavttc', 'yes');
             HrmsEmployeeForm::syncDeputationDates($set, $get);
         }
 

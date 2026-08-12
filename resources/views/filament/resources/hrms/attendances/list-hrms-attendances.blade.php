@@ -78,13 +78,15 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box relative" id="attendances-box">
-                        @include('filament.resources.hrms.attendances.partials.attendance-list-filters', [
-                            'boxTitle' => $listBoxTitle,
-                            'activeTab' => $this->attendanceViewTab,
-                            'statusOptions' => $statusOptions,
-                            'showReset' => $showFiltersReset,
-                            'showExport' => true,
-                        ])
+                        <div wire:key="attendance-list-filters-{{ $this->attendanceViewTab }}">
+                            @include('filament.resources.hrms.attendances.partials.attendance-list-filters', [
+                                'boxTitle' => $listBoxTitle,
+                                'activeTab' => $this->attendanceViewTab,
+                                'statusOptions' => $statusOptions,
+                                'showReset' => $showFiltersReset,
+                                'showExport' => true,
+                            ])
+                        </div>
 
                         <div class="box-body" id="hrms-attendances-list-box-body" wire:key="attendance-view-{{ $this->attendanceViewTab }}">
                             @if($isDaily)
@@ -127,4 +129,5 @@
     @include('filament.resources.hrms.attendances.partials.attendance-import-modal')
     @include('filament.resources.hrms.partials.livewire-page-tail')
     <x-hrms.flatpickr-date-init />
+    <x-hrms.list-filter-month-init />
 </div>

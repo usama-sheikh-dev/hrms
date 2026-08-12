@@ -160,7 +160,15 @@ trait ManagesHrmsAttendanceReportTabs
      */
     public function getDailyRecords(): LengthAwarePaginator
     {
-        $query = $this->applyDailyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee']));
+        $query = $this->applyDailyTabFilters(HrmsAttendance::query()->with([
+            'attendanceType',
+            'employee.designation:id,name',
+            'employee.orgWing:id,name',
+            'employee.orgSection:id,name',
+            'employee.orgRegionalOffice:id,name',
+            'employee.orgSubOffice:id,name',
+            'employee.orgHead:id,name',
+        ]));
 
         $this->applySheetAttendanceSort($query);
 
@@ -172,7 +180,15 @@ trait ManagesHrmsAttendanceReportTabs
      */
     public function getMonthlyRecords(): LengthAwarePaginator
     {
-        $query = $this->applyMonthlyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee']));
+        $query = $this->applyMonthlyTabFilters(HrmsAttendance::query()->with([
+            'attendanceType',
+            'employee.designation:id,name',
+            'employee.orgWing:id,name',
+            'employee.orgSection:id,name',
+            'employee.orgRegionalOffice:id,name',
+            'employee.orgSubOffice:id,name',
+            'employee.orgHead:id,name',
+        ]));
 
         $this->applySheetAttendanceSort($query);
 
@@ -230,7 +246,15 @@ trait ManagesHrmsAttendanceReportTabs
         $suffix = $day ?? 'all';
 
         return $this->exportSheetCsv(
-            $this->applyDailyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee'])),
+            $this->applyDailyTabFilters(HrmsAttendance::query()->with([
+                'attendanceType',
+                'employee.designation:id,name',
+                'employee.orgWing:id,name',
+                'employee.orgSection:id,name',
+                'employee.orgRegionalOffice:id,name',
+                'employee.orgSubOffice:id,name',
+                'employee.orgHead:id,name',
+            ])),
             'attendance-records-'.$suffix.'.csv',
         );
     }
@@ -244,7 +268,15 @@ trait ManagesHrmsAttendanceReportTabs
         }
 
         return $this->exportSheetCsv(
-            $this->applyMonthlyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee'])),
+            $this->applyMonthlyTabFilters(HrmsAttendance::query()->with([
+                'attendanceType',
+                'employee.designation:id,name',
+                'employee.orgWing:id,name',
+                'employee.orgSection:id,name',
+                'employee.orgRegionalOffice:id,name',
+                'employee.orgSubOffice:id,name',
+                'employee.orgHead:id,name',
+            ])),
             'attendance-records-'.$suffix.'.csv',
         );
     }
@@ -263,7 +295,7 @@ trait ManagesHrmsAttendanceReportTabs
 
         return $this->streamAttendanceCsv(
             $filename,
-            ['Name', 'Title', 'Wing', 'Date', 'Status', 'In', 'Out'],
+            ['Name', 'Designation', 'Wing', 'Date', 'Status', 'In', 'Out'],
             $data,
         );
     }
@@ -275,8 +307,8 @@ trait ManagesHrmsAttendanceReportTabs
     {
         return [
             $row->employeeName ?? $row->employee?->full_name ?? '',
-            $row->employeeTitle ?? '',
-            $row->wing ?? '',
+            $row->displayDesignation(),
+            $row->displayWing(),
             $row->attendanceDate?->format('d/m/Y') ?? (string) $row->attendanceDate,
             $row->statusLabel(),
             $row->checkInTime ? $this->formatTimeForExport((string) $row->checkInTime) : '',

@@ -70,9 +70,12 @@
     @unless($inline)
         <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
     @endunless
-    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveEducationAction" wire:loading.attr="disabled">
-        {{ $isEditing ? __('Update education') : __('Save education') }}
-    </button>
+    <x-reusable-livewire-save-button
+        wireTarget="saveEducationAction"
+        :text="$isEditing ? __('Update education') : __('Save education')"
+        :loadingText="__('Saving…')"
+        icon="ri-save-line"
+    />
 </div>
 
 @php

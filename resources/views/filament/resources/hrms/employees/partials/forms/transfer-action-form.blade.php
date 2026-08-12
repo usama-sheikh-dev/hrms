@@ -5,7 +5,9 @@
     }
     if (! $transferEmployee && filled($this->actionEmployeeId ?? null)) {
         $transferEmployee = \App\Models\HrmsEmployee::query()
-            ->with(\App\Models\HrmsEmployeeTransfer::relationNames())
+            ->with([
+                'transfers' => fn ($q) => $q->with(\App\Models\HrmsEmployeeTransfer::relationNames()),
+            ])
             ->find((int) $this->actionEmployeeId);
     }
     if ($transferEmployee && ! $transferEmployee->relationLoaded('transfers')) {

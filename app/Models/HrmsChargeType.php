@@ -20,6 +20,9 @@ class HrmsChargeType extends Model
 
     public const POSITION_ONE_UP = 'one_up';
 
+    /** Current designation plus one level higher (Additional Charge). */
+    public const POSITION_CURRENT_AND_ONE_UP = 'current_and_one_up';
+
     protected $fillable = [
         'code',
         'name',

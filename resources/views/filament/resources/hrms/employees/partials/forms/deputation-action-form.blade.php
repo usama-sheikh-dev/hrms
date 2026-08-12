@@ -122,7 +122,10 @@
     />
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Extended with effect from') }}</label>
-        <input type="text" wire:model.live="deputationForm.extendedWithEffectFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+        <input type="text" wire:model.live="deputationForm.extendedWithEffectFrom" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.extendedWithEffectFrom') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+        @error('deputationForm.extendedWithEffectFrom')
+            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+        @enderror
     </div>
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Date of Expiry of deputation period') }}</label>
