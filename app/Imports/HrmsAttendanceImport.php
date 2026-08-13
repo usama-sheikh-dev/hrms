@@ -6,16 +6,21 @@ namespace App\Imports;
 
 use App\Services\Hrms\HrmsAttendanceService;
 use App\Support\HrmsAttendanceStatuses;
+use App\Support\HrmsStreamingSpreadsheetReader;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
-use Maatwebsite\Excel\Concerns\ToCollection;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
-final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
+final class HrmsAttendanceImport
 {
-    private const MAX_ROWS = 5000;
+    private const MAX_ROWS = 50000;
+
+    private const CHUNK_SIZE = 250;
+
+    private int $seenRows = 0;
+
+    private bool $stopped = false;
 
     /** @var list<string> */
     public const REQUIRED_HEADERS = ['Name', 'Date'];
@@ -31,70 +36,90 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
         private readonly ?int $markedByLoginId,
     ) {}
 
-    public function collection(Collection $rows): void
+    public function importFromFile(string $path, string $extension): void
     {
-        if ($rows->isEmpty()) {
-            $this->result->errors[] = __('The spreadsheet has no data rows. Download the sample template and add at least one attendance row.');
-
-            return;
-        }
-
-        $headerError = $this->validateHeadingRow($rows);
-        if ($headerError !== null) {
-            $this->result->errors[] = $headerError;
-
-            return;
-        }
-
-        if ($rows->count() > self::MAX_ROWS) {
-            $this->result->errors[] = __('Maximum :max data rows allowed per import.', ['max' => self::MAX_ROWS]);
-
-            return;
-        }
-
+        $headerKeys = null;
+        $chunk = [];
         $service = app(HrmsAttendanceService::class);
 
-        foreach ($rows as $index => $row) {
-            $rowNumber = $index + 2;
-            if (! $row instanceof Collection) {
-                $row = collect($row);
+        foreach (HrmsStreamingSpreadsheetReader::rows($path, $extension) as $cells) {
+            if ($this->stopped) {
+                break;
+            }
+
+            if ($headerKeys === null) {
+                $headerKeys = $this->normalizeHeaderKeys($cells);
+                $headerError = $this->validateHeaderKeys($headerKeys);
+                if ($headerError !== null) {
+                    $this->result->errors[] = $headerError;
+                    $this->stopped = true;
+
+                    return;
+                }
+
+                continue;
+            }
+
+            $this->seenRows++;
+            $rowNumber = $this->seenRows + 1;
+
+            if ($this->seenRows > self::MAX_ROWS) {
+                $this->result->errors[] = __('Maximum :max data rows allowed per import. Split the sheet into smaller files and import again.', ['max' => self::MAX_ROWS]);
+                $this->stopped = true;
+                break;
             }
 
             try {
-                $payload = $this->rowToPayload($row);
-                if ($payload === null) {
-                    continue;
+                $payload = $this->rowToPayload($this->assocRow($headerKeys, $cells));
+                if ($payload !== null) {
+                    $chunk[] = $payload;
                 }
-                $service->importSheetRow($payload, $this->markedByLoginId);
-                $this->result->imported++;
             } catch (\Throwable $e) {
                 $this->result->errors[] = __('Row :row: :error', [
                     'row' => $rowNumber,
                     'error' => $e->getMessage(),
                 ]);
             }
+
+            if (count($chunk) >= self::CHUNK_SIZE) {
+                $service->importSheetRows($chunk, $this->markedByLoginId);
+                $this->result->imported += count($chunk);
+                $chunk = [];
+                gc_collect_cycles();
+            }
+        }
+
+        if ($chunk !== []) {
+            $service->importSheetRows($chunk, $this->markedByLoginId);
+            $this->result->imported += count($chunk);
+            $chunk = [];
         }
 
         if ($this->result->imported === 0 && $this->result->errors === []) {
-            $this->result->errors[] = __('No rows were imported. Add data rows or check that Name and Date are filled.');
+            $this->result->errors[] = __('The spreadsheet has no data rows. Download the sample template and add at least one attendance row.');
         }
     }
 
     /**
-     * WithHeadingRow turns headers into snake/slug keys (e.g. "Name" → "name").
+     * @param  list<mixed>  $cells
+     * @return list<string>
      */
-    private function validateHeadingRow(Collection $rows): ?string
+    private function normalizeHeaderKeys(array $cells): array
     {
-        $first = $rows->first();
-        if (! $first instanceof Collection) {
-            $first = collect($first ?? []);
+        $keys = [];
+        foreach ($cells as $cell) {
+            $keys[] = strtolower(trim(str_replace([' ', '-'], '_', (string) $cell)));
         }
 
-        $keys = $first->keys()
-            ->map(fn ($key): string => strtolower(trim(str_replace([' ', '-'], '_', (string) $key))))
-            ->filter(fn (string $key): bool => $key !== '')
-            ->values()
-            ->all();
+        return $keys;
+    }
+
+    /**
+     * @param  list<string>  $keys
+     */
+    private function validateHeaderKeys(array $keys): ?string
+    {
+        $keys = array_values(array_filter($keys, fn (string $key): bool => $key !== ''));
 
         if ($keys === []) {
             return __('Could not read column headers. Save the file as CSV or Excel (.xlsx) using the sample template headers.');
@@ -119,6 +144,23 @@ final class HrmsAttendanceImport implements ToCollection, WithHeadingRow
         }
 
         return null;
+    }
+
+    /**
+     * @param  list<string>  $headerKeys
+     * @param  list<mixed>  $cells
+     */
+    private function assocRow(array $headerKeys, array $cells): Collection
+    {
+        $assoc = [];
+        foreach ($headerKeys as $i => $key) {
+            if ($key === '') {
+                continue;
+            }
+            $assoc[$key] = $cells[$i] ?? null;
+        }
+
+        return collect($assoc);
     }
 
     /**

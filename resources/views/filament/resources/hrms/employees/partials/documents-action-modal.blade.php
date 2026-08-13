@@ -65,8 +65,6 @@
                                 $docType = (string) ($document['documentType'] ?? '');
                                 $docName = (string) ($document['fileName'] ?? '');
                                 $docPath = (string) ($document['filePath'] ?? '');
-                                $downloadUrl = filled($docPath) ? route('file.download', ['path' => $docPath]) : null;
-                                $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
                             @endphp
                             <tr wire:key="existing-doc-{{ $docId }}" class="border-t border-slate-100">
                                 <td class="px-4 py-3 align-top">
@@ -91,16 +89,6 @@
                                                     <i class="ri-eye-line text-sm"></i>
                                                     <span>{{ __('View') }}</span>
                                                 </button>
-                                            @endif
-                                            @if($canDownload && $downloadUrl)
-                                                <a
-                                                    href="{{ $downloadUrl }}"
-                                                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200"
-                                                    title="{{ __('Download file') }}"
-                                                >
-                                                    <i class="ri-download-2-line text-sm"></i>
-                                                    <span>{{ __('Download') }}</span>
-                                                </a>
                                             @endif
                                         </div>
                                     </div>
@@ -159,18 +147,19 @@
         @endunless
         <button
             type="button"
-            class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center"
+            class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
+            onclick="this.classList.add('is-saving')"
             wire:click="saveDocumentsAction"
             wire:loading.attr="disabled"
-            wire:loading.class="opacity-70 cursor-wait"
+            wire:loading.class="opacity-70 cursor-wait is-saving"
             wire:target="saveDocumentsAction"
             x-bind:disabled="isUploading"
             x-bind:class="{ 'pointer-events-none opacity-60': isUploading }"
         >
-            <span wire:loading.remove wire:target="saveDocumentsAction" class="inline-flex items-center">
-                <i class="ri-save-line me-1" aria-hidden="true"></i>{{ __('Save') }}
+            <span class="hrms-lw-save-btn__idle inline-flex items-center">
+                <i class="ri-save-line me-1" aria-hidden="true"></i>{{ __('Save record') }}
             </span>
-            <span wire:loading wire:target="saveDocumentsAction" class="inline-flex items-center">
+            <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
                 <span class="loading me-2">
                     <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
                 </span>

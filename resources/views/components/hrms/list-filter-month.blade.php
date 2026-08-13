@@ -18,7 +18,7 @@
 
 <div
     wire:key="hrms-month-filter-{{ $wireModel }}-{{ $initialValue !== '' ? $initialValue : 'empty' }}"
-    class="hrms-list-filter-month shrink-0 w-[11rem] min-w-[10.5rem] max-w-[12rem] relative"
+    {{ $attributes->class(['hrms-list-filter-month relative w-full min-w-0 max-w-full']) }}
     wire:ignore.self
     x-data="typeof hrmsMonthPicker === 'function' ? hrmsMonthPicker({
         wireModel: @js($wireModel),

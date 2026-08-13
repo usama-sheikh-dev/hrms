@@ -18,22 +18,36 @@ trait ManagesHrmsEmployeeServiceRecords
 
     public function addServiceRecord(): void
     {
+        $previous = [];
+        if ($this->serviceRecordRows !== []) {
+            $previous = (array) end($this->serviceRecordRows);
+            reset($this->serviceRecordRows);
+        }
+
         $key = 'sr_'.Str::lower(Str::random(8));
         $this->serviceRecordRows[$key] = [
             'dbId' => '',
-            'sanctionedDesignation' => '',
-            'workingAsDesignation' => '',
-            'dateFrom' => '',
-            'dateTo' => '',
+            // Prefill from the last row so the user only changes what differs.
+            'sanctionedDesignation' => (string) ($previous['sanctionedDesignation'] ?? ''),
+            'workingAsDesignation' => (string) ($previous['workingAsDesignation'] ?? ''),
+            'dateFrom' => (string) ($previous['dateFrom'] ?? ''),
+            'dateTo' => (string) ($previous['dateTo'] ?? ''),
             'isCurrent' => false,
         ];
 
-        $this->dispatch('hrms-flatpickr-refresh');
+        // Avoid a second Livewire round-trip; init dates after this remorph.
+        $this->js('window.initHrmsFlatpickrDates?.(document)');
     }
 
     public function removeServiceRecord(string $key): void
     {
         unset($this->serviceRecordRows[$key]);
+
+        // Edit Employee is a heavy Livewire page — skip full HTML remorph so Remove
+        // feels instant. The client removes the row from the DOM after this returns.
+        if (method_exists($this, 'skipRender')) {
+            $this->skipRender();
+        }
     }
 
     public function hydrateServiceRecordsFromEmployee(HrmsEmployee $employee): void
@@ -59,6 +73,8 @@ trait ManagesHrmsEmployeeServiceRecords
 
     protected function validateServiceRecords(): void
     {
+        $messages = [];
+
         foreach ($this->serviceRecordRows as $key => $row) {
             $sanctioned = trim((string) ($row['sanctionedDesignation'] ?? ''));
             $working = trim((string) ($row['workingAsDesignation'] ?? ''));
@@ -70,23 +86,27 @@ trait ManagesHrmsEmployeeServiceRecords
             }
 
             if ($sanctioned === '') {
-                $this->addError('serviceRecordRows.'.$key.'.sanctionedDesignation', __('Designation is required for a service record row.'));
+                $messages['serviceRecordRows.'.$key.'.sanctionedDesignation'] = __('Designation is required for a service record row.');
             }
 
             $fromDate = $this->parseServiceRecordDate($from);
             $toDate = $this->parseServiceRecordDate($to);
 
             if ($from !== '' && $fromDate === null) {
-                $this->addError('serviceRecordRows.'.$key.'.dateFrom', __('Enter a valid date (dd-mm-yyyy).'));
+                $messages['serviceRecordRows.'.$key.'.dateFrom'] = __('Enter a valid date (dd-mm-yyyy).');
             }
 
             if ($to !== '' && $toDate === null) {
-                $this->addError('serviceRecordRows.'.$key.'.dateTo', __('Enter a valid date (dd-mm-yyyy).'));
+                $messages['serviceRecordRows.'.$key.'.dateTo'] = __('Enter a valid date (dd-mm-yyyy).');
             }
 
             if ($fromDate !== null && $toDate !== null && $toDate < $fromDate) {
-                $this->addError('serviceRecordRows.'.$key.'.dateTo', __('End date must be on or after start date.'));
+                $messages['serviceRecordRows.'.$key.'.dateTo'] = __('End date must be on or after start date.');
             }
+        }
+
+        if ($messages !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($messages);
         }
     }
 
@@ -137,10 +157,12 @@ trait ManagesHrmsEmployeeServiceRecords
             }
         }
 
-        HrmsEmployeeServiceRecord::query()
-            ->where('employeeId', $employeeId)
-            ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
-            ->delete();
+        if ($this->employeeModulesInline ?? false) {
+            HrmsEmployeeServiceRecord::query()
+                ->where('employeeId', $employeeId)
+                ->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))
+                ->delete();
+        }
     }
 
     protected function parseServiceRecordDate(?string $value): ?string

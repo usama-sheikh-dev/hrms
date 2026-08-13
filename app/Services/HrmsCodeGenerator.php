@@ -49,6 +49,28 @@ final class HrmsCodeGenerator
     }
 
     /**
+     * Keep a previewed code when it is still free; otherwise allocate the next one.
+     */
+    public static function nextOrKeep(
+        string $candidate,
+        string $prefix,
+        string $table,
+        string $column,
+        int $width = 4,
+    ): string {
+        $candidate = trim($candidate);
+        if (
+            $candidate !== ''
+            && Schema::hasTable($table)
+            && ! DB::table($table)->where($column, $candidate)->exists()
+        ) {
+            return $candidate;
+        }
+
+        return self::next($prefix, $table, $column, $width);
+    }
+
+    /**
      * Format PREFIX + zero-padded sequence. Width is a floor, never a cap.
      */
     public static function format(string $prefix, int $seq, int $width = 4): string

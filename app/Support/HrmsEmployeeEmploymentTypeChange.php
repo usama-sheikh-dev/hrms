@@ -25,11 +25,15 @@ final class HrmsEmployeeEmploymentTypeChange
     {
         $typeId = $data['employeeTypeId'] ?? null;
 
-        if (! HrmsEmployeeForm::isRegularEmploymentType($typeId)) {
+        if (! HrmsEmployeeForm::isRegularEmploymentType($typeId)
+            && ! HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
             $data['governmentServiceEntryDate'] = null;
-            $data['quotaId'] = null;
             $data['previousDepartmentName'] = null;
             $data['previousDesignationWithBps'] = null;
+        }
+
+        if (! HrmsEmployeeForm::isRegularEmploymentType($typeId)) {
+            $data['quotaId'] = null;
         }
 
         if (! HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {

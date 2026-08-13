@@ -2214,8 +2214,8 @@
 
     .hrms-ui-ref .hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar {
         display: flex;
-        justify-content: flex-end;
-        align-items: center;
+        justify-content: flex-start;
+        align-items: stretch;
         width: 100%;
     }
 
@@ -2224,37 +2224,362 @@
         margin-left: 0;
     }
 
-    /* Leave report: filters left, search/export right */
+    /* Leave report: 2 items per row; search on the bottom row */
     .hrms-ui-ref .hrms-leave-report-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar {
-        justify-content: stretch;
+        justify-content: flex-start !important;
         align-items: stretch;
+        width: 100%;
     }
 
     .hrms-ui-ref .hrms-leave-report-filters__block {
         width: 100%;
         margin-left: 0;
+        align-items: stretch;
     }
 
-    .hrms-ui-ref .hrms-leave-report-filters__search-stack {
-        flex: 1 1 auto;
-        min-width: 16rem;
-        max-width: none;
-    }
-
-    .hrms-ui-ref .hrms-leave-report-filters__search-stack .hrms-list-filter-search {
-        width: 100% !important;
-        max-width: none !important;
-        min-width: 0 !important;
-    }
-
-    .hrms-ui-ref .hrms-leave-report-filters__search-stack .hrms-list-filter-search .form-control {
+    .hrms-ui-ref .hrms-leave-report-filters__grid {
+        display: flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: stretch;
+        gap: 0.75rem;
         width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
-    .hrms-ui-ref .hrms-leave-report-filters__search-stack .hrms-list-filter-action-btn,
-    .hrms-ui-ref .hrms-leave-report-filters__search-stack .ti-btn {
-        width: auto;
-        justify-content: center;
+    .hrms-ui-ref .hrms-leave-report-filters__row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        width: 100%;
+        max-width: 100%;
+        align-items: end;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__row--bottom {
+        align-items: center;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__item .hrms-list-filter-multiselect,
+    .hrms-ui-ref .hrms-leave-report-filters__item .hrms-list-filter-select,
+    .hrms-ui-ref .hrms-leave-report-filters__employment .hrms-list-filter-multiselect,
+    .hrms-ui-ref .hrms-leave-report-filters__employment .hrms-list-filter-select {
+        width: 100% !important;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__search-row {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__actions {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__employment {
+        width: 11rem;
+        max-width: 100%;
+        flex: 0 1 11rem;
+        min-width: 0;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__exports {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__search.hrms-list-filter-search,
+    .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-search {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__search .form-control,
+    .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-search .form-control {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__export {
+        flex: 0 0 auto !important;
+        margin-left: 0;
+    }
+
+    .hrms-ui-ref .hrms-leave-report-filters__block,
+    .hrms-ui-ref .hrms-attendance-list-filters__block {
+        container-type: inline-size;
+        container-name: hrms-report-filters;
+        width: 100%;
+        min-width: 0;
+    }
+
+    /*
+     | Narrow cards / resized windows: stack every filter in one full-width column.
+     | Wide screens keep the multi-column Leave/Attendance layout.
+     */
+    .hrms-ui-ref .hrms-filter-export-spacer {
+        display: none !important;
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        line-height: 0 !important;
+        visibility: hidden !important;
+    }
+
+    @container hrms-report-filters (max-width: 44rem) {
+        .hrms-ui-ref .hrms-leave-report-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar,
+        .hrms-ui-ref .hrms-attendance-list-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar {
+            justify-content: flex-start !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__block,
+        .hrms-ui-ref .hrms-attendance-list-filters__block {
+            align-items: stretch !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__row {
+            grid-template-columns: 1fr !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__actions {
+            justify-content: flex-start !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__employment,
+        .hrms-ui-ref .hrms-leave-report-filters__exports {
+            width: 100% !important;
+            max-width: 100% !important;
+            flex: 1 1 auto !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__monthly,
+        .hrms-ui-ref .hrms-attendance-list-filters__daily {
+            display: flex !important;
+            flex-direction: column !important;
+            flex-wrap: nowrap !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__row {
+            grid-template-columns: 1fr !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__item--actions .hrms-attendance-list-filters__actions-row {
+            justify-content: flex-start !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__col {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            flex: 0 0 auto !important;
+            align-self: stretch !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__search-row,
+        .hrms-ui-ref .hrms-attendance-list-filters__actions-row {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-search,
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-multiselect,
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-select,
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-month,
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-single-date,
+        .hrms-ui-ref .hrms-leave-report-filters .form-control,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-search,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-multiselect,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-select,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-month,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-single-date,
+        .hrms-ui-ref .hrms-attendance-list-filters .form-control {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+            flex-shrink: 1 !important;
+            box-sizing: border-box;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-action-btn,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-action-btn,
+        .hrms-ui-ref .hrms-leave-report-filters .ti-btn,
+        .hrms-ui-ref .hrms-attendance-list-filters .ti-btn {
+            width: auto !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box;
+            justify-content: center !important;
+        }
+
+        .hrms-ui-ref .hrms-filter-export-spacer,
+        .hrms-ui-ref .hrms-attendance-list-filters__col .invisible {
+            display: none !important;
+            height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            line-height: 0 !important;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .hrms-ui-ref .hrms-leave-report-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar,
+        .hrms-ui-ref .hrms-attendance-list-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar {
+            justify-content: flex-start !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__block,
+        .hrms-ui-ref .hrms-attendance-list-filters__block {
+            align-items: stretch !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__row {
+            grid-template-columns: 1fr !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__actions {
+            justify-content: flex-start !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__employment,
+        .hrms-ui-ref .hrms-leave-report-filters__exports {
+            width: 100% !important;
+            max-width: 100% !important;
+            flex: 1 1 auto !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__monthly,
+        .hrms-ui-ref .hrms-attendance-list-filters__daily {
+            display: flex !important;
+            flex-direction: column !important;
+            flex-wrap: nowrap !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__row {
+            grid-template-columns: 1fr !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__item--actions .hrms-attendance-list-filters__actions-row {
+            justify-content: flex-start !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__col {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            align-self: stretch !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__search-row,
+        .hrms-ui-ref .hrms-attendance-list-filters__actions-row {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-search,
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-multiselect,
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-select,
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-month,
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-single-date,
+        .hrms-ui-ref .hrms-leave-report-filters .form-control,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-search,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-multiselect,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-select,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-month,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-single-date,
+        .hrms-ui-ref .hrms-attendance-list-filters .form-control {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+            flex-shrink: 1 !important;
+            box-sizing: border-box;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-action-btn,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-action-btn,
+        .hrms-ui-ref .hrms-leave-report-filters .ti-btn,
+        .hrms-ui-ref .hrms-attendance-list-filters .ti-btn {
+            width: auto !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box;
+            justify-content: center !important;
+        }
+
+        .hrms-ui-ref .hrms-filter-export-spacer,
+        .hrms-ui-ref .hrms-attendance-list-filters__col .invisible {
+            display: none !important;
+            height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 0 !important;
+        }
     }
 
     /* Narrow filter trigger; open panel stays wide enough for option text */
@@ -2292,7 +2617,7 @@
     }
 
     .hrms-ui-ref .hrms-attendance-list-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar {
-        justify-content: stretch;
+        justify-content: flex-start !important;
         align-items: stretch;
         width: 100%;
     }
@@ -2300,10 +2625,103 @@
     .hrms-ui-ref .hrms-attendance-list-filters__block {
         width: 100%;
         margin-left: 0;
+        align-items: stretch;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__monthly,
+    .hrms-ui-ref .hrms-attendance-list-filters__daily {
+        display: flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: stretch;
+        gap: 0.75rem;
+        width: 100%;
+        max-width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
     .hrms-ui-ref .hrms-attendance-list-filters__row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        width: 100%;
+        max-width: 100%;
+        align-items: end;
+        justify-content: stretch;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__row--bottom {
         align-items: center;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__item .hrms-list-filter-multiselect,
+    .hrms-ui-ref .hrms-attendance-list-filters__item .hrms-list-filter-select,
+    .hrms-ui-ref .hrms-attendance-list-filters__item .hrms-list-filter-month,
+    .hrms-ui-ref .hrms-attendance-list-filters__item .hrms-list-filter-single-date {
+        width: 100% !important;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__col,
+    .hrms-ui-ref .hrms-attendance-list-filters__col--actions {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex: 0 0 auto !important;
+        align-self: stretch !important;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__actions-row .hrms-list-filter-action-btn,
+    .hrms-ui-ref .hrms-attendance-list-filters__actions-row .ti-btn {
+        height: 38px !important;
+        min-height: 38px !important;
+        max-height: 38px !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        box-sizing: border-box;
+        width: auto !important;
+        max-width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__exports {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__cluster {
+        width: auto;
+        max-width: 100%;
+        margin-left: auto;
+        margin-right: auto;
     }
 
     .hrms-ui-ref .hrms-attendance-list-filters__left {
@@ -2321,13 +2739,192 @@
         line-height: 0 !important;
     }
 
+    .hrms-ui-ref .hrms-attendance-list-filters__search-row,
+    .hrms-ui-ref .hrms-attendance-list-filters__actions-row {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        width: 100%;
+        max-width: 100%;
+        gap: 0.5rem;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters__item--actions .hrms-attendance-list-filters__actions-row {
+        justify-content: flex-end;
+    }
+
     .hrms-ui-ref .hrms-attendance-list-filters__search.hrms-list-filter-search,
     .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-search {
-        width: min(100%, 18rem);
-        min-width: 14rem;
-        max-width: 20rem;
-        margin-left: auto;
-        flex: 0 1 18rem;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    @media (min-width: 1024px) {
+        .hrms-ui-ref .hrms-leave-report-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar,
+        .hrms-ui-ref .hrms-attendance-list-filters.hrms-list-box-header--stacked-toolbar .hrms-list-box-header__toolbar {
+            justify-content: center !important;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__row {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem 1rem;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__row--bottom .hrms-leave-report-filters__item--search {
+            min-width: 0;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__row--bottom .hrms-leave-report-filters__item--actions {
+            justify-content: flex-end;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__monthly,
+        .hrms-ui-ref .hrms-attendance-list-filters__daily {
+            flex-direction: column !important;
+            flex-wrap: nowrap !important;
+            justify-content: flex-start !important;
+            align-items: stretch !important;
+            gap: 0.75rem !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__row {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem 1rem;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__col {
+            width: 11rem !important;
+            max-width: 11rem !important;
+            flex: 0 0 11rem !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__col--actions {
+            width: auto !important;
+            max-width: 100% !important;
+            flex: 0 0 auto !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__search-row,
+        .hrms-ui-ref .hrms-attendance-list-filters__actions-row {
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__search.hrms-list-filter-search,
+        .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-search {
+            width: 100% !important;
+            max-width: 100% !important;
+            flex: 1 1 auto !important;
+        }
+
+        .hrms-ui-ref .hrms-filter-export-spacer {
+            display: block !important;
+            visibility: hidden !important;
+            font-size: 0.75rem !important;
+            line-height: 1.25 !important;
+            height: 1.25em !important;
+            min-height: 1.25em !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+    }
+
+    /*
+     | Card narrower than the 2-col leave / 3-col attendance row: stack full-width.
+     | Selectors omit .hrms-ui-ref so they match as descendants of the container.
+     */
+    @container hrms-report-filters (max-width: 47.99rem) {
+        .hrms-leave-report-filters__row {
+            grid-template-columns: 1fr !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-leave-report-filters__actions {
+            justify-content: flex-start !important;
+        }
+
+        .hrms-leave-report-filters__employment,
+        .hrms-leave-report-filters__exports {
+            width: 100% !important;
+            max-width: 100% !important;
+            flex: 1 1 auto !important;
+        }
+
+        .hrms-attendance-list-filters__monthly,
+        .hrms-attendance-list-filters__daily {
+            display: flex !important;
+            flex-direction: column !important;
+            flex-wrap: nowrap !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-attendance-list-filters__row {
+            grid-template-columns: 1fr !important;
+            gap: 0.5rem !important;
+        }
+
+        .hrms-attendance-list-filters__item--actions .hrms-attendance-list-filters__actions-row {
+            justify-content: flex-start !important;
+        }
+
+        .hrms-attendance-list-filters__col,
+        .hrms-attendance-list-filters__col--actions {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            flex: 0 0 auto !important;
+            align-self: stretch !important;
+        }
+
+        .hrms-leave-report-filters__search-row,
+        .hrms-attendance-list-filters__search-row,
+        .hrms-attendance-list-filters__actions-row {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            width: 100% !important;
+        }
+
+        .hrms-leave-report-filters .hrms-list-filter-search,
+        .hrms-leave-report-filters .hrms-list-filter-single-date,
+        .hrms-leave-report-filters .hrms-list-filter-month,
+        .hrms-leave-report-filters .hrms-list-filter-multiselect,
+        .hrms-leave-report-filters .hrms-list-filter-select,
+        .hrms-leave-report-filters .form-control,
+        .hrms-attendance-list-filters .hrms-list-filter-search,
+        .hrms-attendance-list-filters .hrms-list-filter-single-date,
+        .hrms-attendance-list-filters .hrms-list-filter-month,
+        .hrms-attendance-list-filters .hrms-list-filter-multiselect,
+        .hrms-attendance-list-filters .hrms-list-filter-select,
+        .hrms-attendance-list-filters .form-control {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+        }
+
+        .hrms-filter-export-spacer {
+            display: none !important;
+            height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 0 !important;
+        }
     }
 
     .hrms-ui-ref .hrms-attendance-list-filters__search .form-control,
@@ -2346,9 +2943,20 @@
     }
 
     .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-single-date {
-        width: 11rem;
-        min-width: 9.5rem;
-        max-width: 13rem;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-month,
+    .hrms-ui-ref .hrms-attendance-list-filters__col .hrms-list-filter-single-date,
+    .hrms-ui-ref .hrms-attendance-list-filters__col .hrms-list-filter-month,
+    .hrms-ui-ref .hrms-attendance-list-filters__col .hrms-list-filter-multiselect,
+    .hrms-ui-ref .hrms-attendance-list-filters__col .hrms-list-filter-select {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        box-sizing: border-box;
     }
 
     .hrms-ui-ref .hrms-list-filter-toolbar {
@@ -5515,4 +6123,20 @@
         opacity: 1 !important;
         background: #fff;
         box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+    }
+
+    /* Instant Save feedback on heavy Livewire Edit panels (before wire:loading starts). */
+    .hrms-lw-save-btn .hrms-lw-save-btn__busy {
+        display: none !important;
+    }
+    .hrms-lw-save-btn.is-saving {
+        opacity: 0.7;
+        cursor: wait;
+    }
+    .hrms-lw-save-btn.is-saving .hrms-lw-save-btn__idle {
+        display: none !important;
+    }
+    .hrms-lw-save-btn.is-saving .hrms-lw-save-btn__busy {
+        display: inline-flex !important;
+        align-items: center;
     }

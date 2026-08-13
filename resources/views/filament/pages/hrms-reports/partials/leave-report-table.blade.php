@@ -61,7 +61,7 @@
         </thead>
         <tbody
             wire:loading.class="opacity-50"
-            wire:target="tableSearch,statusFilter,leaveTypeFilter,employeeTypeFilter,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,gotoPage,nextPage,previousPage"
+            wire:target="tableSearch,statusFilter,leaveTypeFilter,employeeTypeFilter,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,gotoPage,nextPage,previousPage"
         >
             @forelse($leavePaginator as $row)
                 @php

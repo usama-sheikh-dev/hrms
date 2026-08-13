@@ -36,7 +36,9 @@ class CreateHrmsPositionProject extends CreateRecord
     {
         parent::mount();
 
-        $this->data['code'] = $this->data['code'] ?? '';
+        $this->data['code'] = filled($this->data['code'] ?? null)
+            ? (string) $this->data['code']
+            : \App\Services\HrmsCodeGenerator::next('PROJ', 'hrms_projects', 'code');
         $this->data['name'] = $this->data['name'] ?? '';
         $this->data['status'] = $this->data['status'] ?? 'active';
     }
@@ -73,9 +75,12 @@ class CreateHrmsPositionProject extends CreateRecord
         $data = array_merge($this->data ?? [], $data);
 
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['code'] = filled($data['code'] ?? null)
-            ? trim((string) $data['code'])
-            : \App\Services\HrmsCodeGenerator::next('PROJ', 'hrms_projects', 'code');
+        $data['code'] = \App\Services\HrmsCodeGenerator::nextOrKeep(
+            (string) ($data['code'] ?? ''),
+            'PROJ',
+            'hrms_projects',
+            'code',
+        );
         $data['category'] = HrmsProject::CATEGORY_PSDP;
         $data['status'] = 'active';
 

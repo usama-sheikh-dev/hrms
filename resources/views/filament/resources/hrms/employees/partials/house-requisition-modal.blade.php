@@ -1,9 +1,12 @@
 @php
     use App\Support\HrmsHouseRequisitionOptions;
 
-    $typeOfAccommodation = $this->houseRequisitionForm['typeOfAccommodation'] ?? HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT;
-    $isGovt = $typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT;
-    $isHired = $typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_HIRED;
+    $typeOfAccommodation = $this->houseRequisitionForm['typeOfAccommodation'] ?? '';
+    $isGovt = filled($typeOfAccommodation)
+        && HrmsHouseRequisitionOptions::isGovernmentOwned(is_string($typeOfAccommodation) ? $typeOfAccommodation : null);
+    $isHired = filled($typeOfAccommodation)
+        && HrmsHouseRequisitionOptions::isHired(is_string($typeOfAccommodation) ? $typeOfAccommodation : null);
+    $houseBudget = $this->houseBudgetStatus ?? [];
 @endphp
 
 @unless($inline ?? false)
@@ -33,13 +36,14 @@
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
     <x-reusable-text-field wireModel="houseRequisitionForm.nameOfEmployee" :label="__('Name of Employee')" :readonly="true" :colSpan="$twoCol" />
     <x-reusable-text-field wireModel="houseRequisitionForm.designation" :label="__('Designation')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.payScaleGrade" :label="__('Pay Scale Grade')" :readonly="true" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="houseRequisitionForm.payScaleGrade" :label="__('Pay Scale')" :readonly="true" :colSpan="$twoCol" />
     <x-reusable-text-field wireModel="houseRequisitionForm.employmentType" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
-    <x-reusable-text-field wireModel="houseRequisitionForm.remainingPeriodOfDeputationService" :label="__('Remaining period of deputation / Service')" errorKey="houseRequisitionForm.remainingPeriodOfDeputationService" :placeholder="__('D/M/Y or remaining duration')" :colSpan="$twoCol" />
+    <x-reusable-text-field wireModel="houseRequisitionForm.remainingPeriodOfDeputationService" :label="__('Remaining period of deputation / Service')" errorKey="houseRequisitionForm.remainingPeriodOfDeputationService" :placeholder="__('D/M/Y')" :colSpan="$twoCol" />
     <x-hrms.form-select-field
         wireModel="houseRequisitionForm.typeOfAccommodation"
         :label="__('Type of Accommodation')"
         :required="true"
+        :reactive="true"
         errorKey="houseRequisitionForm.typeOfAccommodation"
         :colSpan="$twoCol"
         :options="HrmsHouseRequisitionOptions::accommodationTypeOptions()"
@@ -48,11 +52,12 @@
 
 @if($isGovt)
     <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('In case of Government Owned') }}</h4>
-    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
+    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="house-govt-fields">
         <x-hrms.form-select-field
             wireModel="houseRequisitionForm.accommodationAllottedBy"
             :label="__('Accommodation allotted by')"
             :required="true"
+            :reactive="true"
             errorKey="houseRequisitionForm.accommodationAllottedBy"
             :colSpan="$twoCol"
             :options="HrmsHouseRequisitionOptions::allottedByOptions()"
@@ -91,11 +96,12 @@
 
 @if($isHired)
     <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('In case of Hiring') }}</h4>
-    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
+    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="house-hired-fields">
         <x-hrms.form-select-field
             wireModel="houseRequisitionForm.hiringType"
             :label="__('Type')"
             :required="true"
+            :reactive="true"
             errorKey="houseRequisitionForm.hiringType"
             :colSpan="$twoCol"
             :options="HrmsHouseRequisitionOptions::hiringTypeOptions()"
@@ -159,41 +165,47 @@
     </div>
 @endif
 
+<h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">
+    {{ __('Budget Status') }}
+    @if(filled($houseBudget['fyLabel'] ?? null))
+        <span class="font-normal text-slate-500">· {{ $houseBudget['fyLabel'] }}</span>
+    @endif
+</h4>
+<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
+    <x-reusable-text-field
+        wireModel="houseBudgetStatus.budgetAllocatedForTheFy"
+        :label="__('Budget allocated for the FY')"
+        :readonly="true"
+        :colSpan="$twoCol"
+    />
+    <x-reusable-text-field
+        wireModel="houseBudgetStatus.reappropriation"
+        :label="__('Reappropriation')"
+        :readonly="true"
+        :colSpan="$twoCol"
+    />
+    <x-reusable-text-field
+        wireModel="houseBudgetStatus.expenditure"
+        :label="__('Expenditure')"
+        :readonly="true"
+        :colSpan="$twoCol"
+    />
+    <x-reusable-text-field
+        wireModel="houseBudgetStatus.balance"
+        :label="__('Balance')"
+        :readonly="true"
+        :colSpan="$twoCol"
+    />
+</div>
+
 <div class="flex justify-end gap-2">
     @unless($inline ?? false)
         <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
     @endunless
     <x-reusable-livewire-save-button
         wireTarget="saveHouseRequisitionAction"
-        :text="__('Save')"
+        :text="__('Save record')"
         :loadingText="__('Saving…')"
         icon="ri-save-line"
     />
 </div>
-
-@php
-    $houseEmployee = null;
-    if (method_exists($this, 'getRecord')) {
-        $houseEmployee = $this->getRecord();
-    }
-    if (! $houseEmployee && filled($this->actionEmployeeId ?? null)) {
-        $houseEmployee = \App\Models\HrmsEmployee::query()
-            ->with('houseRequisitions')
-            ->find((int) $this->actionEmployeeId);
-    }
-    if ($houseEmployee && ! $houseEmployee->relationLoaded('houseRequisitions')) {
-        $houseEmployee->load('houseRequisitions');
-    }
-@endphp
-
-@if($houseEmployee)
-    <div class="mt-6 pt-4 border-t border-slate-200" wire:key="house-history-{{ $houseEmployee->houseRequisitions->count() }}">
-        <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Saved house requisitions') }}</h4>
-        <x-hrms.employee-record-history-tables
-            :employee="$houseEmployee"
-            section="house_requisition"
-            :always-show="true"
-            :show-service-records="false"
-        />
-    </div>
-@endif

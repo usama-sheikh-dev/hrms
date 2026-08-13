@@ -3,15 +3,6 @@
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $chargeTypes = \App\Support\HrmsPostingChargeTypes::options();
     $chargePeriods = \App\Support\HrmsPostingChargeTypes::periodOptions();
-    $deputationYearOptions = collect(range(1, 5))->mapWithKeys(fn (int $y) => [
-        $y => $y.' '.($y === 1 ? __('year') : __('years')),
-    ])->all();
-    $contractMonthOptions = collect(range(1, 36))->mapWithKeys(fn (int $m) => [
-        $m => $m.' '.($m === 1 ? __('month') : __('months')),
-    ])->all();
-    $resourceTermDayOptions = collect([15, 30, 45, 60, 75, 89, 90, 120, 180])->mapWithKeys(fn (int $day) => [
-        $day => $day.' '.__('days'),
-    ])->all();
     $isInline = (bool) ($inline ?? false);
 @endphp
 
@@ -42,20 +33,20 @@
         @endunless
     </div>
 @else
-    {{-- Alpine keeps expiry/duration in sync without Livewire remorphs on date/period changes. --}}
+    {{-- Alpine keeps charge period To / duration in sync without Livewire remorphs. --}}
     <div
         class="hrms-extension-form"
         x-data="hrmsExtensionFormFactory(@js([
             'mode' => $mode,
-            'years' => (string) ($this->extensionForm['deputationExtensionYears'] ?? '2'),
-            'months' => (string) ($this->extensionForm['contractExtensionMonths'] ?? '1'),
-            'days' => (string) ($this->extensionForm['resourcePersonTermDays'] ?? '30'),
-            'deputationFrom' => (string) ($this->extensionForm['deputationExtendedFrom'] ?? ''),
-            'contractFrom' => (string) ($this->extensionForm['contractExtendedFrom'] ?? ''),
-            'resourceFrom' => (string) ($this->extensionForm['resourcePersonExtendedFrom'] ?? ''),
-            'deputationExpiry' => (string) ($this->extensionForm['deputationExpiryDate'] ?? ''),
-            'contractExpiry' => (string) ($this->extensionForm['contractExpiryDate'] ?? ''),
-            'resourceExpiry' => (string) ($this->extensionForm['resourcePersonExpiryDate'] ?? ''),
+            'years' => '2',
+            'months' => '1',
+            'days' => '30',
+            'deputationFrom' => '',
+            'contractFrom' => '',
+            'resourceFrom' => '',
+            'deputationExpiry' => '',
+            'contractExpiry' => '',
+            'resourceExpiry' => '',
             'chargePeriod' => (string) ($this->extensionForm['chargePeriod'] ?? ''),
             'chargeFrom' => (string) ($this->extensionForm['chargePeriodFrom'] ?? ''),
             'chargeTo' => (string) ($this->extensionForm['chargePeriodTo'] ?? ''),
@@ -65,111 +56,12 @@
     >
         <p class="text-sm text-slate-600 mb-4">{{ __('Employment type') }}: <strong>{{ $this->extensionForm['employeeTypeName'] ?? '—' }}</strong></p>
 
-        @if(in_array($mode, ['deputation', 'contract', 'fixed_term'], true))
-            <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-                @if($mode === 'deputation')
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Extension period (years)') }} <span class="text-danger">*</span></label>
-                        <select
-                            class="form-control w-full"
-                            wire:model="extensionForm.deputationExtensionYears"
-                            x-model="years"
-                            x-on:change="onYearsChange()"
-                        >
-                            @foreach($deputationYearOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Extended from') }} <span class="text-danger">*</span></label>
-                        <input
-                            type="text"
-                            wire:model="extensionForm.deputationExtendedFrom"
-                            class="form-control w-full hrms-flatpickr-date-input"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                            readonly
-                            data-hrms-ext-field="deputationFrom"
-                        />
-                    </div>
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Date of Expiry') }}</label>
-                        <input type="text" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" x-model="deputationExpiry" />
-                        <input type="hidden" wire:model="extensionForm.deputationExpiryDate" x-bind:value="deputationExpiry" />
-                    </div>
-                @elseif($mode === 'contract')
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Extension period (months)') }} <span class="text-danger">*</span></label>
-                        <select
-                            class="form-control w-full"
-                            wire:model="extensionForm.contractExtensionMonths"
-                            x-model="months"
-                            x-on:change="onMonthsChange()"
-                        >
-                            @foreach($contractMonthOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Extended from') }} <span class="text-danger">*</span></label>
-                        <input
-                            type="text"
-                            wire:model="extensionForm.contractExtendedFrom"
-                            class="form-control w-full hrms-flatpickr-date-input"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                            readonly
-                            data-hrms-ext-field="contractFrom"
-                        />
-                    </div>
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Date of Expiry') }}</label>
-                        <input type="text" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" x-model="contractExpiry" />
-                        <input type="hidden" wire:model="extensionForm.contractExpiryDate" x-bind:value="contractExpiry" />
-                    </div>
-                @else
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Further term (days)') }} <span class="text-danger">*</span></label>
-                        <select
-                            class="form-control w-full"
-                            wire:model="extensionForm.resourcePersonTermDays"
-                            x-model="days"
-                            x-on:change="onDaysChange()"
-                        >
-                            @foreach($resourceTermDayOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Extended from') }} <span class="text-danger">*</span></label>
-                        <input
-                            type="text"
-                            wire:model="extensionForm.resourcePersonExtendedFrom"
-                            class="form-control w-full hrms-flatpickr-date-input"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                            readonly
-                            data-hrms-ext-field="resourceFrom"
-                        />
-                    </div>
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Date of Expiry') }}</label>
-                        <input type="text" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" x-model="resourceExpiry" />
-                        <input type="hidden" wire:model="extensionForm.resourcePersonExpiryDate" x-bind:value="resourceExpiry" />
-                    </div>
-                @endif
-            </div>
-        @endif
-
-        <div @class(['mb-4', 'border-t border-slate-100 pt-4' => in_array($mode, ['deputation', 'contract', 'fixed_term'], true)])>
+        <div class="mb-4">
             <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
                 <x-hrms.form-select-field
                     wireModel="extensionForm.chargeType"
                     :label="__('Type of Charge')"
-                    :required="$mode === 'charge'"
+                    :required="true"
                     errorKey="extensionForm.chargeType"
                     :colSpan="$twoCol"
                     :options="$chargeTypes"
@@ -185,7 +77,7 @@
                     <x-hrms.form-select-field
                         wireModel="extensionForm.chargeDesignationId"
                         :label="__('Designation')"
-                        :required="$mode === 'charge'"
+                        :required="true"
                         errorKey="extensionForm.chargeDesignationId"
                         :colSpan="$twoCol"
                         :placeholder="filled($this->extensionForm['chargeType'] ?? null) ? __('Select designation') : __('Select type of charge first')"
@@ -198,8 +90,7 @@
 
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">
-                        {{ __('Charge Period') }}
-                        @if($mode === 'charge')<span class="text-danger">*</span>@endif
+                        {{ __('Charge Period') }} <span class="text-danger">*</span>
                     </label>
                     <select
                         class="form-control w-full @error('extensionForm.chargePeriod') border-danger @enderror"
@@ -219,8 +110,7 @@
 
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">
-                        {{ __('Period from') }}
-                        @if($mode === 'charge')<span class="text-danger">*</span>@endif
+                        {{ __('Period from') }} <span class="text-danger">*</span>
                     </label>
                     <input
                         type="text"
@@ -238,8 +128,7 @@
 
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">
-                        {{ __('Period To') }}
-                        @if($mode === 'charge')<span class="text-danger">*</span>@endif
+                        {{ __('Period To') }} <span class="text-danger">*</span>
                     </label>
                     <input
                         type="text"
@@ -269,14 +158,14 @@
             @endunless
             <button
                 type="button"
-                class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center"
-                x-on:click="flushAndSave()"
+                class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
+                x-on:click="flushAndSave(); $el.classList.add('is-saving')"
                 wire:loading.attr="disabled"
-                wire:loading.class="opacity-70 cursor-wait"
+                wire:loading.class="opacity-70 cursor-wait is-saving"
                 wire:target="saveExtensionAction"
             >
-                <span wire:loading.remove wire:target="saveExtensionAction">{{ __('Save extension') }}</span>
-                <span wire:loading wire:target="saveExtensionAction" class="inline-flex items-center">
+                <span class="hrms-lw-save-btn__idle">{{ __('Save record') }}</span>
+                <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
                     <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Saving…') }}
                 </span>
             </button>

@@ -311,8 +311,10 @@ class EditHrmsOrgUnit extends EditRecord
         $this->validate($rules);
 
         if (($this->data['status'] ?? '') === 'inactive' && $record->hasActiveChildren()) {
+            $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$record->level] ?? 'Unit';
+
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'data.status' => ['Cannot mark inactive while active child units exist.'],
+                'data.status' => [__("This :unit has mappings under it, so its status cannot be changed to Inactive.", ['unit' => $label])],
             ]);
         }
     }

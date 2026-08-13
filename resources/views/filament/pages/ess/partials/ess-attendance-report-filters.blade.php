@@ -28,6 +28,7 @@
                     />
                 @elseif($isMonthly)
                     <x-hrms.list-filter-month
+                        class="sm:w-[11rem] sm:max-w-[12rem] shrink-0"
                         wireModel="calendarMonth"
                         :label="__('Month')"
                         :maxMonth="substr($today, 0, 7)"

@@ -270,7 +270,7 @@
                 <td class="file-side">
                     F. No. <span class="file-line">{{ filled($fileNumber ?? null) ? $fileNumber : '' }}</span>
                 </td>
-                <td class="place">Islamabad, the {{ $issuedAtLabel ?? now()->format('F, Y') }}</td>
+                <td class="place">Islamabad, the {{ $issuedAtLabel ?? now()->format('j F, Y') }}</td>
             </tr>
         </table>
 

@@ -1,21 +1,5 @@
 @php
-    $transferEmployee = null;
-    if (method_exists($this, 'getRecord')) {
-        $transferEmployee = $this->getRecord();
-    }
-    if (! $transferEmployee && filled($this->actionEmployeeId ?? null)) {
-        $transferEmployee = \App\Models\HrmsEmployee::query()
-            ->with([
-                'transfers' => fn ($q) => $q->with(\App\Models\HrmsEmployeeTransfer::relationNames()),
-            ])
-            ->find((int) $this->actionEmployeeId);
-    }
-    if ($transferEmployee && ! $transferEmployee->relationLoaded('transfers')) {
-        $transferEmployee->load([
-            'transfers' => fn ($q) => $q->with(\App\Models\HrmsEmployeeTransfer::relationNames()),
-        ]);
-    }
-
+    $inline = $inline ?? false;
     $epoch = (int) ($this->transferFormEpoch ?? 0);
 @endphp
 
@@ -72,9 +56,6 @@
             @error('transferForm.effectiveDate')
                 <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
             @enderror
-            @error('transferForm.toOrgWingId')
-                <span class="text-danger text-xs block">{{ $message }}</span>
-            @enderror
         </div>
         <div>
             <label class="ti-form-label text-xs mb-1">{{ __('Status') }}</label>
@@ -96,15 +77,3 @@
         </div>
     </div>
 </div>
-
-@if($transferEmployee)
-    <div class="mt-6 pt-4 border-t border-slate-200" wire:key="transfer-history-{{ $epoch }}-{{ $transferEmployee->transfers->count() }}">
-        <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Saved transfers') }}</h4>
-        <x-hrms.employee-record-history-tables
-            :employee="$transferEmployee"
-            section="transfer"
-            :always-show="true"
-            :show-service-records="false"
-        />
-    </div>
-@endif

@@ -15,6 +15,19 @@ function resolveWireFromElement(el) {
     }
 }
 
+function safeLivewireComponent(alpineComponent) {
+    const fromDom = resolveWireFromElement(alpineComponent?.$el);
+    if (fromDom) {
+        return fromDom;
+    }
+
+    try {
+        return alpineComponent?.$wire ?? null;
+    } catch (_) {
+        return null;
+    }
+}
+
 window.reusableDropdown = function reusableDropdown(config) {
     const generatedId = 'dropdown-' + Math.random().toString(36).substring(2, 11);
     const resolvedId = config.componentId || config.domId || generatedId;
@@ -172,7 +185,7 @@ window.reusableDropdown = function reusableDropdown(config) {
          * Deferred: hidden input first, then $wire.get.
          */
         getCurrentWireValue() {
-            const wire = this.$wire || resolveWireFromElement(this.$el);
+            const wire = safeLivewireComponent(this);
 
             if (!this.wireModel || !wire) {
                 try {
@@ -232,7 +245,7 @@ window.reusableDropdown = function reusableDropdown(config) {
             this.filteredOptgroups = [...this.optgroups];
             this.mergeOptionsFromDataset();
 
-            if (this.$wire) {
+            if (safeLivewireComponent(this)) {
                 const updateOptions = () => {
                     this.$nextTick(() => {
                         this.mergeOptionsFromDataset();
@@ -759,7 +772,7 @@ window.reusableDropdown = function reusableDropdown(config) {
             // Do not wire.set here for deferred selects — that remorphs the page and wipes
             // in-progress text inputs (passport, place of birth, etc.). Reactive selects rely
             // on wire:model.live + the input event above.
-            const wire = this.$wire || resolveWireFromElement(this.$el);
+            const wire = safeLivewireComponent(this);
             if (this.wireModel && wire && this.reactive) {
                 // Input event already notified Livewire via wire:model.live.
             } else if (this.wireModel && wire && this.deferred) {

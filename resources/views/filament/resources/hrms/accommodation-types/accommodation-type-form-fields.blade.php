@@ -29,11 +29,11 @@
                 label="Code"
                 :required="true"
                 errorKey="data.code"
-                placeholder="{{ $isCreate ? __('Auto-generated on save') : '' }}"
+                placeholder=""
                 :maxlength="50"
                 :readonly="true"
                 :colSpan="$twoCol"
-                infoText="{{ $isCreate ? __('Assigned automatically as ACC-#### on save. Existing house-requisition codes are left unchanged.') : null }}"
+                infoText="{{ $isCreate ? __('Assigned automatically. This field cannot be edited.') : null }}"
             />
 
             @if (! $isCreate)

@@ -5,5 +5,6 @@
         accept="image/jpeg,image/jpg,image/png,.jpg,.jpeg,.png"
         maxSize="2MB"
         colSpan=""
+        :hidePath="true"
     />
 </div>

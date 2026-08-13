@@ -105,61 +105,157 @@ final class HrmsAttendanceService
      */
     public function importSheetRow(array $attributes, ?int $markedByLoginId = null): HrmsAttendance
     {
-        return DB::transaction(function () use ($attributes, $markedByLoginId): HrmsAttendance {
-            foreach (['checkInTime', 'checkOutTime'] as $key) {
-                if (
-                    isset($attributes[$key])
-                    && is_string($attributes[$key])
-                    && $attributes[$key] !== ''
-                    && preg_match('/^\d{2}:\d{2}$/', $attributes[$key])
-                ) {
-                    $attributes[$key] .= ':00';
-                }
+        return DB::transaction(fn (): HrmsAttendance => $this->persistImportedSheetRow($attributes, $markedByLoginId));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public function importSheetRows(array $rows, ?int $markedByLoginId = null): void
+    {
+        if ($rows === []) {
+            return;
+        }
+
+        $payloads = [];
+        foreach ($rows as $attributes) {
+            $payloads[] = $this->importedSheetWriteAttributes($attributes, $markedByLoginId);
+        }
+
+        DB::transaction(function () use ($payloads): void {
+        $dates = array_values(array_unique(array_column($payloads, 'attendanceDate')));
+        $names = array_values(array_unique(array_column($payloads, 'employeeName')));
+
+        $existingByKey = [];
+        HrmsAttendance::query()
+            ->whereIn('attendanceDate', $dates)
+            ->whereIn('employeeName', $names)
+            ->get(['id', 'attendanceDate', 'employeeName', 'wing'])
+            ->each(function (HrmsAttendance $record) use (&$existingByKey): void {
+                $existingByKey[$this->importedSheetMatchKey(
+                    $record->attendanceDate instanceof \DateTimeInterface
+                        ? $record->attendanceDate->format('Y-m-d')
+                        : Carbon::parse((string) $record->attendanceDate)->format('Y-m-d'),
+                    (string) $record->employeeName,
+                    $record->wing !== null ? (string) $record->wing : null,
+                )] = (int) $record->id;
+            });
+
+        $now = now();
+        $toInsert = [];
+        $pendingInsertIndex = [];
+
+        foreach ($payloads as $row) {
+            $key = $this->importedSheetMatchKey($row['attendanceDate'], $row['employeeName'], $row['wing']);
+            $existingId = $existingByKey[$key] ?? null;
+            if ($existingId !== null && $existingId > 0) {
+                HrmsAttendance::query()->whereKey($existingId)->update([
+                    'employeeId' => $row['employeeId'],
+                    'employeeTitle' => $row['employeeTitle'],
+                    'wing' => $row['wing'],
+                    'checkInTime' => $row['checkInTime'],
+                    'checkOutTime' => $row['checkOutTime'],
+                    'attendanceTypeId' => $row['attendanceTypeId'],
+                    'checkInNote' => $row['checkInNote'],
+                    'checkOutNote' => $row['checkOutNote'],
+                    'totalHours' => $row['totalHours'],
+                    'markedBy' => $row['markedBy'],
+                    'updatedAt' => $now,
+                ]);
+            } elseif (isset($pendingInsertIndex[$key])) {
+                $toInsert[$pendingInsertIndex[$key]] = $row + [
+                    'createdAt' => $now,
+                    'updatedAt' => $now,
+                ];
+            } else {
+                $pendingInsertIndex[$key] = count($toInsert);
+                $toInsert[] = $row + [
+                    'createdAt' => $now,
+                    'updatedAt' => $now,
+                ];
+                $existingByKey[$key] = 0;
             }
+        }
 
-            $date = Carbon::parse((string) ($attributes['attendanceDate'] ?? ''))->format('Y-m-d');
-            $name = trim((string) ($attributes['employeeName'] ?? ''));
-            $wing = trim((string) ($attributes['wing'] ?? ''));
-
-            /** @var HrmsAttendance $record */
-            $record = HrmsAttendance::query()
-                ->whereDate('attendanceDate', $date)
-                ->where('employeeName', $name)
-                ->when(
-                    $wing !== '',
-                    fn ($q) => $q->where('wing', $wing),
-                    fn ($q) => $q->whereNull('wing'),
-                )
-                ->lockForUpdate()
-                ->first() ?? new HrmsAttendance;
-
-            $statusFields = HrmsAttendanceStatuses::resolveTypeFields(
-                null,
-                (string) ($attributes['status'] ?? HrmsAttendanceStatuses::ABSENT),
-            );
-
-            $record->fill([
-                'employeeId' => null,
-                'employeeName' => $name,
-                'employeeTitle' => $attributes['employeeTitle'] ?? null,
-                'wing' => $wing !== '' ? $wing : null,
-                'attendanceDate' => $date,
-                'checkInTime' => $attributes['checkInTime'] ?? null,
-                'checkOutTime' => $attributes['checkOutTime'] ?? null,
-                'attendanceTypeId' => $statusFields['attendanceTypeId'],
-                'checkInNote' => null,
-                'checkOutNote' => null,
-                'totalHours' => null,
-            ]);
-
-            if ($markedByLoginId !== null && $markedByLoginId > 0) {
-                $record->markedBy = $markedByLoginId;
+        if ($toInsert !== []) {
+            foreach (array_chunk($toInsert, 100) as $batch) {
+                HrmsAttendance::query()->insert($batch);
             }
-
-            $record->save();
-
-            return $record->fresh();
+        }
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function importedSheetWriteAttributes(array $attributes, ?int $markedByLoginId = null): array
+    {
+        foreach (['checkInTime', 'checkOutTime'] as $key) {
+            if (
+                isset($attributes[$key])
+                && is_string($attributes[$key])
+                && $attributes[$key] !== ''
+                && preg_match('/^\d{2}:\d{2}$/', $attributes[$key])
+            ) {
+                $attributes[$key] .= ':00';
+            }
+        }
+
+        $date = Carbon::parse((string) ($attributes['attendanceDate'] ?? ''))->format('Y-m-d');
+        $name = trim((string) ($attributes['employeeName'] ?? ''));
+        $wing = trim((string) ($attributes['wing'] ?? ''));
+        $statusFields = HrmsAttendanceStatuses::resolveTypeFields(
+            null,
+            (string) ($attributes['status'] ?? HrmsAttendanceStatuses::ABSENT),
+        );
+
+        return [
+            'employeeId' => null,
+            'employeeName' => $name,
+            'employeeTitle' => $attributes['employeeTitle'] ?? null,
+            'wing' => $wing !== '' ? $wing : null,
+            'attendanceDate' => $date,
+            'checkInTime' => $attributes['checkInTime'] ?? null,
+            'checkOutTime' => $attributes['checkOutTime'] ?? null,
+            'attendanceTypeId' => $statusFields['attendanceTypeId'],
+            'checkInNote' => null,
+            'checkOutNote' => null,
+            'totalHours' => null,
+            'markedBy' => ($markedByLoginId !== null && $markedByLoginId > 0) ? $markedByLoginId : null,
+        ];
+    }
+
+    private function importedSheetMatchKey(string $date, string $name, ?string $wing): string
+    {
+        return $date.'|'.$name.'|'.($wing ?? '');
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function persistImportedSheetRow(array $attributes, ?int $markedByLoginId = null): HrmsAttendance
+    {
+        $row = $this->importedSheetWriteAttributes($attributes, $markedByLoginId);
+        $date = (string) $row['attendanceDate'];
+        $name = (string) $row['employeeName'];
+        $wing = $row['wing'] !== null ? trim((string) $row['wing']) : '';
+
+        /** @var HrmsAttendance $record */
+        $record = HrmsAttendance::query()
+            ->where('attendanceDate', $date)
+            ->where('employeeName', $name)
+            ->when(
+                $wing !== '',
+                fn ($q) => $q->where('wing', $wing),
+                fn ($q) => $q->whereNull('wing'),
+            )
+            ->first() ?? new HrmsAttendance;
+
+        $record->fill($row);
+        $record->save();
+
+        return $record;
     }
 
     /**
@@ -223,29 +319,7 @@ final class HrmsAttendanceService
                 }
 
                 if ($wing === '') {
-                    $wing = trim((string) ($employee->orgWing?->name ?? ''));
-                    if ($wing === '') {
-                        $postingWingId = (int) ($employee->currentPosting?->orgWingId ?? 0);
-                        if ($postingWingId > 0) {
-                            $wing = trim((string) (
-                                \App\Models\HrmsOrgWing::query()->whereKey($postingWingId)->value('name') ?? ''
-                            ));
-                        }
-                    }
-                    if ($wing === '') {
-                        foreach ([
-                            $employee->orgSection?->name,
-                            $employee->orgRegionalOffice?->name,
-                            $employee->orgSubOffice?->name,
-                            $employee->orgHead?->name,
-                        ] as $label) {
-                            $label = trim((string) ($label ?? ''));
-                            if ($label !== '') {
-                                $wing = $label;
-                                break;
-                            }
-                        }
-                    }
+                    $wing = \App\Support\HrmsAttendancePlacement::wingLabel($employee);
                 }
             }
 

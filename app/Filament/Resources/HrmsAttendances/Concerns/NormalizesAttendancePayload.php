@@ -106,7 +106,7 @@ trait NormalizesAttendancePayload
             $merged['employeeTitle'] = $designation;
         }
 
-        $wingName = $this->resolveAttendanceWingLabel($employee);
+        $wingName = \App\Support\HrmsAttendancePlacement::wingLabel($employee);
         if ($wingName !== '') {
             $merged['wing'] = $wingName;
         }
@@ -116,34 +116,7 @@ trait NormalizesAttendancePayload
 
     protected function resolveAttendanceWingLabel(HrmsEmployee $employee): string
     {
-        $direct = trim((string) ($employee->orgWing?->name ?? ''));
-        if ($direct !== '') {
-            return $direct;
-        }
-
-        $postingWingId = (int) ($employee->currentPosting?->orgWingId ?? 0);
-        if ($postingWingId > 0) {
-            $postingWing = trim((string) (
-                \App\Models\HrmsOrgWing::query()->whereKey($postingWingId)->value('name') ?? ''
-            ));
-            if ($postingWing !== '') {
-                return $postingWing;
-            }
-        }
-
-        foreach ([
-            $employee->orgSection?->name,
-            $employee->orgRegionalOffice?->name,
-            $employee->orgSubOffice?->name,
-            $employee->orgHead?->name,
-        ] as $label) {
-            $label = trim((string) ($label ?? ''));
-            if ($label !== '') {
-                return $label;
-            }
-        }
-
-        return '';
+        return \App\Support\HrmsAttendancePlacement::wingLabel($employee);
     }
 
     /**

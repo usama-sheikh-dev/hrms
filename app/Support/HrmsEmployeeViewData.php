@@ -20,6 +20,8 @@ final class HrmsEmployeeViewData
             'designation',
             'employeeType',
             'orgHead',
+            'orgRegionalOffice',
+            'orgSubOffice',
             'orgWing',
             'orgSection',
             'orgSubSection1',
@@ -34,7 +36,14 @@ final class HrmsEmployeeViewData
             'domicileDistrict',
             'hrQualification',
             'quota',
-            'postings',
+            'postings.orgHead',
+            'postings.orgRegionalOffice',
+            'postings.orgSubOffice',
+            'postings.orgWing',
+            'postings.orgSection',
+            'postings.orgSubSection1',
+            'postings.orgSubSection2',
+            'postings.designation',
             'serviceRecords',
             'familyMembers',
             'disciplinaryActions',
@@ -59,7 +68,7 @@ final class HrmsEmployeeViewData
     public static function roleLabel(HrmsEmployee $employee, bool $includeOrderPrefix = true, bool $includeBps = true): string
     {
         if (! filled($employee->roleLevelCode)) {
-            return '—';
+            return __('N/A');
         }
 
         return HrmsNavttcRoleLevels::label($employee->roleLevelCode, $includeOrderPrefix, $includeBps);
@@ -72,7 +81,7 @@ final class HrmsEmployeeViewData
     {
         $name = trim($employee->full_name);
         if ($name === '') {
-            return '—';
+            return __('N/A');
         }
 
         $name = trim((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $name));
@@ -101,42 +110,60 @@ final class HrmsEmployeeViewData
             }
         }
 
-        return $name !== '' ? $name : '—';
+        return $name !== '' ? $name : __('N/A');
     }
 
     /**
-     * @return list<array{label: string, name: string}>
+     * Labels aligned with Posting action form fields.
+     *
+     * @return array<string, string>
+     */
+    public static function placementFieldLabels(): array
+    {
+        return [
+            HrmsOrganogram::LEVEL_HEAD => __('Head'),
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]),
+            HrmsOrganogram::LEVEL_SUB_OFFICE => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE]),
+            HrmsOrganogram::LEVEL_WING => __('Wing'),
+            HrmsOrganogram::LEVEL_SECTION => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => __('Deputy Director'),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => __('Assistant Director'),
+        ];
+    }
+
+    /**
+     * @return list<array{label: string, name: string, level: string}>
      */
     public static function placementSteps(HrmsEmployee $employee): array
     {
-        $steps = [];
-        $levels = [
+        $units = [
             HrmsOrganogram::LEVEL_HEAD => $employee->orgHead,
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => $employee->orgRegionalOffice,
+            HrmsOrganogram::LEVEL_SUB_OFFICE => $employee->orgSubOffice,
             HrmsOrganogram::LEVEL_WING => $employee->orgWing,
             HrmsOrganogram::LEVEL_SECTION => $employee->orgSection,
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => $employee->orgSubSection1,
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => $employee->orgSubSection2,
         ];
 
+        $labels = self::placementFieldLabels();
+        $steps = [];
+
         foreach (HrmsEmployeeOrgPlacement::LEVEL_ORDER as $level) {
-            $unit = $levels[$level] ?? null;
-            if (! $unit) {
+            $unit = $units[$level] ?? null;
+            if (! $unit || ! filled($unit->name ?? null)) {
                 continue;
             }
 
-            $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$level] ?? ucfirst($level);
-            if ($level === HrmsOrganogram::LEVEL_SECTION) {
-                $label = __('Director (section)');
-            }
-
-            $name = $unit->name;
+            $name = (string) $unit->name;
             if (filled($unit->code ?? null)) {
                 $name .= ' · '.$unit->code;
             }
 
             $steps[] = [
-                'label' => $label,
+                'label' => $labels[$level] ?? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$level] ?? ucfirst($level)),
                 'name' => $name,
+                'level' => $level,
             ];
         }
 

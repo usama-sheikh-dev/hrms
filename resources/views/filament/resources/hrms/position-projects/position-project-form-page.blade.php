@@ -10,8 +10,8 @@
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
-            'code' => 'Code',
             'name' => 'Name',
+            'code' => 'Code',
         ];
     $formWireKey = $pageMode;
 @endphp

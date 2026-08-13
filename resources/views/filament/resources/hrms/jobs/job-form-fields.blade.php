@@ -33,9 +33,11 @@
                 wireModel="data.jobCode"
                 label="Reference code"
                 errorKey="data.jobCode"
-                placeholder="Auto-generated if empty"
+                placeholder=""
                 :maxlength="40"
+                :readonly="true"
                 :colSpan="$twoCol"
+                infoText="{{ $isEdit ? null : __('Assigned automatically. This field cannot be edited.') }}"
             />
 
             <x-reusable-text-field

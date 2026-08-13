@@ -55,6 +55,14 @@
 <div class="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3" wire:key="transfer-{{ $side }}-block-{{ $epoch }}">
     <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ $title }}</h4>
     <div class="grid grid-cols-12 gap-3">
+        {{-- Outside wire:ignore so destination placement errors remorph with Livewire. --}}
+        @if($side === 'to')
+            <div class="{{ $fullCol }}">
+                @error('transferForm.toOrgWingId')
+                    <span class="text-danger text-xs block font-medium">{{ $message }}</span>
+                @enderror
+            </div>
+        @endif
         {{-- wire:ignore: Alpine selection survives sibling Livewire remorphs. --}}
         <div class="{{ $fullCol }}" wire:key="transfer-{{ $side }}-scope-{{ $epoch }}" wire:ignore>
             <x-hrms.form-select-field

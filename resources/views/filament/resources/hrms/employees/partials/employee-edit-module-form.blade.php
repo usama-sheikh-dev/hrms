@@ -44,18 +44,18 @@
     ];
 
     $saveLabels = [
-        'posting' => __('Save posting'),
-        'service_records' => __('Save service records'),
-        'extension' => __('Save extension'),
-        'transfer' => __('Save transfer'),
-        'death_case' => __('Save death case'),
-        'disciplinary' => filled($this->editingDisciplinaryId ?? null) ? __('Update') : __('Save'),
-        'deputation' => __('Save deputation'),
-        'education' => __('Save education'),
-        'education_training' => __('Save training'),
-        'documents' => __('Save documents'),
-        'house_requisition' => __('Save house requisition'),
-        'medical_reimbursement' => __('Save medical reimbursement'),
+        'posting' => __('Save record'),
+        'service_records' => __('Save record'),
+        'extension' => __('Save record'),
+        'transfer' => __('Save record'),
+        'death_case' => __('Save record'),
+        'disciplinary' => __('Save record'),
+        'deputation' => __('Save record'),
+        'education' => __('Save record'),
+        'education_training' => __('Save record'),
+        'documents' => __('Save record'),
+        'house_requisition' => __('Save record'),
+        'medical_reimbursement' => __('Save record'),
     ];
 @endphp
 
@@ -84,6 +84,7 @@
         @include('filament.resources.hrms.employees.partials.forms.transfer-action-form', [
             'officeScopeOptions' => $officeScopeOptions,
             'designations' => $designations,
+            'inline' => true,
         ])
         @break
 
@@ -133,16 +134,17 @@
         <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
             <button
                 type="button"
-                class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center"
+                class="ti-btn ti-btn-primary !border-0 btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
+                onclick="this.classList.add('is-saving')"
                 wire:click="{{ $saveAction }}"
                 wire:loading.attr="disabled"
-                wire:loading.class="opacity-70 cursor-wait"
+                wire:loading.class="opacity-70 cursor-wait is-saving"
                 wire:target="{{ $saveAction }}"
             >
-                <span wire:loading.remove wire:target="{{ $saveAction }}" class="inline-flex items-center">
+                <span class="hrms-lw-save-btn__idle inline-flex items-center">
                     {{ $saveLabel }}
                 </span>
-                <span wire:loading wire:target="{{ $saveAction }}" class="inline-flex items-center">
+                <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
                     <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Saving…') }}
                 </span>
             </button>
