@@ -8,6 +8,8 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
+use Filament\Support\Enums\Width;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -17,16 +19,41 @@ class Login extends BaseLogin
     protected string $view = 'filament.auth.login';
 
     /**
-     * Auth pages rely on Filament's "simple" layout wrappers.
-     * Keep them on Filament's base layout, while we load our theme assets
-     * globally via Filament render hooks (tracked for Livewire Navigate).
+     * Use Filament simple layout (full width) so auth CSS targeting
+     * .fi-simple-layout / .fi-simple-main applies — same for login/forgot/reset.
      */
-    protected static string $layout = 'filament-panels::components.layout.base';
+    protected static string $layout = 'filament-panels::components.layout.simple';
+
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     // Alert properties
     public $alertMessage = '';
 
     public $alertType = ''; // 'success' or 'error'
+
+    public function hasLogo(): bool
+    {
+        return false;
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    protected function getLayoutData(): array
+    {
+        return [
+            'hasTopbar' => false,
+            'maxContentWidth' => Width::Full,
+            'maxWidth' => Width::Full,
+        ];
+    }
 
     public function mount(): void
     {
@@ -48,11 +75,12 @@ class Login extends BaseLogin
             $this->alertMessage = (string) trans('auth.failed');
             session()->forget('hrms_access_denied');
         }
-    }
 
-    protected function getLayoutData(): array
-    {
-        return [];
+        if (session()->has('password_reset_success')) {
+            $this->alertType = 'success';
+            $this->alertMessage = (string) session('password_reset_success');
+            session()->forget('password_reset_success');
+        }
     }
 
     public function closeAlert(): void

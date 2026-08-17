@@ -194,8 +194,8 @@
                                                     </span>
                                                 </td>
                                                 <td>{{ $row->positionsCount }}</td>
-                                                <td>
-                                                    {{ $row->updatedAt?->format('d-m-Y H:i') ?? '—' }}
+                                                <td class="align-middle">
+                                                    <x-datetime-stack :value="$row->updatedAt" />
                                                 </td>
                                                 <td onclick="event.stopPropagation()">
                                                     <div

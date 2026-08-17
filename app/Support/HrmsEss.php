@@ -129,6 +129,179 @@ final class HrmsEss
         ];
     }
 
+    /**
+     * Donut chart: attendance status mix for the last 30 calendar days with logs.
+     *
+     * @return array{labels: list<string>, series: list<int>, colors: list<string>, total: int}
+     */
+    public static function attendanceMixLast30Days(int $employeeId): array
+    {
+        $today = now()->toDateString();
+        $from = now()->subDays(29)->toDateString();
+
+        $logs = HrmsAttendance::query()
+            ->with('attendanceType')
+            ->where('employeeId', $employeeId)
+            ->whereBetween('attendanceDate', [$from, $today])
+            ->get();
+
+        $buckets = [
+            'present' => ['label' => __('Present'), 'count' => 0, 'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::PRESENT)],
+            'late' => ['label' => __('Late'), 'count' => 0, 'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::LATE)],
+            'absent' => ['label' => __('Absent'), 'count' => 0, 'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::ABSENT)],
+            'other' => ['label' => __('Other'), 'count' => 0, 'color' => '#64748b'],
+        ];
+
+        foreach ($logs as $row) {
+            $code = self::attendanceCode($row);
+            if ($code === HrmsAttendanceType::CODE_PRESENT) {
+                $buckets['present']['count']++;
+            } elseif ($code === HrmsAttendanceType::CODE_LATE) {
+                $buckets['late']['count']++;
+            } elseif ($code === HrmsAttendanceType::CODE_ABSENT) {
+                $buckets['absent']['count']++;
+            } else {
+                $buckets['other']['count']++;
+            }
+        }
+
+        $labels = [];
+        $series = [];
+        $colors = [];
+        foreach ($buckets as $bucket) {
+            if ($bucket['count'] <= 0) {
+                continue;
+            }
+            $labels[] = $bucket['label'];
+            $series[] = $bucket['count'];
+            $colors[] = $bucket['color'];
+        }
+
+        return [
+            'labels' => $labels,
+            'series' => $series,
+            'colors' => $colors,
+            'total' => $logs->count(),
+        ];
+    }
+
+    /**
+     * Stacked daily attendance for the last 14 days (0/1 per status) for bar chart.
+     *
+     * @return array{labels: list<string>, series: list<array{name: string, data: list<int>, color: string}>}
+     */
+    public static function attendanceTrendLast14Days(int $employeeId): array
+    {
+        $today = now()->startOfDay();
+        $from = now()->subDays(13)->startOfDay();
+
+        $logs = HrmsAttendance::query()
+            ->with('attendanceType')
+            ->where('employeeId', $employeeId)
+            ->whereBetween('attendanceDate', [$from->toDateString(), $today->toDateString()])
+            ->get()
+            ->keyBy(fn (HrmsAttendance $a): string => $a->attendanceDate?->format('Y-m-d') ?? '');
+
+        $labels = [];
+        $present = [];
+        $late = [];
+        $absent = [];
+
+        for ($i = 0; $i < 14; $i++) {
+            $day = $from->copy()->addDays($i);
+            $key = $day->format('Y-m-d');
+            $labels[] = $day->format('M j');
+            $row = $logs->get($key);
+            $code = $row ? self::attendanceCode($row) : '';
+
+            $present[] = $code === HrmsAttendanceType::CODE_PRESENT ? 1 : 0;
+            $late[] = $code === HrmsAttendanceType::CODE_LATE ? 1 : 0;
+            $absent[] = $code === HrmsAttendanceType::CODE_ABSENT ? 1 : 0;
+        }
+
+        return [
+            'labels' => $labels,
+            'series' => [
+                [
+                    'name' => __('Present'),
+                    'data' => $present,
+                    'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::PRESENT),
+                ],
+                [
+                    'name' => __('Late'),
+                    'data' => $late,
+                    'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::LATE),
+                ],
+                [
+                    'name' => __('Absent'),
+                    'data' => $absent,
+                    'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::ABSENT),
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Leave remaining vs used for vertical stacked bars + SUMMARY totals
+     * (registry Integrated Assessment Overview pattern).
+     *
+     * @return array{
+     *     labels: list<string>,
+     *     fullNames: list<string>,
+     *     remaining: list<int>,
+     *     used: list<int>,
+     *     colors: list<string>,
+     *     totals: array{remaining: int, used: int}
+     * }
+     */
+    public static function leaveBalanceChartData(int $employeeId, ?int $year = null): array
+    {
+        $year ??= (int) now()->year;
+        app(HrmsLeaveBalanceService::class)->ensureBalancesForEmployeeYear($employeeId, $year);
+
+        $palette = ['#4B62BE', '#22c55e', '#f59e0b', '#ef4444', '#14b8a6', '#8b5cf6'];
+        $labels = [];
+        $fullNames = [];
+        $remaining = [];
+        $used = [];
+        $colors = [];
+
+        $rows = HrmsLeaveBalance::query()
+            ->where('employeeId', $employeeId)
+            ->where('year', $year)
+            ->with('leaveType')
+            ->orderBy('leaveTypeId')
+            ->get();
+
+        foreach ($rows as $index => $balance) {
+            $total = (int) $balance->totalDays;
+            $usedDays = (int) $balance->usedDays;
+            $remain = $balance->remainingDays !== null
+                ? (int) $balance->remainingDays
+                : max(0, $total - $usedDays);
+
+            $type = $balance->leaveType;
+            $fullName = (string) ($type?->name ?? '—');
+            $labels[] = HrmsLeaveNature::chartShortLabel($type);
+            $fullNames[] = $fullName !== '' ? $fullName : '—';
+            $remaining[] = $remain;
+            $used[] = $usedDays;
+            $colors[] = $palette[$index % count($palette)];
+        }
+
+        return [
+            'labels' => $labels,
+            'fullNames' => $fullNames,
+            'remaining' => $remaining,
+            'used' => $used,
+            'colors' => $colors,
+            'totals' => [
+                'remaining' => (int) array_sum($remaining),
+                'used' => (int) array_sum($used),
+            ],
+        ];
+    }
+
     public static function dashboardMetrics(int $employeeId): array
     {
         $today = now()->toDateString();

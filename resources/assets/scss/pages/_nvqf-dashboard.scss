@@ -1,7 +1,19 @@
 /* NVQF Dashboard Custom Styles */
 
-// Colour palette variables (set from JS; fallback to theme primary)
+// Colour palette variables (set from JS; static fallbacks for ESS / before JS)
 #nvqf-dashboard-root {
+    --nvqf-palette-1: #4b62be;
+    --nvqf-palette-1-rgb: 75, 98, 190;
+    --nvqf-palette-2: #e354d4;
+    --nvqf-palette-2-rgb: 227, 84, 212;
+    --nvqf-palette-3: #10b981;
+    --nvqf-palette-3-rgb: 16, 185, 129;
+    --nvqf-palette-4: #f59e0b;
+    --nvqf-palette-4-rgb: 245, 158, 11;
+    --nvqf-palette-5: #0ca3e7;
+    --nvqf-palette-5-rgb: 12, 163, 231;
+    --nvqf-palette-6: #ff8e6f;
+    --nvqf-palette-6-rgb: 255, 142, 111;
     --nvqf-palette-primary: var(--nvqf-palette-1, var(--primary));
     --nvqf-palette-primary-rgb: var(--nvqf-palette-1-rgb, var(--primary-rgb));
 }
@@ -786,6 +798,21 @@
         }
     }
 
+    // ESS Attendance → Leave: kill stacked section pad + theme .box mb-6 gap
+    // (.hrms-ess-dashboard wraps #nvqf-dashboard-root)
+    .hrms-ess-dashboard & {
+        .dashboard-section.nvqf-ref-section {
+            padding-top: 0;
+            padding-bottom: 0;
+            margin-bottom: 0.75rem;
+        }
+
+        .hrms-dashboard-charts-row .box,
+        .hrms-dashboard-charts-row .hrms-dashboard-chart-panel {
+            margin-bottom: 0 !important;
+        }
+    }
+
     // Generic panels (exclude province map pair)
     .box:not(.province-map-box):not(.province-map-summary-box) {
         border-radius: 16px;
@@ -1034,7 +1061,36 @@
         }
     }
 
-    // Reference-style data tables (not province map summary)
+    // Row leading icon (registry Coming Assessments / ESS Recent leave)
+    .nvqf-dashboard-row-icon-wrap {
+        width: 1.75rem;
+        height: 1.75rem;
+        min-width: 1.75rem;
+        border-radius: 0.5rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        line-height: 1;
+
+        i {
+            color: inherit;
+        }
+    }
+
+    @each $i in 1, 2, 3, 4, 5, 6, 7, 8 {
+        .nvqf-dashboard-row-icon-wrap[data-palette-index='#{$i}'] {
+            background: rgba(var(--nvqf-palette-#{$i}-rgb, 75, 98, 190), 0.12);
+            color: var(--nvqf-palette-#{$i}, #4b62be);
+        }
+    }
+
+    .badge.nvqf-status-badge {
+        border: none;
+        border-radius: 0.5rem;
+    }
+
+    // Reference-style data tables (not province map summary) — registry Coming Assessments look
     table.ti-custom-table:not(#province-map-summary-table) {
         font-size: 0.75rem;
         border-collapse: collapse;
@@ -1064,6 +1120,10 @@
         tbody tr:last-child td {
             border-bottom: none;
         }
+    }
+
+    .nvqf-dashboard-apps-scroll {
+        -webkit-overflow-scrolling: touch;
     }
 
     .dark & {
