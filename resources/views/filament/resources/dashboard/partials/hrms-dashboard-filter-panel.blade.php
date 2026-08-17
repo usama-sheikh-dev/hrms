@@ -29,6 +29,7 @@
         'quickRangeOptions' => $hrmsFilterQuickOptions,
     ];
 @endphp
+@once
 {{-- Alpine component must exist before this panel is initialized (Vite may load later). --}}
 <script>
     window.hrmsDashboardFilterPanel = window.hrmsDashboardFilterPanel || function () {
@@ -100,7 +101,7 @@
                 menu.style.top = (r.bottom + 4) + 'px';
                 menu.style.left = r.left + 'px';
                 menu.style.width = r.width + 'px';
-                menu.style.zIndex = '10290';
+                menu.style.zIndex = '99999';
             },
             closePanel() { if (window.closeHrmsDashboardFilterPanel) window.closeHrmsDashboardFilterPanel(); },
             applyFilters() { if (window.applyHrmsDashboardFilters) window.applyHrmsDashboardFilters(); },
@@ -284,7 +285,7 @@
     })();
 </script>
 <div id="hrms-dashboard-filter-panel"
-    class="hs-overlay hidden ti-offcanvas ti-offcanvas-right hrms-dashboard-filter-panel !z-[210]"
+    class="hidden hrms-dashboard-filter-panel !z-[10280]"
     tabindex="-1"
     aria-labelledby="hrms-dashboard-filter-panel-title"
     aria-hidden="true"
@@ -292,12 +293,13 @@
     data-hrms-dashboard-filter-config='@json($hrmsFilterPanelConfig)'
     x-data="hrmsDashboardFilterPanel()"
     x-init="initFromConfig()">
-    <div class="ti-offcanvas-header border-b border-defaultborder dark:border-defaultborder/10 px-4 py-3 shrink-0">
+    <div class="ti-offcanvas-header border-b border-defaultborder dark:border-defaultborder/10 px-4 py-3 shrink-0 flex items-center justify-between gap-3">
         <h6 id="hrms-dashboard-filter-panel-title" class="ti-offcanvas-title !text-[1.125rem] !font-semibold mb-0 text-defaulttextcolor dark:text-defaulttextcolor/90">
             {{ __('Dashboard Filters') }}
         </h6>
         <button type="button"
             class="ti-btn ti-btn-sm ti-btn-icon ti-btn-light"
+            data-hrms-filter-close
             @click.prevent="closePanel()"
             aria-label="{{ __('Close filters') }}">
             <i class="ri-close-line text-lg"></i>
@@ -328,31 +330,33 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                         </svg>
                     </button>
-                    <div x-ref="quickRangeMenu"
-                        id="hrms-dashboard-filter-quick-range-menu"
-                        class="w-full bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 rounded shadow-lg"
-                        x-show="quickRangeOpen"
-                        x-cloak
-                        @click.stop
-                        style="display: none; z-index: 10290;">
-                        <input type="text"
-                            placeholder="{{ __('Search presets...') }}"
-                            class="w-full px-3 py-2 border-b border-defaultborder dark:border-defaultborder/10 focus:outline-none form-control bg-transparent"
-                            x-model="quickRangeSearch"
-                            @keydown.escape.stop="quickRangeOpen = false">
-                        <ul class="reusable-dropdown-options-list max-h-60 overflow-y-auto" style="max-height: 240px;">
-                            <template x-for="opt in filteredQuickRangeOptions()" :key="opt.id">
-                                <li class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors"
-                                    :data-value="opt.id"
-                                    @click.stop="selectQuickRange(opt.id)">
-                                    <div class="text-defaulttextcolor dark:text-white" x-text="opt.name"></div>
-                                </li>
-                            </template>
-                            <template x-if="filteredQuickRangeOptions().length === 0">
-                                <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center">{{ __('No options found') }}</li>
-                            </template>
-                        </ul>
-                    </div>
+                    <template x-teleport="body">
+                        <div x-ref="quickRangeMenu"
+                            id="hrms-dashboard-filter-quick-range-menu"
+                            class="w-full bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 rounded shadow-lg"
+                            x-show="quickRangeOpen"
+                            x-cloak
+                            @click.stop
+                            @keydown.escape.window="quickRangeOpen = false">
+                            <input type="text"
+                                placeholder="{{ __('Search presets...') }}"
+                                class="w-full px-3 py-2 border-b border-defaultborder dark:border-defaultborder/10 focus:outline-none form-control bg-transparent"
+                                x-model="quickRangeSearch"
+                                @keydown.escape.stop="quickRangeOpen = false">
+                            <ul class="reusable-dropdown-options-list max-h-60 overflow-y-auto" style="max-height: 240px;">
+                                <template x-for="opt in filteredQuickRangeOptions()" :key="opt.id">
+                                    <li class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors"
+                                        :data-value="opt.id"
+                                        @click.stop="selectQuickRange(opt.id)">
+                                        <div class="text-defaulttextcolor dark:text-white" x-text="opt.name"></div>
+                                    </li>
+                                </template>
+                                <template x-if="filteredQuickRangeOptions().length === 0">
+                                    <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center">{{ __('No options found') }}</li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
                 </div>
                 <input type="hidden" id="hrms-dashboard-filter-quick-range" x-model="draft.quickRange">
                 <p class="text-danger text-xs mt-1" x-show="errors.quickRange" x-text="errors.quickRange" x-cloak></p>
@@ -444,3 +448,4 @@
         <span class="text-sm font-medium text-defaulttextcolor dark:text-defaulttextcolor/90">{{ __('Updating dashboard...') }}</span>
     </div>
 </div>
+@endonce

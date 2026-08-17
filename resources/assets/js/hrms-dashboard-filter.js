@@ -128,12 +128,144 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     panel.setAttribute("aria-hidden", "false");
   }
 
+  function setBodyFilterOpen(open) {
+    document.body.classList.toggle("hrms-dashboard-filter-open", !!open);
+  }
+
+  function setFilterOpenBodyClass(open) {
+    setBodyFilterOpen(open);
+  }
+
+  function removeOwnBackdrop() {
+    removeFilterPanelBackdrop();
+  }
+
+  function removeOrphanFilterCalendars() {
+    document.querySelectorAll(".flatpickr-calendar.hrms-flatpickr-calendar").forEach(function (el) {
+      if (el.classList.contains("open")) return;
+      el.style.display = "none";
+    });
+  }
+
+  var PICKER_ZINDEX = "99999";
+
+  function getAlpineState() {
+    var panel = $(PANEL_ID);
+    return panel && panel._x_dataStack && panel._x_dataStack[0] ? panel._x_dataStack[0] : null;
+  }
+
+  function raiseCalendar(instance) {
+    if (!instance || !instance.calendarContainer) return;
+    instance.calendarContainer.classList.add("hrms-flatpickr-calendar");
+    instance.calendarContainer.style.setProperty("z-index", PICKER_ZINDEX, "important");
+    instance.calendarContainer.style.setProperty("pointer-events", "auto", "important");
+    instance.calendarContainer.style.setProperty("visibility", "visible", "important");
+  }
+
+  function bindFilterDatePickers() {
+    if (typeof flatpickr === "undefined") return;
+
+    var state = getAlpineState();
+    var monthInput = $("hrms-dashboard-filter-month-year");
+    var fromInput = $("hrms-dashboard-filter-custom-from");
+    var toInput = $("hrms-dashboard-filter-custom-to");
+
+    if (monthInput && !monthInput._flatpickr) {
+      var monthPicker = flatpickr(monthInput, {
+        plugins: [
+          new monthSelectPlugin({
+            shorthand: false,
+            dateFormat: "Y-m",
+            altFormat: "F Y",
+            theme: "light",
+          }),
+        ],
+        appendTo: document.body,
+        maxDate: "today",
+        disableMobile: true,
+        defaultDate: (state && state.draft && state.draft.monthYear) || null,
+        onChange: function (_dates, dateStr) {
+          var s = getAlpineState();
+          if (s && s.draft) s.draft.monthYear = dateStr || "";
+        },
+        onReady: function (_dates, _str, instance) {
+          raiseCalendar(instance);
+        },
+        onOpen: function (_dates, _str, instance) {
+          raiseCalendar(instance);
+        },
+      });
+      if (state) state.monthYearPicker = monthPicker;
+    } else if (monthInput && monthInput._flatpickr) {
+      raiseCalendar(monthInput._flatpickr);
+    }
+
+    if (fromInput && !fromInput._flatpickr) {
+      var fromPicker = flatpickr(fromInput, {
+        dateFormat: "d-m-Y",
+        appendTo: document.body,
+        maxDate: "today",
+        allowInput: false,
+        disableMobile: true,
+        defaultDate: (state && state.draft && state.draft.customFrom) || null,
+        onChange: function (_dates, dateStr) {
+          var s = getAlpineState();
+          if (s && s.draft) s.draft.customFrom = dateStr || "";
+          var toEl = $("hrms-dashboard-filter-custom-to");
+          if (toEl && toEl._flatpickr) toEl._flatpickr.set("minDate", dateStr || null);
+        },
+        onReady: function (_dates, _str, instance) {
+          raiseCalendar(instance);
+        },
+        onOpen: function (_dates, _str, instance) {
+          raiseCalendar(instance);
+        },
+      });
+      if (state) state.customFromPicker = fromPicker;
+    } else if (fromInput && fromInput._flatpickr) {
+      raiseCalendar(fromInput._flatpickr);
+    }
+
+    if (toInput && !toInput._flatpickr) {
+      var toPicker = flatpickr(toInput, {
+        dateFormat: "d-m-Y",
+        appendTo: document.body,
+        maxDate: "today",
+        allowInput: false,
+        disableMobile: true,
+        minDate: (state && state.draft && state.draft.customFrom) || null,
+        defaultDate: (state && state.draft && state.draft.customTo) || null,
+        onChange: function (_dates, dateStr) {
+          var s = getAlpineState();
+          if (s && s.draft) s.draft.customTo = dateStr || "";
+        },
+        onReady: function (_dates, _str, instance) {
+          raiseCalendar(instance);
+        },
+        onOpen: function (_dates, _str, instance) {
+          raiseCalendar(instance);
+        },
+      });
+      if (state) state.customToPicker = toPicker;
+    } else if (toInput && toInput._flatpickr) {
+      raiseCalendar(toInput._flatpickr);
+    }
+  }
+
   function closeFilterPanel() {
     var panel = $(PANEL_ID);
     if (!panel) {
+      setBodyFilterOpen(false);
       scheduleBackdropCleanup();
       setTriggerExpanded(false);
       return;
+    }
+
+    var active = document.activeElement;
+    if (active && panel.contains(active) && typeof active.blur === "function") {
+      try {
+        active.blur();
+      } catch (e) {}
     }
 
     panel.classList.remove("open", "opened");
@@ -144,6 +276,7 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     panel.style.display = "none";
 
     restorePanelFromBody(panel);
+    setBodyFilterOpen(false);
     scheduleBackdropCleanup();
     setTriggerExpanded(false);
 
@@ -217,10 +350,12 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
       "display:flex !important;position:fixed !important;top:0 !important;right:0 !important;" +
       "bottom:0 !important;width:min(350px,100vw) !important;max-width:100vw !important;" +
       "height:100% !important;max-height:100vh !important;z-index:10500 !important;" +
-      "transform:translateX(0) !important;pointer-events:auto !important;background:#fff !important;" +
+      "transform:none !important;overflow:visible !important;pointer-events:auto !important;background:#fff !important;" +
       "box-shadow:-4px 0 24px rgba(15,23,42,0.12) !important;flex-direction:column !important;";
     ensureFilterBackdrop();
+    setBodyFilterOpen(true);
     setTriggerExpanded(true);
+    window.setTimeout(bindFilterDatePickers, 0);
   }
 
   function isPanelOpen() {
@@ -1305,8 +1440,9 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
         menu.style.position = "fixed";
         menu.style.top = r.bottom + 4 + "px";
         menu.style.left = r.left + "px";
-        menu.style.width = r.width + "px";
-        menu.style.zIndex = "10290";
+        menu.style.width = Math.max(r.width, 220) + "px";
+        menu.style.setProperty("z-index", PICKER_ZINDEX, "important");
+        menu.style.pointerEvents = "auto";
       },
 
       toggleQuickRange() {
@@ -1330,106 +1466,19 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
       },
 
       raisePicker(instance) {
-        if (instance && instance.calendarContainer) {
-          instance.calendarContainer.style.zIndex = "10290";
-          instance.calendarContainer.classList.add("hrms-flatpickr-calendar");
-        }
+        raiseCalendar(instance);
       },
 
       initPickers() {
-        try {
-          this.initMonthYearPicker();
-          this.initCustomDatePickers();
-        } catch (e) {
-          console.warn("[HRMS Filter] picker init failed", e);
-        }
+        bindFilterDatePickers();
       },
 
       initMonthYearPicker() {
-        var input = this.$refs && this.$refs.monthYearInput;
-        if (!input) input = $("hrms-dashboard-filter-month-year");
-        if (!input) return;
-        if (input._flatpickr) {
-          try {
-            input._flatpickr.destroy();
-          } catch (e) {}
-        }
-
-        var self = this;
-        this.monthYearPicker = flatpickr(input, {
-          plugins: [
-            new monthSelectPlugin({
-              shorthand: false,
-              dateFormat: "Y-m",
-              altFormat: "F Y",
-              theme: "light",
-            }),
-          ],
-          appendTo: document.body,
-          maxDate: "today",
-          defaultDate: this.draft.monthYear || null,
-          onChange: function (_selectedDates, dateStr) {
-            self.draft.monthYear = dateStr || "";
-          },
-          onReady: function (_dates, _str, instance) {
-            self.raisePicker(instance);
-          },
-          onOpen: function (_dates, _str, instance) {
-            self.raisePicker(instance);
-          },
-        });
+        bindFilterDatePickers();
       },
 
       initCustomDatePickers() {
-        var fromInput = (this.$refs && this.$refs.customFromInput) || $("hrms-dashboard-filter-custom-from");
-        var toInput = (this.$refs && this.$refs.customToInput) || $("hrms-dashboard-filter-custom-to");
-        if (!fromInput || !toInput) return;
-
-        var self = this;
-
-        if (fromInput._flatpickr) {
-          try { fromInput._flatpickr.destroy(); } catch (e) {}
-        }
-        this.customFromPicker = flatpickr(fromInput, {
-          dateFormat: "d-m-Y",
-          appendTo: document.body,
-          maxDate: "today",
-          allowInput: false,
-          defaultDate: this.draft.customFrom || null,
-          onChange: function (_selectedDates, dateStr) {
-            self.draft.customFrom = dateStr || "";
-            if (self.customToPicker) {
-              self.customToPicker.set("minDate", dateStr || null);
-            }
-          },
-          onReady: function (_dates, _str, instance) {
-            self.raisePicker(instance);
-          },
-          onOpen: function (_dates, _str, instance) {
-            self.raisePicker(instance);
-          },
-        });
-
-        if (toInput._flatpickr) {
-          try { toInput._flatpickr.destroy(); } catch (e) {}
-        }
-        this.customToPicker = flatpickr(toInput, {
-          dateFormat: "d-m-Y",
-          appendTo: document.body,
-          maxDate: "today",
-          allowInput: false,
-          minDate: this.draft.customFrom || null,
-          defaultDate: this.draft.customTo || null,
-          onChange: function (_selectedDates, dateStr) {
-            self.draft.customTo = dateStr || "";
-          },
-          onReady: function (_dates, _str, instance) {
-            self.raisePicker(instance);
-          },
-          onOpen: function (_dates, _str, instance) {
-            self.raisePicker(instance);
-          },
-        });
+        bindFilterDatePickers();
       },
 
       validateDraft() {
@@ -1506,7 +1555,12 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     });
   }
 
+  var lastToggleAt = 0;
+
   function toggleFilterPanel() {
+    var now = Date.now();
+    if (now - lastToggleAt < 80) return;
+    lastToggleAt = now;
     if (isPanelOpen()) {
       closeFilterPanel();
     } else {
@@ -1515,8 +1569,9 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
   }
 
   function bindTriggerFallback() {
-    // Prefer the button onclick (toggleHrmsDashboardFilterPanel). Keep a single
-    // bubble-phase fallback if onclick is stripped by Livewire morph.
+    // Inline panel script already binds a capture-phase click. A second listener
+    // would open then immediately close the drawer.
+    if (window.__hrmsDashboardFilterInlineBound) return;
     if (window.__hrmsDashboardFilterTriggerDelegated) return;
     window.__hrmsDashboardFilterTriggerDelegated = true;
 
@@ -1525,11 +1580,10 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
       if (!target || typeof target.closest !== "function") return;
       var trigger = target.closest("#" + TRIGGER_ID + ", .hrms-dashboard-filter-trigger");
       if (!trigger) return;
-      // Inline onclick already handled this click.
-      if (event.defaultPrevented) return;
       event.preventDefault();
+      event.stopPropagation();
       toggleFilterPanel();
-    });
+    }, true);
   }
 
   function bindDocumentCloseHandlers() {
@@ -1547,60 +1601,26 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     var stack = panel._x_dataStack && panel._x_dataStack[0];
     // Stub from inline script has no bindDraftWatchers â€” rebuild with full factory.
     if (stack && typeof stack.bindDraftWatchers !== "function") {
-      var snapshot = {
-        draft: {
-          quickRange: (stack.draft && stack.draft.quickRange) || "",
-          monthYear: (stack.draft && stack.draft.monthYear) || "",
-          customFrom: (stack.draft && stack.draft.customFrom) || "",
-          customTo: (stack.draft && stack.draft.customTo) || "",
-        },
-        appliedSummary: stack.appliedSummary || DEFAULT_CRITERIA_SUMMARY,
-        criteriaSummary: stack.criteriaSummary || DEFAULT_CRITERIA_SUMMARY,
-        isDefault: !!stack.isDefault,
-      };
-
-      try {
-        if (typeof window.Alpine.destroyTree === "function") {
-          window.Alpine.destroyTree(panel);
+      var full = buildPanelState({
+        draft: stack.draft,
+        appliedSummary: stack.appliedSummary,
+        isDefault: stack.isDefault,
+      });
+      Object.keys(full).forEach(function (key) {
+        if (typeof full[key] === "function") {
+          stack[key] = full[key];
         }
+      });
+      try {
+        stack.bindDraftWatchers();
       } catch (e) {}
-
-      panel.setAttribute("x-data", "hrmsDashboardFilterPanel()");
-      try {
-        window.Alpine.initTree(panel);
-      } catch (e) {
-        console.warn("[HRMS Filter] Alpine re-init failed", e);
-        return;
-      }
-
-      window.setTimeout(function () {
-        var next = panel._x_dataStack && panel._x_dataStack[0];
-        if (!next) return;
-        next._clearing = true;
-        next.draft.quickRange = snapshot.draft.quickRange;
-        next.draft.monthYear = snapshot.draft.monthYear;
-        next.draft.customFrom = snapshot.draft.customFrom;
-        next.draft.customTo = snapshot.draft.customTo;
-        next.appliedSummary = snapshot.appliedSummary;
-        next.criteriaSummary = snapshot.criteriaSummary;
-        next.isDefault = snapshot.isDefault;
-        next._clearing = false;
-        syncDraftToUi(snapshot.draft);
-        if (typeof next.updateCriteriaPreview === "function") {
-          next.updateCriteriaPreview();
-        }
-        if (typeof next.initPickers === "function") {
-          next.initPickers();
-        }
-      }, 0);
+      bindFilterDatePickers();
       return;
     }
 
     if (stack && stack.draft) {
       syncQuickRangeDropdown(stack.draft.quickRange || "");
-      if (typeof stack.initPickers === "function") {
-        stack.initPickers();
-      }
+      bindFilterDatePickers();
     }
   }
 
@@ -1614,6 +1634,19 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     bindPanelEvents();
     bindTriggerFallback();
     bindDocumentCloseHandlers();
+    bindFilterDatePickers();
+    if (!window.__hrmsDashboardFilterPickerOpenBound) {
+      window.__hrmsDashboardFilterPickerOpenBound = true;
+      document.addEventListener("mousedown", function (event) {
+        var target = event.target;
+        if (!target || typeof target.closest !== "function") return;
+        var input = target.closest(
+          "#hrms-dashboard-filter-month-year, #hrms-dashboard-filter-custom-from, #hrms-dashboard-filter-custom-to"
+        );
+        if (!input || !isPanelOpen()) return;
+        bindFilterDatePickers();
+      }, true);
+    }
   }
 
   window.applyHrmsDashboardFilters = applyFiltersFromDom;

@@ -131,7 +131,19 @@
             body.hrms-dashboard-filter-open #hrms-dashboard-filter-panel,
             body.hrms-dashboard-filter-open #hrms-dashboard-filter-panel-backdrop,
             body.hrms-dashboard-filter-open #hrms-dashboard-filter-loading-overlay,
-            body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar {
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-quick-range-menu,
+            body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar,
+            body.hrms-dashboard-filter-open .flatpickr-calendar.open {
+                pointer-events: auto !important;
+            }
+            #hrms-dashboard-filter-quick-range-menu {
+                z-index: 99999 !important;
+                pointer-events: auto !important;
+            }
+            body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar,
+            body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar.open,
+            body.hrms-dashboard-filter-open .flatpickr-calendar.open {
+                z-index: 99999 !important;
                 pointer-events: auto !important;
             }
             #hrms-dashboard-filter-loading-overlay {

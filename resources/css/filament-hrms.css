@@ -1715,7 +1715,10 @@
 
     body.hrms-dashboard-filter-open #hrms-dashboard-filter-panel,
     body.hrms-dashboard-filter-open #hrms-dashboard-filter-panel-backdrop,
-    body.hrms-dashboard-filter-open #hrms-dashboard-filter-loading-overlay {
+    body.hrms-dashboard-filter-open #hrms-dashboard-filter-loading-overlay,
+    body.hrms-dashboard-filter-open #hrms-dashboard-filter-quick-range-menu,
+    body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar,
+    body.hrms-dashboard-filter-open .flatpickr-calendar.open {
         pointer-events: auto !important;
     }
 
@@ -1733,7 +1736,8 @@
 
     #hrms-dashboard-filter-panel [id^="dropdownMenu-"],
     #hrms-dashboard-filter-quick-range-menu {
-        z-index: 10290 !important;
+        z-index: 99999 !important;
+        pointer-events: auto !important;
     }
 
     .hrms-dashboard-filter-panel .hrms-dashboard-filter-date-input {
@@ -1753,9 +1757,11 @@
     }
 
     body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar,
-    body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar.open {
+    body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar.open,
+    body.hrms-dashboard-filter-open .flatpickr-calendar.open {
         pointer-events: auto !important;
-        z-index: 10290 !important;
+        z-index: 99999 !important;
+        visibility: visible !important;
     }
 
     .hrms-dashboard-filter-criteria__label {

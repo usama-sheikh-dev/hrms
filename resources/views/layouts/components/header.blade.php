@@ -126,4 +126,8 @@
 
 </header>
 
-{{-- Filter panel lives in the Livewire dashboard view (like registration_sys), not the header. --}}
+@auth
+    @if ($isDashboardPage && ! request()->has('v1'))
+        @include('filament.resources.dashboard.partials.hrms-dashboard-filter-panel')
+    @endif
+@endauth

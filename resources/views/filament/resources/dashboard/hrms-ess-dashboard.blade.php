@@ -18,7 +18,6 @@
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid px-3 px-md-4 pb-8 nvqf-dashboard nvqf-ref-ui" id="nvqf-dashboard-root">
             <div id="hrms-dashboard-wire-anchor" class="hidden" data-wire-id="{{ $this->getId() }}" aria-hidden="true"></div>
-            @include('filament.resources.dashboard.partials.hrms-dashboard-filter-panel')
             <x-reusable-page-breadcrumb :current="__('Dashboard')" />
 
             @if(! $employee)
