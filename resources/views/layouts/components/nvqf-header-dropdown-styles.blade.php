@@ -1,6 +1,7 @@
 <style>
     a.nvqf-systems-nav-link.ti-btn.ti-btn-sm.ti-btn-outline-primary.btn-wave.waves-effect.waves-light.\!my-0.whitespace-nowrap.transition-colors.bg-white.dark\:bg-bodybg,
-    button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary {
+    button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger {
         height: 30px !important;
         min-height: 30px !important;
         margin-top: 0px !important;
@@ -8,12 +9,19 @@
         padding-bottom: 0 !important;
         border: 1px solid #4B62BE !important;
         box-shadow: none !important;
+        background-color: #ffffff !important;
+        color: #4B62BE !important;
         transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger i {
+        color: #4B62BE !important;
     }
 
     button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary:hover,
     button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary:focus-visible,
-    button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary[aria-expanded="true"] {
+    button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary[aria-expanded="true"],
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:hover {
         border-color: #2F4798 !important;
         background-color: #4B62BE !important;
         color: #ffffff !important;
@@ -21,7 +29,37 @@
 
     button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary:hover i,
     button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary:focus-visible i,
-    button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary[aria-expanded="true"] i {
+    button.nvqf-header-dropdown-toggle.ti-btn.ti-btn-sm.ti-btn-outline-primary[aria-expanded="true"] i,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:hover i {
+        color: #ffffff !important;
+    }
+
+    /* Filter stays white + blue except real hover — beat .ti-btn-outline-primary:active / .active */
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger[aria-expanded="true"],
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger.active,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:focus,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:focus-visible,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:active {
+        background-color: #ffffff !important;
+        color: #4B62BE !important;
+        box-shadow: none !important;
+        outline: none !important;
+    }
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger[aria-expanded="true"] i,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger.active i,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:focus i,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:focus-visible i,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:active i {
+        color: #4B62BE !important;
+    }
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:hover,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:hover:focus,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:hover[aria-expanded="true"] {
+        background-color: #4B62BE !important;
+        color: #ffffff !important;
+    }
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:hover i,
+    #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:hover[aria-expanded="true"] i {
         color: #ffffff !important;
     }
 

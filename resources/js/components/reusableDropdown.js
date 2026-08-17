@@ -571,7 +571,7 @@ window.reusableDropdown = function reusableDropdown(config) {
         },
 
         shouldUseFloatingMenu() {
-            if (this.$el.closest('.nvqf-table-loading-shell, .schedule-form-table-wrap, .data-table-wrapper, table, .hrms-list-box-header, .hrms-list-filter-toolbar, .box-header')) {
+            if (this.$el.closest('.nvqf-table-loading-shell, .schedule-form-table-wrap, .data-table-wrapper, table, .hrms-list-box-header, .hrms-list-filter-toolbar, .box-header, .hrms-dashboard-filter-panel')) {
                 return true;
             }
 

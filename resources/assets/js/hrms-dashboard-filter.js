@@ -1,10 +1,14 @@
 ﻿/**
- * HRMS dashboard filter drawer â€” mutual exclusivity + Livewire apply/reset
+ * HRMS dashboard filter drawer — mutual exclusivity + Livewire apply/reset
  * (pattern from registration_sys registration-master-filter.js).
  *
- * Custom dates / month-year use native browser pickers (type=date / type=month)
- * so the calendar always opens inside the filter drawer stacking context.
+ * Month/year and custom dates use Flatpickr (same as HRMS list/form standards).
  */
+import flatpickr from "flatpickr";
+import "flatpickr/dist/flatpickr.min.css";
+import monthSelectPlugin from "flatpickr/dist/plugins/monthSelect/index.js";
+import "flatpickr/dist/plugins/monthSelect/style.css";
+
 (function () {
   "use strict";
 
@@ -12,17 +16,53 @@
   var TRIGGER_ID = "hrms-dashboard-filter-trigger";
   var OVERLAY_ID = "hrms-dashboard-filter-loading-overlay";
   var DEFAULT_CRITERIA_SUMMARY = "All values";
+  var PRESET_LABELS = {
+    today: "Today",
+    last_7_days: "Last 7 Days",
+    last_30_days: "Last 30 Days",
+    this_month: "This Month",
+    last_month: "Last Month",
+    this_quarter: "This Quarter",
+    last_quarter: "Last Quarter",
+    this_year: "This Year",
+    last_year: "Last Year",
+    this_week: "This week",
+    last_30: "Last 30 days",
+  };
   var isApplyingFilter = false;
+  var filterJobStartedAt = 0;
 
   function $(id) {
     return document.getElementById(id);
   }
 
+  function resetFilterTriggerUi() {
+    document.querySelectorAll(".hrms-dashboard-filter-trigger").forEach(function (trigger) {
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.classList.remove("active", "show", "hs-overlay-open");
+      trigger.removeAttribute("aria-pressed");
+      try {
+        trigger.blur();
+      } catch (e) {}
+    });
+    var active = document.activeElement;
+    if (active && active.classList && active.classList.contains("hrms-dashboard-filter-trigger")) {
+      try {
+        active.blur();
+      } catch (e) {}
+    }
+  }
+
   function setTriggerExpanded(expanded) {
-    var trigger = $(TRIGGER_ID);
-    if (!trigger) return;
-    trigger.setAttribute("aria-expanded", expanded ? "true" : "false");
-    trigger.classList.toggle("is-filter-active", !!expanded === false ? false : trigger.classList.contains("is-filter-active"));
+    document.querySelectorAll(".hrms-dashboard-filter-trigger").forEach(function (trigger) {
+      trigger.setAttribute("aria-expanded", expanded ? "true" : "false");
+      if (!expanded) {
+        trigger.classList.remove("active", "show", "hs-overlay-open");
+        try {
+          trigger.blur();
+        } catch (e) {}
+      }
+    });
   }
 
   function setTriggerActiveDot(active) {
@@ -31,10 +71,26 @@
     trigger.classList.toggle("is-filter-active", !!active);
   }
 
-  function removeFilterPanelBackdrop() {
-    var backdropId = PANEL_ID + "-backdrop";
-    var backdrop = document.getElementById(backdropId);
+  function setFilterOpenBodyClass(open) {
+    document.body.classList.toggle("hrms-dashboard-filter-open", !!open);
+  }
+
+  function removeOwnBackdrop() {
+    var backdrop = document.getElementById(PANEL_ID + "-backdrop");
     if (backdrop) backdrop.remove();
+  }
+
+  function otherOverlayIsOpen() {
+    return !!(
+      document.querySelector(".fi-modal, .fi-modal-close-overlay") ||
+      document.querySelector(".hs-overlay.open, .hs-overlay.opened, .hs-overlay.hs-overlay-open")
+    );
+  }
+
+  function removeFilterPanelBackdrop() {
+    removeOwnBackdrop();
+    document.body.classList.remove("hrms-dashboard-filter-open");
+    if (otherOverlayIsOpen()) return;
     document.body.classList.remove("overflow-hidden", "hs-overlay-open", "overlay-open");
     document.documentElement.classList.remove("overflow-hidden", "hs-overlay-open", "overlay-open");
     document.body.style.overflow = "";
@@ -42,11 +98,18 @@
     document.documentElement.style.overflow = "";
   }
 
+  var backdropCleanupTimers = [];
+
+  function cancelBackdropCleanup() {
+    backdropCleanupTimers.forEach(function (id) {
+      window.clearTimeout(id);
+    });
+    backdropCleanupTimers = [];
+  }
+
   function scheduleBackdropCleanup() {
+    cancelBackdropCleanup();
     removeFilterPanelBackdrop();
-    window.setTimeout(removeFilterPanelBackdrop, 0);
-    window.setTimeout(removeFilterPanelBackdrop, 50);
-    window.setTimeout(removeFilterPanelBackdrop, 200);
   }
 
   function ensureBackdrop() {
@@ -55,47 +118,157 @@
     var backdrop = document.createElement("div");
     backdrop.id = backdropId;
     backdrop.className =
-      "hs-overlay-backdrop transition duration fixed inset-0 bg-gray-900 bg-opacity-50 dark:bg-opacity-80 dark:bg-neutral-900";
-    // Must sit above HRMS sidebar (z-index 160) so the dim covers nav like registration_sys.
-    backdrop.style.zIndex = "10150";
+      "hs-overlay-backdrop fixed inset-0 bg-gray-900 bg-opacity-50 dark:bg-opacity-80 dark:bg-neutral-900";
+    backdrop.style.zIndex = "10270";
+    backdrop.style.inset = "0";
+    backdrop.style.top = "0";
+    backdrop.style.left = "0";
+    backdrop.style.right = "0";
+    backdrop.style.bottom = "0";
+    backdrop.style.insetInlineStart = "0";
     backdrop.addEventListener("click", closeFilterPanel);
     document.body.appendChild(backdrop);
-    document.body.classList.add("overflow-hidden", "hs-overlay-open", "overlay-open");
+    document.body.classList.add("overflow-hidden");
+  }
+
+  function closeFilterCalendars() {
+    var panel = $(PANEL_ID);
+    var stack = panel && panel._x_dataStack && panel._x_dataStack[0];
+    ["monthYearPicker", "customFromPicker", "customToPicker"].forEach(function (key) {
+      if (stack && stack[key] && typeof stack[key].close === "function") {
+        try {
+          stack[key].close();
+        } catch (e) {}
+      }
+    });
+    removeOrphanFilterCalendars();
+  }
+
+  function removeOrphanFilterCalendars() {
+    document.querySelectorAll(".flatpickr-calendar.hrms-flatpickr-calendar").forEach(function (cal) {
+      try {
+        cal.classList.remove("open");
+        cal.style.display = "none";
+        cal.style.pointerEvents = "none";
+      } catch (e) {}
+    });
+  }
+
+  function stripBlockingLayers() {
+    hideLoadingOverlay();
+    removeOwnBackdrop();
+    removeOrphanFilterCalendars();
+  }
+
+  function reviveFilterControls() {
+    var panel = $(PANEL_ID);
+    var stack = panel && panel._x_dataStack && panel._x_dataStack[0];
+    if (stack && typeof stack.initPickers === "function" && !stack.monthYearPicker) {
+      try {
+        stack.initPickers();
+      } catch (e) {}
+    }
+    var value = "";
+    if (stack && stack.draft) value = stack.draft.quickRange || "";
+    var hidden = $("hrms-dashboard-filter-quick-range");
+    if (!value && hidden && hidden.value) value = hidden.value;
+    syncQuickRangeDropdown(value);
+  }
+
+  function setPanelInert(panel, inert) {
+    if (!panel) return;
+    try {
+      panel.inert = !!inert;
+    } catch (e) {}
+    if (inert) panel.setAttribute("inert", "");
+    else panel.removeAttribute("inert");
+  }
+
+  function releasePanelFocus(panel) {
+    var active = document.activeElement;
+    if (active && panel && panel.contains(active) && typeof active.blur === "function") {
+      active.blur();
+    }
   }
 
   function closeFilterPanel() {
     var panel = $(PANEL_ID);
     if (!panel) return;
+    closeFilterCalendars();
+    if (panel._x_dataStack && panel._x_dataStack[0]) {
+      panel._x_dataStack[0].quickRangeOpen = false;
+    }
+    releasePanelFocus(panel);
     panel.classList.remove("open", "opened");
     panel.classList.add("hidden");
     panel.setAttribute("aria-hidden", "true");
-    panel.style.display = "none";
+    setPanelInert(panel, false);
+    panel.style.setProperty("display", "none", "important");
     panel.style.pointerEvents = "none";
+    setFilterOpenBodyClass(false);
     scheduleBackdropCleanup();
-    var trigger = $(TRIGGER_ID);
-    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    resetFilterTriggerUi();
   }
 
   function openFilterPanel() {
     var panel = $(PANEL_ID);
     if (!panel) return;
-    movePanelToBody();
+    cancelBackdropCleanup();
+    hideLoadingOverlay();
+    if (panel.parentElement !== document.body) {
+      document.body.appendChild(panel);
+    }
+    setPanelInert(panel, false);
     panel.classList.remove("hidden");
     panel.classList.add("open", "opened");
     panel.setAttribute("aria-hidden", "false");
-    panel.style.display = "flex";
-    panel.style.pointerEvents = "";
-    panel.style.transform = "translateX(0)";
-    panel.style.zIndex = "10160";
+    panel.style.setProperty("display", "flex", "important");
+    panel.style.setProperty("transform", "none", "important");
+    panel.style.setProperty("visibility", "visible", "important");
+    panel.style.setProperty("opacity", "1", "important");
+    panel.style.setProperty("top", "0", "important");
+    panel.style.setProperty("height", "100%", "important");
+    panel.style.pointerEvents = "auto";
+    panel.style.overflow = "visible";
+    panel.style.zIndex = "10280";
+    setFilterOpenBodyClass(true);
     ensureBackdrop();
-    var trigger = $(TRIGGER_ID);
-    if (trigger) trigger.setAttribute("aria-expanded", "true");
+    setTriggerExpanded(true);
+    window.requestAnimationFrame(function () {
+      reviveFilterControls();
+    });
   }
 
   function isPanelOpen() {
     var panel = $(PANEL_ID);
     if (!panel) return false;
-    return panel.classList.contains("open") || panel.classList.contains("opened");
+    if (panel.inert || panel.hasAttribute("inert")) return false;
+    if (panel.getAttribute("aria-hidden") === "true") return false;
+    if (panel.classList.contains("hidden")) return false;
+    if (!panel.classList.contains("open") && !panel.classList.contains("opened")) return false;
+    var style;
+    try {
+      style = window.getComputedStyle(panel);
+    } catch (e) {
+      style = null;
+    }
+    if (style && (style.display === "none" || style.visibility === "hidden" || style.opacity === "0")) {
+      return false;
+    }
+    var rect = panel.getBoundingClientRect();
+    if (rect.width < 80 || rect.height < 80) return false;
+    if (rect.left >= window.innerWidth - 8) return false;
+    if (rect.right <= 8) return false;
+    return true;
+  }
+
+  function toggleFilterPanel() {
+    hideLoadingOverlay();
+    if (isPanelOpen()) {
+      closeFilterPanel();
+      return;
+    }
+    openFilterPanel();
   }
 
   function movePanelToBody() {
@@ -106,21 +279,12 @@
       if (el !== keep) el.remove();
     });
     if (keep.parentElement === document.body) return;
-
-    // Moving an Alpine root without re-init leaves nested dropdowns non-reactive
-    // (selectedTitle stays empty â†’ UI stuck on "Select preset").
-    var hadAlpine = !!(keep._x_dataStack && keep._x_dataStack.length);
-    if (hadAlpine && window.Alpine && typeof window.Alpine.destroyTree === "function") {
-      try {
-        window.Alpine.destroyTree(keep);
-      } catch (e) {}
-    }
     document.body.appendChild(keep);
-    if (hadAlpine && window.Alpine && typeof window.Alpine.initTree === "function") {
-      try {
-        window.Alpine.initTree(keep);
-      } catch (e) {}
-    }
+  }
+
+  function overlayIsVisible() {
+    var el = $(OVERLAY_ID);
+    return !!(el && el.classList.contains("is-visible"));
   }
 
   function showLoadingOverlay() {
@@ -129,23 +293,67 @@
     if (el.parentElement !== document.body) {
       document.body.appendChild(el);
     }
+    removeOwnBackdrop();
     el.classList.remove("hidden");
-    el.style.display = "flex";
+    el.classList.add("is-visible");
+    el.style.visibility = "visible";
+    el.style.opacity = "1";
     el.style.alignItems = "center";
     el.style.justifyContent = "center";
-    el.style.zIndex = "9999";
+    el.style.zIndex = "10290";
+    el.style.top = "0";
+    el.style.left = "0";
+    el.style.right = "0";
+    el.style.bottom = "0";
+    el.style.insetInlineStart = "0";
+    try {
+      el.style.setProperty("display", "flex", "important");
+      el.style.setProperty("pointer-events", "auto", "important");
+      el.style.setProperty("visibility", "visible", "important");
+      el.style.setProperty("top", "0", "important");
+    } catch (e) {
+      el.style.display = "flex";
+      el.style.pointerEvents = "auto";
+    }
+    el.setAttribute("aria-busy", "true");
   }
 
   function hideLoadingOverlay() {
-    var el = $(OVERLAY_ID);
-    if (!el) return;
-    el.classList.add("hidden");
-    el.style.display = "none";
+    document.querySelectorAll('[id="' + OVERLAY_ID + '"]').forEach(function (el) {
+      el.classList.add("hidden");
+      el.classList.remove("is-visible");
+      el.style.display = "none";
+      el.style.visibility = "hidden";
+      el.style.opacity = "0";
+      el.style.pointerEvents = "none";
+      try {
+        el.style.setProperty("display", "none", "important");
+        el.style.setProperty("pointer-events", "none", "important");
+        el.style.setProperty("visibility", "hidden", "important");
+      } catch (e) {}
+      el.setAttribute("aria-busy", "false");
+    });
     isApplyingFilter = false;
+    window.__hrmsFilterApplying = false;
     if (window.__hrmsFilterLoadingFailsafe) {
       window.clearTimeout(window.__hrmsFilterLoadingFailsafe);
       window.__hrmsFilterLoadingFailsafe = null;
     }
+    var panel = $(PANEL_ID);
+    if (panel && panel._x_dataStack && panel._x_dataStack[0]) {
+      panel._x_dataStack[0].isApplying = false;
+    }
+  }
+
+  function releaseFilterUi() {
+    hideLoadingOverlay();
+    removeOrphanFilterCalendars();
+    // Do not close a panel the user already reopened while Apply was finishing.
+    if (isPanelOpen()) return;
+    removeOwnBackdrop();
+    setFilterOpenBodyClass(false);
+    resetFilterTriggerUi();
+    scheduleBackdropCleanup();
   }
 
   function parseDmY(value) {
@@ -176,20 +384,7 @@
   function computeDraftSummary(draft) {
     draft = draft || {};
     if (draft.quickRange) {
-      var labels = {
-        today: "Today",
-        last_7_days: "Last 7 Days",
-        last_30_days: "Last 30 Days",
-        this_month: "This Month",
-        last_month: "Last Month",
-        this_quarter: "This Quarter",
-        last_quarter: "Last Quarter",
-        this_year: "This Year",
-        last_year: "Last Year",
-        this_week: "This week",
-        last_30: "Last 30 days",
-      };
-      return "Quick: " + (labels[draft.quickRange] || draft.quickRange);
+      return "Quick: " + (PRESET_LABELS[draft.quickRange] || draft.quickRange);
     }
     if (draft.monthYear) {
       var bits = String(draft.monthYear).split("-");
@@ -390,82 +585,87 @@
     }
   }
 
-  function finishAfterPayload(payload, panelState) {
-    var done = function () {
-      window.__hrmsFilterApplying = false;
-      if (panelState) panelState.isApplying = false;
-      hideLoadingOverlay();
-      scheduleBackdropCleanup();
+  var chartRefreshTimer = null;
+  function scheduleChartRefresh() {
+    if (chartRefreshTimer) {
+      window.clearTimeout(chartRefreshTimer);
+      chartRefreshTimer = null;
+    }
+    var attempt = function () {
+      chartRefreshTimer = null;
+      if (isPanelOpen()) {
+        chartRefreshTimer = window.setTimeout(attempt, 250);
+        return;
+      }
+      try {
+        refreshDashboardCharts();
+      } catch (e) {
+        console.warn("[HRMS Filter] chart refresh error", e);
+      }
     };
+    chartRefreshTimer = window.setTimeout(attempt, 250);
+  }
 
-    window.__hrmsFilterApplying = true;
-    var failsafe = window.setTimeout(done, 4000);
+  function finishAfterPayload(payload, panelState) {
+    // Unfreeze UI first — chart re-inits must never keep the overlay up.
+    releaseFilterUi();
 
-    try {
-      if (payload && typeof payload === "object") {
-        if (payload.payload && typeof payload.payload === "object" && !payload.charts) {
-          payload = payload.payload;
-        }
+    runAfterPaint(function () {
+      try {
+        if (payload && typeof payload === "object") {
+          if (payload.payload && typeof payload.payload === "object" && !payload.charts) {
+            payload = payload.payload;
+          }
 
-        setCriteriaSummary(payload.summary || DEFAULT_CRITERIA_SUMMARY);
-        setTriggerActiveDot(!payload.isDefault);
-        applyKpiValues(payload.kpiValues || {});
-        applyMomTrends(payload.mom || {});
-        applyBudgetCards(payload);
-        applyNewEmployeesLabel(payload.newEmployeesLabel);
-        applyJobsSubline(payload.jobsSubline);
-        applyTrendChartPayload(payload.charts || {});
-        if (payload.widgetMetrics) {
-          window.__hrmsMasterFilterWidgets = payload.widgetMetrics;
-          applyWidgetMetrics(payload.widgetMetrics);
-        }
+          setCriteriaSummary(payload.summary || DEFAULT_CRITERIA_SUMMARY);
+          setTriggerActiveDot(!payload.isDefault);
+          applyKpiValues(payload.kpiValues || {});
+          applyMomTrends(payload.mom || {});
+          applyBudgetCards(payload);
+          applyNewEmployeesLabel(payload.newEmployeesLabel);
+          applyJobsSubline(payload.jobsSubline);
+          applyTrendChartPayload(payload.charts || {});
+          if (payload.widgetMetrics) {
+            window.__hrmsMasterFilterWidgets = payload.widgetMetrics;
+            applyWidgetMetrics(payload.widgetMetrics);
+          }
 
-        if (panelState) {
-          panelState.appliedSummary = payload.summary || DEFAULT_CRITERIA_SUMMARY;
-          panelState.criteriaSummary = panelState.appliedSummary;
-          panelState.isDefault = !!payload.isDefault;
-          if (payload.draft) {
-            if (!panelState.draft || typeof panelState.draft !== "object") {
-              panelState.draft = {};
+          if (panelState) {
+            panelState.appliedSummary = payload.summary || DEFAULT_CRITERIA_SUMMARY;
+            panelState.criteriaSummary = panelState.appliedSummary;
+            panelState.isDefault = !!payload.isDefault;
+            if (payload.draft) {
+              if (!panelState.draft || typeof panelState.draft !== "object") {
+                panelState.draft = {};
+              }
+              panelState.draft.quickRange = payload.draft.quickRange || "";
+              panelState.draft.monthYear = payload.draft.monthYear || "";
+              panelState.draft.customFrom = toIsoDate(payload.draft.customFrom || "");
+              panelState.draft.customTo = toIsoDate(payload.draft.customTo || "");
             }
-            panelState.draft.quickRange = payload.draft.quickRange || "";
-            panelState.draft.monthYear = payload.draft.monthYear || "";
-            panelState.draft.customFrom = toIsoDate(payload.draft.customFrom || "");
-            panelState.draft.customTo = toIsoDate(payload.draft.customTo || "");
+          }
+
+          if (payload.isDefault) {
+            window.__hrmsMasterFilterCharts = null;
+            window.__hrmsMasterFilterWidgets = null;
+            clearDraftInputs();
+            syncDraftToUi({
+              quickRange: "",
+              monthYear: "",
+              customFrom: "",
+              customTo: "",
+            });
+          } else if (payload.draft) {
+            syncDraftToUi(payload.draft);
           }
         }
 
-        if (payload.isDefault) {
-          window.__hrmsMasterFilterCharts = null;
-          window.__hrmsMasterFilterWidgets = null;
-          clearDraftInputs();
-          syncDraftToUi({
-            quickRange: "",
-            monthYear: "",
-            customFrom: "",
-            customTo: "",
-          });
-        } else if (payload.draft) {
-          syncDraftToUi(payload.draft);
-        }
+        scheduleChartRefresh();
+      } catch (e) {
+        console.error("[HRMS Filter] finishAfterPayload error", e);
+        releaseFilterUi();
       }
-
-      // Yield once so KPI DOM patches can paint, then refresh charts, then drop loader.
-      window.setTimeout(function () {
-        try {
-          refreshDashboardCharts();
-        } finally {
-          window.clearTimeout(failsafe);
-          window.requestAnimationFrame(function () {
-            done();
-          });
-        }
-      }, 0);
-    } catch (e) {
-      console.error("[HRMS Filter] finishAfterPayload error", e);
-      window.clearTimeout(failsafe);
-      done();
-    }
+    });
   }
 
   function normalizeFilterPayload(result) {
@@ -482,7 +682,10 @@
   var lastFilterPayloadAt = 0;
   var lastFilterHadCharts = false;
   function finishAfterPayloadOnce(payload, panelState) {
-    if (!payload || typeof payload !== "object") return;
+    if (!payload || typeof payload !== "object") {
+      releaseFilterUi();
+      return;
+    }
     if (payload.payload && typeof payload.payload === "object" && !payload.charts) {
       payload = payload.payload;
     }
@@ -491,11 +694,12 @@
       (payload.charts.registrationTrends || payload.charts.qabPerformanceOverview)
     );
     var now = Date.now();
-    // Duplicate apply/event within 500ms — leave loader to the in-flight finish.
     if (now - lastFilterPayloadAt < 500 && lastFilterHadCharts) {
+      hideLoadingOverlay();
       return;
     }
     if (now - lastFilterPayloadAt < 500 && !hasCharts && lastFilterHadCharts) {
+      hideLoadingOverlay();
       return;
     }
     lastFilterPayloadAt = now;
@@ -514,7 +718,12 @@
       window.Livewire.on("hrms-dashboard-filter-updated", function () {
         var args = Array.prototype.slice.call(arguments);
         var payload = normalizeFilterPayload(args.length === 1 ? args[0] : args);
-        if (!payload || typeof payload !== "object") return;
+        if (!payload || typeof payload !== "object") {
+          if (isApplyingFilter || window.__hrmsFilterApplying) {
+            releaseFilterUi();
+          }
+          return;
+        }
         finishAfterPayloadOnce(payload);
       });
     };
@@ -549,39 +758,21 @@
       window.clearTimeout(window.__hrmsFilterLoadingFailsafe);
     }
     window.__hrmsFilterLoadingFailsafe = window.setTimeout(function () {
-      hideLoadingOverlay();
-      scheduleBackdropCleanup();
-    }, 8000);
+      releaseFilterUi();
+    }, 12000);
   }
 
   function syncQuickRangeDropdown(value) {
-    var wrap = document.getElementById("hrms-dashboard-filter-quick-range-dropdown");
-    if (!wrap) return;
-    var root =
-      wrap.querySelector('[x-data*="reusableDropdown"]') || wrap.querySelector("[x-data]");
-    if (!root || !root._x_dataStack || !root._x_dataStack[0]) return;
-
-    var dropdown = root._x_dataStack[0];
-    if (!value) {
-      dropdown.selectedValue = null;
-      dropdown.selectedTitle = "";
-      if (dropdown.$refs && dropdown.$refs.hiddenInput) {
-        dropdown.$refs.hiddenInput.value = "";
+    value = value ? String(value) : "";
+    var mirror = $("hrms-dashboard-filter-quick-range");
+    if (mirror) mirror.value = value;
+    var panel = $(PANEL_ID);
+    if (panel && panel._x_dataStack && panel._x_dataStack[0] && panel._x_dataStack[0].draft) {
+      if ((panel._x_dataStack[0].draft.quickRange || "") !== value) {
+        panel._x_dataStack[0]._clearing = true;
+        panel._x_dataStack[0].draft.quickRange = value;
+        panel._x_dataStack[0]._clearing = false;
       }
-      return;
-    }
-
-    dropdown.selectedValue = value;
-    if (typeof dropdown.setSelectedTitle === "function") {
-      dropdown.setSelectedTitle(value);
-    } else if (Array.isArray(dropdown.options)) {
-      var match = dropdown.options.find(function (opt) {
-        return String(opt[dropdown.valueField || "id"]) === String(value);
-      });
-      dropdown.selectedTitle = match ? match[dropdown.displayField || "name"] : value;
-    }
-    if (dropdown.$refs && dropdown.$refs.hiddenInput) {
-      dropdown.$refs.hiddenInput.value = value;
     }
   }
 
@@ -751,73 +942,88 @@
     }
   }
 
+  function runAfterPaint(fn) {
+    window.requestAnimationFrame(function () {
+      window.setTimeout(fn, 0);
+    });
+  }
+
+  function startFilterJob(job) {
+    if (isApplyingFilter && overlayIsVisible()) return false;
+    isApplyingFilter = true;
+    filterJobStartedAt = Date.now();
+    closeFilterPanel();
+    showLoadingOverlay();
+    armLoadingFailsafe();
+    runAfterPaint(function () {
+      try {
+        job();
+      } catch (e) {
+        console.error("[HRMS Filter] job failed", e);
+        releaseFilterUi();
+      }
+    });
+    return true;
+  }
+
   function applyFiltersFromDom() {
-    if (isApplyingFilter) return;
     var draft = readDraftFromDom();
     if (!validateDraft(draft)) return;
 
-    var component = findDashboardLivewire();
-    if (!component) {
-      console.warn("[HRMS Filter] Livewire Dashboard component not found");
-      window.alert("Unable to apply filters right now. Please refresh the page and try again.");
-      return;
-    }
-
-    isApplyingFilter = true;
-    if (typeof window.closeHrmsDashboardFilterPanel === "function") {
-      window.closeHrmsDashboardFilterPanel();
-    } else {
-      closeFilterPanel();
-    }
-    showLoadingOverlay();
-    armLoadingFailsafe();
-
-    component
-      .call(
-        "applyMasterFilterFromDraft",
-        draft.quickRange || null,
-        draft.monthYear || null,
-        parseDmY(draft.customFrom) || draft.customFrom || null,
-        parseDmY(draft.customTo) || draft.customTo || null
-      )
-      .then(function (result) {
-        finishAfterPayloadOnce(normalizeFilterPayload(result));
-      })
-      .catch(function (err) {
-        console.error("[HRMS Filter] apply failed", err);
-        hideLoadingOverlay();
-        scheduleBackdropCleanup();
-      });
+    startFilterJob(function () {
+      var component = findDashboardLivewire();
+      if (!component) {
+        console.warn("[HRMS Filter] Livewire Dashboard component not found");
+        releaseFilterUi();
+        window.alert("Unable to apply filters right now. Please refresh the page and try again.");
+        return;
+      }
+      component
+        .call(
+          "applyMasterFilterFromDraft",
+          draft.quickRange || null,
+          draft.monthYear || null,
+          parseDmY(draft.customFrom) || draft.customFrom || null,
+          parseDmY(draft.customTo) || draft.customTo || null
+        )
+        .then(function (result) {
+          var payload = normalizeFilterPayload(result);
+          if (payload && typeof payload === "object") {
+            finishAfterPayloadOnce(payload);
+          } else {
+            releaseFilterUi();
+          }
+        })
+        .catch(function (err) {
+          console.error("[HRMS Filter] apply failed", err);
+          releaseFilterUi();
+        });
+    });
   }
 
   function resetFiltersFromDom() {
-    if (isApplyingFilter) return;
-
-    var component = findDashboardLivewire();
-    if (!component) {
-      console.warn("[HRMS Filter] Livewire Dashboard component not found");
-      return;
-    }
-
-    isApplyingFilter = true;
-    if (typeof window.closeHrmsDashboardFilterPanel === "function") {
-      window.closeHrmsDashboardFilterPanel();
-    } else {
-      closeFilterPanel();
-    }
-    showLoadingOverlay();
-    armLoadingFailsafe();
-
-    component
-      .call("resetMasterFilter")
-      .then(function (result) {
-        finishAfterPayloadOnce(normalizeFilterPayload(result));
-      })
-      .catch(function (err) {
-        console.error("[HRMS Filter] reset failed", err);
-        hideLoadingOverlay();
-        scheduleBackdropCleanup();
-      });
+    startFilterJob(function () {
+      var component = findDashboardLivewire();
+      if (!component) {
+        console.warn("[HRMS Filter] Livewire Dashboard component not found");
+        releaseFilterUi();
+        return;
+      }
+      component
+        .call("resetMasterFilter")
+        .then(function (result) {
+          var payload = normalizeFilterPayload(result);
+          if (payload && typeof payload === "object") {
+            finishAfterPayloadOnce(payload);
+          } else {
+            releaseFilterUi();
+          }
+        })
+        .catch(function (err) {
+          console.error("[HRMS Filter] reset failed", err);
+          releaseFilterUi();
+        });
+    });
   }
 
   function bindMutualExclusivity() {
@@ -882,29 +1088,42 @@
     if (toEl) toEl.addEventListener("change", onCustomChange);
   }
 
+  function bindPresetDropdownSync() {
+    if (window.__hrmsDashboardFilterPresetBound) return;
+    window.__hrmsDashboardFilterPresetBound = true;
+
+    document.addEventListener("click", function (event) {
+      var panel = $(PANEL_ID);
+      if (!panel || !panel._x_dataStack || !panel._x_dataStack[0]) return;
+      var state = panel._x_dataStack[0];
+      if (!state.quickRangeOpen) return;
+      if (state._quickRangeOpenedAt && Date.now() - state._quickRangeOpenedAt < 150) return;
+      var wrap = document.getElementById("hrms-dashboard-filter-quick-range-dropdown");
+      var menu = document.getElementById("hrms-dashboard-filter-quick-range-menu");
+      var target = event.target;
+      if (wrap && wrap.contains(target)) return;
+      if (menu && menu.contains(target)) return;
+      state.quickRangeOpen = false;
+    });
+  }
+
   function bindApplyResetButtons() {
     if (window.__hrmsDashboardFilterApplyBound) return;
     window.__hrmsDashboardFilterApplyBound = true;
 
-    document.addEventListener(
-      "click",
-      function (event) {
-        var t = event.target;
-        if (!t || !t.closest) return;
-        if (t.closest("[data-hrms-filter-apply]")) {
-          event.preventDefault();
-          event.stopPropagation();
-          applyFiltersFromDom();
-          return;
-        }
-        if (t.closest("[data-hrms-filter-reset]")) {
-          event.preventDefault();
-          event.stopPropagation();
-          resetFiltersFromDom();
-        }
-      },
-      true
-    );
+    document.addEventListener("click", function (event) {
+      var t = event.target;
+      if (!t || !t.closest) return;
+      if (t.closest("[data-hrms-filter-apply]")) {
+        event.preventDefault();
+        applyFiltersFromDom();
+        return;
+      }
+      if (t.closest("[data-hrms-filter-reset]")) {
+        event.preventDefault();
+        resetFiltersFromDom();
+      }
+    });
   }
 
 
@@ -997,8 +1216,14 @@
       isDefault: !!config.isDefault,
       isApplying: false,
       errors: {},
+      monthYearPicker: null,
+      customFromPicker: null,
+      customToPicker: null,
       criteriaSummary: appliedSummary,
       _clearing: false,
+      quickRangeOpen: false,
+      quickRangeSearch: "",
+      quickRangeOptions: [],
 
       initFromConfig() {
         var raw = this.$el.getAttribute("data-hrms-dashboard-filter-config");
@@ -1016,10 +1241,19 @@
             this.appliedSummary = parsed.appliedSummary || DEFAULT_CRITERIA_SUMMARY;
             this.isDefault = !!parsed.isDefault;
             this.criteriaSummary = this.appliedSummary;
+            if (Array.isArray(parsed.quickRangeOptions)) {
+              this.quickRangeOptions = parsed.quickRangeOptions;
+            }
           } catch (e) {}
+        }
+        if (!this.quickRangeOptions.length) {
+          this.quickRangeOptions = Object.keys(PRESET_LABELS).map(function (id) {
+            return { id: id, name: PRESET_LABELS[id] };
+          });
         }
         this.bindDraftWatchers();
         this.$nextTick(function () {
+          this.initPickers();
           syncQuickRangeDropdown(this.draft.quickRange || "");
         }.bind(this));
       },
@@ -1035,6 +1269,9 @@
             self.draft.monthYear = "";
             self.draft.customFrom = "";
             self.draft.customTo = "";
+            if (self.monthYearPicker) self.monthYearPicker.clear();
+            if (self.customFromPicker) self.customFromPicker.clear();
+            if (self.customToPicker) self.customToPicker.clear();
             self._clearing = false;
           }
           self.$nextTick(function () {
@@ -1049,6 +1286,8 @@
             self.draft.quickRange = "";
             self.draft.customFrom = "";
             self.draft.customTo = "";
+            if (self.customFromPicker) self.customFromPicker.clear();
+            if (self.customToPicker) self.customToPicker.clear();
             self._clearing = false;
             self.$nextTick(function () {
               syncQuickRangeDropdown("");
@@ -1062,6 +1301,7 @@
             self._clearing = true;
             self.draft.quickRange = "";
             self.draft.monthYear = "";
+            if (self.monthYearPicker) self.monthYearPicker.clear();
             self._clearing = false;
             self.$nextTick(function () {
               syncQuickRangeDropdown("");
@@ -1075,6 +1315,7 @@
             self._clearing = true;
             self.draft.quickRange = "";
             self.draft.monthYear = "";
+            if (self.monthYearPicker) self.monthYearPicker.clear();
             self._clearing = false;
             self.$nextTick(function () {
               syncQuickRangeDropdown("");
@@ -1087,6 +1328,160 @@
       updateCriteriaPreview() {
         var preview = computeDraftSummary(this.draft);
         this.criteriaSummary = preview || this.appliedSummary;
+      },
+
+      quickRangeLabel() {
+        var id = this.draft && this.draft.quickRange;
+        if (!id) return "";
+        var opts = this.quickRangeOptions || [];
+        for (var i = 0; i < opts.length; i++) {
+          if (String(opts[i].id) === String(id)) return opts[i].name;
+        }
+        return PRESET_LABELS[id] || String(id);
+      },
+
+      filteredQuickRangeOptions() {
+        var q = String(this.quickRangeSearch || "").toLowerCase();
+        var opts = this.quickRangeOptions || [];
+        if (!q) return opts;
+        return opts.filter(function (o) {
+          return String(o.name || "").toLowerCase().indexOf(q) !== -1;
+        });
+      },
+
+      positionQuickRangeMenu() {
+        var btn = this.$refs && this.$refs.quickRangeButton;
+        var menu = this.$refs && this.$refs.quickRangeMenu;
+        if (!btn || !menu) return;
+        var r = btn.getBoundingClientRect();
+        menu.style.position = "fixed";
+        menu.style.top = r.bottom + 4 + "px";
+        menu.style.left = r.left + "px";
+        menu.style.width = r.width + "px";
+        menu.style.zIndex = "10290";
+      },
+
+      toggleQuickRange() {
+        this.quickRangeOpen = !this.quickRangeOpen;
+        if (this.quickRangeOpen) {
+          this._quickRangeOpenedAt = Date.now();
+          var self = this;
+          this.$nextTick(function () {
+            self.positionQuickRangeMenu();
+          });
+        }
+      },
+
+      selectQuickRange(id) {
+        this.draft.quickRange = id || "";
+        this.quickRangeOpen = false;
+        this.quickRangeSearch = "";
+        var hidden = $("hrms-dashboard-filter-quick-range");
+        if (hidden) hidden.value = this.draft.quickRange;
+        this.updateCriteriaPreview();
+      },
+
+      raisePicker(instance) {
+        if (instance && instance.calendarContainer) {
+          instance.calendarContainer.style.zIndex = "10290";
+          instance.calendarContainer.classList.add("hrms-flatpickr-calendar");
+        }
+      },
+
+      initPickers() {
+        try {
+          this.initMonthYearPicker();
+          this.initCustomDatePickers();
+        } catch (e) {
+          console.warn("[HRMS Filter] picker init failed", e);
+        }
+      },
+
+      initMonthYearPicker() {
+        var input = this.$refs && this.$refs.monthYearInput;
+        if (!input) input = $("hrms-dashboard-filter-month-year");
+        if (!input) return;
+        if (input._flatpickr) {
+          try {
+            input._flatpickr.destroy();
+          } catch (e) {}
+        }
+
+        var self = this;
+        this.monthYearPicker = flatpickr(input, {
+          plugins: [
+            new monthSelectPlugin({
+              shorthand: false,
+              dateFormat: "Y-m",
+              altFormat: "F Y",
+              theme: "light",
+            }),
+          ],
+          appendTo: document.body,
+          maxDate: "today",
+          defaultDate: this.draft.monthYear || null,
+          onChange: function (_selectedDates, dateStr) {
+            self.draft.monthYear = dateStr || "";
+          },
+          onReady: function (_dates, _str, instance) {
+            self.raisePicker(instance);
+          },
+          onOpen: function (_dates, _str, instance) {
+            self.raisePicker(instance);
+          },
+        });
+      },
+
+      initCustomDatePickers() {
+        var fromInput = (this.$refs && this.$refs.customFromInput) || $("hrms-dashboard-filter-custom-from");
+        var toInput = (this.$refs && this.$refs.customToInput) || $("hrms-dashboard-filter-custom-to");
+        if (!fromInput || !toInput) return;
+
+        var self = this;
+
+        if (fromInput._flatpickr) {
+          try { fromInput._flatpickr.destroy(); } catch (e) {}
+        }
+        this.customFromPicker = flatpickr(fromInput, {
+          dateFormat: "d-m-Y",
+          appendTo: document.body,
+          maxDate: "today",
+          allowInput: false,
+          defaultDate: this.draft.customFrom || null,
+          onChange: function (_selectedDates, dateStr) {
+            self.draft.customFrom = dateStr || "";
+            if (self.customToPicker) {
+              self.customToPicker.set("minDate", dateStr || null);
+            }
+          },
+          onReady: function (_dates, _str, instance) {
+            self.raisePicker(instance);
+          },
+          onOpen: function (_dates, _str, instance) {
+            self.raisePicker(instance);
+          },
+        });
+
+        if (toInput._flatpickr) {
+          try { toInput._flatpickr.destroy(); } catch (e) {}
+        }
+        this.customToPicker = flatpickr(toInput, {
+          dateFormat: "d-m-Y",
+          appendTo: document.body,
+          maxDate: "today",
+          allowInput: false,
+          minDate: this.draft.customFrom || null,
+          defaultDate: this.draft.customTo || null,
+          onChange: function (_selectedDates, dateStr) {
+            self.draft.customTo = dateStr || "";
+          },
+          onReady: function (_dates, _str, instance) {
+            self.raisePicker(instance);
+          },
+          onOpen: function (_dates, _str, instance) {
+            self.raisePicker(instance);
+          },
+        });
       },
 
       validateDraft() {
@@ -1120,66 +1515,11 @@
       },
 
       applyFilters() {
-        if (this.isApplying || isApplyingFilter) return;
-        if (!this.validateDraft()) return;
-
-        var component = findDashboardLivewire();
-        if (!component) return;
-
-        this.isApplying = true;
-        isApplyingFilter = true;
-        closeFilterPanel();
-        showLoadingOverlay();
-        armLoadingFailsafe();
-
-        var self = this;
-        component
-          .call(
-            "applyMasterFilterFromDraft",
-            this.draft.quickRange || null,
-            this.draft.monthYear || null,
-            parseDmY(this.draft.customFrom) || this.draft.customFrom || null,
-            parseDmY(this.draft.customTo) || this.draft.customTo || null
-          )
-          .then(function (result) {
-            var payload = result;
-            if (Array.isArray(result) && result.length) payload = result[0];
-            handleFilterPayload(payload, self);
-          })
-          .catch(function () {
-            hideLoadingOverlay();
-            self.isApplying = false;
-            isApplyingFilter = false;
-            scheduleBackdropCleanup();
-          });
+        applyFiltersFromDom();
       },
 
       resetFilters() {
-        if (this.isApplying || isApplyingFilter || this.isDefault) return;
-
-        var component = findDashboardLivewire();
-        if (!component) return;
-
-        var self = this;
-        this.isApplying = true;
-        isApplyingFilter = true;
-        closeFilterPanel();
-        showLoadingOverlay();
-        armLoadingFailsafe();
-
-        component
-          .call("resetMasterFilter")
-          .then(function (result) {
-            var payload = result;
-            if (Array.isArray(result) && result.length) payload = result[0];
-            handleFilterPayload(payload, self);
-          })
-          .catch(function () {
-            hideLoadingOverlay();
-            self.isApplying = false;
-            isApplyingFilter = false;
-            scheduleBackdropCleanup();
-          });
+        resetFiltersFromDom();
       },
     };
   }
@@ -1194,18 +1534,37 @@
   }
 
   function bindTrigger() {
-    // Header inline script owns open/close (capture-phase). Avoid double-toggle.
+    // Header inline capture-phase listener calls window.toggleHrmsDashboardFilterPanel.
     if (window.__hrmsDashboardFilterInlineBound) return;
 
-    var trigger = $(TRIGGER_ID);
-    if (!trigger || trigger.dataset.hrmsFilterTriggerBound === "1") return;
-    trigger.dataset.hrmsFilterTriggerBound = "1";
-    trigger.addEventListener("click", function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (isPanelOpen()) closeFilterPanel();
-      else openFilterPanel();
-    });
+    if (window.__hrmsDashboardFilterTriggerDelegated) return;
+    window.__hrmsDashboardFilterTriggerDelegated = true;
+    document.addEventListener(
+      "click",
+      function (event) {
+        if (!eventTargetIsFilterTrigger(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        toggleFilterPanel();
+      },
+      true
+    );
+  }
+
+  function eventTargetIsFilterTrigger(event) {
+    var target = event.target;
+    if (target && target.closest && target.closest("#" + TRIGGER_ID + ", .hrms-dashboard-filter-trigger")) {
+      return true;
+    }
+    var x = event.clientX;
+    var y = event.clientY;
+    if (typeof x !== "number" || typeof y !== "number") return false;
+    var nodes = document.querySelectorAll(".hrms-dashboard-filter-trigger");
+    for (var i = 0; i < nodes.length; i++) {
+      var r = nodes[i].getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return true;
+    }
+    return false;
   }
 
   function bindDocumentCloseHandlers() {
@@ -1265,12 +1624,18 @@
         if (typeof next.updateCriteriaPreview === "function") {
           next.updateCriteriaPreview();
         }
+        if (typeof next.initPickers === "function") {
+          next.initPickers();
+        }
       }, 0);
       return;
     }
 
     if (stack && stack.draft) {
       syncQuickRangeDropdown(stack.draft.quickRange || "");
+      if (typeof stack.initPickers === "function") {
+        stack.initPickers();
+      }
     }
   }
 
@@ -1280,6 +1645,7 @@
     upgradePanelAlpine();
     bindApplyResetButtons();
     bindMutualExclusivity();
+    bindPresetDropdownSync();
     bindLivewireFilterEvent();
     // Prefer header inline open/close; only bind as fallback.
     if (!window.__hrmsDashboardFilterInlineBound) {
@@ -1290,14 +1656,9 @@
 
   window.applyHrmsDashboardFilters = applyFiltersFromDom;
   window.resetHrmsDashboardFilters = resetFiltersFromDom;
-
-  // Keep module open/close available, but do not overwrite inline handlers.
-  if (!window.closeHrmsDashboardFilterPanel) {
-    window.closeHrmsDashboardFilterPanel = closeFilterPanel;
-  }
-  if (!window.openHrmsDashboardFilterPanel) {
-    window.openHrmsDashboardFilterPanel = openFilterPanel;
-  }
+  window.closeHrmsDashboardFilterPanel = closeFilterPanel;
+  window.openHrmsDashboardFilterPanel = openFilterPanel;
+  window.toggleHrmsDashboardFilterPanel = toggleFilterPanel;
   window.hrmsDashboardFilterPanel = function () {
     return buildPanelState({});
   };

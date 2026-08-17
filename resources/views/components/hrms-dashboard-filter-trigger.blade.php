@@ -7,8 +7,7 @@
 @if ($showDashboardFilter)
     <button type="button"
         id="hrms-dashboard-filter-trigger"
-        class="nvqf-header-dropdown-toggle hrms-dashboard-filter-trigger ti-btn ti-btn-sm ti-btn-outline-primary btn-wave waves-effect waves-light !my-0 whitespace-nowrap transition-colors bg-white dark:bg-bodybg inline-flex items-center gap-1 relative"
-        data-hs-overlay="#hrms-dashboard-filter-panel"
+        class="hrms-dashboard-filter-trigger ti-btn ti-btn-sm ti-btn-outline-primary !my-0 whitespace-nowrap inline-flex items-center gap-1 relative"
         aria-expanded="false"
         aria-controls="hrms-dashboard-filter-panel"
         aria-label="{{ __('Open dashboard filters') }}">
