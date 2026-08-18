@@ -36,6 +36,7 @@
     {{-- Alpine keeps charge period To / duration in sync without Livewire remorphs. --}}
     <div
         class="hrms-extension-form"
+        wire:ignore.self
         x-data="hrmsExtensionFormFactory(@js([
             'mode' => $mode,
             'years' => '2',
@@ -90,56 +91,60 @@
 
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">
-                        {{ __('Charge Period') }} <span class="text-danger">*</span>
+                        {{ __('Period from') }} <span class="text-danger">*</span>
                     </label>
-                    <select
-                        class="form-control w-full @error('extensionForm.chargePeriod') border-danger @enderror"
-                        wire:model="extensionForm.chargePeriod"
-                        x-model="chargePeriod"
-                        x-on:change="onChargePeriodChange()"
-                    >
-                        <option value="">{{ __('Select Charge Period') }}</option>
-                        @foreach($chargePeriods as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    @error('extensionForm.chargePeriod')
+                    <div wire:ignore>
+                        <input
+                            type="text"
+                            value="{{ $this->extensionForm['chargePeriodFrom'] ?? '' }}"
+                            x-model="chargeFrom"
+                            class="form-control w-full hrms-flatpickr-date-input @error('extensionForm.chargePeriodFrom') border-danger @enderror"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
+                            readonly
+                            data-hrms-ext-field="chargeFrom"
+                        />
+                    </div>
+                    @error('extensionForm.chargePeriodFrom')
                         <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                     @enderror
                 </div>
 
-                <div class="{{ $twoCol }}">
-                    <label class="ti-form-label mb-2 block">
-                        {{ __('Period from') }} <span class="text-danger">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        wire:model="extensionForm.chargePeriodFrom"
-                        class="form-control w-full hrms-flatpickr-date-input @error('extensionForm.chargePeriodFrom') border-danger @enderror"
-                        placeholder="dd-mm-yyyy"
-                        autocomplete="off"
-                        readonly
-                        data-hrms-ext-field="chargeFrom"
+                <div
+                    class="{{ $twoCol }}"
+                    wire:ignore
+                    x-on:change="onChargePeriodChange($event)"
+                >
+                    <x-hrms.form-select-field
+                        wireModel="extensionForm.chargePeriod"
+                        :label="__('Charge Period')"
+                        :required="true"
+                        errorKey="extensionForm.chargePeriod"
+                        colSpan="col-span-12"
+                        :placeholder="__('Select Charge Period')"
+                        :options="$chargePeriods"
+                        :reactive="false"
+                        :initialValue="$this->extensionForm['chargePeriod'] ?? null"
                     />
-                    @error('extensionForm.chargePeriodFrom')
-                        <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                    @enderror
                 </div>
 
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">
                         {{ __('Period To') }} <span class="text-danger">*</span>
                     </label>
-                    <input
-                        type="text"
-                        class="form-control w-full hrms-flatpickr-date-input @error('extensionForm.chargePeriodTo') border-danger @enderror"
-                        placeholder="dd-mm-yyyy"
-                        autocomplete="off"
-                        readonly
-                        data-hrms-ext-field="chargeTo"
-                        x-model="chargeTo"
-                        x-on:change="syncWire('extensionForm.chargePeriodTo', chargeTo); recalcCharge()"
-                    />
+                    <div wire:ignore>
+                        <input
+                            type="text"
+                            value="{{ $this->extensionForm['chargePeriodTo'] ?? '' }}"
+                            x-model="chargeTo"
+                            class="form-control w-full hrms-flatpickr-date-input @error('extensionForm.chargePeriodTo') border-danger @enderror"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
+                            readonly
+                            data-hrms-ext-field="chargeTo"
+                            title="{{ __('Auto-filled from start date + charge period; you can change it') }}"
+                        />
+                    </div>
                     @error('extensionForm.chargePeriodTo')
                         <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                     @enderror
@@ -147,7 +152,9 @@
 
                 <div class="{{ $twoCol }}">
                     <label class="ti-form-label mb-2 block">{{ __('Duration') }}</label>
-                    <input type="text" class="form-control w-full bg-light cursor-default" readonly placeholder="{{ __('Auto from period') }}" x-model="chargeDuration" />
+                    <div wire:ignore>
+                        <input type="text" class="form-control w-full bg-light cursor-default" readonly placeholder="{{ __('Auto from period') }}" x-model="chargeDuration" value="{{ $this->extensionForm['chargeDuration'] ?? '' }}" />
+                    </div>
                 </div>
             </div>
         </div>
@@ -166,7 +173,7 @@
             >
                 <span class="hrms-lw-save-btn__idle">{{ __('Save record') }}</span>
                 <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                    <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Saving…') }}
+                    {{ __('Saving...') }}
                 </span>
             </button>
         </div>

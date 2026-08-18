@@ -1,17 +1,20 @@
-{{-- ESS daily attendance trend (stacked bars) — last 14 days. --}}
+{{-- ESS attendance trend (stacked bars). --}}
 @props([
     'trend' => [],
+    'emptyMessage' => null,
     'actionUrl' => null,
     'actionLabel' => null,
     'colClass' => 'col-span-12 lg:col-span-8',
 ])
 
 @php
-    $chartId = 'hrms-ess-attendance-trend-'.uniqid();
+    $chartId = 'hrms-ess-attendance-trend';
+    $emptyId = $chartId.'-empty';
     $labels = $trend['labels'] ?? [];
     $series = $trend['series'] ?? [];
-    $colors = array_column($series, 'color');
+    $binary = (bool) ($trend['binary'] ?? true);
     $hasData = count($labels) > 0 && count($series) > 0;
+    $emptyMessage = $emptyMessage ?: __('No attendance trend data available.');
 @endphp
 
 <div {{ $attributes->class([$colClass, 'flex flex-col h-full min-h-0']) }}>
@@ -28,119 +31,148 @@
             @endif
         </div>
         <div class="box-body p-4 md:p-5 hrms-dashboard-chart-panel__body">
-            @if($hasData)
-                <div id="{{ $chartId }}" class="hrms-ess-attendance-trend-chart w-full flex-1 min-h-0" wire:ignore style="min-height: 280px;"></div>
-            @else
-                <div class="flex h-full min-h-[280px] items-center justify-center text-sm text-textmuted">
-                    {{ __('No attendance trend data available.') }}
+            <div class="relative w-full flex-1 min-h-0" style="min-height: 280px;">
+                <div id="{{ $chartId }}" class="hrms-ess-attendance-trend-chart w-full flex-1 min-h-0 {{ $hasData ? '' : 'hidden' }}" wire:ignore style="min-height: 280px;"></div>
+                <div id="{{ $emptyId }}" class="{{ $hasData ? 'hidden' : 'flex' }} absolute inset-0 items-center justify-center text-sm text-textmuted px-4 text-center">
+                    {{ $emptyMessage }}
                 </div>
-            @endif
+            </div>
         </div>
     </div>
 </div>
 
-@if($hasData)
-    @once
-        @push('scripts')
-            <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}" data-navigate-track="reload"></script>
-        @endpush
-    @endonce
-
+@once
     @push('scripts')
-    <script data-navigate-once>
-    (function () {
-        const chartId = @json($chartId);
-        const labels = @json($labels);
-        const series = @json($series);
-        const colors = @json($colors);
+        <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}" data-navigate-track="reload"></script>
+    @endpush
+@endonce
 
-        function render() {
-            const el = document.getElementById(chartId);
-            if (!el || typeof ApexCharts === 'undefined') return false;
+@pushOnce('scripts')
+<script data-navigate-once>
+(function () {
+    const chartId = @json($chartId);
+    const emptyId = @json($emptyId);
+    const yesLabel = @json(__('Yes'));
+    const dashLabel = @json(__('—'));
+    window.hrmsEssCharts = window.hrmsEssCharts || {};
 
-            if (el._hrmsEssTrendChart) {
-                el._hrmsEssTrendChart.destroy();
-            }
+    function setEmpty(message, show) {
+        const emptyEl = document.getElementById(emptyId);
+        const chartEl = document.getElementById(chartId);
+        if (emptyEl) {
+            if (message) emptyEl.textContent = message;
+            emptyEl.classList.toggle('hidden', !show);
+            emptyEl.classList.toggle('flex', !!show);
+        }
+        if (chartEl) {
+            chartEl.classList.toggle('hidden', !!show);
+        }
+    }
 
-            el._hrmsEssTrendChart = new ApexCharts(el, {
-                chart: {
-                    type: 'bar',
-                    height: 280,
-                    stacked: true,
-                    toolbar: { show: false },
-                    fontFamily: 'Plus Jakarta Sans, system-ui, sans-serif',
-                },
-                plotOptions: {
-                    bar: {
-                        horizontal: false,
-                        columnWidth: '55%',
-                        borderRadius: 3,
-                        borderRadiusApplication: 'end',
-                        borderRadiusWhenStacked: 'last',
-                    },
-                },
-                dataLabels: { enabled: false },
-                stroke: { show: true, width: 1, colors: ['#ffffff'] },
-                series: series.map(function (item) {
-                    return { name: item.name, data: item.data };
-                }),
-                colors: colors.length ? colors : undefined,
-                xaxis: {
-                    categories: labels,
-                    labels: {
-                        style: { colors: '#526080', fontSize: '11px', fontWeight: 500 },
-                        rotate: -35,
-                        rotateAlways: false,
-                    },
-                    axisBorder: { show: false },
-                    axisTicks: { show: false },
-                },
-                yaxis: {
-                    min: 0,
-                    max: 1,
-                    tickAmount: 1,
-                    labels: {
-                        show: false,
-                    },
-                },
-                grid: {
-                    borderColor: '#f1f5f9',
-                    strokeDashArray: 4,
-                    xaxis: { lines: { show: false } },
-                    yaxis: { lines: { show: false } },
-                },
-                legend: {
-                    position: 'top',
-                    horizontalAlign: 'center',
-                    fontSize: '11px',
-                    markers: { radius: 12, width: 10, height: 10 },
-                    itemMargin: { horizontal: 10, vertical: 4 },
-                },
-                tooltip: {
-                    shared: true,
-                    intersect: false,
-                    y: {
-                        formatter: function (val) {
-                            return Number(val) > 0 ? @json(__('Yes')) : @json(__('—'));
-                        },
-                    },
-                },
-            });
-            el._hrmsEssTrendChart.render();
+    function renderTrend(trend, emptyMessage) {
+        const el = document.getElementById(chartId);
+        if (!el || typeof ApexCharts === 'undefined') return false;
+
+        const labels = (trend && trend.labels) || [];
+        const series = (trend && trend.series) || [];
+        const binary = !!(trend && trend.binary);
+        const colors = series.map(function (item) { return item.color; }).filter(Boolean);
+        const hasData = labels.length > 0 && series.length > 0;
+
+        if (el._hrmsEssTrendChart) {
+            el._hrmsEssTrendChart.destroy();
+            el._hrmsEssTrendChart = null;
+        }
+
+        if (!hasData) {
+            setEmpty(emptyMessage || @json(__('No attendance trend data available.')), true);
             return true;
         }
 
-        function boot() {
-            if (!render()) window.setTimeout(boot, 120);
-        }
+        setEmpty('', false);
 
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', boot);
-        } else {
-            boot();
-        }
-        document.addEventListener('livewire:navigated', boot);
-    })();
-    </script>
-    @endpush
-@endif
+        const yAxis = binary
+            ? { min: 0, max: 1, tickAmount: 1, labels: { show: false } }
+            : { min: 0, labels: { show: false } };
+
+        el._hrmsEssTrendChart = new ApexCharts(el, {
+            chart: {
+                type: 'bar',
+                height: 280,
+                stacked: true,
+                toolbar: { show: false },
+                fontFamily: 'Plus Jakarta Sans, system-ui, sans-serif',
+            },
+            plotOptions: {
+                bar: {
+                    horizontal: false,
+                    columnWidth: '55%',
+                    borderRadius: 3,
+                    borderRadiusApplication: 'end',
+                    borderRadiusWhenStacked: 'last',
+                },
+            },
+            dataLabels: { enabled: false },
+            stroke: { show: true, width: 1, colors: ['#ffffff'] },
+            series: series.map(function (item) {
+                return { name: item.name, data: item.data };
+            }),
+            colors: colors.length ? colors : undefined,
+            xaxis: {
+                categories: labels,
+                labels: {
+                    style: { colors: '#526080', fontSize: '11px', fontWeight: 500 },
+                    rotate: -35,
+                    rotateAlways: false,
+                },
+                axisBorder: { show: false },
+                axisTicks: { show: false },
+            },
+            yaxis: yAxis,
+            grid: {
+                borderColor: '#f1f5f9',
+                strokeDashArray: 4,
+                xaxis: { lines: { show: false } },
+                yaxis: { lines: { show: false } },
+            },
+            legend: {
+                position: 'top',
+                horizontalAlign: 'center',
+                fontSize: '11px',
+                markers: { radius: 12, width: 10, height: 10 },
+                itemMargin: { horizontal: 10, vertical: 4 },
+            },
+            tooltip: {
+                shared: true,
+                intersect: false,
+                y: {
+                    formatter: function (val) {
+                        if (binary) {
+                            return Number(val) > 0 ? yesLabel : dashLabel;
+                        }
+                        return Number(val || 0).toLocaleString();
+                    },
+                },
+            },
+        });
+        el._hrmsEssTrendChart.render();
+        return true;
+    }
+
+    window.hrmsEssCharts.updateTrend = function (trend, emptyMessage) {
+        renderTrend(trend || {}, emptyMessage);
+    };
+
+    function boot() {
+        if (!renderTrend(@json($trend), @json($emptyMessage))) window.setTimeout(boot, 120);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+    document.addEventListener('livewire:navigated', boot);
+})();
+</script>
+@endpushOnce

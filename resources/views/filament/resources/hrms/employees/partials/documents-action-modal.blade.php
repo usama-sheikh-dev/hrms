@@ -67,7 +67,7 @@
                                 $docPath = (string) ($document['filePath'] ?? '');
                             @endphp
                             <tr wire:key="existing-doc-{{ $docId }}" class="border-t border-slate-100">
-                                <td class="px-4 py-3 align-top">
+                                <td class="px-4 py-3 align-middle">
                                     <input
                                         type="text"
                                         class="form-control w-full bg-slate-50"
@@ -75,25 +75,23 @@
                                         readonly
                                     />
                                 </td>
-                                <td class="px-4 py-3 align-top">
-                                    <div class="flex flex-col gap-1.5 min-w-0">
-                                        <span class="text-sm text-slate-800 truncate" title="{{ $docName }}">{{ $docName }}</span>
-                                        <div class="flex items-center gap-2 flex-wrap">
-                                            @if(filled($docPath))
-                                                <button
-                                                    type="button"
-                                                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
-                                                    title="{{ __('View file') }}"
-                                                    onclick="window.openMediaPreview && window.openMediaPreview(@js($docName), @js($docPath))"
-                                                >
-                                                    <i class="ri-eye-line text-sm"></i>
-                                                    <span>{{ __('View') }}</span>
-                                                </button>
-                                            @endif
-                                        </div>
+                                <td class="px-4 py-3 align-middle">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="text-sm text-slate-800 truncate min-w-0 flex-1" title="{{ $docName }}">{{ $docName }}</span>
+                                        @if(filled($docPath))
+                                            <button
+                                                type="button"
+                                                class="inline-flex items-center justify-center gap-1 h-[38px] px-2.5 shrink-0 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                                                title="{{ __('View file') }}"
+                                                onclick="window.openMediaPreview && window.openMediaPreview(@js($docName), @js($docPath))"
+                                            >
+                                                <i class="ri-eye-line text-sm"></i>
+                                                <span>{{ __('View') }}</span>
+                                            </button>
+                                        @endif
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 align-top text-end">
+                                <td class="px-4 py-3 align-middle text-end">
                                     <button
                                         type="button"
                                         wire:click="deleteEmployeeDocument({{ $docId }})"
@@ -160,10 +158,7 @@
                 <i class="ri-save-line me-1" aria-hidden="true"></i>{{ __('Save record') }}
             </span>
             <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                <span class="loading me-2">
-                    <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
-                </span>
-                <span>{{ __('Saving…') }}</span>
+                <span>{{ __('Saving...') }}</span>
             </span>
         </button>
     </div>

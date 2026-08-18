@@ -62,6 +62,7 @@ window.reusableDropdown = function reusableDropdown(config) {
         dropdownZIndex: 1050,
         initialDisabled: config.initialDisabled || false,
         isViewOnly: false,
+        isHydrating: true,
         deferred: config.deferred || false,
         /** When true, hidden input uses wire:model.live — sync via DOM input only so Livewire wire:loading targets match. */
         reactive: !!config.reactive,
@@ -75,6 +76,14 @@ window.reusableDropdown = function reusableDropdown(config) {
         get isDisabled() {
             // Do not disable when options.length === 0 — user should open and see "No options found".
             return this.initialDisabled || !Array.isArray(this.options);
+        },
+
+        get showLoader() {
+            if (this.isHydrating) return true;
+            try {
+                if (this.$el?.closest?.('.hrms-cascade-loading-active')) return true;
+            } catch (_) {}
+            return false;
         },
 
         get menuPanelStyle() {
@@ -381,6 +390,14 @@ window.reusableDropdown = function reusableDropdown(config) {
                 this.setSelectedTitle(this.selectedValue);
             }
 
+            this.$nextTick(() => {
+                this.mergeOptionsFromDataset();
+                if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                    this.setSelectedTitle(this.selectedValue);
+                }
+                this.isHydrating = false;
+            });
+
             if (this.deferred && this.fieldName) {
                 this.lastError = '';
 
@@ -528,6 +545,7 @@ window.reusableDropdown = function reusableDropdown(config) {
         },
 
         toggleDropdown() {
+            if (this.showLoader) return;
             if (this.isViewOnly || this.isDisabled || this.$el.closest('.view-only-mode') !== null) {
                 this.isViewOnly = true;
                 return;

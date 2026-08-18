@@ -91,6 +91,8 @@
                 this.draft.quickRange = id || '';
                 this.quickRangeOpen = false;
                 this.quickRangeSearch = '';
+                this.isDefault = !(this.draft.quickRange || this.draft.monthYear || this.draft.customFrom || this.draft.customTo);
+                if (typeof this.updateCriteriaPreview === 'function') this.updateCriteriaPreview();
             },
             positionQuickRangeMenu() {
                 var btn = this.$refs && this.$refs.quickRangeButton;
@@ -106,7 +108,10 @@
             closePanel() { if (window.closeHrmsDashboardFilterPanel) window.closeHrmsDashboardFilterPanel(); },
             applyFilters() { if (window.applyHrmsDashboardFilters) window.applyHrmsDashboardFilters(); },
             resetFilters() { if (window.resetHrmsDashboardFilters) window.resetHrmsDashboardFilters(); },
-            updateCriteriaPreview() {},
+            updateCriteriaPreview() {
+                var hasDraft = this.draft && (this.draft.quickRange || this.draft.monthYear || this.draft.customFrom || this.draft.customTo);
+                this.isDefault = !hasDraft && (!this.appliedSummary || this.appliedSummary === 'All values');
+            },
         };
     };
     document.addEventListener('alpine:init', function () {
@@ -417,7 +422,7 @@
                 data-hrms-filter-reset
                 @click.prevent="resetFilters()"
                 :disabled="isApplying || isDefault"
-                :class="{ 'opacity-50 pointer-events-none': isDefault }">
+                :class="{ 'opacity-50': isDefault }">
                 <i class="ri-refresh-line me-1"></i>{{ __('Reset') }}
             </button>
             <button type="button"

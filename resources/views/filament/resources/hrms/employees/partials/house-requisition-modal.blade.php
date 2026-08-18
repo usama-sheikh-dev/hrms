@@ -205,7 +205,7 @@
     <x-reusable-livewire-save-button
         wireTarget="saveHouseRequisitionAction"
         :text="__('Save record')"
-        :loadingText="__('Saving…')"
+        :loadingText="__('Saving...')"
         icon="ri-save-line"
     />
 </div>

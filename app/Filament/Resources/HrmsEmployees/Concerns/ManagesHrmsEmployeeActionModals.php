@@ -1172,32 +1172,9 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function formatInclusiveDuration(Carbon $start, Carbon $end): string
     {
-        $days = $start->diffInDays($end) + 1;
+        $days = (int) $start->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()) + 1;
 
-        if ($days < 30) {
-            return $days.' day'.($days === 1 ? '' : 's');
-        }
-
-        $months = (int) $start->diffInMonths($end);
-        $remDays = (int) $start->copy()->addMonths($months)->diffInDays($end);
-
-        if ($months > 0 && $remDays === 0) {
-            return $months.' month'.($months === 1 ? '' : 's');
-        }
-
-        if ($months >= 12) {
-            $years = intdiv($months, 12);
-            $extraMonths = $months % 12;
-            $parts = [$years.' year'.($years === 1 ? '' : 's')];
-            if ($extraMonths > 0) {
-                $parts[] = $extraMonths.' month'.($extraMonths === 1 ? '' : 's');
-            }
-
-            return implode(' ', $parts);
-        }
-
-        return $months.' month'.($months === 1 ? '' : 's')
-            .($remDays > 0 ? ' '.$remDays.' day'.($remDays === 1 ? '' : 's') : '');
+        return $days.' day'.($days === 1 ? '' : 's');
     }
 
     protected function initializeDisciplinaryForm(): void
@@ -2011,10 +1988,11 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->syncExtensionChargeDesignationName();
-        $this->recalculateExtensionChargeDuration();
 
         $this->extensionForm['chargePeriodFrom'] = $this->parsePostingDateInput($this->extensionForm['chargePeriodFrom'] ?? null);
+        $this->recalculateExtensionChargePeriodTo();
         $this->extensionForm['chargePeriodTo'] = $this->parsePostingDateInput($this->extensionForm['chargePeriodTo'] ?? null);
+        $this->recalculateExtensionChargeDuration();
 
         $validated = $this->validate([
             'extensionForm.chargeType' => ['required', 'string', 'in:'.implode(',', HrmsPostingChargeTypes::values())],

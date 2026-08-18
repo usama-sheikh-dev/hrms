@@ -130,19 +130,53 @@ final class HrmsEss
     }
 
     /**
-     * Donut chart: attendance status mix for the last 30 calendar days with logs.
+     * ESS dashboard widgets for the master date filter (defaults: mix 30 days, trend 14 days).
+     *
+     * @return array{
+     *     mix: array{labels: list<string>, series: list<int>, colors: list<string>, total: int},
+     *     trend: array{labels: list<string>, series: list<array{name: string, data: list<int>, color: string}>, binary: bool},
+     *     leave: array<string, mixed>,
+     *     recentLeave: list<array<string, mixed>>,
+     *     mixEmpty: string,
+     *     trendEmpty: string,
+     *     filtered: bool
+     * }
+     */
+    public static function dashboardFilterPayload(int $employeeId, mixed $from = null, mixed $to = null): array
+    {
+        $filtered = $from !== null && $to !== null && $from !== '' && $to !== '';
+        $leaveYear = $filtered
+            ? (int) Carbon::parse((string) $to)->year
+            : (int) now()->year;
+
+        return [
+            'mix' => self::attendanceMixLast30Days($employeeId, $from, $to),
+            'trend' => self::attendanceTrendLast14Days($employeeId, $from, $to),
+            'leave' => self::leaveBalanceChartData($employeeId, $leaveYear),
+            'recentLeave' => self::recentLeaveRows($employeeId, 6, $from, $to),
+            'mixEmpty' => $filtered
+                ? __('No attendance records in the selected period.')
+                : __('No attendance records in the last 30 days.'),
+            'trendEmpty' => $filtered
+                ? __('No attendance trend data for the selected period.')
+                : __('No attendance trend data available.'),
+            'filtered' => $filtered,
+        ];
+    }
+
+    /**
+     * Donut chart: attendance status mix (default last 30 calendar days).
      *
      * @return array{labels: list<string>, series: list<int>, colors: list<string>, total: int}
      */
-    public static function attendanceMixLast30Days(int $employeeId): array
+    public static function attendanceMixLast30Days(int $employeeId, mixed $from = null, mixed $to = null): array
     {
-        $today = now()->toDateString();
-        $from = now()->subDays(29)->toDateString();
+        [$start, $end] = self::periodBounds($from, $to, 29);
 
         $logs = HrmsAttendance::query()
             ->with('attendanceType')
             ->where('employeeId', $employeeId)
-            ->whereBetween('attendanceDate', [$from, $today])
+            ->whereBetween('attendanceDate', [$start->toDateString(), $end->toDateString()])
             ->get();
 
         $buckets = [
@@ -186,41 +220,113 @@ final class HrmsEss
     }
 
     /**
-     * Stacked daily attendance for the last 14 days (0/1 per status) for bar chart.
+     * Stacked attendance trend (default last 14 days). Longer ranges roll up by week/month.
      *
-     * @return array{labels: list<string>, series: list<array{name: string, data: list<int>, color: string}>}
+     * @return array{labels: list<string>, series: list<array{name: string, data: list<int>, color: string}>, binary: bool}
      */
-    public static function attendanceTrendLast14Days(int $employeeId): array
+    public static function attendanceTrendLast14Days(int $employeeId, mixed $from = null, mixed $to = null): array
     {
-        $today = now()->startOfDay();
-        $from = now()->subDays(13)->startOfDay();
+        [$start, $end] = self::periodBounds($from, $to, 13);
+        $days = (int) $start->diffInDays($end) + 1;
 
         $logs = HrmsAttendance::query()
             ->with('attendanceType')
             ->where('employeeId', $employeeId)
-            ->whereBetween('attendanceDate', [$from->toDateString(), $today->toDateString()])
-            ->get()
-            ->keyBy(fn (HrmsAttendance $a): string => $a->attendanceDate?->format('Y-m-d') ?? '');
+            ->whereBetween('attendanceDate', [$start->toDateString(), $end->toDateString()])
+            ->get();
+
+        if ($days <= 45) {
+            $keyed = $logs->keyBy(fn (HrmsAttendance $a): string => $a->attendanceDate?->format('Y-m-d') ?? '');
+            $labels = [];
+            $present = [];
+            $late = [];
+            $absent = [];
+            $cursor = $start->copy();
+            while ($cursor->lte($end)) {
+                $key = $cursor->format('Y-m-d');
+                $labels[] = $cursor->format('M j');
+                $row = $keyed->get($key);
+                $code = $row ? self::attendanceCode($row) : '';
+                $present[] = $code === HrmsAttendanceType::CODE_PRESENT ? 1 : 0;
+                $late[] = $code === HrmsAttendanceType::CODE_LATE ? 1 : 0;
+                $absent[] = $code === HrmsAttendanceType::CODE_ABSENT ? 1 : 0;
+                $cursor->addDay();
+            }
+
+            return self::trendSeries($labels, $present, $late, $absent, true);
+        }
+
+        $buckets = [];
+        if ($days <= 180) {
+            $cursor = $start->copy();
+            while ($cursor->lte($end)) {
+                $bucketEnd = $cursor->copy()->addDays(6)->min($end);
+                $buckets[] = [
+                    'label' => $cursor->format('M j'),
+                    'from' => $cursor->toDateString(),
+                    'to' => $bucketEnd->toDateString(),
+                ];
+                $cursor = $bucketEnd->copy()->addDay();
+            }
+        } else {
+            $cursor = $start->copy()->startOfMonth();
+            if ($cursor->lt($start)) {
+                $cursor = $start->copy();
+            }
+            while ($cursor->lte($end)) {
+                $bucketEnd = $cursor->copy()->endOfMonth()->min($end);
+                $buckets[] = [
+                    'label' => $cursor->format('M Y'),
+                    'from' => $cursor->toDateString(),
+                    'to' => $bucketEnd->toDateString(),
+                ];
+                $cursor = $bucketEnd->copy()->addDay();
+            }
+        }
 
         $labels = [];
         $present = [];
         $late = [];
         $absent = [];
-
-        for ($i = 0; $i < 14; $i++) {
-            $day = $from->copy()->addDays($i);
-            $key = $day->format('Y-m-d');
-            $labels[] = $day->format('M j');
-            $row = $logs->get($key);
-            $code = $row ? self::attendanceCode($row) : '';
-
-            $present[] = $code === HrmsAttendanceType::CODE_PRESENT ? 1 : 0;
-            $late[] = $code === HrmsAttendanceType::CODE_LATE ? 1 : 0;
-            $absent[] = $code === HrmsAttendanceType::CODE_ABSENT ? 1 : 0;
+        foreach ($buckets as $bucket) {
+            $labels[] = $bucket['label'];
+            $presentN = 0;
+            $lateN = 0;
+            $absentN = 0;
+            foreach ($logs as $row) {
+                $d = $row->attendanceDate?->format('Y-m-d');
+                if ($d === null || $d < $bucket['from'] || $d > $bucket['to']) {
+                    continue;
+                }
+                $code = self::attendanceCode($row);
+                if ($code === HrmsAttendanceType::CODE_PRESENT) {
+                    $presentN++;
+                } elseif ($code === HrmsAttendanceType::CODE_LATE) {
+                    $lateN++;
+                } elseif ($code === HrmsAttendanceType::CODE_ABSENT) {
+                    $absentN++;
+                }
+            }
+            $present[] = $presentN;
+            $late[] = $lateN;
+            $absent[] = $absentN;
         }
 
+        return self::trendSeries($labels, $present, $late, $absent, false);
+    }
+
+    /**
+     * @param  list<string>  $labels
+     * @param  list<int>  $present
+     * @param  list<int>  $late
+     * @param  list<int>  $absent
+     * @return array{labels: list<string>, series: list<array{name: string, data: list<int>, color: string}>, binary: bool}
+     */
+    private static function trendSeries(array $labels, array $present, array $late, array $absent, bool $binary): array
+    {
         return [
             'labels' => $labels,
+            'binary' => $binary,
             'series' => [
                 [
                     'name' => __('Present'),
@@ -239,6 +345,41 @@ final class HrmsEss
                 ],
             ],
         ];
+    }
+
+    /**
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private static function periodBounds(mixed $from, mixed $to, int $defaultLookbackDays): array
+    {
+        $end = self::coercePeriodDay($to) ?? now()->startOfDay();
+        $start = self::coercePeriodDay($from) ?? $end->copy()->subDays($defaultLookbackDays);
+        if ($start->gt($end)) {
+            [$start, $end] = [$end->copy(), $start->copy()];
+        }
+
+        return [$start->startOfDay(), $end->startOfDay()];
+    }
+
+    private static function coercePeriodDay(mixed $value): ?Carbon
+    {
+        if ($value instanceof Carbon) {
+            return $value->copy()->startOfDay();
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return Carbon::instance($value)->startOfDay();
+        }
+
+        if (is_string($value) && trim($value) !== '') {
+            try {
+                return Carbon::parse($value)->startOfDay();
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -329,11 +470,21 @@ final class HrmsEss
     /**
      * @return list<array<string, mixed>>
      */
-    public static function recentLeaveRows(int $employeeId, int $limit = 4): array
+    public static function recentLeaveRows(int $employeeId, int $limit = 4, mixed $from = null, mixed $to = null): array
     {
-        return HrmsLeaveRequest::query()
+        $query = HrmsLeaveRequest::query()
             ->where('employeeId', $employeeId)
-            ->with('leaveType')
+            ->with('leaveType');
+
+        $start = self::coercePeriodDay($from);
+        $end = self::coercePeriodDay($to);
+        if ($start && $end) {
+            $query
+                ->whereDate('endDate', '>=', $start->toDateString())
+                ->whereDate('startDate', '<=', $end->toDateString());
+        }
+
+        return $query
             ->orderByDesc('startDate')
             ->limit($limit)
             ->get()

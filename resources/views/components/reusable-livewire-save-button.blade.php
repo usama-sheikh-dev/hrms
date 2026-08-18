@@ -3,6 +3,7 @@
     'text' => 'Submit',
     'loadingText' => 'Submitting...',
     'icon' => 'ri-save-line',
+    'showLoadingIcon' => false,
     'type' => 'button',
     'class' => 'ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center',
 ])
@@ -26,9 +27,11 @@
     </span>
 
     <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-        <span class="loading me-2">
-            <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
-        </span>
+        @if($showLoadingIcon)
+            <span class="loading me-2">
+                <i class="ri-loader-2-fill text-[1rem] animate-spin" aria-hidden="true"></i>
+            </span>
+        @endif
         <span>{{ $loadingText }}</span>
     </span>
 </button>

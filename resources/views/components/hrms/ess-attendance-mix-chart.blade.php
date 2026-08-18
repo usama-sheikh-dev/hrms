@@ -1,18 +1,21 @@
-{{-- ESS attendance status mix (donut) — last 30 days. --}}
+{{-- ESS attendance status mix (donut). --}}
 @props([
     'mix' => [],
+    'emptyMessage' => null,
     'actionUrl' => null,
     'actionLabel' => null,
     'colClass' => 'col-span-12 lg:col-span-4',
 ])
 
 @php
-    $chartId = 'hrms-ess-attendance-mix-'.uniqid();
+    $chartId = 'hrms-ess-attendance-mix';
+    $emptyId = $chartId.'-empty';
     $labels = $mix['labels'] ?? [];
     $series = $mix['series'] ?? [];
     $colors = $mix['colors'] ?? [];
     $total = (int) ($mix['total'] ?? array_sum($series));
     $hasData = $total > 0 && count($series) > 0;
+    $emptyMessage = $emptyMessage ?: __('No attendance records in the last 30 days.');
 @endphp
 
 <div {{ $attributes->class([$colClass, 'flex flex-col h-full min-h-0']) }}>
@@ -29,108 +32,135 @@
             @endif
         </div>
         <div class="box-body p-4 md:p-5 hrms-dashboard-chart-panel__body">
-            @if($hasData)
-                <div id="{{ $chartId }}" class="hrms-ess-attendance-mix-chart w-full flex-1 min-h-0" wire:ignore style="min-height: 280px;"></div>
-            @else
-                <div class="flex h-full min-h-[280px] items-center justify-center text-sm text-textmuted">
-                    {{ __('No attendance records in the last 30 days.') }}
+            <div class="relative w-full flex-1 min-h-0" style="min-height: 280px;">
+                <div id="{{ $chartId }}" class="hrms-ess-attendance-mix-chart w-full flex-1 min-h-0 {{ $hasData ? '' : 'hidden' }}" wire:ignore style="min-height: 280px;"></div>
+                <div id="{{ $emptyId }}" class="{{ $hasData ? 'hidden' : 'flex' }} absolute inset-0 items-center justify-center text-sm text-textmuted px-4 text-center">
+                    {{ $emptyMessage }}
                 </div>
-            @endif
+            </div>
         </div>
     </div>
 </div>
 
-@if($hasData)
-    @once
-        @push('scripts')
-            <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}" data-navigate-track="reload"></script>
-        @endpush
-    @endonce
-
+@once
     @push('scripts')
-    <script data-navigate-once>
-    (function () {
-        const chartId = @json($chartId);
-        const labels = @json($labels);
-        const series = @json($series);
-        const colors = @json($colors);
-        const centerLabel = @json(__('Days'));
+        <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}" data-navigate-track="reload"></script>
+    @endpush
+@endonce
 
-        function render() {
-            const el = document.getElementById(chartId);
-            if (!el || typeof ApexCharts === 'undefined') return false;
+@pushOnce('scripts')
+<script data-navigate-once>
+(function () {
+    const chartId = @json($chartId);
+    const emptyId = @json($emptyId);
+    const centerLabel = @json(__('Days'));
+    const daysLabel = @json(__('days'));
+    window.hrmsEssCharts = window.hrmsEssCharts || {};
 
-            if (el._hrmsEssMixChart) {
-                el._hrmsEssMixChart.destroy();
-            }
+    function setEmpty(message, show) {
+        const emptyEl = document.getElementById(emptyId);
+        const chartEl = document.getElementById(chartId);
+        if (emptyEl) {
+            if (message) emptyEl.textContent = message;
+            emptyEl.classList.toggle('hidden', !show);
+            emptyEl.classList.toggle('flex', !!show);
+        }
+        if (chartEl) {
+            chartEl.classList.toggle('hidden', !!show);
+        }
+    }
 
-            el._hrmsEssMixChart = new ApexCharts(el, {
-                chart: {
-                    type: 'donut',
-                    height: 280,
-                    toolbar: { show: false },
-                    fontFamily: 'Plus Jakarta Sans, system-ui, sans-serif',
-                },
-                labels: labels,
-                series: series,
-                colors: colors.length ? colors : undefined,
-                legend: {
-                    position: 'bottom',
-                    fontSize: '12px',
-                    markers: { width: 10, height: 10, radius: 12 },
-                },
-                dataLabels: { enabled: false },
-                stroke: { width: 2, colors: ['#fff'] },
-                plotOptions: {
-                    pie: {
-                        donut: {
-                            size: '68%',
-                            labels: {
+    function renderMix(mix, emptyMessage) {
+        const el = document.getElementById(chartId);
+        if (!el || typeof ApexCharts === 'undefined') return false;
+
+        const labels = (mix && mix.labels) || [];
+        const series = (mix && mix.series) || [];
+        const colors = (mix && mix.colors) || [];
+        const total = Number((mix && mix.total) || series.reduce(function (a, b) { return a + Number(b || 0); }, 0));
+        const hasData = total > 0 && series.length > 0;
+
+        if (el._hrmsEssMixChart) {
+            el._hrmsEssMixChart.destroy();
+            el._hrmsEssMixChart = null;
+        }
+
+        if (!hasData) {
+            setEmpty(emptyMessage || @json(__('No attendance records in the last 30 days.')), true);
+            return true;
+        }
+
+        setEmpty('', false);
+        el._hrmsEssMixChart = new ApexCharts(el, {
+            chart: {
+                type: 'donut',
+                height: 280,
+                toolbar: { show: false },
+                fontFamily: 'Plus Jakarta Sans, system-ui, sans-serif',
+            },
+            labels: labels,
+            series: series,
+            colors: colors.length ? colors : undefined,
+            legend: {
+                position: 'bottom',
+                fontSize: '12px',
+                markers: { width: 10, height: 10, radius: 12 },
+            },
+            dataLabels: { enabled: false },
+            stroke: { width: 2, colors: ['#fff'] },
+            plotOptions: {
+                pie: {
+                    donut: {
+                        size: '68%',
+                        labels: {
+                            show: true,
+                            name: { show: true, fontSize: '12px', color: '#526080' },
+                            value: {
                                 show: true,
-                                name: { show: true, fontSize: '12px', color: '#526080' },
-                                value: {
-                                    show: true,
-                                    fontSize: '22px',
-                                    fontWeight: 700,
-                                    color: '#0f1729',
-                                    formatter: function (val) { return val; },
-                                },
-                                total: {
-                                    show: true,
-                                    label: centerLabel,
-                                    fontSize: '12px',
-                                    color: '#526080',
-                                    formatter: function (w) {
-                                        return w.globals.seriesTotals.reduce(function (a, b) { return a + b; }, 0);
-                                    },
+                                fontSize: '22px',
+                                fontWeight: 700,
+                                color: '#0f1729',
+                                formatter: function (val) { return val; },
+                            },
+                            total: {
+                                show: true,
+                                label: centerLabel,
+                                fontSize: '12px',
+                                color: '#526080',
+                                formatter: function (w) {
+                                    return w.globals.seriesTotals.reduce(function (a, b) { return a + b; }, 0);
                                 },
                             },
                         },
                     },
                 },
-                tooltip: {
-                    y: {
-                        formatter: function (val) {
-                            return val + ' ' + @json(__('days'));
-                        },
+            },
+            tooltip: {
+                y: {
+                    formatter: function (val) {
+                        return val + ' ' + daysLabel;
                     },
                 },
-            });
-            el._hrmsEssMixChart.render();
-            return true;
-        }
+            },
+        });
+        el._hrmsEssMixChart.render();
+        return true;
+    }
 
-        function boot() {
-            if (!render()) window.setTimeout(boot, 120);
-        }
+    window.hrmsEssCharts.updateMix = function (mix, emptyMessage) {
+        renderMix(mix || {}, emptyMessage);
+    };
 
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', boot);
-        } else {
-            boot();
-        }
-        document.addEventListener('livewire:navigated', boot);
-    })();
-    </script>
-    @endpush
-@endif
+    function boot() {
+        if (!renderMix(@json($mix), @json($emptyMessage))) window.setTimeout(boot, 120);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+    document.addEventListener('livewire:navigated', boot);
+})();
+</script>
+@endpushOnce

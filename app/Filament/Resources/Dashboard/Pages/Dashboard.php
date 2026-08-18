@@ -205,10 +205,21 @@ class Dashboard extends Page
     }
 
     /**
-     * Refresh live KPIs after master-filter dates are committed (trait hook).
+     * Date bounds for dashboard Blade (ESS + admin) after Apply.
+     *
+     * @return array{0: \Carbon\Carbon, 1: \Carbon\Carbon}|null
      */
+    public function getAppliedMasterFilterBounds(): ?array
+    {
+        return $this->masterFilterDateBounds();
+    }
+
     protected function afterMasterFilterApplied(): void
     {
+        if (Hrms::isEssOnlyUser(Auth::user())) {
+            return;
+        }
+
         $this->refreshLiveHrmsKpiMetrics();
     }
 
@@ -217,6 +228,10 @@ class Dashboard extends Page
      */
     protected function afterMasterFilterReset(): void
     {
+        if (Hrms::isEssOnlyUser(Auth::user())) {
+            return;
+        }
+
         $this->refreshLiveHrmsKpiMetrics();
     }
 
@@ -237,6 +252,10 @@ class Dashboard extends Page
      */
     public function buildMasterFilterDashboardPayload(): array
     {
+        if (Hrms::isEssOnlyUser(Auth::user())) {
+            return $this->buildEssMasterFilterPayload();
+        }
+
         $keyMetrics = $this->keyMetrics;
         $adminKpis = $keyMetrics['registrationAdminKeyMetrics'] ?? [];
         $budgetPack = $keyMetrics['hrmsBudgetColumnPack'] ?? [];
@@ -334,11 +353,48 @@ class Dashboard extends Page
     }
 
     /**
+     * Employee self-service dashboard charts for the master date filter.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildEssMasterFilterPayload(): array
+    {
+        $employee = \App\Support\HrmsEss::employeeForUser(Auth::user());
+        $bounds = $this->masterFilterDateBounds();
+        $from = $bounds[0] ?? null;
+        $to = $bounds[1] ?? null;
+        $ess = $employee
+            ? \App\Support\HrmsEss::dashboardFilterPayload((int) $employee->id, $from, $to)
+            : [
+                'mix' => ['labels' => [], 'series' => [], 'colors' => [], 'total' => 0],
+                'trend' => ['labels' => [], 'series' => [], 'binary' => true],
+                'leave' => ['labels' => [], 'fullNames' => [], 'remaining' => [], 'used' => [], 'totals' => ['remaining' => 0, 'used' => 0]],
+                'recentLeave' => [],
+                'mixEmpty' => __('No attendance records in the selected period.'),
+                'trendEmpty' => __('No attendance trend data for the selected period.'),
+                'filtered' => $from !== null && $to !== null,
+            ];
+
+        return [
+            'summary' => $this->getMasterFilterSummary(),
+            'isDefault' => $this->isMasterFilterAtDefault(),
+            'draft' => $this->getMasterFilterDraftPayload(),
+            'ess' => $ess,
+        ];
+    }
+
+    /**
      * Replace demo KPIs with live HRMS counts, scoped to the portal role.
      * Date range from master filter applies only to suitable cards.
      */
     private function applyLiveHrmsKpiMetrics(): void
     {
+        if (Hrms::isEssOnlyUser(Auth::user())) {
+            $this->keyMetrics['dashboardSections'] = HrmsAdPortalAccess::dashboardSections();
+
+            return;
+        }
+
         $sections = HrmsAdPortalAccess::dashboardSections();
         $this->keyMetrics['dashboardSections'] = $sections;
 

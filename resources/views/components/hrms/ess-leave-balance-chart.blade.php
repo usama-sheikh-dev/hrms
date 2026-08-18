@@ -7,7 +7,7 @@
 ])
 
 @php
-    $chartId = 'hrms-ess-leave-balance-'.uniqid();
+    $chartId = 'hrms-ess-leave-balance';
     $summaryId = $chartId.'-summary';
     $labels = $balances['labels'] ?? [];
     $fullNames = $balances['fullNames'] ?? $labels;
@@ -75,11 +75,11 @@
 (function () {
     const chartId = @json($chartId);
     const summaryId = @json($summaryId);
-    const labels = @json($labels);
-    const fullNames = @json($fullNames);
-    const remaining = @json($remaining);
-    const used = @json($used);
-    const totals = @json($totals);
+    let labels = @json($labels);
+    let fullNames = @json($fullNames);
+    let remaining = @json($remaining);
+    let used = @json($used);
+    let totals = @json($totals);
     const seriesColors = @json($seriesColors);
     const remainingLabel = @json($remainingLabel);
     const usedLabel = @json($usedLabel);
@@ -310,6 +310,18 @@
         boot();
     }
     document.addEventListener('livewire:navigated', boot);
+    window.hrmsEssCharts = window.hrmsEssCharts || {};
+    window.hrmsEssCharts.updateLeave = function (data) {
+        labels = (data && data.labels) || [];
+        fullNames = (data && data.fullNames) || labels;
+        remaining = (data && data.remaining) || [];
+        used = (data && data.used) || [];
+        totals = (data && data.totals) || {
+            remaining: remaining.reduce(function (sum, v) { return sum + (Number(v) || 0); }, 0),
+            used: used.reduce(function (sum, v) { return sum + (Number(v) || 0); }, 0),
+        };
+        render();
+    };
 })();
 </script>
 @endpush

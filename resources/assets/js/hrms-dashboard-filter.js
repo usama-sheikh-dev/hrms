@@ -31,6 +31,8 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
   };
   var isApplyingFilter = false;
   var filterJobStartedAt = 0;
+  var chartRefreshTimer = null;
+  var chartRefreshIdleId = null;
 
   function $(id) {
     return document.getElementById(id);
@@ -152,6 +154,16 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
   function getAlpineState() {
     var panel = $(PANEL_ID);
     return panel && panel._x_dataStack && panel._x_dataStack[0] ? panel._x_dataStack[0] : null;
+  }
+
+  function draftHasValues(draft) {
+    draft = draft || {};
+    return !!(draft.quickRange || draft.monthYear || draft.customFrom || draft.customTo);
+  }
+
+  function computeIsDefault(appliedSummary, draft) {
+    var appliedDefault = !appliedSummary || appliedSummary === DEFAULT_CRITERIA_SUMMARY;
+    return appliedDefault && !draftHasValues(draft);
   }
 
   function raiseCalendar(instance) {
@@ -279,17 +291,6 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     setBodyFilterOpen(false);
     scheduleBackdropCleanup();
     setTriggerExpanded(false);
-
-    try {
-      if (typeof window.HSOverlay !== "undefined" && typeof window.HSOverlay.getInstance === "function") {
-        var instance = window.HSOverlay.getInstance("#" + PANEL_ID, true);
-        if (instance && typeof instance.close === "function") {
-          instance.close(true);
-        }
-      }
-    } catch (e) {}
-
-    scheduleBackdropCleanup();
   }
 
   function ensureFilterBackdrop() {
@@ -343,6 +344,11 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
       return;
     }
 
+    if (chartRefreshTimer) {
+      window.clearTimeout(chartRefreshTimer);
+      chartRefreshTimer = null;
+    }
+
     // Escape Filament/Livewire stacking + overflow traps.
     mountPanelToBody(panel);
     prepareFilterPanelForOpen();
@@ -355,19 +361,35 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     ensureFilterBackdrop();
     setBodyFilterOpen(true);
     setTriggerExpanded(true);
-    window.setTimeout(bindFilterDatePickers, 0);
+    window.setTimeout(function () {
+      bindFilterDatePickers();
+      syncResetButton();
+    }, 0);
   }
 
   function isPanelOpen() {
     var panel = $(PANEL_ID);
     if (!panel) return false;
+    if (panel.classList.contains("hidden") && !panel.classList.contains("open") && !panel.classList.contains("opened")) {
+      return false;
+    }
     if (panel.style.display === "none") return false;
-    return (
-      panel.classList.contains("open") ||
-      panel.classList.contains("opened") ||
-      panel.getAttribute("aria-overlay") === "true" ||
-      panel.style.display === "flex"
-    );
+    return panel.classList.contains("open") || panel.classList.contains("opened");
+  }
+
+  function overlayIsVisible() {
+    var el = $(OVERLAY_ID);
+    if (!el) return false;
+    if (el.classList.contains("hidden") || !el.classList.contains("is-visible")) return false;
+    var display = el.style.display || "";
+    if (!display) {
+      try {
+        display = window.getComputedStyle(el).display;
+      } catch (e) {
+        display = "";
+      }
+    }
+    return display !== "none";
   }
 
   function showLoadingOverlay() {
@@ -431,8 +453,6 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
   function releaseFilterUi() {
     hideLoadingOverlay();
     removeOrphanFilterCalendars();
-    // Do not close a panel the user already reopened while Apply was finishing.
-    if (isPanelOpen()) return;
     removeOwnBackdrop();
     setFilterOpenBodyClass(false);
     resetFilterTriggerUi();
@@ -530,6 +550,32 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     if (!draft.customTo && toEl && toEl.value) draft.customTo = toEl.value;
 
     return draft;
+  }
+
+  function syncResetButton(isDefault, isApplying) {
+    var state = getAlpineState();
+    if (typeof isDefault === "undefined") {
+      var draft = (state && state.draft) || readDraftFromDom();
+      var summary = (state && (state.appliedSummary || state.criteriaSummary)) || "";
+      isDefault = computeIsDefault(summary, draft);
+    }
+    if (state) {
+      state.isDefault = !!isDefault;
+      if (typeof isApplying === "boolean") {
+        state.isApplying = isApplying;
+      }
+    }
+    var applying = typeof isApplying === "boolean" ? isApplying : !!(state && state.isApplying);
+    var btn = $("hrms-dashboard-filter-reset-btn");
+    if (!btn) return;
+    btn.disabled = !!applying || !!isDefault;
+    btn.classList.toggle("opacity-50", btn.disabled);
+    btn.classList.remove("pointer-events-none");
+    if (btn.disabled) {
+      btn.setAttribute("aria-disabled", "true");
+    } else {
+      btn.removeAttribute("aria-disabled");
+    }
   }
 
   function setCriteriaSummary(text) {
@@ -668,25 +714,37 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     }
   }
 
-  var chartRefreshTimer = null;
-  function scheduleChartRefresh() {
+  function cancelScheduledChartRefresh() {
     if (chartRefreshTimer) {
       window.clearTimeout(chartRefreshTimer);
       chartRefreshTimer = null;
     }
-    var attempt = function () {
+    if (chartRefreshIdleId !== null && typeof window.cancelIdleCallback === "function") {
+      try {
+        window.cancelIdleCallback(chartRefreshIdleId);
+      } catch (e) {}
+      chartRefreshIdleId = null;
+    }
+  }
+
+  function scheduleChartRefresh() {
+    cancelScheduledChartRefresh();
+    var run = function () {
+      chartRefreshIdleId = null;
       chartRefreshTimer = null;
-      if (isPanelOpen()) {
-        chartRefreshTimer = window.setTimeout(attempt, 250);
-        return;
-      }
+      if (isPanelOpen()) return;
       try {
         refreshDashboardCharts();
       } catch (e) {
         console.warn("[HRMS Filter] chart refresh error", e);
       }
     };
-    chartRefreshTimer = window.setTimeout(attempt, 250);
+    // Yield so the next Filter click is not blocked by chart re-inits.
+    if (typeof window.requestIdleCallback === "function") {
+      chartRefreshIdleId = window.requestIdleCallback(run, { timeout: 8000 });
+    } else {
+      chartRefreshTimer = window.setTimeout(run, 2500);
+    }
   }
 
   function finishAfterPayload(payload, panelState) {
@@ -696,7 +754,7 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     runAfterPaint(function () {
       try {
         if (payload && typeof payload === "object") {
-          if (payload.payload && typeof payload.payload === "object" && !payload.charts) {
+          if (payload.payload && typeof payload.payload === "object" && !payload.charts && !payload.ess) {
             payload = payload.payload;
           }
 
@@ -708,15 +766,20 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
           applyNewEmployeesLabel(payload.newEmployeesLabel);
           applyJobsSubline(payload.jobsSubline);
           applyTrendChartPayload(payload.charts || {});
+          if (payload.ess) {
+            applyEssDashboard(payload.ess);
+          }
           if (payload.widgetMetrics) {
             window.__hrmsMasterFilterWidgets = payload.widgetMetrics;
             applyWidgetMetrics(payload.widgetMetrics);
           }
 
+          if (!panelState) {
+            panelState = getAlpineState();
+          }
           if (panelState) {
             panelState.appliedSummary = payload.summary || DEFAULT_CRITERIA_SUMMARY;
             panelState.criteriaSummary = panelState.appliedSummary;
-            panelState.isDefault = !!payload.isDefault;
             if (payload.draft) {
               if (!panelState.draft || typeof panelState.draft !== "object") {
                 panelState.draft = {};
@@ -726,7 +789,13 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
               panelState.draft.customFrom = toIsoDate(payload.draft.customFrom || "");
               panelState.draft.customTo = toIsoDate(payload.draft.customTo || "");
             }
+            panelState.isDefault = computeIsDefault(panelState.appliedSummary, panelState.draft);
+            panelState.isApplying = false;
           }
+          syncResetButton(
+            panelState ? panelState.isDefault : !!payload.isDefault,
+            false
+          );
 
           if (payload.isDefault) {
             window.__hrmsMasterFilterCharts = null;
@@ -743,7 +812,19 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
           }
         }
 
-        scheduleChartRefresh();
+        // Server payload already updates most charts/widgets; avoid immediate heavy re-inits
+        // that can block the next header Filter click.
+        var hasChartPayload =
+          (payload &&
+            payload.charts &&
+            typeof payload.charts === "object" &&
+            Object.keys(payload.charts).length > 0) ||
+          !!(payload && payload.ess);
+        if (!hasChartPayload) {
+          scheduleChartRefresh();
+        } else {
+          cancelScheduledChartRefresh();
+        }
       } catch (e) {
         console.error("[HRMS Filter] finishAfterPayload error", e);
         releaseFilterUi();
@@ -756,7 +837,7 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     if (Array.isArray(result) && result.length) {
       payload = result[0];
     }
-    if (payload && typeof payload === "object" && payload.payload && !payload.charts) {
+    if (payload && typeof payload === "object" && payload.payload && !payload.charts && !payload.ess) {
       payload = payload.payload;
     }
     return payload;
@@ -769,20 +850,21 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
       releaseFilterUi();
       return;
     }
-    if (payload.payload && typeof payload.payload === "object" && !payload.charts) {
+    if (payload.payload && typeof payload.payload === "object" && !payload.charts && !payload.ess) {
       payload = payload.payload;
     }
     var hasCharts = !!(
-      payload.charts &&
-      (payload.charts.registrationTrends || payload.charts.qabPerformanceOverview)
+      (payload.charts &&
+        (payload.charts.registrationTrends || payload.charts.qabPerformanceOverview)) ||
+      payload.ess
     );
     var now = Date.now();
     if (now - lastFilterPayloadAt < 500 && lastFilterHadCharts) {
-      hideLoadingOverlay();
+      releaseFilterUi();
       return;
     }
     if (now - lastFilterPayloadAt < 500 && !hasCharts && lastFilterHadCharts) {
-      hideLoadingOverlay();
+      releaseFilterUi();
       return;
     }
     lastFilterPayloadAt = now;
@@ -983,6 +1065,74 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     });
   }
 
+  function applyEssRecentLeave(rows) {
+    var tbody = document.getElementById("hrms-ess-recent-leave-tbody");
+    if (!tbody) return;
+    var palette = [1, 2, 4, 3, 5, 6];
+    if (!rows || !rows.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="5" class="text-center text-textmuted dark:text-textmuted/50 py-8">No records found</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows
+      .map(function (req, index) {
+        var status = String((req && req.status) || "approved");
+        var statusPalette =
+          status === "approved" ? 3 : status === "pending" ? 4 : status === "rejected" ? 2 : status === "cancelled" ? 5 : 1;
+        var rowPalette = palette[index % palette.length];
+        var typeName = (req && req.typeName) || "—";
+        var dateRange =
+          (req && req.dateRange) ||
+          ((req && req.startDate ? req.startDate : "—") + " → " + (req && req.endDate ? req.endDate : "—"));
+        var days = req && req.totalDays != null ? req.totalDays : "";
+        var recorded = req && req.recordedAt ? req.recordedAt : "—";
+        var statusLabel = status.replace(/_/g, " ");
+        statusLabel = statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1);
+        return (
+          "<tr>" +
+          '<td class="min-w-0 align-top"><div class="flex items-start gap-2 min-w-0">' +
+          '<span class="nvqf-dashboard-row-icon-wrap shrink-0" data-palette-index="' +
+          rowPalette +
+          '" aria-hidden="true"><i class="ti ti-calendar-stats text-[1rem]"></i></span>' +
+          '<span class="font-medium whitespace-normal break-words">' +
+          String(typeName).replace(/</g, "&lt;") +
+          "</span></div></td>" +
+          '<td class="align-top whitespace-nowrap"><span class="text-xs">' +
+          String(dateRange).replace(/</g, "&lt;") +
+          "</span></td>" +
+          '<td class="align-top whitespace-nowrap text-end"><span class="text-xs">' +
+          String(days).replace(/</g, "&lt;") +
+          "</span></td>" +
+          '<td class="align-top whitespace-nowrap"><span class="badge nvqf-status-badge text-xs" data-palette-index="' +
+          statusPalette +
+          '">' +
+          statusLabel.replace(/</g, "&lt;") +
+          "</span></td>" +
+          '<td class="align-top whitespace-nowrap"><span class="text-xs">' +
+          String(recorded).replace(/</g, "&lt;") +
+          "</span></td>" +
+          "</tr>"
+        );
+      })
+      .join("");
+  }
+
+  function applyEssDashboard(ess) {
+    if (!ess || typeof ess !== "object") return;
+    if (!document.querySelector(".hrms-ess-dashboard")) return;
+    var charts = window.hrmsEssCharts || {};
+    if (typeof charts.updateMix === "function") {
+      charts.updateMix(ess.mix || {}, ess.mixEmpty || "");
+    }
+    if (typeof charts.updateTrend === "function") {
+      charts.updateTrend(ess.trend || {}, ess.trendEmpty || "");
+    }
+    if (typeof charts.updateLeave === "function") {
+      charts.updateLeave(ess.leave || {});
+    }
+    applyEssRecentLeave(ess.recentLeave || []);
+  }
+
   function reapplyCachedFilterCharts() {
     if (!window.__hrmsMasterFilterCharts) return;
     applyTrendChartPayload(window.__hrmsMasterFilterCharts);
@@ -1072,7 +1222,7 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
         .then(function (result) {
           var payload = normalizeFilterPayload(result);
           if (payload && typeof payload === "object") {
-            finishAfterPayloadOnce(payload);
+            finishAfterPayloadOnce(payload, getAlpineState());
           } else {
             releaseFilterUi();
           }
@@ -1097,7 +1247,7 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
         .then(function (result) {
           var payload = normalizeFilterPayload(result);
           if (payload && typeof payload === "object") {
-            finishAfterPayloadOnce(payload);
+            finishAfterPayloadOnce(payload, getAlpineState());
           } else {
             releaseFilterUi();
           }
@@ -1197,6 +1347,8 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     document.addEventListener("click", function (event) {
       var t = event.target;
       if (!t || !t.closest) return;
+      if (t.closest("#" + TRIGGER_ID + ", .hrms-dashboard-filter-trigger")) return;
+      if (event.defaultPrevented) return;
       if (t.closest("[data-hrms-filter-apply]")) {
         event.preventDefault();
         applyFiltersFromDom();
@@ -1411,6 +1563,8 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
       updateCriteriaPreview() {
         var preview = computeDraftSummary(this.draft);
         this.criteriaSummary = preview || this.appliedSummary;
+        this.isDefault = computeIsDefault(this.appliedSummary, this.draft);
+        syncResetButton(this.isDefault, this.isApplying);
       },
 
       quickRangeLabel() {
@@ -1558,6 +1712,7 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
   var lastToggleAt = 0;
 
   function toggleFilterPanel() {
+    cancelScheduledChartRefresh();
     var now = Date.now();
     if (now - lastToggleAt < 80) return;
     lastToggleAt = now;
@@ -1635,6 +1790,7 @@ import "flatpickr/dist/plugins/monthSelect/style.css";
     bindTriggerFallback();
     bindDocumentCloseHandlers();
     bindFilterDatePickers();
+    syncResetButton();
     if (!window.__hrmsDashboardFilterPickerOpenBound) {
       window.__hrmsDashboardFilterPickerOpenBound = true;
       document.addEventListener("mousedown", function (event) {

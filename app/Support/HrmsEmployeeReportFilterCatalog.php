@@ -1126,18 +1126,37 @@ final class HrmsEmployeeReportFilterCatalog
         ];
 
         return [
-            // 1. Personal information (hrms_employees)
-            $g('Personal information', 'fullName', 'Full name'),
+            // 1. Personal information (hrms_employees) — same fields as the employee form
+            $g('Personal information', 'fullName', 'Full Name'),
             $g('Personal information', 'employeeCode', 'Employee code'),
-            $g('Personal information', 'email', 'Email'),
-            $g('Personal information', 'fatherName', 'Father name'),
-            $g('Personal information', 'cnic', 'CNIC'),
-            $g('Personal information', 'phone', 'Phone'),
+            $g('Personal information', 'fatherName', "Father's name"),
+            $g('Personal information', 'maritalStatus', 'Marital status'),
+            $g('Personal information', 'spouseName', 'Spouse Name'),
+            $g('Personal information', 'spouseInService', 'Whether spouse is in-service?'),
+            $g('Personal information', 'spouseDepartment', 'Name of department with city'),
+            $g('Personal information', 'email', 'Email Address (Personal)'),
+            $g('Personal information', 'officialEmail', 'Email Address (Official) (If any)'),
+            $g('Personal information', 'phone', 'Mobile Number'),
+            $g('Personal information', 'officePhone', 'Office Phone No. (If any)'),
+            $g('Personal information', 'emergencyContactNumber', 'Emergency contact number'),
+            $g('Personal information', 'emergencyContactName', 'Name of the person to contact in case of emergency'),
+            $g('Personal information', 'emergencyContactRelationship', 'Relationship'),
+            $g('Personal information', 'dualNationality', 'Dual Nationality'),
+            $g('Personal information', 'dualNationalityCountry', 'Name of the Country'),
+            $g('Personal information', 'cnic', 'CNIC No.'),
+            $g('Personal information', 'passportNo', 'Passport No. (Optional)'),
+            $g('Personal information', 'dateOfBirth', 'Date of Birth'),
+            $g('Personal information', 'domicileProvinceId', 'Domicile (Province)'),
+            $g('Personal information', 'domicileDistrictId', 'Domicile (District)'),
+            $g('Personal information', 'placeOfBirth', 'Place of Birth'),
             $g('Personal information', 'gender', 'Gender'),
-            $g('Personal information', 'dateOfBirth', 'Date of birth'),
             $g('Personal information', 'bloodGroup', 'Blood group'),
-            $g('Personal information', 'address', 'Address'),
-            $g('Personal information', 'permanentAddress', 'Permanent address'),
+            $g('Personal information', 'chronicDisease', 'Chronic Disease (if any)'),
+            $g('Personal information', 'address', 'Residential/Postal Address'),
+            $g('Personal information', 'permanentAddress', 'Permanent Address'),
+            $g('Personal information', 'bankBranchName', 'Bank / Branch Name'),
+            $g('Personal information', 'accountNumberIban', 'Account Number (IBAN)'),
+            $g('Personal information', 'accountTitle', 'Title of Account'),
 
             // 2. Posting
             $g('Posting', 'designationId', 'Designation'),
@@ -1292,18 +1311,53 @@ final class HrmsEmployeeReportFilterCatalog
             return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? __('Yes') : __('No');
         };
 
+        $yesNoLabel = static function (mixed $value): string {
+            return match ((string) $value) {
+                'yes' => __('Yes'),
+                'no' => __('No'),
+                default => $value === null || $value === '' ? '' : (string) $value,
+            };
+        };
+
+        $maritalStatusLabel = static function (mixed $value): string {
+            return match ((string) $value) {
+                'married', 'yes' => __('Married'),
+                'single', 'no' => __('Single'),
+                default => $value === null || $value === '' ? '' : ucfirst((string) $value),
+            };
+        };
+
         return match ($key) {
             'employeeCode' => (string) ($employee->employeeCode ?? ''),
             'fullName' => (string) ($employee->full_name ?? $employee->fullName ?? ''),
             'fatherName' => (string) ($employee->fatherName ?? ''),
+            'maritalStatus' => $maritalStatusLabel($employee->maritalStatus ?? null),
+            'spouseName' => (string) ($employee->spouseName ?? ''),
+            'spouseInService' => $yesNoLabel($employee->spouseInService ?? null),
+            'spouseDepartment' => (string) ($employee->spouseDepartment ?? ''),
             'email' => (string) ($employee->email ?? ''),
+            'officialEmail' => (string) ($employee->officialEmail ?? ''),
             'phone' => (string) ($employee->phone ?? ''),
+            'officePhone' => (string) ($employee->officePhone ?? ''),
+            'emergencyContactNumber' => (string) ($employee->emergencyContactNumber ?? ''),
+            'emergencyContactName' => (string) ($employee->emergencyContactName ?? ''),
+            'emergencyContactRelationship' => (string) ($employee->emergencyContactRelationship ?? ''),
+            'dualNationality' => $yesNoLabel($employee->dualNationality ?? null),
+            'dualNationalityCountry' => (string) ($employee->dualNationalityCountry ?? ''),
             'cnic' => (string) ($employee->cnic ?? ''),
+            'passportNo' => (string) ($employee->passportNo ?? ''),
             'dateOfBirth' => self::formatDate($employee->dateOfBirth ?? null),
+            'domicileProvinceId' => (string) ($employee->domicileProvince?->provinceName ?? ''),
+            'domicileDistrictId' => (string) ($employee->domicileDistrict?->districtName ?? ''),
+            'placeOfBirth' => (string) ($employee->placeOfBirth ?? ''),
             'gender' => filled($employee->gender) ? ucfirst((string) $employee->gender) : '',
             'bloodGroup' => (string) ($employee->bloodGroup ?? ''),
+            'chronicDisease' => (string) ($employee->chronicDisease ?? ''),
             'address' => (string) ($employee->address ?? ''),
             'permanentAddress' => (string) ($employee->permanentAddress ?? ''),
+            'bankBranchName' => (string) ($employee->bankBranchName ?? ''),
+            'accountNumberIban' => (string) ($employee->accountNumberIban ?? ''),
+            'accountTitle' => (string) ($employee->accountTitle ?? ''),
             'designationId' => (string) ($employee->designation?->name ?? ''),
             'payScaleGrade' => (string) ($employee->payScaleGrade ?? ''),
             'employeeTypeId' => (string) ($employee->employeeType?->name ?? ''),

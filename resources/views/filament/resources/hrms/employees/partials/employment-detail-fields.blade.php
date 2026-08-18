@@ -429,7 +429,7 @@
                     <i class="ri-save-line me-1"></i>{{ __('Save record') }}
                 </span>
                 <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                    <i class="ri-loader-2-fill text-[1rem] animate-spin me-1"></i>{{ __('Saving...') }}
+                    {{ __('Saving...') }}
                 </span>
             </button>
         </div>

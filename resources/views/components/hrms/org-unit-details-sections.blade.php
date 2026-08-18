@@ -42,10 +42,10 @@
                         <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
                     </x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Created At')">
-                        {{ display_datetime($unit->createdAt) }}
+                        {{ \display_datetime($unit->createdAt) }}
                     </x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Updated At')">
-                        {{ display_datetime($unit->updatedAt) }}
+                        {{ \display_datetime($unit->updatedAt) }}
                     </x-hrms.detail-field>
                 </div>
             </div>

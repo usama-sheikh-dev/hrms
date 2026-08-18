@@ -216,7 +216,7 @@
     <x-reusable-livewire-save-button
         wireTarget="saveEmploymentTypeChangeAction"
         :text="__('Save record')"
-        :loadingText="__('Saving…')"
+        :loadingText="__('Saving...')"
         icon="ri-save-line"
     />
 </div>

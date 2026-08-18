@@ -62,7 +62,7 @@
                             <div class="box-body">
                                 <div class="grid grid-cols-12 gap-4">
                                     <x-hrms.detail-field :label="__('Recorded')">
-                                        {{ display_datetime($leave->createdAt) }}
+                                        {{ \display_datetime($leave->createdAt) }}
                                     </x-hrms.detail-field>
                                     <x-hrms.detail-field :label="__('Recorded by')" :value="$leave->displayRecordedByName()" />
                                     @if(filled($leave->approvedAt))

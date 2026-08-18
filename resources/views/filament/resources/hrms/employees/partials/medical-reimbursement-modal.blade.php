@@ -60,7 +60,7 @@
     <x-reusable-livewire-save-button
         wireTarget="saveMedicalReimbursementAction"
         :text="__('Save record')"
-        :loadingText="__('Saving…')"
+        :loadingText="__('Saving...')"
         icon="ri-save-line"
     />
 </div>

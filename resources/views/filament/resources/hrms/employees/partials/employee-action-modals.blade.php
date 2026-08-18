@@ -227,7 +227,8 @@
                     <x-reusable-livewire-save-button
                         wireTarget="savePostingAction"
                         :text="__('Save record')"
-                        :loadingText="__('Savingâ€¦')"
+                        :loadingText="__('Saving...')"
+                        :showLoadingIcon="false"
                         icon="ri-save-line"
                     />
                 </div>
@@ -311,7 +312,7 @@
                     <x-reusable-livewire-save-button
                         wireTarget="saveDisciplinaryAction"
                         :text="__('Save record')"
-                        :loadingText="__('Savingâ€¦')"
+                        :loadingText="__('Saving...')"
                         icon="ri-save-line"
                     />
                 </div>
@@ -404,7 +405,7 @@
                     <x-reusable-livewire-save-button
                         wireTarget="saveTrainingAction"
                         :text="__('Save record')"
-                        :loadingText="__('Savingâ€¦')"
+                        :loadingText="__('Saving...')"
                         icon="ri-save-line"
                     />
                 </div>
@@ -452,7 +453,7 @@
                     <x-reusable-livewire-save-button
                         wireTarget="saveTransferAction"
                         :text="__('Save record')"
-                        :loadingText="__('Savingâ€¦')"
+                        :loadingText="__('Saving...')"
                         icon="ri-save-line"
                     />
                 </div>
@@ -618,7 +619,7 @@
                     <x-reusable-livewire-save-button
                         wireTarget="saveDeputationAction"
                         :text="__('Save record')"
-                        :loadingText="__('Savingâ€¦')"
+                        :loadingText="__('Saving...')"
                         icon="ri-save-line"
                     />
                 </div>

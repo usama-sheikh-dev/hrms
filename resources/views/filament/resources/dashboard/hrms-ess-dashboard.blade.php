@@ -3,10 +3,18 @@
 
     $employee = HrmsEss::employeeForUser(auth()->user());
     $employeeId = $employee ? (int) $employee->id : null;
-    $attendanceMix = $employeeId ? HrmsEss::attendanceMixLast30Days($employeeId) : [];
-    $attendanceTrend = $employeeId ? HrmsEss::attendanceTrendLast14Days($employeeId) : [];
-    $leaveBalances = $employeeId ? HrmsEss::leaveBalanceChartData($employeeId) : [];
-    $recentLeave = $employeeId ? HrmsEss::recentLeaveRows($employeeId, 6) : [];
+    $filterBounds = method_exists($this, 'getAppliedMasterFilterBounds') ? $this->getAppliedMasterFilterBounds() : null;
+    $filterFrom = is_array($filterBounds) ? ($filterBounds[0] ?? null) : null;
+    $filterTo = is_array($filterBounds) ? ($filterBounds[1] ?? null) : null;
+    $essPayload = $employeeId
+        ? HrmsEss::dashboardFilterPayload($employeeId, $filterFrom, $filterTo)
+        : null;
+    $attendanceMix = $essPayload['mix'] ?? [];
+    $attendanceTrend = $essPayload['trend'] ?? [];
+    $leaveBalances = $essPayload['leave'] ?? [];
+    $recentLeave = $essPayload['recentLeave'] ?? [];
+    $mixEmpty = $essPayload['mixEmpty'] ?? __('No attendance records in the last 30 days.');
+    $trendEmpty = $essPayload['trendEmpty'] ?? __('No attendance trend data available.');
     $leaveUrl = \App\Filament\Pages\MyHrmsLeave::getUrl();
     $attendanceUrl = \App\Filament\Pages\MyHrmsAttendance::getUrl();
     $leaveRowPaletteOrder = [1, 2, 4, 3, 5, 6];
@@ -36,11 +44,13 @@
                         <div class="grid grid-cols-12 gap-x-6 gap-y-4 hrms-dashboard-charts-row items-stretch">
                             <x-hrms.ess-attendance-mix-chart
                                 :mix="$attendanceMix"
+                                :empty-message="$mixEmpty"
                                 :action-url="$attendanceUrl"
                                 :action-label="__('View All')"
                             />
                             <x-hrms.ess-attendance-trend-chart
                                 :trend="$attendanceTrend"
+                                :empty-message="$trendEmpty"
                                 :action-url="$attendanceUrl"
                                 :action-label="__('View All')"
                             />
@@ -89,7 +99,7 @@
                                                         <th class="whitespace-nowrap">{{ __('Recorded') }}</th>
                                                     </tr>
                                                 </thead>
-                                                <tbody>
+                                                <tbody id="hrms-ess-recent-leave-tbody">
                                                     @forelse($recentLeave as $req)
                                                         @php
                                                             $rowPaletteIdx = $leaveRowPaletteOrder[$loop->index % count($leaveRowPaletteOrder)];

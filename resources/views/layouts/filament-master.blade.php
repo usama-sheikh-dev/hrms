@@ -128,10 +128,18 @@
             body.hrms-dashboard-filter-open .app-header {
                 pointer-events: none !important;
             }
+            body.hrms-dashboard-filter-open .hrms-dashboard-filter-trigger,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-trigger {
+                pointer-events: auto !important;
+            }
             body.hrms-dashboard-filter-open #hrms-dashboard-filter-panel,
             body.hrms-dashboard-filter-open #hrms-dashboard-filter-panel-backdrop,
             body.hrms-dashboard-filter-open #hrms-dashboard-filter-loading-overlay,
             body.hrms-dashboard-filter-open #hrms-dashboard-filter-quick-range-menu,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-reset-btn,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-apply-btn,
+            body.hrms-dashboard-filter-open .hrms-dashboard-filter-trigger,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-trigger,
             body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar,
             body.hrms-dashboard-filter-open .flatpickr-calendar.open {
                 pointer-events: auto !important;
