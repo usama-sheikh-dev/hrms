@@ -1,8 +1,10 @@
 @php
     $showExport = (bool) ($showExport ?? true);
+    $showReset = (bool) ($showReset ?? false);
 @endphp
 
 <div class="hrms-attendance-list-filters__exports flex flex-wrap items-center gap-2 shrink-0">
+    <x-hrms.list-filter-reset :show="$showReset" />
     <x-hrms.export-excel-button
         :show="$showExport"
         class="hrms-list-filter-action-btn !w-auto !h-[38px] !min-h-[38px] !py-0 inline-flex items-center shrink-0"

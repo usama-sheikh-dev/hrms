@@ -3084,7 +3084,14 @@
         box-sizing: border-box;
     }
 
+    .hrms-ui-ref .hrms-attendance-list-filters__row--dates,
+    .hrms-ui-ref .hrms-attendance-list-filters__row--triple {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     .hrms-ui-ref .hrms-attendance-list-filters__row--bottom {
+        display: flex;
+        justify-content: flex-end;
         align-items: center;
     }
 
@@ -3116,8 +3123,8 @@
         align-self: stretch !important;
     }
 
-    .hrms-ui-ref .hrms-attendance-list-filters__actions-row .hrms-list-filter-action-btn,
-    .hrms-ui-ref .hrms-attendance-list-filters__actions-row .ti-btn {
+    .hrms-ui-ref .hrms-attendance-list-filters__actions-row .hrms-list-filter-action-btn:not(.hrms-list-filter-reset),
+    .hrms-ui-ref .hrms-attendance-list-filters__actions-row .ti-btn:not(.hrms-list-filter-reset) {
         height: 38px !important;
         min-height: 38px !important;
         max-height: 38px !important;
@@ -3128,6 +3135,23 @@
         box-sizing: border-box;
         width: auto !important;
         max-width: 100%;
+    }
+
+    /* Keep Reset Filters as compact ti-btn-sm (employee list), never stretch to export-button height */
+    .hrms-ui-ref .hrms-list-filter-reset,
+    .hrms-ui-ref .hrms-leave-report-filters .hrms-list-filter-reset,
+    .hrms-ui-ref .hrms-attendance-list-filters .hrms-list-filter-reset {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        width: auto !important;
+        padding: 0.26rem 0.5rem !important;
+        font-size: 0.75rem !important;
+        line-height: 1.25 !important;
+        border-radius: 0.25rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
     }
 
     .hrms-ui-ref .hrms-attendance-list-filters__exports {
@@ -3224,6 +3248,11 @@
         .hrms-ui-ref .hrms-attendance-list-filters__row {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 0.75rem 1rem;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__row--dates,
+        .hrms-ui-ref .hrms-attendance-list-filters__row--triple {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
         }
 
         .hrms-ui-ref .hrms-attendance-list-filters__col {

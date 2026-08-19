@@ -77,7 +77,7 @@
         x-on:mousedown.prevent="run()"
         x-on:keydown.enter.prevent="run()"
         x-on:keydown.space.prevent="run()"
-        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave hrms-list-filter-action-btn shrink-0 whitespace-nowrap"
+        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave hrms-list-filter-action-btn hrms-list-filter-reset shrink-0 whitespace-nowrap inline-flex items-center"
         title="Reset all filters"
     >
         <i class="ri-refresh-line me-1"></i>Reset Filters
