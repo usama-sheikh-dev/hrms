@@ -84,21 +84,6 @@
             </div>
         @endif
 
-        <div class="box mt-4">
-            <div class="box-header">
-                <div class="box-title">{{ __('Stats') }}</div>
-            </div>
-            <div class="box-body">
-                <div class="grid grid-cols-12 gap-4">
-                    <x-hrms.detail-field :label="__('Staff')" :value="(string) $unit->employeePlacementCount()" />
-                    @if(filled($childLevelLabel))
-                        <x-hrms.detail-field
-                            :label="__('Active :level', ['level' => $childLevelPluralLabel ?? $childLevelLabel])"
-                            :value="(string) $activeChildren->count()"
-                        />
-                    @endif
-                </div>
-            </div>
-        </div>
+        {{-- Stats section removed intentionally from org unit view pages. --}}
     </div>
 </div>
