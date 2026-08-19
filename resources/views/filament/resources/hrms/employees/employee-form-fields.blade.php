@@ -405,7 +405,7 @@
                 <i class="ri-save-line me-1"></i>Save
             </span>
             <span wire:loading wire:target="create" class="inline-flex items-center">
-                <i class="ri-loader-4-line animate-spin me-1"></i>Saving...
+                Saving...
             </span>
         </button>
     </x-form-action-row>

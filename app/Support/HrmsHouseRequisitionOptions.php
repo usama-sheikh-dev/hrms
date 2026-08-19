@@ -72,4 +72,35 @@ final class HrmsHouseRequisitionOptions
     {
         return self::accommodationTypeOptions()[$value] ?? (string) ($value ?: '—');
     }
+
+    public static function isGovernmentOwned(?string $value): bool
+    {
+        $code = strtolower(trim((string) $value));
+
+        if ($code === '' || $code === self::ACCOMMODATION_HIRED) {
+            return false;
+        }
+
+        if ($code === self::ACCOMMODATION_GOVT) {
+            return true;
+        }
+
+        return str_contains($code, 'govt')
+            || str_contains($code, 'government');
+    }
+
+    public static function isHired(?string $value): bool
+    {
+        $code = strtolower(trim((string) $value));
+
+        if ($code === '') {
+            return false;
+        }
+
+        if ($code === self::ACCOMMODATION_HIRED || str_contains($code, 'hir')) {
+            return true;
+        }
+
+        return ! self::isGovernmentOwned($code);
+    }
 }

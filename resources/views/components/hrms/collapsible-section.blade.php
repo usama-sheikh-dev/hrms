@@ -35,9 +35,16 @@
             : __(':count records', ['count' => $count]);
     }
     $startsOpen = (bool) $open;
-    $alreadyReady = $lazyModule
-        && isset($this)
+    $componentSupportsLazy = isset($this)
         && is_object($this)
+        && method_exists($this, 'ensureModuleFormReady');
+    $componentSupportsFocus = isset($this)
+        && is_object($this)
+        && method_exists($this, 'focusEmployeeModule');
+    // Only call Edit-page Livewire helpers when they exist (Profile / View are open-only).
+    $useLazyHydrate = (bool) $lazyModule && $componentSupportsLazy;
+    $useFocusOnOpen = ! $useLazyHydrate && $componentSupportsFocus;
+    $alreadyReady = $useLazyHydrate
         && property_exists($this, 'readyModules')
         && (bool) ($this->readyModules[$stableKey] ?? false);
 @endphp
@@ -53,11 +60,14 @@
     x-data="{
         open: @js($startsOpen),
         panelKey: @js($stableKey),
-        lazy: @js((bool) $lazyModule),
+        lazy: @js($useLazyHydrate),
+        focusOnOpen: @js($useFocusOnOpen),
         hydrateRequested: @js($alreadyReady),
+        loading: false,
         toggle() {
             if (this.open) {
                 this.open = false;
+                this.loading = false;
                 return;
             }
 
@@ -66,28 +76,74 @@
             }));
 
             this.open = true;
+            this.loading = true;
 
             this.$nextTick(() => {
                 window.initHrmsFlatpickrDates?.(this.$el.querySelector('.hrms-emp-panel') || document);
             });
 
-            if (this.lazy && ! this.hydrateRequested) {
+            const done = () => {
+                this.loading = false;
+                this.$nextTick(() => {
+                    window.initHrmsFlatpickrDates?.(this.$el.querySelector('.hrms-emp-panel') || document);
+                });
+            };
+
+            if (this.lazy) {
                 this.hydrateRequested = true;
                 Promise.resolve(this.$wire.ensureModuleFormReady(this.panelKey))
-                    .then(() => {
-                        this.$nextTick(() => {
-                            window.initHrmsFlatpickrDates?.(this.$el.querySelector('.hrms-emp-panel') || document);
-                        });
-                    })
+                    .then(done)
                     .catch(() => {
                         this.hydrateRequested = false;
+                        this.loading = false;
                     });
+            } else if (this.focusOnOpen) {
+                Promise.resolve(this.$wire.focusEmployeeModule(this.panelKey))
+                    .then(done)
+                    .catch(() => { this.loading = false; });
+            } else {
+                done();
             }
         },
     }"
     x-on:hrms-employee-panels-close.window="
         if ($event.detail?.except !== panelKey) {
             open = false;
+            loading = false;
+        }
+    "
+    x-on:hrms-employee-panel-open.window="
+        const targets = Array.isArray($event.detail?.panels)
+            ? $event.detail.panels
+            : ($event.detail?.panel ? [$event.detail.panel] : []);
+        if (! targets.includes(panelKey)) {
+            return;
+        }
+        open = true;
+        loading = true;
+        $nextTick(() => {
+            window.initHrmsFlatpickrDates?.($el.querySelector('.hrms-emp-panel') || document);
+        });
+        const done = () => {
+            loading = false;
+            $nextTick(() => {
+                window.initHrmsFlatpickrDates?.($el.querySelector('.hrms-emp-panel') || document);
+            });
+        };
+        if (lazy) {
+            hydrateRequested = true;
+            Promise.resolve($wire.ensureModuleFormReady(panelKey))
+                .then(done)
+                .catch(() => {
+                    hydrateRequested = false;
+                    loading = false;
+                });
+        } else if (focusOnOpen) {
+            Promise.resolve($wire.focusEmployeeModule(panelKey))
+                .then(done)
+                .catch(() => { loading = false; });
+        } else {
+            done();
         }
     "
 >
@@ -116,6 +172,12 @@
                     </span>
                     <span class="hrms-emp-panel__expand ms-auto">
                         <span class="hrms-emp-panel__expand-label" x-text="open ? @js(__('Click to collapse')) : @js(__('Click to expand'))"></span>
+                        <i
+                            class="ri-loader-2-fill animate-spin text-base text-slate-400 me-1"
+                            x-show="loading"
+                            x-cloak
+                            aria-hidden="true"
+                        ></i>
                         <i class="ri-arrow-down-s-line hrms-emp-panel__chevron-icon" :class="{ 'rotate-180': open }" aria-hidden="true"></i>
                     </span>
                 @else
@@ -128,7 +190,12 @@
                     @if($count !== null)
                         <span class="hrms-emp-panel__count">{{ $count }}</span>
                     @endif
-                    <span class="hrms-emp-panel__chevron ms-auto" aria-hidden="true">
+                    <span class="hrms-emp-panel__chevron ms-auto inline-flex items-center gap-1" aria-hidden="true">
+                        <i
+                            class="ri-loader-2-fill animate-spin text-base text-slate-400"
+                            x-show="loading"
+                            x-cloak
+                        ></i>
                         <i class="ri-arrow-down-s-line" :class="{ 'rotate-180': open }"></i>
                     </span>
                 @endif
@@ -151,7 +218,17 @@
             x-show="open"
             x-cloak
         >
-            {{ $slot }}
+            <div
+                x-show="loading"
+                x-cloak
+                class="flex items-center gap-2 py-3 text-sm text-slate-500"
+            >
+                <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                <span>{{ __('Opening…') }}</span>
+            </div>
+            <div x-show="! loading">
+                {{ $slot }}
+            </div>
         </div>
     </div>
 </div>

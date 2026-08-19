@@ -15,6 +15,19 @@ function resolveWireFromElement(el) {
     }
 }
 
+function safeLivewireComponent(alpineComponent) {
+    const fromDom = resolveWireFromElement(alpineComponent?.$el);
+    if (fromDom) {
+        return fromDom;
+    }
+
+    try {
+        return alpineComponent?.$wire ?? null;
+    } catch (_) {
+        return null;
+    }
+}
+
 window.reusableDropdown = function reusableDropdown(config) {
     const generatedId = 'dropdown-' + Math.random().toString(36).substring(2, 11);
     const resolvedId = config.componentId || config.domId || generatedId;
@@ -49,6 +62,7 @@ window.reusableDropdown = function reusableDropdown(config) {
         dropdownZIndex: 1050,
         initialDisabled: config.initialDisabled || false,
         isViewOnly: false,
+        isHydrating: true,
         deferred: config.deferred || false,
         /** When true, hidden input uses wire:model.live — sync via DOM input only so Livewire wire:loading targets match. */
         reactive: !!config.reactive,
@@ -62,6 +76,14 @@ window.reusableDropdown = function reusableDropdown(config) {
         get isDisabled() {
             // Do not disable when options.length === 0 — user should open and see "No options found".
             return this.initialDisabled || !Array.isArray(this.options);
+        },
+
+        get showLoader() {
+            if (this.isHydrating) return true;
+            try {
+                if (this.$el?.closest?.('.hrms-cascade-loading-active')) return true;
+            } catch (_) {}
+            return false;
         },
 
         get menuPanelStyle() {
@@ -172,7 +194,7 @@ window.reusableDropdown = function reusableDropdown(config) {
          * Deferred: hidden input first, then $wire.get.
          */
         getCurrentWireValue() {
-            const wire = this.$wire || resolveWireFromElement(this.$el);
+            const wire = safeLivewireComponent(this);
 
             if (!this.wireModel || !wire) {
                 try {
@@ -232,7 +254,7 @@ window.reusableDropdown = function reusableDropdown(config) {
             this.filteredOptgroups = [...this.optgroups];
             this.mergeOptionsFromDataset();
 
-            if (this.$wire) {
+            if (safeLivewireComponent(this)) {
                 const updateOptions = () => {
                     this.$nextTick(() => {
                         this.mergeOptionsFromDataset();
@@ -367,6 +389,14 @@ window.reusableDropdown = function reusableDropdown(config) {
             } else if (this.onSelect && this.selectedValue !== undefined && this.selectedValue !== null && this.selectedValue !== '') {
                 this.setSelectedTitle(this.selectedValue);
             }
+
+            this.$nextTick(() => {
+                this.mergeOptionsFromDataset();
+                if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                    this.setSelectedTitle(this.selectedValue);
+                }
+                this.isHydrating = false;
+            });
 
             if (this.deferred && this.fieldName) {
                 this.lastError = '';
@@ -515,6 +545,7 @@ window.reusableDropdown = function reusableDropdown(config) {
         },
 
         toggleDropdown() {
+            if (this.showLoader) return;
             if (this.isViewOnly || this.isDisabled || this.$el.closest('.view-only-mode') !== null) {
                 this.isViewOnly = true;
                 return;
@@ -558,7 +589,7 @@ window.reusableDropdown = function reusableDropdown(config) {
         },
 
         shouldUseFloatingMenu() {
-            if (this.$el.closest('.nvqf-table-loading-shell, .schedule-form-table-wrap, .data-table-wrapper, table, .hrms-list-box-header, .hrms-list-filter-toolbar, .box-header')) {
+            if (this.$el.closest('.nvqf-table-loading-shell, .schedule-form-table-wrap, .data-table-wrapper, table, .hrms-list-box-header, .hrms-list-filter-toolbar, .box-header, .hrms-dashboard-filter-panel')) {
                 return true;
             }
 
@@ -759,7 +790,7 @@ window.reusableDropdown = function reusableDropdown(config) {
             // Do not wire.set here for deferred selects — that remorphs the page and wipes
             // in-progress text inputs (passport, place of birth, etc.). Reactive selects rely
             // on wire:model.live + the input event above.
-            const wire = this.$wire || resolveWireFromElement(this.$el);
+            const wire = safeLivewireComponent(this);
             if (this.wireModel && wire && this.reactive) {
                 // Input event already notified Livewire via wire:model.live.
             } else if (this.wireModel && wire && this.deferred) {

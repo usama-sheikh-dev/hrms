@@ -1,0 +1,340 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hrms;
+
+use App\Models\HrmsAttendance;
+use App\Support\HrmsAttendanceTabs;
+use App\Support\HrmsStreamingXlsxWriter;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+final class HrmsAttendanceExportService
+{
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function filename(array $filters): string
+    {
+        $tab = (string) ($filters['tab'] ?? HrmsAttendanceTabs::DAILY);
+        if ($tab === HrmsAttendanceTabs::MONTHLY) {
+            $suffix = 'all';
+            if ($this->hasMonthlyPeriodSelected($filters)) {
+                $period = $this->resolvedMonthlyPeriod($filters);
+                $suffix = $period['from'].'-'.$period['to'];
+            }
+
+            return 'attendance-records-'.$suffix.'.xlsx';
+        }
+
+        $day = $this->resolveYmd((string) ($filters['reportDay'] ?? ''));
+
+        return 'attendance-records-'.($day ?? 'all').'.xlsx';
+    }
+
+    /**
+     * Stream matching rows to an .xlsx file without loading the full result set.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function writeXlsx(string $absolutePath, array $filters): int
+    {
+        $writer = HrmsStreamingXlsxWriter::create($absolutePath);
+        $count = 0;
+
+        try {
+            $writer->addRow(['Name', 'Designation', 'Wing', 'Date', 'Status', 'In', 'Out']);
+
+            $this->query($filters)
+                ->orderBy('id')
+                ->chunkById(250, function (Collection $rows) use ($writer, &$count): void {
+                    $rows->load([
+                        'attendanceType:id,name',
+                        'employee.designation:id,name,orgWingId',
+                        'employee.designation.orgWing:id,name',
+                        'employee.orgWing:id,name',
+                        'employee.orgSection:id,name',
+                        'employee.orgRegionalOffice:id,name',
+                        'employee.orgSubOffice:id,name',
+                        'employee.orgHead:id,name',
+                        'employee.currentPosting',
+                    ]);
+
+                    foreach ($rows as $row) {
+                        if (! $row instanceof HrmsAttendance) {
+                            continue;
+                        }
+                        $writer->addRow($this->mapRow($row));
+                        $count++;
+                    }
+
+                    unset($rows);
+                    gc_collect_cycles();
+                });
+        } catch (\Throwable $e) {
+            $writer->close();
+            @unlink($absolutePath);
+            throw $e;
+        }
+
+        $writer->close();
+
+        return $count;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Builder<HrmsAttendance>
+     */
+    public function query(array $filters): Builder
+    {
+        $query = HrmsAttendance::query();
+        $tab = (string) ($filters['tab'] ?? HrmsAttendanceTabs::DAILY);
+
+        if ($tab === HrmsAttendanceTabs::MONTHLY) {
+            $this->applyMonthlyFilters($query, $filters);
+        } else {
+            $this->applyDailyFilters($query, $filters);
+        }
+
+        $employeeFilter = trim((string) ($filters['employeeFilter'] ?? ''));
+        if ($employeeFilter !== '') {
+            $query->where('employeeId', (int) $employeeFilter);
+        }
+
+        $statusFilter = trim((string) ($filters['statusFilter'] ?? ''));
+        if ($statusFilter !== '') {
+            $query->where('attendanceTypeId', (int) $statusFilter);
+        }
+
+        $search = trim((string) ($filters['tableSearch'] ?? ''));
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function (Builder $q) use ($like): void {
+                $q->where('employeeName', 'LIKE', $like)
+                    ->orWhere('employeeTitle', 'LIKE', $like)
+                    ->orWhere('wing', 'LIKE', $like)
+                    ->orWhereHas('employee', function (Builder $employeeQuery) use ($like): void {
+                        $employeeQuery->where('fullName', 'LIKE', $like)
+                            ->orWhere('employeeCode', 'LIKE', $like)
+                            ->orWhere('email', 'LIKE', $like);
+                    });
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function mapRow(HrmsAttendance $row): array
+    {
+        return [
+            (string) ($row->employeeName ?? $row->employee?->full_name ?? ''),
+            $row->displayDesignation(),
+            $row->displayWing(),
+            $row->attendanceDate?->format('d/m/Y') ?? (string) $row->attendanceDate,
+            $row->statusLabel(),
+            $row->checkInTime ? $this->formatTime((string) $row->checkInTime) : '',
+            $row->checkOutTime ? $this->formatTime((string) $row->checkOutTime) : '',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function documentHeaders(): array
+    {
+        return [
+            __('Name'),
+            __('Designation'),
+            __('Wing'),
+            __('Date'),
+            __('Status'),
+            __('In'),
+            __('Out'),
+        ];
+    }
+
+    /**
+     * Filtered rows for PDF / Print (same scope as Excel / on-screen table).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{headers: list<string>, rows: list<list<string>>}
+     */
+    public function documentPayload(array $filters, int $limit = 5000): array
+    {
+        $rows = [];
+        $this->query($filters)
+            ->orderBy('id')
+            ->limit($limit)
+            ->with([
+                'attendanceType:id,name',
+                'employee.designation:id,name,orgWingId',
+                'employee.designation.orgWing:id,name',
+                'employee.orgWing:id,name',
+                'employee.orgSection:id,name',
+                'employee.orgRegionalOffice:id,name',
+                'employee.orgSubOffice:id,name',
+                'employee.orgHead:id,name',
+                'employee.currentPosting',
+            ])
+            ->get()
+            ->each(function (HrmsAttendance $row) use (&$rows): void {
+                $rows[] = $this->mapRow($row);
+            });
+
+        return [
+            'headers' => $this->documentHeaders(),
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function documentTitle(array $filters): string
+    {
+        $tab = (string) ($filters['tab'] ?? HrmsAttendanceTabs::DAILY);
+
+        return $tab === HrmsAttendanceTabs::MONTHLY
+            ? __('Monthly Attendance')
+            : __('Daily Attendance');
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function documentFilename(array $filters, string $extension): string
+    {
+        $base = pathinfo($this->filename($filters), PATHINFO_FILENAME);
+
+        return $base.'.'.$extension;
+    }
+
+    /**
+     * @param  Builder<HrmsAttendance>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyDailyFilters(Builder $query, array $filters): void
+    {
+        $today = now()->format('Y-m-d');
+        $day = $this->resolveYmd((string) ($filters['reportDay'] ?? ''));
+        if ($day === null) {
+            return;
+        }
+
+        if ($day > $today) {
+            $day = $today;
+        }
+
+        $query->whereDate('attendanceDate', $day);
+    }
+
+    /**
+     * @param  Builder<HrmsAttendance>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyMonthlyFilters(Builder $query, array $filters): void
+    {
+        if (! $this->hasMonthlyPeriodSelected($filters)) {
+            return;
+        }
+
+        $period = $this->resolvedMonthlyPeriod($filters);
+        $query->whereDate('attendanceDate', '>=', $period['from'])
+            ->whereDate('attendanceDate', '<=', $period['to']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function hasMonthlyPeriodSelected(array $filters): bool
+    {
+        return $this->resolveYmd((string) ($filters['dateFrom'] ?? '')) !== null
+            || $this->resolveYmd((string) ($filters['dateTo'] ?? '')) !== null
+            || preg_match('/^\d{4}-\d{2}$/', (string) ($filters['calendarMonth'] ?? '')) === 1;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{from: string, to: string}
+     */
+    private function resolvedMonthlyPeriod(array $filters): array
+    {
+        $today = now()->format('Y-m-d');
+        $from = $this->resolveYmd((string) ($filters['dateFrom'] ?? ''));
+        $to = $this->resolveYmd((string) ($filters['dateTo'] ?? ''));
+        $calendarMonth = (string) ($filters['calendarMonth'] ?? '');
+        $hasMonth = preg_match('/^\d{4}-\d{2}$/', $calendarMonth) === 1;
+
+        if ($hasMonth && ($from === null || $to === null)) {
+            $month = Carbon::createFromFormat('Y-m', $calendarMonth);
+            $from ??= $month->copy()->startOfMonth()->format('Y-m-d');
+            $monthEnd = $month->copy()->endOfMonth()->format('Y-m-d');
+            $to ??= ($monthEnd > $today ? $today : $monthEnd);
+        }
+
+        if ($from !== null && $to === null) {
+            $to = $today;
+        }
+        if ($to !== null && $from === null) {
+            $from = $to;
+        }
+        if ($from === null || $to === null) {
+            $from = $today;
+            $to = $today;
+        }
+        if ($from > $today) {
+            $from = $today;
+        }
+        if ($to > $today) {
+            $to = $today;
+        }
+        if ($from > $to) {
+            $from = $to;
+        }
+
+        return ['from' => $from, 'to' => $to];
+    }
+
+    private function resolveYmd(string $date): ?string
+    {
+        $date = trim($date);
+        if ($date === '') {
+            return null;
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
+            return $date;
+        }
+
+        if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $date) === 1) {
+            [$day, $month, $year] = explode('-', $date);
+
+            return $year.'-'.$month.'-'.$day;
+        }
+
+        if (preg_match('/^\d{1,2}\/\d{1,2}\/\d{4}$/', $date) === 1) {
+            try {
+                return Carbon::createFromFormat('d/m/Y', $date)->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    private function formatTime(string $time): string
+    {
+        try {
+            return Carbon::parse($time)->format('g:i:s A');
+        } catch (\Throwable) {
+            return $time;
+        }
+    }
+}

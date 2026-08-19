@@ -51,6 +51,8 @@
                 :autoDismiss="true"
             />
 
+            @include('filament.resources.hrms.employees.partials.employee-profile-export-banner')
+
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
@@ -166,7 +168,7 @@
                                     <tbody
                                         wire:key="hrms-employees-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee"
+                                        wire:target="listSearch,employmentTypeFilter,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee"
                                     >
                                         @forelse ($employeesPaginator as $employee)
                                             @php
@@ -178,8 +180,7 @@
                                             @endphp
                                             <tr
                                                 wire:key="employee-row-{{ $employee->id }}"
-                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer"
-                                                onclick="if (event.target.closest('.hs-dropdown, .ti-dropdown')) return; window.location.href='{{ $viewUrl }}'"
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $employee->full_name }}</div>
@@ -203,7 +204,7 @@
                                                         {{ $employmentEnd['label'] }}
                                                     @endif
                                                 </td>
-                                                <td onclick="event.stopPropagation()">
+                                                <td>
                                                     <x-hrms.table-row-actions
                                                         :dropdown-id="'dropdownEmp'.$employee->id"
                                                         wire-key="employee-dd-{{ $employee->id }}-{{ $employee->isCurrentlyActive() ? '1' : '0' }}"
@@ -282,6 +283,17 @@
                                                                 @endif
                                                             </li>
                                                         @endif
+                                                        @if (HrmsEmployeeResource::canView($employee) && \App\Support\Hrms::canDownloadGeneratedExports())
+                                                            <li>
+                                                                <button
+                                                                    type="button"
+                                                                    class="ti-dropdown-item text-start w-full"
+                                                                    wire:click.stop="openProfileDownloadModal({{ $employee->id }})"
+                                                                >
+                                                                    <i class="ri-file-user-line me-2"></i>{{ __('Download Profile') }}
+                                                                </button>
+                                                            </li>
+                                                        @endif
                                                     </x-hrms.table-row-actions>
                                                 </td>
                                             </tr>
@@ -297,7 +309,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee"
+                                    wire:target="listSearch,employmentTypeFilter,designationFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,toggleEmployeeStatus,confirmMarkInactive,disableEmployee"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
@@ -319,6 +331,7 @@
     </div>
 
     @include('filament.resources.hrms.employees.partials.employee-action-modals')
+    @include('filament.resources.hrms.employees.partials.download-profile-modal')
     @include('filament.resources.hrms.employees.partials.inactive-employee-modal')
     <x-hrms.flatpickr-date-init />
 

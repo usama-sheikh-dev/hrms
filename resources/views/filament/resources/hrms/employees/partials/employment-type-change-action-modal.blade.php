@@ -215,8 +215,8 @@
     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
     <x-reusable-livewire-save-button
         wireTarget="saveEmploymentTypeChangeAction"
-        :text="__('Save employment type')"
-        :loadingText="__('Saving…')"
+        :text="__('Save record')"
+        :loadingText="__('Saving...')"
         icon="ri-save-line"
     />
 </div>

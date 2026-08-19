@@ -8,11 +8,15 @@
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-report-page'], $this->getPageClasses()))>
     @include('filament.pages.hrms-reports.common-styles')
 
+    <x-hrms.toast />
+
     <div class="main-content app-content">
         <div class="container-fluid">
             @include('filament.pages.hrms-reports.partials.header', [
                 'reportTitle' => __('Attendance Reports'),
             ])
+
+            @include('filament.resources.hrms.attendances.partials.attendance-export-banner')
 
             <x-hrms.module-tabs
                 wireMethod="setActiveTab"

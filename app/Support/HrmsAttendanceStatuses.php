@@ -44,6 +44,12 @@ final class HrmsAttendanceStatuses
      */
     public const SHEET_STATUSES = self::FALLBACK_STATUSES;
 
+    /** @var list<string>|null */
+    private static ?array $nameCache = null;
+
+    /** @var array<string, int|null> */
+    private static array $idByNameCache = [];
+
     /**
      * Active attendance type names (from DB, with fallback catalog).
      *
@@ -51,14 +57,18 @@ final class HrmsAttendanceStatuses
      */
     public static function names(): array
     {
+        if (self::$nameCache !== null) {
+            return self::$nameCache;
+        }
+
         if (Schema::hasTable('hrms_attendance_types')) {
             $names = HrmsAttendanceType::activeNames();
             if ($names !== []) {
-                return $names;
+                return self::$nameCache = $names;
             }
         }
 
-        return self::FALLBACK_STATUSES;
+        return self::$nameCache = self::FALLBACK_STATUSES;
     }
 
     /**
@@ -109,8 +119,13 @@ final class HrmsAttendanceStatuses
     public static function idForName(?string $name): ?int
     {
         $normalized = self::normalize($name);
+        $cacheKey = mb_strtolower($normalized);
+        if (array_key_exists($cacheKey, self::$idByNameCache)) {
+            return self::$idByNameCache[$cacheKey];
+        }
+
         if (! Schema::hasTable('hrms_attendance_types')) {
-            return null;
+            return self::$idByNameCache[$cacheKey] = null;
         }
 
         $id = HrmsAttendanceType::query()
@@ -118,7 +133,7 @@ final class HrmsAttendanceStatuses
             ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($normalized)])
             ->value('id');
 
-        return $id !== null ? (int) $id : null;
+        return self::$idByNameCache[$cacheKey] = $id !== null ? (int) $id : null;
     }
 
     public static function idForCode(string $code): ?int

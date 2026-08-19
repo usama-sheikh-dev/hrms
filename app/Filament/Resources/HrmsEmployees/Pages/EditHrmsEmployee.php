@@ -15,6 +15,7 @@ use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
+use App\Support\HrmsEmployeeDeputationWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
@@ -67,6 +68,11 @@ class EditHrmsEmployee extends EditRecord
      */
     public array $readyModules = [];
 
+    /**
+     * Only the focused module form HTML is rendered — keeps Add/Remove/Save remorphs fast.
+     */
+    public ?string $focusedEmployeeModule = null;
+
     public function mount(int|string $record): void
     {
         parent::mount($record);
@@ -92,10 +98,28 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
+     * Track which accordion is active so only that module form is rendered.
+     */
+    public function focusEmployeeModule(string $moduleKey): void
+    {
+        if ($this->focusedEmployeeModule === $moduleKey) {
+            if (method_exists($this, 'skipRender')) {
+                $this->skipRender();
+            }
+
+            return;
+        }
+
+        $this->focusedEmployeeModule = $moduleKey;
+    }
+
+    /**
      * Lazy-load one module form when its accordion is first opened (Alpine already opened the panel).
      */
     public function ensureModuleFormReady(string $moduleKey): void
     {
+        $this->focusedEmployeeModule = $moduleKey;
+
         if (($this->readyModules[$moduleKey] ?? false) === true) {
             $this->js('window.initHrmsFlatpickrDates?.(document)');
 
@@ -247,11 +271,16 @@ class EditHrmsEmployee extends EditRecord
         // Keep joiningDate so Deputation/Contract completion can sync if already entered.
         $set('previousDepartmentName', null);
         $set('previousDesignationWithBps', null);
+        $set('parentOfficePayScale', null);
+        $set('occupationalGroupCtp', null);
         $set('initialDeputationPeriodYears', null);
         $set('deputationCompletionDate', null);
         $set('firstTimePostingInNavttc', null);
         $set('deputationTermNumber', null);
         $set('deputationFileNo', null);
+        $set('deputationExtensionYears', null);
+        $set('deputationExtendedFrom', null);
+        $set('deputationExpiryDate', null);
         $set('initialContractPeriodMonths', null);
         $set('contractInitialExpiryDate', null);
         $set('resourcePersonTermDays', null);
@@ -321,6 +350,18 @@ class EditHrmsEmployee extends EditRecord
     {
         [$set, $get] = $this->dataSetGet();
         HrmsEmployeeForm::syncDeputationDates($set, $get);
+    }
+
+    public function updatedDataDeputationExtensionYears(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
+    }
+
+    public function updatedDataDeputationExtendedFrom(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
     }
 
     public function updatedDataInitialContractPeriodMonths(): void
@@ -550,8 +591,14 @@ class EditHrmsEmployee extends EditRecord
             }
 
             if ($isDeputation) {
+                $rules['data.previousDepartmentName'] = ['required', 'string', 'max:255'];
+                $rules['data.previousDesignationWithBps'] = ['required', 'string', 'max:255'];
+                $rules['data.parentOfficePayScale'] = ['nullable', 'string', 'max:100'];
+                $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
+                $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
                 $rules['data.initialDeputationPeriodYears'] = ['required'];
                 $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
+                $rules['data.deputationExtensionYears'] = ['nullable', 'integer', 'min:1', 'max:10'];
                 if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
                     $rules['data.deputationTermNumber'] = ['required'];
                     $rules['data.deputationFileNo'] = ['required', 'string', 'max:100'];
@@ -605,6 +652,8 @@ class EditHrmsEmployee extends EditRecord
 
             $this->record->update($data);
             $this->record->refresh();
+
+            HrmsEmployeeDeputationWriter::syncFromEmployeeForm($this->record, $this->data ?? []);
 
             $this->commitDatabaseTransaction();
             $transactionStarted = false;
@@ -804,6 +853,8 @@ class EditHrmsEmployee extends EditRecord
             'joiningDate',
             'previousDepartmentName',
             'previousDesignationWithBps',
+            'parentOfficePayScale',
+            'occupationalGroupCtp',
             'dateOfRetirement',
             'initialDeputationPeriodYears',
             'deputationCompletionDate',
@@ -1042,6 +1093,8 @@ class EditHrmsEmployee extends EditRecord
             'governmentServiceEntryDate',
             'dateOfRetirement',
             'deputationCompletionDate',
+            'deputationExtendedFrom',
+            'deputationExpiryDate',
             'contractInitialExpiryDate',
             'resourcePersonExpiryDate',
         ] as $dateKey) {
@@ -1053,6 +1106,11 @@ class EditHrmsEmployee extends EditRecord
             } catch (\Throwable) {
                 // leave raw
             }
+        }
+
+        if ($this->record instanceof HrmsEmployee
+            && HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data = HrmsEmployeeDeputationWriter::hydrateFormFromLatest($this->record, $data);
         }
 
         return $data;
@@ -1078,11 +1136,15 @@ class EditHrmsEmployee extends EditRecord
 
         unset($data['typeOfEmployment']);
 
-        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)) {
+        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['governmentServiceEntryDate'] = null;
-            $data['quotaId'] = null;
             $data['previousDepartmentName'] = null;
             $data['previousDesignationWithBps'] = null;
+        }
+
+        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['quotaId'] = null;
         }
 
         if (! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
@@ -1267,6 +1329,60 @@ class EditHrmsEmployee extends EditRecord
     {
         // Stay on edit — section saves and full save should not leave the page.
         return null;
+    }
+
+    /**
+     * Keep the accordion that owns field errors open so messages stay under inputs
+     * (Edit Employee no longer shows a page-top validation list).
+     */
+    public function dehydrateOpenEmployeePanelsWithErrors(): void
+    {
+        if ($this->getErrorBag()->isEmpty()) {
+            return;
+        }
+
+        $employmentKeys = array_flip(self::employmentDetailSaveKeys());
+        $panels = [];
+
+        foreach (array_keys($this->getErrorBag()->messages()) as $field) {
+            $field = (string) $field;
+
+            $panel = match (true) {
+                str_starts_with($field, 'familyMemberRows.') => 'personal-information',
+                str_starts_with($field, 'extensionForm.') => 'extension',
+                str_starts_with($field, 'postingForm.') => 'posting',
+                str_starts_with($field, 'serviceRecordRows.') => 'service_records',
+                str_starts_with($field, 'transferForm.') => 'transfer',
+                str_starts_with($field, 'deathCaseForm.') => 'death_case',
+                str_starts_with($field, 'disciplinaryForm.'),
+                str_starts_with($field, 'disciplinaryRows.') => 'disciplinary',
+                str_starts_with($field, 'deputationForm.') => 'deputation',
+                str_starts_with($field, 'educationForm.') => 'education',
+                str_starts_with($field, 'trainingForm.'),
+                str_starts_with($field, 'trainingRows.') => 'education_training',
+                str_starts_with($field, 'pendingDocument') => 'documents',
+                str_starts_with($field, 'houseRequisitionForm.') => 'house_requisition',
+                str_starts_with($field, 'medicalReimbursementForm.') => 'medical_reimbursement',
+                str_starts_with($field, 'data.') => isset($employmentKeys[substr($field, 5)])
+                    ? 'employment-detail'
+                    : 'personal-information',
+                default => null,
+            };
+
+            if ($panel !== null) {
+                $panels[$panel] = true;
+            }
+        }
+
+        if ($panels === []) {
+            return;
+        }
+
+        $this->js(
+            'window.dispatchEvent(new CustomEvent("hrms-employee-panel-open", { detail: { panels: '
+            .json_encode(array_keys($panels))
+            .' } }))'
+        );
     }
 
     protected function getSavedNotification(): ?Notification

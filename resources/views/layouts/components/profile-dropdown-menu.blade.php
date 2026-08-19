@@ -32,26 +32,26 @@
     @endif
 >
     <li>
-        <div class="ti-dropdown-item text-center border-b border-defaultborder dark:border-defaultborder/10 block py-3 pointer-events-none">
-            <div class="flex flex-col items-center gap-2">
+        <div class="ti-dropdown-item text-center border-b border-defaultborder dark:border-defaultborder/10 block py-3 pointer-events-none !whitespace-normal">
+            <div class="flex flex-col items-center gap-2 min-w-0 w-full px-2">
                 <img
                     id="{{ $pid }}dropdown-profile-picture"
                     src="{{ $profilePictureUrl ?? '' }}"
                     alt="{{ $user->name ?? 'User' }}"
-                    class="h-16 w-16 rounded-full object-contain bg-primary/5 border-2 border-defaultborder dark:border-defaultborder/10 p-1"
+                    class="h-16 w-16 rounded-full object-contain bg-primary/5 border-2 border-defaultborder dark:border-defaultborder/10 p-1 shrink-0"
                     style="{{ $profilePictureUrl ? '' : 'display: none;' }}"
                     onerror="this.onerror=null; this.style.display='none'; const icon=document.getElementById('{{ $pid }}dropdown-profile-icon'); if(icon) icon.style.display='flex';"
                 >
-                <div class="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center text-primary" style="{{ $profilePictureUrl ? 'display: none;' : '' }}" id="{{ $pid }}dropdown-profile-icon" aria-hidden="true">
+                <div class="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0" style="{{ $profilePictureUrl ? 'display: none;' : '' }}" id="{{ $pid }}dropdown-profile-icon" aria-hidden="true">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-8 w-8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                 </div>
-                <span class="font-semibold text-defaulttextcolor dark:text-defaulttextcolor" id="{{ $pid }}dropdown-profile-name">
+                <span class="nvqf-profile-menu-name font-semibold text-defaulttextcolor dark:text-defaulttextcolor w-full min-w-0" id="{{ $pid }}dropdown-profile-name">
                     {{ Auth::check() && Auth::user() ? (Auth::user()->name ?? 'User') : 'Guest' }}
                 </span>
                 @if(Auth::check() && Auth::user() && Auth::user()->email)
-                    <span class="block text-xs text-textmuted dark:text-textmuted/50" id="{{ $pid }}dropdown-profile-email">
+                    <span class="nvqf-profile-menu-email block text-xs text-textmuted dark:text-textmuted/50 w-full min-w-0" id="{{ $pid }}dropdown-profile-email">
                         {{ Auth::user()->email }}
                     </span>
                 @endif

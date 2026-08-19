@@ -8,7 +8,7 @@
     use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 
     $colspan = ($showDate ? 7 : 6) + 1; // + Actions
-    $loadingTargets = 'tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,setActiveTab,gotoPage,nextPage,previousPage';
+    $loadingTargets = 'tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,setActiveTab,gotoPage,nextPage,previousPage';
 @endphp
 
 <div class="table-bordered overflow-auto relative min-h-[120px]">
@@ -81,14 +81,7 @@
                 @endphp
                 <tr
                     wire:key="hrms-att-row-{{ $row->id }}"
-                    @class([
-                        'hover:bg-gray-50 dark:hover:bg-gray-800/50',
-                        'cursor-pointer' => filled($editUrl),
-                    ])
-                    @if(filled($editUrl))
-                        onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $editUrl }}'"
-                        style="cursor: pointer;"
-                    @endif
+                    class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                 >
                     <td class="text-start">
                         <div>{{ $displayName ?: '—' }}</div>

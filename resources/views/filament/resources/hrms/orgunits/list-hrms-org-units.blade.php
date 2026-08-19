@@ -165,14 +165,7 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-org-unit-row-{{ $unit->id }}"
-                                                @class([
-                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
-                                                    'cursor-pointer' => filled($viewUrl),
-                                                ])
-                                                @if (filled($viewUrl))
-                                                    onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
-                                                    style="cursor: pointer;"
-                                                @endif
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $unit->name }}</div>

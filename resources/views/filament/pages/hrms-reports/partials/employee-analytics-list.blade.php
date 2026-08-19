@@ -7,28 +7,63 @@
         ->map(fn (string $key) => $catalogByKey->get($key))
         ->filter(fn ($col) => is_array($col))
         ->values();
-    $colspan = max($visibleColumns->count() + 1, 1); // + Actions
-    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,gotoPage,nextPage,previousPage,openEmployeeDetail,closeEmployeeDetail,selectedExportColumns';
+    $colspan = max($visibleColumns->count(), 1);
+    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,checkEmployeeAnalyticsExportStatus,downloadEmployeeAnalyticsExport,gotoPage,nextPage,previousPage,selectedExportColumns';
 @endphp
 
 <div class="col-span-12">
+    @include('filament.pages.hrms-reports.partials.employee-analytics-export-banner')
+
     <div class="box overflow-visible">
         <x-hrms.list-box-header
             :title="__('Employee report')"
-            layout="toolbar"
-            class="overflow-visible"
+            layout="stacked-toolbar"
+            class="overflow-visible hrms-employee-report-toolbar"
         >
-            <div class="flex items-center justify-end gap-2 flex-wrap ms-auto">
-                <span class="text-xs text-slate-500 me-1 hidden sm:inline">
-                    {{ __(':count matching', ['count' => number_format($records->total())]) }}
-                </span>
-                <x-hrms.list-filter-search
-                    :placeholder="__('Search employee name, code, email...')"
-                    wireModel="searchInput"
-                    :compact="true"
-                    :live="true"
-                />
-                <x-hrms.export-excel-button />
+            <div class="hrms-employee-report-toolbar__controls w-full min-w-0">
+                <div class="hrms-employee-report-toolbar__meta">
+                    <span class="text-xs text-slate-500">
+                        {{ __(':count matching', ['count' => number_format($records->total())]) }}
+                    </span>
+                </div>
+
+                <div class="hrms-employee-report-toolbar__tools min-w-0">
+                    <div class="hrms-employee-report-toolbar__search min-w-0">
+                        <x-hrms.list-filter-search
+                            class="!w-full !max-w-none"
+                            :placeholder="__('Search employee name, code, email...')"
+                            wireModel="searchInput"
+                            :compact="true"
+                            :live="true"
+                        />
+                    </div>
+
+                    <div class="hrms-employee-report-toolbar__actions">
+                        <x-hrms.export-excel-button
+                            class="hrms-employee-report-toolbar__btn"
+                            :loading-label="__('Queuing…')"
+                        />
+                        <x-hrms.export-excel-button
+                            class="hrms-employee-report-toolbar__btn"
+                            target="exportPdf"
+                            icon="ri-file-pdf-2-line"
+                            :label="__('PDF download')"
+                            :loading-label="__('Queuing…')"
+                        />
+                        <button
+                            type="button"
+                            wire:click="printReport"
+                            wire:loading.attr="disabled"
+                            wire:target="printReport"
+                            class="ti-btn ti-btn-outline-primary btn-wave hrms-employee-report-toolbar__btn inline-flex items-center justify-center"
+                        >
+                            <i class="ri-printer-line me-1" wire:loading.remove wire:target="printReport"></i>
+                            <i class="ri-loader-4-line animate-spin me-1" wire:loading wire:target="printReport"></i>
+                            <span wire:loading.remove wire:target="printReport">{{ __('Print') }}</span>
+                            <span wire:loading wire:target="printReport">{{ __('Opening…') }}</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </x-hrms.list-box-header>
 
@@ -42,7 +77,6 @@
                                     {{ $column['label'] }}
                                 </th>
                             @endforeach
-                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody
@@ -73,22 +107,6 @@
                                         @endif
                                     </td>
                                 @endforeach
-                                <td class="align-middle" onclick="event.stopPropagation()">
-                                    <x-hrms.table-row-actions
-                                        :dropdown-id="'emp-analytics-actions-'.$employee->id"
-                                        wire-key="emp-analytics-actions-{{ $employee->id }}"
-                                    >
-                                        <li>
-                                            <button
-                                                type="button"
-                                                class="ti-dropdown-item w-full text-start"
-                                                wire:click="openEmployeeDetail({{ $employee->id }})"
-                                            >
-                                                <i class="ri-eye-line me-2"></i>{{ __('View') }}
-                                            </button>
-                                        </li>
-                                    </x-hrms.table-row-actions>
-                                </td>
                             </tr>
                         @empty
                             <tr>
@@ -118,6 +136,4 @@
             />
         </div>
     </div>
-
-    @include('filament.pages.hrms-reports.partials.employee-analytics-detail-modal')
 </div>

@@ -3,7 +3,10 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Auth\Http\Responses\LoginResponse as CustomLoginResponse;
+use App\Filament\Auth\Http\Responses\PasswordResetResponse as CustomPasswordResetResponse;
 use App\Filament\Auth\Pages\Login as CustomLogin;
+use App\Filament\Auth\Pages\RequestPasswordReset as CustomRequestPasswordReset;
+use App\Filament\Auth\Pages\ResetPassword as CustomResetPassword;
 use App\Filament\Pages\HrmsReports;
 use App\Filament\Pages\HrmsBudgetSettings;
 use App\Filament\Pages\HrmsBudgetSettingsCreate;
@@ -67,6 +70,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(CustomLogin::class)
+            ->passwordReset(CustomRequestPasswordReset::class, CustomResetPassword::class)
             ->brandName(fn (): string => (string) config('app.name', 'HRMS'))
             ->defaultThemeMode(ThemeMode::Light)
             ->darkMode(false)
@@ -142,6 +146,11 @@ class AdminPanelProvider extends PanelProvider
         $this->app->bind(
             \Filament\Auth\Http\Responses\Contracts\LoginResponse::class,
             CustomLoginResponse::class
+        );
+
+        $this->app->bind(
+            \Filament\Auth\Http\Responses\Contracts\PasswordResetResponse::class,
+            CustomPasswordResetResponse::class
         );
 
         // Hook kept for compatibility; CSS lives in Vite (_filament-hrms.scss), not inline Blade.

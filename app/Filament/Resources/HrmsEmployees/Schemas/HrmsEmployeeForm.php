@@ -207,10 +207,12 @@ class HrmsEmployeeForm
         unset(
             $data['reportingManagerLabel'],
             $data['reportingManager'],
-            // Form-only term inputs — current end is dateOfRetirement; history in appointment_periods.
+            // Form-only term inputs — current end is dateOfRetirement; history in appointment_periods / hrms_deputations.
             $data['deputationExtensionYears'],
             $data['deputationExtendedFrom'],
             $data['deputationExpiryDate'],
+            $data['parentOfficePayScale'],
+            $data['occupationalGroupCtp'],
             $data['initialContractPeriodMonths'],
             $data['contractInitialExpiryDate'],
             $data['contractExtensionMonths'],
@@ -645,6 +647,22 @@ class HrmsEmployeeForm
         }
 
         $set('dateOfRetirement', $dob->copy()->addYears(60)->format('d-m-Y'));
+    }
+
+    public static function syncDeputationExtensionDates(callable $set, callable $get): void
+    {
+        if (! self::isDeputationEmploymentType($get('employeeTypeId'))) {
+            return;
+        }
+
+        $from = self::parseFormDate($get('deputationExtendedFrom'));
+        $years = filled($get('deputationExtensionYears') ?? null)
+            ? (int) $get('deputationExtensionYears')
+            : null;
+
+        if ($from && $years && $years > 0) {
+            $set('deputationExpiryDate', $from->copy()->addYears($years)->format('d-m-Y'));
+        }
     }
 
     private static function parseFormDate(mixed $value): ?Carbon

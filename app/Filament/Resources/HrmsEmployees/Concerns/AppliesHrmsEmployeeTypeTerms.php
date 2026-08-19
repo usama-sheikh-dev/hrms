@@ -59,13 +59,7 @@ trait AppliesHrmsEmployeeTypeTerms
             }
         }
 
-        // Deputation: completion date is the current employment end snapshot.
-        if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
-            $completion = $this->normalizeTermExpiryDate($data['deputationCompletionDate'] ?? null);
-            if ($completion !== null) {
-                $data['dateOfRetirement'] = $completion;
-            }
-        }
+        // Deputation: dateOfRetirement = Superannuation (DOB+60); term end = deputationCompletionDate.
 
         // Resource Person / Short Term: prefer explicit term expiry / days.
         if (

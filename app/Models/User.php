@@ -4,6 +4,8 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Traits\HasUserRoles;
+use Illuminate\Auth\Passwords\CanResetPassword;
+use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -23,10 +25,10 @@ use Illuminate\Support\Facades\Schema;
  * @method $this removeRole($role, ?string $scopeType = null, ?int $scopeId = null)
  * @method $this syncRoles(array $roles, ?string $scopeType = 'global', ?int $scopeId = null)
  */
-class User extends Authenticatable
+class User extends Authenticatable implements CanResetPasswordContract
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, HasUserRoles, Notifiable;
+    use CanResetPassword, HasFactory, HasUserRoles, Notifiable;
 
     /**
      * The table associated with the model (login table for authentication).

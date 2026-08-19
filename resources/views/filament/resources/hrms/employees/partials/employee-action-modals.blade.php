@@ -1,11 +1,11 @@
-@php
+﻿@php
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
 
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $modal = $this->activeEmployeeActionModal;
 
-    // Edit Employee uses inline accordion modules — skip heavy option queries unless a modal is open.
+    // Edit Employee uses inline accordion modules â€” skip heavy option queries unless a modal is open.
     $officeScopeOptions = [];
     $designations = [];
     $postingScope = $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
@@ -226,8 +226,9 @@
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
                     <x-reusable-livewire-save-button
                         wireTarget="savePostingAction"
-                        :text="__('Save')"
-                        :loadingText="__('Saving…')"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
+                        :showLoadingIcon="false"
                         icon="ri-save-line"
                     />
                 </div>
@@ -310,8 +311,8 @@
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
                     <x-reusable-livewire-save-button
                         wireTarget="saveDisciplinaryAction"
-                        :text="__('Save')"
-                        :loadingText="__('Saving…')"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
                         icon="ri-save-line"
                     />
                 </div>
@@ -403,8 +404,8 @@
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
                     <x-reusable-livewire-save-button
                         wireTarget="saveTrainingAction"
-                        :text="__('Save training')"
-                        :loadingText="__('Saving…')"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
                         icon="ri-save-line"
                     />
                 </div>
@@ -451,8 +452,8 @@
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
                     <x-reusable-livewire-save-button
                         wireTarget="saveTransferAction"
-                        :text="__('Save')"
-                        :loadingText="__('Saving…')"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
                         icon="ri-save-line"
                     />
                 </div>
@@ -586,7 +587,8 @@
                         />
                     @endif
                     <x-reusable-text-field
-                        wireModel=""
+                        wireModel="deputationForm.extensionFurtherPeriodYears"
+                        modelModifier="live"
                         :label="__('Extension for further period of')"
                         errorKey="deputationForm.extensionFurtherPeriodYears"
                         :colSpan="$twoCol"
@@ -595,7 +597,7 @@
                         :max="10"
                         :step="1"
                         placeholder="e.g. 2"
-                        wire:model.live="deputationForm.extensionFurtherPeriodYears"
+                        :htmlRequired="false"
                     />
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('Extended with effect from') }}</label>
@@ -616,8 +618,8 @@
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
                     <x-reusable-livewire-save-button
                         wireTarget="saveDeputationAction"
-                        :text="__('Save')"
-                        :loadingText="__('Saving…')"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
                         icon="ri-save-line"
                     />
                 </div>

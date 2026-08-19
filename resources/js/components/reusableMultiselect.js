@@ -6,6 +6,42 @@
  * Cascading Livewire filters must keep options in sync via data-dropdown-options
  * (same pattern as reusableDropdown) — Alpine does not re-init x-data on morph.
  */
+function resolveWireFromElement(el) {
+    if (!el || typeof window.Livewire === 'undefined' || !window.Livewire.find) {
+        return null;
+    }
+
+    const root = el.closest?.('[wire\\:id]');
+    if (!root) {
+        return null;
+    }
+
+    const id = root.getAttribute('wire:id');
+    if (!id) {
+        return null;
+    }
+
+    try {
+        return window.Livewire.find(id);
+    } catch (_) {
+        return null;
+    }
+}
+
+/** Alpine $wire throws when the node is detached / outside Livewire — never read it bare. */
+function safeLivewireComponent(alpineComponent) {
+    const fromDom = resolveWireFromElement(alpineComponent?.$el);
+    if (fromDom) {
+        return fromDom;
+    }
+
+    try {
+        return alpineComponent?.$wire ?? null;
+    } catch (_) {
+        return null;
+    }
+}
+
 function reusableMultiselect(config) {
     return {
         componentId: config.componentId || 'multiselect-' + Math.random().toString(36).substr(2, 9),
@@ -118,17 +154,37 @@ function reusableMultiselect(config) {
             }
         },
 
+        readWireValue(wire) {
+            if (!wire || !this.wireModel) {
+                return undefined;
+            }
+
+            try {
+                if (typeof wire.get === 'function') {
+                    return wire.get(this.wireModel);
+                }
+
+                return this.wireModel.split('.').reduce((obj, key) => {
+                    if (obj === undefined || obj === null) return undefined;
+                    return obj[key];
+                }, wire);
+            } catch (_) {
+                return undefined;
+            }
+        },
+
         syncSelectedFromLivewire() {
-            if (!this.wireModel || !this.$wire) {
+            if (!this.wireModel) {
+                return;
+            }
+
+            const wire = safeLivewireComponent(this);
+            if (!wire) {
                 return;
             }
 
             try {
-                const wirePath = this.wireModel.split('.');
-                let wireValue = wirePath.reduce((obj, key) => {
-                    if (obj === undefined || obj === null) return undefined;
-                    return obj[key];
-                }, this.$wire);
+                const wireValue = this.readWireValue(wire);
 
                 if (Array.isArray(wireValue)) {
                     this.selectedValues = wireValue.map((v) => String(v));
@@ -150,7 +206,12 @@ function reusableMultiselect(config) {
         },
 
         pushSelectedToWire() {
-            if (!this.wireModel || !this.$wire) {
+            if (!this.wireModel) {
+                return;
+            }
+
+            const wire = safeLivewireComponent(this);
+            if (!wire || typeof wire.set !== 'function') {
                 return;
             }
 
@@ -158,7 +219,10 @@ function reusableMultiselect(config) {
                 const num = Number(v);
                 return isNaN(num) ? v : num;
             });
-            this.$wire.set(this.wireModel, valuesToSend);
+
+            try {
+                wire.set(this.wireModel, valuesToSend);
+            } catch (_) {}
         },
 
         init() {
@@ -223,26 +287,38 @@ function reusableMultiselect(config) {
                 if (!this.defer) {
                     this.$watch(
                         () => {
-                            if (this.$wire) {
-                                const wirePath = this.wireModel.split('.');
-                                let wireValue = wirePath.reduce((obj, key) => {
-                                    if (obj === undefined || obj === null) return undefined;
-                                    return obj[key];
-                                }, this.$wire);
-
-                                if (Array.isArray(wireValue)) {
-                                    const newValues = wireValue.map((v) => String(v));
-                                    if (
-                                        JSON.stringify([...newValues].sort()) !==
-                                        JSON.stringify([...this.selectedValues].sort())
-                                    ) {
-                                        this.selectedValues = newValues;
-                                        this.pruneSelectedToAvailable();
-                                    }
-                                }
+                            const wire = safeLivewireComponent(this);
+                            if (!wire) {
+                                return null;
                             }
+
+                            const wireValue = this.readWireValue(wire);
+                            if (!Array.isArray(wireValue)) {
+                                return null;
+                            }
+
+                            return wireValue.map((v) => String(v)).sort().join('|');
                         },
-                        () => {}
+                        (signature) => {
+                            if (signature === null) {
+                                return;
+                            }
+
+                            const wire = safeLivewireComponent(this);
+                            const wireValue = this.readWireValue(wire);
+                            if (!Array.isArray(wireValue)) {
+                                return;
+                            }
+
+                            const newValues = wireValue.map((v) => String(v));
+                            if (
+                                JSON.stringify([...newValues].sort()) !==
+                                JSON.stringify([...this.selectedValues].sort())
+                            ) {
+                                this.selectedValues = newValues;
+                                this.pruneSelectedToAvailable();
+                            }
+                        }
                     );
                 }
             }
@@ -362,3 +438,4 @@ function reusableMultiselect(config) {
 }
 
 window.reusableMultiselect = reusableMultiselect;
+window.resolveWireFromElement = window.resolveWireFromElement || resolveWireFromElement;

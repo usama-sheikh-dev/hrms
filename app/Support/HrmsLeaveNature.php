@@ -409,4 +409,46 @@ final class HrmsLeaveNature
 
         return $name;
     }
+
+    /**
+     * Compact axis label for dashboard charts (avoids diagonal full names).
+     */
+    public static function chartShortLabel(?HrmsLeaveType $type): string
+    {
+        if (! $type) {
+            return '—';
+        }
+
+        $byCode = [
+            self::CODE_CASUAL => 'Casual',
+            self::CODE_SICK => 'Sick',
+            self::CODE_ANNUAL => 'Annual',
+            self::CODE_EMERGENCY => 'Emergency',
+            self::CODE_LFP => 'LFP',
+            self::CODE_LHP => 'LHP',
+            self::CODE_EOL => 'EOL',
+            self::CODE_RR => 'R&R',
+            self::CODE_NOT_DUE => 'Not due',
+            self::CODE_MATERNITY => 'Maternity',
+            self::CODE_PATERNITY => 'Paternity',
+            self::CODE_EX_PAKISTAN => 'Ex-Pak',
+            self::CODE_DISABILITY => 'Disability',
+        ];
+
+        $code = is_string($type->code) ? trim($type->code) : '';
+        if ($code !== '' && isset($byCode[$code])) {
+            return $byCode[$code];
+        }
+
+        $name = trim((string) $type->name);
+        if ($name !== '' && preg_match('/\(([^)]+)\)\s*$/', $name, $matches) === 1) {
+            $paren = trim($matches[1]);
+            // "R&R Leave" → "R&R"
+            $paren = preg_replace('/\s*Leave\s*$/i', '', $paren) ?: $paren;
+
+            return $paren !== '' ? $paren : $name;
+        }
+
+        return $name !== '' ? $name : '—';
+    }
 }

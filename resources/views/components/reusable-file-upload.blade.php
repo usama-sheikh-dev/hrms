@@ -10,6 +10,8 @@
     'name' => null, // Optional name attribute (auto-generated if not provided)
     'hideLabel' => false,
     'compact' => false,
+    /** When true, hide path/filename and only show View (and remove for temp uploads). */
+    'hidePath' => false,
 ])
 
 @php
@@ -185,15 +187,17 @@
         {{-- Livewire / saved file row --}}
         @if($displayFileName)
             <div class="mt-1 flex items-center gap-2 text-xs flex-wrap">
-                <div class="flex items-center gap-1 text-muted">
-                    <i class="ri-attachment-2 text-primary"></i>
-                    <span class="font-medium">{{ $isTempFile ? __('Selected:') : __('Current:') }}</span>
-                </div>
-                <span
-                    class="text-defaulttextcolor dark:text-white font-medium truncate"
-                    style="max-width: 180px;"
-                    title="{{ $displayFileName }}"
-                >{{ $displayFileName }}</span>
+                @unless($hidePath)
+                    <div class="flex items-center gap-1 text-muted">
+                        <i class="ri-attachment-2 text-primary"></i>
+                        <span class="font-medium">{{ $isTempFile ? __('Selected:') : __('Current:') }}</span>
+                    </div>
+                    <span
+                        class="text-defaulttextcolor dark:text-white font-medium truncate"
+                        style="max-width: 180px;"
+                        title="{{ $displayFileName }}"
+                    >{{ $displayFileName }}</span>
+                @endunless
                 <button
                     type="button"
                     class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
@@ -207,7 +211,7 @@
                     <button
                         type="button"
                         wire:click="$set('{{ $wireModel }}', null)"
-                        class="text-gray-400 hover:text-danger ml-auto"
+                        class="text-gray-400 hover:text-danger {{ $hidePath ? '' : 'ml-auto' }}"
                         title="{{ __('Remove file') }}"
                         @click="clearPendingSelection()"
                     >
@@ -220,16 +224,18 @@
         {{-- Client-side row while Livewire is still uploading --}}
         <template x-if="selectedName && !serverFileName">
             <div class="mt-1 flex items-center gap-2 text-xs flex-wrap">
-                <div class="flex items-center gap-1 text-muted">
-                    <i class="ri-attachment-2 text-primary"></i>
-                    <span class="font-medium">{{ __('Selected:') }}</span>
-                </div>
-                <span
-                    class="text-defaulttextcolor dark:text-white font-medium truncate"
-                    style="max-width: 180px;"
-                    :title="selectedName"
-                    x-text="selectedName"
-                ></span>
+                @unless($hidePath)
+                    <div class="flex items-center gap-1 text-muted">
+                        <i class="ri-attachment-2 text-primary"></i>
+                        <span class="font-medium">{{ __('Selected:') }}</span>
+                    </div>
+                    <span
+                        class="text-defaulttextcolor dark:text-white font-medium truncate"
+                        style="max-width: 180px;"
+                        :title="selectedName"
+                        x-text="selectedName"
+                    ></span>
+                @endunless
                 <button
                     type="button"
                     class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
@@ -241,7 +247,7 @@
                 </button>
                 <button
                     type="button"
-                    class="text-gray-400 hover:text-danger ml-auto"
+                    class="text-gray-400 hover:text-danger {{ $hidePath ? '' : 'ml-auto' }}"
                     title="{{ __('Remove selected file') }}"
                     @click="clearPendingSelection()"
                 >

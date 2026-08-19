@@ -89,18 +89,22 @@
         type="button"
         :id="fieldId"
         @click.stop="toggleDropdown()"
-        :disabled="isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null"
+        :disabled="showLoader || isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null"
         class="w-full form-control text-left flex items-center gap-2 justify-between overflow-x-hidden min-h-[2.875rem] rounded-md bg-white border border-solid border-inputborder dark:border-white/10 dark:bg-bodybg shadow-none transition-[border-color,box-shadow] duration-150"
             @if($hasError) aria-invalid="true" @endif
             @class(['!border-danger !ring-2 !ring-red-500' => $hasError])
             :class="{ 
                 '!border-primary !ring-2 !ring-primary/20': isOpen && !$el.classList.contains('border-danger'), 
-                'opacity-70 cursor-not-allowed': isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null,
+                'opacity-70 cursor-not-allowed': showLoader || isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null,
                 '!border-danger !ring-2 !ring-red-500': deferred && hasError
             }"
     >
-        <span class="min-w-0 flex-1 truncate text-start leading-snug text-defaulttextcolor dark:text-white" x-text="selectedTitle || @js($placeholder)"></span>
-        <svg class="w-4 h-4 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <span class="inline-flex items-center gap-2 min-w-0 flex-1 text-start text-textmuted" x-show="showLoader">
+            <i class="ri-loader-2-fill animate-spin text-[1rem] shrink-0" aria-hidden="true"></i>
+            <span class="truncate">{{ __('Loading...') }}</span>
+        </span>
+        <span class="min-w-0 flex-1 truncate text-start leading-snug text-defaulttextcolor dark:text-white" x-show="!showLoader" x-cloak x-text="selectedTitle || @js($placeholder)"></span>
+        <svg x-show="!showLoader" x-cloak class="w-4 h-4 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
         </svg>
     </button>

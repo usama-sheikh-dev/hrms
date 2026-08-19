@@ -73,21 +73,10 @@ class HrmsAttendance extends Model
     /** Sheet designation with live employee fallback for older rows. */
     public function displayDesignation(): string
     {
-        $title = trim((string) ($this->employeeTitle ?? ''));
-        if ($title !== '') {
-            return $title;
-        }
-
-        $employee = $this->employee;
-        if (! $employee) {
-            return '';
-        }
-
-        if (! $employee->relationLoaded('designation')) {
-            $employee->loadMissing('designation:id,name');
-        }
-
-        return trim((string) ($employee->designation?->name ?? ''));
+        return \App\Support\HrmsAttendancePlacement::designationLabel(
+            $this->employee,
+            $this->employeeTitle,
+        );
     }
 
     /** Sheet wing/placement with live employee fallback for older rows. */
@@ -99,31 +88,16 @@ class HrmsAttendance extends Model
         }
 
         $employee = $this->employee;
-        if (! $employee) {
-            return '';
-        }
-
-        $employee->loadMissing([
-            'orgWing:id,name',
-            'orgSection:id,name',
-            'orgRegionalOffice:id,name',
-            'orgSubOffice:id,name',
-            'orgHead:id,name',
-        ]);
-
-        foreach ([
-            $employee->orgWing?->name,
-            $employee->orgSection?->name,
-            $employee->orgRegionalOffice?->name,
-            $employee->orgSubOffice?->name,
-            $employee->orgHead?->name,
-        ] as $label) {
-            $label = trim((string) ($label ?? ''));
-            if ($label !== '') {
-                return $label;
+        if (! $employee && filled($this->employeeName)) {
+            $matches = \App\Models\HrmsEmployee::query()
+                ->where('fullName', trim((string) $this->employeeName))
+                ->limit(2)
+                ->get();
+            if ($matches->count() === 1) {
+                $employee = $matches->first();
             }
         }
 
-        return '';
+        return \App\Support\HrmsAttendancePlacement::wingLabel($employee);
     }
 }

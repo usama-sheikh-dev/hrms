@@ -166,7 +166,6 @@
     <div class="main-content app-content mt-3">
         <div class="container-fluid nvqf-dashboard nvqf-ref-ui" id="nvqf-dashboard-root">
             <div id="hrms-dashboard-wire-anchor" class="hidden" data-wire-id="{{ $this->getId() }}" aria-hidden="true"></div>
-            @include('filament.resources.dashboard.partials.hrms-dashboard-filter-panel')
             @php
                 $userRole = $this->getUserRole();
                 $isConvenorOrAssessor = in_array($userRole, ['INST_REG_CONVENOR', 'INST_REG_ASSESSOR'], true);

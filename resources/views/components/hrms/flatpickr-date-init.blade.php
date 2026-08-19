@@ -304,8 +304,10 @@
                     chargeDuration: initial.chargeDuration || '',
 
                     init() {
+                        this._skipWire = true;
                         this.recalcExpiry();
                         this.recalcCharge();
+                        this._skipWire = false;
                     },
 
                     parseDmy(value) {
@@ -322,7 +324,7 @@
                     },
 
                     syncWire(path, value) {
-                        if (! this.$wire) return;
+                        if (this._skipWire || ! this.$wire) return;
                         try { this.$wire.set(path, value, false); } catch (e) {}
                     },
 
@@ -341,7 +343,13 @@
                         this.recalcExpiry();
                     },
 
-                    onChargePeriodChange() {
+                    onChargePeriodChange(event) {
+                        const t = event && event.target;
+                        if (t && t.name === 'extensionForm.chargePeriod') {
+                            this.chargePeriod = t.value || '';
+                        } else if (t && t.tagName === 'SELECT') {
+                            this.chargePeriod = t.value || '';
+                        }
                         this.syncWire('extensionForm.chargePeriod', this.chargePeriod);
                         this.recalcCharge();
                     },
@@ -383,26 +391,80 @@
                         }
                     },
 
-                    recalcCharge() {
-                        const from = this.parseDmy(this.chargeFrom);
+                    hasDurationPreset() {
                         const period = this.chargePeriod;
-                        if (from && period && period !== 'other') {
-                            const d = new Date(from.getTime());
-                            if (period === '89_days') d.setDate(d.getDate() + 88);
-                            else if (period === '3_months') { d.setMonth(d.getMonth() + 3); d.setDate(d.getDate() - 1); }
-                            else if (period === '6_months') { d.setMonth(d.getMonth() + 6); d.setDate(d.getDate() - 1); }
-                            else if (period === '1_year') { d.setFullYear(d.getFullYear() + 1); d.setDate(d.getDate() - 1); }
-                            this.chargeTo = this.formatDmy(d);
-                            this.syncWire('extensionForm.chargePeriodTo', this.chargeTo);
-                        }
+                        return !! period && period !== 'other';
+                    },
 
+                    periodEndFromStart(from) {
+                        const period = this.chargePeriod;
+                        if (! from || ! this.hasDurationPreset()) return null;
+                        const d = new Date(from.getTime());
+                        if (period === '89_days') d.setDate(d.getDate() + 88);
+                        else if (period === '3_months') { d.setMonth(d.getMonth() + 3); d.setDate(d.getDate() - 1); }
+                        else if (period === '6_months') { d.setMonth(d.getMonth() + 6); d.setDate(d.getDate() - 1); }
+                        else if (period === '1_year') { d.setFullYear(d.getFullYear() + 1); d.setDate(d.getDate() - 1); }
+                        else return null;
+                        return d;
+                    },
+
+                    applyExpiryFromChargePeriod() {
+                        this.chargeFrom = this.readExtField('chargeFrom') || this.chargeFrom;
+                        if (! this.chargeFrom) return false;
+                        this.syncWire('extensionForm.chargePeriodFrom', this.chargeFrom);
+                        const from = this.parseDmy(this.chargeFrom);
+                        const end = this.periodEndFromStart(from);
+                        if (! end) return false;
+                        this.chargeTo = this.formatDmy(end);
+                        this.setExtDate('chargeTo', this.chargeTo);
+                        this.syncWire('extensionForm.chargePeriodTo', this.chargeTo);
+                        return true;
+                    },
+
+                    setExtDate(name, value) {
+                        const el = this.$el.querySelector('[data-hrms-ext-field="' + name + '"]');
+                        if (! el) return;
+                        el.value = value || '';
+                        if (el._flatpickr) {
+                            try {
+                                if (value) {
+                                    el._flatpickr.setDate(value, false, 'd-m-Y');
+                                } else {
+                                    el._flatpickr.clear(false);
+                                }
+                            } catch (e) {}
+                        }
+                    },
+
+                    inclusiveDays(start, end) {
+                        const a = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+                        const b = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+                        return Math.round((b - a) / 86400000) + 1;
+                    },
+
+                    updateDurationFromDates() {
+                        this.chargeFrom = this.readExtField('chargeFrom') || this.chargeFrom;
+                        this.chargeTo = this.readExtField('chargeTo') || this.chargeTo;
                         const start = this.parseDmy(this.chargeFrom);
                         const end = this.parseDmy(this.chargeTo);
                         if (start && end && end >= start) {
-                            const days = Math.round((end - start) / 86400000) + 1;
+                            const days = this.inclusiveDays(start, end);
                             this.chargeDuration = days === 1 ? '1 day' : (days + ' days');
                             this.syncWire('extensionForm.chargeDuration', this.chargeDuration);
+                            return;
                         }
+                        this.chargeDuration = '';
+                        this.syncWire('extensionForm.chargeDuration', '');
+                    },
+
+                    recalcCharge() {
+                        this.chargeFrom = this.readExtField('chargeFrom') || this.chargeFrom;
+                        if (this.hasDurationPreset()) {
+                            this.applyExpiryFromChargePeriod();
+                        } else {
+                            this.chargeTo = this.readExtField('chargeTo') || this.chargeTo;
+                        }
+                        this.updateDurationFromDates();
                     },
 
                     onFlatpickrChange(event) {
@@ -415,8 +477,16 @@
                         if (field === 'deputationFrom') { this.deputationFrom = dateStr; this.recalcExpiry(); }
                         else if (field === 'contractFrom') { this.contractFrom = dateStr; this.recalcExpiry(); }
                         else if (field === 'resourceFrom') { this.resourceFrom = dateStr; this.recalcExpiry(); }
-                        else if (field === 'chargeFrom') { this.chargeFrom = dateStr; this.recalcCharge(); }
-                        else if (field === 'chargeTo') { this.chargeTo = dateStr; this.recalcCharge(); }
+                        else if (field === 'chargeFrom') {
+                            this.chargeFrom = dateStr;
+                            this.syncWire('extensionForm.chargePeriodFrom', this.chargeFrom);
+                            this.recalcCharge();
+                        }
+                        else if (field === 'chargeTo') {
+                            this.chargeTo = dateStr;
+                            this.syncWire('extensionForm.chargePeriodTo', this.chargeTo);
+                            this.updateDurationFromDates();
+                        }
                     },
 
                     readExtField(name) {

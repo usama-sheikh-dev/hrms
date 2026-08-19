@@ -176,8 +176,10 @@ final class Hrms
     }
 
     /**
-     * Whether the user may download stored files (employee docs, etc.).
-     * View-only directors may preview/view inline but not download.
+     * Whether the user may download uploaded/stored files (employee docs, leave attachments, etc.).
+     * View-only directors may preview/view inline but not download those uploads.
+     *
+     * Report Excel/PDF/Print and employee profile PDF use {@see canDownloadGeneratedExports()} instead.
      */
     public static function canDownloadStoredFiles(?User $user = null): bool
     {
@@ -188,6 +190,27 @@ final class Hrms
         }
 
         return ! self::isDirectorViewOnly($user);
+    }
+
+    /**
+     * Generated exports (reports Excel/PDF/Print, employee profile PDF).
+     * Allowed for portal roles with read access — including view-only Directors.
+     */
+    public static function canDownloadGeneratedExports(?User $user = null): bool
+    {
+        $user = $user ?? Auth::user();
+        if (! $user) {
+            return false;
+        }
+
+        if (self::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        return self::can($user, 'HRMS_REPORTS', 'read')
+            || self::can($user, 'HRMS_EMPLOYEES', 'read')
+            || self::can($user, 'HRMS_ATTENDANCE', 'read')
+            || self::can($user, 'HRMS_LEAVE', 'read');
     }
 
     /**

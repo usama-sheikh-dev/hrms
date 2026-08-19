@@ -179,11 +179,7 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-leave-row-{{ $row->id }}"
-                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50{{ filled($viewUrl) ? ' cursor-pointer' : '' }}"
-                                                @if(filled($viewUrl))
-                                                    onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
-                                                    style="cursor: pointer;"
-                                                @endif
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td class="font-medium align-middle hrms-leave-col-name">
                                                     @php

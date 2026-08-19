@@ -50,6 +50,8 @@ class HrmsReportAttendance extends Page
         } else {
             $this->applyAttendanceReportTabDefaults();
         }
+
+        $this->syncAttendanceExportFlag();
     }
 
     public function getListBoxTitle(): string

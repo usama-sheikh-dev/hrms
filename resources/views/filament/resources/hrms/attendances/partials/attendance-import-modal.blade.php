@@ -60,7 +60,7 @@
                         {{ __('Import attendance') }}
                     </h3>
                     <p class="text-sm text-slate-600 mb-0">
-                        {{ __('Download the sample CSV, keep the header row exactly as shown, then upload your file.') }}
+                        {{ __('Download the sample CSV, keep the header row exactly as shown, then upload your file. Import runs in the background so the page will not time out.') }}
                     </p>
                 </div>
                 <button
@@ -214,7 +214,7 @@
                     class="form-control w-full @error('importFile') border-danger @enderror"
                 >
                 <p class="text-xs text-slate-500 mt-1 mb-0">
-                    {{ __('Accepted: .xlsx, .xls, .csv (max 10 MB). Headers must match the sample template.') }}
+                    {{ __('Accepted: .xlsx, .xls, or .csv (max 3 MB). The file is queued and imported in the background.') }}
                 </p>
                 @error('importFile')
                     <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>

@@ -86,13 +86,43 @@ class HrmsEmployeePosting extends Model
         return $this->belongsTo(HrmsDesignation::class, 'designationId');
     }
 
-    public function centre(): BelongsTo
+    public function orgHead(): BelongsTo
     {
-        return $this->belongsTo(HrmsOffice::class, 'centreId');
+        return $this->belongsTo(HrmsOrgHead::class, 'orgHeadId');
+    }
+
+    public function orgRegionalOffice(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgRegionalOffice::class, 'orgRegionalOfficeId');
+    }
+
+    public function orgSubOffice(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSubOffice::class, 'orgSubOfficeId');
+    }
+
+    public function orgWing(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
     }
 
     public function orgSection(): BelongsTo
     {
         return $this->belongsTo(HrmsOrgSection::class, 'orgSectionId');
+    }
+
+    public function orgSubSection1(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSection1::class, 'orgSubSection1Id');
+    }
+
+    public function orgSubSection2(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgSection2::class, 'orgSubSection2Id');
+    }
+
+    public function centre(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOffice::class, 'centreId');
     }
 }

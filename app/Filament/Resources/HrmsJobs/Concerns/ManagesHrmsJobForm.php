@@ -16,7 +16,9 @@ trait ManagesHrmsJobForm
         $this->data['positionsCount'] = $this->data['positionsCount'] ?? 1;
         $this->data['status'] = $this->data['status'] ?? 'draft';
         $this->data['title'] = $this->data['title'] ?? '';
-        $this->data['jobCode'] = $this->data['jobCode'] ?? '';
+        $this->data['jobCode'] = filled($this->data['jobCode'] ?? null)
+            ? (string) $this->data['jobCode']
+            : HrmsJob::generateJobCode();
         $this->data['bps'] = $this->data['bps'] ?? '';
         $this->data['location'] = $this->data['location'] ?? 'Islamabad (HQ)';
         $this->data['employmentType'] = $this->data['employmentType'] ?? 'Regular';
@@ -180,7 +182,15 @@ trait ManagesHrmsJobForm
             $data['status'] = 'draft';
         }
 
-        if (! filled($data['jobCode'] ?? null)) {
+        $existingId = isset($this->record) ? $this->record?->getKey() : null;
+        if (! $existingId) {
+            $data['jobCode'] = \App\Services\HrmsCodeGenerator::nextOrKeep(
+                (string) ($data['jobCode'] ?? ''),
+                'JOB',
+                'hrms_jobs',
+                'jobCode',
+            );
+        } elseif (! filled($data['jobCode'] ?? null)) {
             $data['jobCode'] = HrmsJob::generateJobCode();
         }
 
