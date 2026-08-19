@@ -5,7 +5,78 @@
 @if($show)
     <button
         type="button"
-        wire:click="resetFilters"
+        x-data="{
+            running: false,
+            pad(n) { return String(n).padStart(2, '0'); },
+            fmt(d) { return this.pad(d.getDate()) + '-' + this.pad(d.getMonth() + 1) + '-' + d.getFullYear(); },
+            silentSet(key, value) {
+                try {
+                    if (typeof $wire.get !== 'function' || $wire.get(key) === undefined) {
+                        return;
+                    }
+                    $wire.set(key, value, false);
+                } catch (e) {}
+            },
+            clearSearchInputs() {
+                const root = this.$el.closest('.box') || document;
+                root.querySelectorAll('.hrms-list-filter-search input, input[type=search]').forEach((el) => {
+                    el.value = '';
+                });
+            },
+            syncDateInputs() {
+                const root = this.$el.closest('.box') || document;
+                root.querySelectorAll('input.hrms-flatpickr-date-input').forEach((input) => {
+                    let model = null;
+                    if (! input.getAttributeNames) {
+                        return;
+                    }
+                    input.getAttributeNames().forEach((name) => {
+                        if (name === 'wire:model' || name.indexOf('wire:model.') === 0) {
+                            model = input.getAttribute(name);
+                        }
+                    });
+                    if (! model) {
+                        return;
+                    }
+                    try {
+                        const val = $wire.get(model);
+                        if (val === undefined || val === null) {
+                            return;
+                        }
+                        input.value = val;
+                        if (input._flatpickr) {
+                            input._flatpickr.setDate(val, false, 'd-m-Y');
+                        }
+                    } catch (e) {}
+                });
+            },
+            run() {
+                if (this.running) {
+                    return;
+                }
+                this.running = true;
+                this.clearSearchInputs();
+                this.silentSet('tableSearch', '');
+                this.silentSet('listSearch', '');
+                this.silentSet('searchInput', '');
+                this.silentSet('statusFilter', '');
+                this.silentSet('leaveTypeFilter', '');
+                this.silentSet('employeeTypeFilter', '');
+                this.silentSet('sortColumn', null);
+                this.silentSet('sortDirection', null);
+                const now = new Date();
+                this.silentSet('dateFrom', this.fmt(new Date(now.getFullYear(), now.getMonth(), 1)));
+                this.silentSet('dateTo', this.fmt(now));
+                this.syncDateInputs();
+                this.$dispatch('filters-reset', { immediate: true });
+                Promise.resolve($wire.resetFilters()).finally(() => {
+                    this.running = false;
+                });
+            },
+        }"
+        x-on:mousedown.prevent="run()"
+        x-on:keydown.enter.prevent="run()"
+        x-on:keydown.space.prevent="run()"
         class="ti-btn ti-btn-sm ti-btn-secondary btn-wave hrms-list-filter-action-btn shrink-0 whitespace-nowrap"
         title="Reset all filters"
     >

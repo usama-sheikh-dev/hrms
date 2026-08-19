@@ -321,8 +321,15 @@ window.reusableDropdown = function reusableDropdown(config) {
                 }
                 document.addEventListener('hrms-extension-charge-options-updated', handleChargeOptionsUpdated);
 
-                const handleFiltersReset = () => {
-                    this.$nextTick(() => this.syncSelectedFromLivewire());
+                const handleFiltersReset = (e) => {
+                    const immediate = !!(e && (e.immediate || (e.detail && e.detail.immediate)));
+                    this.$nextTick(() => {
+                        if (immediate) {
+                            this.clearWireSelection({ silent: true });
+                            return;
+                        }
+                        this.syncSelectedFromLivewire();
+                    });
                 };
                 if (typeof Livewire !== 'undefined' && typeof Livewire.on === 'function') {
                     Livewire.on('filters-reset', handleFiltersReset);

@@ -2673,7 +2673,14 @@
         box-sizing: border-box;
     }
 
+    .hrms-ui-ref .hrms-leave-report-filters__row--dropdowns,
+    .hrms-ui-ref .hrms-leave-report-filters__row--dates {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     .hrms-ui-ref .hrms-leave-report-filters__row--bottom {
+        display: flex;
+        justify-content: flex-end;
         align-items: center;
     }
 
@@ -3190,6 +3197,11 @@
         .hrms-ui-ref .hrms-leave-report-filters__row {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 0.75rem 1rem;
+        }
+
+        .hrms-ui-ref .hrms-leave-report-filters__row--dropdowns,
+        .hrms-ui-ref .hrms-leave-report-filters__row--dates {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
         }
 
         .hrms-ui-ref .hrms-leave-report-filters__row--bottom .hrms-leave-report-filters__item--search {

@@ -1,8 +1,9 @@
 @php
     /** @var \Illuminate\Pagination\LengthAwarePaginator $leavePaginator */
+    $loadingTargets = 'tableSearch,statusFilter,leaveTypeFilter,employeeTypeFilter,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,gotoPage,nextPage,previousPage';
 @endphp
 
-<div class="data-table-wrapper hrms-leave-report-table-wrap table-bordered overflow-x-auto overflow-y-visible relative min-h-[120px]">
+<div class="data-table-wrapper hrms-leave-report-table-wrap table-bordered overflow-auto relative min-h-[120px]">
     <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-leave-report-table">
         <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
             <tr>
@@ -60,8 +61,9 @@
             </tr>
         </thead>
         <tbody
+            wire:key="hrms-leave-report-table-body"
             wire:loading.class="opacity-50"
-            wire:target="tableSearch,statusFilter,leaveTypeFilter,employeeTypeFilter,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,gotoPage,nextPage,previousPage"
+            wire:target="{{ $loadingTargets }}"
         >
             @forelse($leavePaginator as $row)
                 @php
@@ -105,6 +107,17 @@
             @endforelse
         </tbody>
     </table>
+
+    <div
+        wire:loading.flex
+        wire:target="{{ $loadingTargets }}"
+        class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
+    >
+        <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+            <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
+            <span class="text-sm font-semibold">{{ __('Loading table...') }}</span>
+        </div>
+    </div>
 </div>
 <x-table-pagination
     class="hrms-ref-table-pagination px-4 py-3 border-t border-slate-100"
