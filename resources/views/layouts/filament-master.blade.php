@@ -148,11 +148,12 @@
                 z-index: 99999 !important;
                 pointer-events: auto !important;
             }
-            body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar,
-            body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar.open,
-            body.hrms-dashboard-filter-open .flatpickr-calendar.open {
-                z-index: 99999 !important;
-                pointer-events: auto !important;
+            body.hrms-dashboard-filter-open .hrms-dashboard-filter-content,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-quick-range-dropdown {
+                overflow: visible !important;
+            }
+            body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar:not(.open) {
+                display: none !important;
             }
             #hrms-dashboard-filter-loading-overlay {
                 top: 0 !important;
