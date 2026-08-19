@@ -89,9 +89,6 @@ class HrmsOrgUnitsTable
         }
 
         $cols[] = TextColumn::make('status')->badge();
-        $cols[] = TextColumn::make('employee_placement_count')
-            ->label('Staff (filled)')
-            ->getStateUsing(fn (HrmsOrgUnit $record): int => $record->employeePlacementCount());
         $cols[] = TextColumn::make('seat_capacity')
             ->label('Seats (filled / sanctioned)')
             ->getStateUsing(function (HrmsOrgUnit $record) use ($level): string {
