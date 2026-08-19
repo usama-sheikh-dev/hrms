@@ -9,6 +9,9 @@ use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOfficeScopeOrgForm;
+use App\Models\HrmsOrgSection1;
+use App\Models\HrmsOrgSection2;
+use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsOrganogram;
 use App\Support\NavttcHqHierarchy;
 use Filament\Forms\Components\Hidden;
@@ -127,10 +130,16 @@ final class HrmsEmployeeNavttcHierarchyForm
 
             Select::make('navttcAdPost')
                 ->label('Designation')
-                ->options(fn (callable $get): array => NavttcHqHierarchy::adOptions(
+                ->options(fn (callable $get): array => self::adOptionsWithCapacity(
                     $get('navttcWing'),
                     $get('navttcDirector'),
                     $get('navttcDd'),
+                ))
+                ->disableOptionWhen(fn (string $value, callable $get): bool => self::isAdPostFull(
+                    $value,
+                    $get('navttcDd'),
+                    $get('navttcDirector'),
+                    $get('navttcWing'),
                 ))
                 ->searchable()
                 ->required(fn (callable $get): bool => NavttcHqHierarchy::ddHasAdPosts(
@@ -172,5 +181,89 @@ final class HrmsEmployeeNavttcHierarchyForm
         $set('orgSectionId', null);
         $set('orgSubSection1Id', null);
         $set('orgSubSection2Id', null);
+    }
+
+    /**
+     * Returns AD options enriched with seat availability labels.
+     * Full posts are suffixed with " (Full)", others with " (N available)".
+     *
+     * @return array<string, string>
+     */
+    private static function adOptionsWithCapacity(?string $wing, ?string $director, ?string $dd): array
+    {
+        $baseOptions = NavttcHqHierarchy::adOptions($wing, $director, $dd);
+
+        if (empty($baseOptions) || ! filled($dd)) {
+            return $baseOptions;
+        }
+
+        $ddModel = HrmsOrgSection1::query()
+            ->where('name', $dd)
+            ->when(filled($director), function ($q) use ($director, $wing) {
+                $q->whereHas('section', function ($sq) use ($director, $wing) {
+                    $sq->where('name', $director);
+                    if (filled($wing)) {
+                        $sq->whereHas('wing', fn ($wq) => $wq->where('name', $wing));
+                    }
+                });
+            })
+            ->first();
+
+        if (! $ddModel) {
+            return $baseOptions;
+        }
+
+        $enriched = [];
+        foreach ($baseOptions as $key => $label) {
+            $adModel = HrmsOrgSection2::query()
+                ->where('name', $key)
+                ->where('section1Id', $ddModel->id)
+                ->first();
+
+            if ($adModel) {
+                $label .= HrmsSeatCapacityService::optionSuffix(HrmsOrganogram::LEVEL_SUB_SECTION_2, (int) $adModel->id);
+            }
+
+            $enriched[$key] = $label;
+        }
+
+        return $enriched;
+    }
+
+    /**
+     * Returns true when the given AD post name is at full capacity.
+     */
+    private static function isAdPostFull(string $adPostName, ?string $dd, ?string $director, ?string $wing): bool
+    {
+        if (! filled($dd)) {
+            return false;
+        }
+
+        $ddModel = HrmsOrgSection1::query()
+            ->where('name', $dd)
+            ->when(filled($director), function ($q) use ($director, $wing) {
+                $q->whereHas('section', function ($sq) use ($director, $wing) {
+                    $sq->where('name', $director);
+                    if (filled($wing)) {
+                        $sq->whereHas('wing', fn ($wq) => $wq->where('name', $wing));
+                    }
+                });
+            })
+            ->first();
+
+        if (! $ddModel) {
+            return false;
+        }
+
+        $adModel = HrmsOrgSection2::query()
+            ->where('name', $adPostName)
+            ->where('section1Id', $ddModel->id)
+            ->first();
+
+        if (! $adModel) {
+            return false;
+        }
+
+        return HrmsSeatCapacityService::isAtCapacity(HrmsOrganogram::LEVEL_SUB_SECTION_2, (int) $adModel->id);
     }
 }

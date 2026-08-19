@@ -16,11 +16,13 @@ use App\Support\HrmsEmployeeDeputationWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsOrganogram;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsValidationAttributes;
+use App\Support\HrmsSeatCapacityService;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
 use Filament\Notifications\Notification;
@@ -530,6 +532,13 @@ class CreateHrmsEmployee extends CreateRecord
                     $this->addError('data.navttcAdPost', $message);
                     $this->halt();
                 }
+
+                [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
+
+                if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId)) {
+                    $this->addError('data.navttcAdPost', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
+                    $this->halt();
+                }
             }
 
             return;
@@ -546,6 +555,13 @@ class CreateHrmsEmployee extends CreateRecord
 
             if ($message) {
                 $this->addError('data.orgSubSection2Id', $message);
+                $this->halt();
+            }
+
+            [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
+
+            if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId)) {
+                $this->addError('data.orgSubSection2Id', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
                 $this->halt();
             }
         }

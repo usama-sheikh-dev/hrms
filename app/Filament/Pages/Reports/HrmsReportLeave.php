@@ -48,15 +48,22 @@ class HrmsReportLeave extends Page
 
     public function mount(): void
     {
-        $this->resetReportDateDefaults();
+        $this->reportDate = now()->format('d-m-Y');
+        $this->dateFrom = '';
+        $this->dateTo = '';
+    }
+
+    public function mountInteractsWithHrmsReportPage(): void
+    {
+        // Leave report must keep date filters blank by default.
+        $this->reportDate = now()->format('d-m-Y');
+        $this->dateFrom = '';
+        $this->dateTo = '';
     }
 
     public function hydrate(): void
     {
-        // Keep Date From / Date To filled after Livewire requests (never leave blank).
-        if (blank($this->dateFrom) || blank($this->dateTo)) {
-            $this->resetReportDateDefaults();
-        }
+        // Intentionally keep date filters blank unless user sets them.
     }
 
     public function getListBoxTitle(): string
@@ -108,23 +115,20 @@ class HrmsReportLeave extends Page
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
-        $this->resetReportDateDefaults();
+        $this->dateFrom = '';
+        $this->dateTo = '';
         $this->dispatchFiltersReset();
     }
 
     public function hasLeaveReportFiltersActive(): bool
     {
-        $today = now();
-        $defaultFrom = $today->copy()->startOfMonth()->format('d-m-Y');
-        $defaultTo = $today->format('d-m-Y');
-
         return filled($this->tableSearch)
             || filled($this->statusFilter)
             || filled($this->employeeTypeFilter)
             || filled($this->leaveTypeFilter)
             || filled($this->sortColumn)
-            || $this->dateFrom !== $defaultFrom
-            || $this->dateTo !== $defaultTo;
+            || filled($this->dateFrom)
+            || filled($this->dateTo);
     }
 
     protected function scopedLeaveQuery()
@@ -143,12 +147,18 @@ class HrmsReportLeave extends Page
             // Leave reports: AD portals see all employment types (module owned by AD-II).
         }
 
-        $from = $this->resolvedDateFromYmd();
-        $to = $this->resolvedDateToYmd();
-        $query->where(function ($q) use ($from, $to): void {
-            $q->whereDate('startDate', '<=', $to)
-                ->whereDate('endDate', '>=', $from);
-        });
+        $from = $this->formatDateForQuery($this->dateFrom);
+        $to = $this->formatDateForQuery($this->dateTo);
+        if ($from !== null && $to !== null) {
+            $query->where(function ($q) use ($from, $to): void {
+                $q->whereDate('startDate', '<=', $to)
+                    ->whereDate('endDate', '>=', $from);
+            });
+        } elseif ($from !== null) {
+            $query->whereDate('endDate', '>=', $from);
+        } elseif ($to !== null) {
+            $query->whereDate('startDate', '<=', $to);
+        }
 
         if ($this->leaveTypeFilter !== '') {
             $query->where('leaveTypeId', (int) $this->leaveTypeFilter);
