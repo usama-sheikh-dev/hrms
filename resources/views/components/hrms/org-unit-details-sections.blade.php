@@ -84,20 +84,6 @@
             </div>
         @endif
 
-        @if(filled($childLevelLabel))
-            <div class="box mt-4">
-                <div class="box-header">
-                    <div class="box-title">{{ __('Stats') }}</div>
-                </div>
-                <div class="box-body">
-                    <div class="grid grid-cols-12 gap-4">
-                        <x-hrms.detail-field
-                            :label="__('Active :level', ['level' => $childLevelPluralLabel ?? $childLevelLabel])"
-                            :value="(string) $activeChildren->count()"
-                        />
-                    </div>
-                </div>
-            </div>
-        @endif
+        {{-- Stats section removed intentionally from org unit view pages. --}}
     </div>
 </div>
