@@ -84,21 +84,20 @@
             </div>
         @endif
 
-        <div class="box mt-4">
-            <div class="box-header">
-                <div class="box-title">{{ __('Stats') }}</div>
-            </div>
-            <div class="box-body">
-                <div class="grid grid-cols-12 gap-4">
-                    <x-hrms.detail-field :label="__('Staff')" :value="(string) $unit->employeePlacementCount()" />
-                    @if(filled($childLevelLabel))
+        @if(filled($childLevelLabel))
+            <div class="box mt-4">
+                <div class="box-header">
+                    <div class="box-title">{{ __('Stats') }}</div>
+                </div>
+                <div class="box-body">
+                    <div class="grid grid-cols-12 gap-4">
                         <x-hrms.detail-field
                             :label="__('Active :level', ['level' => $childLevelPluralLabel ?? $childLevelLabel])"
                             :value="(string) $activeChildren->count()"
                         />
-                    @endif
+                    </div>
                 </div>
             </div>
-        </div>
+        @endif
     </div>
 </div>
