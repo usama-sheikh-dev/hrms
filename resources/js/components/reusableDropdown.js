@@ -99,7 +99,9 @@ window.reusableDropdown = function reusableDropdown(config) {
         dropdownZIndex: 1050,
         initialDisabled: config.initialDisabled || false,
         isViewOnly: false,
-        isHydrating: true,
+        // Only show the hydration spinner when there are no server-rendered options yet
+        // (empty cascade child). Dropdowns with pre-rendered options show content immediately.
+        isHydrating: !(Array.isArray(config.options) && config.options.length > 0) && !config.selectedValue,
         deferred: config.deferred || false,
         /** When true, hidden input uses wire:model.live — sync via DOM input only so Livewire wire:loading targets match. */
         reactive: !!config.reactive,
@@ -117,6 +119,7 @@ window.reusableDropdown = function reusableDropdown(config) {
 
         get showLoader() {
             if (this.isHydrating) return true;
+            if (this._cascadeLoading) return true;
             try {
                 if (this.$el?.closest?.('.hrms-cascade-loading-active')) return true;
             } catch (_) {}
@@ -279,6 +282,7 @@ window.reusableDropdown = function reusableDropdown(config) {
 
         init() {
             this.isViewOnly = this.$el.closest('.view-only-mode') !== null;
+            this._cascadeLoading = false;
 
             if (typeof window.dropdownZIndexCounter === 'undefined') {
                 window.dropdownZIndexCounter = 9999;
@@ -290,6 +294,60 @@ window.reusableDropdown = function reusableDropdown(config) {
             this.filteredOptions = [...this.options];
             this.filteredOptgroups = [...this.optgroups];
             this.mergeOptionsFromDataset();
+
+            // Watch the closest cascade wrapper for the hrms-cascade-loading-active class.
+            // Delay attaching the observer until after the initial Livewire hydration commit
+            // so that the page-load render does not trigger _cascadeLoading on all dropdowns.
+            const cascadeWrapper = this.$el?.closest?.('[wire\\:loading\\.class~="hrms-cascade-loading-active"]')
+                ?? this.$el?.closest?.('.hrms-cascade-loading-active')?.parentElement;
+
+            if (cascadeWrapper) {
+                // Defer observer attachment past initial hydration (Livewire fires its first
+                // commit synchronously during page load; 400ms covers slow connections too).
+                const attachObserver = () => {
+                    const cascadeObserver = new MutationObserver((mutations) => {
+                        for (const mutation of mutations) {
+                            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') continue;
+                            const el = mutation.target;
+                            const isLoading = el.classList.contains('hrms-cascade-loading-active');
+                            if (isLoading) {
+                                // Livewire request started — mark this dropdown as loading and
+                                // close the menu if it happens to be open.
+                                this._cascadeLoading = true;
+                                if (this.isOpen) this.closeDropdown();
+                            } else if (this._cascadeLoading) {
+                                // Request finished — refresh options then clear the loading flag.
+                                this._cascadeLoading = false;
+                                this.$nextTick(() => {
+                                    this.mergeOptionsFromDataset();
+                                    this.syncSelectedFromLivewire();
+                                });
+                            }
+                        }
+                    });
+
+                    cascadeObserver.observe(cascadeWrapper, { attributes: true });
+                    this.$el.addEventListener('alpine:destroyed', () => cascadeObserver.disconnect());
+                };
+
+                // Wait until Livewire has completed its initial hydration pass before
+                // watching for cascade class changes to avoid false loading states on load.
+                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function') {
+                    let initialized = false;
+                    const removeHook = Livewire.hook('commit', ({ component, commit, respond, succeed, fail }) => {
+                        succeed(({ snapshot, effect }) => {
+                            if (!initialized) {
+                                initialized = true;
+                                removeHook();
+                                // Give the DOM one more tick to settle before watching.
+                                setTimeout(attachObserver, 0);
+                            }
+                        });
+                    });
+                } else {
+                    setTimeout(attachObserver, 500);
+                }
+            }
 
             if (safeLivewireComponent(this)) {
                 const updateOptions = () => {
@@ -322,7 +380,18 @@ window.reusableDropdown = function reusableDropdown(config) {
                 document.addEventListener('hrms-extension-charge-options-updated', handleChargeOptionsUpdated);
 
                 const handleFiltersReset = () => {
-                    this.$nextTick(() => this.syncSelectedFromLivewire());
+                    this.$nextTick(() => {
+                        this.mergeOptionsFromDataset();
+                        const v = this.getCurrentWireValue();
+                        const empty = v === undefined || v === null || String(v).trim() === '';
+                        if (empty) {
+                            // Explicit reset action: clear stale UI selection even if previous
+                            // transient-empty protection would otherwise keep the old label.
+                            this.clearWireSelection({ silent: true });
+                            return;
+                        }
+                        this.syncSelectedFromLivewire();
+                    });
                 };
                 if (typeof Livewire !== 'undefined' && typeof Livewire.on === 'function') {
                     Livewire.on('filters-reset', handleFiltersReset);

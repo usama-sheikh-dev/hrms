@@ -450,7 +450,7 @@ class HrmsReportWorkforceAnalytics extends Page
                 $current,
                 static fn (string $item): bool => $item !== $value,
             ));
-        } else {
+                } else {
             $current[] = $value;
             $this->{$property} = $current;
         }
@@ -561,7 +561,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
             if ($typeCodes === []) {
                 $query->whereRaw('0 = 1');
-            } else {
+                    } else {
                 $query->whereHas('employeeType', fn (Builder $q): Builder => $q->whereIn('code', $typeCodes));
             }
         }

@@ -28,6 +28,7 @@ use App\Support\HrmsOrganogram;
 use App\Support\HrmsValidationAttributes;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
+use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsEmployeeTypeTerms;
 use Livewire\WithFileUploads;
 use Filament\Actions\DeleteAction;
@@ -1247,6 +1248,15 @@ class EditHrmsEmployee extends EditRecord
 
                     return;
                 }
+
+                $currentEmployeeId = ($this->getRecord() instanceof HrmsEmployee) ? (int) $this->getRecord()->id : null;
+                [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
+
+                if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId, $currentEmployeeId)) {
+                    $this->addError('navttcWing', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
+
+                    return;
+                }
             } else {
                 $placement = [
                     'orgHeadId' => $this->data['orgHeadId'] ?? null,
@@ -1300,6 +1310,15 @@ class EditHrmsEmployee extends EditRecord
         );
         if ($message) {
             $this->addError('orgWingId', $message);
+
+            return;
+        }
+
+        $currentEmployeeId = ($this->getRecord() instanceof HrmsEmployee) ? (int) $this->getRecord()->id : null;
+        [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
+
+        if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId, $currentEmployeeId)) {
+            $this->addError('orgWingId', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
         }
     }
 
