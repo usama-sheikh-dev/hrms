@@ -44,8 +44,8 @@
                         @endif
                     </div>
                 </th>
-                <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('totalDays')">
-                    <div class="flex items-center justify-end gap-2">
+                <th class="text-center text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('totalDays')">
+                    <div class="flex items-center justify-center gap-2">
                         <span>{{ __('Days') }}</span>
                         @if($this->getSortDirection('totalDays') === 'asc')
                             <i class="ri-arrow-up-s-line text-primary"></i>
@@ -92,7 +92,7 @@
                         <span class="badge {{ $badgeClass }}">{{ $st !== '' ? ucfirst($st) : '—' }}</span>
                     </td>
                     <td class="align-middle whitespace-nowrap">{{ $row->displayDateRange() }}</td>
-                    <td class="text-end align-middle tabular-nums">{{ $row->totalDays ?? '—' }}</td>
+                    <td class="text-center align-middle tabular-nums">{{ $row->totalDays ?? '—' }}</td>
                     @php $reasonText = $row->displayReason(); @endphp
                     <td class="text-sm align-middle max-w-[14rem] truncate" title="{{ $reasonText }}">{{ $reasonText !== '' ? $reasonText : '—' }}</td>
                 </tr>
