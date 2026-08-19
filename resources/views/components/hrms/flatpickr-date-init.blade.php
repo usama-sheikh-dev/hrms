@@ -55,6 +55,9 @@
                     if (input.getAttribute('data-hrms-date-picker-owned') === '1') {
                         return;
                     }
+                    if (input.getAttribute('data-hrms-dashboard-filter-picker') === '1') {
+                        return;
+                    }
 
                     if (input._flatpickr) {
                         if (input._flatpickr.input === input && document.body.contains(input)) {
