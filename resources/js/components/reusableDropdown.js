@@ -15,6 +15,43 @@ function resolveWireFromElement(el) {
     }
 }
 
+function writeAlpineModel(component, path, value) {
+    if (!component || !path) return;
+    const parts = String(path).split('.');
+    const rootKey = parts[0];
+
+    const apply = (root) => {
+        if (!root || typeof root !== 'object') return false;
+        if (!Object.prototype.hasOwnProperty.call(root, rootKey) && !(rootKey in root)) {
+            return false;
+        }
+        let obj = root;
+        for (let i = 0; i < parts.length - 1; i++) {
+            const key = parts[i];
+            if (obj[key] == null || typeof obj[key] !== 'object') return false;
+            obj = obj[key];
+        }
+        obj[parts[parts.length - 1]] = value;
+        return true;
+    };
+
+    const stacks = [];
+    if (component.$el && Array.isArray(component.$el._x_dataStack)) {
+        stacks.push(component.$el._x_dataStack);
+    }
+    let node = component.$el ? component.$el.parentElement : null;
+    while (node) {
+        if (Array.isArray(node._x_dataStack)) stacks.push(node._x_dataStack);
+        node = node.parentElement;
+    }
+
+    for (const stack of stacks) {
+        for (let i = 0; i < stack.length; i++) {
+            if (apply(stack[i])) return;
+        }
+    }
+}
+
 function safeLivewireComponent(alpineComponent) {
     const fromDom = resolveWireFromElement(alpineComponent?.$el);
     if (fromDom) {
@@ -376,7 +413,7 @@ window.reusableDropdown = function reusableDropdown(config) {
                     if (v !== undefined && v !== null && String(v) !== '') {
                         this.selectedValue = v;
                         this.setSelectedTitle(v);
-                    } else if (!this.alpineModel) {
+                    } else {
                         this.selectedValue = null;
                         this.selectedTitle = '';
                     }
@@ -465,9 +502,10 @@ window.reusableDropdown = function reusableDropdown(config) {
             const handleFocusIn = (event) => {
                 if (!this.isOpen) return;
                 const target = event.target;
-                if (this.$el && !this.$el.contains(target)) {
-                    this.closeDropdown();
-                }
+                if (this.$el && this.$el.contains(target)) return;
+                const menu = document.getElementById('dropdownMenu-' + this.componentId);
+                if (menu && target && menu.contains(target)) return;
+                this.closeDropdown();
             };
             document.addEventListener('focusin', handleFocusIn, false);
 
@@ -545,6 +583,9 @@ window.reusableDropdown = function reusableDropdown(config) {
         },
 
         toggleDropdown() {
+            if (this.showLoader) {
+                this.isHydrating = false;
+            }
             if (this.showLoader) return;
             if (this.isViewOnly || this.isDisabled || this.$el.closest('.view-only-mode') !== null) {
                 this.isViewOnly = true;
@@ -764,6 +805,9 @@ window.reusableDropdown = function reusableDropdown(config) {
         },
 
         selectOption(option) {
+            if (this._selectLock) {
+                return;
+            }
             if (this.optionIsDisabled(option)) {
                 return;
             }
@@ -774,12 +818,20 @@ window.reusableDropdown = function reusableDropdown(config) {
                 return;
             }
 
+            this._selectLock = true;
             this.selectedValue = option[this.valueField];
             this.selectedTitle = option[this.displayField];
 
             const hiddenInput = this.$refs.hiddenInput;
             if (hiddenInput) {
-                hiddenInput.value = this.selectedValue;
+                hiddenInput.value = this.selectedValue == null ? '' : String(this.selectedValue);
+            }
+
+            if (this.alpineModel) {
+                writeAlpineModel(this, this.alpineModel, this.selectedValue);
+            }
+
+            if (hiddenInput) {
                 hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
                 if (!this.reactive) {
                     // Deferred / non-live: also fire change so wire:model.defer / blur picks up.
@@ -829,6 +881,10 @@ window.reusableDropdown = function reusableDropdown(config) {
             }
 
             this.closeDropdown();
+            const self = this;
+            window.setTimeout(function () {
+                self._selectLock = false;
+            }, 0);
         },
 
         getParentErrors() {

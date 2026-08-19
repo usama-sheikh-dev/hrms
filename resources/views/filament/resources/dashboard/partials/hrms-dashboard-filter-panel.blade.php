@@ -233,6 +233,13 @@
             ensureBackdrop();
             var trigger = document.getElementById(TRIGGER_ID);
             if (trigger) trigger.setAttribute('aria-expanded', 'true');
+            window.setTimeout(function () {
+                if (window.bindHrmsDashboardFilterPickers) window.bindHrmsDashboardFilterPickers();
+                if (window.hrmsDashboardFilterAfterAlpineInit) {
+                    var p = panelEl();
+                    if (p) window.hrmsDashboardFilterAfterAlpineInit(p);
+                }
+            }, 0);
         }
 
         function onTriggerClick(event) {
@@ -297,7 +304,7 @@
     wire:ignore
     data-hrms-dashboard-filter-config='@json($hrmsFilterPanelConfig)'
     x-data="hrmsDashboardFilterPanel()"
-    x-init="initFromConfig()">
+    x-init="initFromConfig(); $nextTick(function () { if (window.hrmsDashboardFilterAfterAlpineInit) window.hrmsDashboardFilterAfterAlpineInit($el); })">
     <div class="ti-offcanvas-header border-b border-defaultborder dark:border-defaultborder/10 px-4 py-3 shrink-0 flex items-center justify-between gap-3">
         <h6 id="hrms-dashboard-filter-panel-title" class="ti-offcanvas-title !text-[1.125rem] !font-semibold mb-0 text-defaulttextcolor dark:text-defaulttextcolor/90">
             {{ __('Dashboard Filters') }}
@@ -322,46 +329,17 @@
         <div class="px-4 py-4 space-y-5 hrms-dashboard-filter-fields">
             <div>
                 <label class="ti-form-label">{{ __('Quick Date Range') }}</label>
-                <div id="hrms-dashboard-filter-quick-range-dropdown" class="relative">
-                    <button type="button"
-                        x-ref="quickRangeButton"
-                        @click.stop="toggleQuickRange()"
-                        style="box-sizing: border-box; height: 38px; min-height: 38px; max-height: 38px; padding: 0 0.75rem !important;"
-                        class="w-full form-control text-left flex items-center gap-2 overflow-hidden bg-white border border-defaultborder dark:border-defaultborder/10 dark:bg-bodybg"
-                        :class="{ 'border-primary': quickRangeOpen }">
-                        <span class="min-w-0 flex-1 truncate text-start leading-none text-defaulttextcolor dark:text-white"
-                            x-text="quickRangeLabel() || 'Select preset'"></span>
-                        <svg class="h-4 w-4 shrink-0 transition-transform text-textmuted" :class="{ 'rotate-180': quickRangeOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                        </svg>
-                    </button>
-                    <template x-teleport="body">
-                        <div x-ref="quickRangeMenu"
-                            id="hrms-dashboard-filter-quick-range-menu"
-                            class="w-full bg-white dark:bg-bodybg border border-defaultborder dark:border-defaultborder/10 rounded shadow-lg"
-                            x-show="quickRangeOpen"
-                            x-cloak
-                            @click.stop
-                            @keydown.escape.window="quickRangeOpen = false">
-                            <input type="text"
-                                placeholder="{{ __('Search presets...') }}"
-                                class="w-full px-3 py-2 border-b border-defaultborder dark:border-defaultborder/10 focus:outline-none form-control bg-transparent"
-                                x-model="quickRangeSearch"
-                                @keydown.escape.stop="quickRangeOpen = false">
-                            <ul class="reusable-dropdown-options-list max-h-60 overflow-y-auto" style="max-height: 240px;">
-                                <template x-for="opt in filteredQuickRangeOptions()" :key="opt.id">
-                                    <li class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors"
-                                        :data-value="opt.id"
-                                        @click.stop="selectQuickRange(opt.id)">
-                                        <div class="text-defaulttextcolor dark:text-white" x-text="opt.name"></div>
-                                    </li>
-                                </template>
-                                <template x-if="filteredQuickRangeOptions().length === 0">
-                                    <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center">{{ __('No options found') }}</li>
-                                </template>
-                            </ul>
-                        </div>
-                    </template>
+                <div id="hrms-dashboard-filter-quick-range-dropdown">
+                    <x-reusable-dropdown
+                        :options="$hrmsFilterQuickOptions"
+                        valueField="id"
+                        displayField="name"
+                        placeholder="Select preset"
+                        searchPlaceholder="Search presets..."
+                        alpineModel="draft.quickRange"
+                        :initialValue="$hrmsFilterPanelConfig['draft']['quickRange'] ?? ''"
+                        colSpan=""
+                    />
                 </div>
                 <input type="hidden" id="hrms-dashboard-filter-quick-range" x-model="draft.quickRange">
                 <p class="text-danger text-xs mt-1" x-show="errors.quickRange" x-text="errors.quickRange" x-cloak></p>
@@ -369,13 +347,14 @@
 
             <div>
                 <label class="ti-form-label" for="hrms-dashboard-filter-month-year">{{ __('Month & Year') }}</label>
-                <div class="relative">
+                <div class="relative" data-hrms-filter-picker-wrap>
                     <input type="text"
                         id="hrms-dashboard-filter-month-year"
                         class="form-control hrms-dashboard-filter-month-input"
                         placeholder="--------- ----"
                         readonly
                         autocomplete="off"
+                        data-hrms-dashboard-filter-picker="1"
                         x-ref="monthYearInput">
                     <span class="hrms-dashboard-filter-input-icon" aria-hidden="true">
                         <i class="ri-calendar-line"></i>
@@ -387,24 +366,28 @@
             <div>
                 <p class="ti-form-label mb-2">{{ __('Custom Date Range') }}</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
+                    <div data-hrms-filter-picker-wrap>
                         <label class="ti-form-label text-xs mb-1" for="hrms-dashboard-filter-custom-from">{{ __('From Date') }}</label>
                         <input type="text"
                             id="hrms-dashboard-filter-custom-from"
-                            class="form-control hrms-dashboard-filter-date-input hrms-flatpickr-date-input"
+                            class="form-control hrms-dashboard-filter-date-input"
                             placeholder="dd-mm-yyyy"
                             readonly
                             autocomplete="off"
+                            data-hrms-dashboard-filter-picker="1"
+                            data-max-date="today"
                             x-ref="customFromInput">
                     </div>
-                    <div>
+                    <div data-hrms-filter-picker-wrap>
                         <label class="ti-form-label text-xs mb-1" for="hrms-dashboard-filter-custom-to">{{ __('To Date') }}</label>
                         <input type="text"
                             id="hrms-dashboard-filter-custom-to"
-                            class="form-control hrms-dashboard-filter-date-input hrms-flatpickr-date-input"
+                            class="form-control hrms-dashboard-filter-date-input"
                             placeholder="dd-mm-yyyy"
                             readonly
                             autocomplete="off"
+                            data-hrms-dashboard-filter-picker="1"
+                            data-max-date="today"
                             x-ref="customToInput">
                     </div>
                 </div>

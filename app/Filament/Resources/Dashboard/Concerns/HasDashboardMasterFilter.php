@@ -273,15 +273,29 @@ trait HasDashboardMasterFilter
         ?string $monthYear,
         ?string $customFrom,
         ?string $customTo,
+        ?string $preferredMode = null,
     ): ?string {
-        if (filled($quickRange)) {
+        $preferredMode = is_string($preferredMode) ? trim($preferredMode) : '';
+
+        if ($preferredMode === 'custom' && (filled($customFrom) || filled($customTo))) {
+            return 'custom';
+        }
+        if ($preferredMode === 'month_year' && filled($monthYear)) {
+            return 'month_year';
+        }
+        if ($preferredMode === 'quick' && filled($quickRange)) {
             return 'quick';
         }
 
+        if (filled($customFrom) && filled($customTo)) {
+            return 'custom';
+        }
         if (filled($monthYear)) {
             return 'month_year';
         }
-
+        if (filled($quickRange)) {
+            return 'quick';
+        }
         if (filled($customFrom) || filled($customTo)) {
             return 'custom';
         }
@@ -318,8 +332,9 @@ trait HasDashboardMasterFilter
         ?string $monthYear = null,
         ?string $customFrom = null,
         ?string $customTo = null,
+        ?string $activeMode = null,
     ): ?array {
-        $mode = $this->resolveMasterFilterModeFromDraft($quickRange, $monthYear, $customFrom, $customTo);
+        $mode = $this->resolveMasterFilterModeFromDraft($quickRange, $monthYear, $customFrom, $customTo, $activeMode);
 
         if ($mode === 'custom') {
             if (empty($customFrom) || empty($customTo)) {
@@ -342,10 +357,10 @@ trait HasDashboardMasterFilter
         $this->resetErrorBag();
 
         $this->masterFilterActiveMode = $mode;
-        $this->masterFilterQuickRange = $mode === 'quick' ? $quickRange : null;
-        $this->masterFilterMonthYear = $mode === 'month_year' ? $monthYear : null;
-        $this->masterFilterCustomFrom = $mode === 'custom' ? $customFrom : null;
-        $this->masterFilterCustomTo = $mode === 'custom' ? $customTo : null;
+        $this->masterFilterQuickRange = filled($quickRange) ? $quickRange : null;
+        $this->masterFilterMonthYear = filled($monthYear) ? $monthYear : null;
+        $this->masterFilterCustomFrom = filled($customFrom) ? $customFrom : null;
+        $this->masterFilterCustomTo = filled($customTo) ? $customTo : null;
 
         $this->hydrateMasterFilterDraft();
 

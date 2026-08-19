@@ -122,7 +122,8 @@
                 <li 
                     class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors"
                     :data-value="option[valueField]"
-                    @click="selectOption(option)"
+                    @mousedown.prevent.stop="selectOption(option)"
+                    @click.prevent.stop="selectOption(option)"
                 >
                     <div class="text-defaulttextcolor dark:text-white" x-text="option[displayField]"></div>
                     <template x-if="subDisplayField && option[subDisplayField]">
