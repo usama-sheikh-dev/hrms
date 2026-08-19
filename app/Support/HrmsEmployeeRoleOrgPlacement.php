@@ -213,13 +213,9 @@ final class HrmsEmployeeRoleOrgPlacement
             HrmsNavttcRoleLevels::ROLE_CHAIRMAN,
             HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR => $level === HrmsOrganogram::LEVEL_HEAD,
             HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => $level === HrmsOrganogram::LEVEL_WING,
-            HrmsNavttcRoleLevels::ROLE_DIRECTOR => $level === HrmsOrganogram::LEVEL_SECTION
-                && (bool) preg_match('/director/', $name)
-                && ! preg_match('/deputy|assistant/', $name),
-            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => $level === HrmsOrganogram::LEVEL_SUB_SECTION_1
-                && (bool) preg_match('/deputy director|\bdd\b|deputy director \(/', $name),
-            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => $level === HrmsOrganogram::LEVEL_SUB_SECTION_2
-                && (bool) preg_match('/assistant director|\bad\b/', $name),
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR => $level === HrmsOrganogram::LEVEL_SECTION,
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => $level === HrmsOrganogram::LEVEL_SUB_SECTION_1,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => $level === HrmsOrganogram::LEVEL_SUB_SECTION_2,
             default => true,
         };
     }

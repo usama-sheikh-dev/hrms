@@ -134,24 +134,29 @@
         @endif
 
         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
+            {{-- wire:key remounts the wrapper when parents change → inner wire:ignore keeps Alpine state.
+                 wire:loading.delay.long prevents the initial-hydration Livewire commit (< 300ms) from
+                 ever showing the spinner; only real user-triggered requests show the loader. --}}
             <div
                 wire:key="posting-wing-{{ $officeScope }}-{{ $roId }}-{{ $soId }}-{{ $designationId }}"
                 class="{{ $twoCol }} relative"
-                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
+                wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
                 wire:target="postingForm.officeScope, postingForm.orgRegionalOfficeId, postingForm.orgSubOfficeId, postingForm.designationId"
             >
+                <div wire:ignore>
+                    <x-hrms.form-select-field
+                        wireModel="postingForm.orgWingId"
+                        :label="__('Wing')"
+                        :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_WING)"
+                        errorKey="postingForm.orgWingId"
+                        colSpan="col-span-12"
+                        :placeholder="__('Select wing')"
+                        :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_WING)"
+                        :reactive="true"
+                        :initialValue="$wingId !== '' ? $wingId : null"
+                    />
+                </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.officeScope, postingForm.orgRegionalOfficeId, postingForm.orgSubOfficeId, postingForm.designationId" />
-                <x-hrms.form-select-field
-                    wireModel="postingForm.orgWingId"
-                    :label="__('Wing')"
-                    :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_WING)"
-                    errorKey="postingForm.orgWingId"
-                    colSpan="col-span-12"
-                    :placeholder="__('Select wing')"
-                    :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_WING)"
-                    :reactive="true"
-                    :initialValue="$wingId !== '' ? $wingId : null"
-                />
             </div>
         @endif
 
@@ -159,21 +164,23 @@
             <div
                 wire:key="posting-section-{{ $wingId }}-{{ $designationId }}"
                 class="{{ $twoCol }} relative"
-                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
+                wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
                 wire:target="postingForm.orgWingId, postingForm.designationId"
             >
+                <div wire:ignore>
+                    <x-hrms.form-select-field
+                        wireModel="postingForm.orgSectionId"
+                        :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION])"
+                        :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SECTION)"
+                        errorKey="postingForm.orgSectionId"
+                        colSpan="col-span-12"
+                        :placeholder="__('Select director')"
+                        :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION)"
+                        :reactive="true"
+                        :initialValue="$sectionId !== '' ? $sectionId : null"
+                    />
+                </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgWingId, postingForm.designationId" />
-                <x-hrms.form-select-field
-                    wireModel="postingForm.orgSectionId"
-                    :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION])"
-                    :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SECTION)"
-                    errorKey="postingForm.orgSectionId"
-                    colSpan="col-span-12"
-                    :placeholder="__('Select director')"
-                    :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION)"
-                    :reactive="true"
-                    :initialValue="$sectionId !== '' ? $sectionId : null"
-                />
             </div>
         @endif
 
@@ -181,21 +188,23 @@
             <div
                 wire:key="posting-ss1-{{ $sectionId }}-{{ $designationId }}"
                 class="{{ $twoCol }} relative"
-                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
+                wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
                 wire:target="postingForm.orgSectionId, postingForm.designationId"
             >
+                <div wire:ignore>
+                    <x-hrms.form-select-field
+                        wireModel="postingForm.orgSubSection1Id"
+                        :label="__('Deputy Director')"
+                        :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)"
+                        errorKey="postingForm.orgSubSection1Id"
+                        colSpan="col-span-12"
+                        :placeholder="__('Select deputy director')"
+                        :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
+                        :reactive="true"
+                        :initialValue="$ss1Id !== '' ? $ss1Id : null"
+                    />
+                </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgSectionId, postingForm.designationId" />
-                <x-hrms.form-select-field
-                    wireModel="postingForm.orgSubSection1Id"
-                    :label="__('Deputy Director')"
-                    :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)"
-                    errorKey="postingForm.orgSubSection1Id"
-                    colSpan="col-span-12"
-                    :placeholder="__('Select deputy director')"
-                    :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
-                    :reactive="true"
-                    :initialValue="$ss1Id !== '' ? $ss1Id : null"
-                />
             </div>
         @endif
 
@@ -203,21 +212,23 @@
             <div
                 wire:key="posting-ss2-{{ $ss1Id }}-{{ $designationId }}"
                 class="{{ $twoCol }} relative"
-                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
+                wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
                 wire:target="postingForm.orgSubSection1Id, postingForm.designationId"
             >
+                <div wire:ignore>
+                    <x-hrms.form-select-field
+                        wireModel="postingForm.orgSubSection2Id"
+                        :label="__('Assistant Director')"
+                        :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)"
+                        errorKey="postingForm.orgSubSection2Id"
+                        colSpan="col-span-12"
+                        :placeholder="__('Select assistant director')"
+                        :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2)"
+                        :reactive="true"
+                        :initialValue="filled($pf['orgSubSection2Id'] ?? null) ? (string) $pf['orgSubSection2Id'] : null"
+                    />
+                </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgSubSection1Id, postingForm.designationId" />
-                <x-hrms.form-select-field
-                    wireModel="postingForm.orgSubSection2Id"
-                    :label="__('Assistant Director')"
-                    :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)"
-                    errorKey="postingForm.orgSubSection2Id"
-                    colSpan="col-span-12"
-                    :placeholder="__('Select assistant director')"
-                    :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2)"
-                    :reactive="true"
-                    :initialValue="filled($pf['orgSubSection2Id'] ?? null) ? (string) $pf['orgSubSection2Id'] : null"
-                />
             </div>
         @endif
 
