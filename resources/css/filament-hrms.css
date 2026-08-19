@@ -3346,6 +3346,27 @@
         width: 100%;
     }
 
+    /* Attendance bottom-row UX: keep Search + Reset on the same line on
+       tablet/desktop, while preserving wrap behavior on smaller screens. */
+    @media (min-width: 768px) {
+        .hrms-ui-ref .hrms-attendance-list-filters__search-row {
+            flex-wrap: nowrap !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__search-row .hrms-list-filter-search {
+            width: auto !important;
+            max-width: none !important;
+            min-width: 0 !important;
+            flex: 1 1 0 !important;
+        }
+
+        .hrms-ui-ref .hrms-attendance-list-filters__search-row .hrms-list-filter-action-btn,
+        .hrms-ui-ref .hrms-attendance-list-filters__search-row .ti-btn {
+            flex: 0 0 auto !important;
+            white-space: nowrap;
+        }
+    }
+
     .hrms-ui-ref .hrms-attendance-list-filters__actions {
         margin-top: 0;
     }
