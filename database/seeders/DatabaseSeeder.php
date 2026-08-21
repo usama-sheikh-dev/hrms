@@ -15,7 +15,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->callSeeders([
             // --- Platform / RBAC foundation ---
-            SysRolesSeeder::class,
             HrmsPermissionsSeeder::class, // stable permissionId 8001+
             HrmsOrgUnitsSeeder::class,
             HrmsPurgeTestOrgSectionsSeeder::class,
