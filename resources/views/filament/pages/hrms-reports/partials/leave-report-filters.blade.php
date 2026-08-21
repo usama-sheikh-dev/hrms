@@ -8,10 +8,10 @@
 ])
 
 <x-hrms.list-box-header :title="$boxTitle" layout="stacked-toolbar" class="overflow-visible hrms-leave-report-filters">
-    <div class="hrms-leave-report-filters__block w-full min-w-0 flex flex-col items-stretch overflow-visible">
+    <div class="hrms-leave-report-filters__block w-full min-w-0 flex flex-col items-stretch overflow-visible" style=" padding:0px 50px 0px 50px;">
         <div class="hrms-leave-report-filters__grid w-full min-w-0 max-w-full overflow-visible">
-            {{-- Row 1: Leave type | Status --}}
-            <div class="hrms-leave-report-filters__row">
+            {{-- Row 1: Leave type | Status | Employment type --}}
+            <div class="hrms-leave-report-filters__row hrms-leave-report-filters__row--dropdowns">
                 <div class="hrms-leave-report-filters__item">
                     <x-hrms.list-filter-dropdown
                         :options="$leaveTypeOptions"
@@ -32,10 +32,20 @@
                         :fullWidth="true"
                     />
                 </div>
+                <div class="hrms-leave-report-filters__item">
+                    <x-hrms.list-filter-dropdown
+                        :options="$employeeTypeOptions"
+                        wireModel="employeeTypeFilter"
+                        :placeholder="__('Employment type')"
+                        :searchPlaceholder="__('Search employment types...')"
+                        :compact="true"
+                        :fullWidth="true"
+                    />
+                </div>
             </div>
 
-            {{-- Row 2: Date From | Date To --}}
-            <div class="hrms-leave-report-filters__row">
+            {{-- Row 2: Date From | Date To | Search --}}
+            <div class="hrms-leave-report-filters__row hrms-leave-report-filters__row--dates">
                 <div class="hrms-leave-report-filters__item">
                     <label class="ti-form-label !mb-0 !text-xs text-textmuted block w-full text-start leading-tight">{{ __('Date From') }}</label>
                     <div class="w-full min-w-0" wire:key="leave-report-date-from">
@@ -67,34 +77,23 @@
                         />
                     </div>
                 </div>
+                <div class="hrms-leave-report-filters__item hrms-leave-report-filters__item--search">
+                    <label class="ti-form-label !mb-0 !text-xs text-textmuted block w-full text-start leading-tight invisible select-none" aria-hidden="true">&nbsp;</label>
+                    <x-hrms.list-filter-search
+                        class="hrms-leave-report-filters__search"
+                        :placeholder="__('Search name, code, type, reason...')"
+                        wireModel="tableSearch"
+                        :compact="true"
+                    />
+                </div>
             </div>
 
-            {{-- Row 3 (bottom): Search | Employment type + exports --}}
+            {{-- Bottom: Reset (before Excel) | exports --}}
             <div class="hrms-leave-report-filters__row hrms-leave-report-filters__row--bottom">
-                <div class="hrms-leave-report-filters__item hrms-leave-report-filters__item--search">
-                    <div class="hrms-leave-report-filters__search-row">
-                        <x-hrms.list-filter-search
-                            class="hrms-leave-report-filters__search"
-                            :placeholder="__('Search name, code, type, reason...')"
-                            wireModel="tableSearch"
-                            :compact="true"
-                        />
-                        <x-hrms.list-filter-reset :show="$showReset" />
-                    </div>
-                </div>
                 <div class="hrms-leave-report-filters__item hrms-leave-report-filters__item--actions">
                     <div class="hrms-leave-report-filters__actions">
-                        <div class="hrms-leave-report-filters__employment">
-                            <x-hrms.list-filter-dropdown
-                                :options="$employeeTypeOptions"
-                                wireModel="employeeTypeFilter"
-                                :placeholder="__('Employment type')"
-                                :searchPlaceholder="__('Search employment types...')"
-                                :compact="true"
-                                :fullWidth="true"
-                            />
-                        </div>
                         <div class="hrms-leave-report-filters__exports">
+                            <x-hrms.list-filter-reset :show="$showReset" />
                             <x-hrms.export-excel-button
                                 :show="$showExport"
                                 class="hrms-leave-report-filters__export hrms-list-filter-action-btn !w-auto !h-[38px] !min-h-[38px] !py-0 inline-flex items-center shrink-0"
