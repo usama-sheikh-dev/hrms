@@ -1,6 +1,6 @@
 @props([
     'employee',
-    'roleLabel' => '—',
+    'roleLabel' => 'N/A',
     'placementSteps' => [],
     /** cards = separate panels (admin employee view, Wings-style); unified = single card (profile & ESS) */
     'layout' => 'unified',
@@ -10,15 +10,16 @@
 
 @php
     /** @var \App\Models\HrmsEmployee $employee */
+    $emptyValue = __('N/A');
     $yesNoLabel = fn (?string $value): string => match ($value) {
         'yes' => __('Yes'),
         'no' => __('No'),
-        default => '—',
+        default => $emptyValue,
     };
     $maritalStatusLabel = fn (?string $value): string => match ($value) {
         'married', 'yes' => __('Married'),
         'single', 'no' => __('Single'),
-        default => '—',
+        default => $emptyValue,
     };
     $profileUrl = filled($employee->profilePhoto)
         ? asset('storage/'.$employee->profilePhoto)
@@ -41,13 +42,13 @@
         ['label' => __('Name of the Country'), 'value' => $employee->dualNationalityCountry, 'visible' => $employee->dualNationality === 'yes'],
         ['label' => __('CNIC No.'), 'value' => $employee->cnic],
         ['label' => __('Passport No. (Optional)'), 'value' => $employee->passportNo],
-        ['label' => __('Date of Birth'), 'value' => $employee->dateOfBirth?->format('d-m-Y') ?? '—'],
+        ['label' => __('Date of Birth'), 'value' => $employee->dateOfBirth?->format('d-m-Y') ?? $emptyValue],
         ['label' => __('Domicile (Province)'), 'value' => $employee->domicileProvince?->provinceName],
         ['label' => __('Domicile (District)'), 'value' => $employee->domicileDistrict?->districtName],
         ['label' => __('Place of Birth'), 'value' => $employee->placeOfBirth],
-        ['label' => __('Gender'), 'value' => $employee->gender ? ucfirst($employee->gender) : '—'],
+        ['label' => __('Gender'), 'value' => $employee->gender ? ucfirst($employee->gender) : $emptyValue],
         ['label' => __('Blood group'), 'value' => $employee->bloodGroup],
-        ['key' => 'profile_photo', 'label' => __('Uploaded Photo'), 'value' => $profileUrl],
+        ['key' => 'profile_photo', 'label' => __('Profile photo'), 'value' => $profileUrl],
         ['label' => __('Chronic Disease (if any)'), 'value' => $employee->chronicDisease],
         ['key' => 'address', 'label' => __('Residential/Postal Address'), 'value' => $employee->address, 'colSpan' => 2],
         ['key' => 'permanent_address', 'label' => __('Permanent Address'), 'value' => $employee->permanentAddress, 'colSpan' => 2],
@@ -82,14 +83,14 @@
         $employee->orgSubSection1Id,
         $employee->orgSubSection2Id,
     );
-    $fieldGrid = 'hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3';
-    $fieldGridBasic = 'hrms-detail-dl grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2';
-    $heroName = filled($headingName) ? $headingName : ($employee->full_name ?: '—');
+    $fieldGrid = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
+    $fieldGridBasic = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
+    $heroName = filled($headingName) ? $headingName : ($employee->full_name ?: $emptyValue);
     $employeeTypeTerms = \App\Support\HrmsEmployeeTypeTerms::resolveForEmployee($employee);
     $employeeTypeDuration = $employeeTypeTerms['duration'] ?? $employee->duration;
     $employeeTypeEndDate = filled($employeeTypeTerms['dateOfRetirement'] ?? null)
         ? \Carbon\Carbon::parse($employeeTypeTerms['dateOfRetirement'])->format('M j, Y')
-        : ($employee->dateOfRetirement?->format('M j, Y') ?? '—');
+        : ($employee->dateOfRetirement?->format('M j, Y') ?? $emptyValue);
     $employmentEnd = \App\Support\HrmsEmployeeEmploymentEnd::summarize($employee);
     $employmentEndsIn = $employmentEnd['label'];
     $employmentEndsBadgeClasses = $employmentEnd['badgeClasses'];
@@ -107,91 +108,168 @@
     $designationEmploymentLabel = $isDeputationEmployment
         ? __('Deputation against the post of')
         : __('Designation');
-    $payScaleEmploymentLabel = $isContractSpps || $isContractPsdp
-        ? __('Pay scale')
-        : __('BPS / Pay scale');
+    $payScaleEmploymentLabel = $isDeputationEmployment
+        ? __('Pay Scale in NAVTTC')
+        : (($isContractSpps || $isContractPsdp) ? __('Pay scale') : __('BPS / Pay scale'));
+
+    $latestDeputation = $employee->relationLoaded('deputations')
+        ? $employee->deputations->sortByDesc('id')->first()
+        : null;
+    $deputationAgainstLabel = $latestDeputation?->deputationAgainstDesignation
+        ? trim($latestDeputation->deputationAgainstDesignation->name.(
+            filled($latestDeputation->payScaleInNavttc) ? ' — '.$latestDeputation->payScaleInNavttc : ''
+        ))
+        : $positionLabel;
+    $payScaleNavttc = $employee->resolvedPayScaleGrade()
+        ?: ($employee->payScaleGrade ?: ($latestDeputation?->payScaleInNavttc));
+
     $employmentFields = [
         ['label' => __('Type of Employment'), 'value' => $employee->employeeType?->name],
-        [
-            'label' => __('Project Name'),
-            'value' => $employee->project?->name,
-            'visible' => $showProjectOnEmployment,
-        ],
-        ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
-        [
-            'label' => __('Date of Entry into Government Service'),
-            'value' => $employee->governmentServiceEntryDate?->format('d-m-Y'),
-            'visible' => $isRegularEmployment,
-        ],
-        [
-            'label' => __('Date of joining in NAVTTC'),
-            'value' => $employee->joiningDate?->format('d-m-Y') ?? '—',
-        ],
-        [
-            'label' => $payScaleEmploymentLabel,
-            'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
-            'visible' => ! $isResourceEmployment,
-        ],
-        [
-            'label' => __('Quota'),
-            'value' => $employee->quota?->name,
-            'visible' => $isRegularEmployment,
-        ],
-        [
-            'label' => __('Date of Superannuation / Retirement'),
-            'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
-            'visible' => $isRegularEmployment || $isDeputationEmployment,
-        ],
-        [
-            'label' => __('Previous Department Name (In case of through proper channel appointment)'),
-            'value' => $employee->previousDepartmentName,
-            'visible' => $isRegularEmployment,
-        ],
-        [
-            'label' => __('Designation in previous department with BPS'),
-            'value' => $employee->previousDesignationWithBps,
-            'visible' => $isRegularEmployment,
-        ],
-        [
-            'label' => __('Initial deputation period (in years)'),
-            'value' => $employee->initialDeputationPeriodYears,
-            'visible' => $isDeputationEmployment,
-        ],
-        [
-            'label' => __('Date of Completion of deputation period'),
-            'value' => $employee->deputationCompletionDate?->format('d-m-Y'),
-            'visible' => $isDeputationEmployment,
-        ],
-        [
-            'label' => __('Whether it is first time posting in NAVTTC?'),
-            'value' => $yesNoLabel($employee->firstTimePostingInNavttc),
-            'visible' => $isDeputationEmployment,
-        ],
-        [
-            'label' => __('Term'),
-            'value' => $employee->deputationTermNumber,
-            'visible' => $isDeputationEmployment && $employee->firstTimePostingInNavttc === 'no',
-        ],
-        [
-            'label' => __('File No.'),
-            'value' => $employee->deputationFileNo,
-            'visible' => $isDeputationEmployment && $employee->firstTimePostingInNavttc === 'no',
-        ],
-        [
-            'label' => __('Employment ends in'),
-            'value' => $employmentEndsIn,
-            'badgeClasses' => $employmentEndsBadgeClasses,
-        ],
-        [
-            'label' => __('Duration (remaining)'),
-            'value' => $employeeTypeDuration,
-        ],
-        [
-            'label' => __('End date'),
-            'value' => $employeeTypeEndDate,
-            'visible' => ! ($isRegularEmployment || $isDeputationEmployment) || blank($employee->dateOfRetirement),
-        ],
     ];
+
+    if ($isDeputationEmployment) {
+        $employmentFields = array_merge($employmentFields, [
+            ['label' => $designationEmploymentLabel, 'value' => $deputationAgainstLabel],
+            [
+                'label' => __('Date of joining in NAVTTC'),
+                'value' => ($employee->joiningDate ?? $latestDeputation?->dateOfJoiningInNavttc)?->format('d-m-Y') ?? $emptyValue,
+            ],
+            ['label' => $payScaleEmploymentLabel, 'value' => $payScaleNavttc],
+            [
+                'label' => __('Employment ends in'),
+                'value' => $employmentEndsIn,
+                'badgeClasses' => $employmentEndsBadgeClasses,
+            ],
+        ]);
+    } elseif ($isRegularEmployment) {
+        $employmentFields = array_merge($employmentFields, [
+            ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
+            [
+                'label' => __('Date of Entry into Government Service'),
+                'value' => $employee->governmentServiceEntryDate?->format('d-m-Y'),
+            ],
+            [
+                'label' => __('Date of joining in NAVTTC'),
+                'value' => $employee->joiningDate?->format('d-m-Y') ?? $emptyValue,
+            ],
+            [
+                'label' => $payScaleEmploymentLabel,
+                'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+            ],
+            [
+                'label' => __('Quota'),
+                'value' => $employee->quota?->name,
+            ],
+            [
+                'label' => __('Date of Superannuation / Retirement'),
+                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+            ],
+            [
+                'label' => __('Previous Department Name (In case of through proper channel appointment)'),
+                'value' => $employee->previousDepartmentName,
+            ],
+            [
+                'label' => __('Designation in previous department with BPS'),
+                'value' => $employee->previousDesignationWithBps,
+            ],
+            [
+                'label' => __('Employment ends in'),
+                'value' => $employmentEndsIn,
+                'badgeClasses' => $employmentEndsBadgeClasses,
+            ],
+        ]);
+    } elseif ($isContractPsdp || $isContractSpps) {
+        $employmentFields = array_merge($employmentFields, [
+            [
+                'label' => __('Project Name'),
+                'value' => $employee->project?->name,
+                'visible' => $isContractPsdp || filled($employee->projectId),
+            ],
+            ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
+            [
+                'label' => __('Date of joining in NAVTTC'),
+                'value' => $employee->joiningDate?->format('d-m-Y') ?? $emptyValue,
+            ],
+            [
+                'label' => $payScaleEmploymentLabel,
+                'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+            ],
+            [
+                'label' => $isContractSpps ? __('Date of Contract Expiry') : __('Date of initial Contract Expiry'),
+                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+            ],
+            [
+                'label' => __('Employment ends in'),
+                'value' => $employmentEndsIn,
+                'badgeClasses' => $employmentEndsBadgeClasses,
+            ],
+            [
+                'label' => __('Duration (remaining)'),
+                'value' => $employeeTypeDuration,
+            ],
+        ]);
+    } elseif ($isResourceEmployment || $isShortTermEmployment) {
+        $employmentFields = array_merge($employmentFields, [
+            [
+                'label' => __('Project Name'),
+                'value' => $employee->project?->name,
+                'visible' => $isShortTermEmployment || filled($employee->projectId),
+            ],
+            [
+                'label' => $designationEmploymentLabel,
+                'value' => $positionLabel,
+                'visible' => ! $isResourceEmployment || filled($positionLabel),
+            ],
+            [
+                'label' => __('Date of joining in NAVTTC'),
+                'value' => $employee->joiningDate?->format('d-m-Y') ?? $emptyValue,
+            ],
+            [
+                'label' => __('Duration (days)'),
+                'value' => $employeeTypeDuration,
+            ],
+            [
+                'label' => __('Date of Expiry'),
+                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+            ],
+            [
+                'label' => __('Employment ends in'),
+                'value' => $employmentEndsIn,
+                'badgeClasses' => $employmentEndsBadgeClasses,
+            ],
+        ]);
+    } else {
+        $employmentFields = array_merge($employmentFields, [
+            [
+                'label' => __('Project Name'),
+                'value' => $employee->project?->name,
+                'visible' => $showProjectOnEmployment,
+            ],
+            ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
+            [
+                'label' => __('Date of joining in NAVTTC'),
+                'value' => $employee->joiningDate?->format('d-m-Y') ?? $emptyValue,
+            ],
+            [
+                'label' => $payScaleEmploymentLabel,
+                'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
+                'visible' => ! $isResourceEmployment,
+            ],
+            [
+                'label' => __('Employment ends in'),
+                'value' => $employmentEndsIn,
+                'badgeClasses' => $employmentEndsBadgeClasses,
+            ],
+            [
+                'label' => __('Duration (remaining)'),
+                'value' => $employeeTypeDuration,
+            ],
+            [
+                'label' => __('End date'),
+                'value' => $employeeTypeEndDate,
+            ],
+        ]);
+    }
 @endphp
 
 @if($layout === 'cards')
@@ -204,7 +282,9 @@
             'posting' => $employee->postings->count(),
             'service_records' => $employee->serviceRecords->count(),
             'family_tree' => $employee->familyMembers->count(),
-            'extension' => $employee->appointmentPeriods->count(),
+            'extension' => $employee->appointmentPeriods
+                ->filter(fn ($row) => $row->isExtensionRecord())
+                ->count(),
             'transfer' => $employee->transfers->count(),
             'death_case' => ($employee->relationLoaded('deathCases') ? $employee->deathCases : $employee->deathCases()->get())->count(),
             'disciplinary' => $employee->disciplinaryActions->count(),
@@ -244,11 +324,11 @@
                 <dl class="hrms-emp-hero__meta">
                     <div>
                         <dt>{{ __('Designation') }}</dt>
-                        <dd>{{ $positionLabel ?: '—' }}</dd>
+                        <dd>{{ $positionLabel ?: $emptyValue }}</dd>
                     </div>
                     <div>
                         <dt>{{ __('Employee type') }}</dt>
-                        <dd>{{ $employee->employeeType?->name ?: '—' }}</dd>
+                        <dd>{{ $employee->employeeType?->name ?: $emptyValue }}</dd>
                     </div>
                 </dl>
             </div>
@@ -270,32 +350,17 @@
                         @if($fieldKey === 'profile_photo')
                             <x-hrms.detail-field :label="$field['label']">
                                 @if(filled($employee->profilePhoto))
-                                    @php
-                                        $photoPath = (string) $employee->profilePhoto;
-                                        $photoName = basename($photoPath);
-                                        $photoDownloadUrl = route('file.download', ['path' => $photoPath]);
-                                        $canDownloadPhoto = \App\Support\Hrms::canDownloadStoredFiles();
-                                    @endphp
-                                    <div class="flex items-center gap-2 flex-wrap mt-0.5">
-                                        <div class="flex items-center gap-1 text-sm text-muted min-w-0">
-                                            <i class="ri-attachment-2 text-primary shrink-0"></i>
-                                            <span class="font-medium text-defaulttextcolor dark:text-white truncate" style="max-width: 180px;" title="{{ $photoName }}">{{ $photoName }}</span>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
-                                            onclick="window.openMediaPreview && window.openMediaPreview(@js($photoName), @js($photoPath))"
-                                        >
-                                            <i class="ri-eye-line me-1"></i>{{ __('View') }}
-                                        </button>
-                                        @if($canDownloadPhoto)
-                                            <a href="{{ $photoDownloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
-                                                <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
-                                            </a>
-                                        @endif
-                                    </div>
+                                    <button
+                                        type="button"
+                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-0.5"
+                                        title="{{ __('View photo') }}"
+                                        aria-label="{{ __('View photo') }}"
+                                        onclick="window.openMediaPreview && window.openMediaPreview(@js(__('Profile photo')), @js((string) $employee->profilePhoto))"
+                                    >
+                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                    </button>
                                 @else
-                                    —
+                                    {{ $emptyValue }}
                                 @endif
                             </x-hrms.detail-field>
                         @elseif($fieldKey === 'email')
@@ -303,7 +368,7 @@
                                 @if(filled($employee->email))
                                     <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
                                 @else
-                                    —
+                                    {{ $emptyValue }}
                                 @endif
                             </x-hrms.detail-field>
                         @else
@@ -318,8 +383,7 @@
             </dl>
 
             <div class="mt-5 pt-4 border-t border-slate-100">
-                <h4 class="text-sm font-semibold text-slate-800 mb-1">{{ __('Family Tree') }}</h4>
-                <p class="text-sm text-slate-600 mb-3">{{ __('Detail of Family Members') }}</p>
+                <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Family Tree') }}</h4>
                 <x-hrms.employee-record-history-tables
                     :employee="$employee"
                     section="family_tree"
@@ -345,7 +409,7 @@
                             @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
                                 <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
                             @else
-                                {{ filled($field['value'] ?? null) ? $field['value'] : '—' }}
+                                {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
                             @endif
                         </x-hrms.detail-field>
                     @endif
@@ -586,32 +650,17 @@
                         @if($fieldKey === 'profile_photo')
                             <x-hrms.detail-field :label="$field['label']">
                                 @if(filled($employee->profilePhoto))
-                                    @php
-                                        $photoPath = (string) $employee->profilePhoto;
-                                        $photoName = basename($photoPath);
-                                        $photoDownloadUrl = route('file.download', ['path' => $photoPath]);
-                                        $canDownloadPhoto = \App\Support\Hrms::canDownloadStoredFiles();
-                                    @endphp
-                                    <div class="flex items-center gap-2 flex-wrap mt-0.5">
-                                        <div class="flex items-center gap-1 text-sm text-muted min-w-0">
-                                            <i class="ri-attachment-2 text-primary shrink-0"></i>
-                                            <span class="font-medium text-defaulttextcolor dark:text-white truncate" style="max-width: 180px;" title="{{ $photoName }}">{{ $photoName }}</span>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
-                                            onclick="window.openMediaPreview && window.openMediaPreview(@js($photoName), @js($photoPath))"
-                                        >
-                                            <i class="ri-eye-line me-1"></i>{{ __('View') }}
-                                        </button>
-                                        @if($canDownloadPhoto)
-                                            <a href="{{ $photoDownloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
-                                                <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
-                                            </a>
-                                        @endif
-                                    </div>
+                                    <button
+                                        type="button"
+                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-0.5"
+                                        title="{{ __('View photo') }}"
+                                        aria-label="{{ __('View photo') }}"
+                                        onclick="window.openMediaPreview && window.openMediaPreview(@js(__('Profile photo')), @js((string) $employee->profilePhoto))"
+                                    >
+                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                    </button>
                                 @else
-                                    —
+                                    {{ $emptyValue }}
                                 @endif
                             </x-hrms.detail-field>
                         @elseif($fieldKey === 'email')
@@ -619,7 +668,7 @@
                                 @if(filled($employee->email))
                                     <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
                                 @else
-                                    —
+                                    {{ $emptyValue }}
                                 @endif
                             </x-hrms.detail-field>
                         @else
@@ -655,7 +704,7 @@
                             @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
                                 <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
                             @else
-                                {{ filled($field['value'] ?? null) ? $field['value'] : '—' }}
+                                {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
                             @endif
                         </x-hrms.detail-field>
                     @endif

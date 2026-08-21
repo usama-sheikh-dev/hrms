@@ -129,6 +129,320 @@ final class HrmsEss
         ];
     }
 
+    /**
+     * ESS dashboard widgets for the master date filter (defaults: mix 30 days, trend 14 days).
+     *
+     * @return array{
+     *     mix: array{labels: list<string>, series: list<int>, colors: list<string>, total: int},
+     *     trend: array{labels: list<string>, series: list<array{name: string, data: list<int>, color: string}>, binary: bool},
+     *     leave: array<string, mixed>,
+     *     recentLeave: list<array<string, mixed>>,
+     *     mixEmpty: string,
+     *     trendEmpty: string,
+     *     filtered: bool
+     * }
+     */
+    public static function dashboardFilterPayload(int $employeeId, mixed $from = null, mixed $to = null): array
+    {
+        $filtered = $from !== null && $to !== null && $from !== '' && $to !== '';
+        $leaveYear = $filtered
+            ? (int) Carbon::parse((string) $to)->year
+            : (int) now()->year;
+
+        return [
+            'mix' => self::attendanceMixLast30Days($employeeId, $from, $to),
+            'trend' => self::attendanceTrendLast14Days($employeeId, $from, $to),
+            'leave' => self::leaveBalanceChartData($employeeId, $leaveYear),
+            'recentLeave' => self::recentLeaveRows($employeeId, 6, $from, $to),
+            'mixEmpty' => $filtered
+                ? __('No attendance records in the selected period.')
+                : __('No attendance records in the last 30 days.'),
+            'trendEmpty' => $filtered
+                ? __('No attendance trend data for the selected period.')
+                : __('No attendance trend data available.'),
+            'filtered' => $filtered,
+        ];
+    }
+
+    /**
+     * Donut chart: attendance status mix (default last 30 calendar days).
+     *
+     * @return array{labels: list<string>, series: list<int>, colors: list<string>, total: int}
+     */
+    public static function attendanceMixLast30Days(int $employeeId, mixed $from = null, mixed $to = null): array
+    {
+        [$start, $end] = self::periodBounds($from, $to, 29);
+
+        $logs = HrmsAttendance::query()
+            ->with('attendanceType')
+            ->where('employeeId', $employeeId)
+            ->whereBetween('attendanceDate', [$start->toDateString(), $end->toDateString()])
+            ->get();
+
+        $buckets = [
+            'present' => ['label' => __('Present'), 'count' => 0, 'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::PRESENT)],
+            'late' => ['label' => __('Late'), 'count' => 0, 'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::LATE)],
+            'absent' => ['label' => __('Absent'), 'count' => 0, 'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::ABSENT)],
+            'other' => ['label' => __('Other'), 'count' => 0, 'color' => '#64748b'],
+        ];
+
+        foreach ($logs as $row) {
+            $code = self::attendanceCode($row);
+            if ($code === HrmsAttendanceType::CODE_PRESENT) {
+                $buckets['present']['count']++;
+            } elseif ($code === HrmsAttendanceType::CODE_LATE) {
+                $buckets['late']['count']++;
+            } elseif ($code === HrmsAttendanceType::CODE_ABSENT) {
+                $buckets['absent']['count']++;
+            } else {
+                $buckets['other']['count']++;
+            }
+        }
+
+        $labels = [];
+        $series = [];
+        $colors = [];
+        foreach ($buckets as $bucket) {
+            if ($bucket['count'] <= 0) {
+                continue;
+            }
+            $labels[] = $bucket['label'];
+            $series[] = $bucket['count'];
+            $colors[] = $bucket['color'];
+        }
+
+        return [
+            'labels' => $labels,
+            'series' => $series,
+            'colors' => $colors,
+            'total' => $logs->count(),
+        ];
+    }
+
+    /**
+     * Stacked attendance trend (default last 14 days). Longer ranges roll up by week/month.
+     *
+     * @return array{labels: list<string>, series: list<array{name: string, data: list<int>, color: string}>, binary: bool}
+     */
+    public static function attendanceTrendLast14Days(int $employeeId, mixed $from = null, mixed $to = null): array
+    {
+        [$start, $end] = self::periodBounds($from, $to, 13);
+        $days = (int) $start->diffInDays($end) + 1;
+
+        $logs = HrmsAttendance::query()
+            ->with('attendanceType')
+            ->where('employeeId', $employeeId)
+            ->whereBetween('attendanceDate', [$start->toDateString(), $end->toDateString()])
+            ->get();
+
+        if ($days <= 45) {
+            $keyed = $logs->keyBy(fn (HrmsAttendance $a): string => $a->attendanceDate?->format('Y-m-d') ?? '');
+            $labels = [];
+            $present = [];
+            $late = [];
+            $absent = [];
+            $cursor = $start->copy();
+            while ($cursor->lte($end)) {
+                $key = $cursor->format('Y-m-d');
+                $labels[] = $cursor->format('M j');
+                $row = $keyed->get($key);
+                $code = $row ? self::attendanceCode($row) : '';
+                $present[] = $code === HrmsAttendanceType::CODE_PRESENT ? 1 : 0;
+                $late[] = $code === HrmsAttendanceType::CODE_LATE ? 1 : 0;
+                $absent[] = $code === HrmsAttendanceType::CODE_ABSENT ? 1 : 0;
+                $cursor->addDay();
+            }
+
+            return self::trendSeries($labels, $present, $late, $absent, true);
+        }
+
+        $buckets = [];
+        if ($days <= 180) {
+            $cursor = $start->copy();
+            while ($cursor->lte($end)) {
+                $bucketEnd = $cursor->copy()->addDays(6)->min($end);
+                $buckets[] = [
+                    'label' => $cursor->format('M j'),
+                    'from' => $cursor->toDateString(),
+                    'to' => $bucketEnd->toDateString(),
+                ];
+                $cursor = $bucketEnd->copy()->addDay();
+            }
+        } else {
+            $cursor = $start->copy()->startOfMonth();
+            if ($cursor->lt($start)) {
+                $cursor = $start->copy();
+            }
+            while ($cursor->lte($end)) {
+                $bucketEnd = $cursor->copy()->endOfMonth()->min($end);
+                $buckets[] = [
+                    'label' => $cursor->format('M Y'),
+                    'from' => $cursor->toDateString(),
+                    'to' => $bucketEnd->toDateString(),
+                ];
+                $cursor = $bucketEnd->copy()->addDay();
+            }
+        }
+
+        $labels = [];
+        $present = [];
+        $late = [];
+        $absent = [];
+        foreach ($buckets as $bucket) {
+            $labels[] = $bucket['label'];
+            $presentN = 0;
+            $lateN = 0;
+            $absentN = 0;
+            foreach ($logs as $row) {
+                $d = $row->attendanceDate?->format('Y-m-d');
+                if ($d === null || $d < $bucket['from'] || $d > $bucket['to']) {
+                    continue;
+                }
+                $code = self::attendanceCode($row);
+                if ($code === HrmsAttendanceType::CODE_PRESENT) {
+                    $presentN++;
+                } elseif ($code === HrmsAttendanceType::CODE_LATE) {
+                    $lateN++;
+                } elseif ($code === HrmsAttendanceType::CODE_ABSENT) {
+                    $absentN++;
+                }
+            }
+            $present[] = $presentN;
+            $late[] = $lateN;
+            $absent[] = $absentN;
+        }
+
+        return self::trendSeries($labels, $present, $late, $absent, false);
+    }
+
+    /**
+     * @param  list<string>  $labels
+     * @param  list<int>  $present
+     * @param  list<int>  $late
+     * @param  list<int>  $absent
+     * @return array{labels: list<string>, series: list<array{name: string, data: list<int>, color: string}>, binary: bool}
+     */
+    private static function trendSeries(array $labels, array $present, array $late, array $absent, bool $binary): array
+    {
+        return [
+            'labels' => $labels,
+            'binary' => $binary,
+            'series' => [
+                [
+                    'name' => __('Present'),
+                    'data' => $present,
+                    'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::PRESENT),
+                ],
+                [
+                    'name' => __('Late'),
+                    'data' => $late,
+                    'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::LATE),
+                ],
+                [
+                    'name' => __('Absent'),
+                    'data' => $absent,
+                    'color' => HrmsAttendanceStatuses::chartColorFor(HrmsAttendanceStatuses::ABSENT),
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private static function periodBounds(mixed $from, mixed $to, int $defaultLookbackDays): array
+    {
+        $end = self::coercePeriodDay($to) ?? now()->startOfDay();
+        $start = self::coercePeriodDay($from) ?? $end->copy()->subDays($defaultLookbackDays);
+        if ($start->gt($end)) {
+            [$start, $end] = [$end->copy(), $start->copy()];
+        }
+
+        return [$start->startOfDay(), $end->startOfDay()];
+    }
+
+    private static function coercePeriodDay(mixed $value): ?Carbon
+    {
+        if ($value instanceof Carbon) {
+            return $value->copy()->startOfDay();
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return Carbon::instance($value)->startOfDay();
+        }
+
+        if (is_string($value) && trim($value) !== '') {
+            try {
+                return Carbon::parse($value)->startOfDay();
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Leave remaining vs used for vertical stacked bars + SUMMARY totals
+     * (registry Integrated Assessment Overview pattern).
+     *
+     * @return array{
+     *     labels: list<string>,
+     *     fullNames: list<string>,
+     *     remaining: list<int>,
+     *     used: list<int>,
+     *     colors: list<string>,
+     *     totals: array{remaining: int, used: int}
+     * }
+     */
+    public static function leaveBalanceChartData(int $employeeId, ?int $year = null): array
+    {
+        $year ??= (int) now()->year;
+        app(HrmsLeaveBalanceService::class)->ensureBalancesForEmployeeYear($employeeId, $year);
+
+        $palette = ['#4B62BE', '#22c55e', '#f59e0b', '#ef4444', '#14b8a6', '#8b5cf6'];
+        $labels = [];
+        $fullNames = [];
+        $remaining = [];
+        $used = [];
+        $colors = [];
+
+        $rows = HrmsLeaveBalance::query()
+            ->where('employeeId', $employeeId)
+            ->where('year', $year)
+            ->with('leaveType')
+            ->orderBy('leaveTypeId')
+            ->get();
+
+        foreach ($rows as $index => $balance) {
+            $total = (int) $balance->totalDays;
+            $usedDays = (int) $balance->usedDays;
+            $remain = $balance->remainingDays !== null
+                ? (int) $balance->remainingDays
+                : max(0, $total - $usedDays);
+
+            $type = $balance->leaveType;
+            $fullName = (string) ($type?->name ?? '—');
+            $labels[] = HrmsLeaveNature::chartShortLabel($type);
+            $fullNames[] = $fullName !== '' ? $fullName : '—';
+            $remaining[] = $remain;
+            $used[] = $usedDays;
+            $colors[] = $palette[$index % count($palette)];
+        }
+
+        return [
+            'labels' => $labels,
+            'fullNames' => $fullNames,
+            'remaining' => $remaining,
+            'used' => $used,
+            'colors' => $colors,
+            'totals' => [
+                'remaining' => (int) array_sum($remaining),
+                'used' => (int) array_sum($used),
+            ],
+        ];
+    }
+
     public static function dashboardMetrics(int $employeeId): array
     {
         $today = now()->toDateString();
@@ -156,11 +470,21 @@ final class HrmsEss
     /**
      * @return list<array<string, mixed>>
      */
-    public static function recentLeaveRows(int $employeeId, int $limit = 4): array
+    public static function recentLeaveRows(int $employeeId, int $limit = 4, mixed $from = null, mixed $to = null): array
     {
-        return HrmsLeaveRequest::query()
+        $query = HrmsLeaveRequest::query()
             ->where('employeeId', $employeeId)
-            ->with('leaveType')
+            ->with('leaveType');
+
+        $start = self::coercePeriodDay($from);
+        $end = self::coercePeriodDay($to);
+        if ($start && $end) {
+            $query
+                ->whereDate('endDate', '>=', $start->toDateString())
+                ->whereDate('startDate', '<=', $end->toDateString());
+        }
+
+        return $query
             ->orderByDesc('startDate')
             ->limit($limit)
             ->get()

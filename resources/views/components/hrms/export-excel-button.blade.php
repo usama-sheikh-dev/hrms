@@ -3,6 +3,7 @@
     'target' => 'exportCsv',
     'label' => null,
     'loadingLabel' => null,
+    'icon' => 'ri-file-excel-2-line',
 ])
 
 @php
@@ -20,7 +21,7 @@
             'ti-btn ti-btn-outline-primary btn-wave shrink-0 whitespace-nowrap inline-flex items-center justify-center',
         ]) }}
     >
-        <i class="ri-file-excel-2-line me-1" wire:loading.remove wire:target="{{ $target }}"></i>
+        <i class="{{ $icon }} me-1" wire:loading.remove wire:target="{{ $target }}"></i>
         <i class="ri-loader-4-line animate-spin me-1" wire:loading wire:target="{{ $target }}"></i>
         <span wire:loading.remove wire:target="{{ $target }}">{{ $label }}</span>
         <span wire:loading wire:target="{{ $target }}">{{ $loadingLabel }}</span>

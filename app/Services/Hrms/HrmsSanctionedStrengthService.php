@@ -49,13 +49,22 @@ final class HrmsSanctionedStrengthService
      */
     public static function dataset(): array
     {
+        // One build per HTTP request (Dashboard page + Blade both call this).
+        return once(static fn (): array => self::buildDataset());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function buildDataset(): array
+    {
         if (! self::isDatabaseReady()) {
             return self::withEmployeeOccupancyOnGrandTotal(HrmsSanctionedStrengthDataCheck::staticDataset());
         }
 
         $catalog = HrmsSanctionedStrengthDataCheck::staticDataset();
         $postsBySerial = self::loadCadrePostsBySerial();
-        $employees = self::preloadActiveEmployeesForCadre();
+        $employeeCounts = self::preloadActiveEmployeeCountBuckets();
         $rows = [];
 
         foreach ($catalog['rows'] as $catalogRow) {
@@ -70,7 +79,7 @@ final class HrmsSanctionedStrengthService
                     $postName,
                     $sanctioned,
                     $postsBySerial[$serial] ?? [],
-                    $employees,
+                    $employeeCounts,
                 );
 
                 $merged = array_merge($catalogRow, $live);
@@ -222,50 +231,156 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
-     * Active employees once for in-memory cadre matching (avoids N+1 counts).
+     * SQL-aggregated active headcounts for cadre matching (avoids loading every employee).
      *
-     * @return list<object{
-     *     id: int,
-     *     designationId: int|null,
-     *     designation_name: string|null,
-     *     position: string|null,
-     *     type_code: string|null
-     * }>
+     * Buckets mirror the previous per-employee OR match:
+     * designationId in post designations OR designation name equals post name
+     * (name-only rows exclude designationIds already counted).
+     *
+     * @return array{
+     *     hasTypes: bool,
+     *     hasDesignations: bool,
+     *     hasPosition: bool,
+     *     byDesignationId: array<int, array{regular: int, deputation: int}>,
+     *     byDesignationName: array<string, array{regular: int, deputation: int}>,
+     *     byPosition: array<string, array{regular: int, deputation: int}>,
+     *     nameRows: list<array{designationId: int, name: string, regular: int, deputation: int}>
+     * }
      */
-    private static function preloadActiveEmployeesForCadre(): array
+    private static function preloadActiveEmployeeCountBuckets(): array
     {
+        $empty = [
+            'hasTypes' => false,
+            'hasDesignations' => false,
+            'hasPosition' => false,
+            'byDesignationId' => [],
+            'byDesignationName' => [],
+            'byPosition' => [],
+            'nameRows' => [],
+        ];
+
         if (! self::tableExists('hrms_employees')) {
-            return [];
+            return $empty;
         }
 
         $hasTypes = self::tableExists('hrms_employee_types') && method_exists(HrmsEmployee::class, 'employeeType');
         $hasDesignations = self::tableExists('hrms_designations') && method_exists(HrmsEmployee::class, 'designation');
         $hasPosition = self::columnExists('hrms_employees', 'position');
 
-        $query = HrmsEmployee::query()
-            ->from('hrms_employees')
-            ->where('hrms_employees.isActive', true)
-            ->where('hrms_employees.status', 'active')
-            ->select(['hrms_employees.id', 'hrms_employees.designationId']);
+        $query = DB::table('hrms_employees as e')
+            ->where('e.isActive', true)
+            ->where('e.status', 'active');
+
+        $select = ['e.designationId'];
+        $groupBy = ['e.designationId'];
+
+        if ($hasDesignations) {
+            $query->leftJoin('hrms_designations as d', 'd.id', '=', 'e.designationId');
+            $select[] = 'd.name as designation_name';
+            $groupBy[] = 'd.name';
+        }
 
         if ($hasPosition) {
-            $query->addSelect('hrms_employees.position');
-        }
-        if ($hasDesignations) {
-            $query->leftJoin('hrms_designations', 'hrms_designations.id', '=', 'hrms_employees.designationId')
-                ->addSelect('hrms_designations.name as designation_name');
-        }
-        if ($hasTypes) {
-            $query->leftJoin('hrms_employee_types', 'hrms_employee_types.id', '=', 'hrms_employees.employeeTypeId')
-                ->addSelect('hrms_employee_types.code as type_code');
+            $select[] = 'e.position';
+            $groupBy[] = 'e.position';
         }
 
-        return $query->get()->all();
+        if ($hasTypes) {
+            $query->leftJoin('hrms_employee_types as t', 't.id', '=', 'e.employeeTypeId');
+            $select[] = 't.code as type_code';
+            $groupBy[] = 't.code';
+        }
+
+        $select[] = DB::raw('COUNT(*) as cnt');
+        $rows = $query->select($select)->groupBy($groupBy)->get();
+
+        $byDesignationId = [];
+        $byDesignationName = [];
+        $byPosition = [];
+        /** @var array<string, array{designationId: int, name: string, regular: int, deputation: int}> */
+        $nameRowIndex = [];
+
+        foreach ($rows as $row) {
+            $designationId = (int) ($row->designationId ?? 0);
+            $name = trim((string) ($row->designation_name ?? ''));
+            $position = trim((string) ($row->position ?? ''));
+            $cnt = (int) ($row->cnt ?? 0);
+
+            if ($cnt <= 0) {
+                continue;
+            }
+
+            if ($hasTypes) {
+                $typeCode = (string) ($row->type_code ?? '');
+                $regular = $typeCode === HrmsEmployeeTypeCatalog::CODE_REGULAR ? $cnt : 0;
+                $deputation = $typeCode === HrmsEmployeeTypeCatalog::CODE_DEPUTATION ? $cnt : 0;
+                if ($regular === 0 && $deputation === 0) {
+                    continue;
+                }
+            } else {
+                $regular = $cnt;
+                $deputation = 0;
+            }
+
+            if ($designationId > 0) {
+                if (! isset($byDesignationId[$designationId])) {
+                    $byDesignationId[$designationId] = ['regular' => 0, 'deputation' => 0];
+                }
+                $byDesignationId[$designationId]['regular'] += $regular;
+                $byDesignationId[$designationId]['deputation'] += $deputation;
+            }
+
+            if ($hasDesignations && $name !== '') {
+                if (! isset($byDesignationName[$name])) {
+                    $byDesignationName[$name] = ['regular' => 0, 'deputation' => 0];
+                }
+                $byDesignationName[$name]['regular'] += $regular;
+                $byDesignationName[$name]['deputation'] += $deputation;
+
+                $nameKey = $name."\0".$designationId;
+                if (! isset($nameRowIndex[$nameKey])) {
+                    $nameRowIndex[$nameKey] = [
+                        'designationId' => $designationId,
+                        'name' => $name,
+                        'regular' => 0,
+                        'deputation' => 0,
+                    ];
+                }
+                $nameRowIndex[$nameKey]['regular'] += $regular;
+                $nameRowIndex[$nameKey]['deputation'] += $deputation;
+            }
+
+            if ($hasPosition && $position !== '') {
+                if (! isset($byPosition[$position])) {
+                    $byPosition[$position] = ['regular' => 0, 'deputation' => 0];
+                }
+                $byPosition[$position]['regular'] += $regular;
+                $byPosition[$position]['deputation'] += $deputation;
+            }
+        }
+
+        return [
+            'hasTypes' => $hasTypes,
+            'hasDesignations' => $hasDesignations,
+            'hasPosition' => $hasPosition,
+            'byDesignationId' => $byDesignationId,
+            'byDesignationName' => $byDesignationName,
+            'byPosition' => $byPosition,
+            'nameRows' => array_values($nameRowIndex),
+        ];
     }
 
     /**
      * @param  list<object>  $posts
-     * @param  list<object>  $employees
+     * @param  array{
+     *     hasTypes: bool,
+     *     hasDesignations: bool,
+     *     hasPosition: bool,
+     *     byDesignationId: array<int, array{regular: int, deputation: int}>,
+     *     byDesignationName: array<string, array{regular: int, deputation: int}>,
+     *     byPosition: array<string, array{regular: int, deputation: int}>,
+     *     nameRows: list<array{designationId: int, name: string, regular: int, deputation: int}>
+     * }  $employeeCounts
      * @return array{
      *     sanctioned: int,
      *     regular: int,
@@ -281,7 +396,7 @@ final class HrmsSanctionedStrengthService
         string $postName,
         int $catalogSanctioned,
         array $posts,
-        array $employees,
+        array $employeeCounts,
     ): array {
         $sanctioned = $posts !== [] ? count($posts) : max(0, $catalogSanctioned);
         $designationIds = [];
@@ -298,40 +413,43 @@ final class HrmsSanctionedStrengthService
             }
         }
 
-        $hasTypes = self::tableExists('hrms_employee_types');
-        $hasDesignations = self::tableExists('hrms_designations');
-        $hasPosition = self::columnExists('hrms_employees', 'position');
+        $hasDesignations = (bool) ($employeeCounts['hasDesignations'] ?? false);
+        $hasPosition = (bool) ($employeeCounts['hasPosition'] ?? false);
         $postName = trim($postName);
 
         $regular = 0;
         $deputation = 0;
 
-        foreach ($employees as $employee) {
-            $designationId = (int) ($employee->designationId ?? 0);
-            $matched = $designationIds !== [] && isset($designationIds[$designationId]);
-
-            if (! $matched && $postName !== '' && $hasDesignations) {
-                $matched = trim((string) ($employee->designation_name ?? '')) === $postName;
-            }
-
-            if (! $matched && $postName !== '' && $designationIds === [] && ! $hasDesignations && $hasPosition) {
-                $matched = trim((string) ($employee->position ?? '')) === $postName;
-            }
-
-            if (! $matched) {
+        foreach (array_keys($designationIds) as $designationId) {
+            $bucket = $employeeCounts['byDesignationId'][$designationId] ?? null;
+            if ($bucket === null) {
                 continue;
             }
+            $regular += (int) $bucket['regular'];
+            $deputation += (int) $bucket['deputation'];
+        }
 
-            if (! $hasTypes) {
-                $regular++;
-                continue;
+        // Name match for employees whose designationId is not already in the post's designation set
+        // (same OR semantics as the previous per-employee loop — each employee counted once).
+        if ($postName !== '' && $hasDesignations) {
+            foreach ($employeeCounts['nameRows'] as $nameRow) {
+                if (($nameRow['name'] ?? '') !== $postName) {
+                    continue;
+                }
+                $rowDesignationId = (int) ($nameRow['designationId'] ?? 0);
+                if ($rowDesignationId > 0 && isset($designationIds[$rowDesignationId])) {
+                    continue;
+                }
+                $regular += (int) ($nameRow['regular'] ?? 0);
+                $deputation += (int) ($nameRow['deputation'] ?? 0);
             }
+        }
 
-            $typeCode = (string) ($employee->type_code ?? '');
-            if ($typeCode === HrmsEmployeeTypeCatalog::CODE_REGULAR) {
-                $regular++;
-            } elseif ($typeCode === HrmsEmployeeTypeCatalog::CODE_DEPUTATION) {
-                $deputation++;
+        if ($postName !== '' && $designationIds === [] && ! $hasDesignations && $hasPosition) {
+            $bucket = $employeeCounts['byPosition'][$postName] ?? null;
+            if ($bucket !== null) {
+                $regular += (int) $bucket['regular'];
+                $deputation += (int) $bucket['deputation'];
             }
         }
 

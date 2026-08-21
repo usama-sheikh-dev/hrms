@@ -144,9 +144,7 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-position-project-row-{{ $project->id }}"
-                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer"
-                                                onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
-                                                style="cursor: pointer;"
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $project->code ?: '—' }}</div>

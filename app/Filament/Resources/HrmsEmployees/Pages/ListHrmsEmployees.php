@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeProfileDownload;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use Livewire\WithFileUploads;
@@ -32,6 +33,7 @@ class ListHrmsEmployees extends ListRecords
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeeActionModals;
     use ManagesHrmsEmployeePendingDocuments;
+    use ManagesHrmsEmployeeProfileDownload;
     use ManagesHrmsEmployeeServiceRecords;
     use WithFileUploads;
 

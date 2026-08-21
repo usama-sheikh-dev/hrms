@@ -11,11 +11,15 @@ use App\Models\HrmsLeaveRequest;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsLeaveNature;
+use App\Support\HrmsLeaveReportExportStatus;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsReportCatalog;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HrmsReportLeave extends Page
@@ -44,15 +48,22 @@ class HrmsReportLeave extends Page
 
     public function mount(): void
     {
-        $this->resetReportDateDefaults();
+        $this->reportDate = now()->format('d-m-Y');
+        $this->dateFrom = '';
+        $this->dateTo = '';
+    }
+
+    public function mountInteractsWithHrmsReportPage(): void
+    {
+        // Leave report must keep date filters blank by default.
+        $this->reportDate = now()->format('d-m-Y');
+        $this->dateFrom = '';
+        $this->dateTo = '';
     }
 
     public function hydrate(): void
     {
-        // Keep Date From / Date To filled after Livewire requests (never leave blank).
-        if (blank($this->dateFrom) || blank($this->dateTo)) {
-            $this->resetReportDateDefaults();
-        }
+        // Intentionally keep date filters blank unless user sets them.
     }
 
     public function getListBoxTitle(): string
@@ -104,23 +115,20 @@ class HrmsReportLeave extends Page
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
-        $this->resetReportDateDefaults();
+        $this->dateFrom = '';
+        $this->dateTo = '';
         $this->dispatchFiltersReset();
     }
 
     public function hasLeaveReportFiltersActive(): bool
     {
-        $today = now();
-        $defaultFrom = $today->copy()->startOfMonth()->format('d-m-Y');
-        $defaultTo = $today->format('d-m-Y');
-
         return filled($this->tableSearch)
             || filled($this->statusFilter)
             || filled($this->employeeTypeFilter)
             || filled($this->leaveTypeFilter)
             || filled($this->sortColumn)
-            || $this->dateFrom !== $defaultFrom
-            || $this->dateTo !== $defaultTo;
+            || filled($this->dateFrom)
+            || filled($this->dateTo);
     }
 
     protected function scopedLeaveQuery()
@@ -139,12 +147,18 @@ class HrmsReportLeave extends Page
             // Leave reports: AD portals see all employment types (module owned by AD-II).
         }
 
-        $from = $this->resolvedDateFromYmd();
-        $to = $this->resolvedDateToYmd();
-        $query->where(function ($q) use ($from, $to): void {
-            $q->whereDate('startDate', '<=', $to)
-                ->whereDate('endDate', '>=', $from);
-        });
+        $from = $this->formatDateForQuery($this->dateFrom);
+        $to = $this->formatDateForQuery($this->dateTo);
+        if ($from !== null && $to !== null) {
+            $query->where(function ($q) use ($from, $to): void {
+                $q->whereDate('startDate', '<=', $to)
+                    ->whereDate('endDate', '>=', $from);
+            });
+        } elseif ($from !== null) {
+            $query->whereDate('endDate', '>=', $from);
+        } elseif ($to !== null) {
+            $query->whereDate('startDate', '<=', $to);
+        }
 
         if ($this->leaveTypeFilter !== '') {
             $query->where('leaveTypeId', (int) $this->leaveTypeFilter);
@@ -204,6 +218,99 @@ class HrmsReportLeave extends Page
 
     public function exportCsv(): StreamedResponse
     {
+        abort_unless(Hrms::canDownloadGeneratedExports(), 403);
+
+        $payload = $this->leaveExportPayload();
+
+        return $this->downloadCsv(
+            'leave-report-'.now()->format('Y-m-d').'.csv',
+            $payload['headers'],
+            $payload['rows'],
+        );
+    }
+
+    public function exportPdf(): StreamedResponse
+    {
+        abort_unless(Hrms::canDownloadGeneratedExports(), 403);
+
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(120);
+
+        $payload = $this->leaveExportPayload();
+        $pdf = Pdf::loadView(
+            'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+            $this->leaveExportDocumentData($payload, 'pdf'),
+        )->setPaper('a4', 'landscape');
+
+        $filename = 'leave-report-'.now()->format('Y-m-d').'.pdf';
+
+        return response()->streamDownload(
+            static function () use ($pdf): void {
+                echo $pdf->output();
+            },
+            $filename,
+            ['Content-Type' => 'application/pdf'],
+        );
+    }
+
+    public function printReport(): void
+    {
+        abort_unless(Hrms::canDownloadGeneratedExports(), 403);
+
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            abort(403);
+        }
+
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(120);
+
+        $payload = $this->leaveExportPayload();
+        $filename = 'leave-report-'.now()->format('Y-m-d').'.html';
+        $storedPath = 'hrms-leave-report-exports/'.$userId.'-print-'.uniqid('', true).'.html';
+        $absolutePath = Storage::disk('local')->path($storedPath);
+        $directory = dirname($absolutePath);
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        try {
+            $html = view(
+                'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+                $this->leaveExportDocumentData($payload, 'print'),
+            )->render();
+            file_put_contents($absolutePath, $html);
+        } catch (\Throwable $e) {
+            report($e);
+            Storage::disk('local')->delete($storedPath);
+            Notification::make()
+                ->title(__('Unable to prepare the print view. Please try again.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $token = bin2hex(random_bytes(16));
+        HrmsLeaveReportExportStatus::putDownload(
+            $userId,
+            $token,
+            $storedPath,
+            $filename,
+            HrmsLeaveReportExportStatus::FORMAT_PRINT,
+        );
+
+        $url = route('hrms.leave-report.export.download', ['token' => $token]);
+        $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
+    }
+
+    /**
+     * Filtered leave rows for Excel / PDF / Print (same scope as the on-screen table).
+     *
+     * @return array{headers: list<string>, rows: list<list<string>>}
+     */
+    protected function leaveExportPayload(): array
+    {
         $rows = $this->scopedLeaveQuery()
             ->orderByDesc('startDate')
             ->orderByDesc('id')
@@ -213,10 +320,10 @@ class HrmsReportLeave extends Page
         $csvRows = [];
         foreach ($rows as $leave) {
             $csvRows[] = [
-                $leave->employee?->full_name ?? '',
-                $leave->employee?->employeeCode ?? '',
-                $leave->employee?->employeeType?->name ?? '',
-                $leave->leaveType?->name ?? '',
+                (string) ($leave->employee?->full_name ?? ''),
+                (string) ($leave->employee?->employeeCode ?? ''),
+                (string) ($leave->employee?->employeeType?->name ?? ''),
+                (string) HrmsLeaveNature::typeNameForLeaveRequest($leave),
                 $leave->startDate?->format('Y-m-d') ?? '',
                 $leave->endDate?->format('Y-m-d') ?? '',
                 (string) ($leave->totalDays ?? ''),
@@ -225,21 +332,36 @@ class HrmsReportLeave extends Page
             ];
         }
 
-        return $this->downloadCsv(
-            'leave-report-'.now()->format('Y-m-d').'.csv',
-            [
-                'Employee',
-                'Code',
-                'Employment type',
-                'Leave type',
-                'Start date',
-                'End date',
-                'Days',
-                'Status',
-                'Reason',
+        return [
+            'headers' => [
+                __('Employee'),
+                __('Code'),
+                __('Employment type'),
+                __('Leave type'),
+                __('Start date'),
+                __('End date'),
+                __('Days'),
+                __('Status'),
+                __('Reason'),
             ],
-            $csvRows,
-        );
+            'rows' => $csvRows,
+        ];
+    }
+
+    /**
+     * @param  array{headers: list<string>, rows: list<list<string>>}  $payload
+     * @return array<string, mixed>
+     */
+    protected function leaveExportDocumentData(array $payload, string $mode): array
+    {
+        return [
+            'title' => __('Leave Reports'),
+            'generatedAt' => now()->format('d-m-Y H:i:s'),
+            'headers' => $payload['headers'],
+            'rows' => $payload['rows'],
+            'mode' => $mode,
+            'emptyMessage' => __('No leave records for the selected filters.'),
+        ];
     }
 
     /**

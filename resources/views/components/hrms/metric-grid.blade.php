@@ -9,9 +9,11 @@
 ])
 
 @if($variant === 'ref')
-    <section {{ $attributes->class(['hrms-metric-grid-section', 'hrms-metric-grid-section--ref', 'mb-6']) }}>
+    <section {{ $attributes->class(['hrms-metric-grid-section', 'hrms-metric-grid-section--ref', 'dashboard-section', 'nvqf-ref-section', 'mb-6']) }}>
         <div class="dashboard-section-header mb-3">
-            <h3 class="dashboard-section-title mb-0">{{ $title }}</h3>
+            <h3 class="dashboard-section-title font-semibold text-lg text-defaulttextcolor dark:text-defaulttextcolor/90 flex items-center gap-2 mb-0">
+                {{ $title }}
+            </h3>
         </div>
         <div class="hrms-metric-grid__cards grid grid-cols-12 gap-x-6 gap-y-4 items-start">
             {{ $slot }}

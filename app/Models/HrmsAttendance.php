@@ -69,4 +69,35 @@ class HrmsAttendance extends Model
 
         return (string) ($this->attendanceType()->value('name') ?? '—');
     }
+
+    /** Sheet designation with live employee fallback for older rows. */
+    public function displayDesignation(): string
+    {
+        return \App\Support\HrmsAttendancePlacement::designationLabel(
+            $this->employee,
+            $this->employeeTitle,
+        );
+    }
+
+    /** Sheet wing/placement with live employee fallback for older rows. */
+    public function displayWing(): string
+    {
+        $wing = trim((string) ($this->wing ?? ''));
+        if ($wing !== '') {
+            return $wing;
+        }
+
+        $employee = $this->employee;
+        if (! $employee && filled($this->employeeName)) {
+            $matches = \App\Models\HrmsEmployee::query()
+                ->where('fullName', trim((string) $this->employeeName))
+                ->limit(2)
+                ->get();
+            if ($matches->count() === 1) {
+                $employee = $matches->first();
+            }
+        }
+
+        return \App\Support\HrmsAttendancePlacement::wingLabel($employee);
+    }
 }

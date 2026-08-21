@@ -472,6 +472,21 @@ $nvqf-sidebar-content-transition: margin-inline-start 0.28s cubic-bezier(0.4, 0,
     opacity: 1 !important;
   }
 
+  .nvqf-sidebar-profile-menu .nvqf-profile-menu-name,
+  .nvqf-sidebar-profile-menu .nvqf-profile-menu-email,
+  .header-profile-dropdown .nvqf-profile-menu-name,
+  .header-profile-dropdown .nvqf-profile-menu-email {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.35;
+    text-align: center;
+  }
+
   .sidebar-footer.nvqf-sidebar-footer-row {
     overflow: visible !important;
   }

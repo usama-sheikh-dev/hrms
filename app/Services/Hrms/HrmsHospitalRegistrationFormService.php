@@ -87,7 +87,7 @@ final class HrmsHospitalRegistrationFormService
             'cnic' => trim((string) ($employee->cnic ?: '')),
             'presentAddress' => trim((string) ($employee->address ?: $employee->permanentAddress ?: '')),
             'familyMembers' => $familyMembers,
-            'issuedAtLabel' => now()->format('F, Y'),
+            'issuedAtLabel' => now()->format('j F, Y'),
             'emblemPath' => public_path('images/hrms/pakistan-emblem.jpeg'),
             'logoPath' => public_path('images/hrms/navttc-logo.jpeg'),
             'emblemUrl' => asset('images/hrms/pakistan-emblem.jpeg'),

@@ -64,6 +64,28 @@ class HrmsEmployeeAppointmentPeriod extends Model
         return $context[$key] ?? $default;
     }
 
+    /**
+     * Initial appointment term written on create / type change — not an Extension action.
+     */
+    public function isInitialTerm(): bool
+    {
+        $source = $this->contextValue('source');
+
+        if (is_string($source) && in_array($source, ['initial_term', 'employment_type_change'], true)) {
+            return true;
+        }
+
+        return blank($this->extensionFrom) && blank($this->extensionTo);
+    }
+
+    /**
+     * Rows created via Actions → Extension (or any period with extension dates).
+     */
+    public function isExtensionRecord(): bool
+    {
+        return ! $this->isInitialTerm();
+    }
+
     public function getDirectionAttribute(): ?string
     {
         $value = $this->contextValue('direction');

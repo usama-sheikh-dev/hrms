@@ -24,8 +24,8 @@
                         </div>
                         <div class="box-body">
                             <div class="grid grid-cols-12 gap-4">
-                                <x-hrms.detail-field :label="__('Code')" :value="$project->code" />
                                 <x-hrms.detail-field :label="__('Name')" :value="$project->name" />
+                                <x-hrms.detail-field :label="__('Code')" :value="$project->code" />
                                 <x-hrms.detail-field :label="__('Status')">
                                     @if($project->status === 'active')
                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>

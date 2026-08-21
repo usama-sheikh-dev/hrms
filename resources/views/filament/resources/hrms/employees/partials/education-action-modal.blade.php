@@ -1,6 +1,7 @@
 @php
     $qualificationValue = $this->educationForm['qualificationId'] ?? null;
-    $qualificationOptions = $this->qualificationOptions ?: $this->qualificationOptionsForSelect();
+    // Prefer cached options from initializeEducationForm — avoid DB on every remorph.
+    $qualificationOptions = $this->qualificationOptions ?: [];
     $epoch = (int) ($this->educationFormEpoch ?? 0);
     $isEditing = filled($this->editingEducationId ?? null);
     $inline = $inline ?? false;
@@ -70,29 +71,10 @@
     @unless($inline)
         <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
     @endunless
-    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveEducationAction" wire:loading.attr="disabled">
-        {{ $isEditing ? __('Update education') : __('Save education') }}
-    </button>
+    <x-reusable-livewire-save-button
+        wireTarget="saveEducationAction"
+        :text="__('Save record')"
+        :loadingText="__('Saving...')"
+        icon="ri-save-line"
+    />
 </div>
-
-@php
-    $educationEmployee = null;
-    if (method_exists($this, 'getRecord')) {
-        $educationEmployee = $this->getRecord();
-    }
-    if (! $educationEmployee && filled($this->actionEmployeeId ?? null)) {
-        $educationEmployee = \App\Models\HrmsEmployee::query()
-            ->with(['educations.qualification', 'hrQualification'])
-            ->find((int) $this->actionEmployeeId);
-    }
-    if ($educationEmployee && ! $educationEmployee->relationLoaded('educations')) {
-        $educationEmployee->load(['educations.qualification', 'hrQualification']);
-    }
-@endphp
-
-@if($educationEmployee)
-    <div class="mt-6 pt-4 border-t border-slate-200" wire:key="education-history-{{ $epoch }}-{{ $educationEmployee->educations->count() }}">
-        <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Saved education') }}</h4>
-        <x-hrms.employee-education-records :employee="$educationEmployee" />
-    </div>
-@endif

@@ -1,4 +1,4 @@
-{{-- Attendance list filters — reusable filter components; date/status/search one row, export under search --}}
+{{-- Attendance list filters — 2 items per row; search on bottom (same as Attendance / Leave Reports) --}}
 @php
     use App\Filament\Resources\HrmsAttendances\Pages\ListHrmsAttendances;
     use App\Support\HrmsAttendanceTabs;
@@ -14,46 +14,123 @@
 @endphp
 
 <x-hrms.list-box-header :title="$boxTitle" layout="stacked-toolbar" class="overflow-visible hrms-attendance-list-filters">
-    <div class="hrms-attendance-list-filters__block w-full min-w-0 flex flex-col gap-1.5 overflow-visible">
-        {{-- Same row: left filters + search (reusable components) --}}
-        <div class="hrms-attendance-list-filters__row w-full min-w-0 flex flex-wrap items-center justify-between gap-2 overflow-visible">
-            <div class="hrms-attendance-list-filters__left flex flex-wrap items-center gap-2 shrink-0 overflow-visible">
-                @if($isDaily)
-                    <x-hrms.list-filter-single-date
-                        wireModel="reportDay"
-                        :label="__('Date')"
-                        maxDate="today"
-                    />
-                @elseif($isMonthly)
-                    <x-hrms.list-filter-date-range
-                        :fromMaxDate="$today"
-                        :toMaxDate="$today"
-                        :compact="true"
-                    />
-                @endif
+    <div class="hrms-attendance-list-filters__block w-full min-w-0 flex flex-col items-stretch overflow-visible">
+        @if($isMonthly)
+            <div class="hrms-attendance-list-filters__grid hrms-attendance-list-filters__monthly w-full min-w-0 max-w-full overflow-visible">
+                <div class="hrms-attendance-list-filters__row">
+                    <div class="hrms-attendance-list-filters__item">
+                        <x-hrms.list-filter-month
+                            wireModel="calendarMonth"
+                            :label="__('Month')"
+                            :maxMonth="substr($today, 0, 7)"
+                        />
+                    </div>
+                    <div class="hrms-attendance-list-filters__item">
+                        <x-hrms.list-filter-dropdown
+                            :options="$statusOptions"
+                            wireModel="statusFilter"
+                            :placeholder="__('All Status')"
+                            :searchPlaceholder="__('Search status...')"
+                            :compact="true"
+                            :fullWidth="true"
+                        />
+                    </div>
+                </div>
 
-                <x-hrms.list-filter-dropdown
-                    :options="$statusOptions"
-                    wireModel="statusFilter"
-                    :placeholder="__('All Status')"
-                    :searchPlaceholder="__('Search status...')"
-                    :compact="true"
-                    :narrow="true"
-                />
+                <div class="hrms-attendance-list-filters__row">
+                    <div class="hrms-attendance-list-filters__item">
+                        <label class="ti-form-label !mb-0 !text-xs text-textmuted block w-full text-start leading-tight">{{ __('Date From') }}</label>
+                        <div class="w-full min-w-0" wire:key="attendance-list-date-from">
+                            <x-reusable-date-picker
+                                id="attendance-list-date-from"
+                                wireModel="dateFrom"
+                                label=""
+                                placeholder="dd-mm-yyyy"
+                                :maxDate="'today'"
+                                :required="false"
+                                colSpan=""
+                                :wireLive="true"
+                            />
+                        </div>
+                    </div>
+                    <div class="hrms-attendance-list-filters__item">
+                        <label class="ti-form-label !mb-0 !text-xs text-textmuted block w-full text-start leading-tight">{{ __('Date To') }}</label>
+                        <div class="w-full min-w-0" wire:key="attendance-list-date-to">
+                            <x-reusable-date-picker
+                                id="attendance-list-date-to"
+                                wireModel="dateTo"
+                                label=""
+                                placeholder="dd-mm-yyyy"
+                                :maxDate="'today'"
+                                minDateWireModel="dateFrom"
+                                :required="false"
+                                colSpan=""
+                                :wireLive="true"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hrms-attendance-list-filters__row hrms-attendance-list-filters__row--bottom">
+                    <div class="hrms-attendance-list-filters__item hrms-attendance-list-filters__item--search">
+                        <div class="hrms-attendance-list-filters__search-row">
+                            <x-hrms.list-filter-search
+                                class="hrms-attendance-list-filters__search"
+                                :placeholder="__('Search name, designation, wing...')"
+                                wireModel="tableSearch"
+                                :compact="true"
+                            />
+                            <x-hrms.list-filter-reset :show="$showReset" />
+                        </div>
+                    </div>
+                    <div class="hrms-attendance-list-filters__item hrms-attendance-list-filters__item--actions">
+                        <div class="hrms-attendance-list-filters__actions-row">
+                            @include('filament.pages.hrms-reports.partials.attendance-report-export-buttons', ['showExport' => $showExport])
+                        </div>
+                    </div>
+                </div>
             </div>
+        @else
+            <div class="hrms-attendance-list-filters__grid hrms-attendance-list-filters__daily w-full min-w-0 max-w-full overflow-visible">
+                <div class="hrms-attendance-list-filters__row">
+                    <div class="hrms-attendance-list-filters__item">
+                        <x-hrms.list-filter-single-date
+                            class="!w-full !max-w-full !min-w-0 !shrink"
+                            wireModel="reportDay"
+                            :label="__('Date')"
+                            maxDate="today"
+                        />
+                    </div>
+                    <div class="hrms-attendance-list-filters__item">
+                        <x-hrms.list-filter-dropdown
+                            :options="$statusOptions"
+                            wireModel="statusFilter"
+                            :placeholder="__('All Status')"
+                            :searchPlaceholder="__('Search status...')"
+                            :compact="true"
+                            :fullWidth="true"
+                        />
+                    </div>
+                </div>
 
-            <x-hrms.list-filter-search
-                class="hrms-attendance-list-filters__search"
-                :placeholder="__('Search name, title, wing...')"
-                wireModel="tableSearch"
-                :compact="true"
-            />
-        </div>
-
-        @if($showReset || $showExport)
-            <div class="hrms-attendance-list-filters__actions inline-flex flex-nowrap items-center justify-end gap-2 w-full">
-                <x-hrms.list-filter-reset :show="$showReset" />
-                <x-hrms.export-excel-button :show="$showExport" class="hrms-list-filter-action-btn !w-auto" />
+                <div class="hrms-attendance-list-filters__row hrms-attendance-list-filters__row--bottom">
+                    <div class="hrms-attendance-list-filters__item hrms-attendance-list-filters__item--search">
+                        <div class="hrms-attendance-list-filters__search-row">
+                            <x-hrms.list-filter-search
+                                class="hrms-attendance-list-filters__search"
+                                :placeholder="__('Search name, designation, wing...')"
+                                wireModel="tableSearch"
+                                :compact="true"
+                            />
+                            <x-hrms.list-filter-reset :show="$showReset" />
+                        </div>
+                    </div>
+                    <div class="hrms-attendance-list-filters__item hrms-attendance-list-filters__item--actions">
+                        <div class="hrms-attendance-list-filters__actions-row">
+                            @include('filament.pages.hrms-reports.partials.attendance-report-export-buttons', ['showExport' => $showExport])
+                        </div>
+                    </div>
+                </div>
             </div>
         @endif
     </div>

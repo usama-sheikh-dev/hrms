@@ -15,6 +15,56 @@ function resolveWireFromElement(el) {
     }
 }
 
+function writeAlpineModel(component, path, value) {
+    if (!component || !path) return;
+    const parts = String(path).split('.');
+    const rootKey = parts[0];
+
+    const apply = (root) => {
+        if (!root || typeof root !== 'object') return false;
+        if (!Object.prototype.hasOwnProperty.call(root, rootKey) && !(rootKey in root)) {
+            return false;
+        }
+        let obj = root;
+        for (let i = 0; i < parts.length - 1; i++) {
+            const key = parts[i];
+            if (obj[key] == null || typeof obj[key] !== 'object') return false;
+            obj = obj[key];
+        }
+        obj[parts[parts.length - 1]] = value;
+        return true;
+    };
+
+    const stacks = [];
+    if (component.$el && Array.isArray(component.$el._x_dataStack)) {
+        stacks.push(component.$el._x_dataStack);
+    }
+    let node = component.$el ? component.$el.parentElement : null;
+    while (node) {
+        if (Array.isArray(node._x_dataStack)) stacks.push(node._x_dataStack);
+        node = node.parentElement;
+    }
+
+    for (const stack of stacks) {
+        for (let i = 0; i < stack.length; i++) {
+            if (apply(stack[i])) return;
+        }
+    }
+}
+
+function safeLivewireComponent(alpineComponent) {
+    const fromDom = resolveWireFromElement(alpineComponent?.$el);
+    if (fromDom) {
+        return fromDom;
+    }
+
+    try {
+        return alpineComponent?.$wire ?? null;
+    } catch (_) {
+        return null;
+    }
+}
+
 window.reusableDropdown = function reusableDropdown(config) {
     const generatedId = 'dropdown-' + Math.random().toString(36).substring(2, 11);
     const resolvedId = config.componentId || config.domId || generatedId;
@@ -49,6 +99,9 @@ window.reusableDropdown = function reusableDropdown(config) {
         dropdownZIndex: 1050,
         initialDisabled: config.initialDisabled || false,
         isViewOnly: false,
+        // Only show the hydration spinner when there are no server-rendered options yet
+        // (empty cascade child). Dropdowns with pre-rendered options show content immediately.
+        isHydrating: !(Array.isArray(config.options) && config.options.length > 0) && !config.selectedValue,
         deferred: config.deferred || false,
         /** When true, hidden input uses wire:model.live — sync via DOM input only so Livewire wire:loading targets match. */
         reactive: !!config.reactive,
@@ -62,6 +115,15 @@ window.reusableDropdown = function reusableDropdown(config) {
         get isDisabled() {
             // Do not disable when options.length === 0 — user should open and see "No options found".
             return this.initialDisabled || !Array.isArray(this.options);
+        },
+
+        get showLoader() {
+            if (this.isHydrating) return true;
+            if (this._cascadeLoading) return true;
+            try {
+                if (this.$el?.closest?.('.hrms-cascade-loading-active')) return true;
+            } catch (_) {}
+            return false;
         },
 
         get menuPanelStyle() {
@@ -106,6 +168,16 @@ window.reusableDropdown = function reusableDropdown(config) {
                     this.filteredOptgroups = Array.isArray(this.optgroups) ? [...this.optgroups] : [];
                 }
             } catch (_) {}
+        },
+
+        emptyOptionsLabel() {
+            try {
+                if (this.$el?.closest?.('.hrms-cascade-loading-active')) {
+                    return 'Loading…';
+                }
+            } catch (_) {}
+
+            return 'No options found';
         },
 
         /** Force re-read options + selection (used after dependent Livewire updates). */
@@ -162,7 +234,7 @@ window.reusableDropdown = function reusableDropdown(config) {
          * Deferred: hidden input first, then $wire.get.
          */
         getCurrentWireValue() {
-            const wire = this.$wire || resolveWireFromElement(this.$el);
+            const wire = safeLivewireComponent(this);
 
             if (!this.wireModel || !wire) {
                 try {
@@ -210,6 +282,7 @@ window.reusableDropdown = function reusableDropdown(config) {
 
         init() {
             this.isViewOnly = this.$el.closest('.view-only-mode') !== null;
+            this._cascadeLoading = false;
 
             if (typeof window.dropdownZIndexCounter === 'undefined') {
                 window.dropdownZIndexCounter = 9999;
@@ -222,7 +295,61 @@ window.reusableDropdown = function reusableDropdown(config) {
             this.filteredOptgroups = [...this.optgroups];
             this.mergeOptionsFromDataset();
 
-            if (this.$wire) {
+            // Watch the closest cascade wrapper for the hrms-cascade-loading-active class.
+            // Delay attaching the observer until after the initial Livewire hydration commit
+            // so that the page-load render does not trigger _cascadeLoading on all dropdowns.
+            const cascadeWrapper = this.$el?.closest?.('[wire\\:loading\\.class~="hrms-cascade-loading-active"]')
+                ?? this.$el?.closest?.('.hrms-cascade-loading-active')?.parentElement;
+
+            if (cascadeWrapper) {
+                // Defer observer attachment past initial hydration (Livewire fires its first
+                // commit synchronously during page load; 400ms covers slow connections too).
+                const attachObserver = () => {
+                    const cascadeObserver = new MutationObserver((mutations) => {
+                        for (const mutation of mutations) {
+                            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') continue;
+                            const el = mutation.target;
+                            const isLoading = el.classList.contains('hrms-cascade-loading-active');
+                            if (isLoading) {
+                                // Livewire request started — mark this dropdown as loading and
+                                // close the menu if it happens to be open.
+                                this._cascadeLoading = true;
+                                if (this.isOpen) this.closeDropdown();
+                            } else if (this._cascadeLoading) {
+                                // Request finished — refresh options then clear the loading flag.
+                                this._cascadeLoading = false;
+                                this.$nextTick(() => {
+                                    this.mergeOptionsFromDataset();
+                                    this.syncSelectedFromLivewire();
+                                });
+                            }
+                        }
+                    });
+
+                    cascadeObserver.observe(cascadeWrapper, { attributes: true });
+                    this.$el.addEventListener('alpine:destroyed', () => cascadeObserver.disconnect());
+                };
+
+                // Wait until Livewire has completed its initial hydration pass before
+                // watching for cascade class changes to avoid false loading states on load.
+                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function') {
+                    let initialized = false;
+                    const removeHook = Livewire.hook('commit', ({ component, commit, respond, succeed, fail }) => {
+                        succeed(({ snapshot, effect }) => {
+                            if (!initialized) {
+                                initialized = true;
+                                removeHook();
+                                // Give the DOM one more tick to settle before watching.
+                                setTimeout(attachObserver, 0);
+                            }
+                        });
+                    });
+                } else {
+                    setTimeout(attachObserver, 500);
+                }
+            }
+
+            if (safeLivewireComponent(this)) {
                 const updateOptions = () => {
                     this.$nextTick(() => {
                         this.mergeOptionsFromDataset();
@@ -253,7 +380,18 @@ window.reusableDropdown = function reusableDropdown(config) {
                 document.addEventListener('hrms-extension-charge-options-updated', handleChargeOptionsUpdated);
 
                 const handleFiltersReset = () => {
-                    this.$nextTick(() => this.syncSelectedFromLivewire());
+                    this.$nextTick(() => {
+                        this.mergeOptionsFromDataset();
+                        const v = this.getCurrentWireValue();
+                        const empty = v === undefined || v === null || String(v).trim() === '';
+                        if (empty) {
+                            // Explicit reset action: clear stale UI selection even if previous
+                            // transient-empty protection would otherwise keep the old label.
+                            this.clearWireSelection({ silent: true });
+                            return;
+                        }
+                        this.syncSelectedFromLivewire();
+                    });
                 };
                 if (typeof Livewire !== 'undefined' && typeof Livewire.on === 'function') {
                     Livewire.on('filters-reset', handleFiltersReset);
@@ -344,7 +482,7 @@ window.reusableDropdown = function reusableDropdown(config) {
                     if (v !== undefined && v !== null && String(v) !== '') {
                         this.selectedValue = v;
                         this.setSelectedTitle(v);
-                    } else if (!this.alpineModel) {
+                    } else {
                         this.selectedValue = null;
                         this.selectedTitle = '';
                     }
@@ -357,6 +495,14 @@ window.reusableDropdown = function reusableDropdown(config) {
             } else if (this.onSelect && this.selectedValue !== undefined && this.selectedValue !== null && this.selectedValue !== '') {
                 this.setSelectedTitle(this.selectedValue);
             }
+
+            this.$nextTick(() => {
+                this.mergeOptionsFromDataset();
+                if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                    this.setSelectedTitle(this.selectedValue);
+                }
+                this.isHydrating = false;
+            });
 
             if (this.deferred && this.fieldName) {
                 this.lastError = '';
@@ -425,9 +571,10 @@ window.reusableDropdown = function reusableDropdown(config) {
             const handleFocusIn = (event) => {
                 if (!this.isOpen) return;
                 const target = event.target;
-                if (this.$el && !this.$el.contains(target)) {
-                    this.closeDropdown();
-                }
+                if (this.$el && this.$el.contains(target)) return;
+                const menu = document.getElementById('dropdownMenu-' + this.componentId);
+                if (menu && target && menu.contains(target)) return;
+                this.closeDropdown();
             };
             document.addEventListener('focusin', handleFocusIn, false);
 
@@ -505,12 +652,19 @@ window.reusableDropdown = function reusableDropdown(config) {
         },
 
         toggleDropdown() {
+            if (this.showLoader) {
+                this.isHydrating = false;
+            }
+            if (this.showLoader) return;
             if (this.isViewOnly || this.isDisabled || this.$el.closest('.view-only-mode') !== null) {
                 this.isViewOnly = true;
                 return;
             }
 
             if (!this.isOpen) {
+                // Parent cascade remounts can leave Alpine briefly stale; re-read options before open.
+                this.refreshFromDom();
+
                 window.dispatchEvent(
                     new CustomEvent('reusable-dropdown-opened', {
                         detail: { id: this.componentId, type: 'single' },
@@ -524,6 +678,7 @@ window.reusableDropdown = function reusableDropdown(config) {
 
                 this.isOpen = true;
                 this.$nextTick(() => {
+                    this.refreshFromDom();
                     requestAnimationFrame(() => {
                         this.positionMenu();
                         const list = document.querySelector(`#dropdownMenu-${this.componentId} ul`);
@@ -532,13 +687,19 @@ window.reusableDropdown = function reusableDropdown(config) {
                         if (searchInput) searchInput.focus();
                     });
                 });
+                setTimeout(() => {
+                    if (this.isOpen) this.refreshFromDom();
+                }, 120);
+                setTimeout(() => {
+                    if (this.isOpen) this.refreshFromDom();
+                }, 320);
             } else {
                 this.closeDropdown();
             }
         },
 
         shouldUseFloatingMenu() {
-            if (this.$el.closest('.nvqf-table-loading-shell, .schedule-form-table-wrap, .data-table-wrapper, table, .hrms-list-box-header, .hrms-list-filter-toolbar, .box-header')) {
+            if (this.$el.closest('.nvqf-table-loading-shell, .schedule-form-table-wrap, .data-table-wrapper, table, .hrms-list-box-header, .hrms-list-filter-toolbar, .box-header, .hrms-dashboard-filter-panel')) {
                 return true;
             }
 
@@ -713,6 +874,9 @@ window.reusableDropdown = function reusableDropdown(config) {
         },
 
         selectOption(option) {
+            if (this._selectLock) {
+                return;
+            }
             if (this.optionIsDisabled(option)) {
                 return;
             }
@@ -723,12 +887,20 @@ window.reusableDropdown = function reusableDropdown(config) {
                 return;
             }
 
+            this._selectLock = true;
             this.selectedValue = option[this.valueField];
             this.selectedTitle = option[this.displayField];
 
             const hiddenInput = this.$refs.hiddenInput;
             if (hiddenInput) {
-                hiddenInput.value = this.selectedValue;
+                hiddenInput.value = this.selectedValue == null ? '' : String(this.selectedValue);
+            }
+
+            if (this.alpineModel) {
+                writeAlpineModel(this, this.alpineModel, this.selectedValue);
+            }
+
+            if (hiddenInput) {
                 hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
                 if (!this.reactive) {
                     // Deferred / non-live: also fire change so wire:model.defer / blur picks up.
@@ -739,7 +911,7 @@ window.reusableDropdown = function reusableDropdown(config) {
             // Do not wire.set here for deferred selects — that remorphs the page and wipes
             // in-progress text inputs (passport, place of birth, etc.). Reactive selects rely
             // on wire:model.live + the input event above.
-            const wire = this.$wire || resolveWireFromElement(this.$el);
+            const wire = safeLivewireComponent(this);
             if (this.wireModel && wire && this.reactive) {
                 // Input event already notified Livewire via wire:model.live.
             } else if (this.wireModel && wire && this.deferred) {
@@ -778,6 +950,10 @@ window.reusableDropdown = function reusableDropdown(config) {
             }
 
             this.closeDropdown();
+            const self = this;
+            window.setTimeout(function () {
+                self._selectLock = false;
+            }, 0);
         },
 
         getParentErrors() {

@@ -1,6 +1,6 @@
 @props([
     'employee',
-    'fieldGrid' => 'hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3',
+    'fieldGrid' => 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3',
     'cardClass' => 'rounded-lg border border-slate-200/80 bg-slate-50/50 p-3',
     'stackClass' => 'space-y-2',
 ])
@@ -16,8 +16,7 @@
     <div class="{{ $stackClass }}">
         @foreach($documents as $doc)
             @php
-                $downloadUrl = filled($doc->filePath) ? route('file.download', ['path' => $doc->filePath]) : null;
-                $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
+                $canPreview = filled($doc->filePath);
             @endphp
             <div class="{{ $cardClass }}" wire:key="view-document-{{ $doc->getKey() }}">
                 <dl class="{{ $fieldGrid }}">
@@ -25,7 +24,7 @@
                     <x-hrms.detail-field :label="__('File name')" :value="$doc->fileName" />
                     <x-hrms.detail-field :label="__('Uploaded')" :value="$doc->createdAt?->format('d-m-Y')" />
                 </dl>
-                @if(filled($doc->filePath))
+                @if($canPreview)
                     <div class="mt-3 flex items-center gap-2 flex-wrap">
                         <button
                             type="button"
@@ -34,11 +33,6 @@
                         >
                             <i class="ri-eye-line me-1"></i>{{ __('View') }}
                         </button>
-                        @if($canDownload && $downloadUrl)
-                            <a href="{{ $downloadUrl }}" class="ti-btn ti-btn-sm ti-btn-primary btn-wave">
-                                <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
-                            </a>
-                        @endif
                     </div>
                 @endif
             </div>

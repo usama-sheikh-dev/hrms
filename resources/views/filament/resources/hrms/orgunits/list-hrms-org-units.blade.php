@@ -27,7 +27,7 @@
     };
 @endphp
 
-<div>
+<div data-hrms-org-units-wire="{{ $this->getId() }}">
     <div class="main-content app-content">
         <div class="container-fluid">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
@@ -165,14 +165,7 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-org-unit-row-{{ $unit->id }}"
-                                                @class([
-                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
-                                                    'cursor-pointer' => filled($viewUrl),
-                                                ])
-                                                @if (filled($viewUrl))
-                                                    onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
-                                                    style="cursor: pointer;"
-                                                @endif
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $unit->name }}</div>
@@ -258,6 +251,7 @@
                                                                             x-on:click.prevent.stop="
                                                                                 const rid = confirmId;
                                                                                 const uid = unitId;
+                                                                                const wireId = document.querySelector('[data-hrms-org-units-wire]')?.getAttribute('data-hrms-org-units-wire');
                                                                                 const dd = $el.closest('.hs-dropdown');
                                                                                 if (dd && window.HSDropdown) {
                                                                                     try {
@@ -268,7 +262,13 @@
                                                                                 const handler = (e) => {
                                                                                     if (e?.detail?.id !== rid) return;
                                                                                     window.removeEventListener('confirmation-modal:result', handler);
-                                                                                    if (e?.detail?.accepted) { $wire.deleteOrgUnit(uid); }
+                                                                                    if (!e?.detail?.accepted) return;
+                                                                                    const component = (wireId && window.Livewire) ? window.Livewire.find(wireId) : null;
+                                                                                    if (component && typeof component.deleteOrgUnit === 'function') {
+                                                                                        component.deleteOrgUnit(uid);
+                                                                                        return;
+                                                                                    }
+                                                                                    window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
                                                                                 };
                                                                                 window.addEventListener('confirmation-modal:result', handler);
                                                                                 window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {

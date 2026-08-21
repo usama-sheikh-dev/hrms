@@ -6,7 +6,7 @@
 
 @php
     $colspan = $showDate ? 7 : 6;
-    $loadingTargets = 'tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,setActiveTab,gotoPage,nextPage,previousPage';
+    $loadingTargets = 'tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,setActiveTab,gotoPage,nextPage,previousPage';
 @endphp
 
 <div class="table-bordered overflow-auto relative min-h-[120px]">
@@ -15,7 +15,7 @@
             <tr>
                 @foreach([
                     ['key' => 'employee', 'label' => 'Name'],
-                    ['key' => 'title', 'label' => 'Title'],
+                    ['key' => 'title', 'label' => 'Designation'],
                     ['key' => 'wing', 'label' => 'Wing'],
                     ...($showDate ? [['key' => 'attendanceDate', 'label' => 'Date']] : []),
                     ['key' => 'status', 'label' => 'Status'],
@@ -83,8 +83,8 @@
                             <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $employeeCode }}</div>
                         @endif
                     </td>
-                    <td>{{ $row->employeeTitle ?: '—' }}</td>
-                    <td>{{ $row->wing ?: '—' }}</td>
+                    <td>{{ $row->displayDesignation() ?: '—' }}</td>
+                    <td>{{ $row->displayWing() ?: '—' }}</td>
                     @if($showDate)
                         <td class="tabular-nums">{{ $formatDate($row->attendanceDate) }}</td>
                     @endif

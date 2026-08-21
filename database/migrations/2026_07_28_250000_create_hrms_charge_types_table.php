@@ -15,7 +15,7 @@ return new class extends Migration
                 $table->id();
                 $table->string('code', 50)->unique();
                 $table->string('name', 100);
-                $table->string('positionRule', 20)->default('current'); // current | one_up
+                $table->string('positionRule', 32)->default('current'); // current | one_up | current_and_one_up
                 $table->unsignedInteger('sortOrder')->default(0);
                 $table->enum('status', ['active', 'inactive'])->default('active');
                 $table->timestamp('createdAt')->useCurrent();

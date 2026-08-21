@@ -134,9 +134,9 @@
                 wire:target="applyFilters"
                 class="ti-btn ti-btn-sm ti-btn-primary btn-wave hrms-list-filter-action-btn"
             >
-                <i class="ri-file-excel-2-line me-1" wire:loading.remove wire:target="applyFilters"></i>
+                <i class="ri-folder-download-line me-1" wire:loading.remove wire:target="applyFilters"></i>
                 <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="applyFilters"></i>
-                {{ __('Create excel sheet') }}
+                {{ __('Exports') }}
             </button>
         </div>
     </div>

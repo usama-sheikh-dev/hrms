@@ -42,10 +42,10 @@
                         <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
                     </x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Created At')">
-                        {{ $unit->createdAt?->format('M d, Y h:i A') ?? '—' }}
+                        {{ \display_datetime($unit->createdAt) }}
                     </x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Updated At')">
-                        {{ $unit->updatedAt?->format('M d, Y h:i A') ?? '—' }}
+                        {{ \display_datetime($unit->updatedAt) }}
                     </x-hrms.detail-field>
                 </div>
             </div>
@@ -84,21 +84,6 @@
             </div>
         @endif
 
-        <div class="box mt-4">
-            <div class="box-header">
-                <div class="box-title">{{ __('Stats') }}</div>
-            </div>
-            <div class="box-body">
-                <div class="grid grid-cols-12 gap-4">
-                    <x-hrms.detail-field :label="__('Staff')" :value="(string) $unit->employeePlacementCount()" />
-                    @if(filled($childLevelLabel))
-                        <x-hrms.detail-field
-                            :label="__('Active :level', ['level' => $childLevelPluralLabel ?? $childLevelLabel])"
-                            :value="(string) $activeChildren->count()"
-                        />
-                    @endif
-                </div>
-            </div>
-        </div>
+        {{-- Stats section removed intentionally from org unit view pages. --}}
     </div>
 </div>

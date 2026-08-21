@@ -16,18 +16,6 @@
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
             <x-reusable-text-field
-                wireModel="data.code"
-                label="Code"
-                :required="true"
-                errorKey="data.code"
-                placeholder="{{ $isCreate ? __('Auto-generated on save') : '' }}"
-                :maxlength="80"
-                :readonly="true"
-                :colSpan="$twoCol"
-                infoText="{{ $isCreate ? __('Assigned automatically as PROJ-#### on save.') : null }}"
-            />
-
-            <x-reusable-text-field
                 wireModel="data.name"
                 label="Name"
                 :required="true"
@@ -35,6 +23,18 @@
                 placeholder="Enter name"
                 :maxlength="255"
                 :colSpan="$twoCol"
+            />
+
+            <x-reusable-text-field
+                wireModel="data.code"
+                label="Code"
+                :required="true"
+                errorKey="data.code"
+                placeholder=""
+                :maxlength="80"
+                :readonly="true"
+                :colSpan="$twoCol"
+                infoText="{{ $isCreate ? __('Assigned automatically. This field cannot be edited.') : null }}"
             />
 
             @if (! $isCreate)

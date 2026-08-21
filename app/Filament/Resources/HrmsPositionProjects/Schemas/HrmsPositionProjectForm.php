@@ -27,18 +27,20 @@ final class HrmsPositionProjectForm
             ->components([
                 Section::make($sectionTitle)
                     ->schema([
+                        TextInput::make('name')
+                            ->label('Name')
+                            ->required()
+                            ->maxLength(255)
+                            ->placeholder('Enter name'),
                         TextInput::make('code')
                             ->label('Code')
                             ->required()
                             ->maxLength(80)
                             ->disabled()
                             ->dehydrated()
-                            ->placeholder('Auto-generated on save'),
-                        TextInput::make('name')
-                            ->label('Name')
-                            ->required()
-                            ->maxLength(255)
-                            ->placeholder('Enter name'),
+                            ->default(fn (): string => $isCreate
+                                ? \App\Services\HrmsCodeGenerator::next('PROJ', 'hrms_projects', 'code')
+                                : ''),
                         Select::make('status')
                             ->label('Status')
                             ->options([

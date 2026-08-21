@@ -1,9 +1,11 @@
 @php
     use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+    use App\Models\HrmsDeputation;
     use App\Models\HrmsDesignation;
     use App\Models\HrmsProject;
     use App\Models\HrmsQuota;
     use App\Support\HrmsAdPortalAccess;
+    use App\Support\HrmsPayScaleGrades;
     use App\Filament\Resources\HrmsEmployees\Pages\CreateHrmsEmployee;
 
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
@@ -21,23 +23,18 @@
     $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $scheme);
     $isSpps = HrmsEmployeeForm::isContractSpps($typeId, $scheme);
     $showProject = $isPsdp || $isShortTerm;
-    $showEmploymentFields = $isRegular || $isDeputation || $isContract || $isResource || $isShortTerm;
+    $showEmploymentFields = $isRegular || $isContract || $isResource || $isShortTerm;
 
     $canSelectDesignation = match (true) {
         $isResource => filled($typeId),
         $isShortTerm => filled($this->data['projectId'] ?? null),
-        $isRegular, $isDeputation => filled($typeId),
+        $isRegular => filled($typeId),
         $isContract => HrmsEmployeeForm::canSelectContractDesignation(fn (string $key) => $this->data[$key] ?? null),
         default => false,
     };
 
-    $designationLabel = $isDeputation
-        ? __('Deputation against the post of')
-        : __('Designation');
-
-    $payScaleLabel = $isDeputation
-        ? __('Pay Scale Grade in NAVTTC')
-        : __('Pay Scale Grade');
+    $designationLabel = __('Designation');
+    $payScaleLabel = __('Pay Scale Grade');
 
     $designationPlaceholder = filled($designationId)
         ? __('Select designation')
@@ -57,13 +54,11 @@
         $this->data['projectId'] ?? null,
         $isSpps || $isResource,
     );
-    $yesNoOptions = HrmsEmployeeForm::yesNoOptions();
-    $deputationYearOptions = [
-        1 => '1 year', 2 => '2 years', 3 => '3 years', 4 => '4 years', 5 => '5 years',
-    ];
-    $deputationTermOptions = [
-        '2nd' => '2nd', '3rd' => '3rd', '4th' => '4th', '5th' => '5th',
-    ];
+    $deputationDesignationOptions = HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false);
+    $yesNoOptions = HrmsDeputation::firstTimeOptions();
+    $deputationYearOptions = HrmsDeputation::yearOptions(5);
+    $deputationTermOptions = HrmsDeputation::termOptions();
+    $payScaleOptions = HrmsPayScaleGrades::selectOptions();
     $contractMonthOptions = HrmsEmployeeForm::monthPeriodOptions(36);
 
     $isCreate = $this instanceof CreateHrmsEmployee;
@@ -93,6 +88,191 @@
             :options="$projectOptions"
             :reactive="true"
             :initialValue="$this->data['projectId'] ?? null"
+        />
+    @endif
+
+    {{-- Deputation: same fields as Actions → More → Deputation --}}
+    @if($isDeputation)
+        <x-reusable-text-field
+            wireModel="data.previousDepartmentName"
+            label="Parent Office"
+            :required="true"
+            errorKey="data.previousDepartmentName"
+            placeholder="Enter parent office"
+            :maxlength="255"
+            :colSpan="$twoCol"
+        />
+
+        <x-reusable-text-field
+            wireModel="data.previousDesignationWithBps"
+            label="Designation in parent office"
+            :required="true"
+            errorKey="data.previousDesignationWithBps"
+            placeholder="Enter designation in parent office"
+            :maxlength="255"
+            :colSpan="$twoCol"
+        />
+
+        <x-reusable-text-field
+            wireModel="data.parentOfficePayScale"
+            label="Pay scale in parent office"
+            errorKey="data.parentOfficePayScale"
+            placeholder="e.g. BPS-17"
+            :maxlength="100"
+            :colSpan="$twoCol"
+        />
+
+        <x-reusable-text-field
+            wireModel="data.occupationalGroupCtp"
+            label="Occupational Group & CTP (If any)"
+            errorKey="data.occupationalGroupCtp"
+            placeholder="Enter occupational group / CTP"
+            :maxlength="255"
+            :colSpan="$twoCol"
+        />
+
+        <x-reusable-date-picker
+            wireModel="data.governmentServiceEntryDate"
+            label="Date of Entry into Government Service"
+            :required="true"
+            errorKey="data.governmentServiceEntryDate"
+            maxDate="today"
+            :colSpan="$twoCol"
+        />
+
+        <x-reusable-date-picker
+            wireModel="data.dateOfRetirement"
+            label="Date of Superannuation / Retirement"
+            errorKey="data.dateOfRetirement"
+            placeholder="dd-mm-yyyy"
+            maxDate=""
+            minDate=""
+            :colSpan="$twoCol"
+        />
+
+        <x-hrms.form-select-field
+            wireModel="data.initialDeputationPeriodYears"
+            label="Initial deputation period (in years)"
+            :required="true"
+            errorKey="data.initialDeputationPeriodYears"
+            :colSpan="$twoCol"
+            placeholder="Select period"
+            :options="$deputationYearOptions"
+            :reactive="true"
+            :initialValue="$this->data['initialDeputationPeriodYears'] ?? null"
+        />
+
+        <x-reusable-date-picker
+            wireModel="data.joiningDate"
+            label="Date of joining in NAVTTC"
+            :required="true"
+            errorKey="data.joiningDate"
+            maxDate="today"
+            :reactive="true"
+            :colSpan="$twoCol"
+        />
+
+        <x-reusable-text-field
+            wireModel="data.deputationCompletionDate"
+            label="Date of Completion of deputation period"
+            errorKey="data.deputationCompletionDate"
+            placeholder="dd-mm-yyyy"
+            :readonly="true"
+            :colSpan="$twoCol"
+        />
+
+        <div wire:key="deputation-designation-{{ $typeId }}" class="{{ $twoCol }}">
+            <x-hrms.form-select-field
+                wireModel="data.designationId"
+                label="Deputation against the post of"
+                :required="true"
+                errorKey="data.designationId"
+                colSpan="col-span-12"
+                placeholder="Select designation"
+                :options="$deputationDesignationOptions"
+                :reactive="true"
+                :initialValue="$designationId"
+            />
+        </div>
+
+        <x-hrms.form-select-field
+            wireModel="data.payScaleGrade"
+            label="Pay Scale in NAVTTC"
+            :required="true"
+            errorKey="data.payScaleGrade"
+            :colSpan="$twoCol"
+            placeholder="Select pay scale"
+            :options="$payScaleOptions"
+            :initialValue="$this->data['payScaleGrade'] ?? null"
+        />
+
+        <x-hrms.form-select-field
+            wireModel="data.firstTimePostingInNavttc"
+            label="Whether it is first time posting in NAVTTC?"
+            :required="true"
+            errorKey="data.firstTimePostingInNavttc"
+            :colSpan="$twoCol"
+            placeholder="Select"
+            :options="$yesNoOptions"
+            :reactive="true"
+            :initialValue="$firstTimePosting"
+        />
+
+        @if($firstTimePosting === 'no')
+            <x-hrms.form-select-field
+                wireModel="data.deputationTermNumber"
+                label="If No (Term: 2nd, 3rd..)"
+                :required="true"
+                errorKey="data.deputationTermNumber"
+                :colSpan="$twoCol"
+                placeholder="Select term"
+                :options="$deputationTermOptions"
+                :initialValue="$this->data['deputationTermNumber'] ?? null"
+            />
+
+            <x-reusable-text-field
+                wireModel="data.deputationFileNo"
+                label="File No."
+                :required="true"
+                errorKey="data.deputationFileNo"
+                placeholder="Enter file number"
+                :maxlength="100"
+                :colSpan="$twoCol"
+            />
+        @endif
+
+        <x-reusable-text-field
+            wireModel="data.deputationExtensionYears"
+            label="Extension for further period of"
+            errorKey="data.deputationExtensionYears"
+            type="number"
+            :min="1"
+            :max="10"
+            :step="1"
+            placeholder="e.g. 2"
+            :colSpan="$twoCol"
+            modelModifier="live"
+        />
+
+        <x-reusable-date-picker
+            wireModel="data.deputationExtendedFrom"
+            label="Extended with effect from"
+            errorKey="data.deputationExtendedFrom"
+            placeholder="dd-mm-yyyy"
+            maxDate=""
+            minDate=""
+            :reactive="true"
+            :colSpan="$twoCol"
+        />
+
+        <x-reusable-date-picker
+            wireModel="data.deputationExpiryDate"
+            label="Date of Expiry of deputation period"
+            errorKey="data.deputationExpiryDate"
+            placeholder="dd-mm-yyyy"
+            maxDate=""
+            minDate=""
+            :colSpan="$twoCol"
         />
     @endif
 
@@ -159,9 +339,7 @@
             :options="$quotaOptions"
             :initialValue="$this->data['quotaId'] ?? null"
         />
-    @endif
 
-    @if($isRegular || $isDeputation)
         <x-reusable-date-picker
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
@@ -171,9 +349,7 @@
             minDate=""
             :colSpan="$twoCol"
         />
-    @endif
 
-    @if($isRegular)
         <x-reusable-text-field
             wireModel="data.previousDepartmentName"
             label="Previous Department Name (In case of through proper channel appointment)"
@@ -191,64 +367,6 @@
             :maxlength="255"
             :colSpan="$twoCol"
         />
-    @endif
-
-    @if($isDeputation)
-        <x-hrms.form-select-field
-            wireModel="data.initialDeputationPeriodYears"
-            label="Initial deputation period (in years)"
-            :required="true"
-            errorKey="data.initialDeputationPeriodYears"
-            :colSpan="$twoCol"
-            placeholder="Select period"
-            :options="$deputationYearOptions"
-            :reactive="true"
-            :initialValue="$this->data['initialDeputationPeriodYears'] ?? null"
-        />
-
-        <x-reusable-text-field
-            wireModel="data.deputationCompletionDate"
-            label="Date of Completion of deputation period"
-            errorKey="data.deputationCompletionDate"
-            placeholder="dd-mm-yyyy"
-            :readonly="true"
-            :colSpan="$twoCol"
-        />
-
-        <x-hrms.form-select-field
-            wireModel="data.firstTimePostingInNavttc"
-            label="Whether it is first time posting in NAVTTC?"
-            :required="true"
-            errorKey="data.firstTimePostingInNavttc"
-            :colSpan="$twoCol"
-            placeholder="Select first time posting in NAVTTC"
-            :options="$yesNoOptions"
-            :reactive="true"
-            :initialValue="$firstTimePosting"
-        />
-
-        @if($firstTimePosting === 'no')
-            <x-hrms.form-select-field
-                wireModel="data.deputationTermNumber"
-                label="Term"
-                :required="true"
-                errorKey="data.deputationTermNumber"
-                :colSpan="$twoCol"
-                placeholder="Select term"
-                :options="$deputationTermOptions"
-                :initialValue="$this->data['deputationTermNumber'] ?? null"
-            />
-
-            <x-reusable-text-field
-                wireModel="data.deputationFileNo"
-                label="File No."
-                :required="true"
-                errorKey="data.deputationFileNo"
-                placeholder="Enter file number"
-                :maxlength="100"
-                :colSpan="$twoCol"
-            />
-        @endif
     @endif
 
     @if($isContract)
@@ -301,15 +419,17 @@
             <button
                 type="submit"
                 wire:key="save-employment-detail-btn"
-                class="ti-btn ti-btn-primary inline-flex items-center justify-center"
-                wire:loading.class="opacity-70 cursor-wait"
+                class="ti-btn ti-btn-primary inline-flex items-center justify-center hrms-lw-save-btn"
+                onclick="this.classList.add('is-saving')"
+                wire:loading.attr="disabled"
+                wire:loading.class="opacity-70 cursor-wait is-saving"
                 wire:target="saveEmploymentDetail"
             >
-                <span wire:loading.remove wire:target="saveEmploymentDetail" class="inline-flex items-center">
-                    <i class="ri-save-line me-1"></i>{{ __('Save employment detail') }}
+                <span class="hrms-lw-save-btn__idle inline-flex items-center">
+                    <i class="ri-save-line me-1"></i>{{ __('Save record') }}
                 </span>
-                <span wire:loading wire:target="saveEmploymentDetail" class="inline-flex items-center">
-                    <i class="ri-loader-2-fill text-[1rem] animate-spin me-1"></i>{{ __('Saving...') }}
+                <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
+                    {{ __('Saving...') }}
                 </span>
             </button>
         </div>

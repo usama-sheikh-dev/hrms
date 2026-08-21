@@ -166,7 +166,6 @@
     <div class="main-content app-content mt-3">
         <div class="container-fluid nvqf-dashboard nvqf-ref-ui" id="nvqf-dashboard-root">
             <div id="hrms-dashboard-wire-anchor" class="hidden" data-wire-id="{{ $this->getId() }}" aria-hidden="true"></div>
-            @include('filament.resources.dashboard.partials.hrms-dashboard-filter-panel')
             @php
                 $userRole = $this->getUserRole();
                 $isConvenorOrAssessor = in_array($userRole, ['INST_REG_CONVENOR', 'INST_REG_ASSESSOR'], true);
@@ -533,16 +532,13 @@
                 </div>
             </div>
 
-            @include('filament.resources.dashboard.partials.registration-master-filter-panel')
-
-            <!-- Section: Key Metrics (Overview) - all data from getKeyMetrics() -->
+            <!-- Section: Key Metrics (Overview) - all data from Page getters (registration_sys pattern). -->
             @php
-                // Shared workforce strength totals — shown under Key Metrics for every HRMS role.
-                $hrmsSanctionedStrengthDataset = \App\Support\HrmsDashboardMetrics::sanctionedStrengthDataCheck();
-                $keyMetrics = $keyMetrics ?? $this->keyMetrics ?? [];
-                // Shared HRMS dashboard sections (Admin / Director / AD-I / AD-II). Leave Trends
-                // uses one blade + sales-dashboard.js path so chart fixes apply to every role.
-                $hrmsDashboardSections = \App\Support\HrmsAdPortalAccess::dashboardSections();
+                $keyMetrics = $keyMetrics ?? $this->getKeyMetrics();
+                $hrmsSanctionedStrengthDataset = $sanctionedStrengthDataset
+                    ?? $this->getSanctionedStrengthDataset();
+                $hrmsDashboardSections = $dashboardSections
+                    ?? ($keyMetrics['dashboardSections'] ?? $this->getDashboardSections());
                 $showHrmsLeaveTrends = (bool) ($hrmsDashboardSections['leave'] ?? true);
                 $regDashboardUserRole = $keyMetrics['regDashboardUserRole'] ?? null;
                 $regDashboardIsAdmin = $keyMetrics['regDashboardIsAdmin'] ?? false;
@@ -553,7 +549,15 @@
                 $isRegistrationAdminView = $isRegistrationSystemAdmin || $isQabManager;
                 $showDistributionWidgets = ! $isRegistrationSystemAdmin && ! $isRegistrationSuperAdmin && ! $isQabManager;
                 $instituteKeyMetrics = $keyMetrics['instituteKeyMetrics'] ?? [];
-                $coreMetrics = $keyMetrics['coreMetrics'] ?? [];
+                $coreMetrics = array_merge([
+                    'total_revenue' => 0,
+                    'total_applications' => 0,
+                    'completed_applications' => 0,
+                    'new_registrations' => 0,
+                    'renewals' => 0,
+                    'qab_verification_pending' => 0,
+                    'qab_verification_verified' => 0,
+                ], is_array($keyMetrics['coreMetrics'] ?? null) ? $keyMetrics['coreMetrics'] : []);
                 $visitStatus = $keyMetrics['visitStatus'] ?? [];
                 $registrationGradeDistributionDemo = $keyMetrics['gradeDistribution'] ?? [];
                 $registrationNvqfLevelWiseDemo = $keyMetrics['nvqfLevelWise'] ?? [];
@@ -2186,7 +2190,7 @@
                 <div class="dashboard-section-content">
                     <div class="grid grid-cols-12 gap-x-6 gap-y-4">
                         @php
-                            $sanctionedStrength = $hrmsSanctionedStrengthDataset ?? \App\Support\HrmsDashboardMetrics::sanctionedStrengthDataCheck();
+                            $sanctionedStrength = $hrmsSanctionedStrengthDataset;
                             $sanctionedStrength['title'] = __('Employee Strength');
                         @endphp
                         <x-hrms.dashboard-sanctioned-strength-table :dataset="$sanctionedStrength" :show-grand-bar="false" />
@@ -3930,7 +3934,6 @@
         })();
     </script>
     @vite('resources/assets/js/hrms-dashboard-filter.js')
-    @vite('resources/assets/js/registration-master-filter.js')
     <!-- Apex Charts must load before sales-dashboard.js (chart inits use global ApexCharts) -->
     <script src="{{ asset('build/assets/libs/apexcharts/apexcharts.min.js') }}"></script>
     @vite('resources/assets/js/sales-dashboard.js')

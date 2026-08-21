@@ -67,13 +67,17 @@
     <button 
         type="button"
         @click.stop="toggleDropdown()"
-        :disabled="isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null"
+        :disabled="showLoader || isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null"
         style="box-sizing: border-box; height: 38px; min-height: 38px; max-height: 38px; padding: 0 0.75rem !important;"
         class="w-full form-control text-left flex items-center gap-2 overflow-hidden bg-white border border-defaultborder dark:border-defaultborder/10 dark:bg-bodybg"
-        :class="{ 'border-primary': isOpen, 'border-danger': hasError || @js($errors->has($errorKey ?? $wireModel)), 'opacity-70 cursor-not-allowed': isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null }"
+        :class="{ 'border-primary': isOpen, 'border-danger': hasError || @js($errors->has($errorKey ?? $wireModel)), 'opacity-70 cursor-not-allowed': showLoader || isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null }"
     >
-        <span class="min-w-0 flex-1 truncate text-start leading-none text-defaulttextcolor dark:text-white" x-text="selectedTitle || @js($placeholder)"></span>
-        <svg class="h-4 w-4 shrink-0 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <span class="inline-flex items-center gap-2 min-w-0 flex-1 text-start text-textmuted" x-show="showLoader">
+            <i class="ri-loader-2-fill animate-spin text-[1rem] shrink-0" aria-hidden="true"></i>
+            <span class="truncate">{{ __('Loading...') }}</span>
+        </span>
+        <span class="min-w-0 flex-1 truncate text-start leading-none text-defaulttextcolor dark:text-white" x-show="!showLoader" x-cloak x-text="selectedTitle || @js($placeholder)"></span>
+        <svg x-show="!showLoader" x-cloak class="h-4 w-4 shrink-0 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
         </svg>
     </button>
@@ -118,7 +122,8 @@
                 <li 
                     class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors"
                     :data-value="option[valueField]"
-                    @click="selectOption(option)"
+                    @mousedown.prevent.stop="selectOption(option)"
+                    @click.prevent.stop="selectOption(option)"
                 >
                     <div class="text-defaulttextcolor dark:text-white" x-text="option[displayField]"></div>
                     <template x-if="subDisplayField && option[subDisplayField]">
@@ -127,7 +132,7 @@
                 </li>
             </template>
             <template x-if="filteredOptions.length === 0">
-                <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center">No options found</li>
+                <li class="px-3 py-2 text-textmuted dark:text-white/50 text-center" x-text="emptyOptionsLabel()"></li>
             </template>
         </ul>
     </div>

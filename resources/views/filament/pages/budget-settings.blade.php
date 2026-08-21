@@ -103,7 +103,7 @@
                                                 </div>
                                             </th>
                                             <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('budgetAllocatedForTheFy')">
-                                                <div class="flex items-center justify-end gap-2">
+                                                <div class="flex items-center justify-start gap-2">
                                                     <span>{{ __('Amount') }}</span>
                                                     @if ($this->getSortDirection('budgetAllocatedForTheFy') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
@@ -187,7 +187,7 @@
                                                         <span>{{ $this->categoryLabel((string) $budget->category) }}</span>
                                                     </div>
                                                 </td>
-                                                <td class="text-end tabular-nums">
+                                                <td class="tabular-nums">
                                                     {{ $this->formatBudgetAmount($budget->budgetAllocatedForTheFy, $budget->reappropriation) }}
                                                 </td>
                                                 <td class="text-sm">
