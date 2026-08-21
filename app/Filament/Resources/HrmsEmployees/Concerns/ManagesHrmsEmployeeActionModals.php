@@ -67,6 +67,11 @@ trait ManagesHrmsEmployeeActionModals
     /** When true (Edit page), module forms render inline and action modals stay closed. */
     public bool $employeeModulesInline = false;
 
+    protected function shouldPrefillActionFormsFromExistingRecords(): bool
+    {
+        return (bool) $this->employeeModulesInline;
+    }
+
     /** @var array<string, mixed> */
     public array $postingForm = [];
 
@@ -83,6 +88,14 @@ trait ManagesHrmsEmployeeActionModals
 
     /** Bumped on init/save so wire:ignore placement dropdowns remount with fresh values. */
     public int $transferFormEpoch = 0;
+
+    /**
+     * When a transfer placement parent is re-synced to the same value (dropdown remount),
+     * skip clearing descendants so From prefill is not wiped.
+     *
+     * @var array<string, bool>
+     */
+    protected array $transferPendingCascadeClear = [];
 
     /** @var array<string, mixed> */
     public array $deputationForm = [];
@@ -1124,6 +1137,10 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         try {
+            if ($date instanceof \Carbon\CarbonInterface) {
+                return $date->format('d-m-Y');
+            }
+
             return Carbon::parse((string) $date)->format('d-m-Y');
         } catch (\Throwable) {
             return (string) $date;
@@ -1155,32 +1172,9 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function formatInclusiveDuration(Carbon $start, Carbon $end): string
     {
-        $days = $start->diffInDays($end) + 1;
+        $days = (int) $start->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()) + 1;
 
-        if ($days < 30) {
-            return $days.' day'.($days === 1 ? '' : 's');
-        }
-
-        $months = (int) $start->diffInMonths($end);
-        $remDays = (int) $start->copy()->addMonths($months)->diffInDays($end);
-
-        if ($months > 0 && $remDays === 0) {
-            return $months.' month'.($months === 1 ? '' : 's');
-        }
-
-        if ($months >= 12) {
-            $years = intdiv($months, 12);
-            $extraMonths = $months % 12;
-            $parts = [$years.' year'.($years === 1 ? '' : 's')];
-            if ($extraMonths > 0) {
-                $parts[] = $extraMonths.' month'.($extraMonths === 1 ? '' : 's');
-            }
-
-            return implode(' ', $parts);
-        }
-
-        return $months.' month'.($months === 1 ? '' : 's')
-            .($remDays > 0 ? ' '.$remDays.' day'.($remDays === 1 ? '' : 's') : '');
+        return $days.' day'.($days === 1 ? '' : 's');
     }
 
     protected function initializeDisciplinaryForm(): void
@@ -1189,7 +1183,9 @@ trait ManagesHrmsEmployeeActionModals
             ->with(['disciplinaryActions' => fn ($q) => $q->orderByDesc('actionDate')->orderByDesc('id')])
             ->find($this->actionEmployeeId);
 
-        $existing = $employee?->disciplinaryActions->first();
+        $existing = $this->shouldPrefillActionFormsFromExistingRecords()
+            ? $employee?->disciplinaryActions->first()
+            : null;
 
         $this->disciplinaryFormEpoch++;
         $this->editingDisciplinaryId = $existing ? (int) $existing->id : null;
@@ -1344,7 +1340,11 @@ trait ManagesHrmsEmployeeActionModals
             ->find($this->actionEmployeeId);
 
         $snapshot = $this->employeeActionSnapshot($employee);
-        $latestHouse = $employee?->houseRequisitions?->sortByDesc('id')->first();
+        $latestHouse = $this->shouldPrefillActionFormsFromExistingRecords()
+            ? $employee?->houseRequisitions?->sortByDesc('id')->first()
+            : null;
+
+        $typeOfAccommodation = (string) ($latestHouse?->typeOfAccommodation ?: '');
 
         $this->houseRequisitionForm = [
             'nameOfEmployee' => $snapshot['employeeName'],
@@ -1352,11 +1352,8 @@ trait ManagesHrmsEmployeeActionModals
             'payScaleGrade' => $snapshot['payScale'],
             'employmentType' => $snapshot['employmentType'],
             'remainingPeriodOfDeputationService' => $latestHouse?->remainingPeriodOfDeputationService
-                ?: $snapshot['remainingPeriod'],
-            'typeOfAccommodation' => (string) (
-                $latestHouse?->typeOfAccommodation
-                ?: HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT
-            ),
+                ?: ($snapshot['remainingPeriod'] ?: ''),
+            'typeOfAccommodation' => $typeOfAccommodation,
             'accommodationAllottedBy' => (string) ($latestHouse?->accommodationAllottedBy ?: ''),
             'allottedAccommodationAddress' => (string) ($latestHouse?->allottedAccommodationAddress ?: ''),
             'standardRentRatePerMonth' => filled($latestHouse?->standardRentRatePerMonth)
@@ -1381,7 +1378,7 @@ trait ManagesHrmsEmployeeActionModals
                 : '',
         ];
 
-        $this->existingHouseRequisitions = $employee
+        $this->existingHouseRequisitions = ($this->shouldPrefillActionFormsFromExistingRecords() && $employee)
             ? $employee->houseRequisitions
                 ->map(fn (HrmsEmployeeHouseRequisition $row): array => [
                     'id' => (int) $row->id,
@@ -1401,7 +1398,48 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedHouseRequisitionFormTypeOfAccommodation(): void
     {
-        $this->dispatch('hrms-flatpickr-refresh');
+        $type = (string) ($this->houseRequisitionForm['typeOfAccommodation'] ?? '');
+
+        // Clear opposite-branch fields whenever type changes (or is cleared).
+        $this->houseRequisitionForm['accommodationAllottedBy'] = '';
+        $this->houseRequisitionForm['allottedAccommodationAddress'] = '';
+        $this->houseRequisitionForm['standardRentRatePerMonth'] = '';
+        $this->houseRequisitionForm['paidFromDate'] = null;
+        $this->houseRequisitionForm['paidToDate'] = null;
+        $this->houseRequisitionForm['standardRentPaidPeriod'] = '';
+        $this->houseRequisitionForm['hiringType'] = '';
+        $this->houseRequisitionForm['nameOfOwner'] = '';
+        $this->houseRequisitionForm['hiredHouseAddress'] = '';
+        $this->houseRequisitionForm['periodOfLeaseAgreementYears'] = '';
+        $this->houseRequisitionForm['startDateOfLeaseAgreement'] = null;
+        $this->houseRequisitionForm['endDateOfLeaseAgreement'] = null;
+        $this->houseRequisitionForm['hiringRate'] = '';
+        $this->houseRequisitionForm['hiringPaidFromDate'] = null;
+        $this->houseRequisitionForm['hiringPaidToDate'] = null;
+        $this->houseRequisitionForm['amountPaidForThePeriod'] = '';
+
+        $this->resetErrorBag([
+            'houseRequisitionForm.accommodationAllottedBy',
+            'houseRequisitionForm.allottedAccommodationAddress',
+            'houseRequisitionForm.standardRentRatePerMonth',
+            'houseRequisitionForm.paidFromDate',
+            'houseRequisitionForm.paidToDate',
+            'houseRequisitionForm.standardRentPaidPeriod',
+            'houseRequisitionForm.hiringType',
+            'houseRequisitionForm.nameOfOwner',
+            'houseRequisitionForm.hiredHouseAddress',
+            'houseRequisitionForm.periodOfLeaseAgreementYears',
+            'houseRequisitionForm.startDateOfLeaseAgreement',
+            'houseRequisitionForm.endDateOfLeaseAgreement',
+            'houseRequisitionForm.hiringRate',
+            'houseRequisitionForm.hiringPaidFromDate',
+            'houseRequisitionForm.hiringPaidToDate',
+            'houseRequisitionForm.amountPaidForThePeriod',
+        ]);
+
+        if ($type !== '') {
+            $this->dispatch('hrms-flatpickr-refresh');
+        }
     }
 
     public function saveHouseRequisitionAction(): void
@@ -1428,7 +1466,8 @@ trait ManagesHrmsEmployeeActionModals
             'houseRequisitionForm.remainingPeriodOfDeputationService' => ['nullable', 'string', 'max:100'],
         ];
 
-        if ($typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT) {
+        if ($typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT
+            || HrmsHouseRequisitionOptions::isGovernmentOwned($typeOfAccommodation)) {
             $rules = array_merge($rules, [
                 'houseRequisitionForm.accommodationAllottedBy' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsHouseRequisitionOptions::allottedByOptions()))],
                 'houseRequisitionForm.allottedAccommodationAddress' => ['nullable', 'string', 'max:500'],
@@ -1437,7 +1476,8 @@ trait ManagesHrmsEmployeeActionModals
                 'houseRequisitionForm.paidToDate' => ['nullable', 'date', 'after_or_equal:houseRequisitionForm.paidFromDate'],
                 'houseRequisitionForm.standardRentPaidPeriod' => ['nullable', 'string', 'max:100'],
             ]);
-        } elseif ($typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_HIRED) {
+        } elseif ($typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_HIRED
+            || HrmsHouseRequisitionOptions::isHired($typeOfAccommodation)) {
             $rules = array_merge($rules, [
                 'houseRequisitionForm.hiringType' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsHouseRequisitionOptions::hiringTypeOptions()))],
                 'houseRequisitionForm.nameOfOwner' => ['nullable', 'string', 'max:255'],
@@ -1482,7 +1522,7 @@ trait ManagesHrmsEmployeeActionModals
             'amountPaidForThePeriod' => null,
         ];
 
-        if ($form['typeOfAccommodation'] === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT) {
+        if (HrmsHouseRequisitionOptions::isGovernmentOwned($form['typeOfAccommodation'] ?? null)) {
             $payload['accommodationAllottedBy'] = $form['accommodationAllottedBy'] ?? null;
             $payload['allottedAccommodationAddress'] = $form['allottedAccommodationAddress'] ?? null;
             $payload['standardRentRatePerMonth'] = $this->nullableDecimal($form['standardRentRatePerMonth'] ?? null);
@@ -1533,7 +1573,7 @@ trait ManagesHrmsEmployeeActionModals
             ],
         ];
 
-        if (($form['typeOfAccommodation'] ?? null) === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT) {
+        if (HrmsHouseRequisitionOptions::isGovernmentOwned($form['typeOfAccommodation'] ?? null)) {
             $allottedBy = (string) ($form['accommodationAllottedBy'] ?? '');
             $rows[] = [
                 'label' => 'Accommodation allotted by',
@@ -1641,7 +1681,9 @@ trait ManagesHrmsEmployeeActionModals
             ->find($this->actionEmployeeId);
 
         $snapshot = $this->employeeActionSnapshot($employee);
-        $latestMedical = $employee?->medicalReimbursements?->sortByDesc('id')->first();
+        $latestMedical = $this->shouldPrefillActionFormsFromExistingRecords()
+            ? $employee?->medicalReimbursements?->sortByDesc('id')->first()
+            : null;
 
         $this->medicalReimbursementForm = [
             'nameOfEmployee' => $snapshot['employeeName'],
@@ -1659,7 +1701,7 @@ trait ManagesHrmsEmployeeActionModals
             ),
         ];
 
-        $this->existingMedicalReimbursements = $employee
+        $this->existingMedicalReimbursements = ($this->shouldPrefillActionFormsFromExistingRecords() && $employee)
             ? $employee->medicalReimbursements
                 ->map(fn (HrmsEmployeeMedicalReimbursement $row): array => [
                     'id' => (int) $row->id,
@@ -1826,7 +1868,9 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function initializeExtensionForm(): void
     {
-        $employee = HrmsEmployee::query()->with(['employeeType', 'designation'])->find($this->actionEmployeeId);
+        $employee = HrmsEmployee::query()
+            ->with(['employeeType', 'designation', 'appointmentPeriods'])
+            ->find($this->actionEmployeeId);
         $typeId = $employee?->employeeTypeId;
         $mode = 'unsupported';
 
@@ -1843,77 +1887,53 @@ trait ManagesHrmsEmployeeActionModals
             $mode = 'charge';
         }
 
-        $currentEnd = $employee?->dateOfRetirement ?? $employee?->joiningDate;
-        $lastPeriod = $employee
-            ? $employee->appointmentPeriods()->orderByDesc('id')->first()
-            : null;
-        if ($lastPeriod?->extensionTo) {
-            $currentEnd = $lastPeriod->extensionTo;
-        } elseif ($lastPeriod?->periodTo) {
-            $currentEnd = $lastPeriod->periodTo;
-        } elseif (
-            HrmsEmployeeForm::isDeputationEmploymentType($typeId)
-            && $employee?->deputationCompletionDate
-        ) {
-            $currentEnd = $employee->deputationCompletionDate;
+        $latest = null;
+        if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee) {
+            $latest = $employee->appointmentPeriods
+                ->sortByDesc('id')
+                ->first(fn (HrmsEmployeeAppointmentPeriod $row): bool => $row->isExtensionRecord());
         }
 
-        $baseFrom = $currentEnd ?? $employee?->joiningDate;
+        $chargeType = (string) ($latest?->contextValue('chargeType') ?: '');
+        $chargeDesignationId = filled($latest?->contextValue('chargeDesignationId'))
+            ? (string) $latest->contextValue('chargeDesignationId')
+            : '';
+        $chargeDesignationName = (string) ($latest?->contextValue('chargeDesignationName') ?: '');
+        $chargePeriod = (string) ($latest?->contextValue('chargePeriod') ?: '');
+        $chargeDuration = (string) ($latest?->contextValue('chargeDuration') ?: '');
+
+        $lastPeriodTo = $latest?->contextValue('chargePeriodTo')
+            ?? $latest?->extensionTo
+            ?? $latest?->periodTo;
+        $periodFrom = null;
+        if (filled($lastPeriodTo)) {
+            try {
+                $periodFrom = Carbon::parse((string) $lastPeriodTo)->addDay()->format('d-m-Y');
+            } catch (\Throwable) {
+                $periodFrom = $this->formatPostingDateForForm($lastPeriodTo);
+            }
+        }
 
         $this->extensionForm = [
             'mode' => $mode,
             'employeeTypeName' => $employee?->employeeType?->name ?: '',
-            'deputationExtensionYears' => '2',
-            'deputationExtendedFrom' => $this->formatPostingDateForForm($baseFrom),
-            'deputationExpiryDate' => '',
-            'contractExtensionMonths' => '12',
-            'contractExtendedFrom' => $this->formatPostingDateForForm($baseFrom),
-            'contractExpiryDate' => '',
-            'resourcePersonTermDays' => '89',
-            'resourcePersonExtendedFrom' => $this->formatPostingDateForForm($baseFrom),
-            'resourcePersonExpiryDate' => '',
-            'chargeType' => '',
-            'chargeDesignationId' => '',
-            'chargeDesignationName' => '',
-            'chargePeriod' => '',
-            'chargePeriodFrom' => now()->format('d-m-Y'),
+            'chargeType' => $chargeType,
+            'chargeDesignationId' => $chargeDesignationId,
+            'chargeDesignationName' => $chargeDesignationName,
+            'chargePeriod' => $chargePeriod,
+            'chargePeriodFrom' => $periodFrom ?: now()->format('d-m-Y'),
             'chargePeriodTo' => '',
-            'chargeDuration' => '',
+            'chargeDuration' => $chargeDuration,
         ];
 
-        $this->recalculateExtensionExpiry();
+        if ($chargeType !== '') {
+            $this->syncExtensionChargePosition();
+            $this->recalculateExtensionChargePeriodTo();
+            $this->recalculateExtensionChargeDuration();
+        }
+
         $this->activeEmployeeActionModal = 'extension';
         $this->dispatch('hrms-flatpickr-refresh');
-    }
-
-    public function updatedExtensionFormDeputationExtensionYears(): void
-    {
-        $this->recalculateExtensionExpiry();
-    }
-
-    public function updatedExtensionFormDeputationExtendedFrom(): void
-    {
-        $this->recalculateExtensionExpiry();
-    }
-
-    public function updatedExtensionFormContractExtensionMonths(): void
-    {
-        $this->recalculateExtensionExpiry();
-    }
-
-    public function updatedExtensionFormContractExtendedFrom(): void
-    {
-        $this->recalculateExtensionExpiry();
-    }
-
-    public function updatedExtensionFormResourcePersonTermDays(): void
-    {
-        $this->recalculateExtensionExpiry();
-    }
-
-    public function updatedExtensionFormResourcePersonExtendedFrom(): void
-    {
-        $this->recalculateExtensionExpiry();
     }
 
     public function updatedExtensionFormChargeType(): void
@@ -1967,128 +1987,57 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        $this->recalculateExtensionExpiry();
         $this->syncExtensionChargeDesignationName();
-        $this->recalculateExtensionChargeDuration();
 
         $this->extensionForm['chargePeriodFrom'] = $this->parsePostingDateInput($this->extensionForm['chargePeriodFrom'] ?? null);
+        $this->recalculateExtensionChargePeriodTo();
         $this->extensionForm['chargePeriodTo'] = $this->parsePostingDateInput($this->extensionForm['chargePeriodTo'] ?? null);
+        $this->recalculateExtensionChargeDuration();
 
-        $chargeRules = [
-            'extensionForm.chargeType' => ['nullable', 'string', 'in:'.implode(',', HrmsPostingChargeTypes::values())],
-            'extensionForm.chargeDesignationId' => ['nullable', 'integer', 'exists:hrms_designations,id'],
-            'extensionForm.chargePeriod' => ['nullable', 'string', 'max:50'],
-            'extensionForm.chargePeriodFrom' => ['nullable', 'date'],
-            'extensionForm.chargePeriodTo' => ['nullable', 'date', 'after_or_equal:extensionForm.chargePeriodFrom'],
+        $validated = $this->validate([
+            'extensionForm.chargeType' => ['required', 'string', 'in:'.implode(',', HrmsPostingChargeTypes::values())],
+            'extensionForm.chargeDesignationId' => ['required', 'integer', 'exists:hrms_designations,id'],
+            'extensionForm.chargeDesignationName' => ['nullable', 'string', 'max:255'],
+            'extensionForm.chargePeriod' => ['required', 'string', 'max:50'],
+            'extensionForm.chargePeriodFrom' => ['required', 'date'],
+            'extensionForm.chargePeriodTo' => ['required', 'date', 'after_or_equal:extensionForm.chargePeriodFrom'],
             'extensionForm.chargeDuration' => ['nullable', 'string', 'max:100'],
-        ];
+        ]);
 
-        if ($mode === 'charge' || filled($this->extensionForm['chargeType'] ?? null)) {
-            $chargeRules['extensionForm.chargeType'] = ['required', 'string', 'in:'.implode(',', HrmsPostingChargeTypes::values())];
-            $chargeRules['extensionForm.chargeDesignationId'] = ['required', 'integer', 'exists:hrms_designations,id'];
-            $chargeRules['extensionForm.chargePeriod'] = ['required', 'string', 'max:50'];
-            $chargeRules['extensionForm.chargePeriodFrom'] = ['required', 'date'];
-            $chargeRules['extensionForm.chargePeriodTo'] = ['required', 'date', 'after_or_equal:extensionForm.chargePeriodFrom'];
+        $form = array_merge($this->extensionForm, $validated['extensionForm']);
+
+        $designationId = (int) ($form['chargeDesignationId'] ?? 0);
+        $periodFrom = (string) ($form['chargePeriodFrom'] ?? '');
+        $periodTo = (string) ($form['chargePeriodTo'] ?? '');
+
+        if ($this->extensionDuplicateExists((int) $employee->getKey(), $designationId, $periodFrom, $periodTo)) {
+            $this->addError(
+                'extensionForm.chargePeriodTo',
+                __('An extension with the same designation and period already exists.')
+            );
+
+            return;
         }
 
-        if ($mode === 'deputation') {
-            $this->extensionForm['deputationExtendedFrom'] = $this->parsePostingDateInput($this->extensionForm['deputationExtendedFrom'] ?? null);
-            $this->extensionForm['deputationExpiryDate'] = $this->parsePostingDateInput($this->extensionForm['deputationExpiryDate'] ?? null);
+        HrmsEmployeeAppointmentPeriod::query()->create([
+            'employeeId' => (int) $employee->getKey(),
+            'employeeTypeId' => $employee->employeeTypeId,
+            'periodFrom' => $form['chargePeriodFrom'] ?? null,
+            'periodTo' => $form['chargePeriodTo'] ?? null,
+            'extensionFrom' => $form['chargePeriodFrom'] ?? null,
+            'extensionTo' => $form['chargePeriodTo'] ?? null,
+            'status' => 'active',
+            'context' => $this->extensionChargeContext($form, 'extension_action', [
+                'extensionMode' => $mode,
+            ]),
+        ]);
 
-            $validated = $this->validate(array_merge([
-                'extensionForm.deputationExtensionYears' => ['required', 'integer', 'min:1', 'max:5'],
-                'extensionForm.deputationExtendedFrom' => ['required', 'date'],
-                'extensionForm.deputationExpiryDate' => ['required', 'date', 'after_or_equal:extensionForm.deputationExtendedFrom'],
-            ], $chargeRules));
-
-            $form = $validated['extensionForm'];
-            $employee->dateOfRetirement = $form['deputationExpiryDate'];
-            $employee->save();
-
-            HrmsEmployeeAppointmentPeriod::query()->create([
-                'employeeId' => (int) $employee->getKey(),
-                'employeeTypeId' => $employee->employeeTypeId,
-                'periodFrom' => $employee->joiningDate?->toDateString(),
-                'periodTo' => $employee->deputationCompletionDate?->toDateString()
-                    ?? $employee->joiningDate?->toDateString(),
-                'extensionFrom' => $form['deputationExtendedFrom'],
-                'extensionTo' => $form['deputationExpiryDate'],
-                'status' => 'active',
-                'context' => $this->extensionChargeContext($form, 'extension_action', [
-                    'extensionYears' => (int) $form['deputationExtensionYears'],
-                ]),
-            ]);
-        } elseif ($mode === 'contract') {
-            $this->extensionForm['contractExtendedFrom'] = $this->parsePostingDateInput($this->extensionForm['contractExtendedFrom'] ?? null);
-            $this->extensionForm['contractExpiryDate'] = $this->parsePostingDateInput($this->extensionForm['contractExpiryDate'] ?? null);
-
-            $validated = $this->validate(array_merge([
-                'extensionForm.contractExtensionMonths' => ['required', 'integer', 'min:1', 'max:60'],
-                'extensionForm.contractExtendedFrom' => ['required', 'date'],
-                'extensionForm.contractExpiryDate' => ['required', 'date', 'after_or_equal:extensionForm.contractExtendedFrom'],
-            ], $chargeRules));
-
-            $form = $validated['extensionForm'];
-            $priorEnd = $employee->dateOfRetirement?->toDateString()
-                ?? $employee->joiningDate?->toDateString();
-            $employee->dateOfRetirement = $form['contractExpiryDate'];
-            $employee->save();
-
-            HrmsEmployeeAppointmentPeriod::query()->create([
-                'employeeId' => (int) $employee->getKey(),
-                'employeeTypeId' => $employee->employeeTypeId,
-                'periodFrom' => $employee->joiningDate?->toDateString(),
-                'periodTo' => $priorEnd,
-                'extensionFrom' => $form['contractExtendedFrom'],
-                'extensionTo' => $form['contractExpiryDate'],
-                'status' => 'active',
-                'context' => $this->extensionChargeContext($form, 'extension_action', [
-                    'extensionMonths' => (int) $form['contractExtensionMonths'],
-                ]),
-            ]);
-        } elseif ($mode === 'fixed_term') {
-            $this->extensionForm['resourcePersonExtendedFrom'] = $this->parsePostingDateInput($this->extensionForm['resourcePersonExtendedFrom'] ?? null);
-            $this->extensionForm['resourcePersonExpiryDate'] = $this->parsePostingDateInput($this->extensionForm['resourcePersonExpiryDate'] ?? null);
-
-            $validated = $this->validate(array_merge([
-                'extensionForm.resourcePersonTermDays' => ['required', 'integer', 'min:1', 'max:365'],
-                'extensionForm.resourcePersonExtendedFrom' => ['required', 'date'],
-                'extensionForm.resourcePersonExpiryDate' => ['required', 'date', 'after_or_equal:extensionForm.resourcePersonExtendedFrom'],
-            ], $chargeRules));
-
-            $form = $validated['extensionForm'];
-            $employee->dateOfRetirement = $form['resourcePersonExpiryDate'];
-            $employee->save();
-
-            HrmsEmployeeAppointmentPeriod::query()->create([
-                'employeeId' => (int) $employee->getKey(),
-                'employeeTypeId' => $employee->employeeTypeId,
-                'periodFrom' => $form['resourcePersonExtendedFrom'],
-                'periodTo' => $form['resourcePersonExpiryDate'],
-                'extensionFrom' => $form['resourcePersonExtendedFrom'],
-                'extensionTo' => $form['resourcePersonExpiryDate'],
-                'status' => 'active',
-                'context' => $this->extensionChargeContext($form, 'extension_action', [
-                    'termDays' => (int) $form['resourcePersonTermDays'],
-                ]),
-            ]);
+        if ($this->employeeModulesInline) {
+            $this->initializeExtensionForm();
         } else {
-            $validated = $this->validate($chargeRules);
-            $form = $validated['extensionForm'];
-
-            HrmsEmployeeAppointmentPeriod::query()->create([
-                'employeeId' => (int) $employee->getKey(),
-                'employeeTypeId' => $employee->employeeTypeId,
-                'periodFrom' => $form['chargePeriodFrom'] ?? null,
-                'periodTo' => $form['chargePeriodTo'] ?? null,
-                'extensionFrom' => $form['chargePeriodFrom'] ?? null,
-                'extensionTo' => $form['chargePeriodTo'] ?? null,
-                'status' => 'active',
-                'context' => $this->extensionChargeContext($form, 'extension_charge_action'),
-            ]);
+            $this->closeEmployeeActionModal();
         }
 
-        $this->closeEmployeeActionModal();
         $this->notifyEmployeeAction(
             $employee,
             HrmsEmailActivityType::EXTENSION,
@@ -2097,12 +2046,73 @@ trait ManagesHrmsEmployeeActionModals
         $this->setEmployeeActionAlert('success', __('Extension recorded for :name.', ['name' => $employee->full_name]));
     }
 
+    protected function extensionDuplicateExists(
+        int $employeeId,
+        int $designationId,
+        string $periodFrom,
+        string $periodTo,
+    ): bool {
+        if ($designationId <= 0 || $periodFrom === '' || $periodTo === '') {
+            return false;
+        }
+
+        $normalizeDate = function (mixed $value): ?string {
+            if (! filled($value)) {
+                return null;
+            }
+
+            if ($value instanceof \Carbon\CarbonInterface) {
+                return $value->toDateString();
+            }
+
+            try {
+                return Carbon::parse((string) $value)->toDateString();
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+
+        return HrmsEmployeeAppointmentPeriod::query()
+            ->where('employeeId', $employeeId)
+            ->get()
+            ->contains(function (HrmsEmployeeAppointmentPeriod $row) use ($designationId, $periodFrom, $periodTo, $normalizeDate): bool {
+                if (! $row->isExtensionRecord()) {
+                    return false;
+                }
+
+                if ((int) $row->contextValue('chargeDesignationId') !== $designationId) {
+                    return false;
+                }
+
+                $existingFrom = $normalizeDate($row->contextValue('chargePeriodFrom'))
+                    ?? $normalizeDate($row->periodFrom)
+                    ?? $normalizeDate($row->extensionFrom);
+                $existingTo = $normalizeDate($row->contextValue('chargePeriodTo'))
+                    ?? $normalizeDate($row->periodTo)
+                    ?? $normalizeDate($row->extensionTo);
+
+                return $existingFrom === $periodFrom && $existingTo === $periodTo;
+            });
+    }
+
     /**
      * @param  array<string, mixed>  $form
      * @return array<int, array{label: string, value: string}>
      */
     protected function extensionEmailDetailRows(string $mode, array $form): array
     {
+        $chargeOptions = HrmsPostingChargeTypes::options();
+        $periodOptions = HrmsPostingChargeTypes::periodOptions();
+        $chargeLabel = $chargeOptions[(string) ($form['chargeType'] ?? '')] ?? (string) ($form['chargeType'] ?? '—');
+        $periodLabel = $periodOptions[(string) ($form['chargePeriod'] ?? '')] ?? (string) (($form['chargePeriod'] ?? null) ?: '—');
+
+        $designationName = trim((string) ($form['chargeDesignationName'] ?? ''));
+        if ($designationName === '' && filled($form['chargeDesignationId'] ?? null)) {
+            $designationName = (string) (HrmsDesignation::query()
+                ->whereKey((int) $form['chargeDesignationId'])
+                ->value('name') ?? '');
+        }
+
         $rows = [
             ['label' => 'Extension type', 'value' => match ($mode) {
                 'deputation' => 'Deputation extension',
@@ -2111,50 +2121,15 @@ trait ManagesHrmsEmployeeActionModals
                 'charge' => 'Charge period',
                 default => ucfirst(str_replace('_', ' ', $mode)),
             }],
+            ['label' => 'Type of Charge', 'value' => $chargeLabel],
+            ['label' => 'Designation', 'value' => $designationName !== '' ? $designationName : '—'],
+            ['label' => 'Charge Period', 'value' => $periodLabel],
+            ['label' => 'Period from', 'value' => (string) (($form['chargePeriodFrom'] ?? null) ?: '—')],
+            ['label' => 'Period to', 'value' => (string) (($form['chargePeriodTo'] ?? null) ?: '—')],
         ];
 
-        if ($mode === 'deputation') {
-            $years = (int) ($form['deputationExtensionYears'] ?? 0);
-            $rows[] = ['label' => 'Extension period', 'value' => $years > 0 ? ($years === 1 ? '1 year' : $years.' years') : '—'];
-            $rows[] = ['label' => 'Extended from', 'value' => (string) ($form['deputationExtendedFrom'] ?? '—')];
-            $rows[] = ['label' => 'New expiry date', 'value' => (string) ($form['deputationExpiryDate'] ?? '—')];
-        } elseif ($mode === 'contract') {
-            $months = (int) ($form['contractExtensionMonths'] ?? 0);
-            $rows[] = ['label' => 'Extension period', 'value' => $months > 0 ? ($months === 1 ? '1 month' : $months.' months') : '—'];
-            $rows[] = ['label' => 'Extended from', 'value' => (string) ($form['contractExtendedFrom'] ?? '—')];
-            $rows[] = ['label' => 'New expiry date', 'value' => (string) ($form['contractExpiryDate'] ?? '—')];
-        } elseif ($mode === 'fixed_term') {
-            $days = (int) ($form['resourcePersonTermDays'] ?? 0);
-            $rows[] = ['label' => 'Term', 'value' => $days > 0 ? ($days === 1 ? '1 day' : $days.' days') : '—'];
-            $rows[] = ['label' => 'Extended from', 'value' => (string) ($form['resourcePersonExtendedFrom'] ?? '—')];
-            $rows[] = ['label' => 'New expiry date', 'value' => (string) ($form['resourcePersonExpiryDate'] ?? '—')];
-        } else {
-            $rows[] = ['label' => 'Period from', 'value' => (string) (($form['chargePeriodFrom'] ?? null) ?: '—')];
-            $rows[] = ['label' => 'Period to', 'value' => (string) (($form['chargePeriodTo'] ?? null) ?: '—')];
-            if (filled($form['chargeDuration'] ?? null)) {
-                $rows[] = ['label' => 'Duration', 'value' => (string) $form['chargeDuration']];
-            }
-        }
-
-        if (filled($form['chargeType'] ?? null)) {
-            $chargeOptions = HrmsPostingChargeTypes::options();
-            $chargeLabel = $chargeOptions[(string) $form['chargeType']] ?? (string) $form['chargeType'];
-            $rows[] = ['label' => 'Charge type', 'value' => $chargeLabel];
-
-            $designationName = trim((string) ($form['chargeDesignationName'] ?? ''));
-            if ($designationName === '' && filled($form['chargeDesignationId'] ?? null)) {
-                $designationName = (string) (HrmsDesignation::query()
-                    ->whereKey((int) $form['chargeDesignationId'])
-                    ->value('name') ?? '');
-            }
-            if ($designationName !== '') {
-                $rows[] = ['label' => 'Charge designation', 'value' => $designationName];
-            }
-
-            if ($mode !== 'charge' && filled($form['chargePeriodFrom'] ?? null)) {
-                $rows[] = ['label' => 'Charge period from', 'value' => (string) $form['chargePeriodFrom']];
-                $rows[] = ['label' => 'Charge period to', 'value' => (string) (($form['chargePeriodTo'] ?? null) ?: '—')];
-            }
+        if (filled($form['chargeDuration'] ?? null)) {
+            $rows[] = ['label' => 'Duration', 'value' => (string) $form['chargeDuration']];
         }
 
         return $rows;
@@ -2263,31 +2238,6 @@ trait ManagesHrmsEmployeeActionModals
             $this->extensionForm['chargeDuration'] = $this->formatInclusiveDuration($start, $end);
         } catch (\Throwable) {
             // Keep existing duration on parse errors.
-        }
-    }
-
-    protected function recalculateExtensionExpiry(): void
-    {
-        $mode = (string) ($this->extensionForm['mode'] ?? '');
-
-        if ($mode === 'deputation') {
-            $from = $this->parsePostingDateInput($this->extensionForm['deputationExtendedFrom'] ?? null);
-            $years = (int) ($this->extensionForm['deputationExtensionYears'] ?? 0);
-            if ($from && $years > 0) {
-                $this->extensionForm['deputationExpiryDate'] = Carbon::parse($from)->addYears($years)->format('d-m-Y');
-            }
-        } elseif ($mode === 'contract') {
-            $from = $this->parsePostingDateInput($this->extensionForm['contractExtendedFrom'] ?? null);
-            $months = (int) ($this->extensionForm['contractExtensionMonths'] ?? 0);
-            if ($from && $months > 0) {
-                $this->extensionForm['contractExpiryDate'] = Carbon::parse($from)->addMonths($months)->format('d-m-Y');
-            }
-        } elseif ($mode === 'fixed_term') {
-            $from = $this->parsePostingDateInput($this->extensionForm['resourcePersonExtendedFrom'] ?? null);
-            $days = (int) ($this->extensionForm['resourcePersonTermDays'] ?? 0);
-            if ($from && $days > 0) {
-                $this->extensionForm['resourcePersonExpiryDate'] = Carbon::parse($from)->addDays($days)->format('d-m-Y');
-            }
         }
     }
 
@@ -2698,7 +2648,11 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeDocumentsForm(): void
     {
         $this->documentsForm = [];
-        $this->reloadExistingDocuments();
+        if ($this->shouldPrefillActionFormsFromExistingRecords()) {
+            $this->reloadExistingDocuments();
+        } else {
+            $this->existingDocuments = [];
+        }
 
         if (method_exists($this, 'clearPendingDocumentUploads')) {
             $this->clearPendingDocumentUploads();
@@ -2774,7 +2728,10 @@ trait ManagesHrmsEmployeeActionModals
             ->with(['educations.qualification'])
             ->find($this->actionEmployeeId);
 
-        $latest = $employee?->educations?->sortByDesc('id')->first();
+        $prefill = $this->shouldPrefillActionFormsFromExistingRecords();
+        $latest = $prefill
+            ? $employee?->educations?->sortByDesc('id')->first()
+            : null;
 
         $this->educationFormEpoch++;
         $this->editingEducationId = $latest ? (int) $latest->id : null;
@@ -2782,22 +2739,22 @@ trait ManagesHrmsEmployeeActionModals
         $this->educationForm = [
             'qualificationId' => (string) (
                 $latest?->qualificationId
-                ?: $employee?->qualificationId
+                ?: ($prefill ? $employee?->qualificationId : null)
                 ?: ''
             ),
             'degreeName' => (string) (
                 $latest?->degreeName
-                ?: $employee?->degreeName
+                ?: ($prefill ? $employee?->degreeName : null)
                 ?: ''
             ),
             'specialization' => (string) (
                 $latest?->specialization
-                ?: $employee?->specialization
+                ?: ($prefill ? $employee?->specialization : null)
                 ?: ''
             ),
             'technicalQualification' => (string) (
                 $latest?->technicalQualification
-                ?: $employee?->technicalQualification
+                ?: ($prefill ? $employee?->technicalQualification : null)
                 ?: ''
             ),
         ];
@@ -2808,6 +2765,18 @@ trait ManagesHrmsEmployeeActionModals
 
         // Always from hrms_qualifications (not hrms_employee_educations).
         $this->qualificationOptions = HrmsQualification::optionsForSelect($selectedQualificationId);
+
+        $this->existingEducations = ($employee?->educations ?? collect())
+            ->sortByDesc('id')
+            ->values()
+            ->map(static fn ($row): array => [
+                'id' => (int) $row->id,
+                'qualification' => (string) ($row->qualification?->name ?: '—'),
+                'degreeName' => (string) ($row->degreeName ?: '—'),
+                'specialization' => (string) ($row->specialization ?: '—'),
+                'technicalQualification' => (string) ($row->technicalQualification ?: '—'),
+            ])
+            ->all();
 
         $this->activeEmployeeActionModal = 'education';
     }
@@ -2948,10 +2917,13 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeServiceRecordsForm(): void
     {
         $employee = HrmsEmployee::query()->with('serviceRecords')->find($this->actionEmployeeId);
-        if ($employee && method_exists($this, 'hydrateServiceRecordsFromEmployee')) {
+        if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee && method_exists($this, 'hydrateServiceRecordsFromEmployee')) {
             $this->hydrateServiceRecordsFromEmployee($employee);
         } else {
             $this->serviceRecordRows = [];
+            if (method_exists($this, 'addServiceRecord')) {
+                $this->addServiceRecord();
+            }
         }
 
         $this->activeEmployeeActionModal = 'service_records';
@@ -2973,6 +2945,10 @@ trait ManagesHrmsEmployeeActionModals
 
         if (method_exists($this, 'validateServiceRecords')) {
             $this->validateServiceRecords();
+        }
+
+        if ($this->getErrorBag()->isNotEmpty()) {
+            return;
         }
 
         // Email only newly added rows (not previously saved service history).
@@ -3121,7 +3097,9 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeDeathCaseForm(): void
     {
         $employee = HrmsEmployee::query()->with('deathCases')->find($this->actionEmployeeId);
-        $existing = $employee?->deathCases->sortByDesc('id')->first();
+        $existing = $this->shouldPrefillActionFormsFromExistingRecords()
+            ? $employee?->deathCases->sortByDesc('id')->first()
+            : null;
 
         $this->deathCaseFormEpoch++;
         $this->editingDeathCaseId = $existing ? (int) $existing->id : null;
@@ -3237,7 +3215,15 @@ trait ManagesHrmsEmployeeActionModals
             }
         });
 
-        $this->initializeDeathCaseForm();
+        if ($this->employeeModulesInline) {
+            $this->initializeDeathCaseForm();
+            if (method_exists($this, 'refreshEmployeeModulesAfterAction')) {
+                $this->refreshEmployeeModulesAfterAction();
+            }
+        } else {
+            $this->closeEmployeeActionModal();
+        }
+
         $this->setEmployeeActionAlert(
             'success',
             $wasUpdate
@@ -3342,12 +3328,61 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function initializeTransferForm(): void
     {
-        $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
+        $employee = HrmsEmployee::query()
+            ->with(['transfers' => fn ($q) => $q->orderByDesc('id')])
+            ->find($this->actionEmployeeId);
 
         $this->transferFormEpoch++;
         $this->transferForm = $employee
             ? HrmsEmployeeTransferPlacement::formStateFromEmployee($employee)
             : HrmsEmployeeTransferPlacement::emptyFormState();
+
+        // Prefill the full form from the latest transfer on Edit so users adjust instead of re-entering.
+        if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee) {
+            $latestTransfer = $employee->transfers->first();
+            if ($latestTransfer) {
+                foreach (['from', 'to'] as $side) {
+                    foreach (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL as $field) {
+                        $key = HrmsEmployeeTransferPlacement::field($side, $field);
+                        $value = $latestTransfer->{$key} ?? null;
+                        if (filled($value)) {
+                            $this->transferForm[$key] = (string) $value;
+                        }
+                    }
+
+                    $designationKey = HrmsEmployeeTransferPlacement::designationField($side);
+                    $designationValue = $latestTransfer->{$designationKey} ?? null;
+                    if (filled($designationValue)) {
+                        $this->transferForm[$designationKey] = (string) $designationValue;
+                    }
+
+                    $scopeKey = $side.'OfficeScope';
+                    $scopeValue = $latestTransfer->{$scopeKey} ?? null;
+                    if (filled($scopeValue)) {
+                        $this->transferForm[$scopeKey] = (string) $scopeValue;
+                    }
+                }
+
+                if (filled($latestTransfer->orderNumber)) {
+                    $this->transferForm['orderNumber'] = (string) $latestTransfer->orderNumber;
+                }
+                if (filled($latestTransfer->orderDate)) {
+                    $this->transferForm['orderDate'] = $latestTransfer->orderDate;
+                }
+                if (filled($latestTransfer->effectiveDate)) {
+                    $this->transferForm['effectiveDate'] = $latestTransfer->effectiveDate;
+                }
+                if (filled($latestTransfer->reason)) {
+                    $this->transferForm['reason'] = (string) $latestTransfer->reason;
+                }
+                if (filled($latestTransfer->status)) {
+                    $this->transferForm['status'] = (string) $latestTransfer->status;
+                }
+                if (filled($latestTransfer->remarks)) {
+                    $this->transferForm['remarks'] = (string) $latestTransfer->remarks;
+                }
+            }
+        }
 
         $this->transferForm['orderDate'] = $this->formatPostingDateForForm(
             $this->transferForm['orderDate'] ?? null
@@ -3366,7 +3401,9 @@ trait ManagesHrmsEmployeeActionModals
             ->with(['designation', 'deputations.deputationAgainstDesignation'])
             ->find($this->actionEmployeeId);
 
-        $latest = $employee?->deputations?->sortByDesc('id')->first();
+        $latest = $this->shouldPrefillActionFormsFromExistingRecords()
+            ? $employee?->deputations?->sortByDesc('id')->first()
+            : null;
 
         $designationId = $latest?->deputationAgainstDesignationId
             ?: ($employee?->designationId ? (string) $employee->designationId : '');
@@ -3418,9 +3455,21 @@ trait ManagesHrmsEmployeeActionModals
                 ?: $employee?->deputationFileNo
                 ?: ''
             ),
-            'extensionFurtherPeriodYears' => '',
-            'extendedWithEffectFrom' => '',
-            'dateOfExpiryOfDeputation' => $this->formatPostingDateForForm($latest?->dateOfExpiryOfDeputation),
+            'extensionFurtherPeriodYears' => filled($latest?->extensionFurtherPeriodYears)
+                ? (string) $latest->extensionFurtherPeriodYears
+                : (filled($employee?->deputationExtensionYears)
+                    ? (string) $employee->deputationExtensionYears
+                    : ''),
+            'extendedWithEffectFrom' => $this->formatPostingDateForForm(
+                $latest?->extendedWithEffectFrom
+                    ?? $employee?->deputationExtendedFrom
+                    ?? null
+            ),
+            'dateOfExpiryOfDeputation' => $this->formatPostingDateForForm(
+                $latest?->dateOfExpiryOfDeputation
+                    ?? $employee?->deputationExpiryDate
+                    ?? null
+            ),
         ];
 
         $this->syncDeputationFormCompletionDate();
@@ -3598,8 +3647,59 @@ trait ManagesHrmsEmployeeActionModals
             $rules['deputationForm.deputationFileNo'] = ['required', 'string', 'max:100'];
         }
 
-        $validated = $this->validate($rules);
+        $messages = [
+            'deputationForm.dateOfCompletionOfDeputation.after_or_equal' => __('The Date of Completion of deputation period must be on or after the Date of joining in NAVTTC.'),
+            'deputationForm.dateOfExpiryOfDeputation.after_or_equal' => __('The Date of Expiry of deputation period must be on or after Extended with effect from.'),
+        ];
+
+        $attributes = [
+            'deputationForm.parentOffice' => __('Parent Office'),
+            'deputationForm.parentOfficeDesignation' => __('Designation in parent office'),
+            'deputationForm.parentOfficePayScale' => __('Pay scale in parent office'),
+            'deputationForm.occupationalGroupCtp' => __('Occupational Group & CTP (if any)'),
+            'deputationForm.dateOfEntryIntoGovtService' => __('Date of Entry into Government Service'),
+            'deputationForm.dateOfSuperannuation' => __('Date of Superannuation / Retirement'),
+            'deputationForm.initialDeputationPeriodYears' => __('Initial deputation period (in years)'),
+            'deputationForm.dateOfJoiningInNavttc' => __('Date of joining in NAVTTC'),
+            'deputationForm.dateOfCompletionOfDeputation' => __('Date of Completion of deputation period'),
+            'deputationForm.deputationAgainstDesignationId' => __('Deputation against the post of'),
+            'deputationForm.payScaleInNavttc' => __('Pay Scale in NAVTTC'),
+            'deputationForm.firstTimePostingInNavttc' => __('Whether it is first time posting in NAVTTC?'),
+            'deputationForm.deputationTermNumber' => __('If No (Term: 2nd, 3rd..)'),
+            'deputationForm.deputationFileNo' => __('File No.'),
+            'deputationForm.extensionFurtherPeriodYears' => __('Extension for further period of'),
+            'deputationForm.extendedWithEffectFrom' => __('Extended with effect from'),
+            'deputationForm.dateOfExpiryOfDeputation' => __('Date of Expiry of deputation period'),
+        ];
+
+        $validated = $this->validate($rules, $messages, $attributes);
         $form = $validated['deputationForm'];
+
+        $designationId = (int) ($form['deputationAgainstDesignationId'] ?? 0);
+        $joiningDate = (string) ($form['dateOfJoiningInNavttc'] ?? '');
+        $completionDate = (string) ($form['dateOfCompletionOfDeputation'] ?? '');
+        $extendedFrom = filled($form['extendedWithEffectFrom'] ?? null)
+            ? (string) $form['extendedWithEffectFrom']
+            : null;
+        $expiryDate = filled($form['dateOfExpiryOfDeputation'] ?? null)
+            ? (string) $form['dateOfExpiryOfDeputation']
+            : null;
+
+        if ($this->deputationDuplicateExists(
+            (int) $employee->getKey(),
+            $designationId,
+            $joiningDate,
+            $completionDate,
+            $extendedFrom,
+            $expiryDate,
+        )) {
+            $this->addError(
+                'deputationForm.dateOfCompletionOfDeputation',
+                __('A deputation with the same designation and period already exists.')
+            );
+
+            return;
+        }
 
         HrmsDeputation::query()->create([
             'employeeId' => (int) $employee->getKey(),
@@ -3627,7 +3727,16 @@ trait ManagesHrmsEmployeeActionModals
                 : 'active',
         ]);
 
-        $this->closeEmployeeActionModal();
+        if ($this->employeeModulesInline) {
+            $this->initializeDeputationForm();
+            $this->activeEmployeeActionModal = null;
+            if (property_exists($this, 'readyModules') && is_array($this->readyModules)) {
+                $this->readyModules['deputation'] = true;
+            }
+        } else {
+            $this->closeEmployeeActionModal();
+        }
+
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::DEPUTATION, [
             ['label' => 'Parent office', 'value' => (string) $form['parentOffice']],
             ['label' => 'Designation in parent office', 'value' => (string) ($form['parentOfficeDesignation'] ?? '—')],
@@ -3638,15 +3747,81 @@ trait ManagesHrmsEmployeeActionModals
                 HrmsDesignation::query()->whereKey((int) ($form['deputationAgainstDesignationId'] ?? 0))->value('name') ?: '—'
             )],
             ['label' => 'Pay scale in NAVTTC', 'value' => (string) (($form['payScaleInNavttc'] ?? null) ?: '—')],
+            ['label' => 'Extension for further period of', 'value' => filled($form['extensionFurtherPeriodYears'] ?? null)
+                ? ((int) $form['extensionFurtherPeriodYears']).' year(s)'
+                : '—'],
+            ['label' => 'Extended with effect from', 'value' => (string) (($form['extendedWithEffectFrom'] ?? null) ?: '—')],
         ]);
         $this->setEmployeeActionAlert('success', __('Deputation recorded for :name.', ['name' => $employee->full_name]));
+    }
+
+    protected function deputationDuplicateExists(
+        int $employeeId,
+        int $designationId,
+        string $joiningDate,
+        string $completionDate,
+        ?string $extendedFrom,
+        ?string $expiryDate,
+    ): bool {
+        if ($designationId <= 0 || $joiningDate === '' || $completionDate === '') {
+            return false;
+        }
+
+        $normalizeDate = function (mixed $value): ?string {
+            if (! filled($value)) {
+                return null;
+            }
+
+            if ($value instanceof \Carbon\CarbonInterface) {
+                return $value->toDateString();
+            }
+
+            try {
+                return Carbon::parse((string) $value)->toDateString();
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+
+        $joiningDate = $normalizeDate($joiningDate);
+        $completionDate = $normalizeDate($completionDate);
+        $extendedFrom = $normalizeDate($extendedFrom);
+        $expiryDate = $normalizeDate($expiryDate);
+
+        if ($joiningDate === null || $completionDate === null) {
+            return false;
+        }
+
+        return HrmsDeputation::query()
+            ->where('employeeId', $employeeId)
+            ->where('deputationAgainstDesignationId', $designationId)
+            ->get()
+            ->contains(function (HrmsDeputation $row) use (
+                $joiningDate,
+                $completionDate,
+                $extendedFrom,
+                $expiryDate,
+                $normalizeDate,
+            ): bool {
+                $existingJoining = $normalizeDate($row->dateOfJoiningInNavttc);
+                $existingCompletion = $normalizeDate($row->dateOfCompletionOfDeputation);
+                $existingExtendedFrom = $normalizeDate($row->extendedWithEffectFrom);
+                $existingExpiry = $normalizeDate($row->dateOfExpiryOfDeputation);
+
+                return $existingJoining === $joiningDate
+                    && $existingCompletion === $completionDate
+                    && $existingExtendedFrom === $extendedFrom
+                    && $existingExpiry === $expiryDate;
+            });
     }
 
     protected function initializeTrainingForm(): void
     {
         $employee = HrmsEmployee::query()->with('trainings')->find($this->actionEmployeeId);
 
-        $latest = $employee?->trainings?->sortByDesc('id')->first();
+        $latest = $this->shouldPrefillActionFormsFromExistingRecords()
+            ? $employee?->trainings?->sortByDesc('id')->first()
+            : null;
 
         $this->trainingForm = [
             'title' => (string) ($latest?->title ?: ''),
@@ -3657,7 +3832,7 @@ trait ManagesHrmsEmployeeActionModals
             'dateTo' => $this->formatPostingDateForForm($latest?->dateTo),
         ];
 
-        $this->existingTrainings = $employee
+        $this->existingTrainings = ($this->shouldPrefillActionFormsFromExistingRecords() && $employee)
             ? $employee->trainings
                 ->map(fn (HrmsEmployeeTraining $training): array => [
                     'id' => (int) $training->id,
@@ -3698,14 +3873,19 @@ trait ManagesHrmsEmployeeActionModals
         $this->trainingForm['dateFrom'] = $this->parsePostingDateInput($this->trainingForm['dateFrom'] ?? null);
         $this->trainingForm['dateTo'] = $this->parsePostingDateInput($this->trainingForm['dateTo'] ?? null);
 
-        $validated = $this->validate([
-            'trainingForm.title' => ['required', 'string', 'max:255'],
-            'trainingForm.locationType' => ['nullable', 'string', 'in:'.implode(',', array_keys(HrmsEmployeeTraining::locationTypeOptions()))],
-            'trainingForm.organizedBy' => ['nullable', 'string', 'max:255'],
-            'trainingForm.countryCity' => ['nullable', 'string', 'max:255'],
-            'trainingForm.dateFrom' => ['nullable', 'date'],
-            'trainingForm.dateTo' => ['nullable', 'date', 'after_or_equal:trainingForm.dateFrom'],
-        ]);
+        $validated = $this->validate(
+            [
+                'trainingForm.title' => ['required', 'string', 'max:255'],
+                'trainingForm.locationType' => ['nullable', 'string', 'in:'.implode(',', array_keys(HrmsEmployeeTraining::locationTypeOptions()))],
+                'trainingForm.organizedBy' => ['nullable', 'string', 'max:255'],
+                'trainingForm.countryCity' => ['nullable', 'string', 'max:255'],
+                'trainingForm.dateFrom' => ['nullable', 'date'],
+                'trainingForm.dateTo' => ['nullable', 'date', 'after_or_equal:trainingForm.dateFrom'],
+            ],
+            [
+                'trainingForm.dateTo.after_or_equal' => __('The To date must be on or after the From date.'),
+            ],
+        );
 
         $form = $validated['trainingForm'];
 
@@ -3719,7 +3899,7 @@ trait ManagesHrmsEmployeeActionModals
             'dateTo' => $form['dateTo'] ?: null,
         ]);
 
-        $this->initializeTrainingForm();
+        $this->closeEmployeeActionModal();
         $this->setEmployeeActionAlert('success', __('Training recorded for :name.', ['name' => $employee->full_name]));
     }
 
@@ -3830,71 +4010,193 @@ trait ManagesHrmsEmployeeActionModals
         return HrmsEmployeeTransferPlacement::orgOptionsForSide($this->transferForm, $side, $level);
     }
 
-  public function updatedTransferFormFromOfficeScope(): void
-  {
-    $this->transferForm['fromOrgRegionalOfficeId'] = '';
-    $this->transferForm['fromOrgSubOfficeId'] = '';
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
-  }
+    protected function markTransferCascadeClear(string $field, mixed $newValue): void
+    {
+        $this->transferPendingCascadeClear[$field] =
+            (string) ($this->transferForm[$field] ?? '') !== (string) ($newValue ?? '');
+    }
 
-  public function updatedTransferFormToOfficeScope(): void
-  {
-    $this->transferForm['toOrgRegionalOfficeId'] = '';
-    $this->transferForm['toOrgSubOfficeId'] = '';
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
-  }
+    protected function shouldRunTransferCascadeClear(string $field): bool
+    {
+        $shouldClear = (bool) ($this->transferPendingCascadeClear[$field] ?? false);
+        unset($this->transferPendingCascadeClear[$field]);
 
-  public function updatedTransferFormFromOrgRegionalOfficeId(): void
-  {
-    $this->transferForm['fromOrgSubOfficeId'] = '';
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
-  }
+        return $shouldClear;
+    }
 
-  public function updatedTransferFormToOrgRegionalOfficeId(): void
-  {
-    $this->transferForm['toOrgSubOfficeId'] = '';
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
-  }
+    public function updatingTransferFormFromOfficeScope(mixed $value): void
+    {
+        $this->markTransferCascadeClear('fromOfficeScope', $value);
+    }
 
-  public function updatedTransferFormFromOrgSubOfficeId(): void
-  {
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SUB_OFFICE);
-  }
+    public function updatedTransferFormFromOfficeScope(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('fromOfficeScope')) {
+            return;
+        }
 
-  public function updatedTransferFormToOrgSubOfficeId(): void
-  {
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SUB_OFFICE);
-  }
+        $this->transferForm['fromOrgRegionalOfficeId'] = '';
+        $this->transferForm['fromOrgSubOfficeId'] = '';
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
+    }
 
-  public function updatedTransferFormFromOrgWingId(): void
-  {
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_WING);
-  }
+    public function updatingTransferFormToOfficeScope(mixed $value): void
+    {
+        $this->markTransferCascadeClear('toOfficeScope', $value);
+    }
 
-  public function updatedTransferFormToOrgWingId(): void
-  {
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_WING);
-  }
+    public function updatedTransferFormToOfficeScope(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('toOfficeScope')) {
+            return;
+        }
 
-  public function updatedTransferFormFromOrgSectionId(): void
-  {
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SECTION);
-  }
+        $this->transferForm['toOrgRegionalOfficeId'] = '';
+        $this->transferForm['toOrgSubOfficeId'] = '';
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
+    }
 
-  public function updatedTransferFormToOrgSectionId(): void
-  {
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SECTION);
-  }
+    public function updatingTransferFormFromOrgRegionalOfficeId(mixed $value): void
+    {
+        $this->markTransferCascadeClear('fromOrgRegionalOfficeId', $value);
+    }
 
-  public function updatedTransferFormFromOrgSubSection1Id(): void
-  {
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SUB_SECTION_1);
-  }
+    public function updatedTransferFormFromOrgRegionalOfficeId(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('fromOrgRegionalOfficeId')) {
+            return;
+        }
 
-  public function updatedTransferFormToOrgSubSection1Id(): void
-  {
-    HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SUB_SECTION_1);
-  }
+        $this->transferForm['fromOrgSubOfficeId'] = '';
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
+    }
+
+    public function updatingTransferFormToOrgRegionalOfficeId(mixed $value): void
+    {
+        $this->markTransferCascadeClear('toOrgRegionalOfficeId', $value);
+    }
+
+    public function updatedTransferFormToOrgRegionalOfficeId(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('toOrgRegionalOfficeId')) {
+            return;
+        }
+
+        $this->transferForm['toOrgSubOfficeId'] = '';
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
+    }
+
+    public function updatingTransferFormFromOrgSubOfficeId(mixed $value): void
+    {
+        $this->markTransferCascadeClear('fromOrgSubOfficeId', $value);
+    }
+
+    public function updatedTransferFormFromOrgSubOfficeId(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('fromOrgSubOfficeId')) {
+            return;
+        }
+
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SUB_OFFICE);
+    }
+
+    public function updatingTransferFormToOrgSubOfficeId(mixed $value): void
+    {
+        $this->markTransferCascadeClear('toOrgSubOfficeId', $value);
+    }
+
+    public function updatedTransferFormToOrgSubOfficeId(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('toOrgSubOfficeId')) {
+            return;
+        }
+
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SUB_OFFICE);
+    }
+
+    public function updatingTransferFormFromOrgWingId(mixed $value): void
+    {
+        $this->markTransferCascadeClear('fromOrgWingId', $value);
+    }
+
+    public function updatedTransferFormFromOrgWingId(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('fromOrgWingId')) {
+            return;
+        }
+
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_WING);
+    }
+
+    public function updatingTransferFormToOrgWingId(mixed $value): void
+    {
+        $this->markTransferCascadeClear('toOrgWingId', $value);
+    }
+
+    public function updatedTransferFormToOrgWingId(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('toOrgWingId')) {
+            return;
+        }
+
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_WING);
+    }
+
+    public function updatingTransferFormFromOrgSectionId(mixed $value): void
+    {
+        $this->markTransferCascadeClear('fromOrgSectionId', $value);
+    }
+
+    public function updatedTransferFormFromOrgSectionId(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('fromOrgSectionId')) {
+            return;
+        }
+
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SECTION);
+    }
+
+    public function updatingTransferFormToOrgSectionId(mixed $value): void
+    {
+        $this->markTransferCascadeClear('toOrgSectionId', $value);
+    }
+
+    public function updatedTransferFormToOrgSectionId(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('toOrgSectionId')) {
+            return;
+        }
+
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SECTION);
+    }
+
+    public function updatingTransferFormFromOrgSubSection1Id(mixed $value): void
+    {
+        $this->markTransferCascadeClear('fromOrgSubSection1Id', $value);
+    }
+
+    public function updatedTransferFormFromOrgSubSection1Id(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('fromOrgSubSection1Id')) {
+            return;
+        }
+
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SUB_SECTION_1);
+    }
+
+    public function updatingTransferFormToOrgSubSection1Id(mixed $value): void
+    {
+        $this->markTransferCascadeClear('toOrgSubSection1Id', $value);
+    }
+
+    public function updatedTransferFormToOrgSubSection1Id(): void
+    {
+        if (! $this->shouldRunTransferCascadeClear('toOrgSubSection1Id')) {
+            return;
+        }
+
+        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SUB_SECTION_1);
+    }
 
     /**
      * @return array<int, array{id: string, name: string}>

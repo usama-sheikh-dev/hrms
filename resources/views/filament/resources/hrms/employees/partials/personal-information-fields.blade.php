@@ -336,15 +336,17 @@
             <button
                 type="submit"
                 wire:key="save-personal-information-btn"
-                class="ti-btn ti-btn-primary inline-flex items-center justify-center"
-                wire:loading.class="opacity-70 cursor-wait"
+                class="ti-btn ti-btn-primary inline-flex items-center justify-center hrms-lw-save-btn"
+                onclick="this.classList.add('is-saving')"
+                wire:loading.attr="disabled"
+                wire:loading.class="opacity-70 cursor-wait is-saving"
                 wire:target="savePersonalInformation"
             >
-                <span wire:loading.remove wire:target="savePersonalInformation" class="inline-flex items-center">
-                    <i class="ri-save-line me-1"></i>{{ __('Save personal information') }}
+                <span class="hrms-lw-save-btn__idle inline-flex items-center">
+                    <i class="ri-save-line me-1"></i>{{ __('Save record') }}
                 </span>
-                <span wire:loading wire:target="savePersonalInformation" class="inline-flex items-center">
-                    <i class="ri-loader-2-fill text-[1rem] animate-spin me-1"></i>{{ __('Saving...') }}
+                <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
+                    {{ __('Saving...') }}
                 </span>
             </button>
         </div>

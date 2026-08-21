@@ -9,23 +9,9 @@
                 class="min-w-0 mb-3"
             />
 
-            {{-- Edit Employee: toast-only (Filament Notification). Banner alerts stay on other pages. --}}
+            {{-- Validation shows under fields inside each panel (no page-top error list). --}}
 
             <div class="grid grid-cols-12 gap-x-6 min-w-0">
-                @php
-                    $hrmsFormErrors = method_exists($this, 'getErrorBag') ? $this->getErrorBag()->all() : [];
-                @endphp
-                @if(! empty($hrmsFormErrors))
-                    <div class="col-span-12 mb-4 rounded-lg border border-danger/20 bg-danger/5 px-4 py-3 text-danger" role="alert">
-                        <p class="font-semibold mb-1">{{ __('Please fix the following errors:') }}</p>
-                        <ul class="mt-2 list-inside list-disc text-sm space-y-1">
-                            @foreach($hrmsFormErrors as $message)
-                                <li>{{ $message }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
                 {{-- Accordion stack — spacing via inline margin on each slot (1rem) --}}
                 <div class="col-span-12 hrms-employee-panels hrms-employee-edit-panels" wire:key="hrms-employee-edit-panels">
                     <div class="hrms-emp-panel-slot" style="margin-bottom: 1rem !important;">
@@ -84,16 +70,23 @@
     @endif
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
+    @php
+        $hasFieldErrors = method_exists($this, 'getErrorBag') && $this->getErrorBag()->isNotEmpty();
+    @endphp
     <script>
         document.addEventListener('livewire:init', () => {
             Livewire.on('hrms-scroll-to-top', () => {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });
         });
-        // Collapse Alpine panels (Personal / Employment) on show / SPA navigate.
+        // Collapse Alpine panels on show / SPA navigate — but not while field errors need to stay visible.
         document.addEventListener('livewire:navigated', () => {
-            window.dispatchEvent(new CustomEvent('hrms-employee-panels-close'));
+            @unless($hasFieldErrors)
+                window.dispatchEvent(new CustomEvent('hrms-employee-panels-close'));
+            @endunless
         });
-        window.dispatchEvent(new CustomEvent('hrms-employee-panels-close'));
+        @unless($hasFieldErrors)
+            window.dispatchEvent(new CustomEvent('hrms-employee-panels-close'));
+        @endunless
     </script>
 </div>

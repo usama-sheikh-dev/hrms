@@ -31,7 +31,9 @@ final class HrmsAccommodationTypeForm
                             ->maxLength(50)
                             ->disabled()
                             ->dehydrated()
-                            ->placeholder('Auto-generated on save'),
+                            ->default(fn (): string => $isCreate
+                                ? \App\Services\HrmsCodeGenerator::next('ACC', 'hrms_accommodation_types', 'code')
+                                : ''),
                         Select::make('status')
                             ->label('Status')
                             ->options([

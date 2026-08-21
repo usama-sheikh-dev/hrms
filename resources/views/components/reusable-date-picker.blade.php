@@ -36,15 +36,17 @@
     x-data="{ isViewOnly: false }"
     x-init="isViewOnly = $el.closest('.view-only-mode') !== null"
 >
-    <label class="ti-form-label" for="{{ $fieldId }}">
-        {{ $label }}
-        @if($infoText)
-            <x-field-info-icon :text="$infoText" />
-        @endif
-        @if($required)
-            <span class="text-danger">*</span>
-        @endif
-    </label>
+    @if(filled($label) || $required || filled($infoText))
+        <label class="ti-form-label text-xs mb-1 block" for="{{ $fieldId }}">
+            {{ $label }}
+            @if($infoText)
+                <x-field-info-icon :text="$infoText" />
+            @endif
+            @if($required)
+                <span class="text-danger">*</span>
+            @endif
+        </label>
+    @endif
     <input
         type="text"
         id="{{ $fieldId }}"

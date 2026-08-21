@@ -46,6 +46,38 @@ Route::middleware([
     'auth',
     \App\Http\Middleware\EnsureEmailVerified::class,
     \App\Http\Middleware\LoadUserRoles::class,
+])->get('admin/attendances/export-download/{token}', [\App\Http\Controllers\Hrms\HrmsAttendanceExportDownloadController::class, 'download'])
+    ->where('token', '[a-f0-9]{32}')
+    ->name('hrms.attendance.export.download');
+
+Route::middleware([
+    'auth',
+    \App\Http\Middleware\EnsureEmailVerified::class,
+    \App\Http\Middleware\LoadUserRoles::class,
+])->get('admin/reports/employee-analytics/export-download/{token}', [\App\Http\Controllers\Hrms\HrmsEmployeeAnalyticsExportDownloadController::class, 'download'])
+    ->where('token', '[a-f0-9]{32}')
+    ->name('hrms.employee-analytics.export.download');
+
+Route::middleware([
+    'auth',
+    \App\Http\Middleware\EnsureEmailVerified::class,
+    \App\Http\Middleware\LoadUserRoles::class,
+])->get('admin/reports/leave/export-download/{token}', [\App\Http\Controllers\Hrms\HrmsLeaveReportExportDownloadController::class, 'download'])
+    ->where('token', '[a-f0-9]{32}')
+    ->name('hrms.leave-report.export.download');
+
+Route::middleware([
+    'auth',
+    \App\Http\Middleware\EnsureEmailVerified::class,
+    \App\Http\Middleware\LoadUserRoles::class,
+])->get('admin/employees/profile-export-download/{token}', [\App\Http\Controllers\Hrms\HrmsEmployeeProfileExportDownloadController::class, 'download'])
+    ->where('token', '[a-f0-9]{32}')
+    ->name('hrms.employee-profile.export.download');
+
+Route::middleware([
+    'auth',
+    \App\Http\Middleware\EnsureEmailVerified::class,
+    \App\Http\Middleware\LoadUserRoles::class,
     'hrms.ability:attendance.import',
 ])->get('admin/attendances/import-template', [HrmsAttendanceImportTemplateController::class, 'download'])
     ->name('hrms.attendance.import-template');

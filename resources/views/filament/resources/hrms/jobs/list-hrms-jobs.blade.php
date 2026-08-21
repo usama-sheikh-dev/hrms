@@ -159,9 +159,7 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-job-row-{{ $row->id }}"
-                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer"
-                                                onclick="if (event.target.closest('.hs-dropdown')) return; window.location.href='{{ $viewUrl }}'"
-                                                style="cursor: pointer;"
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $row->title }}</div>
@@ -196,8 +194,8 @@
                                                     </span>
                                                 </td>
                                                 <td>{{ $row->positionsCount }}</td>
-                                                <td>
-                                                    {{ $row->updatedAt?->format('d-m-Y H:i') ?? '—' }}
+                                                <td class="align-middle">
+                                                    <x-datetime-stack :value="$row->updatedAt" />
                                                 </td>
                                                 <td onclick="event.stopPropagation()">
                                                     <div

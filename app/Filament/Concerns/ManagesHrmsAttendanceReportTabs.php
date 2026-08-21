@@ -4,15 +4,24 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
+use App\Jobs\ExportHrmsAttendanceSheetJob;
 use App\Models\HrmsAttendance;
+use App\Models\HrmsEmployee;
+use App\Services\Hrms\HrmsAttendanceExportService;
+use App\Services\Hrms\HrmsAttendanceReportService;
+use App\Support\Hrms;
+use App\Support\HrmsAttendanceExportStatus;
+use App\Support\HrmsAttendanceQueue;
 use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
-use App\Models\HrmsEmployee;
-use App\Services\Hrms\HrmsAttendanceReportService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Url;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 trait ManagesHrmsAttendanceReportTabs
 {
@@ -31,6 +40,10 @@ trait ManagesHrmsAttendanceReportTabs
     public string $attendanceViewTab = HrmsAttendanceTabs::DAILY;
 
     public ?int $detailEmployeeId = null;
+
+    public bool $exportInBackground = false;
+
+    public bool $exportReady = false;
 
     /**
      * @return list<string>
@@ -160,7 +173,15 @@ trait ManagesHrmsAttendanceReportTabs
      */
     public function getDailyRecords(): LengthAwarePaginator
     {
-        $query = $this->applyDailyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee']));
+        $query = $this->applyDailyTabFilters(HrmsAttendance::query()->with([
+            'attendanceType',
+            'employee.designation:id,name',
+            'employee.orgWing:id,name',
+            'employee.orgSection:id,name',
+            'employee.orgRegionalOffice:id,name',
+            'employee.orgSubOffice:id,name',
+            'employee.orgHead:id,name',
+        ]));
 
         $this->applySheetAttendanceSort($query);
 
@@ -172,7 +193,15 @@ trait ManagesHrmsAttendanceReportTabs
      */
     public function getMonthlyRecords(): LengthAwarePaginator
     {
-        $query = $this->applyMonthlyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee']));
+        $query = $this->applyMonthlyTabFilters(HrmsAttendance::query()->with([
+            'attendanceType',
+            'employee.designation:id,name',
+            'employee.orgWing:id,name',
+            'employee.orgSection:id,name',
+            'employee.orgRegionalOffice:id,name',
+            'employee.orgSubOffice:id,name',
+            'employee.orgHead:id,name',
+        ]));
 
         $this->applySheetAttendanceSort($query);
 
@@ -216,81 +245,263 @@ trait ManagesHrmsAttendanceReportTabs
         );
     }
 
-    public function exportCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function exportCsv(): void
     {
-        return match ($this->attendanceViewTab) {
-            self::ATTENDANCE_TAB_MONTHLY => $this->exportMonthlyCsv(),
-            default => $this->exportDailyCsv(),
-        };
-    }
+        abort_unless(Hrms::canDownloadGeneratedExports(), 403);
 
-    private function exportDailyCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
-    {
-        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
-        $suffix = $day ?? 'all';
-
-        return $this->exportSheetCsv(
-            $this->applyDailyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee'])),
-            'attendance-records-'.$suffix.'.csv',
-        );
-    }
-
-    private function exportMonthlyCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
-    {
-        $suffix = 'all';
-        if ($this->hasMonthlyPeriodSelected()) {
-            $period = $this->resolvedMonthlyReportPeriod();
-            $suffix = $period['effectiveFrom'].'-'.$period['effectiveTo'];
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            abort(403);
         }
 
-        return $this->exportSheetCsv(
-            $this->applyMonthlyTabFilters(HrmsAttendance::query()->with(['attendanceType', 'employee'])),
-            'attendance-records-'.$suffix.'.csv',
+        if (HrmsAttendanceExportStatus::isBusy($userId)) {
+            $this->dispatch(
+                'attendance-import-toast',
+                type: 'error',
+                message: __('An attendance export is already running. Please wait for it to finish.'),
+            );
+
+            return;
+        }
+
+        $filters = $this->attendanceExportFilters();
+        $exporter = app(HrmsAttendanceExportService::class);
+        $filename = $exporter->filename($filters);
+        $storedPath = 'hrms-attendance-exports/'.$userId.'-'.uniqid('', true).'.xlsx';
+
+        HrmsAttendanceExportStatus::put($userId, [
+            'status' => HrmsAttendanceExportStatus::QUEUED,
+            'message' => __('Attendance export is queued.'),
+            'filename' => $filename,
+            'path' => $storedPath,
+            'rows' => 0,
+        ]);
+
+        dispatch(new ExportHrmsAttendanceSheetJob($userId, $filters, $storedPath, $filename));
+        HrmsAttendanceQueue::ensureWorker();
+
+        $this->exportInBackground = true;
+        $this->exportReady = false;
+        $this->dispatch(
+            'attendance-import-toast',
+            type: 'success',
+            message: __('Export started in the background. You can keep using this page; download will be ready when it finishes.'),
         );
     }
 
-    /**
-     * @param  Builder<HrmsAttendance>  $query
-     */
-    private function exportSheetCsv(Builder $query, string $filename): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function exportPdf(): StreamedResponse
     {
-        $rows = $query
-            ->orderByDesc('attendanceDate')
-            ->orderBy('employeeName')
-            ->get();
+        abort_unless(Hrms::canDownloadGeneratedExports(), 403);
 
-        $data = $rows->map(fn (HrmsAttendance $row): array => $this->mapAttendanceRowForExport($row))->all();
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(120);
 
-        return $this->streamAttendanceCsv(
+        $filters = $this->attendanceExportFilters();
+        $exporter = app(HrmsAttendanceExportService::class);
+        $payload = $exporter->documentPayload($filters);
+        $pdf = Pdf::loadView(
+            'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+            [
+                'title' => $exporter->documentTitle($filters),
+                'generatedAt' => now()->format('d-m-Y H:i:s'),
+                'headers' => $payload['headers'],
+                'rows' => $payload['rows'],
+                'mode' => 'pdf',
+                'emptyMessage' => __('No attendance records for the selected filters.'),
+            ],
+        )->setPaper('a4', 'landscape');
+
+        $filename = $exporter->documentFilename($filters, 'pdf');
+
+        return response()->streamDownload(
+            static function () use ($pdf): void {
+                echo $pdf->output();
+            },
             $filename,
-            ['Name', 'Title', 'Wing', 'Date', 'Status', 'In', 'Out'],
-            $data,
+            ['Content-Type' => 'application/pdf'],
         );
     }
 
+    public function printReport(): void
+    {
+        abort_unless(Hrms::canDownloadGeneratedExports(), 403);
+
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            abort(403);
+        }
+
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(120);
+
+        $filters = $this->attendanceExportFilters();
+        $exporter = app(HrmsAttendanceExportService::class);
+        $payload = $exporter->documentPayload($filters);
+        $filename = $exporter->documentFilename($filters, 'html');
+        $storedPath = 'hrms-attendance-exports/'.$userId.'-print-'.uniqid('', true).'.html';
+        $absolutePath = Storage::disk('local')->path($storedPath);
+        $directory = dirname($absolutePath);
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        try {
+            $html = view(
+                'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+                [
+                    'title' => $exporter->documentTitle($filters),
+                    'generatedAt' => now()->format('d-m-Y H:i:s'),
+                    'headers' => $payload['headers'],
+                    'rows' => $payload['rows'],
+                    'mode' => 'print',
+                    'emptyMessage' => __('No attendance records for the selected filters.'),
+                ],
+            )->render();
+            file_put_contents($absolutePath, $html);
+        } catch (\Throwable $e) {
+            report($e);
+            Storage::disk('local')->delete($storedPath);
+            Notification::make()
+                ->title(__('Unable to prepare the print view. Please try again.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $token = bin2hex(random_bytes(16));
+        HrmsAttendanceExportStatus::putDownload(
+            $userId,
+            $token,
+            $storedPath,
+            $filename,
+            HrmsAttendanceExportStatus::FORMAT_PRINT,
+        );
+
+        $url = route('hrms.attendance.export.download', ['token' => $token]);
+        $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
+    }
+
+    public function checkAttendanceExportStatus(): void
+    {
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            $this->exportInBackground = false;
+            $this->exportReady = false;
+
+            return;
+        }
+
+        $status = HrmsAttendanceExportStatus::get($userId);
+        if ($status === null) {
+            $this->exportInBackground = false;
+            $this->exportReady = false;
+
+            return;
+        }
+
+        if (HrmsAttendanceExportStatus::isBusy($userId)) {
+            $this->exportInBackground = true;
+            $this->exportReady = false;
+            if (($status['status'] ?? '') === HrmsAttendanceExportStatus::QUEUED) {
+                HrmsAttendanceQueue::ensureWorker();
+            }
+
+            return;
+        }
+
+        $this->exportInBackground = false;
+
+        if (($status['status'] ?? '') === HrmsAttendanceExportStatus::DONE) {
+            $alreadyReady = $this->exportReady;
+            $this->exportReady = true;
+            $this->exportInBackground = false;
+            if (! $alreadyReady) {
+                $this->dispatch(
+                    'attendance-import-toast',
+                    type: 'success',
+                    message: (string) ($status['message'] ?? __('Attendance export is ready.')),
+                );
+            }
+
+            return;
+        }
+
+        $this->exportReady = false;
+        HrmsAttendanceExportStatus::forget($userId);
+        $this->dispatch(
+            'attendance-import-toast',
+            type: 'error',
+            message: (string) ($status['message'] ?? __('Attendance export failed. Please try again.')),
+        );
+    }
+
+    public function downloadAttendanceExport(): void
+    {
+        $userId = (int) (auth()->id() ?? 0);
+        $status = HrmsAttendanceExportStatus::get($userId);
+        if ($status === null || ($status['status'] ?? '') !== HrmsAttendanceExportStatus::DONE) {
+            $this->dispatch(
+                'attendance-import-toast',
+                type: 'error',
+                message: __('The export file is not ready yet. Please wait and try again.'),
+            );
+
+            return;
+        }
+
+        $relative = (string) ($status['path'] ?? '');
+        $filename = (string) ($status['filename'] ?? 'attendance-records.xlsx');
+        $absolute = $relative !== '' ? \Illuminate\Support\Facades\Storage::disk('local')->path($relative) : '';
+
+        if ($absolute === '' || ! is_file($absolute)) {
+            HrmsAttendanceExportStatus::forget($userId);
+            $this->exportReady = false;
+            $this->dispatch(
+                'attendance-import-toast',
+                type: 'error',
+                message: __('The export file could not be found. Please export again.'),
+            );
+
+            return;
+        }
+
+        $token = bin2hex(random_bytes(16));
+        HrmsAttendanceExportStatus::putDownload($userId, $token, $relative, $filename);
+        $this->exportReady = false;
+        HrmsAttendanceExportStatus::forget($userId);
+
+        $url = route('hrms.attendance.export.download', ['token' => $token]);
+        $this->js('(() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
+    }
+
     /**
-     * @return list<string|int|null>
+     * @return array<string, string>
      */
-    private function mapAttendanceRowForExport(HrmsAttendance $row): array
+    protected function attendanceExportFilters(): array
     {
         return [
-            $row->employeeName ?? $row->employee?->full_name ?? '',
-            $row->employeeTitle ?? '',
-            $row->wing ?? '',
-            $row->attendanceDate?->format('d/m/Y') ?? (string) $row->attendanceDate,
-            $row->statusLabel(),
-            $row->checkInTime ? $this->formatTimeForExport((string) $row->checkInTime) : '',
-            $row->checkOutTime ? $this->formatTimeForExport((string) $row->checkOutTime) : '',
+            'tab' => (string) ($this->attendanceViewTab ?? HrmsAttendanceTabs::DAILY),
+            'reportDay' => (string) ($this->reportDay ?? ''),
+            'calendarMonth' => (string) ($this->calendarMonth ?? ''),
+            'dateFrom' => (string) ($this->dateFrom ?? ''),
+            'dateTo' => (string) ($this->dateTo ?? ''),
+            'statusFilter' => (string) ($this->statusFilter ?? ''),
+            'employeeFilter' => (string) ($this->employeeFilter ?? ''),
+            'tableSearch' => (string) ($this->tableSearch ?? ''),
         ];
     }
 
-    private function formatTimeForExport(string $time): string
+    protected function syncAttendanceExportFlag(): void
     {
-        try {
-            return \Carbon\Carbon::parse($time)->format('g:i:s A');
-        } catch (\Throwable) {
-            return $time;
-        }
+        $userId = (int) (auth()->id() ?? 0);
+        $this->exportInBackground = HrmsAttendanceExportStatus::isBusy($userId);
+        $this->exportReady = HrmsAttendanceExportStatus::isReady($userId);
+    }
+
+    public function hydrateManagesHrmsAttendanceReportTabs(): void
+    {
+        $this->syncAttendanceExportFlag();
     }
 
     public function updatedReportDay(): void
@@ -596,26 +807,5 @@ trait ManagesHrmsAttendanceReportTabs
         } else {
             $query->orderBy($table.'.fullName');
         }
-    }
-
-    /**
-     * @param  list<string>  $headers
-     * @param  list<list<string|int|float|null>>  $rows
-     */
-    protected function streamAttendanceCsv(string $filename, array $headers, array $rows): \Symfony\Component\HttpFoundation\StreamedResponse
-    {
-        return response()->streamDownload(function () use ($headers, $rows): void {
-            $out = fopen('php://output', 'w');
-            if ($out === false) {
-                return;
-            }
-            fputcsv($out, $headers);
-            foreach ($rows as $row) {
-                fputcsv($out, $row);
-            }
-            fclose($out);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
     }
 }

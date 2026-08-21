@@ -12,9 +12,11 @@
             @include('filament.resources.dashboard.hrms-home-v1')
         @else
             @include('filament.resources.dashboard.hrms-home-v2', [
-                'dashboardData' => $this->dashboardData,
-                'keyMetrics' => $this->keyMetrics,
-                'registrationGeoData' => $this->registrationGeoData,
+                'dashboardData' => $this->getDashboardShellData(),
+                'keyMetrics' => $this->getKeyMetrics(),
+                'registrationGeoData' => $this->getRegistrationGeoShellData(),
+                'sanctionedStrengthDataset' => $this->getSanctionedStrengthDataset(),
+                'dashboardSections' => $this->getDashboardSections(),
             ])
         @endif
     @else

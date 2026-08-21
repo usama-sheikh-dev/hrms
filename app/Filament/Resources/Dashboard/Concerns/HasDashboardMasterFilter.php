@@ -1,10 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\Dashboard\Concerns;
 
 use Carbon\Carbon;
 use Livewire\Attributes\Renderless;
 
+/**
+ * Shared dashboard master-filter state + date helpers (registration_sys pattern).
+ *
+ * Pages override {@see buildMasterFilterDashboardPayload()} and optional hooks:
+ * {@see afterMasterFilterApplied()}, {@see afterMasterFilterReset()},
+ * {@see afterMasterFilterPayloadBuilt()}.
+ */
 trait HasDashboardMasterFilter
 {
     // Keep filter state on the Livewire component only.
@@ -52,7 +61,7 @@ trait HasDashboardMasterFilter
     }
 
     /**
-     * @return array{quickRange: ?string, monthYear: ?string, customFrom: ?string, customTo: ?string}
+     * @return array{quickRange: string, monthYear: string, customFrom: string, customTo: string}
      */
     protected function getMasterFilterDraftPayload(): array
     {
@@ -64,9 +73,6 @@ trait HasDashboardMasterFilter
         ];
     }
 
-    /**
-     * @return array<int, array{id: string, name: string}>
-     */
     public function isMasterFilterDateScoped(): bool
     {
         return filled($this->masterFilterActiveMode);
@@ -74,7 +80,7 @@ trait HasDashboardMasterFilter
 
     /**
      * Whether dashboard queries should apply {@see $fromDate}/{@see $toDate}.
-     * Registration admin master filter uses dates only after Apply; "All values" = no date slice.
+     * Master filter uses dates only after Apply; "All values" = no date slice.
      */
     protected function shouldApplyDashboardDateFilter(): bool
     {
@@ -125,31 +131,8 @@ trait HasDashboardMasterFilter
     }
 
     /**
-     * Narrow an institute query to those with an OTP-verified application created in the active date window.
-     * No-op when the master filter is inactive — preserves the base query unchanged.
+     * @return list<array{id: string, name: string}>
      */
-    protected function applyDashboardInstituteApplicationDateScope(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
-    {
-        if (! $this->isMasterFilterDateScoped()) {
-            return $query;
-        }
-
-        $bounds = $this->masterFilterDateBounds();
-        if (! $bounds) {
-            return $query;
-        }
-
-        $instituteTable = $query->getModel()->getTable();
-
-        return $query->whereExists(function ($sub) use ($bounds, $instituteTable) {
-            $sub->selectRaw('1')
-                ->from('reg_institute_applications as ia')
-                ->whereColumn('ia.instituteId', $instituteTable.'.instituteId')
-                ->whereBetween('ia.createdAt', $bounds);
-            \App\Models\Institute::applyOtpVerifiedApplicationConstraint($sub);
-        });
-    }
-
     public function getMasterFilterQuickRangeOptions(): array
     {
         return [
@@ -184,7 +167,7 @@ trait HasDashboardMasterFilter
         $from = $this->fromDate ? Carbon::parse($this->fromDate)->format('d M Y') : '—';
         $to = $this->toDate ? Carbon::parse($this->toDate)->format('d M Y') : '—';
 
-        return 'Range: ' . $from . ' – ' . $to;
+        return 'Range: '.$from.' – '.$to;
     }
 
     /**
@@ -199,7 +182,7 @@ trait HasDashboardMasterFilter
         }
 
         if ($mode === 'month_year' && $this->masterFilterMonthYear) {
-            $month = Carbon::parse($this->masterFilterMonthYear . '-01');
+            $month = Carbon::parse($this->masterFilterMonthYear.'-01');
 
             return [
                 $month->copy()->startOfMonth()->format('Y-m-d'),
@@ -290,20 +273,57 @@ trait HasDashboardMasterFilter
         ?string $monthYear,
         ?string $customFrom,
         ?string $customTo,
+        ?string $preferredMode = null,
     ): ?string {
-        if (filled($quickRange)) {
+        $preferredMode = is_string($preferredMode) ? trim($preferredMode) : '';
+
+        if ($preferredMode === 'custom' && (filled($customFrom) || filled($customTo))) {
+            return 'custom';
+        }
+        if ($preferredMode === 'month_year' && filled($monthYear)) {
+            return 'month_year';
+        }
+        if ($preferredMode === 'quick' && filled($quickRange)) {
             return 'quick';
         }
 
+        if (filled($customFrom) && filled($customTo)) {
+            return 'custom';
+        }
         if (filled($monthYear)) {
             return 'month_year';
         }
-
+        if (filled($quickRange)) {
+            return 'quick';
+        }
         if (filled($customFrom) || filled($customTo)) {
             return 'custom';
         }
 
         return null;
+    }
+
+    /**
+     * Hook after filter dates are committed (before payload build). Override on the Page.
+     */
+    protected function afterMasterFilterApplied(): void
+    {
+    }
+
+    /**
+     * Hook after filter is reset (before payload build). Override on the Page.
+     */
+    protected function afterMasterFilterReset(): void
+    {
+    }
+
+    /**
+     * Hook after the filter payload is built (e.g. Livewire browser events).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function afterMasterFilterPayloadBuilt(array $payload): void
+    {
     }
 
     #[Renderless]
@@ -312,8 +332,9 @@ trait HasDashboardMasterFilter
         ?string $monthYear = null,
         ?string $customFrom = null,
         ?string $customTo = null,
+        ?string $activeMode = null,
     ): ?array {
-        $mode = $this->resolveMasterFilterModeFromDraft($quickRange, $monthYear, $customFrom, $customTo);
+        $mode = $this->resolveMasterFilterModeFromDraft($quickRange, $monthYear, $customFrom, $customTo, $activeMode);
 
         if ($mode === 'custom') {
             if (empty($customFrom) || empty($customTo)) {
@@ -336,16 +357,12 @@ trait HasDashboardMasterFilter
         $this->resetErrorBag();
 
         $this->masterFilterActiveMode = $mode;
-        $this->masterFilterQuickRange = $mode === 'quick' ? $quickRange : null;
-        $this->masterFilterMonthYear = $mode === 'month_year' ? $monthYear : null;
-        $this->masterFilterCustomFrom = $mode === 'custom' ? $customFrom : null;
-        $this->masterFilterCustomTo = $mode === 'custom' ? $customTo : null;
+        $this->masterFilterQuickRange = filled($quickRange) ? $quickRange : null;
+        $this->masterFilterMonthYear = filled($monthYear) ? $monthYear : null;
+        $this->masterFilterCustomFrom = filled($customFrom) ? $customFrom : null;
+        $this->masterFilterCustomTo = filled($customTo) ? $customTo : null;
 
-        $this->draftMasterFilterMode = $mode;
-        $this->draftMasterFilterQuickRange = $this->masterFilterQuickRange;
-        $this->draftMasterFilterMonthYear = $this->masterFilterMonthYear;
-        $this->draftMasterFilterCustomFrom = $this->masterFilterCustomFrom;
-        $this->draftMasterFilterCustomTo = $this->masterFilterCustomTo;
+        $this->hydrateMasterFilterDraft();
 
         if ($mode === null) {
             $this->fromDate = null;
@@ -356,7 +373,12 @@ trait HasDashboardMasterFilter
             $this->toDate = $to;
         }
 
-        return $this->buildMasterFilterDashboardPayload();
+        $this->afterMasterFilterApplied();
+
+        $payload = $this->buildMasterFilterDashboardPayload();
+        $this->afterMasterFilterPayloadBuilt($payload);
+
+        return $payload;
     }
 
     #[Renderless]
@@ -374,118 +396,25 @@ trait HasDashboardMasterFilter
         $this->hydrateMasterFilterDraft();
         $this->resetErrorBag();
 
-        return $this->buildMasterFilterDashboardPayload();
+        $this->afterMasterFilterReset();
+
+        $payload = $this->buildMasterFilterDashboardPayload();
+        $this->afterMasterFilterPayloadBuilt($payload);
+
+        return $payload;
     }
 
     /**
-     * Filtered dashboard metrics for in-place JS updates (no full Livewire re-render).
+     * Minimal filter payload — Pages override with role-specific KPI/chart data.
+     *
+     * @return array<string, mixed>
      */
     public function buildMasterFilterDashboardPayload(): array
     {
-        $keyMetrics = $this->getKeyMetrics();
-        $adminKpis = $keyMetrics['registrationAdminKeyMetrics'] ?? [];
-        $instituteKpis = $keyMetrics['instituteKeyMetrics'] ?? [];
-        $coreMetrics = $keyMetrics['coreMetrics'] ?? [];
-        $appData = $keyMetrics['registrationAdminApplicationData'] ?? [];
-
-        $kpiValues = [
-            'carousel-card-qabs' => (int) ($keyMetrics['qabs'] ?? 0),
-            'carousel-card-institutes' => (int) ($keyMetrics['institutes'] ?? 0),
-            'carousel-card-enrollment' => (int) ($keyMetrics['enrollment'] ?? 0),
-            'carousel-card-assessors' => (int) ($keyMetrics['assessors'] ?? 0),
-            'carousel-card-convenors' => (int) ($keyMetrics['convenors'] ?? 0),
-            'carousel-card-qualifications' => (int) ($keyMetrics['qualifications'] ?? 0),
-            'carousel-card-competencies' => (int) ($keyMetrics['competencies'] ?? 0),
-            'carousel-card-government' => (int) ($keyMetrics['instituteTypeGovernment'] ?? 0),
-            'carousel-card-private' => (int) ($keyMetrics['instituteTypePrivate'] ?? 0),
-            'carousel-card-applications' => (int) ($adminKpis['applications'] ?? 0),
-            'carousel-card-visit-pending' => (int) ($adminKpis['visit_pending'] ?? 0),
-            'carousel-card-on-deputation' => (int) ($adminKpis['on_deputation'] ?? 0),
-            'carousel-card-open-positions' => (int) ($adminKpis['open_positions'] ?? 0),
-        ];
-
-        if (! empty($instituteKpis)) {
-            foreach (['qualifications', 'competencies', 'enrollment', 'institutes'] as $instituteMetricKey) {
-                if (isset($instituteKpis[$instituteMetricKey])) {
-                    $kpiValues['carousel-card-'.$instituteMetricKey] = (int) $instituteKpis[$instituteMetricKey];
-                }
-            }
-        }
-
-        $widgetInstGovt = (int) ($appData['govt_institutes'] ?? 0);
-        $widgetInstPrivate = (int) ($appData['private_institutes'] ?? 0);
-        $widgetInstTotal = (int) ($appData['total_institutes'] ?? 0);
-        $widgetCertReg = (int) ($appData['registration_certificates'] ?? 0);
-        $widgetCertAff = (int) ($appData['affiliation_certificates'] ?? 0);
-        $widgetCertPending = (int) (($appData['registration_pending'] ?? 0) + ($appData['affiliation_pending'] ?? 0));
-        $widgetCertTotal = $widgetCertReg + $widgetCertAff + $widgetCertPending;
-        $widgetFeePaid = (int) ($appData['fee_paid'] ?? 0);
-        $widgetFeePending = (int) ($appData['fee_pending'] ?? 0);
-        $widgetFeeTotal = (int) ($appData['total_fees'] ?? 0);
-        $visitStatus = $keyMetrics['visitStatus'] ?? [];
-        $appTypeItems = $this->buildApplicationTypeDistributionPayload();
-        $appTypeTotal = array_sum(array_column($appTypeItems, 'count'));
-        $waitingQueueRows = $this->isQabManagerUser()
-            ? ($keyMetrics['applicationsWaitingForVerification'] ?? collect())
-            : ($keyMetrics['usersWaitingForApproval'] ?? collect());
-        if ($waitingQueueRows instanceof \Illuminate\Support\Collection) {
-            $waitingQueueRows = $waitingQueueRows->values()->all();
-        }
-        $districtWiseApplications = array_values(array_slice($keyMetrics['districtWiseApplications'] ?? [], 0, 7));
-        $districtDetailsParams = array_filter([
-            'type' => 'district-wise',
-            'from_date' => $this->isMasterFilterDateScoped() ? $this->fromDate : null,
-            'to_date' => $this->isMasterFilterDateScoped() ? $this->toDate : null,
-        ], fn ($value) => filled($value));
-
         return [
             'summary' => $this->getMasterFilterSummary(),
             'isDefault' => $this->isMasterFilterAtDefault(),
             'draft' => $this->getMasterFilterDraftPayload(),
-            'kpiValues' => $kpiValues,
-            'mom' => $keyMetrics['carouselMomTrendPct'] ?? [],
-            'coreMetrics' => $coreMetrics,
-            'applicationsTotal' => (int) ($adminKpis['applications'] ?? 0),
-            'revenueChange' => (float) ($keyMetrics['revenueChange'] ?? 0),
-            'feesCollectedBalance' => 'RS. '.number_format((float) ($coreMetrics['total_revenue'] ?? 0)),
-            'appTypeDistribution' => [
-                'total' => $appTypeTotal,
-                'items' => $appTypeItems,
-            ],
-            'visitStatusSummary' => [
-                'total' => (int) array_sum($visitStatus),
-                'recommended' => (int) ($visitStatus['Recommended'] ?? 0),
-            ],
-            'widgetMetrics' => [
-                'institutes' => [
-                    'govt' => $widgetInstGovt,
-                    'private' => $widgetInstPrivate,
-                    'total' => $widgetInstTotal,
-                ],
-                'certificates' => [
-                    'registration' => $widgetCertReg,
-                    'affiliation' => $widgetCertAff,
-                    'pending' => $widgetCertPending,
-                    'total' => $widgetCertTotal,
-                ],
-                'feeChallans' => [
-                    'paid' => $widgetFeePaid,
-                    'pending' => $widgetFeePending,
-                    'total' => $widgetFeeTotal,
-                ],
-            ],
-            'charts' => [
-                'visitStatus' => $visitStatus,
-                'gradeDistribution' => $keyMetrics['gradeDistribution'] ?? [],
-                'nvqfLevelWise' => $keyMetrics['nvqfLevelWise'] ?? [],
-                'feeCollectionTrends' => $keyMetrics['feeCollectionTrends'] ?? [],
-            ],
-            'usersWaitingQueue' => [
-                'isQabManager' => $this->isQabManagerUser(),
-                'rows' => $waitingQueueRows,
-            ],
-            'districtWiseApplications' => $districtWiseApplications,
-            'districtDetailsUrl' => route('filament.admin.pages.dashboard-details', $districtDetailsParams),
         ];
     }
 }

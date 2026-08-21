@@ -11,7 +11,7 @@
         <div class="space-y-4">
             @foreach($this->familyMemberRows as $key => $row)
                 <div wire:key="family-member-{{ $key }}" class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
                         <div class="min-w-0">
                             <label class="ti-form-label text-xs mb-1 block">{{ __('Name') }} <span class="text-danger">*</span></label>
                             <input
@@ -24,15 +24,14 @@
                                 <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
                             @enderror
                         </div>
-                        <div class="min-w-0" wire:key="family-member-dob-{{ $key }}">
-                            <x-reusable-date-picker
-                                wireModel="familyMemberRows.{{ $key }}.dateOfBirth"
-                                :label="__('Date of Birth')"
-                                errorKey="familyMemberRows.{{ $key }}.dateOfBirth"
-                                colSpan="min-w-0 w-full"
-                                maxDate="today"
-                            />
-                        </div>
+                        <x-reusable-date-picker
+                            wire:key="family-member-dob-{{ $key }}"
+                            wireModel="familyMemberRows.{{ $key }}.dateOfBirth"
+                            :label="__('Date of Birth')"
+                            errorKey="familyMemberRows.{{ $key }}.dateOfBirth"
+                            colSpan="min-w-0"
+                            maxDate="today"
+                        />
                         <div class="min-w-0">
                             <label class="ti-form-label text-xs mb-1 block">{{ __('Gender') }}</label>
                             <select

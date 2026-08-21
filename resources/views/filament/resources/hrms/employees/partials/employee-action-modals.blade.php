@@ -1,11 +1,11 @@
-@php
+﻿@php
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
 
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $modal = $this->activeEmployeeActionModal;
 
-    // Edit Employee uses inline accordion modules — skip heavy option queries unless a modal is open.
+    // Edit Employee uses inline accordion modules â€” skip heavy option queries unless a modal is open.
     $officeScopeOptions = [];
     $designations = [];
     $postingScope = $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
@@ -224,7 +224,13 @@
 
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="savePostingAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+                    <x-reusable-livewire-save-button
+                        wireTarget="savePostingAction"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
+                        :showLoadingIcon="false"
+                        icon="ri-save-line"
+                    />
                 </div>
             @elseif($modal === 'disciplinary')
                 @php
@@ -303,7 +309,12 @@
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDisciplinaryAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+                    <x-reusable-livewire-save-button
+                        wireTarget="saveDisciplinaryAction"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
+                        icon="ri-save-line"
+                    />
                 </div>
             @elseif($modal === 'education')
                 @include('filament.resources.hrms.employees.partials.education-action-modal', ['twoCol' => $twoCol])
@@ -391,7 +402,12 @@
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveTrainingAction" wire:loading.attr="disabled">{{ __('Save training') }}</button>
+                    <x-reusable-livewire-save-button
+                        wireTarget="saveTrainingAction"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
+                        icon="ri-save-line"
+                    />
                 </div>
             @elseif($modal === 'house_requisition')
                 @include('filament.resources.hrms.employees.partials.house-requisition-modal', ['twoCol' => $twoCol])
@@ -434,7 +450,12 @@
                 ])
                 <div class="flex justify-end gap-2 mt-4">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveTransferAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+                    <x-reusable-livewire-save-button
+                        wireTarget="saveTransferAction"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
+                        icon="ri-save-line"
+                    />
                 </div>
             @elseif($modal === 'deputation')
                 <div class="flex items-start justify-between gap-3 mb-4">
@@ -566,7 +587,8 @@
                         />
                     @endif
                     <x-reusable-text-field
-                        wireModel=""
+                        wireModel="deputationForm.extensionFurtherPeriodYears"
+                        modelModifier="live"
                         :label="__('Extension for further period of')"
                         errorKey="deputationForm.extensionFurtherPeriodYears"
                         :colSpan="$twoCol"
@@ -575,11 +597,14 @@
                         :max="10"
                         :step="1"
                         placeholder="e.g. 2"
-                        wire:model.live="deputationForm.extensionFurtherPeriodYears"
+                        :htmlRequired="false"
                     />
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('Extended with effect from') }}</label>
-                        <input type="text" wire:model.live="deputationForm.extendedWithEffectFrom" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+                        <input type="text" wire:model.live="deputationForm.extendedWithEffectFrom" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.extendedWithEffectFrom') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+                        @error('deputationForm.extendedWithEffectFrom')
+                            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                        @enderror
                     </div>
                     <div class="{{ $twoCol }}">
                         <label class="ti-form-label mb-2 block">{{ __('Date of Expiry of deputation period') }}</label>
@@ -591,7 +616,12 @@
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
-                    <button type="button" class="ti-btn ti-btn-primary btn-wave" wire:click="saveDeputationAction" wire:loading.attr="disabled">{{ __('Save') }}</button>
+                    <x-reusable-livewire-save-button
+                        wireTarget="saveDeputationAction"
+                        :text="__('Save record')"
+                        :loadingText="__('Saving...')"
+                        icon="ri-save-line"
+                    />
                 </div>
             @endif
         </div>

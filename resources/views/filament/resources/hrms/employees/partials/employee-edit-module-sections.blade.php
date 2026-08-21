@@ -90,12 +90,17 @@
             >
                 <div
                     class="hrms-ref-form-user-mgmt-layout space-y-3"
-                    wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}"
+                    wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}-{{ ($this->focusedEmployeeModule ?? '') === $moduleKey ? 'focus' : 'idle' }}"
                 >
-                    @if($isReady)
+                    @if($isReady && ($this->focusedEmployeeModule ?? null) === $moduleKey)
                         @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
                             'moduleKey' => $moduleKey,
                         ])
+                    @elseif($isReady)
+                        <div class="flex items-center gap-2 py-3 text-sm text-slate-500">
+                            <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                            <span>{{ __('Opening form…') }}</span>
+                        </div>
                     @else
                         <div class="flex items-center gap-2 py-3 text-sm text-slate-500">
                             <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>

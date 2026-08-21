@@ -59,7 +59,7 @@ trait NormalizesAttendancePayload
     }
 
     /**
-     * Snapshot wing from the employee for attendance sheet storage (not a form filter).
+     * Snapshot designation + wing from the employee for attendance sheet storage.
      *
      * @param  array<string, mixed>  $merged
      * @return array<string, mixed>
@@ -72,23 +72,51 @@ trait NormalizesAttendancePayload
         }
 
         $employee = HrmsEmployee::query()
-            ->with(['orgWing:id,name', 'designation:id,name'])
+            ->with([
+                'orgWing:id,name',
+                'orgSection:id,name',
+                'orgRegionalOffice:id,name',
+                'orgSubOffice:id,name',
+                'orgHead:id,name',
+                'designation:id,name',
+                'currentPosting',
+            ])
             ->find($employeeId);
 
         if (! $employee) {
             return $merged;
         }
 
-        $wingName = trim((string) ($employee->orgWing?->name ?? ''));
+        if (! filled($merged['employeeName'] ?? null)) {
+            $merged['employeeName'] = $employee->full_name;
+        }
+
+        $formTitle = trim((string) ($merged['employeeTitle'] ?? ''));
+        $designation = $formTitle !== ''
+            ? $formTitle
+            : trim((string) ($employee->designation?->name ?? ''));
+        if ($designation === '' && filled($employee->currentPosting?->designationId)) {
+            $designation = trim((string) (
+                \App\Models\HrmsDesignation::query()
+                    ->whereKey((int) $employee->currentPosting->designationId)
+                    ->value('name') ?? ''
+            ));
+        }
+        if ($designation !== '') {
+            $merged['employeeTitle'] = $designation;
+        }
+
+        $wingName = \App\Support\HrmsAttendancePlacement::wingLabel($employee);
         if ($wingName !== '') {
             $merged['wing'] = $wingName;
         }
 
-        if (! filled($merged['employeeTitle'] ?? null) && $employee->designation) {
-            $merged['employeeTitle'] = (string) $employee->designation->name;
-        }
-
         return $merged;
+    }
+
+    protected function resolveAttendanceWingLabel(HrmsEmployee $employee): string
+    {
+        return \App\Support\HrmsAttendancePlacement::wingLabel($employee);
     }
 
     /**

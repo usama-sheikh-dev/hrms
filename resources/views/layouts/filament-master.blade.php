@@ -72,9 +72,148 @@
                 pointer-events: none !important;
             }
 
+            @if (request()->routeIs('filament.admin.pages.dashboard') && ! request()->has('v1'))
+            /* Dashboard Filters drawer — inline so clicks work before Vite CSS rebuild */
+            .hrms-dashboard-filter-panel {
+                width: min(350px, 100vw) !important;
+                max-width: 100vw;
+                flex-direction: column !important;
+                height: 100% !important;
+                max-height: 100vh !important;
+                overflow: hidden !important;
+                z-index: 10280 !important;
+                position: fixed !important;
+                top: 0 !important;
+                right: 0 !important;
+                inset-inline-end: 0 !important;
+                background: #fff !important;
+                box-shadow: -4px 0 24px rgba(15, 23, 42, 0.12) !important;
+                pointer-events: auto !important;
+                transition: none !important;
+                transform: none !important;
+            }
+            .hrms-dashboard-filter-panel.open,
+            .hrms-dashboard-filter-panel.opened {
+                display: flex !important;
+                transform: none !important;
+                overflow: visible !important;
+                pointer-events: auto !important;
+            }
+            .hrms-dashboard-filter-panel.open *,
+            .hrms-dashboard-filter-panel.opened * {
+                pointer-events: auto !important;
+            }
+            .hrms-dashboard-filter-panel:not(.open):not(.opened) {
+                display: none !important;
+                pointer-events: none !important;
+            }
+            #hrms-dashboard-filter-panel-backdrop {
+                position: fixed !important;
+                inset: 0 !important;
+                top: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                inset-inline-start: 0 !important;
+                z-index: 10270 !important;
+                pointer-events: auto !important;
+                transition: none !important;
+                opacity: 1 !important;
+                background-color: rgba(17, 24, 39, 0.5) !important;
+                backdrop-filter: blur(4px) !important;
+                -webkit-backdrop-filter: blur(4px) !important;
+            }
+            body.hrms-dashboard-filter-open .app-sidebar.nvqf-sidebar,
+            body.hrms-dashboard-filter-open .nvqf-ref-kpi-link,
+            body.hrms-dashboard-filter-open .app-header {
+                pointer-events: none !important;
+            }
+            body.hrms-dashboard-filter-open .hrms-dashboard-filter-trigger,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-trigger {
+                pointer-events: auto !important;
+            }
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-panel,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-panel-backdrop,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-loading-overlay,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-quick-range-menu,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-reset-btn,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-apply-btn,
+            body.hrms-dashboard-filter-open .hrms-dashboard-filter-trigger,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-trigger,
+            body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar,
+            body.hrms-dashboard-filter-open .flatpickr-calendar.open {
+                pointer-events: auto !important;
+            }
+            #hrms-dashboard-filter-quick-range-menu {
+                z-index: 99999 !important;
+                pointer-events: auto !important;
+            }
+            body.hrms-dashboard-filter-open .hrms-dashboard-filter-content,
+            body.hrms-dashboard-filter-open #hrms-dashboard-filter-quick-range-dropdown {
+                overflow: visible !important;
+            }
+            body.hrms-dashboard-filter-open .flatpickr-calendar.hrms-flatpickr-calendar:not(.open) {
+                display: none !important;
+            }
+            #hrms-dashboard-filter-loading-overlay {
+                top: 0 !important;
+                inset-inline-start: 0 !important;
+                z-index: 10290 !important;
+            }
+            #hrms-dashboard-filter-loading-overlay:not(.is-visible) {
+                display: none !important;
+                visibility: hidden !important;
+                pointer-events: none !important;
+            }
+            #hrms-dashboard-filter-loading-overlay.is-visible {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                pointer-events: auto !important;
+            }
+            body:has(#hrms-dashboard-filter-trigger):not(.hrms-dashboard-filter-open) .flatpickr-calendar.hrms-flatpickr-calendar {
+                display: none !important;
+                pointer-events: none !important;
+            }
+            body:not(.hrms-dashboard-filter-open) #hrms-dashboard-filter-panel-backdrop {
+                display: none !important;
+                pointer-events: none !important;
+            }
+            #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger,
+            #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger.active,
+            #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger[aria-expanded="true"],
+            #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:focus,
+            #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:active {
+                background-color: #ffffff !important;
+                color: #4B62BE !important;
+                border: 1px solid #4B62BE !important;
+                box-shadow: none !important;
+                outline: none !important;
+            }
+            #hrms-dashboard-filter-trigger.hrms-dashboard-filter-trigger:hover {
+                background-color: #4B62BE !important;
+                color: #ffffff !important;
+            }
+            @keyframes hrms-filter-overlay-spin {
+                to { transform: rotate(360deg); }
+            }
+            @endif
+
             /* Collapsed sidebar applied only when data-toggled indicates closed state
                so the footer toggle button cycles between collapsed/expanded correctly. */
             @media (min-width: 992px) {
+                html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar {
+                    position: fixed !important;
+                    top: 0 !important;
+                    inset-inline-start: 0 !important;
+                    height: 100vh !important;
+                    max-height: 100vh !important;
+                    z-index: 160 !important;
+                }
+                html[data-nav-layout="vertical"] .page .app-header,
+                html[data-nav-layout="vertical"] header.app-header {
+                    z-index: 100 !important;
+                }
                 html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar,
                 html[data-nav-layout="vertical"] .page .app-sidebar.nvqf-sidebar .main-sidebar-header.sidebar-brand-header {
                     transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1),

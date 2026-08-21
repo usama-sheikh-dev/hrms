@@ -36,7 +36,9 @@ class CreateHrmsAccommodationType extends CreateRecord
     {
         parent::mount();
 
-        $this->data['code'] = $this->data['code'] ?? '';
+        $this->data['code'] = filled($this->data['code'] ?? null)
+            ? (string) $this->data['code']
+            : \App\Services\HrmsCodeGenerator::next('ACC', 'hrms_accommodation_types', 'code');
         $this->data['name'] = $this->data['name'] ?? '';
         $this->data['status'] = $this->data['status'] ?? 'active';
     }
@@ -73,9 +75,12 @@ class CreateHrmsAccommodationType extends CreateRecord
         $data = array_merge($this->data ?? [], $data);
 
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['code'] = filled($data['code'] ?? null)
-            ? trim((string) $data['code'])
-            : \App\Services\HrmsCodeGenerator::next('ACC', 'hrms_accommodation_types', 'code');
+        $data['code'] = \App\Services\HrmsCodeGenerator::nextOrKeep(
+            (string) ($data['code'] ?? ''),
+            'ACC',
+            'hrms_accommodation_types',
+            'code',
+        );
         $data['sortOrder'] = (int) (HrmsAccommodationType::query()->max('sortOrder') ?? 0) + 1;
         $data['status'] = 'active';
 

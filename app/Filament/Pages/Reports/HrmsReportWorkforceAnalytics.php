@@ -8,9 +8,13 @@ use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsAttendanceListFilters;
 use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsReportPage;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Jobs\ExportHrmsEmployeeAnalyticsJob;
 use App\Models\HrmsEmployee;
+use App\Services\Hrms\HrmsEmployeeAnalyticsExportService;
 use App\Support\Hrms;
 use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsAttendanceQueue;
+use App\Support\HrmsEmployeeAnalyticsExportStatus;
 use App\Support\HrmsEmployeeInactiveReasonOptions;
 use App\Models\HrmsInactiveReason;
 use App\Support\HrmsEmployeeReportFilterCatalog;
@@ -21,6 +25,7 @@ use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Storage;
 
 class HrmsReportWorkforceAnalytics extends Page
 {
@@ -145,10 +150,17 @@ class HrmsReportWorkforceAnalytics extends Page
     /** @var list<string> */
     public array $appliedInactiveReasonFilters = [];
 
+    public bool $analyticsExportInBackground = false;
+
+    public bool $analyticsExportReady = false;
+
+    public string $analyticsExportFormat = '';
+
     public function mount(): void
     {
         $this->selectedExportColumns = HrmsEmployeeReportFilterCatalog::defaultExportColumns();
         $this->openExportSection = '';
+        $this->syncEmployeeAnalyticsExportUiState();
     }
 
     public function toggleExportSection(string $group): void
@@ -438,7 +450,7 @@ class HrmsReportWorkforceAnalytics extends Page
                 $current,
                 static fn (string $item): bool => $item !== $value,
             ));
-        } else {
+                } else {
             $current[] = $value;
             $this->{$property} = $current;
         }
@@ -549,7 +561,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
             if ($typeCodes === []) {
                 $query->whereRaw('0 = 1');
-            } else {
+                    } else {
                 $query->whereHas('employeeType', fn (Builder $q): Builder => $q->whereIn('code', $typeCodes));
             }
         }
@@ -753,7 +765,235 @@ class HrmsReportWorkforceAnalytics extends Page
             ->find($this->detailEmployeeId);
     }
 
-    public function exportCsv(): ?\Symfony\Component\HttpFoundation\StreamedResponse
+    public function exportCsv(): void
+    {
+        $this->queueEmployeeAnalyticsExport(HrmsEmployeeAnalyticsExportStatus::FORMAT_CSV);
+    }
+
+    public function exportPdf(): void
+    {
+        $this->queueEmployeeAnalyticsExport(HrmsEmployeeAnalyticsExportStatus::FORMAT_PDF);
+    }
+
+    public function printReport(): void
+    {
+        abort_unless(Hrms::canDownloadGeneratedExports(), 403);
+
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            abort(403);
+        }
+
+        $selected = $this->validatedEmployeeAnalyticsExportColumns();
+        if ($selected === null) {
+            return;
+        }
+
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(120);
+
+        $exporter = app(HrmsEmployeeAnalyticsExportService::class);
+        $filename = $exporter->filename(HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT);
+        $storedPath = 'hrms-employee-analytics-exports/'.$userId.'-print-'.uniqid('', true).'.html';
+        $absolutePath = Storage::disk('local')->path($storedPath);
+        $directory = dirname($absolutePath);
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        try {
+            $exporter->write(
+                HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT,
+                $absolutePath,
+                $this->employeeAnalyticsExportFilters(),
+                $selected,
+                $userId,
+            );
+        } catch (\Throwable $e) {
+            report($e);
+            Storage::disk('local')->delete($storedPath);
+            Notification::make()
+                ->title(__('Unable to prepare the print view. Please try again.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $token = bin2hex(random_bytes(16));
+        HrmsEmployeeAnalyticsExportStatus::putDownload(
+            $userId,
+            $token,
+            $storedPath,
+            $filename,
+            HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT,
+        );
+
+        $url = route('hrms.employee-analytics.export.download', ['token' => $token]);
+        $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
+    }
+
+    public function checkEmployeeAnalyticsExportStatus(): void
+    {
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            $this->analyticsExportInBackground = false;
+            $this->analyticsExportReady = false;
+            $this->analyticsExportFormat = '';
+
+            return;
+        }
+
+        $status = HrmsEmployeeAnalyticsExportStatus::get($userId);
+        if ($status === null) {
+            $this->analyticsExportInBackground = false;
+            $this->analyticsExportReady = false;
+            $this->analyticsExportFormat = '';
+
+            return;
+        }
+
+        $this->analyticsExportFormat = (string) ($status['format'] ?? '');
+
+        if (HrmsEmployeeAnalyticsExportStatus::isBusy($userId)) {
+            $this->analyticsExportInBackground = true;
+            $this->analyticsExportReady = false;
+            if (($status['status'] ?? '') === HrmsEmployeeAnalyticsExportStatus::QUEUED) {
+                HrmsAttendanceQueue::ensureWorker();
+            }
+
+            return;
+        }
+
+        $this->analyticsExportInBackground = false;
+
+        if (($status['status'] ?? '') === HrmsEmployeeAnalyticsExportStatus::DONE) {
+            $alreadyReady = $this->analyticsExportReady;
+            $this->analyticsExportReady = true;
+            if (! $alreadyReady) {
+                Notification::make()
+                    ->title((string) ($status['message'] ?? __('Employee report is ready.')))
+                    ->success()
+                    ->send();
+            }
+
+            return;
+        }
+
+        $this->analyticsExportReady = false;
+        HrmsEmployeeAnalyticsExportStatus::forget($userId);
+        Notification::make()
+            ->title((string) ($status['message'] ?? __('Employee report export failed. Please try again.')))
+            ->danger()
+            ->send();
+    }
+
+    public function downloadEmployeeAnalyticsExport(): void
+    {
+        $userId = (int) (auth()->id() ?? 0);
+        $status = HrmsEmployeeAnalyticsExportStatus::get($userId);
+        if ($status === null || ($status['status'] ?? '') !== HrmsEmployeeAnalyticsExportStatus::DONE) {
+            Notification::make()
+                ->title(__('The export file is not ready yet. Please wait and try again.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $relative = (string) ($status['path'] ?? '');
+        $filename = (string) ($status['filename'] ?? 'employee-analytics.pdf');
+        $format = (string) ($status['format'] ?? HrmsEmployeeAnalyticsExportStatus::FORMAT_PDF);
+        $absolute = $relative !== '' ? Storage::disk('local')->path($relative) : '';
+
+        if ($absolute === '' || ! is_file($absolute)) {
+            HrmsEmployeeAnalyticsExportStatus::forget($userId);
+            $this->analyticsExportReady = false;
+            Notification::make()
+                ->title(__('The export file could not be found. Please export again.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $token = bin2hex(random_bytes(16));
+        HrmsEmployeeAnalyticsExportStatus::putDownload($userId, $token, $relative, $filename, $format);
+        $this->analyticsExportReady = false;
+        $this->analyticsExportFormat = '';
+        HrmsEmployeeAnalyticsExportStatus::forget($userId);
+
+        $url = route('hrms.employee-analytics.export.download', ['token' => $token]);
+        if ($format === HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT) {
+            $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
+
+            return;
+        }
+
+        $this->js('(() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
+    }
+
+    protected function queueEmployeeAnalyticsExport(string $format): void
+    {
+        abort_unless(Hrms::canDownloadGeneratedExports(), 403);
+
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            abort(403);
+        }
+
+        $selected = $this->validatedEmployeeAnalyticsExportColumns();
+        if ($selected === null) {
+            return;
+        }
+
+        if (HrmsEmployeeAnalyticsExportStatus::isBusy($userId)) {
+            Notification::make()
+                ->title(__('An employee report export is already running. Please wait for it to finish.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $exporter = app(HrmsEmployeeAnalyticsExportService::class);
+        $filename = $exporter->filename($format);
+        $ext = $exporter->extension($format);
+        $storedPath = 'hrms-employee-analytics-exports/'.$userId.'-'.uniqid('', true).'.'.$ext;
+
+        HrmsEmployeeAnalyticsExportStatus::put($userId, [
+            'status' => HrmsEmployeeAnalyticsExportStatus::QUEUED,
+            'message' => __('Employee report export is queued.'),
+            'filename' => $filename,
+            'path' => $storedPath,
+            'format' => $format,
+            'rows' => 0,
+        ]);
+
+        dispatch(new ExportHrmsEmployeeAnalyticsJob(
+            $userId,
+            $format,
+            $this->employeeAnalyticsExportFilters(),
+            $selected,
+            $storedPath,
+            $filename,
+        ));
+        HrmsAttendanceQueue::ensureWorker();
+
+        $this->analyticsExportInBackground = true;
+        $this->analyticsExportReady = false;
+        $this->analyticsExportFormat = $format;
+
+        Notification::make()
+            ->title(__('Export started in the background. You can keep using this page; download will be ready when it finishes.'))
+            ->success()
+            ->send();
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    protected function validatedEmployeeAnalyticsExportColumns(): ?array
     {
         if (! $this->filtersApplied) {
             Notification::make()
@@ -779,32 +1019,61 @@ class HrmsReportWorkforceAnalytics extends Page
             return null;
         }
 
-        $employees = $this->employeeListQuery()->get();
-        $headers = [];
-        $rows = [];
+        return $selected;
+    }
 
-        foreach ($employees as $index => $employee) {
-            $mapped = HrmsEmployeeReportFilterCatalog::exportRow($employee, $selected);
-            if ($index === 0) {
-                $headers = $mapped['headers'];
-            }
-            $rows[] = $mapped['values'];
+    /**
+     * @return array<string, mixed>
+     */
+    protected function employeeAnalyticsExportFilters(): array
+    {
+        return [
+            'appliedOfficeType' => $this->appliedOfficeType,
+            'appliedOrgRegionalOfficeFilters' => $this->appliedOrgRegionalOfficeFilters,
+            'appliedOrgSubOfficeFilters' => $this->appliedOrgSubOfficeFilters,
+            'appliedOrgWingFilters' => $this->appliedOrgWingFilters,
+            'appliedOrgSectionFilters' => $this->appliedOrgSectionFilters,
+            'appliedOrgSubSection1Filters' => $this->appliedOrgSubSection1Filters,
+            'appliedOrgSubSection2Filters' => $this->appliedOrgSubSection2Filters,
+            'appliedDesignationFilters' => $this->appliedDesignationFilters,
+            'appliedBpsBandFilters' => $this->appliedBpsBandFilters,
+            'appliedAppointmentModeFilters' => $this->appliedAppointmentModeFilters,
+            'appliedGenderFilters' => $this->appliedGenderFilters,
+            'appliedQualificationFilters' => $this->appliedQualificationFilters,
+            'appliedStatusFilters' => $this->appliedStatusFilters,
+            'appliedInactiveReasonFilters' => $this->appliedInactiveReasonFilters,
+            'postNameFilter' => $this->postNameFilter,
+            'bpsBandFilter' => $this->bpsBandFilter,
+            'appointmentModeFilter' => $this->appointmentModeFilter,
+            'tableSearch' => $this->tableSearch,
+            'sortColumn' => $this->sortColumn,
+            'sortDirection' => $this->sortDirection ?? 'asc',
+        ];
+    }
+
+    protected function syncEmployeeAnalyticsExportUiState(): void
+    {
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            $this->analyticsExportInBackground = false;
+            $this->analyticsExportReady = false;
+            $this->analyticsExportFormat = '';
+
+            return;
         }
 
-        if ($headers === []) {
-            $headers = collect(HrmsEmployeeReportFilterCatalog::exportColumnCatalog())
-                ->whereIn('key', $selected)
-                ->pluck('label')
-                ->map(fn ($label): string => (string) $label)
-                ->values()
-                ->all();
+        $status = HrmsEmployeeAnalyticsExportStatus::get($userId);
+        if ($status === null) {
+            $this->analyticsExportInBackground = false;
+            $this->analyticsExportReady = false;
+            $this->analyticsExportFormat = '';
+
+            return;
         }
 
-        return $this->downloadCsv(
-            'employee-analytics-'.now()->format('Y-m-d').'.csv',
-            $headers,
-            $rows,
-        );
+        $this->analyticsExportFormat = (string) ($status['format'] ?? '');
+        $this->analyticsExportInBackground = HrmsEmployeeAnalyticsExportStatus::isBusy($userId);
+        $this->analyticsExportReady = HrmsEmployeeAnalyticsExportStatus::isReady($userId);
     }
 
     protected function hasEmployeeAnalyticsFiltersActive(): bool

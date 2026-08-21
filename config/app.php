@@ -80,6 +80,10 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
+    'date_format' => env('APP_DATE_FORMAT', 'd-m-Y'),
+    'datetime_format' => env('APP_DATETIME_FORMAT', 'd-m-Y h:i A'),
+    'time_format' => env('APP_TIME_FORMAT', 'h:i A'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

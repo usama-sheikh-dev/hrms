@@ -304,11 +304,10 @@
         label="Code"
         :required="true"
         errorKey="data.code"
-        placeholder="{{ $codeLocked ? __('Auto-generated on save') : 'Code' }}"
+        placeholder="{{ $codeLocked ? '' : 'Code' }}"
         :maxlength="40"
         :readonly="$codeLocked"
         :htmlRequired="! $codeLocked"
-        infoText="{{ $codeLocked ? __('Assigned automatically as PREFIX-#### on save. You cannot edit this value.') : null }}"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 

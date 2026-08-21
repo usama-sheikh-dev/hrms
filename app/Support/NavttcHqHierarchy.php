@@ -9,6 +9,7 @@ use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
 use App\Models\HrmsOrgSection2;
 use App\Models\HrmsOrgWing;
+use App\Support\HrmsOfficeScope;
 
 final class NavttcHqHierarchy
 {
@@ -70,10 +71,24 @@ final class NavttcHqHierarchy
     }
 
     /**
+     * Wing options from the database (head-office scope only), keyed by name.
+     * Falls back to the static seed if the tier tables are not yet populated.
+     *
      * @return array<string, string>
      */
     public static function wingOptions(): array
     {
+        if (HrmsOrganogram::usesTierTables()) {
+            return HrmsOrgWing::query()
+                ->where('status', 'active')
+                ->where('officeScope', HrmsOfficeScope::HEAD_OFFICE)
+                ->orderBy('sortOrder')
+                ->orderBy('name')
+                ->pluck('name', 'name')
+                ->all();
+        }
+
+        // Fallback: static seed
         $options = [];
         foreach (array_keys(self::data()) as $wing) {
             $options[$wing] = self::wingDisplayName($wing);
@@ -122,11 +137,34 @@ final class NavttcHqHierarchy
     }
 
     /**
+     * Director options under the given wing, from the database.
+     * Falls back to the static seed if tier tables are not populated.
+     *
      * @return array<string, string>
      */
     public static function directorOptions(?string $wing): array
     {
-        if (! filled($wing) || ! isset(self::data()[$wing])) {
+        if (! filled($wing)) {
+            return [];
+        }
+
+        if (HrmsOrganogram::usesTierTables()) {
+            $wingModel = self::resolveWingModel($wing);
+            if (! $wingModel) {
+                return [];
+            }
+
+            return HrmsOrgSection::query()
+                ->where('status', 'active')
+                ->where('wingId', $wingModel->id)
+                ->orderBy('sortOrder')
+                ->orderBy('name')
+                ->pluck('name', 'name')
+                ->all();
+        }
+
+        // Fallback: static seed
+        if (! isset(self::data()[$wing])) {
             return [];
         }
 
@@ -139,6 +177,9 @@ final class NavttcHqHierarchy
     }
 
     /**
+     * Deputy Director options under the given wing+director, from the database.
+     * Falls back to the static seed if tier tables are not populated.
+     *
      * @return array<string, string>
      */
     public static function ddOptions(?string $wing, ?string $director): array
@@ -147,6 +188,32 @@ final class NavttcHqHierarchy
             return [];
         }
 
+        if (HrmsOrganogram::usesTierTables()) {
+            $wingModel = self::resolveWingModel($wing);
+            if (! $wingModel) {
+                return [];
+            }
+
+            $section = HrmsOrgSection::query()
+                ->where('name', $director)
+                ->where('wingId', $wingModel->id)
+                ->where('status', 'active')
+                ->first();
+
+            if (! $section) {
+                return [];
+            }
+
+            return HrmsOrgSection1::query()
+                ->where('status', 'active')
+                ->where('sectionId', $section->id)
+                ->orderBy('sortOrder')
+                ->orderBy('name')
+                ->pluck('name', 'name')
+                ->all();
+        }
+
+        // Fallback: static seed
         $directors = self::data()[$wing]['directors'] ?? [];
         if (! isset($directors[$director])) {
             return [];
@@ -161,6 +228,9 @@ final class NavttcHqHierarchy
     }
 
     /**
+     * AD post options under the given wing+director+dd, from the database.
+     * Falls back to the static seed if tier tables are not populated.
+     *
      * @return array<string, string>
      */
     public static function adOptions(?string $wing, ?string $director, ?string $dd): array
@@ -169,6 +239,42 @@ final class NavttcHqHierarchy
             return [];
         }
 
+        if (HrmsOrganogram::usesTierTables()) {
+            $wingModel = self::resolveWingModel($wing);
+            if (! $wingModel) {
+                return [];
+            }
+
+            $section = HrmsOrgSection::query()
+                ->where('name', $director)
+                ->where('wingId', $wingModel->id)
+                ->where('status', 'active')
+                ->first();
+
+            if (! $section) {
+                return [];
+            }
+
+            $ddModel = HrmsOrgSection1::query()
+                ->where('name', $dd)
+                ->where('sectionId', $section->id)
+                ->where('status', 'active')
+                ->first();
+
+            if (! $ddModel) {
+                return [];
+            }
+
+            return HrmsOrgSection2::query()
+                ->where('status', 'active')
+                ->where('section1Id', $ddModel->id)
+                ->orderBy('sortOrder')
+                ->orderBy('name')
+                ->pluck('name', 'name')
+                ->all();
+        }
+
+        // Fallback: static seed
         $ads = self::data()[$wing]['directors'][$director]['dds'][$dd] ?? null;
         if ($ads === null) {
             return [];
@@ -184,9 +290,7 @@ final class NavttcHqHierarchy
 
     public static function ddHasAdPosts(?string $wing, ?string $director, ?string $dd): bool
     {
-        $ads = self::adOptions($wing, $director, $dd);
-
-        return $ads !== [];
+        return self::adOptions($wing, $director, $dd) !== [];
     }
 
     public static function resolvedDesignation(
@@ -232,15 +336,19 @@ final class NavttcHqHierarchy
         }
 
         return match ($roleCode) {
-            HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => filled($wing),
-            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($wing) && filled($director),
-            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($wing) && filled($director) && filled($dd),
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => filled($wing)
+                && array_key_exists($wing, self::wingOptions()),
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($wing) && filled($director)
+                && array_key_exists($director, self::directorOptions($wing)),
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($wing) && filled($director) && filled($dd)
+                && array_key_exists($dd, self::ddOptions($wing, $director)),
             HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
             HrmsNavttcRoleLevels::ROLE_ASSISTANT => filled($wing)
                 && filled($director)
                 && filled($dd)
                 && filled($adPost)
-                && self::ddHasAdPosts($wing, $director, $dd),
+                && self::ddHasAdPosts($wing, $director, $dd)
+                && array_key_exists($adPost, self::adOptions($wing, $director, $dd)),
             default => false,
         };
     }
@@ -256,7 +364,9 @@ final class NavttcHqHierarchy
             return null;
         }
 
-        if (! filled($wing) || ! isset(self::data()[$wing])) {
+        // Wing must exist in available options
+        $wingOptions = self::wingOptions();
+        if (! filled($wing) || ! array_key_exists($wing, $wingOptions)) {
             return 'Select a Director General wing.';
         }
 
@@ -264,7 +374,9 @@ final class NavttcHqHierarchy
             return null;
         }
 
-        if (! filled($director) || ! isset(self::data()[$wing]['directors'][$director])) {
+        // Director must exist under chosen wing
+        $directorOptions = self::directorOptions($wing);
+        if (! filled($director) || ! array_key_exists($director, $directorOptions)) {
             return 'Select a Director under this wing.';
         }
 
@@ -272,7 +384,9 @@ final class NavttcHqHierarchy
             return null;
         }
 
-        if (! filled($dd) || ! isset(self::data()[$wing]['directors'][$director]['dds'][$dd])) {
+        // DD must exist under chosen director
+        $ddOptions = self::ddOptions($wing, $director);
+        if (! filled($dd) || ! array_key_exists($dd, $ddOptions)) {
             return 'Select a Deputy Director post.';
         }
 
@@ -288,7 +402,9 @@ final class NavttcHqHierarchy
             return 'No AD posts exist under the selected DD.';
         }
 
-        if (! filled($adPost) || ! in_array($adPost, self::data()[$wing]['directors'][$director]['dds'][$dd], true)) {
+        // AD post must exist under chosen DD
+        $adOptions = self::adOptions($wing, $director, $dd);
+        if (! filled($adPost) || ! array_key_exists($adPost, $adOptions)) {
             return 'Select an AD post under the chosen DD.';
         }
 

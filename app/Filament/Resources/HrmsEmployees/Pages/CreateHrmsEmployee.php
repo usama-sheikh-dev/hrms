@@ -12,13 +12,17 @@ use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeeAppointmentPeriodWriter;
+use App\Support\HrmsEmployeeDeputationWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsOrganogram;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
+use App\Support\HrmsValidationAttributes;
+use App\Support\HrmsSeatCapacityService;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
 use Filament\Notifications\Notification;
@@ -112,57 +116,13 @@ class CreateHrmsEmployee extends CreateRecord
     }
 
     /**
-     * Human-readable labels for `data.*` validation (no "data." prefix in error messages).
+     * Human-readable labels for nested validation keys (no "data." prefix in error messages).
      *
      * @return array<string, string>
      */
     protected function validationAttributes(): array
     {
-        return [
-            'data.fullName' => __('Full Name'),
-            'data.fatherName' => __("Father's name"),
-            'data.maritalStatus' => __('Marital status'),
-            'data.spouseName' => __('Spouse Name'),
-            'data.spouseInService' => __('Whether spouse is in-service'),
-            'data.spouseDepartment' => __('Name of department with city'),
-            'data.email' => __('Email Address (Personal)'),
-            'data.officialEmail' => __('Email Address (Official)'),
-            'data.phone' => __('Mobile Number'),
-            'data.officePhone' => __('Office Phone No.'),
-            'data.emergencyContactNumber' => __('Emergency contact number'),
-            'data.emergencyContactName' => __('Emergency contact name'),
-            'data.emergencyContactRelationship' => __('Relationship'),
-            'data.dualNationality' => __('Dual Nationality'),
-            'data.dualNationalityCountry' => __('Name of the Country'),
-            'data.cnic' => __('CNIC No.'),
-            'data.passportNo' => __('Passport No.'),
-            'data.dateOfBirth' => __('Date of Birth'),
-            'data.domicileProvinceId' => __('Domicile (Province)'),
-            'data.domicileDistrictId' => __('Domicile (District)'),
-            'data.placeOfBirth' => __('Place of Birth'),
-            'data.gender' => __('Gender'),
-            'data.bloodGroup' => __('Blood group'),
-            'data.profilePhoto' => __('Profile photo'),
-            'data.chronicDisease' => __('Chronic Disease'),
-            'data.address' => __('Residential/Postal Address'),
-            'data.permanentAddress' => __('Permanent Address'),
-            'data.bankBranchName' => __('Bank / Branch Name'),
-            'data.accountNumberIban' => __('Account Number (IBAN)'),
-            'data.accountTitle' => __('Title of Account'),
-            'data.employeeTypeId' => __('Type of Employment'),
-            'data.projectId' => __('Project Name'),
-            'data.designationId' => __('Designation'),
-            'data.payScaleGrade' => __('Pay Scale Grade'),
-            'data.joiningDate' => __('Joining Date'),
-            'data.governmentServiceEntryDate' => __('Date of Entry into Government Service'),
-            'data.quotaId' => __('Quota'),
-            'data.initialDeputationPeriodYears' => __('Initial deputation period'),
-            'data.firstTimePostingInNavttc' => __('First time posting in NAVTTC'),
-            'data.deputationTermNumber' => __('Deputation term'),
-            'data.deputationFileNo' => __('File No.'),
-            'data.initialContractPeriodMonths' => __('Initial contract period'),
-            'data.contractScheme' => __('Contract scheme'),
-        ];
+        return HrmsValidationAttributes::all();
     }
 
     public function updatedDataMaritalStatus(mixed $value): void
@@ -205,14 +165,19 @@ class CreateHrmsEmployee extends CreateRecord
         $set('payScaleGrade', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
-        $set('joiningDate', null);
+        // Keep joiningDate so Deputation/Contract completion can sync if already entered.
         $set('previousDepartmentName', null);
         $set('previousDesignationWithBps', null);
+        $set('parentOfficePayScale', null);
+        $set('occupationalGroupCtp', null);
         $set('initialDeputationPeriodYears', null);
         $set('deputationCompletionDate', null);
         $set('firstTimePostingInNavttc', null);
         $set('deputationTermNumber', null);
         $set('deputationFileNo', null);
+        $set('deputationExtensionYears', null);
+        $set('deputationExtendedFrom', null);
+        $set('deputationExpiryDate', null);
         $set('initialContractPeriodMonths', null);
         $set('contractInitialExpiryDate', null);
         $set('resourcePersonTermDays', null);
@@ -224,6 +189,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
             $set('initialDeputationPeriodYears', 3);
+            $set('firstTimePostingInNavttc', 'yes');
             HrmsEmployeeForm::syncDeputationDates($set, $get);
         }
 
@@ -281,6 +247,18 @@ class CreateHrmsEmployee extends CreateRecord
     {
         [$set, $get] = $this->dataSetGet();
         HrmsEmployeeForm::syncDeputationDates($set, $get);
+    }
+
+    public function updatedDataDeputationExtensionYears(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
+    }
+
+    public function updatedDataDeputationExtendedFrom(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
     }
 
     public function updatedDataInitialContractPeriodMonths(): void
@@ -347,11 +325,15 @@ class CreateHrmsEmployee extends CreateRecord
             $data['spouseDepartment'] = null;
         }
 
-        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)) {
+        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['governmentServiceEntryDate'] = null;
-            $data['quotaId'] = null;
             $data['previousDepartmentName'] = null;
             $data['previousDesignationWithBps'] = null;
+        }
+
+        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['quotaId'] = null;
         }
 
         if (! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
@@ -434,6 +416,7 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
+        HrmsEmployeeDeputationWriter::syncFromEmployeeForm($this->record, $this->data ?? []);
 
         $credentials = HrmsEmployeeLoginProvisioner::pullLastCredentials();
         if ($credentials === null && ! filled($this->record->uid)) {
@@ -508,8 +491,14 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         if ($isDeputation) {
+            $rules['data.previousDepartmentName'] = ['required', 'string', 'max:255'];
+            $rules['data.previousDesignationWithBps'] = ['required', 'string', 'max:255'];
+            $rules['data.parentOfficePayScale'] = ['nullable', 'string', 'max:100'];
+            $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
+            $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
             $rules['data.initialDeputationPeriodYears'] = ['required'];
             $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
+            $rules['data.deputationExtensionYears'] = ['nullable', 'integer', 'min:1', 'max:10'];
             if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
                 $rules['data.deputationTermNumber'] = ['required'];
                 $rules['data.deputationFileNo'] = ['required', 'string', 'max:100'];
@@ -543,6 +532,13 @@ class CreateHrmsEmployee extends CreateRecord
                     $this->addError('data.navttcAdPost', $message);
                     $this->halt();
                 }
+
+                [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
+
+                if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId)) {
+                    $this->addError('data.navttcAdPost', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
+                    $this->halt();
+                }
             }
 
             return;
@@ -559,6 +555,13 @@ class CreateHrmsEmployee extends CreateRecord
 
             if ($message) {
                 $this->addError('data.orgSubSection2Id', $message);
+                $this->halt();
+            }
+
+            [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
+
+            if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId)) {
+                $this->addError('data.orgSubSection2Id', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
                 $this->halt();
             }
         }
@@ -638,14 +641,17 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
-            $fields['payScaleGrade'] = $isDeputation ? 'Pay Scale Grade in NAVTTC' : 'Pay Scale Grade';
+            $fields['payScaleGrade'] = $isDeputation ? 'Pay Scale in NAVTTC' : 'Pay Scale Grade';
         }
 
         if ($isDeputation) {
+            $fields['previousDepartmentName'] = 'Parent Office';
+            $fields['previousDesignationWithBps'] = 'Designation in parent office';
+            $fields['governmentServiceEntryDate'] = 'Date of Entry into Government Service';
             $fields['initialDeputationPeriodYears'] = 'Initial deputation period (in years)';
             $fields['firstTimePostingInNavttc'] = 'Whether it is first time posting in NAVTTC?';
             if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
-                $fields['deputationTermNumber'] = 'Term';
+                $fields['deputationTermNumber'] = 'If No (Term: 2nd, 3rd..)';
                 $fields['deputationFileNo'] = 'File No.';
             }
         }

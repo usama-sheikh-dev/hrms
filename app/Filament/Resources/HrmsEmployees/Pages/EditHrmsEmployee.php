@@ -15,6 +15,7 @@ use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
+use App\Support\HrmsEmployeeDeputationWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
@@ -24,8 +25,10 @@ use App\Support\HrmsEmployeeViewData;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsValidationAttributes;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
+use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsEmployeeTypeTerms;
 use Livewire\WithFileUploads;
 use Filament\Actions\DeleteAction;
@@ -66,6 +69,11 @@ class EditHrmsEmployee extends EditRecord
      */
     public array $readyModules = [];
 
+    /**
+     * Only the focused module form HTML is rendered — keeps Add/Remove/Save remorphs fast.
+     */
+    public ?string $focusedEmployeeModule = null;
+
     public function mount(int|string $record): void
     {
         parent::mount($record);
@@ -91,10 +99,28 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
+     * Track which accordion is active so only that module form is rendered.
+     */
+    public function focusEmployeeModule(string $moduleKey): void
+    {
+        if ($this->focusedEmployeeModule === $moduleKey) {
+            if (method_exists($this, 'skipRender')) {
+                $this->skipRender();
+            }
+
+            return;
+        }
+
+        $this->focusedEmployeeModule = $moduleKey;
+    }
+
+    /**
      * Lazy-load one module form when its accordion is first opened (Alpine already opened the panel).
      */
     public function ensureModuleFormReady(string $moduleKey): void
     {
+        $this->focusedEmployeeModule = $moduleKey;
+
         if (($this->readyModules[$moduleKey] ?? false) === true) {
             $this->js('window.initHrmsFlatpickrDates?.(document)');
 
@@ -194,199 +220,13 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Human-readable labels for `data.*` validation (no "data." prefix in error messages).
+     * Human-readable labels for nested validation keys (no "data." / form prefixes).
      *
      * @return array<string, string>
      */
     protected function validationAttributes(): array
     {
-        return array_merge([
-            'data.fullName' => __('Full Name'),
-            'data.fatherName' => __("Father's name"),
-            'data.maritalStatus' => __('Marital status'),
-            'data.spouseName' => __('Spouse Name'),
-            'data.spouseInService' => __('Whether spouse is in-service'),
-            'data.spouseDepartment' => __('Name of department with city'),
-            'data.email' => __('Email Address (Personal)'),
-            'data.officialEmail' => __('Email Address (Official)'),
-            'data.phone' => __('Mobile Number'),
-            'data.officePhone' => __('Office Phone No.'),
-            'data.emergencyContactNumber' => __('Emergency contact number'),
-            'data.emergencyContactName' => __('Emergency contact name'),
-            'data.emergencyContactRelationship' => __('Relationship'),
-            'data.dualNationality' => __('Dual Nationality'),
-            'data.dualNationalityCountry' => __('Name of the Country'),
-            'data.cnic' => __('CNIC No.'),
-            'data.passportNo' => __('Passport No.'),
-            'data.dateOfBirth' => __('Date of Birth'),
-            'data.domicileProvinceId' => __('Domicile (Province)'),
-            'data.domicileDistrictId' => __('Domicile (District)'),
-            'data.placeOfBirth' => __('Place of Birth'),
-            'data.gender' => __('Gender'),
-            'data.bloodGroup' => __('Blood group'),
-            'data.profilePhoto' => __('Profile photo'),
-            'data.chronicDisease' => __('Chronic Disease'),
-            'data.address' => __('Residential/Postal Address'),
-            'data.permanentAddress' => __('Permanent Address'),
-            'data.bankBranchName' => __('Bank / Branch Name'),
-            'data.accountNumberIban' => __('Account Number (IBAN)'),
-            'data.accountTitle' => __('Title of Account'),
-            'data.employeeTypeId' => __('Type of Employment'),
-            'data.projectId' => __('Project Name'),
-            'data.designationId' => __('Designation'),
-            'data.payScaleGrade' => __('Pay Scale Grade'),
-            'data.joiningDate' => __('Joining Date'),
-            'data.governmentServiceEntryDate' => __('Date of Entry into Government Service'),
-            'data.quotaId' => __('Quota'),
-            'data.initialDeputationPeriodYears' => __('Initial deputation period'),
-            'data.firstTimePostingInNavttc' => __('First time posting in NAVTTC'),
-            'data.deputationTermNumber' => __('Deputation term'),
-            'data.deputationFileNo' => __('File No.'),
-            'data.initialContractPeriodMonths' => __('Initial contract period'),
-            'data.contractScheme' => __('Contract scheme'),
-        ], $this->employeeModuleValidationAttributes());
-    }
-
-    /**
-     * Clean labels for nested module form fields (avoids "extension form.charge period").
-     *
-     * @return array<string, string>
-     */
-    protected function employeeModuleValidationAttributes(): array
-    {
-        return [
-            // Extension
-            'extensionForm.deputationExtensionYears' => __('Extension period (years)'),
-            'extensionForm.deputationExtendedFrom' => __('Extended from'),
-            'extensionForm.deputationExpiryDate' => __('Date of Expiry'),
-            'extensionForm.contractExtensionMonths' => __('Extension period (months)'),
-            'extensionForm.contractExtendedFrom' => __('Extended from'),
-            'extensionForm.contractExpiryDate' => __('Date of Expiry'),
-            'extensionForm.resourcePersonTermDays' => __('Further term (days)'),
-            'extensionForm.resourcePersonExtendedFrom' => __('Extended from'),
-            'extensionForm.resourcePersonExpiryDate' => __('Date of Expiry'),
-            'extensionForm.chargeType' => __('Type of Charge'),
-            'extensionForm.chargeDesignationId' => __('Designation'),
-            'extensionForm.chargePeriod' => __('Charge Period'),
-            'extensionForm.chargePeriodFrom' => __('Period from'),
-            'extensionForm.chargePeriodTo' => __('Period To'),
-            'extensionForm.chargeDuration' => __('Duration'),
-
-            // Posting
-            'postingForm.employeeTypeId' => __('Type of Employment'),
-            'postingForm.projectId' => __('Project'),
-            'postingForm.designationId' => __('Designation'),
-            'postingForm.officeScope' => __('Office Type / Place of Posting'),
-            'postingForm.orgRegionalOfficeId' => __('Regional Office'),
-            'postingForm.orgSubOfficeId' => __('Sub Office'),
-            'postingForm.orgWingId' => __('Wing'),
-            'postingForm.orgSectionId' => __('Section'),
-            'postingForm.orgSubSection1Id' => __('Sub Section 1'),
-            'postingForm.orgSubSection2Id' => __('Sub Section 2'),
-            'postingForm.dateFrom' => __('Period From'),
-            'postingForm.dateTo' => __('Period To'),
-            'postingForm.duration' => __('Duration'),
-            'postingForm.timeScaleEnabled' => __('Time scale'),
-            'postingForm.timeScaleBps' => __('Time scale BPS'),
-            'postingForm.timeScaleDate' => __('Time scale date'),
-            'postingForm.remarks' => __('Description'),
-
-            // Transfer
-            'transferForm.fromOfficeScope' => __('From office type'),
-            'transferForm.toOfficeScope' => __('To office type'),
-            'transferForm.fromDesignationId' => __('From designation'),
-            'transferForm.toDesignationId' => __('To designation'),
-            'transferForm.orderNumber' => __('Order number'),
-            'transferForm.orderDate' => __('Order date'),
-            'transferForm.effectiveDate' => __('Effective date'),
-            'transferForm.reason' => __('Reason'),
-            'transferForm.status' => __('Status'),
-            'transferForm.remarks' => __('Remarks'),
-            'transferForm.toOrgWingId' => __('To placement'),
-
-            // Service records
-            'serviceRecordRows.*.sanctionedDesignation' => __('Designation'),
-            'serviceRecordRows.*.workingAsDesignation' => __('Working as'),
-            'serviceRecordRows.*.dateFrom' => __('From'),
-            'serviceRecordRows.*.dateTo' => __('To'),
-
-            // Disciplinary
-            'disciplinaryForm.penaltyType' => __('Penalty type'),
-            'disciplinaryForm.penalty' => __('Penalty'),
-            'disciplinaryForm.dateOfPenalty' => __('Date of penalty'),
-            'disciplinaryForm.authority' => __('Authority'),
-            'disciplinaryForm.remarks' => __('Remarks'),
-
-            // Deputation
-            'deputationForm.parentOffice' => __('Parent office'),
-            'deputationForm.parentOfficeDesignation' => __('Parent office designation'),
-            'deputationForm.parentOfficePayScale' => __('Parent office pay scale'),
-            'deputationForm.occupationalGroupCtp' => __('Occupational group / CTP'),
-            'deputationForm.dateOfEntryIntoGovtService' => __('Date of entry into govt service'),
-            'deputationForm.dateOfSuperannuation' => __('Date of superannuation'),
-            'deputationForm.initialDeputationPeriodYears' => __('Initial deputation period'),
-            'deputationForm.dateOfJoiningInNavttc' => __('Date of joining in NAVTTC'),
-            'deputationForm.extendedWithEffectFrom' => __('Extended with effect from'),
-            'deputationForm.dateOfExpiryOfDeputation' => __('Date of expiry of deputation'),
-            'deputationForm.deputationAgainstDesignationId' => __('Deputation against designation'),
-            'deputationForm.fileNo' => __('File No.'),
-            'deputationForm.remarks' => __('Remarks'),
-
-            // Training
-            'trainingForm.title' => __('Training title'),
-            'trainingForm.locationType' => __('Location type'),
-            'trainingForm.organizedBy' => __('Organized by'),
-            'trainingForm.countryCity' => __('Country / City'),
-            'trainingForm.dateFrom' => __('From'),
-            'trainingForm.dateTo' => __('To'),
-
-            // Education
-            'educationForm.qualificationId' => __('Qualification'),
-            'educationForm.degreeName' => __('Degree name'),
-            'educationForm.specialization' => __('Specialization'),
-            'educationForm.technicalQualification' => __('Technical qualification'),
-
-            // Death case
-            'deathCaseForm.dateOfDeath' => __('Date of death'),
-            'deathCaseForm.placeOfDeath' => __('Place of death'),
-            'deathCaseForm.causeOfDeath' => __('Cause of death'),
-            'deathCaseForm.deathCertificateNo' => __('Death certificate no.'),
-            'deathCaseForm.intimationDate' => __('Intimation date'),
-            'deathCaseForm.nextOfKinName' => __('Next of kin name'),
-            'deathCaseForm.nextOfKinRelation' => __('Next of kin relation'),
-            'deathCaseForm.nextOfKinContact' => __('Next of kin contact'),
-            'deathCaseForm.remarks' => __('Remarks'),
-
-            // House requisition
-            'houseRequisitionForm.typeOfAccommodation' => __('Type of accommodation'),
-            'houseRequisitionForm.remainingPeriodOfDeputationService' => __('Remaining period of deputation/service'),
-            'houseRequisitionForm.accommodationAllottedBy' => __('Accommodation allotted by'),
-            'houseRequisitionForm.allottedAccommodationAddress' => __('Allotted accommodation address'),
-            'houseRequisitionForm.standardRentRatePerMonth' => __('Standard rent rate per month'),
-            'houseRequisitionForm.paidFromDate' => __('Paid from'),
-            'houseRequisitionForm.paidToDate' => __('Paid to'),
-            'houseRequisitionForm.hiringType' => __('Hiring type'),
-            'houseRequisitionForm.nameOfOwner' => __('Name of owner'),
-            'houseRequisitionForm.hiredHouseAddress' => __('Hired house address'),
-            'houseRequisitionForm.periodOfLeaseAgreementYears' => __('Period of lease agreement'),
-            'houseRequisitionForm.startDateOfLeaseAgreement' => __('Start date of lease'),
-            'houseRequisitionForm.endDateOfLeaseAgreement' => __('End date of lease'),
-            'houseRequisitionForm.hiringRate' => __('Hiring rate'),
-            'houseRequisitionForm.hiringPaidFromDate' => __('Hiring paid from'),
-            'houseRequisitionForm.hiringPaidToDate' => __('Hiring paid to'),
-            'houseRequisitionForm.amountPaidForThePeriod' => __('Amount paid for the period'),
-
-            // Medical reimbursement
-            'medicalReimbursementForm.reimbursementAmount' => __('Reimbursement amount'),
-            'medicalReimbursementForm.dateOfSanction' => __('Date of sanction'),
-            'medicalReimbursementForm.natureOfTreatment' => __('Nature of treatment'),
-
-            // Family members
-            'familyMembers.*.name' => __('Family member name'),
-            'familyMembers.*.relationship' => __('Relationship'),
-            'familyMembers.*.dateOfBirth' => __('Date of birth'),
-            'familyMembers.*.cnic' => __('CNIC'),
-        ];
+        return HrmsValidationAttributes::all();
     }
 
     public function updatedDataDomicileProvinceId(mixed $value): void
@@ -429,14 +269,19 @@ class EditHrmsEmployee extends EditRecord
         $set('payScaleGrade', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
-        $set('joiningDate', null);
+        // Keep joiningDate so Deputation/Contract completion can sync if already entered.
         $set('previousDepartmentName', null);
         $set('previousDesignationWithBps', null);
+        $set('parentOfficePayScale', null);
+        $set('occupationalGroupCtp', null);
         $set('initialDeputationPeriodYears', null);
         $set('deputationCompletionDate', null);
         $set('firstTimePostingInNavttc', null);
         $set('deputationTermNumber', null);
         $set('deputationFileNo', null);
+        $set('deputationExtensionYears', null);
+        $set('deputationExtendedFrom', null);
+        $set('deputationExpiryDate', null);
         $set('initialContractPeriodMonths', null);
         $set('contractInitialExpiryDate', null);
         $set('resourcePersonTermDays', null);
@@ -448,6 +293,7 @@ class EditHrmsEmployee extends EditRecord
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
             $set('initialDeputationPeriodYears', 3);
+            $set('firstTimePostingInNavttc', 'yes');
             HrmsEmployeeForm::syncDeputationDates($set, $get);
         }
 
@@ -505,6 +351,18 @@ class EditHrmsEmployee extends EditRecord
     {
         [$set, $get] = $this->dataSetGet();
         HrmsEmployeeForm::syncDeputationDates($set, $get);
+    }
+
+    public function updatedDataDeputationExtensionYears(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
+    }
+
+    public function updatedDataDeputationExtendedFrom(): void
+    {
+        [$set, $get] = $this->dataSetGet();
+        HrmsEmployeeForm::syncDeputationExtensionDates($set, $get);
     }
 
     public function updatedDataInitialContractPeriodMonths(): void
@@ -734,8 +592,14 @@ class EditHrmsEmployee extends EditRecord
             }
 
             if ($isDeputation) {
+                $rules['data.previousDepartmentName'] = ['required', 'string', 'max:255'];
+                $rules['data.previousDesignationWithBps'] = ['required', 'string', 'max:255'];
+                $rules['data.parentOfficePayScale'] = ['nullable', 'string', 'max:100'];
+                $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
+                $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
                 $rules['data.initialDeputationPeriodYears'] = ['required'];
                 $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
+                $rules['data.deputationExtensionYears'] = ['nullable', 'integer', 'min:1', 'max:10'];
                 if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
                     $rules['data.deputationTermNumber'] = ['required'];
                     $rules['data.deputationFileNo'] = ['required', 'string', 'max:100'];
@@ -789,6 +653,8 @@ class EditHrmsEmployee extends EditRecord
 
             $this->record->update($data);
             $this->record->refresh();
+
+            HrmsEmployeeDeputationWriter::syncFromEmployeeForm($this->record, $this->data ?? []);
 
             $this->commitDatabaseTransaction();
             $transactionStarted = false;
@@ -988,6 +854,8 @@ class EditHrmsEmployee extends EditRecord
             'joiningDate',
             'previousDepartmentName',
             'previousDesignationWithBps',
+            'parentOfficePayScale',
+            'occupationalGroupCtp',
             'dateOfRetirement',
             'initialDeputationPeriodYears',
             'deputationCompletionDate',
@@ -1226,6 +1094,8 @@ class EditHrmsEmployee extends EditRecord
             'governmentServiceEntryDate',
             'dateOfRetirement',
             'deputationCompletionDate',
+            'deputationExtendedFrom',
+            'deputationExpiryDate',
             'contractInitialExpiryDate',
             'resourcePersonExpiryDate',
         ] as $dateKey) {
@@ -1237,6 +1107,11 @@ class EditHrmsEmployee extends EditRecord
             } catch (\Throwable) {
                 // leave raw
             }
+        }
+
+        if ($this->record instanceof HrmsEmployee
+            && HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data = HrmsEmployeeDeputationWriter::hydrateFormFromLatest($this->record, $data);
         }
 
         return $data;
@@ -1262,11 +1137,15 @@ class EditHrmsEmployee extends EditRecord
 
         unset($data['typeOfEmployment']);
 
-        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)) {
+        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)
+            && ! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['governmentServiceEntryDate'] = null;
-            $data['quotaId'] = null;
             $data['previousDepartmentName'] = null;
             $data['previousDesignationWithBps'] = null;
+        }
+
+        if (! HrmsEmployeeForm::isRegularEmploymentType($data['employeeTypeId'] ?? null)) {
+            $data['quotaId'] = null;
         }
 
         if (! HrmsEmployeeForm::isDeputationEmploymentType($data['employeeTypeId'] ?? null)) {
@@ -1369,6 +1248,15 @@ class EditHrmsEmployee extends EditRecord
 
                     return;
                 }
+
+                $currentEmployeeId = ($this->getRecord() instanceof HrmsEmployee) ? (int) $this->getRecord()->id : null;
+                [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
+
+                if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId, $currentEmployeeId)) {
+                    $this->addError('navttcWing', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
+
+                    return;
+                }
             } else {
                 $placement = [
                     'orgHeadId' => $this->data['orgHeadId'] ?? null,
@@ -1422,6 +1310,15 @@ class EditHrmsEmployee extends EditRecord
         );
         if ($message) {
             $this->addError('orgWingId', $message);
+
+            return;
+        }
+
+        $currentEmployeeId = ($this->getRecord() instanceof HrmsEmployee) ? (int) $this->getRecord()->id : null;
+        [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
+
+        if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId, $currentEmployeeId)) {
+            $this->addError('orgWingId', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
         }
     }
 
@@ -1451,6 +1348,60 @@ class EditHrmsEmployee extends EditRecord
     {
         // Stay on edit — section saves and full save should not leave the page.
         return null;
+    }
+
+    /**
+     * Keep the accordion that owns field errors open so messages stay under inputs
+     * (Edit Employee no longer shows a page-top validation list).
+     */
+    public function dehydrateOpenEmployeePanelsWithErrors(): void
+    {
+        if ($this->getErrorBag()->isEmpty()) {
+            return;
+        }
+
+        $employmentKeys = array_flip(self::employmentDetailSaveKeys());
+        $panels = [];
+
+        foreach (array_keys($this->getErrorBag()->messages()) as $field) {
+            $field = (string) $field;
+
+            $panel = match (true) {
+                str_starts_with($field, 'familyMemberRows.') => 'personal-information',
+                str_starts_with($field, 'extensionForm.') => 'extension',
+                str_starts_with($field, 'postingForm.') => 'posting',
+                str_starts_with($field, 'serviceRecordRows.') => 'service_records',
+                str_starts_with($field, 'transferForm.') => 'transfer',
+                str_starts_with($field, 'deathCaseForm.') => 'death_case',
+                str_starts_with($field, 'disciplinaryForm.'),
+                str_starts_with($field, 'disciplinaryRows.') => 'disciplinary',
+                str_starts_with($field, 'deputationForm.') => 'deputation',
+                str_starts_with($field, 'educationForm.') => 'education',
+                str_starts_with($field, 'trainingForm.'),
+                str_starts_with($field, 'trainingRows.') => 'education_training',
+                str_starts_with($field, 'pendingDocument') => 'documents',
+                str_starts_with($field, 'houseRequisitionForm.') => 'house_requisition',
+                str_starts_with($field, 'medicalReimbursementForm.') => 'medical_reimbursement',
+                str_starts_with($field, 'data.') => isset($employmentKeys[substr($field, 5)])
+                    ? 'employment-detail'
+                    : 'personal-information',
+                default => null,
+            };
+
+            if ($panel !== null) {
+                $panels[$panel] = true;
+            }
+        }
+
+        if ($panels === []) {
+            return;
+        }
+
+        $this->js(
+            'window.dispatchEvent(new CustomEvent("hrms-employee-panel-open", { detail: { panels: '
+            .json_encode(array_keys($panels))
+            .' } }))'
+        );
     }
 
     protected function getSavedNotification(): ?Notification

@@ -6,6 +6,8 @@ use App\Filament\Actions\HrmsDeleteAction;
 use App\Models\HrmsOrgUnit;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsOrganogramTierBridge;
+use App\Support\HrmsSeatCapacityService;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -87,9 +89,37 @@ class HrmsOrgUnitsTable
         }
 
         $cols[] = TextColumn::make('status')->badge();
-        $cols[] = TextColumn::make('employee_placement_count')
-            ->label('Staff')
-            ->getStateUsing(fn (HrmsOrgUnit $record): int => $record->employeePlacementCount());
+        $cols[] = TextColumn::make('seat_capacity')
+            ->label('Seats (filled / sanctioned)')
+            ->getStateUsing(function (HrmsOrgUnit $record) use ($level): string {
+                if (! in_array($level, [
+                    HrmsOrganogram::LEVEL_WING,
+                    HrmsOrganogram::LEVEL_SECTION,
+                    HrmsOrganogram::LEVEL_SUB_SECTION_1,
+                    HrmsOrganogram::LEVEL_SUB_SECTION_2,
+                ], true)) {
+                    return '—';
+                }
+
+                $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $record->id);
+
+                if (! $tierId) {
+                    return '—';
+                }
+
+                return HrmsSeatCapacityService::capacitySummary($level, $tierId);
+            })
+            ->badge()
+            ->color(function (string $state): string {
+                if (str_starts_with($state, 'Full')) {
+                    return 'danger';
+                }
+                if ($state === '—') {
+                    return 'gray';
+                }
+
+                return 'success';
+            });
 
         return $cols;
     }

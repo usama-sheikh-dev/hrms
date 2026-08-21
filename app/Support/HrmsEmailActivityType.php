@@ -38,6 +38,8 @@ final class HrmsEmailActivityType
 
     public const DEATH_CASE = 'death_case';
 
+    public const PASSWORD_RESET = 'password_reset';
+
     /**
      * @return array<string, string> activity key => human label
      */
@@ -60,6 +62,7 @@ final class HrmsEmailActivityType
             self::PROFILE_UPDATED => 'Profile details updated',
             self::STATUS_CHANGED => 'Employee disabled / reactivated',
             self::DEATH_CASE => 'Death case',
+            self::PASSWORD_RESET => 'Password reset',
         ];
     }
 
@@ -87,12 +90,18 @@ final class HrmsEmailActivityType
             self::PROFILE_UPDATED => '[HRMS] Your profile details were updated',
             self::STATUS_CHANGED => '[HRMS] Your HRMS access status was updated',
             self::DEATH_CASE => '[HRMS] Death case recorded',
+            self::PASSWORD_RESET => 'Reset Your Password — NAVTTC HRMS',
             default => '[HRMS] Notification',
         };
     }
 
     public static function isEnabled(string $key): bool
     {
+        // Security emails always send when the mail pipeline is used.
+        if ($key === self::PASSWORD_RESET) {
+            return true;
+        }
+
         if (! config('hrms_notifications.enabled', true)) {
             return false;
         }

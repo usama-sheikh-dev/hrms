@@ -58,9 +58,9 @@
                         <div class="box-body">
                             <div class="mb-4">
                                 <label class="ti-form-label text-xs font-semibold text-textmuted mb-1">{{ __('Title') }}</label>
-                                <h2 class="text-xl font-semibold text-slate-900 dark:text-white mt-1 mb-0 leading-snug">
+                                <p class="mt-1 mb-0 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                                     {{ $article->title ?: '—' }}
-                                </h2>
+                                </p>
                             </div>
 
                             @if(filled($article->summary))
