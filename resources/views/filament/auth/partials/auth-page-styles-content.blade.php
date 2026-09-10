@@ -339,8 +339,42 @@
         display: none !important;
     }
 
-    .nvqf-login-page .nvqf-panel-form .fi-fo-field-label {
+    /* Light auth card stays white under html.dark — lock label/heading colors. */
+    .nvqf-login-page .nvqf-panel-form .fi-fo-field-label,
+    .nvqf-login-page .nvqf-panel-form .fi-fo-field-label *,
+    html.dark .nvqf-login-page .nvqf-panel-form .fi-fo-field-label,
+    html.dark .nvqf-login-page .nvqf-panel-form .fi-fo-field-label *,
+    .dark .nvqf-login-page .nvqf-panel-form .fi-fo-field-label,
+    .dark .nvqf-login-page .nvqf-panel-form .fi-fo-field-label * {
         color: var(--nvqf-login-text2) !important;
+    }
+
+    html.dark .nvqf-login-page .nvqf-form-header h1,
+    .dark .nvqf-login-page .nvqf-form-header h1 {
+        color: var(--nvqf-login-form-title) !important;
+    }
+
+    html.dark .nvqf-login-page .nvqf-form-header p,
+    .dark .nvqf-login-page .nvqf-form-header p {
+        color: var(--nvqf-login-form-subtitle) !important;
+    }
+
+    html.dark .nvqf-login-page .nvqf-form-footer,
+    html.dark .nvqf-login-page .nvqf-form-footer p,
+    html.dark .nvqf-login-page .nvqf-form-footer a,
+    html.dark .nvqf-login-page .nvqf-panel-form a,
+    .dark .nvqf-login-page .nvqf-form-footer,
+    .dark .nvqf-login-page .nvqf-form-footer p,
+    .dark .nvqf-login-page .nvqf-form-footer a,
+    .dark .nvqf-login-page .nvqf-panel-form a {
+        color: var(--nvqf-login-text2) !important;
+    }
+
+    html.dark .nvqf-login-page .nvqf-form-footer a:hover,
+    html.dark .nvqf-login-page .nvqf-panel-form a:hover,
+    .dark .nvqf-login-page .nvqf-form-footer a:hover,
+    .dark .nvqf-login-page .nvqf-panel-form a:hover {
+        color: var(--nvqf-login-blue) !important;
     }
 
     .nvqf-form-footer {
@@ -443,6 +477,13 @@
         transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
     }
 
+    .nvqf-login-page .nvqf-panel-form input.fi-input::placeholder,
+    html.dark .nvqf-login-page .nvqf-panel-form input.fi-input::placeholder,
+    .dark .nvqf-login-page .nvqf-panel-form input.fi-input::placeholder {
+        color: var(--nvqf-login-text3) !important;
+        opacity: 1 !important;
+    }
+
     .nvqf-login-page #form\.login.fi-input:focus,
     .nvqf-login-page #data\.login.fi-input:focus,
     .nvqf-login-page .nvqf-panel-form .fi-input-wrp input.fi-input:not([type="checkbox"]):focus {
@@ -473,15 +514,16 @@
     .nvqf-login-page .fi-fo-field-wrp:has(#form\.login) .fi-fo-field-label,
     .nvqf-login-page .fi-fo-field-wrp:has(#form\.login) .fi-fo-field-label *,
     .nvqf-login-page .fi-fo-field-wrp:has(#data\.login) .fi-fo-field-label,
-    .nvqf-login-page .fi-fo-field-wrp:has(#data\.login) .fi-fo-field-label * {
-        color: var(--nvqf-login-blue) !important;
-    }
-
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.login) .fi-fo-field-label *,
     .nvqf-login-page .fi-fo-field-wrp:has(#form\.password) .fi-fo-field-label,
     .nvqf-login-page .fi-fo-field-wrp:has(#form\.password) .fi-fo-field-label *,
     .nvqf-login-page .fi-fo-field-wrp:has(#data\.password) .fi-fo-field-label,
-    .nvqf-login-page .fi-fo-field-wrp:has(#data\.password) .fi-fo-field-label * {
-        color: var(--nvqf-login-text3) !important;
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.password) .fi-fo-field-label *,
+    .nvqf-login-page .fi-fo-field-wrp:has(#form\.passwordConfirmation) .fi-fo-field-label,
+    .nvqf-login-page .fi-fo-field-wrp:has(#form\.passwordConfirmation) .fi-fo-field-label *,
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.passwordConfirmation) .fi-fo-field-label,
+    .nvqf-login-page .fi-fo-field-wrp:has(#data\.passwordConfirmation) .fi-fo-field-label * {
+        color: var(--nvqf-login-text2) !important;
     }
 
     /* Palette .remember — visible 16×16 checkbox + row layout */
@@ -625,11 +667,15 @@
         cursor: pointer !important;
     }
 
+    html.dark .nvqf-login-page .fi-input-wrp-suffix button,
+    html.dark .nvqf-login-page .fi-input-wrp-suffix [type="button"],
+    html.dark .nvqf-login-page .fi-input-wrp-suffix .fi-icon-btn,
+    html.dark .nvqf-login-page .fi-input-wrp-suffix > *,
     .dark .nvqf-login-page .fi-input-wrp-suffix button,
     .dark .nvqf-login-page .fi-input-wrp-suffix [type="button"],
     .dark .nvqf-login-page .fi-input-wrp-suffix .fi-icon-btn,
     .dark .nvqf-login-page .fi-input-wrp-suffix > * {
-        color: rgba(255, 255, 255, 0.7) !important;
+        color: rgb(110, 130, 159) !important;
     }
 
     .nvqf-login-page .fi-input-wrp-suffix svg {
