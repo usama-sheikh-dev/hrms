@@ -12,9 +12,6 @@ final class HrmsReportCatalog
 
     public const SLUG_LEAVE = 'reports/leave';
 
-    /** @deprecated Standalone page — see HrmsRouting::PAGE_SANCTIONED_STRENGTH */
-    public const SLUG_SANCTIONED_STRENGTH = 'reports/sanctioned-strength';
-
     /** @deprecated Use SLUG_EMPLOYEE_ANALYTICS */
     public const SLUG_WORKFORCE_ANALYTICS = self::SLUG_EMPLOYEE_ANALYTICS;
 

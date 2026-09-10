@@ -26,8 +26,6 @@ final class HrmsRouting
 
     public const RESOURCE_DESIGNATIONS = 'designations';
 
-    public const RESOURCE_EMPLOYEE_TYPES = 'employee-types';
-
     public const RESOURCE_PSDP_PROJECTS = 'psdp-projects';
 
     public const RESOURCE_SHORT_TERM_PROJECTS = 'short-term-projects';
@@ -146,7 +144,6 @@ final class HrmsRouting
             [
                 self::RESOURCE_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,
-                self::RESOURCE_EMPLOYEE_TYPES,
                 self::RESOURCE_PSDP_PROJECTS,
                 self::RESOURCE_SHORT_TERM_PROJECTS,
                 self::RESOURCE_QUOTAS,

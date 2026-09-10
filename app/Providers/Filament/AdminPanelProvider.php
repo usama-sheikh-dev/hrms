@@ -14,7 +14,6 @@ use App\Filament\Pages\HrmsBudgetSettingsEdit;
 use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
 use App\Filament\Pages\Reports\HrmsReportLeave;
-use App\Filament\Pages\Reports\HrmsReportSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics;
 use App\Filament\Pages\MyHrmsAttendance;
 use App\Filament\Pages\MyHrmsLeave;
@@ -29,7 +28,6 @@ use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubOfficeResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
-use App\Filament\Resources\HrmsEmployeeTypes\HrmsEmployeeTypeResource;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
@@ -91,7 +89,6 @@ class AdminPanelProvider extends PanelProvider
                 HrmsOrgSubSection1Resource::class,
                 HrmsOrgSubSection2Resource::class,
                 HrmsDesignationResource::class,
-                HrmsEmployeeTypeResource::class,
                 HrmsPositionProjectResource::class,
                 HrmsShortTermProjectResource::class,
                 HrmsQuotaResource::class,
@@ -114,7 +111,6 @@ class AdminPanelProvider extends PanelProvider
                 HrmsBudgetSettings::class,
                 HrmsBudgetSettingsCreate::class,
                 HrmsBudgetSettingsEdit::class,
-                HrmsReportSanctionedStrength::class,
                 MyHrmsLeave::class,
                 MyHrmsAttendance::class,
                 MyHrmsKnowledgeHub::class,
