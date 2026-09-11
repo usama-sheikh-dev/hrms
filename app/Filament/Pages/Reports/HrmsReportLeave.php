@@ -310,21 +310,8 @@ class HrmsReportLeave extends Page
 
     protected function flashLeaveExportToast(string $type, string $message): void
     {
-        $this->dispatch('attendance-import-toast', type: $type, message: $message);
-
-        $notification = Notification::make()->title($message);
-        if ($type === 'error') {
-            $notification->danger();
-        } else {
-            $notification->success();
-        }
-        $notification->send();
-
-        $payload = json_encode(
-            ['type' => $type, 'message' => $message],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-        );
-        $this->js('window.dispatchEvent(new CustomEvent("attendance-import-toast", { detail: '.$payload.' }))');
+        $this->alertType = $type === 'error' ? 'error' : ($type === 'info' ? 'info' : 'success');
+        $this->alertMessage = $message;
     }
 
     public function printReport(): void

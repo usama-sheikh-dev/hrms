@@ -7,8 +7,8 @@
     >
         <span class="mt-0.5 inline-block size-5 shrink-0 rounded-full border-2 border-sky-200 border-t-sky-600 animate-spin" aria-hidden="true"></span>
         <div class="min-w-0">
-            <p class="text-sm font-semibold mb-0">{{ $this->analyticsExportStatusMessage !== '' ? $this->analyticsExportStatusMessage : __('Preparing employee report…') }}</p>
-            <p class="text-xs mb-0 mt-0.5 text-sky-800/80">{{ __('You can keep using this page. The file will download automatically when it is ready.') }}</p>
+            <p class="text-sm font-semibold mb-0">{{ $this->analyticsExportStatusMessage !== '' ? $this->analyticsExportStatusMessage : __('Employee report export is running in the background.') }}</p>
+            <p class="text-xs mb-0 mt-0.5 text-sky-800/80">{{ __('You can keep using this page. The file will download automatically when it finishes.') }}</p>
         </div>
     </div>
 @elseif($this->analyticsExportReady)
@@ -34,22 +34,6 @@
                 {{ ($this->analyticsExportFormat ?? '') === 'print' ? __('Open & print') : __('Download file') }}
             </span>
             <span wire:loading wire:target="downloadEmployeeAnalyticsExport">{{ __('Opening…') }}</span>
-        </button>
-    </div>
-@elseif($this->analyticsExportFailed)
-    <div
-        class="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-900"
-        role="alert"
-    >
-        <div class="min-w-0">
-            <p class="text-sm font-semibold mb-0">{{ $this->analyticsExportStatusMessage !== '' ? $this->analyticsExportStatusMessage : __('Employee report export failed. Please try again.') }}</p>
-        </div>
-        <button
-            type="button"
-            class="ti-btn ti-btn-outline-danger btn-wave inline-flex items-center"
-            wire:click="dismissEmployeeAnalyticsExportFailure"
-        >
-            {{ __('Dismiss') }}
         </button>
     </div>
 @endif

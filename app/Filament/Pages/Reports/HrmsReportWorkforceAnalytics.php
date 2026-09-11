@@ -1008,8 +1008,8 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->analyticsExportStatusMessage = __('Employee report export is queued.');
 
         $this->flashEmployeeAnalyticsToast(
-            'success',
-            __('Export started in the background. The file will download automatically when it is ready.'),
+            'info',
+            __('Export started in the background. You can keep using this page; the file will download automatically when it is ready.'),
         );
     }
 
@@ -1212,20 +1212,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
     protected function flashEmployeeAnalyticsToast(string $type, string $message): void
     {
-        $this->dispatch('attendance-import-toast', type: $type, message: $message);
-
-        $notification = Notification::make()->title($message);
-        if ($type === 'error') {
-            $notification->danger();
-        } else {
-            $notification->success();
-        }
-        $notification->send();
-
-        $payload = json_encode(
-            ['type' => $type, 'message' => $message],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-        );
-        $this->js('window.dispatchEvent(new CustomEvent("attendance-import-toast", { detail: '.$payload.' }))');
+        $this->alertType = $type === 'error' ? 'error' : ($type === 'info' ? 'info' : 'success');
+        $this->alertMessage = $message;
     }
 }

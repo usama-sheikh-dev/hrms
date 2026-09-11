@@ -358,8 +358,8 @@ trait ManagesHrmsAttendanceReportTabs
         $this->exportCompleted = false;
         $this->exportStatusMessage = __('Attendance export is queued (:count rows).', ['count' => $rowCount]);
         $this->flashAttendanceExportToast(
-            'success',
-            __('Large export started. Progress is shown above; the file will download automatically when it is ready.'),
+            'info',
+            __('Large export started in the background. You can keep using this page; the file will download automatically when it is ready.'),
         );
     }
 
@@ -627,21 +627,8 @@ trait ManagesHrmsAttendanceReportTabs
 
     protected function flashAttendanceExportToast(string $type, string $message): void
     {
-        $this->dispatch('attendance-import-toast', type: $type, message: $message);
-
-        $notification = Notification::make()->title($message);
-        if ($type === 'error') {
-            $notification->danger();
-        } else {
-            $notification->success();
-        }
-        $notification->send();
-
-        $payload = json_encode(
-            ['type' => $type, 'message' => $message],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-        );
-        $this->js('window.dispatchEvent(new CustomEvent("attendance-import-toast", { detail: '.$payload.' }))');
+        $this->alertType = $type === 'error' ? 'error' : ($type === 'warning' ? 'warning' : ($type === 'info' ? 'info' : 'success'));
+        $this->alertMessage = $message;
     }
 
     /**
