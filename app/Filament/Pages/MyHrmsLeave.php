@@ -78,7 +78,9 @@ class MyHrmsLeave extends Page
             })
             ->all();
 
-        $this->createLeaveUrl = null;
+        $this->createLeaveUrl = HrmsLeaveRequestResource::canCreate()
+            ? HrmsLeaveRequestResource::getUrl('create')
+            : null;
 
         $user = auth()->user();
         $this->fullHistoryUrl = ($user && Hrms::isEssOnlyUser($user))

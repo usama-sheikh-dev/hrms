@@ -3982,15 +3982,18 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        HrmsEmployeeTransfer::query()->create(array_merge(
+        $transfer = HrmsEmployeeTransfer::query()->create(array_merge(
             ['employeeId' => (int) $employee->getKey()],
             HrmsEmployeeTransferPlacement::persistedAttributes($form),
         ));
 
-        $this->notifyEmployeeAction($employee, HrmsEmailActivityType::TRANSFER, [
-            ['label' => 'Status', 'value' => (string) ($form['status'] ?? '—')],
-            ['label' => 'Effective date', 'value' => (string) (($form['effectiveDate'] ?? $form['transferDate'] ?? null) ?: '—')],
-        ]);
+        $transfer->load(HrmsEmployeeTransfer::relationNames());
+
+        $this->notifyEmployeeAction(
+            $employee,
+            HrmsEmailActivityType::TRANSFER,
+            $this->transferEmailDetailRows($transfer),
+        );
 
         // Reset form for the next transfer and remount wire:ignore dropdowns (epoch bump).
         if ($this->employeeModulesInline) {
@@ -4000,6 +4003,53 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->setEmployeeActionAlert('success', __('Transfer action recorded for :name.', ['name' => $employee->full_name]));
+    }
+
+    /**
+     * @return array<int, array{label: string, value: string}>
+     */
+    protected function transferEmailDetailRows(HrmsEmployeeTransfer $transfer): array
+    {
+        $rows = [
+            [
+                'label' => 'From office type',
+                'value' => HrmsOfficeScope::label((string) ($transfer->fromOfficeScope ?? '')),
+            ],
+            ...HrmsEmployeeTransferPlacement::placementEmailRows($transfer, 'from', 'From'),
+            [
+                'label' => 'To office type',
+                'value' => HrmsOfficeScope::label((string) ($transfer->toOfficeScope ?? '')),
+            ],
+            ...HrmsEmployeeTransferPlacement::placementEmailRows($transfer, 'to', 'To'),
+            [
+                'label' => 'Order number',
+                'value' => (string) (($transfer->orderNumber ?? null) ?: '—'),
+            ],
+            [
+                'label' => 'Order date',
+                'value' => $this->formatPostingDateForForm($transfer->orderDate) ?: '—',
+            ],
+            [
+                'label' => 'Effective date',
+                'value' => $this->formatPostingDateForForm($transfer->effectiveDate) ?: '—',
+            ],
+            [
+                'label' => 'Status',
+                'value' => filled($transfer->status) ? ucfirst((string) $transfer->status) : '—',
+            ],
+        ];
+
+        $reason = trim((string) ($transfer->reason ?? ''));
+        if ($reason !== '') {
+            $rows[] = ['label' => 'Reason', 'value' => $reason];
+        }
+
+        $remarks = trim((string) ($transfer->remarks ?? ''));
+        if ($remarks !== '') {
+            $rows[] = ['label' => 'Remarks', 'value' => $remarks];
+        }
+
+        return $rows;
     }
 
     /**

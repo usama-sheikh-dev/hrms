@@ -247,7 +247,7 @@ class ListHrmsAttendances extends ListRecords
         $sampleStatus = HrmsAttendanceStatuses::names()[0] ?? 'Present';
         $rows = [
             ['Ali Khan', 'Assistant Director', 'Accreditation & Certification', '06/08/2026', '09:00 AM', '05:00 PM', $sampleStatus],
-            ['Sara Ahmed', 'Deputy Director', '', '06/08/2026', '09:15', '17:00', 'Late'],
+            ['Sara Ahmed', 'Deputy Director', 'Accreditation & Certification', '06/08/2026', '09:15', '17:00', 'Late'],
         ];
 
         $filename = 'attendance-import-template.csv';

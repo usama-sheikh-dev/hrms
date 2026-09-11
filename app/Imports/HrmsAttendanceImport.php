@@ -23,10 +23,10 @@ final class HrmsAttendanceImport
     private bool $stopped = false;
 
     /** @var list<string> */
-    public const REQUIRED_HEADERS = ['Name', 'Date'];
+    public const REQUIRED_HEADERS = ['Name', 'Title', 'Wing', 'Date', 'Status'];
 
     /** @var list<string> */
-    public const OPTIONAL_HEADERS = ['Title', 'Wing', 'In', 'Out', 'Status'];
+    public const OPTIONAL_HEADERS = ['In', 'Out'];
 
     /** @var list<string> */
     public const ALL_HEADERS = ['Name', 'Title', 'Wing', 'Date', 'In', 'Out', 'Status'];
@@ -125,18 +125,22 @@ final class HrmsAttendanceImport
             return __('Could not read column headers. Save the file as CSV or Excel (.xlsx) using the sample template headers.');
         }
 
-        $hasName = (bool) array_intersect($keys, ['name', 'employee_name']);
-        $hasDate = (bool) array_intersect($keys, ['date', 'attendance_date']);
+        $required = [
+            'Name' => ['name', 'employee_name'],
+            'Title' => ['title', 'employee_title'],
+            'Wing' => ['wing'],
+            'Date' => ['date', 'attendance_date'],
+            'Status' => ['status'],
+        ];
 
-        if (! $hasName || ! $hasDate) {
-            $missing = [];
-            if (! $hasName) {
-                $missing[] = 'Name';
+        $missing = [];
+        foreach ($required as $label => $aliases) {
+            if (! array_intersect($keys, $aliases)) {
+                $missing[] = $label;
             }
-            if (! $hasDate) {
-                $missing[] = 'Date';
-            }
+        }
 
+        if ($missing !== []) {
             return __('Unsupported or incorrect CSV/Excel format. Missing required column(s): :cols. Download the sample template and use headers: :headers.', [
                 'cols' => implode(', ', $missing),
                 'headers' => implode(', ', self::ALL_HEADERS),
@@ -169,9 +173,12 @@ final class HrmsAttendanceImport
     private function rowToPayload(Collection $row): ?array
     {
         $name = $this->stringCell($row, ['name', 'employee_name', 'employee name']);
+        $title = $this->stringCell($row, ['title', 'employee_title', 'employee title']);
+        $wing = $this->stringCell($row, ['wing']);
         $dateRaw = $this->rawCell($row, ['date', 'attendance_date', 'attendance date']);
+        $statusRaw = $this->stringCell($row, ['status']);
 
-        if ($name === '' && ($dateRaw === null || $dateRaw === '')) {
+        if ($name === '' && $title === '' && $wing === '' && ($dateRaw === null || $dateRaw === '') && $statusRaw === '') {
             return null;
         }
 
@@ -179,13 +186,24 @@ final class HrmsAttendanceImport
             throw new InvalidArgumentException(__('Name is required.'));
         }
 
+        if ($title === '') {
+            throw new InvalidArgumentException(__('Title is required.'));
+        }
+
+        if ($wing === '') {
+            throw new InvalidArgumentException(__('Wing is required.'));
+        }
+
         if ($dateRaw === null || $dateRaw === '') {
             throw new InvalidArgumentException(__('Date is required.'));
         }
 
-        $statusRaw = $this->stringCell($row, ['status']);
+        if ($statusRaw === '') {
+            throw new InvalidArgumentException(__('Status is required.'));
+        }
+
         $status = HrmsAttendanceStatuses::normalize($statusRaw);
-        if ($statusRaw !== '' && ! HrmsAttendanceStatuses::isKnown($status)) {
+        if (! HrmsAttendanceStatuses::isKnown($status)) {
             throw new InvalidArgumentException(
                 __('Status must be one of: :statuses.', [
                     'statuses' => implode(', ', HrmsAttendanceStatuses::names()),
@@ -195,8 +213,8 @@ final class HrmsAttendanceImport
 
         return [
             'employeeName' => $name,
-            'employeeTitle' => $this->nullableStringCell($row, ['title', 'employee_title', 'employee title']),
-            'wing' => $this->nullableStringCell($row, ['wing']),
+            'employeeTitle' => $title,
+            'wing' => $wing,
             'attendanceDate' => $this->parseSpreadsheetDate($dateRaw),
             'checkInTime' => $this->parseSpreadsheetTime($this->rawCell($row, ['in', 'check_in_time', 'checkin', 'check in'])),
             'checkOutTime' => $this->parseSpreadsheetTime($this->rawCell($row, ['out', 'check_out_time', 'checkout', 'check out'])),
@@ -224,13 +242,6 @@ final class HrmsAttendanceImport
         $v = $this->rawCell($row, $keys);
 
         return $v === null ? '' : trim((string) $v);
-    }
-
-    private function nullableStringCell(Collection $row, array $keys): ?string
-    {
-        $value = $this->stringCell($row, $keys);
-
-        return $value !== '' ? $value : null;
     }
 
     private function parseSpreadsheetDate(mixed $value): string

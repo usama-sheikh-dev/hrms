@@ -43,6 +43,9 @@ class DatabaseSeeder extends Seeder
 
             // Normalize display codes to PREFIX-#### (skips semantic catalogs).
             HrmsStandardizeCodesSeeder::class,
+
+            // One ESS Employee login (employee / 11223344) with attendance, leave, and knowledge data.
+            HrmsEssEmployeeDemoSeeder::class,
         ]);
     }
 

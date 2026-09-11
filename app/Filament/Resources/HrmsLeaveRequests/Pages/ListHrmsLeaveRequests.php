@@ -37,6 +37,9 @@ class ListHrmsLeaveRequests extends ListRecords
     /** '' = all leave types. */
     public string $leaveTypeFilter = '';
 
+    /** '' = all statuses. */
+    public string $statusFilter = '';
+
     public string $alertType = '';
 
     public string $alertMessage = '';
@@ -215,7 +218,9 @@ class ListHrmsLeaveRequests extends ListRecords
             // Leave Management (AD-II): all employees — same as Admin / Attendance.
         }
 
-        $query->where('status', 'approved');
+        if ($this->statusFilter !== '') {
+            $query->where('status', $this->statusFilter);
+        }
 
         if ($this->leaveTypeFilter !== '') {
             $query->where('leaveTypeId', (int) $this->leaveTypeFilter);
@@ -253,7 +258,8 @@ class ListHrmsLeaveRequests extends ListRecords
         } elseif ($this->sortColumn && in_array($this->sortColumn, ['startDate', 'endDate', 'totalDays', 'status', 'createdAt', 'id'], true)) {
             $query->orderBy($table.'.'.$this->sortColumn, $dir);
         } else {
-            $query->orderByDesc($table.'.createdAt')
+            $query->orderByRaw("CASE {$table}.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'rejected' THEN 2 ELSE 3 END")
+                ->orderByDesc($table.'.createdAt')
                 ->orderByDesc($table.'.id');
         }
 
@@ -312,6 +318,11 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedStatusFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -324,6 +335,7 @@ class ListHrmsLeaveRequests extends ListRecords
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->leaveTypeFilter = '';
+        $this->statusFilter = '';
         $this->page = 1;
         $this->dispatchFiltersReset();
     }
@@ -347,6 +359,13 @@ class ListHrmsLeaveRequests extends ListRecords
             'authEmployeeId' => $authEmp,
             'leaveTypeFilterOptions' => collect(HrmsLeaveNature::primaryLeaveTypeDropdownOptions())
                 ->map(fn (array $row): object => (object) $row),
+            'statusFilterOptions' => [
+                ['id' => '', 'name' => __('All statuses')],
+                ['id' => 'pending', 'name' => __('Pending')],
+                ['id' => 'approved', 'name' => __('Approved')],
+                ['id' => 'rejected', 'name' => __('Rejected')],
+                ['id' => 'cancelled', 'name' => __('Cancelled')],
+            ],
         ];
     }
 }

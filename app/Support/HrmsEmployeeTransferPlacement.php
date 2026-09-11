@@ -176,6 +176,49 @@ final class HrmsEmployeeTransferPlacement
     {
         $parts = [];
 
+        foreach (self::placementLabeledParts($transfer, $side) as $part) {
+            $parts[] = $part['value'];
+        }
+
+        return $parts === [] ? '—' : implode(' / ', $parts);
+    }
+
+    /**
+     * Labeled placement rows for emails (only levels that are set).
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public static function placementEmailRows(HrmsEmployeeTransfer $transfer, string $side, string $prefix): array
+    {
+        $rows = [];
+
+        foreach (self::placementLabeledParts($transfer, $side) as $part) {
+            $rows[] = [
+                'label' => trim($prefix.' '.$part['label']),
+                'value' => $part['value'],
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array{label: string, value: string}>
+     */
+    public static function placementLabeledParts(HrmsEmployeeTransfer $transfer, string $side): array
+    {
+        $parts = [];
+
+        $levelLabels = [
+            HrmsOrganogram::LEVEL_HEAD => HrmsOrganogram::LEVEL_CREATE_BUTTON_LABELS[HrmsOrganogram::LEVEL_HEAD],
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE],
+            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE],
+            HrmsOrganogram::LEVEL_WING => HrmsOrganogram::LEVEL_CREATE_BUTTON_LABELS[HrmsOrganogram::LEVEL_WING],
+            HrmsOrganogram::LEVEL_SECTION => 'Director',
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1],
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_2],
+        ];
+
         foreach (HrmsEmployeeOrgPlacement::LEVEL_ORDER as $level) {
             $field = self::fieldForLevel($side, $level);
             $id = $transfer->{$field} ?? null;
@@ -184,9 +227,14 @@ final class HrmsEmployeeTransferPlacement
             }
 
             $label = self::resolveUnitLabel($level, (int) $id, $transfer, $side);
-            if ($label !== null) {
-                $parts[] = $label;
+            if ($label === null) {
+                continue;
             }
+
+            $parts[] = [
+                'label' => $levelLabels[$level] ?? HrmsOrganogram::createButtonLabel($level),
+                'value' => $label,
+            ];
         }
 
         $designationField = self::designationField($side);
@@ -197,11 +245,14 @@ final class HrmsEmployeeTransferPlacement
                 : HrmsDesignation::query()->find((int) $designationId);
 
             if ($designation) {
-                $parts[] = $designation->name;
+                $parts[] = [
+                    'label' => 'Designation',
+                    'value' => (string) $designation->name,
+                ];
             }
         }
 
-        return $parts === [] ? '—' : implode(' / ', $parts);
+        return $parts;
     }
 
     /**
