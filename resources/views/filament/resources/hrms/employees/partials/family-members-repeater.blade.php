@@ -84,16 +84,23 @@
     <div class="mt-3 relative z-20">
         <button
             type="button"
-            wire:click="addFamilyMember"
-            wire:loading.class="opacity-70 cursor-wait"
-            wire:target="addFamilyMember"
+            x-data="{ adding: false }"
+            x-on:click="
+                if (adding) { return; }
+                adding = true;
+                $wire.addFamilyMember()
+                    .then(() => { adding = false; })
+                    .catch(() => { adding = false; })
+            "
+            x-bind:disabled="adding"
+            x-bind:class="{ 'opacity-70 cursor-wait pointer-events-none': adding }"
             class="ti-btn ti-btn-sm ti-btn-outline-primary"
         >
-            <span wire:loading.remove wire:target="addFamilyMember" class="inline-flex items-center">
+            <span x-show="! adding" class="inline-flex items-center">
                 <span class="me-1 font-semibold" aria-hidden="true">+</span>{{ __('Add More') }}
             </span>
-            <span wire:loading wire:target="addFamilyMember" class="inline-flex items-center">
-                <i class="ri-loader-2-fill text-[1rem] animate-spin me-1"></i>{{ __('Adding...') }}
+            <span x-show="adding" x-cloak class="inline-flex items-center">
+                <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Adding...') }}
             </span>
         </button>
     </div>

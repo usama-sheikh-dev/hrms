@@ -112,6 +112,7 @@ class EditHrmsEmployee extends EditRecord
         }
 
         $this->focusedEmployeeModule = $moduleKey;
+        $this->js('window.initHrmsFlatpickrDates?.(document)');
     }
 
     /**

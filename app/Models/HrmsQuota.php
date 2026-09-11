@@ -41,12 +41,12 @@ class HrmsQuota extends Model
      */
     public static function selectOptions(): array
     {
-        return static::query()
+        return once(static fn (): array => static::query()
             ->active()
             ->orderBy('sortOrder')
             ->orderBy('name')
             ->pluck('name', 'id')
-            ->all();
+            ->all());
     }
 
     /**

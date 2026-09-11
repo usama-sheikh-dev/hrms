@@ -691,11 +691,13 @@ class HrmsEmployeeForm
             return [];
         }
 
-        return District::query()
-            ->where('provinceId', (int) $provinceId)
+        $id = (int) $provinceId;
+
+        return once(fn (): array => District::query()
+            ->where('provinceId', $id)
             ->orderBy('districtName', 'asc')
             ->pluck('districtName', 'districtId')
-            ->all();
+            ->all());
     }
 
     /**

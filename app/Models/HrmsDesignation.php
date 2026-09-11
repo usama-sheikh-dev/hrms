@@ -179,37 +179,40 @@ class HrmsDesignation extends Model
         }
 
         $typeId = (int) $employeeTypeId;
+        $projectKey = filled($projectId) ? (int) $projectId : null;
 
-        return static::query()
-            ->active()
-            ->withNonEmptyName()
-            ->whereHas(
-                'employeeTypes',
-                fn ($q) => $q->where('hrms_employee_types.id', $typeId),
-            )
-            ->when(
-                $withoutProject,
-                fn ($query) => $query->whereNull('projectId'),
-            )
-            ->when(
-                ! $withoutProject && filled($projectId),
-                fn ($query) => $query->where('projectId', (int) $projectId),
-            )
-            ->orderBy('id')
-            ->orderBy('payScaleGrade')
-            ->orderBy('name')
-            ->get(['id', 'name', 'payScaleGrade', 'roleLevelCode', 'orgSubSection2Id'])
-            ->filter(fn (self $designation): bool => trim((string) $designation->name) !== '')
-            ->unique(fn (self $designation): string => mb_strtolower(trim((string) $designation->name)))
-            ->sortBy([
-                fn (self $designation): string => (string) ($designation->payScaleGrade ?? ''),
-                fn (self $designation): string => mb_strtolower((string) $designation->name),
-            ])
-            ->values()
-            ->mapWithKeys(fn (self $designation): array => [
-                (string) $designation->id => (string) $designation->name,
-            ])
-            ->all();
+        return once(function () use ($typeId, $projectKey, $withoutProject): array {
+            return static::query()
+                ->active()
+                ->withNonEmptyName()
+                ->whereHas(
+                    'employeeTypes',
+                    fn ($q) => $q->where('hrms_employee_types.id', $typeId),
+                )
+                ->when(
+                    $withoutProject,
+                    fn ($query) => $query->whereNull('projectId'),
+                )
+                ->when(
+                    ! $withoutProject && filled($projectKey),
+                    fn ($query) => $query->where('projectId', $projectKey),
+                )
+                ->orderBy('id')
+                ->orderBy('payScaleGrade')
+                ->orderBy('name')
+                ->get(['id', 'name', 'payScaleGrade', 'roleLevelCode', 'orgSubSection2Id'])
+                ->filter(fn (self $designation): bool => trim((string) $designation->name) !== '')
+                ->unique(fn (self $designation): string => mb_strtolower(trim((string) $designation->name)))
+                ->sortBy([
+                    fn (self $designation): string => (string) ($designation->payScaleGrade ?? ''),
+                    fn (self $designation): string => mb_strtolower((string) $designation->name),
+                ])
+                ->values()
+                ->mapWithKeys(fn (self $designation): array => [
+                    (string) $designation->id => (string) $designation->name,
+                ])
+                ->all();
+        });
     }
 
     /**
