@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -121,6 +122,19 @@ final class HrmsEmployeeEmploymentEnd
 
     public static function resolveEndDate(HrmsEmployee $employee): ?Carbon
     {
+        if (HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)
+            || HrmsEmployeeForm::isDeputationEmploymentType($employee->employeeTypeId)
+        ) {
+            $ageYears = HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)
+                ? (int) ($employee->employeeType?->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
+                : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
+            $fromDob = HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth, $ageYears);
+            $parsed = self::asCarbon($fromDob);
+            if ($parsed) {
+                return $parsed;
+            }
+        }
+
         $parsed = self::asCarbon($employee->dateOfRetirement);
         if ($parsed) {
             return $parsed;

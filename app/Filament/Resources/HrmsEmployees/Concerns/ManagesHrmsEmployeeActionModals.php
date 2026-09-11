@@ -2307,7 +2307,7 @@ trait ManagesHrmsEmployeeActionModals
             );
         }
 
-        $this->syncEmploymentTypeChangeDerivedFields();
+        $this->syncEmploymentTypeChangeDerivedFields(false);
         $this->activeEmployeeActionModal = 'employment_type_change';
     }
 
@@ -2407,6 +2407,13 @@ trait ManagesHrmsEmployeeActionModals
     public function updatedEmploymentTypeChangeFormResourcePersonTermDays(): void
     {
         $this->syncEmploymentTypeChangeDerivedFields();
+    }
+
+    public function updatedEmploymentTypeChangeFormDeputationCompletionDate(): void
+    {
+        $parsed = $this->parsePostingDateInput($this->employmentTypeChangeForm['deputationCompletionDate'] ?? null);
+        $this->employmentTypeChangeForm['deputationCompletionDate'] = $this->formatPostingDateForForm($parsed);
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function updatedEmploymentTypeChangeFormFirstTimePostingInNavttc(): void
@@ -2535,6 +2542,7 @@ trait ManagesHrmsEmployeeActionModals
         if (HrmsEmployeeForm::isDeputationEmploymentType($typeId)) {
             $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
             $rules['employmentTypeChangeForm.initialDeputationPeriodYears'] = ['required', 'integer', 'min:1', 'max:10'];
+            $rules['employmentTypeChangeForm.deputationCompletionDate'] = ['required', 'date'];
             $rules['employmentTypeChangeForm.firstTimePostingInNavttc'] = ['required', 'in:yes,no'];
             if (($this->employmentTypeChangeForm['firstTimePostingInNavttc'] ?? null) === 'no') {
                 $rules['employmentTypeChangeForm.deputationTermNumber'] = ['required', 'string', 'max:50'];
@@ -2606,7 +2614,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->setEmployeeActionAlert('success', __('Employment type updated successfully.'));
     }
 
-    protected function syncEmploymentTypeChangeDerivedFields(): void
+    protected function syncEmploymentTypeChangeDerivedFields(bool $recomputeDeputationCompletion = true): void
     {
         $ymdForm = [
             'employeeTypeId' => $this->employmentTypeChangeForm['employeeTypeId'] ?? null,
@@ -2616,7 +2624,9 @@ trait ManagesHrmsEmployeeActionModals
             'resourcePersonTermDays' => $this->employmentTypeChangeForm['resourcePersonTermDays'] ?? null,
             'contractScheme' => $this->employmentTypeChangeForm['contractScheme'] ?? null,
             'contractInitialExpiryDate' => null,
-            'deputationCompletionDate' => null,
+            'deputationCompletionDate' => $recomputeDeputationCompletion
+                ? null
+                : $this->parsePostingDateInput($this->employmentTypeChangeForm['deputationCompletionDate'] ?? null),
             'resourcePersonExpiryDate' => null,
             'dateOfRetirement' => null,
             'duration' => null,
@@ -3425,7 +3435,9 @@ trait ManagesHrmsEmployeeActionModals
                 $latest?->dateOfEntryIntoGovtService ?? $employee?->governmentServiceEntryDate
             ),
             'dateOfSuperannuation' => $this->formatPostingDateForForm(
-                $latest?->dateOfSuperannuation ?? $employee?->dateOfRetirement
+                HrmsEmployeeTypeTerms::serviceRetirementDate($employee?->dateOfBirth)
+                    ?? $latest?->dateOfSuperannuation
+                    ?? $employee?->dateOfRetirement
             ),
             'initialDeputationPeriodYears' => (string) (
                 $latest?->initialDeputationPeriodYears
@@ -3472,7 +3484,9 @@ trait ManagesHrmsEmployeeActionModals
             ),
         ];
 
-        $this->syncDeputationFormCompletionDate();
+        if (! filled($this->deputationForm['dateOfCompletionOfDeputation'] ?? null)) {
+            $this->syncDeputationFormCompletionDate();
+        }
 
         $this->activeEmployeeActionModal = 'deputation';
         $this->dispatch('hrms-flatpickr-refresh');
@@ -3491,6 +3505,17 @@ trait ManagesHrmsEmployeeActionModals
         $this->syncDeputationFormCompletionDate();
         $this->deputationForm['dateOfJoiningInNavttc'] = $this->formatPostingDateForForm(
             $this->deputationForm['dateOfJoiningInNavttc'] ?: null
+        );
+        $this->dispatch('hrms-flatpickr-refresh');
+    }
+
+    public function updatedDeputationFormDateOfCompletionOfDeputation(): void
+    {
+        $this->deputationForm['dateOfCompletionOfDeputation'] = $this->parsePostingDateInput(
+            $this->deputationForm['dateOfCompletionOfDeputation'] ?? null
+        ) ?? '';
+        $this->deputationForm['dateOfCompletionOfDeputation'] = $this->formatPostingDateForForm(
+            $this->deputationForm['dateOfCompletionOfDeputation'] ?: null
         );
         $this->dispatch('hrms-flatpickr-refresh');
     }
@@ -3618,6 +3643,8 @@ trait ManagesHrmsEmployeeActionModals
         ] as $dateField) {
             $this->deputationForm[$dateField] = $this->parsePostingDateInput($this->deputationForm[$dateField] ?? null);
         }
+
+        $this->deputationForm['dateOfSuperannuation'] = HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth);
 
         if (($this->deputationForm['firstTimePostingInNavttc'] ?? null) !== 'no') {
             $this->deputationForm['deputationTermNumber'] = null;

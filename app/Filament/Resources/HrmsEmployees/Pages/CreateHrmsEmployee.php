@@ -231,7 +231,6 @@ class CreateHrmsEmployee extends CreateRecord
         [$set, $get] = $this->dataSetGet();
         HrmsEmployeeForm::syncAppointmentTerms($set, $get);
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
-        HrmsEmployeeForm::syncDeputationDates($set, $get);
     }
 
     public function updatedDataJoiningDate(): void
@@ -497,6 +496,7 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
             $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
             $rules['data.initialDeputationPeriodYears'] = ['required'];
+            $rules['data.deputationCompletionDate'] = ['required', 'string'];
             $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
             $rules['data.deputationExtensionYears'] = ['nullable', 'integer', 'min:1', 'max:10'];
             if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {

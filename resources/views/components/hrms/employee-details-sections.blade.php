@@ -91,6 +91,10 @@
     $employeeTypeEndDate = filled($employeeTypeTerms['dateOfRetirement'] ?? null)
         ? \Carbon\Carbon::parse($employeeTypeTerms['dateOfRetirement'])->format('M j, Y')
         : ($employee->dateOfRetirement?->format('M j, Y') ?? $emptyValue);
+    $serviceRetirementYmd = \App\Support\HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth);
+    $serviceRetirementDisplay = $serviceRetirementYmd
+        ? \Carbon\Carbon::parse($serviceRetirementYmd)->format('d-m-Y')
+        : ($employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate);
     $employmentEnd = \App\Support\HrmsEmployeeEmploymentEnd::summarize($employee);
     $employmentEndsIn = $employmentEnd['label'];
     $employmentEndsBadgeClasses = $employmentEnd['badgeClasses'];
@@ -136,6 +140,14 @@
             ],
             ['label' => $payScaleEmploymentLabel, 'value' => $payScaleNavttc],
             [
+                'label' => __('Date of Superannuation / Retirement'),
+                'value' => $serviceRetirementDisplay,
+            ],
+            [
+                'label' => __('Date of Completion of deputation period'),
+                'value' => ($employee->deputationCompletionDate ?? $latestDeputation?->dateOfCompletionOfDeputation)?->format('d-m-Y') ?? $emptyValue,
+            ],
+            [
                 'label' => __('Employment ends in'),
                 'value' => $employmentEndsIn,
                 'badgeClasses' => $employmentEndsBadgeClasses,
@@ -162,7 +174,7 @@
             ],
             [
                 'label' => __('Date of Superannuation / Retirement'),
-                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+                'value' => $serviceRetirementDisplay,
             ],
             [
                 'label' => __('Previous Department Name (In case of through proper channel appointment)'),

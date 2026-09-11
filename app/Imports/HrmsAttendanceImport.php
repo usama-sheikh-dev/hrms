@@ -152,7 +152,7 @@ final class HrmsAttendanceImport
         if ($this->hasIncompleteRows) {
             $this->setSingleError(
                 'incomplete',
-                __('The file is incomplete. Fill Name, Title, Wing, Date, and Status for every row.')
+                __('Unable to import attendance. Please ensure all required fields are complete and try again.')
             );
 
             return [];
@@ -199,7 +199,7 @@ final class HrmsAttendanceImport
         $keys = array_values(array_filter($keys, fn (string $key): bool => $key !== ''));
 
         if ($keys === []) {
-            return __('The file is not in the correct format. Download the sample template and save as CSV or Excel (.xlsx).');
+            return __('Unable to import attendance. Please ensure the file contains all required headers with the correct names and try again.');
         }
 
         $required = [
@@ -218,9 +218,7 @@ final class HrmsAttendanceImport
         }
 
         if ($missing !== []) {
-            return __('The file is not in the correct format. Use the sample template headers: :headers.', [
-                'headers' => implode(', ', self::ALL_HEADERS),
-            ]);
+            return __('Unable to import attendance. Please ensure the file contains all required headers with the correct names and try again.');
         }
 
         return null;
