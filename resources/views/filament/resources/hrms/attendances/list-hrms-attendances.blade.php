@@ -26,7 +26,7 @@
     </div>
 
     <div
-        wire:loading.flex
+        wire:loading.delay.none.flex
         wire:target="exportCsv,exportPdf"
         class="fixed inset-0 z-[12000] items-center justify-center bg-black/35 backdrop-blur-[2px]"
         aria-live="polite"

@@ -18,7 +18,7 @@
         type="button"
         wire:click="{{ $target }}"
         @if($isBusy) disabled @endif
-        wire:loading.attr="disabled"
+        wire:loading.delay.none.attr="disabled"
         wire:target="{{ $target }}"
         {{ $attributes->class([
             'ti-btn ti-btn-outline-primary btn-wave shrink-0 whitespace-nowrap inline-flex items-center justify-center',
@@ -28,10 +28,10 @@
             <i class="ri-loader-4-line animate-spin me-1" aria-hidden="true"></i>
             <span>{{ $loadingLabel }}</span>
         @else
-            <i class="{{ $icon }} me-1" wire:loading.remove wire:target="{{ $target }}"></i>
-            <i class="ri-loader-4-line animate-spin me-1" wire:loading wire:target="{{ $target }}"></i>
-            <span wire:loading.remove wire:target="{{ $target }}">{{ $label }}</span>
-            <span wire:loading wire:target="{{ $target }}">{{ $loadingLabel }}</span>
+            <i class="{{ $icon }} me-1" wire:loading.delay.none.remove wire:target="{{ $target }}"></i>
+            <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="{{ $target }}"></i>
+            <span wire:loading.delay.none.remove wire:target="{{ $target }}">{{ $label }}</span>
+            <span wire:loading.delay.none wire:target="{{ $target }}">{{ $loadingLabel }}</span>
         @endif
     </button>
 @endif

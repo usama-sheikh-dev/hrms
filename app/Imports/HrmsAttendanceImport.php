@@ -133,6 +133,15 @@ final class HrmsAttendanceImport
                     break;
                 }
 
+                if ($e->getMessage() === 'future_date') {
+                    $this->setSingleError(
+                        'future_date',
+                        __('Attendance cannot be recorded for a future date. Please use today\'s date or an earlier date and try again.')
+                    );
+
+                    return [];
+                }
+
                 $this->setSingleError(
                     'invalid',
                     __('The file contains invalid Date or Status values. Use DD/MM/YYYY and a valid Status from the sample template.')
@@ -297,11 +306,16 @@ final class HrmsAttendanceImport
             );
         }
 
+        $attendanceDate = $this->parseSpreadsheetDate($dateRaw);
+        if ($attendanceDate > now()->format('Y-m-d')) {
+            throw new InvalidArgumentException('future_date');
+        }
+
         return [
             'employeeName' => $name,
             'employeeTitle' => $title,
             'wing' => $wing,
-            'attendanceDate' => $this->parseSpreadsheetDate($dateRaw),
+            'attendanceDate' => $attendanceDate,
             'checkInTime' => $this->parseSpreadsheetTime($inRaw),
             'checkOutTime' => $this->parseSpreadsheetTime($outRaw),
             'status' => $status,

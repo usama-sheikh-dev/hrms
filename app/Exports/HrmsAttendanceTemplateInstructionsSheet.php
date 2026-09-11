@@ -41,7 +41,7 @@ final class HrmsAttendanceTemplateInstructionsSheet implements FromArray, WithTi
             ['Name — required.'],
             ['Title — required (designation / post title).'],
             ['Wing — required (e.g. Accreditation & Certification).'],
-            ['Date — required. Use DD/MM/YYYY or a normal Excel date cell.'],
+            ['Date — required. Use DD/MM/YYYY or a normal Excel date cell. Future dates are not allowed.'],
             ['In, Out — optional. 12-hour (e.g. 8:29:25 AM) or 24-hour, or Excel time cells.'],
             ['Status — required. One of: '.implode(', ', HrmsAttendanceStatuses::names()).'.'],
             [''],

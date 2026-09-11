@@ -34,6 +34,23 @@
             <span wire:loading wire:target="downloadAttendanceExport">{{ __('Downloading…') }}</span>
         </button>
     </div>
+@elseif($this->exportCompleted)
+    <div
+        class="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900"
+        role="status"
+        aria-live="polite"
+    >
+        <div class="min-w-0">
+            <p class="text-sm font-semibold mb-0">{{ $this->exportStatusMessage !== '' ? $this->exportStatusMessage : __('Export completed. Your download should start automatically.') }}</p>
+        </div>
+        <button
+            type="button"
+            class="ti-btn ti-btn-outline-success btn-wave inline-flex items-center"
+            wire:click="dismissAttendanceExportCompletion"
+        >
+            {{ __('Dismiss') }}
+        </button>
+    </div>
 @elseif($this->exportFailed)
     <div
         class="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-900"

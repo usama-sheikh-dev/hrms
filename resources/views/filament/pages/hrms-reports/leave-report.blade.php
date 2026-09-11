@@ -1,8 +1,10 @@
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-report-page'], $this->getPageClasses()))>
     @include('filament.pages.hrms-reports.common-styles')
 
+    <x-hrms.toast />
+
     <div
-        wire:loading.flex
+        wire:loading.flex.delay.none
         wire:target="exportCsv,exportPdf"
         class="fixed inset-0 z-[12000] items-center justify-center bg-black/35 backdrop-blur-[2px]"
         aria-live="polite"
