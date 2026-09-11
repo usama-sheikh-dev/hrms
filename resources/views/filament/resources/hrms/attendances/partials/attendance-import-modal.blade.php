@@ -54,11 +54,20 @@
             </div>
 
             <div class="box-body space-y-4">
-                <ol class="list-decimal ps-5 mb-0 space-y-1 text-sm text-defaulttextcolor">
-                    <li>{{ __('Download the sample CSV template.') }}</li>
-                    <li>{{ __('Fill Name, Title, Wing, Date, and Status (required). In and Out are optional.') }}</li>
-                    <li>{{ __('Choose the file and click Import.') }}</li>
-                </ol>
+                <div class="space-y-2.5 text-sm text-defaulttextcolor">
+                    <div class="flex items-start gap-2.5">
+                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">1</span>
+                        <p class="mb-0 pt-0.5">{{ __('Download the sample CSV template.') }}</p>
+                    </div>
+                    <div class="flex items-start gap-2.5">
+                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">2</span>
+                        <p class="mb-0 pt-0.5">{{ __('Fill Name, Title, Wing, Date, and Status (required). In and Out are optional.') }}</p>
+                    </div>
+                    <div class="flex items-start gap-2.5">
+                        <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">3</span>
+                        <p class="mb-0 pt-0.5">{{ __('Choose the file and click Import.') }}</p>
+                    </div>
+                </div>
 
                 <button
                     type="button"
@@ -84,6 +93,12 @@
                     <p class="text-xs text-textmuted mt-1 mb-0">
                         {{ __('Accepted: .xlsx, .xls, or .csv (max 3 MB). Keep the template header row.') }}
                     </p>
+                    <div class="mt-3 flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
+                        <i class="ri-information-line text-primary text-base shrink-0 mt-0.5"></i>
+                        <p class="text-xs text-primary mb-0 leading-snug">
+                            {{ __('Re-importing the same Name + Date + Wing will update the existing record.') }}
+                        </p>
+                    </div>
                     @error('importFile')
                         <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
                     @enderror
@@ -96,6 +111,13 @@
                     <div x-show="fileReady && !uploading && !uploadFailed" x-cloak class="text-sm text-success mt-2">
                         <i class="ri-checkbox-circle-line me-1"></i>{{ __('File ready. Click Import to continue.') }}
                     </div>
+                    @if($importValidationErrors !== [])
+                        <div class="mt-3 rounded-lg border border-danger/20 bg-danger/5 px-3 py-2.5">
+                            <p class="text-sm text-danger mb-0">
+                                {{ $importValidationErrors[0] }}
+                            </p>
+                        </div>
+                    @endif
                 </div>
             </div>
 

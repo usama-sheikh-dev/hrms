@@ -10,6 +10,7 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Imports\HrmsAttendanceImport;
+use App\Imports\HrmsAttendanceImportResult;
 use App\Jobs\ImportHrmsAttendanceSheetJob;
 use App\Support\HrmsAttendanceImportQueue;
 use App\Support\HrmsAttendanceImportStatus;
@@ -17,6 +18,7 @@ use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\WithFileUploads;
 
@@ -62,6 +64,9 @@ class ListHrmsAttendances extends ListRecords
     public bool $showImportModal = false;
 
     public bool $importInBackground = false;
+
+    /** @var list<string> */
+    public array $importValidationErrors = [];
 
     protected function getHeaderActions(): array
     {
@@ -217,6 +222,7 @@ class ListHrmsAttendances extends ListRecords
 
         $this->resetErrorBag('importFile');
         $this->importFile = null;
+        $this->importValidationErrors = [];
         $this->showImportModal = true;
         $this->dispatch('attendance-import-reset-file');
     }
@@ -225,6 +231,7 @@ class ListHrmsAttendances extends ListRecords
     {
         $this->showImportModal = false;
         $this->importFile = null;
+        $this->importValidationErrors = [];
         $this->resetErrorBag('importFile');
         $this->dispatch('attendance-import-reset-file');
     }
@@ -237,6 +244,7 @@ class ListHrmsAttendances extends ListRecords
         }
 
         $this->resetErrorBag('importFile');
+        $this->importValidationErrors = [];
     }
 
     public function downloadAttendanceImportTemplate()
@@ -327,6 +335,19 @@ class ListHrmsAttendances extends ListRecords
             if (! is_string($storedPath) || $storedPath === '') {
                 throw new \RuntimeException(__('The uploaded file could not be stored. Please try again.'));
             }
+
+            $absolutePath = Storage::disk('local')->path($storedPath);
+            $validation = new HrmsAttendanceImportResult;
+            (new HrmsAttendanceImport($validation, null))->validateFromFile($absolutePath, $extension);
+
+            if ($validation->errors !== []) {
+                Storage::disk('local')->delete($storedPath);
+                $this->importValidationErrors = $validation->errors;
+
+                return;
+            }
+
+            $this->importValidationErrors = [];
 
             $originalName = (string) $this->importFile->getClientOriginalName();
 

@@ -22,6 +22,8 @@ final class HrmsAttendanceImport
 
     private bool $stopped = false;
 
+    private bool $hasIncompleteRows = false;
+
     /** @var list<string> */
     public const REQUIRED_HEADERS = ['Name', 'Title', 'Wing', 'Date', 'Status'];
 
@@ -38,9 +40,58 @@ final class HrmsAttendanceImport
 
     public function importFromFile(string $path, string $extension): void
     {
-        $headerKeys = null;
-        $chunk = [];
+        $payloads = $this->collectPayloads($path, $extension);
+
+        if ($this->result->errors !== []) {
+            return;
+        }
+
+        if ($payloads === []) {
+            $this->setSingleError(
+                'empty',
+                __('The spreadsheet has no data rows. Download the sample template and add at least one attendance row.')
+            );
+
+            return;
+        }
+
         $service = app(HrmsAttendanceService::class);
+        foreach (array_chunk($payloads, self::CHUNK_SIZE) as $chunk) {
+            $service->importSheetRows($chunk, $this->markedByLoginId);
+            $this->result->imported += count($chunk);
+            gc_collect_cycles();
+        }
+    }
+
+    /**
+     * Check headers and every data row without writing attendance records.
+     */
+    public function validateFromFile(string $path, string $extension): void
+    {
+        $payloads = $this->collectPayloads($path, $extension);
+
+        if ($this->result->errors !== []) {
+            return;
+        }
+
+        if ($payloads === []) {
+            $this->setSingleError(
+                'empty',
+                __('The spreadsheet has no data rows. Download the sample template and add at least one attendance row.')
+            );
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function collectPayloads(string $path, string $extension): array
+    {
+        $headerKeys = null;
+        $payloads = [];
+        $this->seenRows = 0;
+        $this->stopped = false;
+        $this->hasIncompleteRows = false;
 
         foreach (HrmsStreamingSpreadsheetReader::rows($path, $extension) as $cells) {
             if ($this->stopped) {
@@ -51,53 +102,74 @@ final class HrmsAttendanceImport
                 $headerKeys = $this->normalizeHeaderKeys($cells);
                 $headerError = $this->validateHeaderKeys($headerKeys);
                 if ($headerError !== null) {
-                    $this->result->errors[] = $headerError;
-                    $this->stopped = true;
+                    $this->setSingleError('format', $headerError);
 
-                    return;
+                    return [];
                 }
 
                 continue;
             }
 
             $this->seenRows++;
-            $rowNumber = $this->seenRows + 1;
 
             if ($this->seenRows > self::MAX_ROWS) {
-                $this->result->errors[] = __('Maximum :max data rows allowed per import. Split the sheet into smaller files and import again.', ['max' => self::MAX_ROWS]);
-                $this->stopped = true;
-                break;
+                $this->setSingleError(
+                    'invalid',
+                    __('Maximum :max data rows allowed per import. Split the sheet into smaller files and import again.', ['max' => self::MAX_ROWS])
+                );
+
+                return [];
             }
 
             try {
                 $payload = $this->rowToPayload($this->assocRow($headerKeys, $cells));
                 if ($payload !== null) {
-                    $chunk[] = $payload;
+                    $payloads[] = $payload;
                 }
+            } catch (InvalidArgumentException $e) {
+                if ($e->getMessage() === 'incomplete') {
+                    $this->hasIncompleteRows = true;
+                    $this->stopped = true;
+                    break;
+                }
+
+                $this->setSingleError(
+                    'invalid',
+                    __('The file contains invalid Date or Status values. Use DD/MM/YYYY and a valid Status from the sample template.')
+                );
+
+                return [];
             } catch (\Throwable $e) {
-                $this->result->errors[] = __('Row :row: :error', [
-                    'row' => $rowNumber,
-                    'error' => $e->getMessage(),
-                ]);
-            }
+                $this->setSingleError(
+                    'invalid',
+                    __('The file could not be read. Download the sample template and try again.')
+                );
 
-            if (count($chunk) >= self::CHUNK_SIZE) {
-                $service->importSheetRows($chunk, $this->markedByLoginId);
-                $this->result->imported += count($chunk);
-                $chunk = [];
-                gc_collect_cycles();
+                return [];
             }
         }
 
-        if ($chunk !== []) {
-            $service->importSheetRows($chunk, $this->markedByLoginId);
-            $this->result->imported += count($chunk);
-            $chunk = [];
+        if ($this->hasIncompleteRows) {
+            $this->setSingleError(
+                'incomplete',
+                __('The file is incomplete. Fill Name, Title, Wing, Date, and Status for every row.')
+            );
+
+            return [];
         }
 
-        if ($this->result->imported === 0 && $this->result->errors === []) {
-            $this->result->errors[] = __('The spreadsheet has no data rows. Download the sample template and add at least one attendance row.');
+        if ($this->result->errors !== []) {
+            return [];
         }
+
+        return $payloads;
+    }
+
+    private function setSingleError(string $kind, string $message): void
+    {
+        $this->result->errorKind = $kind;
+        $this->result->errors = [$message];
+        $this->stopped = true;
     }
 
     /**
@@ -107,8 +179,13 @@ final class HrmsAttendanceImport
     private function normalizeHeaderKeys(array $cells): array
     {
         $keys = [];
-        foreach ($cells as $cell) {
-            $keys[] = strtolower(trim(str_replace([' ', '-'], '_', (string) $cell)));
+        foreach ($cells as $index => $cell) {
+            $key = trim((string) $cell);
+            if ($index === 0) {
+                $key = preg_replace('/^\x{FEFF}/u', '', $key) ?? $key;
+                $key = preg_replace('/^\xEF\xBB\xBF/', '', $key) ?? $key;
+            }
+            $keys[] = strtolower(trim(str_replace([' ', '-'], '_', $key)));
         }
 
         return $keys;
@@ -122,7 +199,7 @@ final class HrmsAttendanceImport
         $keys = array_values(array_filter($keys, fn (string $key): bool => $key !== ''));
 
         if ($keys === []) {
-            return __('Could not read column headers. Save the file as CSV or Excel (.xlsx) using the sample template headers.');
+            return __('The file is not in the correct format. Download the sample template and save as CSV or Excel (.xlsx).');
         }
 
         $required = [
@@ -141,8 +218,7 @@ final class HrmsAttendanceImport
         }
 
         if ($missing !== []) {
-            return __('Unsupported or incorrect CSV/Excel format. Missing required column(s): :cols. Download the sample template and use headers: :headers.', [
-                'cols' => implode(', ', $missing),
+            return __('The file is not in the correct format. Use the sample template headers: :headers.', [
                 'headers' => implode(', ', self::ALL_HEADERS),
             ]);
         }
@@ -178,28 +254,40 @@ final class HrmsAttendanceImport
         $dateRaw = $this->rawCell($row, ['date', 'attendance_date', 'attendance date']);
         $statusRaw = $this->stringCell($row, ['status']);
 
-        if ($name === '' && $title === '' && $wing === '' && ($dateRaw === null || $dateRaw === '') && $statusRaw === '') {
+        $inRaw = $this->rawCell($row, ['in', 'check_in_time', 'checkin', 'check in']);
+        $outRaw = $this->rawCell($row, ['out', 'check_out_time', 'checkout', 'check out']);
+
+        $rowIsEmpty = $name === ''
+            && $title === ''
+            && $wing === ''
+            && ($dateRaw === null || $dateRaw === '')
+            && $statusRaw === ''
+            && ($inRaw === null || $inRaw === '')
+            && ($outRaw === null || $outRaw === '');
+
+        if ($rowIsEmpty) {
             return null;
         }
 
+        $missing = [];
         if ($name === '') {
-            throw new InvalidArgumentException(__('Name is required.'));
+            $missing[] = 'Name';
         }
-
         if ($title === '') {
-            throw new InvalidArgumentException(__('Title is required.'));
+            $missing[] = 'Title';
         }
-
         if ($wing === '') {
-            throw new InvalidArgumentException(__('Wing is required.'));
+            $missing[] = 'Wing';
         }
-
-        if ($dateRaw === null || $dateRaw === '') {
-            throw new InvalidArgumentException(__('Date is required.'));
+        if ($dateRaw === null || trim((string) $dateRaw) === '') {
+            $missing[] = 'Date';
         }
-
         if ($statusRaw === '') {
-            throw new InvalidArgumentException(__('Status is required.'));
+            $missing[] = 'Status';
+        }
+
+        if ($missing !== []) {
+            throw new InvalidArgumentException('incomplete');
         }
 
         $status = HrmsAttendanceStatuses::normalize($statusRaw);
@@ -216,8 +304,8 @@ final class HrmsAttendanceImport
             'employeeTitle' => $title,
             'wing' => $wing,
             'attendanceDate' => $this->parseSpreadsheetDate($dateRaw),
-            'checkInTime' => $this->parseSpreadsheetTime($this->rawCell($row, ['in', 'check_in_time', 'checkin', 'check in'])),
-            'checkOutTime' => $this->parseSpreadsheetTime($this->rawCell($row, ['out', 'check_out_time', 'checkout', 'check out'])),
+            'checkInTime' => $this->parseSpreadsheetTime($inRaw),
+            'checkOutTime' => $this->parseSpreadsheetTime($outRaw),
             'status' => $status,
         ];
     }
