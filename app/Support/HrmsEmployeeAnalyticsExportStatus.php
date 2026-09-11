@@ -101,6 +101,11 @@ final class HrmsEmployeeAnalyticsExportStatus
         return (self::get($userId)['status'] ?? null) === self::DONE;
     }
 
+    public static function isFailed(int $userId): bool
+    {
+        return (self::get($userId)['status'] ?? null) === self::FAILED;
+    }
+
     private static function key(int $userId): string
     {
         return 'hrms-employee-analytics-export-status:'.$userId;

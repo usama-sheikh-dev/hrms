@@ -10,6 +10,19 @@
 
     <x-hrms.toast />
 
+    <div
+        wire:loading.flex
+        wire:target="exportCsv,exportPdf"
+        class="fixed inset-0 z-[12000] items-center justify-center bg-black/35 backdrop-blur-[2px]"
+        aria-live="polite"
+        aria-busy="true"
+    >
+        <div class="flex flex-col items-center gap-3 rounded-xl bg-white px-8 py-6 shadow-2xl border border-slate-200">
+            <span class="inline-block size-11 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin" role="status" aria-label="{{ __('Preparing export') }}"></span>
+            <p class="text-sm font-semibold text-slate-800 mb-0">{{ __('Preparing your export…') }}</p>
+        </div>
+    </div>
+
     <div class="main-content app-content">
         <div class="container-fluid">
             @include('filament.pages.hrms-reports.partials.header', [
