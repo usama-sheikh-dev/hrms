@@ -51,6 +51,8 @@ use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsEmployeeTransferPlacement;
 use App\Support\HrmsEmployeeRecordStorage;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsSeatCapacityService;
+use App\Support\NavttcHqHierarchy;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -601,6 +603,26 @@ trait ManagesHrmsEmployeeActionModals
             $placement['orgSectionId'] = null;
             $placement['orgSubSection1Id'] = null;
             $placement['orgSubSection2Id'] = null;
+        } elseif (! $isAdminPool && filled($roleLevelCode) && NavttcHqHierarchy::isHqPostRole($roleLevelCode)) {
+            [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData([
+                'roleLevelCode' => $roleLevelCode,
+                'officeScope' => $officeScope,
+                'orgWingId' => $placement['orgWingId'] ?? null,
+                'orgSectionId' => $placement['orgSectionId'] ?? null,
+                'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
+                'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
+            ]);
+
+            if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId, (int) $employee->getKey())) {
+                $this->addError(
+                    'postingForm.'.(HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$capLevel] ?? 'orgSubSection2Id'),
+                    __('All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → :level.', [
+                        'level' => HrmsOrganogram::LEVEL_LABELS[$capLevel] ?? $capLevel,
+                    ]),
+                );
+
+                return;
+            }
         }
 
         $this->recalculatePostingDuration();
@@ -791,12 +813,20 @@ trait ManagesHrmsEmployeeActionModals
             $parentId = HrmsOrganogram::headUnitId();
         }
 
-        return HrmsEmployeeOrgPlacement::optionsForLevel(
+        $options = HrmsEmployeeOrgPlacement::optionsForLevel(
             $level,
             $parentId,
             HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($level, $this->postingRoleLevelCode()),
             $officeScope,
         );
+
+        $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($this->postingRoleLevelCode());
+        if ($targetLevel === $level) {
+            $excludeEmployeeId = $this->actionEmployeeId ? (int) $this->actionEmployeeId : null;
+            $options = HrmsSeatCapacityService::filterVacantOptions($level, $options, $excludeEmployeeId);
+        }
+
+        return $options;
     }
 
     public function postingRoleLevelCode(): ?string

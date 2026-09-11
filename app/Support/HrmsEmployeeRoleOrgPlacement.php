@@ -16,7 +16,7 @@ final class HrmsEmployeeRoleOrgPlacement
         HrmsNavttcRoleLevels::ROLE_DIRECTOR => HrmsOrganogram::LEVEL_SECTION,
         HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => HrmsOrganogram::LEVEL_SUB_SECTION_1,
         HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => HrmsOrganogram::LEVEL_SUB_SECTION_2,
-        HrmsNavttcRoleLevels::ROLE_ASSISTANT => HrmsOrganogram::LEVEL_SECTION,
+        HrmsNavttcRoleLevels::ROLE_ASSISTANT => HrmsOrganogram::LEVEL_SUB_SECTION_2,
         HrmsNavttcRoleLevels::ROLE_EMPLOYEE => HrmsOrganogram::LEVEL_SECTION,
     ];
 
@@ -90,9 +90,9 @@ final class HrmsEmployeeRoleOrgPlacement
     }
 
     /**
-     * Posting cascade (Wing → Section → DD → AD): superiors only — not the role's own seat.
-     * Designation already selects the employee's post; hierarchy fields are reporting ancestors.
-     * DG → none; Director → wing; DD → wing+section; AD → wing+section+ss1.
+     * Posting cascade (Wing → Section → DD → AD), including the role's own organogram seat.
+     * Catalog designation is the job title; the org-unit row at the target level is the seat to occupy.
+     * DG → wing; Director → wing+section; DD → wing+section+ss1; AD → wing+section+ss1+ss2.
      *
      * @return list<string>
      */
@@ -121,13 +121,25 @@ final class HrmsEmployeeRoleOrgPlacement
         $levels = [];
 
         foreach ($full as $level) {
-            if ($level === $targetLevel) {
-                break; // do not include the employee's own organogram seat
-            }
             $levels[] = $level;
+            if ($level === $targetLevel) {
+                break;
+            }
         }
 
         return $levels;
+    }
+
+    /**
+     * Organogram level whose seat the employee occupies for this role (null when N/A).
+     */
+    public static function targetLevelForRole(?string $roleCode): ?string
+    {
+        if (! filled($roleCode) || $roleCode === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
+            return null;
+        }
+
+        return self::TARGET_LEVEL[$roleCode] ?? null;
     }
 
     public static function isPostingLevelVisible(?string $roleCode, string $level): bool
@@ -244,8 +256,7 @@ final class HrmsEmployeeRoleOrgPlacement
             }
         }
 
-        if (NavttcHqHierarchy::isHqPostRole($roleCode)
-            && ! HrmsOfficeScope::isHeadOfficeLike($scope)) {
+        if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
             return self::validateHqPostTierPlacement($placement, $roleCode);
         }
 

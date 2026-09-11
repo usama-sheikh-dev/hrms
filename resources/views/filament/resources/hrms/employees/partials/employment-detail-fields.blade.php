@@ -274,6 +274,12 @@
             minDate=""
             :colSpan="$twoCol"
         />
+
+        @if($isCreate && $this->createOrgPlacementVisible())
+            @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
+                'twoCol' => $twoCol,
+            ])
+        @endif
     @endif
 
     @if($showEmploymentFields)
@@ -291,6 +297,12 @@
                 :initialValue="$designationId"
             />
         </div>
+    @endif
+
+    @if($isCreate && $this->createOrgPlacementVisible())
+        @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
+            'twoCol' => $twoCol,
+        ])
     @endif
 
     @if($isRegular)
