@@ -20,6 +20,7 @@ class HrmsDeputation extends Model
     protected $fillable = [
         'employeeId',
         'parentOffice',
+        'borrowingDepartment',
         'parentOfficeDesignation',
         'parentOfficePayScale',
         'occupationalGroupCtp',

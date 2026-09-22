@@ -3466,6 +3466,7 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->deputationForm = [
             'parentOffice' => (string) ($latest?->parentOffice ?: $employee?->previousDepartmentName ?: ''),
+            'borrowingDepartment' => (string) ($latest?->borrowingDepartment ?: ''),
             'parentOfficeDesignation' => (string) ($latest?->parentOfficeDesignation ?: $employee?->previousDesignationWithBps ?: ''),
             'parentOfficePayScale' => (string) ($latest?->parentOfficePayScale ?: ''),
             'occupationalGroupCtp' => (string) ($latest?->occupationalGroupCtp ?: ''),
@@ -3697,6 +3698,7 @@ trait ManagesHrmsEmployeeActionModals
 
         $rules = [
             'deputationForm.parentOffice' => ['required', 'string', 'max:255'],
+            'deputationForm.borrowingDepartment' => ['required', 'string', 'max:255'],
             'deputationForm.parentOfficeDesignation' => ['required', 'string', 'max:255'],
             'deputationForm.parentOfficePayScale' => ['nullable', 'string', 'max:100'],
             'deputationForm.occupationalGroupCtp' => ['nullable', 'string', 'max:255'],
@@ -3719,19 +3721,20 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $messages = [
-            'deputationForm.dateOfCompletionOfDeputation.after_or_equal' => __('The Date of Completion of deputation period must be on or after the Date of joining in NAVTTC.'),
+            'deputationForm.dateOfCompletionOfDeputation.after_or_equal' => __('The Date of Completion of deputation period must be on or after the Date of deputation.'),
             'deputationForm.dateOfExpiryOfDeputation.after_or_equal' => __('The Date of Expiry of deputation period must be on or after Extended with effect from.'),
         ];
 
         $attributes = [
             'deputationForm.parentOffice' => __('Parent Office'),
+            'deputationForm.borrowingDepartment' => __('Borrowing department'),
             'deputationForm.parentOfficeDesignation' => __('Designation in parent office'),
             'deputationForm.parentOfficePayScale' => __('Pay scale in parent office'),
             'deputationForm.occupationalGroupCtp' => __('Occupational Group & CTP (if any)'),
             'deputationForm.dateOfEntryIntoGovtService' => __('Date of Entry into Government Service'),
             'deputationForm.dateOfSuperannuation' => __('Date of Superannuation / Retirement'),
             'deputationForm.initialDeputationPeriodYears' => __('Initial deputation period (in years)'),
-            'deputationForm.dateOfJoiningInNavttc' => __('Date of joining in NAVTTC'),
+            'deputationForm.dateOfJoiningInNavttc' => __('Date of deputation'),
             'deputationForm.dateOfCompletionOfDeputation' => __('Date of Completion of deputation period'),
             'deputationForm.deputationAgainstDesignationId' => __('Deputation against the post of'),
             'deputationForm.payScaleInNavttc' => __('Pay Scale in NAVTTC'),
@@ -3775,6 +3778,7 @@ trait ManagesHrmsEmployeeActionModals
         HrmsDeputation::query()->create([
             'employeeId' => (int) $employee->getKey(),
             'parentOffice' => $form['parentOffice'],
+            'borrowingDepartment' => $form['borrowingDepartment'],
             'parentOfficeDesignation' => $form['parentOfficeDesignation'],
             'parentOfficePayScale' => $form['parentOfficePayScale'] ?: null,
             'occupationalGroupCtp' => $form['occupationalGroupCtp'] ?: null,
@@ -3810,9 +3814,10 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::DEPUTATION, [
             ['label' => 'Parent office', 'value' => (string) $form['parentOffice']],
+            ['label' => 'Borrowing department', 'value' => (string) $form['borrowingDepartment']],
             ['label' => 'Designation in parent office', 'value' => (string) ($form['parentOfficeDesignation'] ?? '—')],
             ['label' => 'Initial deputation period', 'value' => ((int) ($form['initialDeputationPeriodYears'] ?? 0)).' year(s)'],
-            ['label' => 'Date of joining in NAVTTC', 'value' => (string) $form['dateOfJoiningInNavttc']],
+            ['label' => 'Date of deputation', 'value' => (string) $form['dateOfJoiningInNavttc']],
             ['label' => 'Completion date', 'value' => (string) $form['dateOfCompletionOfDeputation']],
             ['label' => 'Deputation against the post of', 'value' => (string) (
                 HrmsDesignation::query()->whereKey((int) ($form['deputationAgainstDesignationId'] ?? 0))->value('name') ?: '—'

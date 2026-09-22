@@ -7,6 +7,13 @@
         :colSpan="$twoCol"
     />
     <x-reusable-text-field
+        wireModel="deputationForm.borrowingDepartment"
+        :label="__('Borrowing department')"
+        :required="true"
+        errorKey="deputationForm.borrowingDepartment"
+        :colSpan="$twoCol"
+    />
+    <x-reusable-text-field
         wireModel="deputationForm.parentOfficeDesignation"
         :label="__('Designation in parent office')"
         :required="true"
@@ -50,7 +57,7 @@
         wire:model.live="deputationForm.initialDeputationPeriodYears"
     />
     <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of joining in NAVTTC') }} <span class="text-danger">*</span></label>
+        <label class="ti-form-label mb-2 block">{{ __('Date of deputation') }} <span class="text-danger">*</span></label>
         <input type="text" wire:model.live="deputationForm.dateOfJoiningInNavttc" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.dateOfJoiningInNavttc') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
         @error('deputationForm.dateOfJoiningInNavttc')
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>

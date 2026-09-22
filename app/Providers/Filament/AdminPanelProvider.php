@@ -32,6 +32,7 @@ use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Filament\Resources\HrmsEmployeeTypes\HrmsEmployeeTypeResource;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
@@ -97,6 +98,7 @@ class AdminPanelProvider extends PanelProvider
                 HrmsQuotaResource::class,
                 HrmsAccommodationTypeResource::class,
                 HrmsEmployeeResource::class,
+                HrmsDeputationResource::class,
                 HrmsAttendanceResource::class,
                 HrmsLeaveRequestResource::class,
                 HrmsJobResource::class,

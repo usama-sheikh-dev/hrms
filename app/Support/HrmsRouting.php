@@ -38,6 +38,8 @@ final class HrmsRouting
 
     public const RESOURCE_EMPLOYEES = 'employee';
 
+    public const RESOURCE_DEPUTATION_EMPLOYEES = 'deputation-employees';
+
     public const RESOURCE_ATTENDANCES = 'attendances';
 
     public const RESOURCE_LEAVE_REQUESTS = 'leave-management';
@@ -145,6 +147,7 @@ final class HrmsRouting
             array_values(HrmsOrganogram::LEVEL_URL_SLUGS),
             [
                 self::RESOURCE_EMPLOYEES,
+                self::RESOURCE_DEPUTATION_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,
                 self::RESOURCE_EMPLOYEE_TYPES,
                 self::RESOURCE_PSDP_PROJECTS,
