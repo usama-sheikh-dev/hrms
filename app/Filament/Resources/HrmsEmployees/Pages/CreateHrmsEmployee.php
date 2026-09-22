@@ -227,6 +227,11 @@ class CreateHrmsEmployee extends CreateRecord
             $set('resourcePersonTermDays', 89);
             HrmsEmployeeForm::syncFixedTermDates($set, $get);
         }
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))) {
+            $this->dispatch('hrms-flatpickr-refresh');
+        }
     }
 
     public function updatedDataProjectId(): void
@@ -430,6 +435,13 @@ class CreateHrmsEmployee extends CreateRecord
         HrmsEmployeeForm::syncDeputationDates($set, $get);
         HrmsEmployeeForm::syncContractDates($set, $get);
         HrmsEmployeeForm::syncFixedTermDates($set, $get);
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
+            $this->dispatch('hrms-flatpickr-refresh');
+        }
     }
 
     public function updatedDataInitialDeputationPeriodYears(): void

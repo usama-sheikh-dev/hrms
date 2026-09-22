@@ -414,15 +414,18 @@
             :colSpan="$twoCol"
         />
 
-        <x-reusable-date-picker
-            wireModel="data.resourcePersonExpiryDate"
-            label="Date of Expiry"
-            errorKey="data.resourcePersonExpiryDate"
-            placeholder="dd-mm-yyyy"
-            maxDate=""
-            minDate=""
-            :colSpan="$twoCol"
-        />
+        <div wire:key="rp-expiry-{{ ($this->data['joiningDate'] ?? '') }}-{{ ($this->data['resourcePersonTermDays'] ?? '') }}-{{ ($this->data['resourcePersonExpiryDate'] ?? '') }}" class="{{ $twoCol }}">
+            <x-reusable-date-picker
+                wireModel="data.resourcePersonExpiryDate"
+                label="Date of Expiry"
+                errorKey="data.resourcePersonExpiryDate"
+                placeholder="dd-mm-yyyy"
+                maxDate=""
+                minDate=""
+                :reactive="true"
+                colSpan="col-span-12"
+            />
+        </div>
     @endif
 
     @if(! $isCreate)
