@@ -140,13 +140,12 @@
             :colSpan="$twoCol"
         />
 
-        <x-reusable-date-picker
+        <x-reusable-text-field
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
-            maxDate=""
-            minDate=""
+            :readonly="true"
             :colSpan="$twoCol"
         />
 
@@ -172,12 +171,13 @@
             :colSpan="$twoCol"
         />
 
-        <x-reusable-text-field
+        <x-reusable-date-picker
             wireModel="data.deputationCompletionDate"
             label="Date of Completion of deputation period"
             errorKey="data.deputationCompletionDate"
             placeholder="dd-mm-yyyy"
-            :readonly="true"
+            maxDate=""
+            minDate=""
             :colSpan="$twoCol"
         />
 
@@ -274,6 +274,12 @@
             minDate=""
             :colSpan="$twoCol"
         />
+
+        @if($isCreate && $this->createOrgPlacementVisible())
+            @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
+                'twoCol' => $twoCol,
+            ])
+        @endif
     @endif
 
     @if($showEmploymentFields)
@@ -291,6 +297,12 @@
                 :initialValue="$designationId"
             />
         </div>
+    @endif
+
+    @if($isCreate && $this->createOrgPlacementVisible())
+        @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
+            'twoCol' => $twoCol,
+        ])
     @endif
 
     @if($isRegular)
@@ -340,13 +352,12 @@
             :initialValue="$this->data['quotaId'] ?? null"
         />
 
-        <x-reusable-date-picker
+        <x-reusable-text-field
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
-            maxDate=""
-            minDate=""
+            :readonly="true"
             :colSpan="$twoCol"
         />
 

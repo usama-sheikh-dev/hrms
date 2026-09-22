@@ -47,6 +47,9 @@ class EditHrmsAttendance extends EditRecord
     {
         parent::mount($record);
 
+        $employee = $this->record->employee
+            ?? \App\Models\HrmsEmployee::query()->find($this->record->employeeId);
+
         $this->data['employeeId'] = (int) $this->record->employeeId;
         $this->data['attendanceDate'] = $this->record->attendanceDate?->format('d-m-Y') ?? '';
         $this->data['checkInTime'] = $this->record->checkInTime
@@ -58,11 +61,16 @@ class EditHrmsAttendance extends EditRecord
         $this->data['attendanceTypeId'] = (string) ($this->record->attendanceTypeId
             ?? HrmsAttendanceStatuses::idForName(HrmsAttendanceStatuses::ABSENT)
             ?? '');
-        $this->data['wing'] = (string) ($this->record->wing ?? '');
-        $this->data['employeeTitle'] = (string) ($this->record->employeeTitle ?? '');
+        $this->data['wing'] = (string) (
+            $this->record->displayWing()
+            ?: ($this->record->wing ?? '')
+        );
+        $this->data['employeeTitle'] = (string) (
+            $this->record->displayDesignation()
+            ?: ($this->record->employeeTitle ?? '')
+        );
         $this->data['employeeTypeId'] = (string) (
-            $this->record->employee?->employeeTypeId
-            ?? \App\Models\HrmsEmployee::query()->whereKey($this->record->employeeId)->value('employeeTypeId')
+            $employee?->employeeTypeId
             ?? ''
         );
         $this->data['checkInNote'] = (string) ($this->record->checkInNote ?? '');

@@ -74,11 +74,17 @@ class HrmsLeaveRequestResource extends Resource
 
     public static function canCreate(): bool
     {
-        if (! Hrms::can(auth()->user(), 'HRMS_LEAVE', 'create')) {
+        $user = auth()->user();
+
+        if (! Hrms::can($user, 'HRMS_LEAVE', 'create')) {
             return false;
         }
 
-        return HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user());
+        if (HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers($user)) {
+            return true;
+        }
+
+        return HrmsLeaveAccess::authEmployeeId($user) !== null;
     }
 
     public static function canView($record): bool

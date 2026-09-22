@@ -332,9 +332,9 @@ final class HrmsAttendanceExportService
     private function formatTime(string $time): string
     {
         try {
-            return Carbon::parse($time)->format('g:i:s A');
+            return Carbon::parse($time)->format('g:i A');
         } catch (\Throwable) {
-            return $time;
+            return substr($time, 0, 5);
         }
     }
 }

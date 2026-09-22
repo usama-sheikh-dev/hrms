@@ -139,7 +139,7 @@
 
     @if($isRegular || $isDeputation)
         <div class="{{ $twoCol }}">
-            <label class="ti-form-label mb-2 block">{{ __('Date of Retirement') }}</label>
+            <label class="ti-form-label mb-2 block">{{ __('Date of Superannuation / Retirement') }}</label>
             <input type="text" value="{{ $this->employmentTypeChangeForm['dateOfRetirement'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
         </div>
     @endif
@@ -154,8 +154,11 @@
             :options="$deputationYearOptions"
         />
         <div class="{{ $twoCol }}">
-            <label class="ti-form-label mb-2 block">{{ __('Deputation Completion Date') }}</label>
-            <input type="text" value="{{ $this->employmentTypeChangeForm['deputationCompletionDate'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
+            <label class="ti-form-label mb-2 block">{{ __('Date of Completion of deputation period') }}</label>
+            <input type="text" wire:model.live="employmentTypeChangeForm.deputationCompletionDate" class="form-control w-full hrms-flatpickr-date-input @error('employmentTypeChangeForm.deputationCompletionDate') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+            @error('employmentTypeChangeForm.deputationCompletionDate')
+                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+            @enderror
         </div>
         <x-hrms.form-select-field
             wireModel="employmentTypeChangeForm.firstTimePostingInNavttc"

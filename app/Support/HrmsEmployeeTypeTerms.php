@@ -15,6 +15,8 @@ final class HrmsEmployeeTypeTerms
 
     public const BASIS_JOINING_DURATION = 'joining_duration';
 
+    public const SERVICE_RETIREMENT_AGE_YEARS = 60;
+
     /**
      * @return array{duration: ?string, dateOfRetirement: ?string, helperText: ?string}
      */
@@ -42,6 +44,32 @@ final class HrmsEmployeeTypeTerms
         }
 
         return self::resolve($type, $employee->dateOfBirth, $employee->joiningDate);
+    }
+
+    public static function serviceRetirementDate(
+        CarbonInterface|string|null $dateOfBirth,
+        ?int $retirementAgeYears = null,
+    ): ?string {
+        $dob = self::parseDate($dateOfBirth);
+        if (! $dob) {
+            return null;
+        }
+
+        $years = $retirementAgeYears && $retirementAgeYears > 0
+            ? $retirementAgeYears
+            : self::SERVICE_RETIREMENT_AGE_YEARS;
+
+        return $dob->copy()->addYears($years)->toDateString();
+    }
+
+    public static function remainingUntilLabel(CarbonInterface|string|null $endDate): ?string
+    {
+        $end = self::parseDate($endDate);
+        if (! $end) {
+            return null;
+        }
+
+        return self::formatRemainingUntil($end);
     }
 
     /**

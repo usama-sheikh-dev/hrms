@@ -154,7 +154,11 @@ class HrmsReportWorkforceAnalytics extends Page
 
     public bool $analyticsExportReady = false;
 
+    public bool $analyticsExportFailed = false;
+
     public string $analyticsExportFormat = '';
+
+    public string $analyticsExportStatusMessage = '';
 
     public function mount(): void
     {
@@ -839,7 +843,9 @@ class HrmsReportWorkforceAnalytics extends Page
         if ($userId <= 0) {
             $this->analyticsExportInBackground = false;
             $this->analyticsExportReady = false;
+            $this->analyticsExportFailed = false;
             $this->analyticsExportFormat = '';
+            $this->analyticsExportStatusMessage = '';
 
             return;
         }
@@ -849,15 +855,20 @@ class HrmsReportWorkforceAnalytics extends Page
             $this->analyticsExportInBackground = false;
             $this->analyticsExportReady = false;
             $this->analyticsExportFormat = '';
+            if (! $this->analyticsExportFailed) {
+                $this->analyticsExportStatusMessage = '';
+            }
 
             return;
         }
 
         $this->analyticsExportFormat = (string) ($status['format'] ?? '');
+        $this->analyticsExportStatusMessage = (string) ($status['message'] ?? $this->analyticsExportStatusMessage);
 
         if (HrmsEmployeeAnalyticsExportStatus::isBusy($userId)) {
             $this->analyticsExportInBackground = true;
             $this->analyticsExportReady = false;
+            $this->analyticsExportFailed = false;
             if (($status['status'] ?? '') === HrmsEmployeeAnalyticsExportStatus::QUEUED) {
                 HrmsAttendanceQueue::ensureWorker();
             }
@@ -870,22 +881,34 @@ class HrmsReportWorkforceAnalytics extends Page
         if (($status['status'] ?? '') === HrmsEmployeeAnalyticsExportStatus::DONE) {
             $alreadyReady = $this->analyticsExportReady;
             $this->analyticsExportReady = true;
+            $this->analyticsExportFailed = false;
             if (! $alreadyReady) {
-                Notification::make()
-                    ->title((string) ($status['message'] ?? __('Employee report is ready.')))
-                    ->success()
-                    ->send();
+                $this->downloadEmployeeAnalyticsExport();
             }
 
             return;
         }
 
+        $alreadyFailed = $this->analyticsExportFailed;
         $this->analyticsExportReady = false;
-        HrmsEmployeeAnalyticsExportStatus::forget($userId);
-        Notification::make()
-            ->title((string) ($status['message'] ?? __('Employee report export failed. Please try again.')))
-            ->danger()
-            ->send();
+        $this->analyticsExportFailed = true;
+        $this->analyticsExportStatusMessage = (string) ($status['message'] ?? __('Employee report export failed. Please try again.'));
+        if (! $alreadyFailed) {
+            $this->flashEmployeeAnalyticsToast('error', $this->analyticsExportStatusMessage);
+        }
+    }
+
+    public function dismissEmployeeAnalyticsExportFailure(): void
+    {
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId > 0) {
+            HrmsEmployeeAnalyticsExportStatus::forget($userId);
+        }
+        $this->analyticsExportFailed = false;
+        $this->analyticsExportStatusMessage = '';
+        $this->analyticsExportReady = false;
+        $this->analyticsExportInBackground = false;
+        $this->analyticsExportFormat = '';
     }
 
     public function downloadEmployeeAnalyticsExport(): void
@@ -893,10 +916,7 @@ class HrmsReportWorkforceAnalytics extends Page
         $userId = (int) (auth()->id() ?? 0);
         $status = HrmsEmployeeAnalyticsExportStatus::get($userId);
         if ($status === null || ($status['status'] ?? '') !== HrmsEmployeeAnalyticsExportStatus::DONE) {
-            Notification::make()
-                ->title(__('The export file is not ready yet. Please wait and try again.'))
-                ->warning()
-                ->send();
+            $this->flashEmployeeAnalyticsToast('error', __('The export file is not ready yet. Please wait and try again.'));
 
             return;
         }
@@ -909,10 +929,7 @@ class HrmsReportWorkforceAnalytics extends Page
         if ($absolute === '' || ! is_file($absolute)) {
             HrmsEmployeeAnalyticsExportStatus::forget($userId);
             $this->analyticsExportReady = false;
-            Notification::make()
-                ->title(__('The export file could not be found. Please export again.'))
-                ->danger()
-                ->send();
+            $this->flashEmployeeAnalyticsToast('error', __('The export file could not be found. Please export again.'));
 
             return;
         }
@@ -922,6 +939,10 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->analyticsExportReady = false;
         $this->analyticsExportFormat = '';
         HrmsEmployeeAnalyticsExportStatus::forget($userId);
+        $this->flashEmployeeAnalyticsToast(
+            'success',
+            (string) ($status['message'] ?? __('Employee report export completed. Your download should start automatically.')),
+        );
 
         $url = route('hrms.employee-analytics.export.download', ['token' => $token]);
         if ($format === HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT) {
@@ -982,12 +1003,14 @@ class HrmsReportWorkforceAnalytics extends Page
 
         $this->analyticsExportInBackground = true;
         $this->analyticsExportReady = false;
+        $this->analyticsExportFailed = false;
         $this->analyticsExportFormat = $format;
+        $this->analyticsExportStatusMessage = __('Employee report export is queued.');
 
-        Notification::make()
-            ->title(__('Export started in the background. You can keep using this page; download will be ready when it finishes.'))
-            ->success()
-            ->send();
+        $this->flashEmployeeAnalyticsToast(
+            'info',
+            __('Export started in the background. You can keep using this page; the file will download automatically when it is ready.'),
+        );
     }
 
     /**
@@ -1057,7 +1080,9 @@ class HrmsReportWorkforceAnalytics extends Page
         if ($userId <= 0) {
             $this->analyticsExportInBackground = false;
             $this->analyticsExportReady = false;
+            $this->analyticsExportFailed = false;
             $this->analyticsExportFormat = '';
+            $this->analyticsExportStatusMessage = '';
 
             return;
         }
@@ -1066,14 +1091,18 @@ class HrmsReportWorkforceAnalytics extends Page
         if ($status === null) {
             $this->analyticsExportInBackground = false;
             $this->analyticsExportReady = false;
+            $this->analyticsExportFailed = false;
             $this->analyticsExportFormat = '';
+            $this->analyticsExportStatusMessage = '';
 
             return;
         }
 
         $this->analyticsExportFormat = (string) ($status['format'] ?? '');
+        $this->analyticsExportStatusMessage = (string) ($status['message'] ?? '');
         $this->analyticsExportInBackground = HrmsEmployeeAnalyticsExportStatus::isBusy($userId);
         $this->analyticsExportReady = HrmsEmployeeAnalyticsExportStatus::isReady($userId);
+        $this->analyticsExportFailed = HrmsEmployeeAnalyticsExportStatus::isFailed($userId);
     }
 
     protected function hasEmployeeAnalyticsFiltersActive(): bool
@@ -1179,5 +1208,11 @@ class HrmsReportWorkforceAnalytics extends Page
             'exportColumnCatalog' => HrmsEmployeeReportFilterCatalog::exportColumnCatalog(),
             'drillDownActiveCount' => $this->drillDownActiveCount(),
         ];
+    }
+
+    protected function flashEmployeeAnalyticsToast(string $type, string $message): void
+    {
+        $this->alertType = $type === 'error' ? 'error' : ($type === 'info' ? 'info' : 'success');
+        $this->alertMessage = $message;
     }
 }

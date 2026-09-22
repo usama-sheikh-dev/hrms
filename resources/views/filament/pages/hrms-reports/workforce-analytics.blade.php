@@ -5,6 +5,13 @@
         <div class="container-fluid px-3 px-md-4 pb-8">
             @include('filament.pages.hrms-reports.partials.header', ['reportTitle' => __('Employee Analytics')])
 
+            <x-alert
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
+                :dismissible="true"
+                :autoDismiss="true"
+            />
+
             <div class="box hrms-ref-panel border border-slate-200/90 shadow-sm rounded-xl bg-white overflow-visible mb-6">
                 @include('filament.pages.hrms-reports.partials.employee-analytics-filters', [
                     'officeTypeOptions' => $officeTypeOptions,
