@@ -12,21 +12,27 @@
 
             function getWireModelFromInput(input) {
                 if (! input || ! input.getAttributeNames) {
-                    return null;
+                    return { model: null, live: false };
                 }
                 var names = input.getAttributeNames();
+                var model = null;
+                var live = false;
                 for (var i = 0; i < names.length; i++) {
                     var name = names[i];
                     if (name === 'wire:model' || name.indexOf('wire:model.') === 0) {
-                        return input.getAttribute(name);
+                        model = input.getAttribute(name);
+                        // Live wire:model must commit so server hooks (e.g. expiry sync) run.
+                        if (name === 'wire:model.live' || name.indexOf('wire:model.live') === 0) {
+                            live = true;
+                        }
                     }
                 }
-                return null;
+                return { model: model, live: live };
             }
 
             function syncLivewireDateValue(input, dateStr) {
-                var model = getWireModelFromInput(input);
-                if (! model || typeof Livewire === 'undefined') {
+                var meta = getWireModelFromInput(input);
+                if (! meta.model || typeof Livewire === 'undefined') {
                     return;
                 }
                 var root = input.closest('[wire\\:id]');
@@ -36,8 +42,31 @@
                 try {
                     var component = Livewire.find(root.getAttribute('wire:id'));
                     if (component) {
-                        // Deferred: avoid a remorph while the calendar is closing (blur+live races wipe DOB).
-                        component.set(model, dateStr, false);
+                        // live=true for wire:model.live so updated* hooks run (joining → expiry).
+                        // live=false for deferred fields to avoid remorph while the calendar closes.
+                        component.set(meta.model, dateStr, meta.live);
+                    }
+                } catch (e) {
+                    // ignore
+                }
+            }
+
+            function syncFlatpickrValueFromInput(input) {
+                if (! input || ! input._flatpickr) {
+                    return;
+                }
+                var val = String(input.value || '').trim();
+                try {
+                    var selected = input._flatpickr.selectedDates && input._flatpickr.selectedDates[0]
+                        ? input._flatpickr.formatDate(input._flatpickr.selectedDates[0], 'd-m-Y')
+                        : '';
+                    if (val === selected) {
+                        return;
+                    }
+                    if (val) {
+                        input._flatpickr.setDate(val, false, 'd-m-Y');
+                    } else {
+                        input._flatpickr.clear(false);
                     }
                 } catch (e) {
                     // ignore
@@ -83,6 +112,9 @@
                             } catch (e) {
                                 // ignore
                             }
+                            // Keep Flatpickr display in sync when Livewire updates the input value
+                            // (e.g. Resource Person expiry = joining + 89 days).
+                            syncFlatpickrValueFromInput(input);
                             return;
                         }
                         try {

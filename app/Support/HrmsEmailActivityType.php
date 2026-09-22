@@ -40,6 +40,8 @@ final class HrmsEmailActivityType
 
     public const PASSWORD_RESET = 'password_reset';
 
+    public const PERIOD_EXPIRY = 'period_expiry';
+
     /**
      * @return array<string, string> activity key => human label
      */
@@ -63,6 +65,7 @@ final class HrmsEmailActivityType
             self::STATUS_CHANGED => 'Employee disabled / reactivated',
             self::DEATH_CASE => 'Death case',
             self::PASSWORD_RESET => 'Password reset',
+            self::PERIOD_EXPIRY => 'Period expiry reminder',
         ];
     }
 
@@ -91,6 +94,7 @@ final class HrmsEmailActivityType
             self::STATUS_CHANGED => '[HRMS] Your HRMS access status was updated',
             self::DEATH_CASE => '[HRMS] Death case recorded',
             self::PASSWORD_RESET => 'Reset Your Password — NAVTTC HRMS',
+            self::PERIOD_EXPIRY => '[HRMS] Employment period ending soon',
             default => '[HRMS] Notification',
         };
     }

@@ -87,6 +87,9 @@
                         wire:target="{{ $loadingTargets }}"
                     >
                         @forelse($records as $employee)
+                            @php
+                                $rowNumber = (int) ($records->firstItem() ?? 1) + $loop->iteration - 1;
+                            @endphp
                             <tr
                                 wire:key="emp-analytics-{{ $employee->id }}"
                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
@@ -94,15 +97,19 @@
                                 @foreach($visibleColumns as $column)
                                     @php
                                         $key = $column['key'];
-                                        $value = HrmsEmployeeReportFilterCatalog::exportCellValue($employee, $key);
+                                        $value = HrmsEmployeeReportFilterCatalog::exportCellValue(
+                                            $employee,
+                                            $key,
+                                            $rowNumber,
+                                        );
                                     @endphp
                                     <td @class([
                                         'text-start align-middle',
-                                        'max-w-[16rem]' => in_array($key, ['fullName', 'address', 'permanentAddress'], true),
+                                        'max-w-[16rem]' => in_array($key, ['fullName', 'rpName', 'address', 'permanentAddress'], true),
                                     ])>
                                         @if($key === 'status')
                                             @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $employee->status])
-                                        @elseif($key === 'fullName')
+                                        @elseif(in_array($key, ['fullName', 'rpName'], true))
                                             <span class="font-medium whitespace-nowrap">{{ $value !== '' ? $value : '—' }}</span>
                                         @else
                                             <span class="block truncate whitespace-nowrap" title="{{ $value }}">{{ $value !== '' ? $value : '—' }}</span>

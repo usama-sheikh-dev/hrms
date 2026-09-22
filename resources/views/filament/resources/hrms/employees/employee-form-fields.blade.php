@@ -105,6 +105,16 @@
             />
 
             <x-reusable-text-field
+                wireModel="data.empNumber"
+                label="File Number"
+                :required="true"
+                errorKey="data.empNumber"
+                placeholder="e.g. F.NO 1-353/2026-Admin"
+                :maxlength="50"
+                :colSpan="$twoCol"
+            />
+
+            <x-reusable-text-field
                 wireModel="data.fatherName"
                 label="Father's name"
                 errorKey="data.fatherName"

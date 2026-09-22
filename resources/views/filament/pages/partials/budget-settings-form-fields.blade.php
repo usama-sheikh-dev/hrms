@@ -1,9 +1,7 @@
-{{-- Budget settings create/edit form — employee create field pattern --}}
+{{-- Budget settings create/edit form — category fixed by page (Medical / House) --}}
 @php
-    use App\Support\HrmsFyBudgetService;
-
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
-    $listUrl = $listUrl ?? \App\Filament\Pages\HrmsBudgetSettings::getUrl();
+    $listUrl = $listUrl ?? '#';
     $boxTitle = $boxTitle ?? __('Set budget');
     $submitLabel = $submitLabel ?? __('Save');
 @endphp
@@ -14,19 +12,6 @@
     </div>
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
-            <x-hrms.form-select-field
-                wireModel="form.category"
-                label="Type"
-                :required="true"
-                errorKey="form.category"
-                placeholder="Select type"
-                :colSpan="$twoCol"
-                :options="[
-                    HrmsFyBudgetService::CATEGORY_MEDICAL => __('Medical Reimbursement'),
-                    HrmsFyBudgetService::CATEGORY_HOUSE => __('House Requisition'),
-                ]"
-            />
-
             <x-reusable-text-field
                 wireModel="form.amount"
                 label="Amount"
