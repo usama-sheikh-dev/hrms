@@ -424,8 +424,9 @@ class CreateHrmsEmployee extends CreateRecord
     public function updatedDataDateOfBirth(): void
     {
         [$set, $get] = $this->dataSetGet();
-        HrmsEmployeeForm::syncAppointmentTerms($set, $get);
+        HrmsEmployeeForm::syncAppointmentTerms($set, $get, overwriteRetirement: true);
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function updatedDataJoiningDate(): void

@@ -140,12 +140,14 @@
             :colSpan="$twoCol"
         />
 
-        <x-reusable-text-field
+        <x-reusable-date-picker
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
-            :readonly="true"
+            maxDate=""
+            minDate=""
+            :reactive="true"
             :colSpan="$twoCol"
         />
 
@@ -352,12 +354,14 @@
             :initialValue="$this->data['quotaId'] ?? null"
         />
 
-        <x-reusable-text-field
+        <x-reusable-date-picker
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
-            :readonly="true"
+            maxDate=""
+            minDate=""
+            :reactive="true"
             :colSpan="$twoCol"
         />
 

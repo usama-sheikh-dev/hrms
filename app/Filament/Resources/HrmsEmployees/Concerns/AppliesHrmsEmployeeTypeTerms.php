@@ -41,13 +41,18 @@ trait AppliesHrmsEmployeeTypeTerms
         $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
 
         if ($isRegular || $isDeputation) {
-            $ageYears = $isRegular
-                ? (int) ($type->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
-                : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
-            $data['dateOfRetirement'] = HrmsEmployeeTypeTerms::serviceRetirementDate(
-                $data['dateOfBirth'] ?? null,
-                $ageYears,
-            );
+            $enteredRetirement = $this->normalizeTermExpiryDate($data['dateOfRetirement'] ?? null);
+            if ($enteredRetirement !== null) {
+                $data['dateOfRetirement'] = $enteredRetirement;
+            } else {
+                $ageYears = $isRegular
+                    ? (int) ($type->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
+                    : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
+                $data['dateOfRetirement'] = HrmsEmployeeTypeTerms::serviceRetirementDate(
+                    $data['dateOfBirth'] ?? null,
+                    $ageYears,
+                );
+            }
             $remaining = HrmsEmployeeTypeTerms::remainingUntilLabel($data['dateOfRetirement'] ?? null);
             if (filled($remaining)) {
                 $data['duration'] = $remaining;

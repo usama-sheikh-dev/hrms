@@ -339,8 +339,9 @@ class EditHrmsEmployee extends EditRecord
     public function updatedDataDateOfBirth(): void
     {
         [$set, $get] = $this->dataSetGet();
-        HrmsEmployeeForm::syncAppointmentTerms($set, $get);
+        HrmsEmployeeForm::syncAppointmentTerms($set, $get, overwriteRetirement: true);
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function updatedDataJoiningDate(): void
@@ -1050,19 +1051,22 @@ class EditHrmsEmployee extends EditRecord
             if (HrmsEmployeeForm::isRegularEmploymentType($typeId)
                 || HrmsEmployeeForm::isDeputationEmploymentType($typeId)
             ) {
-                $ageYears = HrmsEmployeeForm::isRegularEmploymentType($typeId)
-                    ? (int) ($this->record->employeeType?->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
-                    : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
-                $computedRetirement = HrmsEmployeeTypeTerms::serviceRetirementDate(
-                    $data['dateOfBirth'] ?? $this->record->dateOfBirth,
-                    $ageYears,
-                );
-                if (filled($computedRetirement)) {
-                    $data['dateOfRetirement'] = $computedRetirement;
-                    $remaining = HrmsEmployeeTypeTerms::remainingUntilLabel($computedRetirement);
-                    if (filled($remaining)) {
-                        $data['duration'] = $remaining;
+                if (blank($data['dateOfRetirement'] ?? null)) {
+                    $ageYears = HrmsEmployeeForm::isRegularEmploymentType($typeId)
+                        ? (int) ($this->record->employeeType?->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
+                        : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
+                    $computedRetirement = HrmsEmployeeTypeTerms::serviceRetirementDate(
+                        $data['dateOfBirth'] ?? $this->record->dateOfBirth,
+                        $ageYears,
+                    );
+                    if (filled($computedRetirement)) {
+                        $data['dateOfRetirement'] = $computedRetirement;
                     }
+                }
+
+                $remaining = HrmsEmployeeTypeTerms::remainingUntilLabel($data['dateOfRetirement'] ?? null);
+                if (filled($remaining)) {
+                    $data['duration'] = $remaining;
                 }
             }
         }
