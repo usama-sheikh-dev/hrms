@@ -48,10 +48,6 @@ Reset your NAVTTC HRMS account password. This link expires in {{ $expireMinutes 
                 </tr>
                 <tr>
                     <td style="padding:4px 0;vertical-align:top;color:#2f4798;font-weight:bold;">•</td>
-                    <td style="padding:4px 0;">You will need your <strong>current password</strong> to complete the reset.</td>
-                </tr>
-                <tr>
-                    <td style="padding:4px 0;vertical-align:top;color:#2f4798;font-weight:bold;">•</td>
                     <td style="padding:4px 0;">Do not share this link with anyone.</td>
                 </tr>
                 <tr>

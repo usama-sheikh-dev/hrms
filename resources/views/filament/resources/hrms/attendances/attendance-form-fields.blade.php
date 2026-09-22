@@ -8,6 +8,7 @@
         ? (int) $this->data['employeeTypeId']
         : null;
     $selectedDesignation = trim((string) ($this->data['employeeTitle'] ?? ''));
+    $wingDisplay = trim((string) ($this->data['wing'] ?? ''));
 
     $statusOptions = HrmsAttendanceStatuses::typeOptions(includeAll: false);
     $employmentTypeOptions = HrmsAttendanceFormOptions::employmentTypeOptions();
@@ -18,6 +19,19 @@
         $selectedTypeId,
         $selectedDesignation !== '' ? $selectedDesignation : null,
     );
+
+    // Keep the current designation selectable even if the catalog no longer lists it.
+    if ($selectedDesignation !== '') {
+        $hasDesignation = collect($designationOptions)->contains(
+            fn (array $opt): bool => mb_strtolower(trim((string) $opt['id'])) === mb_strtolower($selectedDesignation)
+        );
+        if (! $hasDesignation) {
+            array_unshift($designationOptions, [
+                'id' => $selectedDesignation,
+                'name' => $selectedDesignation,
+            ]);
+        }
+    }
 
     // Edit keeps the current employee selectable even if filters would exclude them.
     if ($isAttendanceEdit && filled($this->data['employeeId'] ?? null)) {
@@ -48,7 +62,7 @@
         $employeeOptions === [] => 'No employees for this employment type / designation',
         default => 'Select employee',
     };
-    $employeeDisabled = $isAttendanceEdit || ! $selectedTypeId || $selectedDesignation === '';
+    $employeeCascadeDisabled = $isAttendanceEdit || ! $selectedTypeId || $selectedDesignation === '';
 @endphp
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
     <x-reusable-dropdown
@@ -58,6 +72,7 @@
         errorKey="data.employeeTypeId"
         placeholder="Select employment type"
         :options="$employmentTypeOptions"
+        :disabled="$isAttendanceEdit"
         :reactive="true"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
@@ -73,7 +88,7 @@
             errorKey="data.employeeTitle"
             :placeholder="$designationPlaceholder"
             :options="$designationOptions"
-            :disabled="! $selectedTypeId"
+            :disabled="$isAttendanceEdit || ! $selectedTypeId"
             :reactive="true"
             colSpan="col-span-12"
         />
@@ -90,10 +105,21 @@
             errorKey="data.employeeId"
             :placeholder="$employeePlaceholder"
             :options="$employeeOptions"
-            :disabled="$employeeDisabled"
+            :disabled="$employeeCascadeDisabled"
             :reactive="true"
             colSpan="col-span-12"
         />
+    </div>
+
+    <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
+        <label class="ti-form-label">Wing</label>
+        <input
+            type="text"
+            readonly
+            class="form-control bg-light cursor-default"
+            style="padding: 0.6rem 0.75rem !important;"
+            value="{{ $wingDisplay !== '' ? $wingDisplay : '—' }}"
+        >
     </div>
 
     @if($isAttendanceEdit)
@@ -114,7 +140,7 @@
             :required="true"
             errorKey="data.attendanceDate"
             placeholder="dd-mm-yyyy"
-            maxDate=""
+            maxDate="today"
             minDate=""
             colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
         />

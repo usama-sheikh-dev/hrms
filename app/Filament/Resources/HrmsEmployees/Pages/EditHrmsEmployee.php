@@ -112,6 +112,7 @@ class EditHrmsEmployee extends EditRecord
         }
 
         $this->focusedEmployeeModule = $moduleKey;
+        $this->js('window.initHrmsFlatpickrDates?.(document)');
     }
 
     /**
@@ -335,7 +336,6 @@ class EditHrmsEmployee extends EditRecord
         [$set, $get] = $this->dataSetGet();
         HrmsEmployeeForm::syncAppointmentTerms($set, $get);
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
-        HrmsEmployeeForm::syncDeputationDates($set, $get);
     }
 
     public function updatedDataJoiningDate(): void
@@ -598,6 +598,7 @@ class EditHrmsEmployee extends EditRecord
                 $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
                 $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
                 $rules['data.initialDeputationPeriodYears'] = ['required'];
+                $rules['data.deputationCompletionDate'] = ['required', 'string'];
                 $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
                 $rules['data.deputationExtensionYears'] = ['nullable', 'integer', 'min:1', 'max:10'];
                 if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
@@ -642,14 +643,6 @@ class EditHrmsEmployee extends EditRecord
             $merged = array_merge($this->record->attributesToArray(), $data);
             $merged = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($merged));
             $data = array_intersect_key($merged, array_flip(self::employmentDetailSaveKeys()));
-
-            // Preserve existing end date on edit (extensions update via Extension panel).
-            $existingEnd = $this->record instanceof HrmsEmployee
-                ? $this->record->dateOfRetirement?->toDateString()
-                : null;
-            if (filled($existingEnd)) {
-                $data['dateOfRetirement'] = $existingEnd;
-            }
 
             $this->record->update($data);
             $this->record->refresh();
@@ -1040,6 +1033,26 @@ class EditHrmsEmployee extends EditRecord
             if (filled($terms['dateOfRetirement'])) {
                 $data['dateOfRetirement'] = $terms['dateOfRetirement'];
             }
+
+            $typeId = $data['employeeTypeId'] ?? $this->record->employeeTypeId;
+            if (HrmsEmployeeForm::isRegularEmploymentType($typeId)
+                || HrmsEmployeeForm::isDeputationEmploymentType($typeId)
+            ) {
+                $ageYears = HrmsEmployeeForm::isRegularEmploymentType($typeId)
+                    ? (int) ($this->record->employeeType?->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
+                    : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
+                $computedRetirement = HrmsEmployeeTypeTerms::serviceRetirementDate(
+                    $data['dateOfBirth'] ?? $this->record->dateOfBirth,
+                    $ageYears,
+                );
+                if (filled($computedRetirement)) {
+                    $data['dateOfRetirement'] = $computedRetirement;
+                    $remaining = HrmsEmployeeTypeTerms::remainingUntilLabel($computedRetirement);
+                    if (filled($remaining)) {
+                        $data['duration'] = $remaining;
+                    }
+                }
+            }
         }
 
         if (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
@@ -1208,16 +1221,7 @@ class EditHrmsEmployee extends EditRecord
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        // Preserve current end date on edit (extensions update it via Actions → Extension).
-        $existingEnd = $this->record instanceof HrmsEmployee
-            ? $this->record->dateOfRetirement?->toDateString()
-            : null;
-
         $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
-
-        if (filled($existingEnd)) {
-            $data['dateOfRetirement'] = $existingEnd;
-        }
 
         return $data;
     }

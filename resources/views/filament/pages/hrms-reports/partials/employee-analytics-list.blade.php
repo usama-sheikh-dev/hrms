@@ -8,7 +8,7 @@
         ->filter(fn ($col) => is_array($col))
         ->values();
     $colspan = max($visibleColumns->count(), 1);
-    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,checkEmployeeAnalyticsExportStatus,downloadEmployeeAnalyticsExport,gotoPage,nextPage,previousPage,selectedExportColumns';
+    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,downloadEmployeeAnalyticsExport,gotoPage,nextPage,previousPage,selectedExportColumns';
 @endphp
 
 <div class="col-span-12">
@@ -41,14 +41,16 @@
                     <div class="hrms-employee-report-toolbar__actions">
                         <x-hrms.export-excel-button
                             class="hrms-employee-report-toolbar__btn"
-                            :loading-label="__('Queuing…')"
+                            :busy="$this->analyticsExportInBackground"
+                            :loading-label="__('Exporting…')"
                         />
                         <x-hrms.export-excel-button
                             class="hrms-employee-report-toolbar__btn"
                             target="exportPdf"
                             icon="ri-file-pdf-2-line"
                             :label="__('PDF download')"
-                            :loading-label="__('Queuing…')"
+                            :busy="$this->analyticsExportInBackground"
+                            :loading-label="__('Exporting…')"
                         />
                         <button
                             type="button"

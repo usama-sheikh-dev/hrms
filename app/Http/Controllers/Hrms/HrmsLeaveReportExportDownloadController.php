@@ -37,8 +37,12 @@ final class HrmsLeaveReportExportDownloadController extends Controller
             ])->deleteFileAfterSend(true);
         }
 
+        $contentType = $format === HrmsLeaveReportExportStatus::FORMAT_CSV
+            ? 'text/csv; charset=UTF-8'
+            : 'application/pdf';
+
         return response()->download($absolute, $filename, [
-            'Content-Type' => 'application/pdf',
+            'Content-Type' => $contentType,
         ])->deleteFileAfterSend(true);
     }
 }

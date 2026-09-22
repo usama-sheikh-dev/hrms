@@ -80,6 +80,9 @@ class CreateHrmsAttendance extends CreateRecord
             'data.checkInNote' => ['nullable', 'string', 'max:65535'],
             'data.checkOutNote' => ['nullable', 'string', 'max:65535'],
         ]);
+
+        $ymd = $this->parseAttendanceDateToYmd($this->data['attendanceDate'] ?? '');
+        $this->assertAttendanceDateNotFuture($ymd);
     }
 
     /**
@@ -89,6 +92,7 @@ class CreateHrmsAttendance extends CreateRecord
     {
         $merged = $this->mergeLivewireAttendanceData($data);
         $merged = $this->normalizeAttendanceTimesAndDate($merged);
+        $this->assertAttendanceDateNotFuture((string) ($merged['attendanceDate'] ?? ''));
         $merged = $this->syncAttendanceWingFromEmployee($merged);
 
         return app(HrmsAttendanceService::class)->saveManual($merged, (int) auth()->id());

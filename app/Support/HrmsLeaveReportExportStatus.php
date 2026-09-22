@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Cache;
 
 final class HrmsLeaveReportExportStatus
 {
+    public const FORMAT_CSV = 'csv';
+
     public const FORMAT_PDF = 'pdf';
 
     public const FORMAT_PRINT = 'print';

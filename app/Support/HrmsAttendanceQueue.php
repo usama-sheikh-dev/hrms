@@ -11,19 +11,65 @@ final class HrmsAttendanceQueue
      */
     public static function ensureWorker(): void
     {
-        $php = PHP_BINARY;
+        $php = self::phpCliBinary();
         $artisan = base_path('artisan');
-        $phpFlags = '-d max_execution_time=0 -d memory_limit=512M';
-        $parameters = 'queue:work hrms-imports --queue=hrms-imports --stop-when-empty --tries=3 --timeout=0 --sleep=0 --memory=512';
+        $log = storage_path('logs/hrms-queue-worker.log');
+        $parameters = 'queue:work hrms-imports --queue=hrms-imports --stop-when-empty --tries=3 --timeout=3600 --sleep=1 --memory=512';
 
         if (PHP_OS_FAMILY === 'Windows') {
-            $cmd = 'cmd /c start /B "" '.escapeshellarg($php).' '.$phpFlags.' '.escapeshellarg($artisan).' '.$parameters;
-            pclose(@popen($cmd, 'r'));
+            $cmd = 'start /B "" '.escapeshellarg($php)
+                .' -d max_execution_time=0 -d memory_limit=512M '
+                .escapeshellarg($artisan).' '.$parameters
+                .' >> '.escapeshellarg($log).' 2>&1';
+
+            $process = @proc_open($cmd, [
+                ['pipe', 'r'],
+                ['pipe', 'w'],
+                ['pipe', 'w'],
+            ], $pipes, base_path());
+
+            if (is_resource($process)) {
+                foreach ($pipes as $pipe) {
+                    if (is_resource($pipe)) {
+                        fclose($pipe);
+                    }
+                }
+                proc_close($process);
+            }
 
             return;
         }
 
-        $cmd = escapeshellarg($php).' '.$phpFlags.' '.escapeshellarg($artisan).' '.$parameters.' > /dev/null 2>&1 &';
+        $cmd = escapeshellarg($php)
+            .' -d max_execution_time=0 -d memory_limit=512M '
+            .escapeshellarg($artisan).' '.$parameters
+            .' >> '.escapeshellarg($log).' 2>&1 &';
         @exec($cmd);
+    }
+
+    /**
+     * Prefer a CLI binary. Apache/CGI `php-cgi.exe` cannot run `artisan queue:work`.
+     */
+    public static function phpCliBinary(): string
+    {
+        $binary = PHP_BINARY;
+        $lower = strtolower($binary);
+        if (
+            ! str_contains($lower, 'cgi')
+            && ! str_contains($lower, 'fpm')
+            && ! str_contains($lower, 'php-win')
+        ) {
+            return $binary;
+        }
+
+        $dir = dirname($binary);
+        foreach (['php.exe', 'php'] as $name) {
+            $candidate = $dir.DIRECTORY_SEPARATOR.$name;
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return $binary;
     }
 }

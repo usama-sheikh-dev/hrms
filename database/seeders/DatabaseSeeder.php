@@ -15,7 +15,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->callSeeders([
             // --- Platform / RBAC foundation ---
-            SysRolesSeeder::class,
             HrmsPermissionsSeeder::class, // stable permissionId 8001+
             HrmsOrgUnitsSeeder::class,
             HrmsPurgeTestOrgSectionsSeeder::class,
@@ -44,6 +43,9 @@ class DatabaseSeeder extends Seeder
 
             // Normalize display codes to PREFIX-#### (skips semantic catalogs).
             HrmsStandardizeCodesSeeder::class,
+
+            // One ESS Employee login (employee / 11223344) with attendance, leave, and knowledge data.
+            HrmsEssEmployeeDemoSeeder::class,
         ]);
     }
 

@@ -31,9 +31,19 @@ trait InteractsWithHrmsReportPage
 
     public bool $isExporting = false;
 
+    public string $alertType = '';
+
+    public string $alertMessage = '';
+
     public function mountInteractsWithHrmsReportPage(): void
     {
         $this->resetReportDateDefaults();
+    }
+
+    public function closeAlert(): void
+    {
+        $this->alertType = '';
+        $this->alertMessage = '';
     }
 
     /**

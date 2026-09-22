@@ -34,7 +34,7 @@
     </div>
     <div class="{{ $twoCol }}">
         <label class="ti-form-label mb-2 block">{{ __('Date of Superannuation / Retirement') }}</label>
-        <input type="text" wire:model.live="deputationForm.dateOfSuperannuation" class="form-control w-full hrms-flatpickr-date-input" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+        <input type="text" value="{{ $this->deputationForm['dateOfSuperannuation'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
     </div>
     <x-reusable-text-field
         wireModel=""
@@ -56,13 +56,13 @@
             <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
         @enderror
     </div>
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Completion of deputation period') }} <span class="text-danger">*</span></label>
-        <input type="text" wire:model.defer="deputationForm.dateOfCompletionOfDeputation" class="form-control w-full bg-slate-50 @error('deputationForm.dateOfCompletionOfDeputation') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
-        @error('deputationForm.dateOfCompletionOfDeputation')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
-    </div>
+        <div class="{{ $twoCol }}">
+            <label class="ti-form-label mb-2 block">{{ __('Date of Completion of deputation period') }} <span class="text-danger">*</span></label>
+            <input type="text" wire:model.defer="deputationForm.dateOfCompletionOfDeputation" class="form-control w-full hrms-flatpickr-date-input @error('deputationForm.dateOfCompletionOfDeputation') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+            @error('deputationForm.dateOfCompletionOfDeputation')
+                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+            @enderror
+        </div>
     <x-hrms.form-select-field
         wireModel="deputationForm.deputationAgainstDesignationId"
         :label="__('Deputation against the post of')"

@@ -118,10 +118,9 @@ final class HrmsEmployeeEmploymentTypeChange
             $years = filled($form['initialDeputationPeriodYears'] ?? null)
                 ? (int) $form['initialDeputationPeriodYears']
                 : 3;
-            $form['deputationCompletionDate'] = ($joining && $years > 0)
-                ? $joining->copy()->addYears($years)->toDateString()
-                : null;
-            $form['dateOfRetirement'] = $form['deputationCompletionDate'];
+            if (! filled($form['deputationCompletionDate'] ?? null) && $joining && $years > 0) {
+                $form['deputationCompletionDate'] = $joining->copy()->addYears($years)->toDateString();
+            }
         }
 
         if (
@@ -145,13 +144,16 @@ final class HrmsEmployeeEmploymentTypeChange
         $type = filled($typeId) ? HrmsEmployeeType::query()->find((int) $typeId) : null;
         if ($type instanceof HrmsEmployeeType) {
             $terms = HrmsEmployeeTypeTerms::resolve($type, $dob, $joining);
-            if (HrmsEmployeeForm::isRegularEmploymentType($typeId)) {
-                $form['dateOfRetirement'] = $terms['dateOfRetirement'];
-                $form['duration'] = $terms['duration'];
-            } elseif (
-                HrmsEmployeeForm::isDeputationEmploymentType($typeId)
-                || HrmsEmployeeForm::isContractEmploymentType($typeId)
+            if (HrmsEmployeeForm::isRegularEmploymentType($typeId)
+                || HrmsEmployeeForm::isDeputationEmploymentType($typeId)
             ) {
+                $ageYears = HrmsEmployeeForm::isRegularEmploymentType($typeId)
+                    ? (int) ($type->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
+                    : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
+                $form['dateOfRetirement'] = HrmsEmployeeTypeTerms::serviceRetirementDate($dob, $ageYears);
+                $form['duration'] = HrmsEmployeeTypeTerms::remainingUntilLabel($form['dateOfRetirement'])
+                    ?? $terms['duration'];
+            } elseif (HrmsEmployeeForm::isContractEmploymentType($typeId)) {
                 $form['duration'] = $terms['duration'];
             }
         }

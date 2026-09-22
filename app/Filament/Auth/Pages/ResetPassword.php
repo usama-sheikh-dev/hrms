@@ -33,8 +33,6 @@ class ResetPassword extends BaseResetPassword
 
     public string $alertType = '';
 
-    public ?string $current_password = '';
-
     public function mount(?string $email = null, ?string $token = null): void
     {
         if (Filament::auth()->check()) {
@@ -89,23 +87,9 @@ class ResetPassword extends BaseResetPassword
     {
         return $schema
             ->components([
-                $this->getCurrentPasswordFormComponent(),
                 $this->getPasswordFormComponent(),
                 $this->getPasswordConfirmationFormComponent(),
             ]);
-    }
-
-    protected function getCurrentPasswordFormComponent(): Component
-    {
-        return TextInput::make('current_password')
-            ->label('Old Password')
-            ->placeholder('Enter your current password')
-            ->password()
-            ->revealable(filament()->arePasswordsRevealable())
-            ->autocomplete('current-password')
-            ->required()
-            ->autofocus()
-            ->extraInputAttributes(['tabindex' => 1]);
     }
 
     protected function getPasswordFormComponent(): Component
@@ -117,9 +101,10 @@ class ResetPassword extends BaseResetPassword
             ->revealable(filament()->arePasswordsRevealable())
             ->autocomplete('new-password')
             ->required()
+            ->autofocus()
             ->rule(PasswordRule::default())
             ->same('passwordConfirmation')
-            ->extraInputAttributes(['tabindex' => 2]);
+            ->extraInputAttributes(['tabindex' => 1]);
     }
 
     protected function getPasswordConfirmationFormComponent(): Component
@@ -132,7 +117,7 @@ class ResetPassword extends BaseResetPassword
             ->autocomplete('new-password')
             ->required()
             ->dehydrated(false)
-            ->extraInputAttributes(['tabindex' => 3]);
+            ->extraInputAttributes(['tabindex' => 2]);
     }
 
     /**
@@ -156,7 +141,6 @@ class ResetPassword extends BaseResetPassword
         }
 
         $data = $this->form->getState();
-        $currentPassword = $data['current_password'] ?? $this->current_password;
         $newPassword = $data['password'] ?? $this->password;
 
         if (empty($this->email) || empty($this->token)) {
@@ -174,13 +158,7 @@ class ResetPassword extends BaseResetPassword
             ]);
         }
 
-        if (! Hash::check($currentPassword, $user->password)) {
-            throw ValidationException::withMessages([
-                'current_password' => 'The old password is incorrect.',
-            ]);
-        }
-
-        if ($newPassword === $currentPassword) {
+        if (Hash::check($newPassword, $user->password)) {
             throw ValidationException::withMessages([
                 'password' => 'New password must be different from your old password.',
             ]);

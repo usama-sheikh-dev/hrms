@@ -9,7 +9,7 @@
     $spouseInService = $this->data['spouseInService'] ?? null;
     $dualNationality = $this->data['dualNationality'] ?? null;
 
-    $provinceOptions = Province::query()->orderBy('provinceName')->pluck('provinceName', 'provinceId');
+    $provinceOptions = once(fn () => Province::query()->orderBy('provinceName')->pluck('provinceName', 'provinceId'));
     $districtOptions = HrmsEmployeeForm::domicileDistrictOptions($provinceId);
     $maritalOptions = HrmsEmployeeForm::maritalStatusOptions();
     $yesNoOptions = HrmsEmployeeForm::yesNoOptions();

@@ -9,15 +9,24 @@
         message: '',
         timer: null,
         show(detail) {
-            this.type = detail?.type || 'success';
-            this.message = detail?.message || '';
-            if (! this.message) return;
+            let type = 'success';
+            let message = '';
+            if (typeof detail === 'string') {
+                message = detail;
+            } else if (detail && typeof detail === 'object') {
+                type = detail.type || detail[0]?.type || 'success';
+                message = detail.message || detail[0]?.message || '';
+            }
+            if (! message) return;
+            this.type = type === 'error' || type === 'danger' ? 'error' : 'success';
+            this.message = message;
             this.open = true;
             clearTimeout(this.timer);
-            this.timer = setTimeout(() => { this.open = false; }, 5000);
+            this.timer = setTimeout(() => { this.open = false; }, 6000);
         }
     }"
     x-on:{{ $eventName }}.window="show($event.detail)"
+    x-on:{{ $eventName }}="show($event.detail)"
     class="fixed top-4 end-4 z-[13000] pointer-events-none"
     aria-live="polite"
 >
