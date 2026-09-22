@@ -1113,7 +1113,37 @@ final class HrmsEmployeeReportFilterCatalog
     }
 
     /**
-     * Export column catalog — 13 modules (employee actions + personal info).
+     * Ordered export keys for the Resource Person / SPPS downloadable report.
+     *
+     * @return list<string>
+     */
+    public static function resourcePersonSppsExportColumnKeys(): array
+    {
+        return [
+            'srNo',
+            'rpName',
+            'rpDesignation',
+            'joiningDate',
+            'dateOfExpiry',
+            'rpPlaceOfPosting',
+            'rpSection',
+        ];
+    }
+
+    /**
+     * True when the employment-type filter resolves to Resource Person and/or Contract (SPPS).
+     *
+     * @param  list<string>  $employmentTypeCodes
+     */
+    public static function isResourcePersonOrSppsFilter(array $employmentTypeCodes): bool
+    {
+        $codes = self::employeeTypeCodesForFilter($employmentTypeCodes);
+
+        return count(array_intersect($codes, ['resource_person', 'contract_spps'])) > 0;
+    }
+
+    /**
+     * Export column catalog — modules (employee actions + personal info + RP/SPPS report).
      *
      * @return list<array{key: string, label: string, group: string}>
      */
@@ -1263,6 +1293,15 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Medical reimbursement', 'medical.designation', 'Designation (claim)'),
             $g('Medical reimbursement', 'medical.payScaleGrade', 'Pay scale (claim)'),
             $g('Medical reimbursement', 'medical.employmentType', 'Employment type (claim)'),
+
+            // 14. Resource Person / SPPS downloadable report (dedicated keys to avoid catalog clashes)
+            $g('Resource Person / SPPS', 'srNo', 'Sr. #'),
+            $g('Resource Person / SPPS', 'rpName', 'Name'),
+            $g('Resource Person / SPPS', 'rpDesignation', 'Designation'),
+            $g('Resource Person / SPPS', 'joiningDate', 'Date of Joining'),
+            $g('Resource Person / SPPS', 'dateOfExpiry', 'Date of Expiry'),
+            $g('Resource Person / SPPS', 'rpPlaceOfPosting', 'Place of posting'),
+            $g('Resource Person / SPPS', 'rpSection', 'Section'),
         ];
     }
 
@@ -1278,7 +1317,7 @@ final class HrmsEmployeeReportFilterCatalog
      * @param  list<string>  $selectedKeys
      * @return array{headers: list<string>, values: list<string>}
      */
-    public static function exportRow(HrmsEmployee $employee, array $selectedKeys): array
+    public static function exportRow(HrmsEmployee $employee, array $selectedKeys, int $rowIndex = 0): array
     {
         $catalog = collect(self::exportColumnCatalog())->keyBy('key');
         $headers = [];
@@ -1290,14 +1329,18 @@ final class HrmsEmployeeReportFilterCatalog
                 continue;
             }
             $headers[] = (string) $meta['label'];
-            $values[] = self::exportCellValue($employee, $key);
+            $values[] = self::exportCellValue($employee, $key, $rowIndex);
         }
 
         return ['headers' => $headers, 'values' => $values];
     }
 
-    public static function exportCellValue(HrmsEmployee $employee, string $key): string
+    public static function exportCellValue(HrmsEmployee $employee, string $key, int $rowIndex = 0): string
     {
+        if ($key === 'srNo') {
+            return $rowIndex > 0 ? (string) $rowIndex : '';
+        }
+
         if (str_contains($key, '.')) {
             [$module, $field] = explode('.', $key, 2);
 
@@ -1366,6 +1409,12 @@ final class HrmsEmployeeReportFilterCatalog
             'status' => ucfirst((string) ($employee->status ?? '')),
             'qualificationId' => (string) ($employee->hrQualification?->name ?? ''),
             'isActive' => $boolLabel($employee->isActive ?? null),
+            'rpName' => (string) ($employee->full_name ?? $employee->fullName ?? ''),
+            'rpDesignation' => (string) ($employee->designation?->name ?? ''),
+            'joiningDate' => self::formatDate($employee->joiningDate ?? null),
+            'dateOfExpiry' => self::formatDate($employee->dateOfRetirement ?? null),
+            'rpPlaceOfPosting' => (string) (($employee->currentPosting ?? $employee->postings?->first())?->placeOfPosting ?? ''),
+            'rpSection' => (string) ($employee->orgSection?->name ?? ''),
             default => '',
         };
     }
