@@ -10,6 +10,8 @@ use App\Models\HrmsEmployee;
 use App\Models\User;
 use App\Support\Hrms\HrmsNotificationRecipients;
 use App\Support\HrmsEmailActivityType;
+use App\Support\HrmsPeriodExpiry;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -100,6 +102,123 @@ final class HrmsEmployeeNotificationService
             mainHtml: '<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#334155;">'.$summary.'</p>',
             detailRows: $rows,
             actorLabel: $actor,
+        );
+
+        $dispatch = function () use ($to, $mail, $activityKey, $employee): void {
+            SendHrmsEmployeeActivityEmailJob::dispatch(
+                $to,
+                $mail,
+                $activityKey,
+                (int) $employee->getKey(),
+            );
+        };
+
+        if (DB::transactionLevel() > 0) {
+            DB::afterCommit($dispatch);
+        } else {
+            $dispatch();
+        }
+    }
+
+    /**
+     * Period expiry reminder to the employee and HR admins (separate messages).
+     *
+     * @param  array<int, array{label: string, value: string}>  $detailRows
+     * @return array{employee: bool, admins: int}
+     */
+    public function notifyPeriodExpiry(
+        HrmsEmployee $employee,
+        string $periodKind,
+        CarbonInterface $endDate,
+        int $daysRemaining,
+        int $milestoneDays,
+        array $detailRows = [],
+    ): array {
+        $activityKey = HrmsEmailActivityType::PERIOD_EXPIRY;
+        if (! HrmsEmailActivityType::isEnabled($activityKey)) {
+            return ['employee' => false, 'admins' => 0];
+        }
+
+        $kindLabel = HrmsPeriodExpiry::kindLabel($periodKind);
+        $endFormatted = $endDate->format('d-m-Y');
+        $daysLabel = $daysRemaining === 1 ? '1 day' : $daysRemaining.' days';
+        $employeeName = $employee->full_name !== '' ? $employee->full_name : 'Employee';
+
+        $result = ['employee' => false, 'admins' => 0];
+
+        $employeeTo = HrmsNotificationRecipients::employeeMailTarget($employee);
+        if ($employeeTo !== null) {
+            $summary = 'Your <strong>'.e($kindLabel).'</strong> period ends in <strong>'.e($daysLabel)
+                .'</strong> (on <strong>'.e($endFormatted).'</strong>). Please contact HR if an extension or further action is required.';
+
+            $this->dispatchActivityMail(
+                $employeeTo,
+                $activityKey,
+                $employee,
+                HrmsEmailActivityType::subject($activityKey, $employeeName),
+                HrmsEmailActivityType::label($activityKey),
+                $summary,
+                $employeeName,
+                $detailRows,
+            );
+            $result['employee'] = true;
+        } else {
+            Log::info('hrms.period_expiry.skipped_no_employee_email', [
+                'employeeId' => $employee->getKey(),
+            ]);
+        }
+
+        $adminEmails = HrmsNotificationRecipients::hrAdminEmailsForEmployee($employee);
+        $employeeEmailNorm = $employeeTo !== null ? strtolower($employeeTo) : null;
+
+        $adminSummary = '<strong>'.e($employeeName).'</strong>'
+            .(filled($employee->empNumber) ? ' ('.e((string) $employee->empNumber).')' : '')
+            .' — <strong>'.e($kindLabel).'</strong> ends in <strong>'.e($daysLabel)
+            .'</strong> (on <strong>'.e($endFormatted).'</strong>).';
+
+        foreach ($adminEmails as $adminEmail) {
+            if ($employeeEmailNorm !== null && strtolower($adminEmail) === $employeeEmailNorm) {
+                continue;
+            }
+
+            $this->dispatchActivityMail(
+                $adminEmail,
+                $activityKey,
+                $employee,
+                '[HRMS] '.$kindLabel.' ending soon — '.$employeeName,
+                HrmsEmailActivityType::label($activityKey),
+                $adminSummary,
+                'HR Admin',
+                $detailRows,
+            );
+            $result['admins']++;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<int, array{label: string, value: string}>  $detailRows
+     */
+    private function dispatchActivityMail(
+        string $to,
+        string $activityKey,
+        HrmsEmployee $employee,
+        string $subjectLine,
+        string $emailTitle,
+        string $summaryHtml,
+        string $greetingName,
+        array $detailRows,
+    ): void {
+        $mail = new HrmsEmployeeActivityMail(
+            subjectLine: $subjectLine,
+            activityKey: $activityKey,
+            emailTitle: $emailTitle,
+            preheaderText: strip_tags($summaryHtml),
+            greetingName: $greetingName,
+            mainHtml: '<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#334155;">'.$summaryHtml.'</p>',
+            detailRows: $detailRows,
+            actorLabel: null,
         );
 
         $dispatch = function () use ($to, $mail, $activityKey, $employee): void {
@@ -229,6 +348,7 @@ final class HrmsEmployeeNotificationService
             HrmsEmailActivityType::HOUSE_REQUISITION,
             HrmsEmailActivityType::MEDICAL_REIMBURSEMENT,
             HrmsEmailActivityType::STATUS_CHANGED,
+            HrmsEmailActivityType::PERIOD_EXPIRY,
         ];
 
         $type = strtolower(trim($type));
@@ -370,6 +490,20 @@ final class HrmsEmployeeNotificationService
                     ['label' => 'Status', 'value' => 'Inactive'],
                 ],
                 'note' => 'status change sample',
+            ],
+            HrmsEmailActivityType::PERIOD_EXPIRY => [
+                'summary' => 'Your <strong>Contract</strong> period ends in <strong>15 days</strong> (on <strong>'
+                    .now()->addDays(15)->format('d-m-Y').'</strong>). Please contact HR if an extension or further action is required.',
+                'rows' => [
+                    ['label' => 'Employee', 'value' => $name],
+                    ['label' => 'File number', 'value' => filled($employee->empNumber) ? (string) $employee->empNumber : 'F.NO 1-001/2026-Admin'],
+                    ['label' => 'Employment type', 'value' => 'Contract (SPPS)'],
+                    ['label' => 'Period type', 'value' => 'Contract'],
+                    ['label' => 'End date', 'value' => now()->addDays(15)->format('d-m-Y')],
+                    ['label' => 'Days remaining', 'value' => '15'],
+                    ['label' => 'Reminder', 'value' => '15-day notice'],
+                ],
+                'note' => 'period expiry sample',
             ],
             default => [
                 'summary' => e($label).' demo notification.',

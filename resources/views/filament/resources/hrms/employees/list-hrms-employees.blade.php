@@ -125,6 +125,18 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('empNumber')">
+                                                <div class="flex items-center gap-2">
+                                                    <span>{{ __('File Number') }}</span>
+                                                    @if ($this->getSortDirection('empNumber') === 'asc')
+                                                        <i class="ri-arrow-up-s-line text-primary"></i>
+                                                    @elseif ($this->getSortDirection('empNumber') === 'desc')
+                                                        <i class="ri-arrow-down-s-line text-primary"></i>
+                                                    @else
+                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                    @endif
+                                                </div>
+                                            </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('email')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Email') }}</span>
@@ -200,6 +212,7 @@
                                                         <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $employee->employeeCode }}</div>
                                                     @endif
                                                 </td>
+                                                <td class="text-start font-mono text-sm">{{ filled($employee->empNumber) ? $employee->empNumber : '—' }}</td>
                                                 <td>{{ $employee->email ?: '—' }}</td>
                                                 <td>{{ $employee->designation ? HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
                                                 <td>{{ $employee->employeeType?->name ?: '—' }}</td>
@@ -312,7 +325,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="7" class="text-center py-4">
+                                                <td colspan="8" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No employees found.') }}</p>
                                                 </td>
                                             </tr>

@@ -41,6 +41,16 @@
     />
 
     <x-reusable-text-field
+        wireModel="data.empNumber"
+        label="File Number"
+        errorKey="data.empNumber"
+        placeholder="—"
+        :maxlength="50"
+        :colSpan="$twoCol"
+        :readonly="true"
+    />
+
+    <x-reusable-text-field
         wireModel="data.fatherName"
         label="Father's name"
         errorKey="data.fatherName"

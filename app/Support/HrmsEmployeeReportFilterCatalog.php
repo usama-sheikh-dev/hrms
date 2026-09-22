@@ -1128,6 +1128,7 @@ final class HrmsEmployeeReportFilterCatalog
         return [
             // 1. Personal information (hrms_employees) — same fields as the employee form
             $g('Personal information', 'fullName', 'Full Name'),
+            $g('Personal information', 'empNumber', 'File Number'),
             $g('Personal information', 'employeeCode', 'Employee code'),
             $g('Personal information', 'fatherName', "Father's name"),
             $g('Personal information', 'maritalStatus', 'Marital status'),
@@ -1329,6 +1330,7 @@ final class HrmsEmployeeReportFilterCatalog
 
         return match ($key) {
             'employeeCode' => (string) ($employee->employeeCode ?? ''),
+            'empNumber' => (string) ($employee->empNumber ?? ''),
             'fullName' => (string) ($employee->full_name ?? $employee->fullName ?? ''),
             'fatherName' => (string) ($employee->fatherName ?? ''),
             'maritalStatus' => $maritalStatusLabel($employee->maritalStatus ?? null),
