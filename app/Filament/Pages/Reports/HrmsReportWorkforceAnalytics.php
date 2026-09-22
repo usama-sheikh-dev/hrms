@@ -177,6 +177,43 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->showExportColumns = true;
         $this->filtersApplied = false;
         $this->detailEmployeeId = null;
+
+        if (HrmsEmployeeReportFilterCatalog::isResourcePersonOrSppsFilter($this->appointmentModeFilters)) {
+            $rpKeys = HrmsEmployeeReportFilterCatalog::resourcePersonSppsExportColumnKeys();
+            $this->selectedExportColumns = array_values(array_unique(array_merge(
+                $this->selectedExportColumns,
+                $rpKeys,
+            )));
+            $this->openExportSection = __('Resource Person / SPPS');
+        }
+    }
+
+    public function selectAllExportColumns(): void
+    {
+        $this->selectedExportColumns = collect(HrmsEmployeeReportFilterCatalog::exportColumnCatalog())
+            ->pluck('key')
+            ->map(static fn (mixed $key): string => (string) $key)
+            ->values()
+            ->all();
+    }
+
+    public function resetExportColumns(): void
+    {
+        $this->selectedExportColumns = HrmsEmployeeReportFilterCatalog::defaultExportColumns();
+    }
+
+    public function toggleExportColumn(string $key): void
+    {
+        if (in_array($key, $this->selectedExportColumns, true)) {
+            $this->selectedExportColumns = array_values(array_filter(
+                $this->selectedExportColumns,
+                static fn (string $selected): bool => $selected !== $key,
+            ));
+
+            return;
+        }
+
+        $this->selectedExportColumns[] = $key;
     }
 
     public static function getSlug(?Panel $panel = null): string

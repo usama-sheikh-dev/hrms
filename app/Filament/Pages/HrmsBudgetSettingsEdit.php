@@ -8,40 +8,35 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Models\HrmsFyBudget;
 use App\Support\Hrms;
 use App\Support\HrmsFyBudgetService;
-use App\Support\HrmsRouting;
 use Carbon\Carbon;
 use Filament\Pages\Page;
-use Filament\Panel;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 
-class HrmsBudgetSettingsEdit extends Page
+/**
+ * Shared edit logic for category-scoped budget settings (Medical / House).
+ */
+abstract class HrmsBudgetSettingsEdit extends Page
 {
     use InteractsWithHrmsFilamentTheme;
 
-    protected static ?string $title = 'Edit budget';
-
     protected static bool $shouldRegisterNavigation = false;
-
-    protected static string $routePath = HrmsRouting::PAGE_BUDGET_SETTINGS_EDIT;
-
-    protected static ?string $slug = HrmsRouting::PAGE_BUDGET_SETTINGS_EDIT;
 
     protected string $view = 'filament.pages.budget-settings-edit';
 
     public ?int $budgetId = null;
 
-    /** @var array{category: string, amount: string, dateFrom: string} */
+    /** @var array{amount: string, dateFrom: string} */
     public array $form = [
-        'category' => '',
         'amount' => '',
         'dateFrom' => '',
     ];
 
-    public static function getSlug(?Panel $panel = null): string
-    {
-        return HrmsRouting::PAGE_BUDGET_SETTINGS_EDIT;
-    }
+    abstract public static function budgetCategory(): string;
+
+    /**
+     * @return class-string<HrmsBudgetSettings>
+     */
+    abstract public static function listPageClass(): string;
 
     public static function canAccess(): bool
     {
@@ -61,9 +56,10 @@ class HrmsBudgetSettingsEdit extends Page
     public function mount(int|string $record): void
     {
         $budget = HrmsFyBudget::query()->findOrFail((int) $record);
+        abort_unless((string) $budget->category === static::budgetCategory(), 404);
+
         $this->budgetId = (int) $budget->id;
         $this->form = [
-            'category' => (string) $budget->category,
             'amount' => $budget->budgetAllocatedForTheFy !== null
                 ? (string) $budget->budgetAllocatedForTheFy
                 : '',
@@ -78,7 +74,6 @@ class HrmsBudgetSettingsEdit extends Page
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'category' => 'Type',
             'amount' => 'Amount',
             'dateFrom' => 'Date from',
         ];
@@ -97,10 +92,13 @@ class HrmsBudgetSettingsEdit extends Page
      */
     public function getViewData(): array
     {
+        $listClass = static::listPageClass();
+        $label = $listClass::categoryLabelFor(static::budgetCategory());
+
         return [
-            'listUrl' => HrmsBudgetSettings::getUrl(),
-            'sectionLabel' => __('Budget Settings'),
-            'boxTitle' => __('Edit budget'),
+            'listUrl' => $listClass::getUrl(),
+            'sectionLabel' => $label.' '.__('Budget'),
+            'boxTitle' => __('Edit :label budget', ['label' => $label]),
             'submitLabel' => __('Save changes'),
         ];
     }
@@ -112,19 +110,12 @@ class HrmsBudgetSettingsEdit extends Page
         }
 
         $budget = HrmsFyBudget::query()->findOrFail((int) $this->budgetId);
+        abort_unless((string) $budget->category === static::budgetCategory(), 404);
 
         $validated = $this->validate([
-            'form.category' => [
-                'required',
-                Rule::in([
-                    HrmsFyBudgetService::CATEGORY_MEDICAL,
-                    HrmsFyBudgetService::CATEGORY_HOUSE,
-                ]),
-            ],
             'form.amount' => ['required', 'numeric', 'min:0'],
             'form.dateFrom' => ['required', 'string'],
         ], [], [
-            'form.category' => __('budget type'),
             'form.amount' => __('amount'),
             'form.dateFrom' => __('date from'),
         ]);
@@ -136,10 +127,9 @@ class HrmsBudgetSettingsEdit extends Page
             return;
         }
 
-        $category = $validated['form']['category'];
-        $label = $category === HrmsFyBudgetService::CATEGORY_HOUSE
-            ? __('House Requisition')
-            : __('Medical Reimbursement');
+        $category = static::budgetCategory();
+        $listClass = static::listPageClass();
+        $label = $listClass::categoryLabelFor($category);
 
         HrmsFyBudgetService::updateBudget(
             $budget,
@@ -154,7 +144,7 @@ class HrmsBudgetSettingsEdit extends Page
             'label' => $label,
         ]));
 
-        $this->redirect(HrmsBudgetSettings::getUrl());
+        $this->redirect($listClass::getUrl());
     }
 
     protected function parseFormDate(string $value): ?Carbon

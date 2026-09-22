@@ -368,9 +368,9 @@
                                 variant="ir"
                             />
                         @endif
-                    @endif
+                                    @endif
                 @endforeach
-            </div>
+                                </div>
         </section>
 
         <section class="ir-card">
@@ -395,10 +395,10 @@
                         <x-hrms.detail-field :label="$field['label']" variant="ir">
                             @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
                                 <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
-                            @else
+                                    @else
                                 {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
-                            @endif
-                        </x-hrms.detail-field>
+                                    @endif
+                                </x-hrms.detail-field>
                     @endif
                 @endforeach
             </div>
@@ -609,9 +609,9 @@
             :count-label="__(':count field(s)', ['count' => $personalFieldCount])"
             :open="false"
         >
-            <dl class="{{ $fieldGrid }}">
-                @foreach($personalFields as $field)
-                    @if(! array_key_exists('visible', $field) || $field['visible'])
+                <dl class="{{ $fieldGrid }}">
+                    @foreach($personalFields as $field)
+                        @if(! array_key_exists('visible', $field) || $field['visible'])
                         @php $fieldKey = $field['key'] ?? null; @endphp
                         @if($fieldKey === 'profile_photo')
                             <x-hrms.detail-field :label="$field['label']">
@@ -644,9 +644,9 @@
                                 :col-span="$field['colSpan'] ?? null"
                             />
                         @endif
-                    @endif
-                @endforeach
-            </dl>
+                        @endif
+                    @endforeach
+                </dl>
 
             <div class="mt-5 pt-4 border-t border-slate-100">
                 <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Family Tree') }}</h4>
@@ -656,7 +656,7 @@
                     :always-show="true"
                     :show-service-records="false"
                 />
-            </div>
+        </div>
         </x-hrms.collapsible-section>
 
         {{-- 2. Employment Details --}}
@@ -677,10 +677,10 @@
                             @else
                                 {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
                             @endif
-                        </x-hrms.detail-field>
-                    @endif
-                @endforeach
-            </dl>
+                    </x-hrms.detail-field>
+                @endif
+                        @endforeach
+                </dl>
         </x-hrms.collapsible-section>
 
         {{-- 3. Posting Details --}}
@@ -972,7 +972,7 @@
                             @else
                                 {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
                             @endif
-                        </x-hrms.detail-field>
+                </x-hrms.detail-field>
                     @endif
                 @endforeach
             </dl>
@@ -1099,7 +1099,7 @@
                 :always-show="true"
                 :show-service-records="false"
             />
-        </div>
+                </div>
 
         {{-- Medical Reimbursement --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">

@@ -11,29 +11,22 @@ use App\Models\HrmsFyBudget;
 use App\Support\Hrms;
 use App\Support\HrmsBudgetCalculator;
 use App\Support\HrmsFyBudgetService;
-use App\Support\HrmsRouting;
 use Filament\Pages\Page;
-use Filament\Panel;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 
-class HrmsBudgetSettings extends Page
+/**
+ * Shared list logic for category-scoped budget settings (Medical / House).
+ */
+abstract class HrmsBudgetSettings extends Page
 {
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
 
-    protected static ?string $title = 'Budget Settings';
-
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static string $routePath = HrmsRouting::PAGE_BUDGET_SETTINGS;
-
-    protected static ?string $slug = HrmsRouting::PAGE_BUDGET_SETTINGS;
-
     protected string $view = 'filament.pages.budget-settings';
-
-    public string $categoryFilter = 'all';
 
     public string $statusFilter = 'all';
 
@@ -51,9 +44,25 @@ class HrmsBudgetSettings extends Page
 
     public string $alertMessage = '';
 
-    public static function getSlug(?Panel $panel = null): string
+    abstract public static function budgetCategory(): string;
+
+    /**
+     * @return class-string<HrmsBudgetSettingsCreate>
+     */
+    abstract public static function createPageClass(): string;
+
+    /**
+     * @return class-string<HrmsBudgetSettingsEdit>
+     */
+    abstract public static function editPageClass(): string;
+
+    public static function categoryLabelFor(?string $category = null): string
     {
-        return HrmsRouting::PAGE_BUDGET_SETTINGS;
+        $cat = $category ?? static::budgetCategory();
+
+        return $cat === HrmsFyBudgetService::CATEGORY_HOUSE
+            ? __('House Requisition')
+            : __('Medical Reimbursement');
     }
 
     public static function canAccess(): bool
@@ -73,7 +82,7 @@ class HrmsBudgetSettings extends Page
 
     public function mount(): void
     {
-        HrmsFyBudgetService::syncAllActiveBudgets();
+        HrmsFyBudgetService::syncActiveForCategory(static::budgetCategory());
 
         if (session()->has('alertType') && session()->has('alertMessage')) {
             $this->alertType = (string) session('alertType');
@@ -100,19 +109,17 @@ class HrmsBudgetSettings extends Page
     public function getViewData(): array
     {
         $canCreate = Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update');
+        $label = static::categoryLabelFor();
+        $createClass = static::createPageClass();
 
         return [
-            'breadcrumbLabel' => __('Budget Settings'),
-            'listTitle' => __('Budget records'),
+            'breadcrumbLabel' => $label.' '.__('Budget'),
+            'listTitle' => __(':label budget records', ['label' => $label]),
             'dashboardUrl' => Dashboard::getUrl(),
             'createLabel' => __('Set budget'),
-            'createUrl' => $canCreate ? HrmsBudgetSettingsCreate::getUrl() : null,
+            'createUrl' => $canCreate ? $createClass::getUrl() : null,
             'canEditBudget' => $canCreate,
-            'categoryFilterOptions' => [
-                ['id' => 'all', 'name' => __('All types')],
-                ['id' => HrmsFyBudgetService::CATEGORY_MEDICAL, 'name' => __('Medical Reimbursement')],
-                ['id' => HrmsFyBudgetService::CATEGORY_HOUSE, 'name' => __('House Requisition')],
-            ],
+            'editPageClass' => static::editPageClass(),
             'statusFilterOptions' => [
                 ['id' => 'all', 'name' => __('All status')],
                 ['id' => 'active', 'name' => __('Active')],
@@ -127,14 +134,7 @@ class HrmsBudgetSettings extends Page
             return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
         }
 
-        $query = HrmsFyBudget::query();
-
-        if (in_array($this->categoryFilter, [
-            HrmsFyBudgetService::CATEGORY_MEDICAL,
-            HrmsFyBudgetService::CATEGORY_HOUSE,
-        ], true)) {
-            $query->where('category', $this->categoryFilter);
-        }
+        $query = HrmsFyBudget::query()->where('category', static::budgetCategory());
 
         if (Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
             if ($this->statusFilter === 'active') {
@@ -147,13 +147,12 @@ class HrmsBudgetSettings extends Page
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
-                $q->where('category', 'LIKE', $search)
-                    ->orWhere('fyKey', 'LIKE', $search);
+                $q->where('fyKey', 'LIKE', $search);
             });
         }
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
-        $sortable = ['category', 'budgetAllocatedForTheFy', 'effectiveFrom', 'fyKey', 'isActive', 'createdAt'];
+        $sortable = ['budgetAllocatedForTheFy', 'effectiveFrom', 'fyKey', 'isActive', 'createdAt'];
 
         if ($this->sortColumn && in_array($this->sortColumn, $sortable, true)) {
             if ($this->sortColumn === 'effectiveFrom' && ! Schema::hasColumn('hrms_fy_budgets', 'effectiveFrom')) {
@@ -214,11 +213,6 @@ class HrmsBudgetSettings extends Page
         }
     }
 
-    public function updatedCategoryFilter(): void
-    {
-        $this->page = 1;
-    }
-
     public function updatedStatusFilter(): void
     {
         $this->page = 1;
@@ -237,7 +231,6 @@ class HrmsBudgetSettings extends Page
     public function resetFilters(): void
     {
         $this->listSearch = '';
-        $this->categoryFilter = 'all';
         $this->statusFilter = 'all';
         $this->sortColumn = null;
         $this->sortDirection = null;
@@ -248,16 +241,13 @@ class HrmsBudgetSettings extends Page
     public function hasActiveListFilters(): bool
     {
         return filled($this->listSearch)
-            || ($this->categoryFilter !== '' && $this->categoryFilter !== 'all')
             || ($this->statusFilter !== '' && $this->statusFilter !== 'all')
             || filled($this->sortColumn);
     }
 
     public function categoryLabel(string $category): string
     {
-        return $category === HrmsFyBudgetService::CATEGORY_HOUSE
-            ? __('House Requisition')
-            : __('Medical Reimbursement');
+        return static::categoryLabelFor($category);
     }
 
     public function formatBudgetAmount(mixed $allocated, mixed $reappropriation = 0): string

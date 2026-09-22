@@ -24,6 +24,27 @@ final class HrmsEmployeeFileNumber
         return self::PREFIX.$serial.self::SUFFIX;
     }
 
+    public static function isStandardFormat(?string $value): bool
+    {
+        if ($value === null || $value === '') {
+            return false;
+        }
+
+        return preg_match('/^F\.NO 1-\d+\/2026-Admin$/', $value) === 1;
+    }
+
+    /**
+     * Keep an existing standard file number; otherwise allocate the next in series.
+     */
+    public static function ensureStandard(?string $current): string
+    {
+        if (self::isStandardFormat($current)) {
+            return (string) $current;
+        }
+
+        return self::next();
+    }
+
     /**
      * Next unique file number in the hard-coded Admin series.
      */

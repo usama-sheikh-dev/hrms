@@ -27,6 +27,7 @@ use App\Models\HrmsQualification;
 use App\Models\HrmsQuota;
 use App\Models\Province;
 use App\Services\Hrms\HrmsLeaveBalanceService;
+use App\Services\HrmsEmployeeFileNumber;
 use App\Support\HrmsAttendancePlacement;
 use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsDesignationPlacement;
@@ -254,9 +255,14 @@ class HrmsEssEmployeeDemoSeeder extends Seeder
         $joiningDate = now()->subYears(4)->startOfMonth()->toDateString();
         $dob = now()->subYears(32)->subDays(40)->toDateString();
 
+        $existing = HrmsEmployee::query()->where('employeeCode', self::EMPLOYEE_CODE)->first();
+        $empNumber = HrmsEmployeeFileNumber::ensureStandard(
+            filled($existing?->empNumber) ? (string) $existing->empNumber : null
+        );
+
         $attributes = [
             'employeeCode' => self::EMPLOYEE_CODE,
-            'empNumber' => 'NAV-ESSESS001',
+            'empNumber' => $empNumber,
             'fullName' => self::FULL_NAME,
             'fatherName' => 'Muhammad Hassan',
             'maritalStatus' => 'married',

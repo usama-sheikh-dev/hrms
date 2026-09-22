@@ -38,6 +38,8 @@ final class HrmsRouting
 
     public const RESOURCE_EMPLOYEES = 'employee';
 
+    public const RESOURCE_DEPUTATION_EMPLOYEES = 'deputation-employees';
+
     public const RESOURCE_ATTENDANCES = 'attendances';
 
     public const RESOURCE_LEAVE_REQUESTS = 'leave-management';
@@ -56,6 +58,18 @@ final class HrmsRouting
     public const PAGE_BUDGET_SETTINGS_CREATE = 'budget-settings/create';
 
     public const PAGE_BUDGET_SETTINGS_EDIT = 'budget-settings/{record}/edit';
+
+    public const PAGE_MEDICAL_BUDGET_SETTINGS = 'medical-budget-settings';
+
+    public const PAGE_MEDICAL_BUDGET_SETTINGS_CREATE = 'medical-budget-settings/create';
+
+    public const PAGE_MEDICAL_BUDGET_SETTINGS_EDIT = 'medical-budget-settings/{record}/edit';
+
+    public const PAGE_HOUSE_BUDGET_SETTINGS = 'house-budget-settings';
+
+    public const PAGE_HOUSE_BUDGET_SETTINGS_CREATE = 'house-budget-settings/create';
+
+    public const PAGE_HOUSE_BUDGET_SETTINGS_EDIT = 'house-budget-settings/{record}/edit';
 
     /** ESS (employee self-service) portal pages. */
     public const PAGE_MY_LEAVE_REQUESTS = 'leave-requests';
@@ -81,6 +95,8 @@ final class HrmsRouting
             'my-attendance' => self::PAGE_MY_ATTENDANCE,
             'hrms/knowledge' => self::PAGE_MY_KNOWLEDGE_HUB,
             'onboarding-checklist' => self::PAGE_ONBOARDING_CHECKLISTS,
+            'budget-settings' => self::PAGE_MEDICAL_BUDGET_SETTINGS,
+            'budget-settings/create' => self::PAGE_MEDICAL_BUDGET_SETTINGS_CREATE,
             'recruitment/pipeline' => self::RESOURCE_JOBS,
             'recruitment/schedule-interview' => self::RESOURCE_JOBS,
             'recruitment' => self::RESOURCE_JOBS,
@@ -145,6 +161,7 @@ final class HrmsRouting
             array_values(HrmsOrganogram::LEVEL_URL_SLUGS),
             [
                 self::RESOURCE_EMPLOYEES,
+                self::RESOURCE_DEPUTATION_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,
                 self::RESOURCE_EMPLOYEE_TYPES,
                 self::RESOURCE_PSDP_PROJECTS,
@@ -152,6 +169,8 @@ final class HrmsRouting
                 self::RESOURCE_QUOTAS,
                 self::RESOURCE_ACCOMMODATION_TYPES,
                 self::PAGE_BUDGET_SETTINGS,
+                self::PAGE_MEDICAL_BUDGET_SETTINGS,
+                self::PAGE_HOUSE_BUDGET_SETTINGS,
                 self::RESOURCE_ATTENDANCES,
                 self::RESOURCE_LEAVE_REQUESTS,
                 self::RESOURCE_JOBS,

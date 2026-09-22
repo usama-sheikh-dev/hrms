@@ -62,6 +62,9 @@ final class HrmsHospitalRegistrationFormService
                     'relationship' => HrmsEmployeeFamilyMember::relationshipLabel($member->relationship),
                 ];
             })
+            ->sortByDesc(static function (array $member): int {
+                return filled($member['age'] ?? null) ? (int) $member['age'] : -1;
+            })
             ->values()
             ->all();
 

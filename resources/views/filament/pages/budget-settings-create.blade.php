@@ -1,12 +1,11 @@
 {{-- Budget settings create — employee / quota create shell --}}
 @php
-    $listUrl = $listUrl ?? \App\Filament\Pages\HrmsBudgetSettings::getUrl();
+    $listUrl = $listUrl ?? '#';
     $sectionLabel = $sectionLabel ?? __('Budget Settings');
     $formId = 'hrms-budget-settings-create-form';
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
-            'category' => 'Type',
             'amount' => 'Amount',
             'dateFrom' => 'Date from',
         ];

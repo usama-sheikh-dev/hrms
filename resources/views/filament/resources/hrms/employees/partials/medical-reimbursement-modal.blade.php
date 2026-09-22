@@ -4,14 +4,9 @@
 
 @unless($inline ?? false)
     <div class="flex items-start justify-between gap-3 mb-4">
-        <div class="flex items-center gap-2 min-w-0">
-            <button type="button" class="ti-btn ti-btn-sm ti-btn-soft-secondary" wire:click="backToEmployeeMoreActionsPicker" title="{{ __('Back') }}">
-                <i class="ri-arrow-left-line"></i>
-            </button>
-            <div class="min-w-0">
-                <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Medical Reimbursement') }}</h3>
-                <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
-            </div>
+        <div class="min-w-0">
+            <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Medical Reimbursement') }}</h3>
+            <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
         </div>
         <button
             type="button"
@@ -55,7 +50,9 @@
 
 <div class="flex justify-end gap-2">
     @unless($inline ?? false)
-        <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+        <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal">
+            <i class="ri-close-line me-1"></i>{{ __('Cancel') }}
+        </button>
     @endunless
     <x-reusable-livewire-save-button
         wireTarget="saveMedicalReimbursementAction"

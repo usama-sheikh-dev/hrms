@@ -24,7 +24,7 @@
         margin-top: 4.25rem !important;
         padding-top: 0 !important;
     }
-
+    
     /* Header title must clear fixed sidebar (registration_sys uses ps-60 / 15rem) */
     @media (min-width: 992px) {
         html[data-nav-layout="vertical"] .page .app-header,

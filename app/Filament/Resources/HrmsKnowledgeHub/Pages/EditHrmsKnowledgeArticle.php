@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsKnowledgeHub\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsKnowledgeHub\Concerns\ManagesHrmsKnowledgeArticleFiles;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
+use App\Models\HrmsKnowledgeArticle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -13,10 +15,13 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Validation\Rule;
+use Livewire\WithFileUploads;
 
 class EditHrmsKnowledgeArticle extends EditRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsKnowledgeArticleFiles;
+    use WithFileUploads;
 
     protected static string $resource = HrmsKnowledgeHubResource::class;
 
@@ -33,12 +38,16 @@ class EditHrmsKnowledgeArticle extends EditRecord
     {
         parent::mount($record);
 
+        $this->record->loadMissing('files');
+
         $this->data['category'] = (string) ($this->record->category ?? '');
         $this->data['title'] = (string) ($this->record->title ?? '');
         $this->data['summary'] = (string) ($this->record->summary ?? '');
         $this->data['body'] = (string) ($this->record->body ?? '');
         $this->data['status'] = (string) ($this->record->status ?? 'draft');
         $this->data['sortOrder'] = (int) ($this->record->sortOrder ?? 0);
+        $this->removedKnowledgeFileIds = [];
+        $this->clearKnowledgeFileUploads();
     }
 
     public function form(Schema $schema): Schema
@@ -74,6 +83,16 @@ class EditHrmsKnowledgeArticle extends EditRecord
             'data.status' => ['required', Rule::in(['draft', 'published'])],
             'data.sortOrder' => ['nullable', 'integer', 'min:0'],
         ]);
+
+        $this->validateKnowledgeFiles();
+    }
+
+    protected function afterSave(): void
+    {
+        /** @var HrmsKnowledgeArticle $article */
+        $article = $this->record;
+        $this->persistKnowledgeArticleFiles($article);
+        $this->record->load('files');
     }
 
     /**

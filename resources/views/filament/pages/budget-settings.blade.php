@@ -1,8 +1,9 @@
-{{-- Budget Settings list — same UI as deputy-directors --}}
+{{-- Budget Settings list — category-scoped (Medical / House) --}}
 @php
-    $filterWireTarget = 'listSearch,categoryFilter,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $filterWireTarget = 'listSearch,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
     $hasActiveFilters = $this->hasActiveListFilters();
     $budgetsPaginator = $this->getTableRecords();
+    $editPageClass = $editPageClass ?? \App\Filament\Pages\HrmsMedicalBudgetSettingsEdit::class;
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-budget-settings'], $this->getPageClasses()))>
@@ -41,18 +42,6 @@
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
                                 <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                     <x-reusable-dropdown
-                                        :options="$categoryFilterOptions"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="categoryFilter"
-                                        placeholder="{{ __('All types') }}"
-                                        searchPlaceholder="{{ __('Search type...') }}"
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                    <x-reusable-dropdown
                                         :options="$statusFilterOptions"
                                         valueField="id"
                                         displayField="name"
@@ -68,7 +57,7 @@
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="{{ __('Search type or FY...') }}"
+                                        placeholder="{{ __('Search FY...') }}"
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
@@ -90,18 +79,6 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('category')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Type') }}</span>
-                                                    @if ($this->getSortDirection('category') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('category') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             <th class="text-end text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('budgetAllocatedForTheFy')">
                                                 <div class="flex items-center justify-start gap-2">
                                                     <span>{{ __('Amount') }}</span>
@@ -177,16 +154,6 @@
                                                 wire:key="fy-budget-{{ $budget->id }}"
                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
-                                                <td class="text-start">
-                                                    <div class="flex items-center gap-2">
-                                                        @if ($budget->category === 'house')
-                                                            <i class="ri-home-4-line text-primary"></i>
-                                                        @else
-                                                            <i class="ri-heart-pulse-line text-danger"></i>
-                                                        @endif
-                                                        <span>{{ $this->categoryLabel((string) $budget->category) }}</span>
-                                                    </div>
-                                                </td>
                                                 <td class="tabular-nums">
                                                     {{ $this->formatBudgetAmount($budget->budgetAllocatedForTheFy, $budget->reappropriation) }}
                                                 </td>
@@ -209,7 +176,7 @@
                                                 @if (! empty($canEditBudget))
                                                     <td class="text-start" onclick="event.stopPropagation()">
                                                         @php
-                                                            $editUrl = \App\Filament\Pages\HrmsBudgetSettingsEdit::getUrl(['record' => $budget->id]);
+                                                            $editUrl = $editPageClass::getUrl(['record' => $budget->id]);
                                                         @endphp
                                                         <div
                                                             class="hs-dropdown ti-dropdown"
@@ -240,7 +207,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="{{ ! empty($canEditBudget) ? 7 : 6 }}" class="text-center py-4">
+                                                <td colspan="{{ ! empty($canEditBudget) ? 6 : 5 }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No budget records yet.') }}</p>
                                                 </td>
                                             </tr>

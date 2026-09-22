@@ -11,6 +11,7 @@ use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
+use App\Services\HrmsEmployeeFileNumber;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsDesignationPlacement;
 use App\Support\HrmsEmployeeAppointmentPeriodWriter;
@@ -70,6 +71,10 @@ class CreateHrmsEmployee extends CreateRecord
         $this->data['maritalStatus'] = $this->data['maritalStatus'] ?? null;
         $this->data['status'] = $this->data['status'] ?? 'active';
         $this->data['officeScope'] = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+
+        if (blank($this->data['empNumber'] ?? null)) {
+            $this->data['empNumber'] = HrmsEmployeeFileNumber::next();
+        }
 
         if (HrmsEmployeeForm::isContractEmploymentType($this->data['employeeTypeId'] ?? null)) {
             if (HrmsEmployeeForm::isContractSpps($this->data['employeeTypeId'] ?? null)) {
@@ -221,6 +226,11 @@ class CreateHrmsEmployee extends CreateRecord
         if (HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))) {
             $set('resourcePersonTermDays', 89);
             HrmsEmployeeForm::syncFixedTermDates($set, $get);
+        }
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))) {
+            $this->dispatch('hrms-flatpickr-refresh');
         }
     }
 
@@ -425,6 +435,13 @@ class CreateHrmsEmployee extends CreateRecord
         HrmsEmployeeForm::syncDeputationDates($set, $get);
         HrmsEmployeeForm::syncContractDates($set, $get);
         HrmsEmployeeForm::syncFixedTermDates($set, $get);
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
+            $this->dispatch('hrms-flatpickr-refresh');
+        }
     }
 
     public function updatedDataInitialDeputationPeriodYears(): void
@@ -662,6 +679,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         $rules = [
             'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
+            'data.empNumber' => ['required', 'string', 'max:50', Rule::unique('hrms_employees', 'empNumber')],
             'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
             'data.email' => ['required', 'email', 'max:150', Rule::unique('hrms_employees', 'email')],
             'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
@@ -884,6 +902,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         $fields = [
             'fullName' => 'Full Name',
+            'empNumber' => 'File Number',
             'maritalStatus' => 'Marital status',
             'email' => 'Email Address (Personal)',
             'phone' => 'Mobile Number',
