@@ -1,4 +1,6 @@
 ﻿@php
+    use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+    use App\Models\HrmsEmployee;
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
 
@@ -22,6 +24,11 @@
         $postingProjectOptions = $modal === 'posting' && $postingUsesProject ? $this->postingProjectOptions() : [];
         $postingAllowsTimeScale = $modal === 'posting' && $this->postingSelectedDesignationAllowsTimeScale();
     }
+
+    $actionEmployeeTypeId = filled($this->actionEmployeeId)
+        ? HrmsEmployee::query()->whereKey($this->actionEmployeeId)->value('employeeTypeId')
+        : null;
+    $deputationAvailableForRegular = HrmsEmployeeForm::isRegularEmploymentType($actionEmployeeTypeId);
 
     $moreActions = [
         [
@@ -78,7 +85,7 @@
             'description' => __('Record deputation periods and extensions.'),
             'icon' => 'ri-exchange-line',
             'iconClass' => 'text-violet-600 bg-violet-50',
-            'available' => true,
+            'available' => $deputationAvailableForRegular,
         ],
         [
             'key' => 'education',

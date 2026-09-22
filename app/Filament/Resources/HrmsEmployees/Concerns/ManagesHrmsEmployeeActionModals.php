@@ -209,7 +209,9 @@ trait ManagesHrmsEmployeeActionModals
             'posting' => $this->initializePostingForm(),
             'disciplinary' => $this->initializeDisciplinaryForm(),
             'transfer' => $this->initializeTransferForm(),
-            'deputation' => $this->initializeDeputationForm(),
+            'deputation' => $this->actionEmployeeIsRegular()
+                ? $this->initializeDeputationForm()
+                : $this->setEmployeeActionAlert('error', __('Deputation actions are only available for Regular employees.')),
             'education_training' => $this->initializeTrainingForm(),
             'education' => $this->initializeEducationForm(),
             'house_requisition' => HrmsAdPortalAccess::canManageHouseRequisition()
@@ -3441,6 +3443,12 @@ trait ManagesHrmsEmployeeActionModals
             ->with(['designation', 'deputations.deputationAgainstDesignation'])
             ->find($this->actionEmployeeId);
 
+        if (! $employee || ! HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)) {
+            $this->setEmployeeActionAlert('error', __('Deputation actions are only available for Regular employees.'));
+
+            return;
+        }
+
         $latest = $this->shouldPrefillActionFormsFromExistingRecords()
             ? $employee?->deputations?->sortByDesc('id')->first()
             : null;
@@ -3659,6 +3667,12 @@ trait ManagesHrmsEmployeeActionModals
         $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
         if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
             $this->setEmployeeActionAlert('error', __('You do not have permission to record deputation actions.'));
+
+            return;
+        }
+
+        if (! HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)) {
+            $this->setEmployeeActionAlert('error', __('Deputation actions are only available for Regular employees.'));
 
             return;
         }
@@ -4366,6 +4380,17 @@ trait ManagesHrmsEmployeeActionModals
         $this->actionEmployeeLabel = trim($employee->full_name.($employee->employeeCode ? ' · '.$employee->employeeCode : ''));
 
         return true;
+    }
+
+    protected function actionEmployeeIsRegular(): bool
+    {
+        if ($this->actionEmployeeId === null) {
+            return false;
+        }
+
+        $typeId = HrmsEmployee::query()->whereKey($this->actionEmployeeId)->value('employeeTypeId');
+
+        return HrmsEmployeeForm::isRegularEmploymentType($typeId);
     }
 
     /**
