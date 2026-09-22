@@ -8,7 +8,9 @@ use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
 use App\Models\HrmsDeputation;
+use App\Models\HrmsDesignation;
 use App\Support\HrmsEmployeeTypeCatalog;
+use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -23,6 +25,8 @@ class ListHrmsDeputations extends ListRecords
     protected string $view = 'filament.resources.hrms.deputations.list-hrms-deputations';
 
     public string $listSearch = '';
+
+    public string $designationFilter = '';
 
     public ?string $sortColumn = null;
 
@@ -62,6 +66,49 @@ class ListHrmsDeputations extends ListRecords
         $this->alertType = '';
     }
 
+    /**
+     * @return array<int, array{id: string, name: string}>
+     */
+    public function designationFilterOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All Designations')]];
+        $seenNames = [];
+
+        foreach (HrmsDesignation::query()
+            ->active()
+            ->withNonEmptyName()
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']) as $designation) {
+            $name = trim((string) $designation->name);
+            if ($name === '') {
+                continue;
+            }
+
+            if (HrmsNavttcRoleLevels::excludeFromDesignationFilter($name)) {
+                continue;
+            }
+
+            $label = trim(HrmsNavttcRoleLevels::designationDisplayName($designation));
+            if ($label === '') {
+                continue;
+            }
+
+            $nameKey = mb_strtolower($label);
+            if (isset($seenNames[$nameKey])) {
+                continue;
+            }
+            $seenNames[$nameKey] = true;
+
+            $options[] = [
+                'id' => (string) $designation->id,
+                'name' => $label,
+            ];
+        }
+
+        return $options;
+    }
+
     protected function scopedDeputationQuery()
     {
         $query = HrmsDeputation::query()
@@ -70,6 +117,29 @@ class ListHrmsDeputations extends ListRecords
             ->whereHas('employee.employeeType', function ($q): void {
                 $q->where('code', HrmsEmployeeTypeCatalog::CODE_REGULAR);
             });
+
+        if ($this->designationFilter !== '') {
+            $selected = HrmsDesignation::query()->find((int) $this->designationFilter);
+            if ($selected) {
+                $matchingIds = HrmsDesignation::query()
+                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim((string) $selected->name))])
+                    ->pluck('id')
+                    ->map(fn ($id): int => (int) $id)
+                    ->all();
+
+                $query->whereHas('employee', function ($eq) use ($matchingIds, $selected): void {
+                    $eq->whereIn(
+                        'designationId',
+                        $matchingIds !== [] ? $matchingIds : [(int) $selected->id],
+                    );
+                });
+            } else {
+                $query->whereHas(
+                    'employee',
+                    fn ($eq) => $eq->where('designationId', (int) $this->designationFilter),
+                );
+            }
+        }
 
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
@@ -166,6 +236,11 @@ class ListHrmsDeputations extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedDesignationFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -175,6 +250,7 @@ class ListHrmsDeputations extends ListRecords
     {
         $this->listSearch = '';
         $this->tableSearch = '';
+        $this->designationFilter = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
@@ -206,6 +282,7 @@ class ListHrmsDeputations extends ListRecords
         return [
             'breadcrumbLabel' => __('Deputation'),
             'boxTitle' => HrmsOrganogram::listBoxTitle(__('Deputation')),
+            'designationOptions' => $this->designationFilterOptions(),
         ];
     }
 }

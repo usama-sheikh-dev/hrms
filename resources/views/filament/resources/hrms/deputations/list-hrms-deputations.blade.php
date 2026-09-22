@@ -2,8 +2,11 @@
     use App\Filament\Resources\HrmsDeputations\Pages\ListHrmsDeputations;
 
     $deputationsPaginator = $this->getTableRecords();
-    $hasActiveFilters = filled($this->listSearch) || filled($this->sortColumn);
-    $loadingTargets = 'listSearch,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $hasActiveFilters = filled($this->listSearch)
+        || filled($this->designationFilter)
+        || filled($this->sortColumn);
+    $loadingTargets = 'listSearch,designationFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $designationOptions = $designationOptions ?? $this->designationFilterOptions();
 @endphp
 
 <div>
@@ -33,6 +36,18 @@
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$designationOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="designationFilter"
+                                        placeholder="{{ __('All Designations') }}"
+                                        searchPlaceholder="{{ __('Search designations...') }}"
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
                                 <div class="relative w-full max-w-[300px] sm:w-[300px]">
                                     <input
                                         type="search"
@@ -60,7 +75,6 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 whitespace-nowrap">{{ __('Sr. #') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Name') }}</span>
@@ -140,17 +154,18 @@
                                         wire:loading.class="opacity-50"
                                         wire:target="{{ $loadingTargets }}"
                                     >
-                                        @forelse ($deputationsPaginator as $index => $row)
+                                        @forelse ($deputationsPaginator as $row)
                                             @php
                                                 $empName = $row->employee?->full_name ?? '';
                                                 $expiryDate = $row->dateOfExpiryOfDeputation ?: $row->dateOfCompletionOfDeputation;
-                                                $sr = ($deputationsPaginator->currentPage() - 1) * $deputationsPaginator->perPage() + $index + 1;
+                                                $borrowing = filled($row->borrowingDepartment)
+                                                    ? $row->borrowingDepartment
+                                                    : ($row->parentOffice ?? '');
                                             @endphp
                                             <tr
                                                 wire:key="hrms-deputation-row-{{ $row->id }}"
                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
-                                                <td class="align-middle tabular-nums">{{ $sr }}</td>
                                                 <td class="font-medium align-middle">
                                                     <div>{{ $empName !== '' ? $empName : '—' }}</div>
                                                     @if (filled($row->employee?->employeeCode))
@@ -161,11 +176,11 @@
                                                 <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->dateOfJoiningInNavttc) }}</td>
                                                 <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($expiryDate) }}</td>
                                                 <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->extendedWithEffectFrom) }}</td>
-                                                <td class="align-middle">{{ filled($row->borrowingDepartment) ? $row->borrowingDepartment : '—' }}</td>
+                                                <td class="align-middle">{{ filled($borrowing) ? $borrowing : '—' }}</td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="7" class="px-4 py-10 text-center text-slate-500">
+                                                <td colspan="6" class="px-4 py-10 text-center text-slate-500">
                                                     {{ __('No deputed employees found.') }}
                                                 </td>
                                             </tr>

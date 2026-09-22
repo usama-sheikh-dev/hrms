@@ -35,6 +35,7 @@ use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeEmploymentTypeChange;
 use App\Support\HrmsEmployeeAppointmentPeriodWriter;
 use App\Support\HrmsEmployeeOrgPlacement;
+use App\Support\HrmsEmployeeReportFilterCatalog;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsDesignationPlacement;
 use App\Support\HrmsEmployeeTypeTerms;
@@ -3440,7 +3441,18 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeDeputationForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['designation', 'deputations.deputationAgainstDesignation'])
+            ->with([
+                'designation',
+                'deputations.deputationAgainstDesignation',
+                'orgHead',
+                'orgRegionalOffice',
+                'orgSubOffice',
+                'orgWing',
+                'orgSection',
+                'orgSubSection1',
+                'orgSubSection2',
+                'postings' => fn ($q) => $q->orderByDesc('id')->limit(1),
+            ])
             ->find($this->actionEmployeeId);
 
         if (! $employee || ! HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)) {
@@ -3450,75 +3462,102 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $latest = $this->shouldPrefillActionFormsFromExistingRecords()
-            ? $employee?->deputations?->sortByDesc('id')->first()
+            ? $employee->deputations->sortByDesc('id')->first()
             : null;
 
         $designationId = $latest?->deputationAgainstDesignationId
-            ?: ($employee?->designationId ? (string) $employee->designationId : '');
+            ?: ($employee->designationId ? (string) $employee->designationId : '');
         $designationId = (string) ($designationId ?: '');
 
-        $payScale = HrmsPayScaleGrades::normalize(
-            (string) ($latest?->payScaleInNavttc
-                ?: $employee?->payScaleGrade
-                ?: $employee?->designation?->payScaleGrade
-                ?: '')
+        $currentPayScale = HrmsPayScaleGrades::normalize(
+            (string) ($employee->payScaleGrade ?: $employee->designation?->payScaleGrade ?: '')
         ) ?? '';
 
+        $payScaleInNavttc = HrmsPayScaleGrades::normalize(
+            (string) ($latest?->payScaleInNavttc ?: $currentPayScale)
+        ) ?? '';
+
+        $parentOfficePayScale = (string) (
+            $latest?->parentOfficePayScale
+            ?: $currentPayScale
+        );
+
+        $designationName = trim((string) ($employee->designation?->name ?? ''));
+        $parentOfficeDesignation = (string) (
+            $latest?->parentOfficeDesignation
+            ?: $employee->previousDesignationWithBps
+            ?: (
+                $designationName !== ''
+                    ? ($currentPayScale !== '' ? $designationName.' ('.$currentPayScale.')' : $designationName)
+                    : ''
+            )
+        );
+
+        $latestPostingPlace = trim((string) ($employee->postings->first()?->placeOfPosting ?? ''));
+        $parentOffice = (string) (
+            $latest?->parentOffice
+            ?: $employee->previousDepartmentName
+            ?: ($latestPostingPlace !== '' ? $latestPostingPlace : null)
+            ?: HrmsEmployeeReportFilterCatalog::officePathLabel($employee)
+        );
+
+        $govtEntryDate = $latest?->dateOfEntryIntoGovtService
+            ?? $employee->governmentServiceEntryDate
+            ?? $employee->joiningDate;
+
         $this->deputationForm = [
-            'parentOffice' => (string) ($latest?->parentOffice ?: $employee?->previousDepartmentName ?: ''),
+            'parentOffice' => $parentOffice,
             'borrowingDepartment' => (string) ($latest?->borrowingDepartment ?: ''),
-            'parentOfficeDesignation' => (string) ($latest?->parentOfficeDesignation ?: $employee?->previousDesignationWithBps ?: ''),
-            'parentOfficePayScale' => (string) ($latest?->parentOfficePayScale ?: ''),
+            'parentOfficeDesignation' => $parentOfficeDesignation,
+            'parentOfficePayScale' => $parentOfficePayScale,
             'occupationalGroupCtp' => (string) ($latest?->occupationalGroupCtp ?: ''),
-            'dateOfEntryIntoGovtService' => $this->formatPostingDateForForm(
-                $latest?->dateOfEntryIntoGovtService ?? $employee?->governmentServiceEntryDate
-            ),
+            'dateOfEntryIntoGovtService' => $this->formatPostingDateForForm($govtEntryDate),
             'dateOfSuperannuation' => $this->formatPostingDateForForm(
-                HrmsEmployeeTypeTerms::serviceRetirementDate($employee?->dateOfBirth)
+                HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth)
                     ?? $latest?->dateOfSuperannuation
-                    ?? $employee?->dateOfRetirement
+                    ?? $employee->dateOfRetirement
             ),
             'initialDeputationPeriodYears' => (string) (
                 $latest?->initialDeputationPeriodYears
-                ?: $employee?->initialDeputationPeriodYears
+                ?: $employee->initialDeputationPeriodYears
                 ?: '3'
             ),
             'dateOfJoiningInNavttc' => $this->formatPostingDateForForm(
-                $latest?->dateOfJoiningInNavttc ?? $employee?->joiningDate
+                $latest?->dateOfJoiningInNavttc ?? $employee->joiningDate
             ),
             'dateOfCompletionOfDeputation' => $this->formatPostingDateForForm(
-                $latest?->dateOfCompletionOfDeputation ?? $employee?->deputationCompletionDate
+                $latest?->dateOfCompletionOfDeputation ?? $employee->deputationCompletionDate
             ),
             'deputationAgainstDesignationId' => $designationId,
-            'payScaleInNavttc' => $payScale,
+            'payScaleInNavttc' => $payScaleInNavttc,
             'firstTimePostingInNavttc' => (string) (
                 $latest?->firstTimePostingInNavttc
-                ?: $employee?->firstTimePostingInNavttc
+                ?: $employee->firstTimePostingInNavttc
                 ?: 'yes'
             ),
             'deputationTermNumber' => (string) (
                 $latest?->deputationTermNumber
-                ?: $employee?->deputationTermNumber
+                ?: $employee->deputationTermNumber
                 ?: ''
             ),
             'deputationFileNo' => (string) (
                 $latest?->deputationFileNo
-                ?: $employee?->deputationFileNo
+                ?: $employee->deputationFileNo
                 ?: ''
             ),
             'extensionFurtherPeriodYears' => filled($latest?->extensionFurtherPeriodYears)
                 ? (string) $latest->extensionFurtherPeriodYears
-                : (filled($employee?->deputationExtensionYears)
+                : (filled($employee->deputationExtensionYears)
                     ? (string) $employee->deputationExtensionYears
                     : ''),
             'extendedWithEffectFrom' => $this->formatPostingDateForForm(
                 $latest?->extendedWithEffectFrom
-                    ?? $employee?->deputationExtendedFrom
+                    ?? $employee->deputationExtendedFrom
                     ?? null
             ),
             'dateOfExpiryOfDeputation' => $this->formatPostingDateForForm(
                 $latest?->dateOfExpiryOfDeputation
-                    ?? $employee?->deputationExpiryDate
+                    ?? $employee->deputationExpiryDate
                     ?? null
             ),
         ];
@@ -3778,7 +3817,7 @@ trait ManagesHrmsEmployeeActionModals
         HrmsDeputation::query()->create([
             'employeeId' => (int) $employee->getKey(),
             'parentOffice' => $form['parentOffice'],
-            'borrowingDepartment' => $form['borrowingDepartment'],
+            'borrowingDepartment' => trim((string) ($form['borrowingDepartment'] ?? $this->deputationForm['borrowingDepartment'] ?? '')) ?: null,
             'parentOfficeDesignation' => $form['parentOfficeDesignation'],
             'parentOfficePayScale' => $form['parentOfficePayScale'] ?: null,
             'occupationalGroupCtp' => $form['occupationalGroupCtp'] ?: null,
