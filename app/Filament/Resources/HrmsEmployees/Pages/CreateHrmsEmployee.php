@@ -21,11 +21,9 @@ use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsEmployeePersonalInfoRules;
-use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsValidationAttributes;
-use App\Support\HrmsSeatCapacityService;
 use App\Support\NavttcHqHierarchy;
 use App\Support\NavttcHqHierarchyMapper;
 use Filament\Notifications\Notification;
@@ -314,8 +312,9 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        // Custom Blade binds to $this->data; merge so create still works without Filament field components.
-        $data = array_merge($this->data ?? [], $data);
+        // Custom Blade binds to $this->data; prefer Livewire-bound fields over Filament dehydrated state
+        // so org placement IDs (orgWingId / orgSectionId / …) are not dropped on create.
+        $data = array_merge($data, $this->data ?? []);
 
         unset($data['pendingDocuments']);
 
@@ -572,127 +571,8 @@ class CreateHrmsEmployee extends CreateRecord
 
         $this->validate($rules);
 
-        $roleCode = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-            $this->data['roleLevelCode'] ?? $this->createOrgRoleLevelCode()
-        );
-        $this->data['roleLevelCode'] = $roleCode;
-
-        if (! filled($roleCode)) {
-            return;
-        }
-
-        if (! filled($this->data['officeScope'] ?? null)) {
-            $this->data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
-        }
-
-        $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
-
-        if (HrmsOfficeScope::isAdminPool(is_string($officeScope) ? $officeScope : null)) {
-            return;
-        }
-
-        if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
-            $hasOrgIds = filled($this->data['orgWingId'] ?? null)
-                || filled($this->data['orgSectionId'] ?? null)
-                || filled($this->data['orgSubSection1Id'] ?? null)
-                || filled($this->data['orgSubSection2Id'] ?? null);
-
-            if ($hasOrgIds || ! filled($this->data['navttcWing'] ?? null)) {
-                $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
-                    [
-                        'orgHeadId' => HrmsOrganogram::headUnitId(),
-                        'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
-                        'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
-                        'orgWingId' => $this->data['orgWingId'] ?? null,
-                        'orgSectionId' => $this->data['orgSectionId'] ?? null,
-                        'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-                        'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
-                    ],
-                    $roleCode,
-                    is_string($officeScope) ? $officeScope : null,
-                );
-
-                if ($message) {
-                    $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleCode);
-                    $errorField = $targetLevel
-                        ? (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel] ?? 'orgSubSection2Id')
-                        : 'orgSubSection2Id';
-                    $this->addError('data.'.$errorField, $message);
-                    $this->halt();
-                }
-
-                [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData([
-                    'roleLevelCode' => $roleCode,
-                    'officeScope' => $officeScope,
-                    'orgWingId' => $this->data['orgWingId'] ?? null,
-                    'orgSectionId' => $this->data['orgSectionId'] ?? null,
-                    'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-                    'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
-                ]);
-
-                if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId)) {
-                    $this->addError(
-                        'data.'.(HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$capLevel] ?? 'orgSubSection2Id'),
-                        'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.'
-                    );
-                    $this->halt();
-                }
-
-                return;
-            }
-
-            if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
-                $message = NavttcHqHierarchy::validateSelection(
-                    $roleCode,
-                    $this->data['navttcWing'] ?? null,
-                    $this->data['navttcDirector'] ?? null,
-                    $this->data['navttcDd'] ?? null,
-                    $this->data['navttcAdPost'] ?? null,
-                );
-
-                if ($message) {
-                    $this->addError('data.navttcAdPost', $message);
-                    $this->halt();
-                }
-
-                [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
-
-                if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId)) {
-                    $this->addError('data.navttcAdPost', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
-                    $this->halt();
-                }
-            }
-
-            return;
-        }
-
-        if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
-            $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
-                [
-                    'orgHeadId' => HrmsOrganogram::headUnitId(),
-                    'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
-                    'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
-                    'orgWingId' => $this->data['orgWingId'] ?? null,
-                    'orgSectionId' => $this->data['orgSectionId'] ?? null,
-                    'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-                    'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
-                ],
-                $roleCode,
-                is_string($officeScope) ? $officeScope : null,
-            );
-
-            if ($message) {
-                $this->addError('data.orgSubSection2Id', $message);
-                $this->halt();
-            }
-
-            [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData($this->data);
-
-            if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId)) {
-                $this->addError('data.orgSubSection2Id', 'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.');
-                $this->halt();
-            }
-        }
+        // Require complete org placement and reject full seats (shared with Edit employment save).
+        $this->assertOrgPlacementValidForSave();
     }
 
     protected function getRedirectUrl(): string

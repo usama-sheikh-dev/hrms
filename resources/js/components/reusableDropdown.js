@@ -900,7 +900,29 @@ window.reusableDropdown = function reusableDropdown(config) {
                 writeAlpineModel(this, this.alpineModel, this.selectedValue);
             }
 
-            if (hiddenInput) {
+            const wire = safeLivewireComponent(this);
+
+            // Reactive org-cascade selects often live inside wire:ignore. The hidden
+            // wire:model.live input event alone can fail to update Livewire there, which
+            // left seats looking vacant after save. Prefer $wire.set so placement IDs persist.
+            if (this.wireModel && wire && this.reactive) {
+                try {
+                    if (typeof wire.set === 'function') {
+                        wire.set(this.wireModel, this.selectedValue);
+                    } else if (hiddenInput) {
+                        hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                } catch (_) {
+                    if (hiddenInput) {
+                        hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                }
+                // #region agent log
+                if (String(this.wireModel || '').includes('orgSubSection1Id') || String(this.wireModel || '').includes('orgSectionId') || String(this.wireModel || '').includes('orgWingId')) {
+                    fetch('http://127.0.0.1:7482/ingest/d38916f9-3547-4c47-8602-41e419be2f33',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'3dfed5'},body:JSON.stringify({sessionId:'3dfed5',hypothesisId:'A,E',location:'reusableDropdown.js:selectOption',message:'org cascade option selected',data:{wireModel:this.wireModel,selectedValue:this.selectedValue,selectedTitle:this.selectedTitle,usedWireSet:typeof wire?.set==='function'},timestamp:Date.now()})}).catch(()=>{});
+                }
+                // #endregion
+            } else if (hiddenInput) {
                 hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
                 if (!this.reactive) {
                     // Deferred / non-live: also fire change so wire:model.defer / blur picks up.
@@ -909,12 +931,8 @@ window.reusableDropdown = function reusableDropdown(config) {
             }
 
             // Do not wire.set here for deferred selects — that remorphs the page and wipes
-            // in-progress text inputs (passport, place of birth, etc.). Reactive selects rely
-            // on wire:model.live + the input event above.
-            const wire = safeLivewireComponent(this);
-            if (this.wireModel && wire && this.reactive) {
-                // Input event already notified Livewire via wire:model.live.
-            } else if (this.wireModel && wire && this.deferred) {
+            // in-progress text inputs (passport, place of birth, etc.).
+            if (this.wireModel && wire && this.deferred) {
                 try {
                     if (typeof wire.set === 'function') {
                         wire.set(this.wireModel, this.selectedValue);

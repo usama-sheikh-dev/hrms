@@ -60,7 +60,7 @@
 
     @if($this->createOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
         <div
-            wire:key="create-wing-{{ $createScope }}-{{ $roId }}-{{ $soId }}-{{ $designationId }}"
+            wire:key="create-wing-{{ $createScope }}-{{ $roId }}-{{ $soId }}-{{ $designationId }}-{{ $this->createOrgOptionsKey(HrmsOrganogram::LEVEL_WING) }}"
             class="{{ $twoCol }} relative"
             wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
             wire:target="data.officeScope, data.orgRegionalOfficeId, data.orgSubOfficeId, data.designationId"
@@ -84,7 +84,7 @@
 
     @if($this->createOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
         <div
-            wire:key="create-section-{{ $wingId }}-{{ $designationId }}"
+            wire:key="create-section-{{ $wingId }}-{{ $designationId }}-{{ $this->createOrgOptionsKey(HrmsOrganogram::LEVEL_SECTION) }}"
             class="{{ $twoCol }} relative"
             wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
             wire:target="data.orgWingId, data.designationId"
@@ -108,7 +108,7 @@
 
     @if($this->createOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
         <div
-            wire:key="create-ss1-{{ $sectionId }}-{{ $designationId }}"
+            wire:key="create-ss1-{{ $sectionId }}-{{ $designationId }}-{{ $this->createOrgOptionsKey(HrmsOrganogram::LEVEL_SUB_SECTION_1) }}"
             class="{{ $twoCol }} relative"
             wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
             wire:target="data.orgSectionId, data.designationId"
@@ -132,7 +132,7 @@
 
     @if($this->createOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
         <div
-            wire:key="create-ss2-{{ $ss1Id }}-{{ $designationId }}"
+            wire:key="create-ss2-{{ $ss1Id }}-{{ $designationId }}-{{ $this->createOrgOptionsKey(HrmsOrganogram::LEVEL_SUB_SECTION_2) }}"
             class="{{ $twoCol }} relative"
             wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
             wire:target="data.orgSubSection1Id, data.designationId"

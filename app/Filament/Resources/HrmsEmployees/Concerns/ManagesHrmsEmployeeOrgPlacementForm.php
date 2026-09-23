@@ -98,6 +98,14 @@ trait ManagesHrmsEmployeeOrgPlacementForm
         return $options;
     }
 
+    /**
+     * Fingerprint of vacant-seat options so wire:ignore dropdowns remount when capacity changes.
+     */
+    public function createOrgOptionsKey(string $level): string
+    {
+        return md5((string) json_encode($this->createOrgOptions($level)));
+    }
+
     protected function orgPlacementExcludeEmployeeId(): ?int
     {
         return null;
