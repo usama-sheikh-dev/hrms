@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
+use App\Models\HrmsEmployeePosting;
 use App\Models\HrmsEmployeeTransfer;
 
 final class HrmsEmployeeTransferPlacement
@@ -89,7 +90,7 @@ final class HrmsEmployeeTransferPlacement
         $state['fromDesignationId'] = filled($designationId) ? (string) $designationId : '';
         $state['fromOfficeScope'] = filled($current?->officeScope)
             ? (string) $current->officeScope
-            : self::inferOfficeScope($employee);
+            : self::inferOfficeScope($employee, $current);
         $state['orderDate'] = now()->format('Y-m-d');
 
         if (! filled($state['fromOrgHeadId'] ?? null)) {
@@ -329,13 +330,13 @@ final class HrmsEmployeeTransferPlacement
         }
     }
 
-    private static function inferOfficeScope(HrmsEmployee $employee): string
+    private static function inferOfficeScope(HrmsEmployee $employee, ?HrmsEmployeePosting $current = null): string
     {
-        if (filled($employee->orgSubOfficeId)) {
+        if (filled($current?->orgSubOfficeId) || filled($employee->orgSubOfficeId)) {
             return HrmsOfficeScope::SUB_OFFICE;
         }
 
-        if (filled($employee->orgRegionalOfficeId)) {
+        if (filled($current?->orgRegionalOfficeId) || filled($employee->orgRegionalOfficeId)) {
             return HrmsOfficeScope::REGIONAL_OFFICE;
         }
 

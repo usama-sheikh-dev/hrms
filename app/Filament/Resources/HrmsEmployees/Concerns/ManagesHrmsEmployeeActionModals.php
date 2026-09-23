@@ -3372,60 +3372,15 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeTransferForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['transfers' => fn ($q) => $q->orderByDesc('id')])
+            ->with(['currentPosting'])
             ->find($this->actionEmployeeId);
 
         $this->transferFormEpoch++;
+        // Always seed From from the employee's current posting / org placement.
+        // Do not overwrite From (or To) from a previous transfer — save always creates a new row.
         $this->transferForm = $employee
             ? HrmsEmployeeTransferPlacement::formStateFromEmployee($employee)
             : HrmsEmployeeTransferPlacement::emptyFormState();
-
-        // Prefill the full form from the latest transfer on Edit so users adjust instead of re-entering.
-        if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee) {
-            $latestTransfer = $employee->transfers->first();
-            if ($latestTransfer) {
-                foreach (['from', 'to'] as $side) {
-                    foreach (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL as $field) {
-                        $key = HrmsEmployeeTransferPlacement::field($side, $field);
-                        $value = $latestTransfer->{$key} ?? null;
-                        if (filled($value)) {
-                            $this->transferForm[$key] = (string) $value;
-                        }
-                    }
-
-                    $designationKey = HrmsEmployeeTransferPlacement::designationField($side);
-                    $designationValue = $latestTransfer->{$designationKey} ?? null;
-                    if (filled($designationValue)) {
-                        $this->transferForm[$designationKey] = (string) $designationValue;
-                    }
-
-                    $scopeKey = $side.'OfficeScope';
-                    $scopeValue = $latestTransfer->{$scopeKey} ?? null;
-                    if (filled($scopeValue)) {
-                        $this->transferForm[$scopeKey] = (string) $scopeValue;
-                    }
-                }
-
-                if (filled($latestTransfer->orderNumber)) {
-                    $this->transferForm['orderNumber'] = (string) $latestTransfer->orderNumber;
-                }
-                if (filled($latestTransfer->orderDate)) {
-                    $this->transferForm['orderDate'] = $latestTransfer->orderDate;
-                }
-                if (filled($latestTransfer->effectiveDate)) {
-                    $this->transferForm['effectiveDate'] = $latestTransfer->effectiveDate;
-                }
-                if (filled($latestTransfer->reason)) {
-                    $this->transferForm['reason'] = (string) $latestTransfer->reason;
-                }
-                if (filled($latestTransfer->status)) {
-                    $this->transferForm['status'] = (string) $latestTransfer->status;
-                }
-                if (filled($latestTransfer->remarks)) {
-                    $this->transferForm['remarks'] = (string) $latestTransfer->remarks;
-                }
-            }
-        }
 
         $this->transferForm['orderDate'] = $this->formatPostingDateForForm(
             $this->transferForm['orderDate'] ?? null
