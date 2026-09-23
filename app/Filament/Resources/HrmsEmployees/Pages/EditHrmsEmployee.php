@@ -8,6 +8,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacementForm;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
@@ -48,6 +49,7 @@ class EditHrmsEmployee extends EditRecord
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeeActionModals;
     use ManagesHrmsEmployeeFamilyMembers;
+    use ManagesHrmsEmployeeOrgPlacementForm;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
     use WithFileUploads;
@@ -268,6 +270,13 @@ class EditHrmsEmployee extends EditRecord
         $set('contractScheme', null);
         $set('designationId', null);
         $set('payScaleGrade', null);
+        $set('roleLevelCode', null);
+        $set('orgRegionalOfficeId', null);
+        $set('orgSubOfficeId', null);
+        $set('orgWingId', null);
+        $set('orgSectionId', null);
+        $set('orgSubSection1Id', null);
+        $set('orgSubSection2Id', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
         // Keep joiningDate so Deputation/Contract completion can sync if already entered.
@@ -328,12 +337,23 @@ class EditHrmsEmployee extends EditRecord
     {
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
+        $this->data['roleLevelCode'] = null;
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
     }
 
     public function updatedDataDesignationId(mixed $value): void
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
+        $this->syncCreateRoleLevelFromDesignation($value);
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+    }
+
+    protected function orgPlacementExcludeEmployeeId(): ?int
+    {
+        $record = $this->getRecord();
+
+        return $record instanceof HrmsEmployee ? (int) $record->getKey() : null;
     }
 
     public function updatedDataDateOfBirth(): void
@@ -630,6 +650,8 @@ class EditHrmsEmployee extends EditRecord
                 abort(403, __('You cannot assign this employment type.'));
             }
 
+            $this->assertOrgPlacementValidForSave();
+
             $this->beginDatabaseTransaction();
             $transactionStarted = true;
 
@@ -652,6 +674,21 @@ class EditHrmsEmployee extends EditRecord
                     $data[$dateKey] = $this->normalizePersonalDate($data[$dateKey] ?? null);
                 }
             }
+
+            if (! filled($data['orgHeadId'] ?? null)) {
+                $data['orgHeadId'] = HrmsOrganogram::headUnitId();
+            }
+
+            if (HrmsOfficeScope::isAdminPool($data['officeScope'] ?? null)) {
+                $data['orgRegionalOfficeId'] = null;
+                $data['orgSubOfficeId'] = null;
+                $data['orgWingId'] = null;
+                $data['orgSectionId'] = null;
+                $data['orgSubSection1Id'] = null;
+                $data['orgSubSection2Id'] = null;
+            }
+
+            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
 
             $merged = array_merge($this->record->attributesToArray(), $data);
             $merged = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($merged));
@@ -878,6 +915,15 @@ class EditHrmsEmployee extends EditRecord
             'contractExpiryDate',
             'resourcePersonTermDays',
             'resourcePersonExpiryDate',
+            'roleLevelCode',
+            'officeScope',
+            'orgHeadId',
+            'orgRegionalOfficeId',
+            'orgSubOfficeId',
+            'orgWingId',
+            'orgSectionId',
+            'orgSubSection1Id',
+            'orgSubSection2Id',
         ];
     }
 

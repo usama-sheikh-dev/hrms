@@ -276,12 +276,6 @@
             minDate=""
             :colSpan="$twoCol"
         />
-
-        @if($isCreate && $this->createOrgPlacementVisible())
-            @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
-                'twoCol' => $twoCol,
-            ])
-        @endif
     @endif
 
     @if($showEmploymentFields)
@@ -301,7 +295,7 @@
         </div>
     @endif
 
-    @if($isCreate && $this->createOrgPlacementVisible())
+    @if(($isDeputation || $showEmploymentFields) && $this->createOrgPlacementVisible())
         @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
             'twoCol' => $twoCol,
         ])
