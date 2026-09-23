@@ -359,9 +359,18 @@ class ListHrmsAttendances extends ListRecords
                 'filename' => $originalName,
             ]);
 
-            HrmsAttendanceImportQueue::dispatch(
-                new ImportHrmsAttendanceSheetJob($storedPath, $extension, $userId)
-            );
+            $job = new ImportHrmsAttendanceSheetJob($storedPath, $extension, $userId);
+            $bytes = Storage::disk('local')->size($storedPath);
+            if (is_int($bytes) && $bytes > 0 && $bytes <= 512 * 1024) {
+                try {
+                    $job->handle();
+                } catch (\Throwable $e) {
+                    report($e);
+                    $job->failed($e);
+                }
+            } else {
+                HrmsAttendanceImportQueue::dispatch($job);
+            }
         } catch (\Throwable $e) {
             report($e);
             HrmsAttendanceImportStatus::forget($userId);
@@ -378,8 +387,13 @@ class ListHrmsAttendances extends ListRecords
 
         $this->importFile = null;
         $this->showImportModal = false;
-        $this->importInBackground = true;
         $this->dispatch('attendance-import-reset-file');
+
+        if ($this->settleAttendanceImport($userId)) {
+            return;
+        }
+
+        $this->importInBackground = true;
         $this->dispatch(
             'attendance-import-toast',
             type: 'success',
@@ -404,15 +418,38 @@ class ListHrmsAttendances extends ListRecords
         }
 
         if (HrmsAttendanceImportStatus::isBusy($userId)) {
-            $this->importInBackground = true;
             if (($status['status'] ?? '') === HrmsAttendanceImportStatus::QUEUED) {
                 HrmsAttendanceImportQueue::ensureWorker();
             }
 
+            if ($this->settleAttendanceImport($userId)) {
+                return;
+            }
+
+            $this->importInBackground = true;
+
             return;
         }
 
+        $this->settleAttendanceImport($userId);
+    }
+
+    /**
+     * Hide the running banner and show the result once the import is no longer queued or running.
+     */
+    protected function settleAttendanceImport(int $userId): bool
+    {
+        if (HrmsAttendanceImportStatus::isBusy($userId)) {
+            return false;
+        }
+
+        $status = HrmsAttendanceImportStatus::get($userId);
         $this->importInBackground = false;
+
+        if ($status === null) {
+            return false;
+        }
+
         $this->page = 1;
         HrmsAttendanceImportStatus::forget($userId);
 
@@ -425,6 +462,8 @@ class ListHrmsAttendances extends ListRecords
         }
 
         $this->dispatch('attendance-import-toast', type: $type, message: $message);
+
+        return true;
     }
 
     /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Cache;
+
 final class HrmsAttendanceQueue
 {
     /**
@@ -11,30 +13,25 @@ final class HrmsAttendanceQueue
      */
     public static function ensureWorker(): void
     {
+        if (! Cache::add('hrms-attendance-import-worker', 1, now()->addSeconds(20))) {
+            return;
+        }
+
         $php = self::phpCliBinary();
         $artisan = base_path('artisan');
         $log = storage_path('logs/hrms-queue-worker.log');
         $parameters = 'queue:work hrms-imports --queue=hrms-imports --stop-when-empty --tries=3 --timeout=3600 --sleep=1 --memory=512';
 
         if (PHP_OS_FAMILY === 'Windows') {
-            $cmd = 'start /B "" '.escapeshellarg($php)
+            // start /B returns immediately. proc_close() on a piped worker would block the
+            // Livewire request until the import finished, so the page stayed on "loading".
+            $command = 'start /B "" '.escapeshellarg($php)
                 .' -d max_execution_time=0 -d memory_limit=512M '
                 .escapeshellarg($artisan).' '.$parameters
                 .' >> '.escapeshellarg($log).' 2>&1';
-
-            $process = @proc_open($cmd, [
-                ['pipe', 'r'],
-                ['pipe', 'w'],
-                ['pipe', 'w'],
-            ], $pipes, base_path());
-
-            if (is_resource($process)) {
-                foreach ($pipes as $pipe) {
-                    if (is_resource($pipe)) {
-                        fclose($pipe);
-                    }
-                }
-                proc_close($process);
+            $handle = @popen($command, 'r');
+            if (is_resource($handle)) {
+                pclose($handle);
             }
 
             return;
