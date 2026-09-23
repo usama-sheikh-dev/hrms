@@ -13,6 +13,9 @@
 
             <div class="grid grid-cols-12 gap-x-6 min-w-0">
                 {{-- Accordion stack — spacing via inline margin on each slot (1rem) --}}
+                @php
+                    $focusedEmployeeModule = $this->focusedEmployeeModule ?? null;
+                @endphp
                 <div class="col-span-12 hrms-employee-panels hrms-employee-edit-panels" wire:key="hrms-employee-edit-panels">
                     <div class="hrms-emp-panel-slot" style="margin-bottom: 1rem !important;">
                         <x-hrms.collapsible-section
@@ -21,15 +24,25 @@
                             key="personal-information"
                             :open="false"
                         >
-                            <div class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap">
-                                <form
-                                    id="hrms-personal-information-form"
-                                    wire:submit="savePersonalInformation"
-                                    novalidate
-                                    class="w-full"
-                                >
-                                    @include('filament.resources.hrms.employees.partials.personal-information-fields')
-                                </form>
+                            <div
+                                class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap"
+                                wire:key="hrms-module-body-personal-information-{{ $focusedEmployeeModule === 'personal-information' ? 'focus' : 'idle' }}"
+                            >
+                                @if($focusedEmployeeModule === 'personal-information')
+                                    <form
+                                        id="hrms-personal-information-form"
+                                        wire:submit="savePersonalInformation"
+                                        novalidate
+                                        class="w-full"
+                                    >
+                                        @include('filament.resources.hrms.employees.partials.personal-information-fields')
+                                    </form>
+                                @else
+                                    <div class="flex items-center gap-2 py-3 text-sm text-slate-500">
+                                        <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                                        <span>{{ __('Opening form…') }}</span>
+                                    </div>
+                                @endif
                             </div>
                         </x-hrms.collapsible-section>
                     </div>
@@ -41,15 +54,25 @@
                             key="employment-detail"
                             :open="false"
                         >
-                            <div class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap">
-                                <form
-                                    id="hrms-employment-detail-form"
-                                    wire:submit="saveEmploymentDetail"
-                                    novalidate
-                                    class="w-full"
-                                >
-                                    @include('filament.resources.hrms.employees.partials.employment-detail-fields')
-                                </form>
+                            <div
+                                class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap"
+                                wire:key="hrms-module-body-employment-detail-{{ $focusedEmployeeModule === 'employment-detail' ? 'focus' : 'idle' }}"
+                            >
+                                @if($focusedEmployeeModule === 'employment-detail')
+                                    <form
+                                        id="hrms-employment-detail-form"
+                                        wire:submit="saveEmploymentDetail"
+                                        novalidate
+                                        class="w-full"
+                                    >
+                                        @include('filament.resources.hrms.employees.partials.employment-detail-fields')
+                                    </form>
+                                @else
+                                    <div class="flex items-center gap-2 py-3 text-sm text-slate-500">
+                                        <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                                        <span>{{ __('Opening form…') }}</span>
+                                    </div>
+                                @endif
                             </div>
                         </x-hrms.collapsible-section>
                     </div>

@@ -78,37 +78,41 @@ class HrmsProject extends Model
             return [];
         }
 
-        $typeCode = HrmsEmployeeType::query()
-            ->whereKey((int) $employeeTypeId)
-            ->value('code');
+        $typeId = (int) $employeeTypeId;
 
-        $category = match ($typeCode) {
-            'short_term_expert' => self::CATEGORY_SHORT_TERM,
-            'contract_psdp', 'contract' => self::CATEGORY_PSDP,
-            default => null,
-        };
+        return once(function () use ($typeId): array {
+            $typeCode = HrmsEmployeeType::query()
+                ->whereKey($typeId)
+                ->value('code');
 
-        return static::query()
-            ->active()
-            ->when(
-                filled($category),
-                fn (Builder $query) => $query->where('category', $category),
-            )
-            ->whereHas(
-                'designations',
-                fn ($query) => $query
-                    ->where('status', 'active')
-                    ->whereHas(
-                        'employeeTypes',
-                        fn ($q) => $q->where('hrms_employee_types.id', (int) $employeeTypeId),
-                    ),
-            )
-            ->orderBy('name', 'asc')
-            ->get(['id', 'name'])
-            ->mapWithKeys(fn (self $project): array => [
-                (string) $project->id => (string) $project->name,
-            ])
-            ->all();
+            $category = match ($typeCode) {
+                'short_term_expert' => self::CATEGORY_SHORT_TERM,
+                'contract_psdp', 'contract' => self::CATEGORY_PSDP,
+                default => null,
+            };
+
+            return static::query()
+                ->active()
+                ->when(
+                    filled($category),
+                    fn (Builder $query) => $query->where('category', $category),
+                )
+                ->whereHas(
+                    'designations',
+                    fn ($query) => $query
+                        ->where('status', 'active')
+                        ->whereHas(
+                            'employeeTypes',
+                            fn ($q) => $q->where('hrms_employee_types.id', $typeId),
+                        ),
+                )
+                ->orderBy('name', 'asc')
+                ->get(['id', 'name'])
+                ->mapWithKeys(fn (self $project): array => [
+                    (string) $project->id => (string) $project->name,
+                ])
+                ->all();
+        });
     }
 
     /**

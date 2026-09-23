@@ -16,6 +16,13 @@
                 'reportTitle' => __('Attendance Reports'),
             ])
 
+            <x-alert
+                :type="$this->alertType ?? ''"
+                :message="$this->alertMessage ?? ''"
+                :dismissible="true"
+                :autoDismiss="true"
+            />
+
             @include('filament.resources.hrms.attendances.partials.attendance-export-banner')
 
             <x-hrms.module-tabs

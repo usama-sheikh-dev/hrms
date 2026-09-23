@@ -283,6 +283,12 @@ final class HrmsAttendanceService
 
             $date = Carbon::parse((string) ($attributes['attendanceDate'] ?? ''))->format('Y-m-d');
 
+            if ($date > now()->format('Y-m-d')) {
+                throw new InvalidArgumentException(
+                    __('Attendance cannot be recorded for a future date. Please use today\'s date or an earlier date.')
+                );
+            }
+
             /** @var HrmsAttendance $record */
             $record = HrmsAttendance::query()
                 ->where('employeeId', $employeeId)

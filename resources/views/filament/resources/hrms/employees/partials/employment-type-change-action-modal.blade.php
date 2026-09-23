@@ -32,14 +32,9 @@
 @endphp
 
 <div class="flex items-start justify-between gap-3 mb-4">
-    <div class="flex items-center gap-2 min-w-0">
-        <button type="button" class="ti-btn ti-btn-sm ti-btn-soft-secondary" wire:click="backToEmployeeMoreActionsPicker" title="{{ __('Back') }}">
-            <i class="ri-arrow-left-line"></i>
-        </button>
-        <div class="min-w-0">
-            <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Change of Employment Type') }}</h3>
-            <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
-        </div>
+    <div class="min-w-0">
+        <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Change of Employment Type') }}</h3>
+        <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
     </div>
     <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors" wire:click="closeEmployeeActionModal" title="{{ __('Close') }}">
         <i class="ri-close-line text-xl"></i>
@@ -139,7 +134,7 @@
 
     @if($isRegular || $isDeputation)
         <div class="{{ $twoCol }}">
-            <label class="ti-form-label mb-2 block">{{ __('Date of Retirement') }}</label>
+            <label class="ti-form-label mb-2 block">{{ __('Date of Superannuation / Retirement') }}</label>
             <input type="text" value="{{ $this->employmentTypeChangeForm['dateOfRetirement'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
         </div>
     @endif
@@ -154,8 +149,11 @@
             :options="$deputationYearOptions"
         />
         <div class="{{ $twoCol }}">
-            <label class="ti-form-label mb-2 block">{{ __('Deputation Completion Date') }}</label>
-            <input type="text" value="{{ $this->employmentTypeChangeForm['deputationCompletionDate'] ?? '' }}" class="form-control w-full bg-light cursor-default" readonly placeholder="dd-mm-yyyy" />
+            <label class="ti-form-label mb-2 block">{{ __('Date of Completion of deputation period') }}</label>
+            <input type="text" wire:model.live="employmentTypeChangeForm.deputationCompletionDate" class="form-control w-full hrms-flatpickr-date-input @error('employmentTypeChangeForm.deputationCompletionDate') border-danger @enderror" placeholder="dd-mm-yyyy" autocomplete="off" readonly />
+            @error('employmentTypeChangeForm.deputationCompletionDate')
+                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+            @enderror
         </div>
         <x-hrms.form-select-field
             wireModel="employmentTypeChangeForm.firstTimePostingInNavttc"
@@ -212,7 +210,7 @@
 </div>
 
 <div class="flex justify-end gap-2">
-    <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+    <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
     <x-reusable-livewire-save-button
         wireTarget="saveEmploymentTypeChangeAction"
         :text="__('Save record')"

@@ -71,6 +71,7 @@ final class HrmsValidationAttributes
     {
         return [
             'data.fullName' => __('Full Name'),
+            'data.empNumber' => __('File Number'),
             'data.fatherName' => __("Father's name"),
             'data.maritalStatus' => __('Marital status'),
             'data.spouseName' => __('Spouse Name'),

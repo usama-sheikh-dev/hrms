@@ -1,13 +1,12 @@
 {{-- Budget settings edit — same shell as create --}}
 @php
-    $listUrl = $listUrl ?? \App\Filament\Pages\HrmsBudgetSettings::getUrl();
+    $listUrl = $listUrl ?? '#';
     $sectionLabel = $sectionLabel ?? __('Budget Settings');
     $boxTitle = $boxTitle ?? __('Edit budget');
     $formId = 'hrms-budget-settings-edit-form';
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
-            'category' => 'Type',
             'amount' => 'Amount',
             'dateFrom' => 'Date from',
         ];

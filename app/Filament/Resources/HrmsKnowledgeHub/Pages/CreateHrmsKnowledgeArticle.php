@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsKnowledgeHub\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsKnowledgeHub\Concerns\ManagesHrmsKnowledgeArticleFiles;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
+use App\Models\HrmsKnowledgeArticle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -14,10 +16,13 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
+use Livewire\WithFileUploads;
 
 class CreateHrmsKnowledgeArticle extends CreateRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsKnowledgeArticleFiles;
+    use WithFileUploads;
 
     protected static string $resource = HrmsKnowledgeHubResource::class;
 
@@ -77,6 +82,8 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
             'data.status' => ['required', Rule::in(['draft', 'published'])],
             'data.sortOrder' => ['nullable', 'integer', 'min:0'],
         ]);
+
+        $this->validateKnowledgeFiles();
     }
 
     /**
@@ -150,7 +157,11 @@ class CreateHrmsKnowledgeArticle extends CreateRecord
         $merged = $this->normalizePublishFields($merged);
         $merged['createdByUserId'] = auth()->user()?->getAttribute('loginId');
 
-        return static::getModel()::query()->create($merged);
+        /** @var HrmsKnowledgeArticle $article */
+        $article = static::getModel()::query()->create($merged);
+        $this->persistKnowledgeArticleFiles($article);
+
+        return $article;
     }
 
     /**

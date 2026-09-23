@@ -7,10 +7,13 @@ use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
+use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
+use App\Services\HrmsEmployeeFileNumber;
 use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsDesignationPlacement;
 use App\Support\HrmsEmployeeAppointmentPeriodWriter;
 use App\Support\HrmsEmployeeDeputationWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
@@ -67,6 +70,11 @@ class CreateHrmsEmployee extends CreateRecord
         $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? $defaultType;
         $this->data['maritalStatus'] = $this->data['maritalStatus'] ?? null;
         $this->data['status'] = $this->data['status'] ?? 'active';
+        $this->data['officeScope'] = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+
+        if (blank($this->data['empNumber'] ?? null)) {
+            $this->data['empNumber'] = HrmsEmployeeFileNumber::next();
+        }
 
         if (HrmsEmployeeForm::isContractEmploymentType($this->data['employeeTypeId'] ?? null)) {
             if (HrmsEmployeeForm::isContractSpps($this->data['employeeTypeId'] ?? null)) {
@@ -163,6 +171,13 @@ class CreateHrmsEmployee extends CreateRecord
         $set('contractScheme', null);
         $set('designationId', null);
         $set('payScaleGrade', null);
+        $set('roleLevelCode', null);
+        $set('orgRegionalOfficeId', null);
+        $set('orgSubOfficeId', null);
+        $set('orgWingId', null);
+        $set('orgSectionId', null);
+        $set('orgSubSection1Id', null);
+        $set('orgSubSection2Id', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
         // Keep joiningDate so Deputation/Contract completion can sync if already entered.
@@ -212,18 +227,198 @@ class CreateHrmsEmployee extends CreateRecord
             $set('resourcePersonTermDays', 89);
             HrmsEmployeeForm::syncFixedTermDates($set, $get);
         }
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))) {
+            $this->dispatch('hrms-flatpickr-refresh');
+        }
     }
 
     public function updatedDataProjectId(): void
     {
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
+        $this->data['roleLevelCode'] = null;
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
     }
 
     public function updatedDataDesignationId(mixed $value): void
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
+        $this->syncCreateRoleLevelFromDesignation($value);
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+    }
+
+    public function updatedDataOfficeScope(): void
+    {
+        $this->data['orgRegionalOfficeId'] = null;
+        $this->data['orgSubOfficeId'] = null;
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+    }
+
+    public function updatedDataOrgRegionalOfficeId(): void
+    {
+        $this->data['orgSubOfficeId'] = null;
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+    }
+
+    public function updatedDataOrgSubOfficeId(): void
+    {
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+    }
+
+    public function updatedDataOrgWingId(): void
+    {
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_SECTION);
+    }
+
+    public function updatedDataOrgSectionId(): void
+    {
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1);
+    }
+
+    public function updatedDataOrgSubSection1Id(): void
+    {
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2);
+    }
+
+    public function createOrgPlacementVisible(): bool
+    {
+        $roleCode = $this->createOrgRoleLevelCode();
+
+        return filled($roleCode) && NavttcHqHierarchy::isHqPostRole($roleCode);
+    }
+
+    public function createOrgRoleLevelCode(): ?string
+    {
+        $fromData = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($this->data['roleLevelCode'] ?? null);
+        if (filled($fromData)) {
+            return $fromData;
+        }
+
+        $designationId = $this->data['designationId'] ?? null;
+        if (! filled($designationId)) {
+            return null;
+        }
+
+        $designation = HrmsDesignation::query()->find((int) $designationId);
+
+        return $this->resolveCreateRoleLevelCode($designation);
+    }
+
+    public function createOrgLevelVisible(string $level): bool
+    {
+        if (HrmsOfficeScope::isAdminPool($this->data['officeScope'] ?? null)) {
+            return false;
+        }
+
+        return HrmsEmployeeRoleOrgPlacement::isPostingLevelVisible($this->createOrgRoleLevelCode(), $level);
+    }
+
+    public function createOrgLevelRequired(string $level): bool
+    {
+        return $this->createOrgLevelVisible($level);
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    public function createOrgOptions(string $level): array
+    {
+        $officeScope = HrmsOfficeScope::organogramScope(
+            (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE)
+        );
+        $parentLevel = HrmsOrganogram::parentLevelFor($level);
+        $parentId = null;
+
+        if ($level === HrmsOrganogram::LEVEL_WING) {
+            $parentId = $this->createWingParentId();
+        } elseif ($parentLevel !== null) {
+            $parentField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$parentLevel] ?? null;
+            $parentId = ($parentField && filled($this->data[$parentField] ?? null))
+                ? (int) $this->data[$parentField]
+                : null;
+        } elseif ($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
+            $parentId = HrmsOrganogram::headUnitId();
+        }
+
+        $options = HrmsEmployeeOrgPlacement::optionsForLevel(
+            $level,
+            $parentId,
+            HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($level, $this->createOrgRoleLevelCode()),
+            $officeScope,
+        );
+
+        $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($this->createOrgRoleLevelCode());
+        if ($targetLevel === $level) {
+            $options = HrmsSeatCapacityService::filterVacantOptions($level, $options);
+        }
+
+        return $options;
+    }
+
+    protected function createWingParentId(): ?int
+    {
+        $scope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+
+        return match ($scope) {
+            HrmsOfficeScope::REGIONAL_OFFICE => filled($this->data['orgRegionalOfficeId'] ?? null)
+                ? (int) $this->data['orgRegionalOfficeId']
+                : null,
+            HrmsOfficeScope::SUB_OFFICE => filled($this->data['orgSubOfficeId'] ?? null)
+                ? (int) $this->data['orgSubOfficeId']
+                : null,
+            default => HrmsOrganogram::headUnitId(),
+        };
+    }
+
+    protected function resolveCreateRoleLevelCode(?HrmsDesignation $designation): ?string
+    {
+        if (! $designation) {
+            return null;
+        }
+
+        if (filled($designation->roleLevelCode)) {
+            return HrmsNavttcRoleLevels::normalizeEmployeeFormRole((string) $designation->roleLevelCode);
+        }
+
+        return HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
+            HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name)
+        );
+    }
+
+    protected function syncCreateRoleLevelFromDesignation(mixed $designationId): void
+    {
+        if (! filled($designationId)) {
+            $this->data['roleLevelCode'] = null;
+            $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+
+            return;
+        }
+
+        $designation = HrmsDesignation::query()->find((int) $designationId);
+        $this->data['roleLevelCode'] = $this->resolveCreateRoleLevelCode($designation);
+    }
+
+    protected function clearCreateOrgFromLevel(string $fromLevel): void
+    {
+        $clear = false;
+
+        foreach (HrmsEmployeeOrgPlacement::LEVEL_ORDER as $level) {
+            if ($level === $fromLevel) {
+                $clear = true;
+            }
+
+            if (! $clear) {
+                continue;
+            }
+
+            $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level] ?? null;
+            if ($field && $field !== 'orgHeadId') {
+                $this->data[$field] = null;
+            }
+        }
     }
 
     public function updatedDataDateOfBirth(): void
@@ -231,7 +426,6 @@ class CreateHrmsEmployee extends CreateRecord
         [$set, $get] = $this->dataSetGet();
         HrmsEmployeeForm::syncAppointmentTerms($set, $get);
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
-        HrmsEmployeeForm::syncDeputationDates($set, $get);
     }
 
     public function updatedDataJoiningDate(): void
@@ -241,6 +435,13 @@ class CreateHrmsEmployee extends CreateRecord
         HrmsEmployeeForm::syncDeputationDates($set, $get);
         HrmsEmployeeForm::syncContractDates($set, $get);
         HrmsEmployeeForm::syncFixedTermDates($set, $get);
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
+            $this->dispatch('hrms-flatpickr-refresh');
+        }
     }
 
     public function updatedDataInitialDeputationPeriodYears(): void
@@ -382,12 +583,39 @@ class CreateHrmsEmployee extends CreateRecord
             $data['payScaleGrade'] = null;
         }
 
-        $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
+        $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
+            $data['roleLevelCode'] ?? $this->resolveCreateRoleLevelCode(
+                filled($data['designationId'] ?? null)
+                    ? HrmsDesignation::query()->find((int) $data['designationId'])
+                    : null
+            )
+        );
+
+        if (! filled($data['officeScope'] ?? null)) {
+            $data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
+        }
 
         $data = HrmsEmployeeForm::applyReportingManagerToFormData($data);
 
-        if (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
-            $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
+        if (HrmsOfficeScope::isAdminPool($data['officeScope'] ?? null)) {
+            $data['orgRegionalOfficeId'] = null;
+            $data['orgSubOfficeId'] = null;
+            $data['orgWingId'] = null;
+            $data['orgSectionId'] = null;
+            $data['orgSubSection1Id'] = null;
+            $data['orgSubSection2Id'] = null;
+            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+        } elseif (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
+            $hasOrgIds = filled($data['orgWingId'] ?? null)
+                || filled($data['orgSectionId'] ?? null)
+                || filled($data['orgSubSection1Id'] ?? null)
+                || filled($data['orgSubSection2Id'] ?? null);
+
+            if ($hasOrgIds) {
+                $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+            } else {
+                $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
+            }
         } elseif (filled($data['roleLevelCode'] ?? null)) {
             HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
             HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
@@ -451,6 +679,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         $rules = [
             'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
+            'data.empNumber' => ['required', 'string', 'max:50', Rule::unique('hrms_employees', 'empNumber')],
             'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
             'data.email' => ['required', 'email', 'max:150', Rule::unique('hrms_employees', 'email')],
             'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
@@ -497,6 +726,7 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
             $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
             $rules['data.initialDeputationPeriodYears'] = ['required'];
+            $rules['data.deputationCompletionDate'] = ['required', 'string'];
             $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
             $rules['data.deputationExtensionYears'] = ['nullable', 'integer', 'min:1', 'max:10'];
             if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
@@ -511,14 +741,75 @@ class CreateHrmsEmployee extends CreateRecord
 
         $this->validate($rules);
 
-        $roleCode = $this->data['roleLevelCode'] ?? null;
+        $roleCode = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
+            $this->data['roleLevelCode'] ?? $this->createOrgRoleLevelCode()
+        );
+        $this->data['roleLevelCode'] = $roleCode;
+
         if (! filled($roleCode)) {
             return;
         }
 
+        if (! filled($this->data['officeScope'] ?? null)) {
+            $this->data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
+        }
+
         $officeScope = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
+        if (HrmsOfficeScope::isAdminPool(is_string($officeScope) ? $officeScope : null)) {
+            return;
+        }
+
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
+            $hasOrgIds = filled($this->data['orgWingId'] ?? null)
+                || filled($this->data['orgSectionId'] ?? null)
+                || filled($this->data['orgSubSection1Id'] ?? null)
+                || filled($this->data['orgSubSection2Id'] ?? null);
+
+            if ($hasOrgIds || ! filled($this->data['navttcWing'] ?? null)) {
+                $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
+                    [
+                        'orgHeadId' => HrmsOrganogram::headUnitId(),
+                        'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
+                        'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
+                        'orgWingId' => $this->data['orgWingId'] ?? null,
+                        'orgSectionId' => $this->data['orgSectionId'] ?? null,
+                        'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
+                        'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+                    ],
+                    $roleCode,
+                    is_string($officeScope) ? $officeScope : null,
+                );
+
+                if ($message) {
+                    $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleCode);
+                    $errorField = $targetLevel
+                        ? (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel] ?? 'orgSubSection2Id')
+                        : 'orgSubSection2Id';
+                    $this->addError('data.'.$errorField, $message);
+                    $this->halt();
+                }
+
+                [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData([
+                    'roleLevelCode' => $roleCode,
+                    'officeScope' => $officeScope,
+                    'orgWingId' => $this->data['orgWingId'] ?? null,
+                    'orgSectionId' => $this->data['orgSectionId'] ?? null,
+                    'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
+                    'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+                ]);
+
+                if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId)) {
+                    $this->addError(
+                        'data.'.(HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$capLevel] ?? 'orgSubSection2Id'),
+                        'All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → '.HrmsOrganogram::LEVEL_LABELS[$capLevel].'.'
+                    );
+                    $this->halt();
+                }
+
+                return;
+            }
+
             if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
                 $message = NavttcHqHierarchy::validateSelection(
                     $roleCode,
@@ -545,12 +836,18 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         if (HrmsOfficeScope::isHeadOfficeLike(is_string($officeScope) ? $officeScope : null)) {
-            $message = HrmsEmployeeRoleOrgPlacement::validateSelection(
+            $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
+                [
+                    'orgHeadId' => HrmsOrganogram::headUnitId(),
+                    'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
+                    'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
+                    'orgWingId' => $this->data['orgWingId'] ?? null,
+                    'orgSectionId' => $this->data['orgSectionId'] ?? null,
+                    'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
+                    'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+                ],
                 $roleCode,
-                $this->data['orgWingId'] ?? null,
-                $this->data['orgSectionId'] ?? null,
-                $this->data['orgSubSection1Id'] ?? null,
-                $this->data['orgSubSection2Id'] ?? null,
+                is_string($officeScope) ? $officeScope : null,
             );
 
             if ($message) {
@@ -605,6 +902,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         $fields = [
             'fullName' => 'Full Name',
+            'empNumber' => 'File Number',
             'maritalStatus' => 'Marital status',
             'email' => 'Email Address (Personal)',
             'phone' => 'Mobile Number',

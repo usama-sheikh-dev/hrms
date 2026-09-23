@@ -33,7 +33,7 @@ final class HrmsEmployeeAnalyticsExportService
         $rows = [];
 
         foreach ($employees as $index => $employee) {
-            $mapped = HrmsEmployeeReportFilterCatalog::exportRow($employee, $selected);
+            $mapped = HrmsEmployeeReportFilterCatalog::exportRow($employee, $selected, $index + 1);
             if ($index === 0) {
                 $headers = array_map([$this, 'utf8'], $mapped['headers']);
             }

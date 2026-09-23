@@ -65,15 +65,13 @@ final class ImportHrmsAttendanceSheetJob implements ShouldQueue
             throw $e;
         }
 
-        if ($result->imported === 0) {
-            $shown = array_slice($result->errors, 0, 3);
+        if ($result->errors !== []) {
             HrmsAttendanceImportStatus::put($userId, [
                 'status' => HrmsAttendanceImportStatus::FAILED,
                 'imported' => 0,
                 'errors' => $result->errors,
-                'message' => $shown !== []
-                    ? __('Import failed. :issues', ['issues' => implode(' ', $shown)])
-                    : __('No rows were imported. Download the sample template and check Name and Date columns.'),
+                'message' => $result->errors[0]
+                    ?? __('Import failed. Download the sample template and try again.'),
             ]);
             Storage::disk('local')->delete($this->storedPath);
 

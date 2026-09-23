@@ -6,6 +6,7 @@ namespace App\Filament\Resources\HrmsAttendances\Concerns;
 
 use App\Models\HrmsEmployee;
 use App\Support\HrmsAttendanceFormOptions;
+use App\Support\HrmsAttendancePlacement;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
@@ -13,8 +14,14 @@ trait NormalizesAttendancePayload
 {
     public function updatedDataEmployeeId(mixed $value): void
     {
-        // Employment type / designation drive the employee list. Do not overwrite them.
         if (! filled($value)) {
+            $this->data['wing'] = '';
+
+            return;
+        }
+
+        // On edit the employee is locked — do not re-run cascade side effects.
+        if ($this->isAttendanceEditMode()) {
             return;
         }
 
@@ -26,11 +33,23 @@ trait NormalizesAttendancePayload
 
         if ($allowedIds->isNotEmpty() && ! $allowedIds->contains($employeeId)) {
             $this->data['employeeId'] = '';
+            $this->data['wing'] = '';
+
+            return;
         }
+
+        $employee = HrmsEmployee::query()->find($employeeId);
+        $this->data['wing'] = $employee
+            ? HrmsAttendancePlacement::wingLabel($employee)
+            : '';
     }
 
     public function updatedDataEmployeeTypeId(): void
     {
+        if ($this->isAttendanceEditMode()) {
+            return;
+        }
+
         $this->data['employeeTitle'] = '';
         $this->data['employeeId'] = '';
         $this->data['wing'] = '';
@@ -38,7 +57,17 @@ trait NormalizesAttendancePayload
 
     public function updatedDataEmployeeTitle(): void
     {
+        if ($this->isAttendanceEditMode()) {
+            return;
+        }
+
         $this->clearEmployeeIfOutsideEmploymentFilters();
+        $this->data['wing'] = '';
+    }
+
+    protected function isAttendanceEditMode(): bool
+    {
+        return isset($this->record) && $this->record && $this->record->exists;
     }
 
     protected function clearEmployeeIfOutsideEmploymentFilters(): void
@@ -55,6 +84,7 @@ trait NormalizesAttendancePayload
 
         if ($allowedIds->isEmpty() || ! $allowedIds->contains($employeeId)) {
             $this->data['employeeId'] = '';
+            $this->data['wing'] = '';
         }
     }
 
@@ -106,7 +136,7 @@ trait NormalizesAttendancePayload
             $merged['employeeTitle'] = $designation;
         }
 
-        $wingName = \App\Support\HrmsAttendancePlacement::wingLabel($employee);
+        $wingName = HrmsAttendancePlacement::wingLabel($employee);
         if ($wingName !== '') {
             $merged['wing'] = $wingName;
         }
@@ -116,7 +146,7 @@ trait NormalizesAttendancePayload
 
     protected function resolveAttendanceWingLabel(HrmsEmployee $employee): string
     {
-        return \App\Support\HrmsAttendancePlacement::wingLabel($employee);
+        return HrmsAttendancePlacement::wingLabel($employee);
     }
 
     /**
@@ -172,5 +202,21 @@ trait NormalizesAttendancePayload
         }
 
         return Carbon::parse($s)->format('Y-m-d');
+    }
+
+    /**
+     * Ensure attendance date is not after today (Y-m-d).
+     */
+    protected function assertAttendanceDateNotFuture(string $ymd): void
+    {
+        if ($ymd === '') {
+            return;
+        }
+
+        if ($ymd > now()->format('Y-m-d')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'data.attendanceDate' => __('Attendance cannot be recorded for a future date. Please use today\'s date or an earlier date.'),
+            ]);
+        }
     }
 }

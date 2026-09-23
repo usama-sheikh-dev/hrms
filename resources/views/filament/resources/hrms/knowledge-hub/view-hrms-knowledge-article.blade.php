@@ -79,6 +79,43 @@
                             </div>
                         </div>
                     </div>
+
+                    @php
+                        $articleFiles = $article->relationLoaded('files')
+                            ? $article->files
+                            : $article->files()->orderBy('sortOrder')->orderBy('id')->get();
+                    @endphp
+                    @if($articleFiles->isNotEmpty())
+                        <div class="box mt-0">
+                            <div class="box-header">
+                                <div class="box-title">{{ __('Attachments') }}</div>
+                            </div>
+                            <div class="box-body">
+                                <ul class="space-y-2 mb-0">
+                                    @foreach($articleFiles as $file)
+                                        <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/90 bg-white px-3 py-2.5">
+                                            <span class="inline-flex items-center gap-2 text-sm text-slate-800 min-w-0">
+                                                <i class="ri-file-pdf-2-line text-danger shrink-0"></i>
+                                                <span class="truncate" title="{{ $file->fileName }}">{{ $file->fileName }}</span>
+                                            </span>
+                                            <span class="inline-flex items-center gap-2 shrink-0">
+                                                <a
+                                                    href="{{ route('file.view', ['path' => $file->filePath]) }}"
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    class="ti-btn ti-btn-xs ti-btn-light"
+                                                >{{ __('View') }}</a>
+                                                <a
+                                                    href="{{ route('file.download', ['path' => $file->filePath]) }}"
+                                                    class="ti-btn ti-btn-xs ti-btn-outline-primary"
+                                                >{{ __('Download') }}</a>
+                                            </span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

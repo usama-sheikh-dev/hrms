@@ -2,10 +2,16 @@
     'employee',
     'roleLabel' => 'N/A',
     'placementSteps' => [],
-    /** cards = separate panels (admin employee view, Wings-style); unified = single card (profile & ESS) */
+    /**
+     * record = Registration/Affiliation ir-* section cards (admin employee view);
+     * cards = numbered accordion panels (profile);
+     * unified = single card (compact ESS-style)
+     */
     'layout' => 'unified',
     /** When set, used in the hero heading instead of full_name (e.g. admin view page). */
     'headingName' => null,
+    /** When false, omit the in-component hero (page provides ir-header). */
+    'showHero' => true,
 ])
 
 @php
@@ -91,6 +97,10 @@
     $employeeTypeEndDate = filled($employeeTypeTerms['dateOfRetirement'] ?? null)
         ? \Carbon\Carbon::parse($employeeTypeTerms['dateOfRetirement'])->format('M j, Y')
         : ($employee->dateOfRetirement?->format('M j, Y') ?? $emptyValue);
+    $serviceRetirementYmd = \App\Support\HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth);
+    $serviceRetirementDisplay = $serviceRetirementYmd
+        ? \Carbon\Carbon::parse($serviceRetirementYmd)->format('d-m-Y')
+        : ($employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate);
     $employmentEnd = \App\Support\HrmsEmployeeEmploymentEnd::summarize($employee);
     $employmentEndsIn = $employmentEnd['label'];
     $employmentEndsBadgeClasses = $employmentEnd['badgeClasses'];
@@ -136,6 +146,14 @@
             ],
             ['label' => $payScaleEmploymentLabel, 'value' => $payScaleNavttc],
             [
+                'label' => __('Date of Superannuation / Retirement'),
+                'value' => $serviceRetirementDisplay,
+            ],
+            [
+                'label' => __('Date of Completion of deputation period'),
+                'value' => ($employee->deputationCompletionDate ?? $latestDeputation?->dateOfCompletionOfDeputation)?->format('d-m-Y') ?? $emptyValue,
+            ],
+            [
                 'label' => __('Employment ends in'),
                 'value' => $employmentEndsIn,
                 'badgeClasses' => $employmentEndsBadgeClasses,
@@ -162,7 +180,7 @@
             ],
             [
                 'label' => __('Date of Superannuation / Retirement'),
-                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+                'value' => $serviceRetirementDisplay,
             ],
             [
                 'label' => __('Previous Department Name (In case of through proper channel appointment)'),
@@ -272,67 +290,315 @@
     }
 @endphp
 
-@if($layout === 'cards')
-    @php
-        $educationRows = $employee->relationLoaded('educations')
-            ? $employee->educations
-            : $employee->educations()->with('qualification')->get();
-        $recordCardClass = 'rounded-lg border border-slate-200/80 bg-slate-50/50 p-3';
-        $moduleCounts = [
-            'posting' => $employee->postings->count(),
-            'service_records' => $employee->serviceRecords->count(),
-            'family_tree' => $employee->familyMembers->count(),
-            'extension' => $employee->appointmentPeriods
-                ->filter(fn ($row) => $row->isExtensionRecord())
-                ->count(),
-            'transfer' => $employee->transfers->count(),
-            'death_case' => ($employee->relationLoaded('deathCases') ? $employee->deathCases : $employee->deathCases()->get())->count(),
-            'disciplinary' => $employee->disciplinaryActions->count(),
-            'deputation' => $employee->deputations->count(),
-            'education' => max(
-                $educationRows->count(),
-                filled($employee->qualificationId) || filled($employee->degreeName) || filled($employee->specialization) || filled($employee->technicalQualification) ? 1 : 0
-            ),
-            'training' => $employee->trainings->count(),
-            'documents' => $employee->documents->count(),
-            'house_requisition' => $employee->houseRequisitions->count(),
-            'medical_reimbursement' => $employee->medicalReimbursements->count(),
-        ];
-        $personalFieldCount = collect($personalFields)
-            ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
-            ->count();
-        $employmentFieldCount = collect($employmentFields)
-            ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
-            ->count();
-        $recordsLabel = fn (int $count): string => $count === 1
-            ? __('1 record')
-            : __(':count records', ['count' => $count]);
-    @endphp
-    <div class="grid grid-cols-12 gap-2 hrms-employee-view-sections hrms-employee-panels">
-        {{-- Summary strip --}}
-        <div class="col-span-12">
-            <div class="hrms-emp-hero">
-                <div class="hrms-emp-hero__main">
-                    <div class="flex flex-wrap items-center gap-2 mb-1">
-                        <h2 class="hrms-employee-view-summary__name mb-0">{{ $heroName }}</h2>
-                        <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
-                    </div>
-                    @if(filled($employee->employeeCode))
-                        <p class="hrms-employee-view-summary__code mb-0"><code>{{ $employee->employeeCode }}</code></p>
+@php
+    $educationRows = $employee->relationLoaded('educations')
+        ? $employee->educations
+        : $employee->educations()->with('qualification')->get();
+    $recordCardClass = 'rounded-lg border border-slate-200/80 bg-slate-50/50 p-3';
+    $moduleCounts = [
+        'posting' => $employee->postings->count(),
+        'service_records' => $employee->serviceRecords->count(),
+        'family_tree' => $employee->familyMembers->count(),
+        'extension' => $employee->appointmentPeriods
+            ->filter(fn ($row) => $row->isExtensionRecord())
+            ->count(),
+        'transfer' => $employee->transfers->count(),
+        'death_case' => ($employee->relationLoaded('deathCases') ? $employee->deathCases : $employee->deathCases()->get())->count(),
+        'disciplinary' => $employee->disciplinaryActions->count(),
+        'deputation' => $employee->deputations->count(),
+        'education' => max(
+            $educationRows->count(),
+            filled($employee->qualificationId) || filled($employee->degreeName) || filled($employee->specialization) || filled($employee->technicalQualification) ? 1 : 0
+        ),
+        'training' => $employee->trainings->count(),
+        'documents' => $employee->documents->count(),
+        'house_requisition' => $employee->houseRequisitions->count(),
+        'medical_reimbursement' => $employee->medicalReimbursements->count(),
+    ];
+    $personalFieldCount = collect($personalFields)
+        ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
+        ->count();
+    $employmentFieldCount = collect($employmentFields)
+        ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
+        ->count();
+    $recordsLabel = fn (int $count): string => $count === 1
+        ? __('1 record')
+        : __(':count records', ['count' => $count]);
+    $fieldVariant = $layout === 'record' ? 'ir' : 'hrms';
+    $detailFieldGrid = $layout === 'record' ? 'ir-field-grid' : $fieldGrid;
+@endphp
+
+@if($layout === 'record')
+    <div class="ir-sections hrms-employee-view-sections">
+        <section class="ir-card">
+            <x-record-section-head icon="ri-user-line" :title="__('Personal information')" />
+            <div class="{{ $detailFieldGrid }}">
+                @foreach($personalFields as $field)
+                    @if(! array_key_exists('visible', $field) || $field['visible'])
+                        @php $fieldKey = $field['key'] ?? null; @endphp
+                        @if($fieldKey === 'profile_photo')
+                            <x-hrms.detail-field :label="$field['label']" variant="ir">
+                                @if(filled($employee->profilePhoto))
+                                    <button
+                                        type="button"
+                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-0.5"
+                                        title="{{ __('View photo') }}"
+                                        aria-label="{{ __('View photo') }}"
+                                        onclick="window.openMediaPreview && window.openMediaPreview(@js(__('Profile photo')), @js((string) $employee->profilePhoto))"
+                                    >
+                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                    </button>
+                                @else
+                                    {{ $emptyValue }}
+                                @endif
+                            </x-hrms.detail-field>
+                        @elseif($fieldKey === 'email')
+                            <x-hrms.detail-field :label="$field['label']" variant="ir">
+                                @if(filled($employee->email))
+                                    <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
+                                @else
+                                    {{ $emptyValue }}
+                                @endif
+                            </x-hrms.detail-field>
+                        @else
+                            <x-hrms.detail-field
+                                :label="$field['label']"
+                                :value="$field['value']"
+                                :col-span="$field['colSpan'] ?? null"
+                                variant="ir"
+                            />
+                        @endif
+                                    @endif
+                @endforeach
+                                </div>
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-group-line"
+                :title="__('Family Tree')"
+                :subtitle="$recordsLabel($moduleCounts['family_tree'])"
+            />
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="family_tree"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head icon="ri-briefcase-4-line" :title="__('Employment Details')" />
+            <div class="{{ $detailFieldGrid }}">
+                @foreach($employmentFields as $field)
+                    @if(! array_key_exists('visible', $field) || $field['visible'])
+                        <x-hrms.detail-field :label="$field['label']" variant="ir">
+                            @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
+                                <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
+                                    @else
+                                {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
+                                    @endif
+                                </x-hrms.detail-field>
                     @endif
-                </div>
-                <dl class="hrms-emp-hero__meta">
-                    <div>
-                        <dt>{{ __('Designation') }}</dt>
-                        <dd>{{ $positionLabel ?: $emptyValue }}</dd>
-                    </div>
-                    <div>
-                        <dt>{{ __('Employee type') }}</dt>
-                        <dd>{{ $employee->employeeType?->name ?: $emptyValue }}</dd>
-                    </div>
-                </dl>
+                @endforeach
             </div>
-        </div>
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-building-line"
+                :title="__('Posting Details')"
+                :subtitle="$recordsLabel($moduleCounts['posting'])"
+            />
+            <x-hrms.employee-posting-records
+                :employee="$employee"
+                :role-label="$roleLabel"
+                :position-label="$positionLabel"
+                :placement-path="$placementPath"
+                :placement-steps="$placementSteps"
+                :field-grid="$fieldGrid"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-file-list-3-line"
+                :title="__('Service Records')"
+                :subtitle="$recordsLabel($moduleCounts['service_records'])"
+            />
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="service_records"
+                :always-show="true"
+                :show-hr-actions="false"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-time-line"
+                :title="__('Extension')"
+                :subtitle="$recordsLabel($moduleCounts['extension'])"
+            />
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="extension"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-arrow-left-right-line"
+                :title="__('Transfer')"
+                :subtitle="$recordsLabel($moduleCounts['transfer'])"
+            />
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="transfer"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-heart-pulse-line"
+                :title="__('Death Case')"
+                :subtitle="$recordsLabel($moduleCounts['death_case'])"
+            />
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="death_case"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-scales-3-line"
+                :title="__('Disciplinary Proceedings')"
+                :subtitle="$recordsLabel($moduleCounts['disciplinary'])"
+            />
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="disciplinary"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-share-forward-line"
+                :title="__('Deputation')"
+                :subtitle="$recordsLabel($moduleCounts['deputation'])"
+            />
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="deputation"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-graduation-cap-line"
+                :title="__('Education')"
+                :subtitle="$recordsLabel($moduleCounts['education'])"
+            />
+            <x-hrms.employee-education-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-trophy-line"
+                :title="__('Training')"
+                :subtitle="$recordsLabel($moduleCounts['training'])"
+            />
+            <x-hrms.employee-training-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-folder-3-line"
+                :title="__('Documents')"
+                :subtitle="$recordsLabel($moduleCounts['documents'])"
+            />
+            <x-hrms.employee-document-records
+                :employee="$employee"
+                :field-grid="$fieldGrid"
+                :card-class="$recordCardClass"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-home-4-line"
+                :title="__('House Requisition')"
+                :subtitle="$recordsLabel($moduleCounts['house_requisition'])"
+            />
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="house_requisition"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head
+                icon="ri-hospital-line"
+                :title="__('Medical Reimbursement')"
+                :subtitle="$recordsLabel($moduleCounts['medical_reimbursement'])"
+            />
+            <x-hrms.employee-record-history-tables
+                :employee="$employee"
+                section="medical_reimbursement"
+                :always-show="true"
+                :show-service-records="false"
+            />
+        </section>
+    </div>
+@elseif($layout === 'cards')
+    <div class="grid grid-cols-12 gap-2 hrms-employee-view-sections hrms-employee-panels">
+        @if($showHero)
+            {{-- Summary strip --}}
+            <div class="col-span-12">
+                <div class="hrms-emp-hero">
+                    <div class="hrms-emp-hero__main">
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <h2 class="hrms-employee-view-summary__name mb-0">{{ $heroName }}</h2>
+                            <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
+                        </div>
+                        @if(filled($employee->employeeCode))
+                            <p class="hrms-employee-view-summary__code mb-0"><code>{{ $employee->employeeCode }}</code></p>
+                        @endif
+                    </div>
+                    <dl class="hrms-emp-hero__meta">
+                        <div>
+                            <dt>{{ __('Designation') }}</dt>
+                            <dd>{{ $positionLabel ?: $emptyValue }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ __('Employee type') }}</dt>
+                            <dd>{{ $employee->employeeType?->name ?: $emptyValue }}</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+        @endif
 
         {{-- 1. Personal information --}}
         <x-hrms.collapsible-section
@@ -343,9 +609,9 @@
             :count-label="__(':count field(s)', ['count' => $personalFieldCount])"
             :open="false"
         >
-            <dl class="{{ $fieldGrid }}">
-                @foreach($personalFields as $field)
-                    @if(! array_key_exists('visible', $field) || $field['visible'])
+                <dl class="{{ $fieldGrid }}">
+                    @foreach($personalFields as $field)
+                        @if(! array_key_exists('visible', $field) || $field['visible'])
                         @php $fieldKey = $field['key'] ?? null; @endphp
                         @if($fieldKey === 'profile_photo')
                             <x-hrms.detail-field :label="$field['label']">
@@ -378,9 +644,9 @@
                                 :col-span="$field['colSpan'] ?? null"
                             />
                         @endif
-                    @endif
-                @endforeach
-            </dl>
+                        @endif
+                    @endforeach
+                </dl>
 
             <div class="mt-5 pt-4 border-t border-slate-100">
                 <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Family Tree') }}</h4>
@@ -390,7 +656,7 @@
                     :always-show="true"
                     :show-service-records="false"
                 />
-            </div>
+        </div>
         </x-hrms.collapsible-section>
 
         {{-- 2. Employment Details --}}
@@ -411,10 +677,10 @@
                             @else
                                 {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
                             @endif
-                        </x-hrms.detail-field>
-                    @endif
-                @endforeach
-            </dl>
+                    </x-hrms.detail-field>
+                @endif
+                        @endforeach
+                </dl>
         </x-hrms.collapsible-section>
 
         {{-- 3. Posting Details --}}
@@ -706,7 +972,7 @@
                             @else
                                 {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
                             @endif
-                        </x-hrms.detail-field>
+                </x-hrms.detail-field>
                     @endif
                 @endforeach
             </dl>
@@ -833,7 +1099,7 @@
                 :always-show="true"
                 :show-service-records="false"
             />
-        </div>
+                </div>
 
         {{-- Medical Reimbursement --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">

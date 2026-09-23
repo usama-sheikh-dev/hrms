@@ -4,6 +4,11 @@
         <div class="container-fluid">
             <x-reusable-page-breadcrumb :current="__('My leave')">
                 <x-slot name="actions">
+                    @if(filled($createLeaveUrl ?? null))
+                        <a href="{{ $createLeaveUrl }}" class="ti-btn ti-btn-primary btn-wave">
+                            <i class="ri-add-line me-1"></i>{{ __('Submit leave request') }}
+                        </a>
+                    @endif
                     @if(filled($fullHistoryUrl ?? null))
                         <a href="{{ $fullHistoryUrl }}" class="ti-btn ti-btn-secondary btn-wave shadow-sm">
                             <i class="ri-list-check me-1"></i>{{ __('All leave records') }}
@@ -56,7 +61,7 @@
                                 <tr>
                                     <td colspan="7" class="text-center py-4">
                                         <p class="text-muted mb-0">
-                                            {{ __('No leave on file yet. HR will add records when your leave is approved and entered in the system.') }}
+                                            {{ __('No leave on file yet. Use Submit leave request to apply.') }}
                                         </p>
                                     </td>
                                 </tr>

@@ -74,6 +74,8 @@
                 placeholder="0"
                 :colSpan="$twoCol"
             />
+
+            @include('filament.resources.hrms.knowledge-hub.partials.knowledge-article-files')
         </div>
     </div>
 

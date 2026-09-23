@@ -7,6 +7,7 @@
     <x-hrms.list-filter-reset :show="$showReset" />
     <x-hrms.export-excel-button
         :show="$showExport"
+        :busy="$this->exportInBackground ?? false"
         class="hrms-list-filter-action-btn !w-auto !h-[38px] !min-h-[38px] !py-0 inline-flex items-center shrink-0"
     />
     <x-hrms.export-excel-button

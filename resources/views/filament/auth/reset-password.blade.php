@@ -27,7 +27,7 @@
             <div class="nvqf-form-header">
                 <h1>Reset Password</h1>
                 <p>
-                    Enter your current password and choose a new one<br>
+                    Enter a new password and confirm it<br>
                     <span class="nvqf-auth-subtitle-urdu">اپنا نیا پاس ورڈ سیٹ کریں</span>
                 </p>
             </div>

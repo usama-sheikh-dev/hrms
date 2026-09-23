@@ -2,6 +2,9 @@
     // Do not loadMissing view relations here — this partial re-renders on every Livewire
     // request and that eager-load made the page blank/blur while remorphing.
     $panelsOnly = $panelsOnly ?? false;
+    $isRegularEmployee = \App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm::isRegularEmploymentType(
+        $this->record->employeeTypeId ?? null
+    );
     $modules = [
         [
             'key' => 'posting',
@@ -34,11 +37,6 @@
             'icon' => 'ri-error-warning-line',
         ],
         [
-            'key' => 'deputation',
-            'title' => __('Deputation'),
-            'icon' => 'ri-exchange-line',
-        ],
-        [
             'key' => 'education',
             'title' => __('Education'),
             'icon' => 'ri-book-open-line',
@@ -54,6 +52,15 @@
             'icon' => 'ri-folder-user-line',
         ],
     ];
+
+    if ($isRegularEmployee) {
+        // Insert Deputation after Disciplinary to keep the same visual order as before.
+        array_splice($modules, 6, 0, [[
+            'key' => 'deputation',
+            'title' => __('Deputation'),
+            'icon' => 'ri-exchange-line',
+        ]]);
+    }
 
     if (\App\Support\HrmsAdPortalAccess::canManageHouseRequisition()) {
         $modules[] = [
