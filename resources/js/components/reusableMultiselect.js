@@ -397,19 +397,24 @@ function reusableMultiselect(config) {
 
         toggleOption(option) {
             const value = String(option[this.valueField]);
-            const index = this.selectedValues.indexOf(value);
 
-            if (index > -1) {
-                this.selectedValues = this.selectedValues.filter((v) => v !== value);
+            if (this.isSelected(value)) {
+                this.selectedValues = this.selectedValues
+                    .map((v) => String(v))
+                    .filter((v) => v !== value);
             } else {
-                this.selectedValues = [...this.selectedValues, value];
+                this.selectedValues = [
+                    ...this.selectedValues.map((v) => String(v)),
+                    value,
+                ];
             }
 
             this.pushSelectedToWire();
         },
 
         isSelected(value) {
-            return this.selectedValues.includes(String(value));
+            const needle = String(value);
+            return this.selectedValues.some((v) => String(v) === needle);
         },
 
         getSelectedText() {
@@ -435,9 +440,13 @@ function reusableMultiselect(config) {
         },
 
         removeOption(value) {
-            const index = this.selectedValues.indexOf(String(value));
-            if (index > -1) {
-                this.selectedValues.splice(index, 1);
+            const needle = String(value);
+            const next = this.selectedValues
+                .map((v) => String(v))
+                .filter((v) => v !== needle);
+
+            if (next.length !== this.selectedValues.length) {
+                this.selectedValues = next;
                 this.pushSelectedToWire();
             }
         },

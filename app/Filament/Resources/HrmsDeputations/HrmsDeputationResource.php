@@ -6,7 +6,7 @@ namespace App\Filament\Resources\HrmsDeputations;
 
 use App\Filament\Resources\HrmsDeputations\Pages\ListHrmsDeputations;
 use App\Models\HrmsDeputation;
-use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsRouting;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -51,7 +51,7 @@ class HrmsDeputationResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_EMPLOYEES', 'read');
+        return HrmsAdPortalAccess::canAccessDeputation();
     }
 
     public static function canCreate(): bool

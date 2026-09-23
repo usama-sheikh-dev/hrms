@@ -137,6 +137,16 @@ final class HrmsEmployeeViewData
      */
     public static function placementSteps(HrmsEmployee $employee): array
     {
+        $employee->loadMissing([
+            'orgHead',
+            'orgRegionalOffice',
+            'orgSubOffice',
+            'orgWing',
+            'orgSection',
+            'orgSubSection1',
+            'orgSubSection2',
+        ]);
+
         $units = [
             HrmsOrganogram::LEVEL_HEAD => $employee->orgHead,
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => $employee->orgRegionalOffice,

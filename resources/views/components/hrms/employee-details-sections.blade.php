@@ -191,7 +191,7 @@
                 'value' => $serviceRetirementDisplay,
             ],
             [
-                'label' => __('Previous Department Name (In case of through proper channel appointment)'),
+                'label' => __('Previous Department'),
                 'value' => $employee->previousDepartmentName,
             ],
             [
@@ -297,7 +297,7 @@
         ]);
     }
 
-    if (filled($placementPath) || $resolvedPlacementSteps !== []) {
+    if ($layout !== 'record' && (filled($placementPath) || $resolvedPlacementSteps !== [])) {
         $employmentFields[] = [
             'label' => __('Organizational placement'),
             'value' => filled($placementPath) ? $placementPath : null,
@@ -319,6 +319,54 @@
                 'value' => $step['name'] ?? null,
             ];
         }
+    }
+
+    $officeTypeLabel = null;
+    $currentPostingForScope = $employee->relationLoaded('currentPosting')
+        ? $employee->currentPosting
+        : null;
+    if (! $currentPostingForScope) {
+        $employee->loadMissing('currentPosting');
+        $currentPostingForScope = $employee->currentPosting;
+    }
+    if (! $currentPostingForScope && $employee->relationLoaded('postings')) {
+        $currentPostingForScope = $employee->postings->firstWhere('isCurrent', true);
+    }
+    if (filled($currentPostingForScope?->officeScope)) {
+        $officeTypeLabel = \App\Support\HrmsOfficeScope::label($currentPostingForScope->officeScope);
+    }
+
+    $hierarchyFields = [
+        [
+            'label' => __('NAVTTC Role / Designation in NAVTTC'),
+            'value' => ($roleLabel !== '' && $roleLabel !== $emptyValue) ? $roleLabel : null,
+        ],
+        [
+            'label' => __('Office Type / Place of Posting'),
+            'value' => $officeTypeLabel,
+            'visible' => filled($officeTypeLabel),
+        ],
+        [
+            'label' => __('Organizational placement'),
+            'value' => filled($placementPath) ? $placementPath : null,
+            'colSpan' => 2,
+        ],
+    ];
+    if (filled($wingLabel)) {
+        $hierarchyFields[] = [
+            'label' => __('Wing'),
+            'value' => $wingLabel,
+        ];
+    }
+    foreach ($resolvedPlacementSteps as $step) {
+        $stepLevel = $step['level'] ?? null;
+        if ($stepLevel === \App\Support\HrmsOrganogram::LEVEL_WING && filled($wingLabel)) {
+            continue;
+        }
+        $hierarchyFields[] = [
+            'label' => $step['label'] ?? __('Unit'),
+            'value' => $step['name'] ?? null,
+        ];
     }
 @endphp
 
@@ -435,6 +483,22 @@
                                 {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
                                     @endif
                                 </x-hrms.detail-field>
+                    @endif
+                @endforeach
+            </div>
+        </section>
+
+        <section class="ir-card">
+            <x-record-section-head icon="ri-node-tree" :title="__('Organizational hierarchy')" />
+            <div class="{{ $detailFieldGrid }}">
+                @foreach($hierarchyFields as $field)
+                    @if(! array_key_exists('visible', $field) || $field['visible'])
+                        <x-hrms.detail-field
+                            :label="$field['label']"
+                            :value="$field['value'] ?? null"
+                            :col-span="$field['colSpan'] ?? null"
+                            variant="ir"
+                        />
                     @endif
                 @endforeach
             </div>

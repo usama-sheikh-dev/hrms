@@ -62,6 +62,7 @@ class ViewHrmsEmployee extends ViewRecord
     {
         /** @var \App\Models\HrmsEmployee $employee */
         $employee = $this->record;
+        $employee->loadMissing(HrmsEmployeeViewData::relations());
         $resource = static::getResource();
 
         return [

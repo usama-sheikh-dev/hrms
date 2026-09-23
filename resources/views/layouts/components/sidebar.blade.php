@@ -72,6 +72,7 @@
                     @php
                         $showOrgNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ORG_UNITS', $sidebarUser);
                         $showEmployeeNav = $canHrms && \App\Support\Hrms::can($sidebarUser, 'HRMS_EMPLOYEES', 'read');
+                        $showDeputationNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessDeputation($sidebarUser);
                         $showAttendanceNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_ATTENDANCE', $sidebarUser);
                         $showLeaveNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_LEAVE', $sidebarUser);
                         $showJobsNav = $canHrms && \App\Support\HrmsAdPortalAccess::canAccessAdminModuleNav('HRMS_RECRUITMENT', $sidebarUser);
@@ -133,6 +134,8 @@
                                 <span class="side-menu__label">{{ __('Employee') }}</span>
                             </a>
                         </li>
+                        @endif
+                        @if($showDeputationNav)
                         <li class="slide {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES.'.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES.'.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="deputation" />
