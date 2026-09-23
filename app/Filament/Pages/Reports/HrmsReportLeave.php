@@ -15,7 +15,6 @@ use App\Support\HrmsLeaveReportExportStatus;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsReportCatalog;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -283,6 +282,8 @@ class HrmsReportLeave extends Page
             abort(403);
         }
 
+        $this->isExporting = true;
+
         $ext = $format === HrmsLeaveReportExportStatus::FORMAT_CSV ? 'csv' : 'pdf';
         $storedPath = 'hrms-leave-report-exports/'.$userId.'-'.uniqid('', true).'.'.$ext;
         $absolutePath = Storage::disk('local')->path($storedPath);
@@ -296,6 +297,7 @@ class HrmsReportLeave extends Page
         } catch (\Throwable $e) {
             report($e);
             Storage::disk('local')->delete($storedPath);
+            $this->isExporting = false;
             $this->flashLeaveExportToast('error', __('Export failed. Please try again.'));
 
             return;
@@ -304,13 +306,16 @@ class HrmsReportLeave extends Page
         $token = bin2hex(random_bytes(16));
         HrmsLeaveReportExportStatus::putDownload($userId, $token, $storedPath, $filename, $format);
         $this->flashLeaveExportToast('success', $message);
+        $this->isExporting = false;
         $url = route('hrms.leave-report.export.download', ['token' => $token]);
         $this->js('(() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
     }
 
     protected function flashLeaveExportToast(string $type, string $message): void
     {
-        $this->alertType = $type === 'error' ? 'error' : ($type === 'info' ? 'info' : 'success');
+        $this->alertType = $type === 'error'
+            ? 'error'
+            : ($type === 'warning' ? 'warning' : ($type === 'info' ? 'info' : 'success'));
         $this->alertMessage = $message;
     }
 
@@ -344,10 +349,7 @@ class HrmsReportLeave extends Page
         } catch (\Throwable $e) {
             report($e);
             Storage::disk('local')->delete($storedPath);
-            Notification::make()
-                ->title(__('Unable to prepare the print view. Please try again.'))
-                ->danger()
-                ->send();
+            $this->flashLeaveExportToast('error', __('Unable to prepare the print view. Please try again.'));
 
             return;
         }

@@ -78,6 +78,7 @@
         :colSpan="$twoCol"
         :placeholder="__('Select designation')"
         :options="$this->deputationDesignationOptions()"
+        :initialValue="$this->deputationForm['deputationAgainstDesignationId'] ?? null"
     />
     <x-hrms.form-select-field
         wireModel="deputationForm.payScaleInNavttc"
@@ -86,6 +87,7 @@
         :colSpan="$twoCol"
         :placeholder="__('Select pay scale')"
         :options="\App\Support\HrmsPayScaleGrades::selectOptions()"
+        :initialValue="$this->deputationForm['payScaleInNavttc'] ?? null"
     />
     <x-hrms.form-select-field
         wireModel="deputationForm.firstTimePostingInNavttc"
@@ -96,6 +98,7 @@
         :placeholder="__('Select')"
         :options="\App\Models\HrmsDeputation::firstTimeOptions()"
         :reactive="true"
+        :initialValue="$this->deputationForm['firstTimePostingInNavttc'] ?? null"
     />
     @if(($this->deputationForm['firstTimePostingInNavttc'] ?? null) === 'no')
         <x-hrms.form-select-field

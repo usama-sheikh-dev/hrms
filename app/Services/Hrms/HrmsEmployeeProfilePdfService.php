@@ -51,14 +51,14 @@ final class HrmsEmployeeProfilePdfService
     }
 
     /**
-     * Write the PDF to an absolute path (used by the queue worker).
+     * Write the PDF to an absolute path for sync download.
      *
      * @param  list<string>  $sections
      */
     public function write(string $absolutePath, HrmsEmployee $employee, array $sections): void
     {
         @ini_set('memory_limit', '512M');
-        @set_time_limit(0);
+        @set_time_limit(600);
 
         $data = $this->viewData($employee, $sections);
         $pdf = Pdf::loadView('filament.resources.hrms.employees.employee-profile-cv-pdf', $data)

@@ -793,7 +793,7 @@ class HrmsEmployeeForm
         return $field;
     }
 
-    public static function syncAppointmentTerms(callable $set, callable $get): void
+    public static function syncAppointmentTerms(callable $set, callable $get, bool $overwriteRetirement = false): void
     {
         $typeId = $get('employeeTypeId');
         if (! filled($typeId)) {
@@ -816,10 +816,12 @@ class HrmsEmployeeForm
                 ? (int) ($type->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
                 : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
             $retirement = HrmsEmployeeTypeTerms::serviceRetirementDate($get('dateOfBirth'), $ageYears);
-            $set('duration', HrmsEmployeeTypeTerms::remainingUntilLabel($retirement) ?? $terms['duration']);
-            $set('dateOfRetirement', $retirement
-                ? Carbon::parse($retirement)->format('d-m-Y')
-                : null);
+            if ($overwriteRetirement || blank($get('dateOfRetirement'))) {
+                $set('dateOfRetirement', $retirement
+                    ? Carbon::parse($retirement)->format('d-m-Y')
+                    : null);
+            }
+            $set('duration', HrmsEmployeeTypeTerms::remainingUntilLabel($get('dateOfRetirement')) ?? $terms['duration']);
 
             return;
         }
