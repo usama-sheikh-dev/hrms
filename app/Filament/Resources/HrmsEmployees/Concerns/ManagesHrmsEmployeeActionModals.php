@@ -3437,23 +3437,30 @@ trait ManagesHrmsEmployeeActionModals
             ?: $currentPayScale
         );
 
+        // Prefer the employee's current designation / office so new deputation rows
+        // are pre-filled from the live record (ticket: Parent Office + Designation).
         $designationName = trim((string) ($employee->designation?->name ?? ''));
+        $currentDesignationLabel = $designationName !== ''
+            ? ($currentPayScale !== '' ? $designationName.' ('.$currentPayScale.')' : $designationName)
+            : '';
+
         $parentOfficeDesignation = (string) (
-            $latest?->parentOfficeDesignation
+            (filled($latest?->parentOfficeDesignation) ? $latest->parentOfficeDesignation : null)
+            ?: ($currentDesignationLabel !== '' ? $currentDesignationLabel : null)
             ?: $employee->previousDesignationWithBps
-            ?: (
-                $designationName !== ''
-                    ? ($currentPayScale !== '' ? $designationName.' ('.$currentPayScale.')' : $designationName)
-                    : ''
-            )
+            ?: ''
         );
 
         $latestPostingPlace = trim((string) ($employee->postings->first()?->placeOfPosting ?? ''));
+        $currentOfficeLabel = $latestPostingPlace !== ''
+            ? $latestPostingPlace
+            : HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
+
         $parentOffice = (string) (
-            $latest?->parentOffice
+            (filled($latest?->parentOffice) ? $latest->parentOffice : null)
+            ?: ($currentOfficeLabel !== '' ? $currentOfficeLabel : null)
             ?: $employee->previousDepartmentName
-            ?: ($latestPostingPlace !== '' ? $latestPostingPlace : null)
-            ?: HrmsEmployeeReportFilterCatalog::officePathLabel($employee)
+            ?: ''
         );
 
         $govtEntryDate = $latest?->dateOfEntryIntoGovtService
