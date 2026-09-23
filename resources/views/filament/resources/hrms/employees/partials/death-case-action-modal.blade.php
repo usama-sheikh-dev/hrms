@@ -168,7 +168,11 @@
     </div>
     <div class="col-span-12">
         <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-            <input type="checkbox" wire:model.live="deathCaseForm.markDeceased" class="ti-form-check-input" @checked(! empty($this->deathCaseForm['markDeceased'])) />
+            <input
+                type="checkbox"
+                wire:model.live="deathCaseForm.markDeceased"
+                class="form-check-input h-4 w-4 shrink-0 rounded border-slate-400 text-primary focus:ring-primary/30"
+            />
             <span>{{ __('Mark employee as deceased (set inactive)') }}</span>
         </label>
     </div>
