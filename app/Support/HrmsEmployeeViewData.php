@@ -44,6 +44,7 @@ final class HrmsEmployeeViewData
             'postings.orgSubSection1',
             'postings.orgSubSection2',
             'postings.designation',
+            'currentPosting',
             'serviceRecords',
             'familyMembers',
             'disciplinaryActions',

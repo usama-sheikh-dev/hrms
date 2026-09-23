@@ -140,12 +140,14 @@
             :colSpan="$twoCol"
         />
 
-        <x-reusable-text-field
+        <x-reusable-date-picker
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
-            :readonly="true"
+            maxDate=""
+            minDate=""
+            :reactive="true"
             :colSpan="$twoCol"
         />
 
@@ -274,12 +276,6 @@
             minDate=""
             :colSpan="$twoCol"
         />
-
-        @if($isCreate && $this->createOrgPlacementVisible())
-            @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
-                'twoCol' => $twoCol,
-            ])
-        @endif
     @endif
 
     @if($showEmploymentFields)
@@ -299,7 +295,7 @@
         </div>
     @endif
 
-    @if($isCreate && $this->createOrgPlacementVisible())
+    @if(($isDeputation || $showEmploymentFields) && $this->createOrgPlacementVisible())
         @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
             'twoCol' => $twoCol,
         ])
@@ -352,12 +348,14 @@
             :initialValue="$this->data['quotaId'] ?? null"
         />
 
-        <x-reusable-text-field
+        <x-reusable-date-picker
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
-            :readonly="true"
+            maxDate=""
+            minDate=""
+            :reactive="true"
             :colSpan="$twoCol"
         />
 

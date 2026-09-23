@@ -51,8 +51,6 @@
                 :autoDismiss="true"
             />
 
-            @include('filament.resources.hrms.employees.partials.employee-profile-export-banner')
-
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">

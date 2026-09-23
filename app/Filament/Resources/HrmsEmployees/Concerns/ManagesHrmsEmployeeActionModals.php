@@ -577,6 +577,23 @@ trait ManagesHrmsEmployeeActionModals
         ]);
 
         $form = $validated['postingForm'];
+
+        // Prefer Livewire postingForm org IDs when Alpine/wire:ignore left validated payload empty.
+        foreach ([
+            'orgRegionalOfficeId',
+            'orgSubOfficeId',
+            'orgWingId',
+            'orgSectionId',
+            'orgSubSection1Id',
+            'orgSubSection2Id',
+            'officeScope',
+            'designationId',
+        ] as $orgField) {
+            if (! filled($form[$orgField] ?? null) && filled($this->postingForm[$orgField] ?? null)) {
+                $form[$orgField] = $this->postingForm[$orgField];
+            }
+        }
+
         $designation = HrmsDesignation::query()->find((int) $form['designationId']);
         $roleLevelCode = $this->resolvePostingRoleLevelCode($designation)
             ?: ($employee->roleLevelCode ?: null);
@@ -607,6 +624,31 @@ trait ManagesHrmsEmployeeActionModals
             $placement['orgSubSection1Id'] = null;
             $placement['orgSubSection2Id'] = null;
         } elseif (! $isAdminPool && filled($roleLevelCode) && NavttcHqHierarchy::isHqPostRole($roleLevelCode)) {
+            $placementMessage = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
+                [
+                    'orgHeadId' => $placement['orgHeadId'] ?? $orgHeadId,
+                    'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
+                    'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
+                    'orgWingId' => $placement['orgWingId'] ?? null,
+                    'orgSectionId' => $placement['orgSectionId'] ?? null,
+                    'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
+                    'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
+                ],
+                $roleLevelCode,
+                $officeScope,
+            );
+
+            if ($placementMessage) {
+                $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleLevelCode);
+                $errorField = $targetLevel
+                    ? (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel] ?? 'orgWingId')
+                    : 'orgWingId';
+
+                $this->addError('postingForm.'.$errorField, $placementMessage);
+
+                return;
+            }
+
             [$capLevel, $capUnitId] = HrmsSeatCapacityService::resolveFromFormData([
                 'roleLevelCode' => $roleLevelCode,
                 'officeScope' => $officeScope,
@@ -705,7 +747,76 @@ trait ManagesHrmsEmployeeActionModals
                 $employee->dateOfRetirement = $terms['dateOfRetirement'];
             }
             $employee->save();
+
+            $employee->refresh();
+
+            if (
+                ! $isAdminPool
+                && filled($roleLevelCode)
+                && NavttcHqHierarchy::isHqPostRole($roleLevelCode)
+            ) {
+                $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleLevelCode);
+                $targetField = $targetLevel
+                    ? (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel] ?? null)
+                    : null;
+                $expectedSeatId = $targetField ? ($placement[$targetField] ?? null) : null;
+
+                if ($targetField && filled($expectedSeatId)
+                    && (int) ($employee->{$targetField} ?? 0) !== (int) $expectedSeatId) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'postingForm.'.$targetField => __(
+                            'Organogram seat could not be saved. Please re-select Wing / Director / seat and save again.'
+                        ),
+                    ]);
+                }
+
+                if ($targetField && ! filled($employee->{$targetField} ?? null)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'postingForm.'.$targetField => __(
+                            'Organogram seat is required for this designation. Please complete the hierarchy and save again.'
+                        ),
+                    ]);
+                }
+            }
         });
+
+        $employee->refresh();
+        $employee->load([
+            'designation',
+            'orgWing',
+            'orgSection',
+            'orgSubSection1',
+            'orgSubSection2',
+            'currentPosting',
+        ]);
+
+        // Keep edit-page header / placement path in sync (otherwise only designation shows).
+        if (property_exists($this, 'record')
+            && $this->record instanceof HrmsEmployee
+            && (int) $this->record->getKey() === (int) $employee->getKey()
+        ) {
+            $this->record->refresh();
+            $this->record->load([
+                'designation',
+                'orgWing',
+                'orgSection',
+                'orgSubSection1',
+                'orgSubSection2',
+                'currentPosting',
+                'postings',
+            ]);
+
+            if (isset($this->data) && is_array($this->data)) {
+                $this->data['roleLevelCode'] = $employee->roleLevelCode;
+                $this->data['designationId'] = $employee->designationId;
+                $this->data['orgWingId'] = $employee->orgWingId;
+                $this->data['orgSectionId'] = $employee->orgSectionId;
+                $this->data['orgSubSection1Id'] = $employee->orgSubSection1Id;
+                $this->data['orgSubSection2Id'] = $employee->orgSubSection2Id;
+                $this->data['orgRegionalOfficeId'] = $employee->orgRegionalOfficeId;
+                $this->data['orgSubOfficeId'] = $employee->orgSubOfficeId;
+            }
+        }
 
         $emailRows = $this->postingEmailDetailRows($employee, $form, $designation, $officeScope, $timeScaleEnabled);
 
@@ -830,6 +941,14 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         return $options;
+    }
+
+    /**
+     * Fingerprint of posting seat options so wire:ignore dropdowns remount when capacity changes.
+     */
+    public function postingOrgOptionsKey(string $level): string
+    {
+        return md5((string) json_encode($this->postingOrgOptions($level)));
     }
 
     public function postingRoleLevelCode(): ?string
@@ -3372,60 +3491,15 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeTransferForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['transfers' => fn ($q) => $q->orderByDesc('id')])
+            ->with(['currentPosting'])
             ->find($this->actionEmployeeId);
 
         $this->transferFormEpoch++;
+        // Always seed From from the employee's current posting / org placement.
+        // Do not overwrite From (or To) from a previous transfer — save always creates a new row.
         $this->transferForm = $employee
             ? HrmsEmployeeTransferPlacement::formStateFromEmployee($employee)
             : HrmsEmployeeTransferPlacement::emptyFormState();
-
-        // Prefill the full form from the latest transfer on Edit so users adjust instead of re-entering.
-        if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee) {
-            $latestTransfer = $employee->transfers->first();
-            if ($latestTransfer) {
-                foreach (['from', 'to'] as $side) {
-                    foreach (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL as $field) {
-                        $key = HrmsEmployeeTransferPlacement::field($side, $field);
-                        $value = $latestTransfer->{$key} ?? null;
-                        if (filled($value)) {
-                            $this->transferForm[$key] = (string) $value;
-                        }
-                    }
-
-                    $designationKey = HrmsEmployeeTransferPlacement::designationField($side);
-                    $designationValue = $latestTransfer->{$designationKey} ?? null;
-                    if (filled($designationValue)) {
-                        $this->transferForm[$designationKey] = (string) $designationValue;
-                    }
-
-                    $scopeKey = $side.'OfficeScope';
-                    $scopeValue = $latestTransfer->{$scopeKey} ?? null;
-                    if (filled($scopeValue)) {
-                        $this->transferForm[$scopeKey] = (string) $scopeValue;
-                    }
-                }
-
-                if (filled($latestTransfer->orderNumber)) {
-                    $this->transferForm['orderNumber'] = (string) $latestTransfer->orderNumber;
-                }
-                if (filled($latestTransfer->orderDate)) {
-                    $this->transferForm['orderDate'] = $latestTransfer->orderDate;
-                }
-                if (filled($latestTransfer->effectiveDate)) {
-                    $this->transferForm['effectiveDate'] = $latestTransfer->effectiveDate;
-                }
-                if (filled($latestTransfer->reason)) {
-                    $this->transferForm['reason'] = (string) $latestTransfer->reason;
-                }
-                if (filled($latestTransfer->status)) {
-                    $this->transferForm['status'] = (string) $latestTransfer->status;
-                }
-                if (filled($latestTransfer->remarks)) {
-                    $this->transferForm['remarks'] = (string) $latestTransfer->remarks;
-                }
-            }
-        }
 
         $this->transferForm['orderDate'] = $this->formatPostingDateForForm(
             $this->transferForm['orderDate'] ?? null
@@ -3482,23 +3556,30 @@ trait ManagesHrmsEmployeeActionModals
             ?: $currentPayScale
         );
 
+        // Prefer the employee's current designation / office so new deputation rows
+        // are pre-filled from the live record (ticket: Parent Office + Designation).
         $designationName = trim((string) ($employee->designation?->name ?? ''));
+        $currentDesignationLabel = $designationName !== ''
+            ? ($currentPayScale !== '' ? $designationName.' ('.$currentPayScale.')' : $designationName)
+            : '';
+
         $parentOfficeDesignation = (string) (
-            $latest?->parentOfficeDesignation
+            (filled($latest?->parentOfficeDesignation) ? $latest->parentOfficeDesignation : null)
+            ?: ($currentDesignationLabel !== '' ? $currentDesignationLabel : null)
             ?: $employee->previousDesignationWithBps
-            ?: (
-                $designationName !== ''
-                    ? ($currentPayScale !== '' ? $designationName.' ('.$currentPayScale.')' : $designationName)
-                    : ''
-            )
+            ?: ''
         );
 
         $latestPostingPlace = trim((string) ($employee->postings->first()?->placeOfPosting ?? ''));
+        $currentOfficeLabel = $latestPostingPlace !== ''
+            ? $latestPostingPlace
+            : HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
+
         $parentOffice = (string) (
-            $latest?->parentOffice
+            (filled($latest?->parentOffice) ? $latest->parentOffice : null)
+            ?: ($currentOfficeLabel !== '' ? $currentOfficeLabel : null)
             ?: $employee->previousDepartmentName
-            ?: ($latestPostingPlace !== '' ? $latestPostingPlace : null)
-            ?: HrmsEmployeeReportFilterCatalog::officePathLabel($employee)
+            ?: ''
         );
 
         $govtEntryDate = $latest?->dateOfEntryIntoGovtService

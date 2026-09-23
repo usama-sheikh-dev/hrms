@@ -1902,7 +1902,7 @@ function doubleClickFn() {
 }
 // double-menu click toggle end
 
-window.addEventListener("unload", () => {
+window.addEventListener("pagehide", () => {
   let mainContent = document.querySelector(".main-content");
   if (mainContent) {
     mainContent.removeEventListener("click", clearNavDropdown);

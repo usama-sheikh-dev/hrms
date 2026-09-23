@@ -19,7 +19,9 @@ use Illuminate\Support\Facades\Schema;
 final class HrmsSeatCapacityService
 {
     /**
-     * Count how many employees are currently placed at the given org unit (tier ID).
+     * Count how many employees currently occupy the seat at the given org unit (tier ID).
+     * Only active employees whose role targets this level are counted (e.g. Directors for a
+     * section seat) — not subordinates who merely inherit the parent org FK.
      * $level is one of HrmsOrganogram::LEVEL_* constants.
      * $unitId is the tier table primary key (not the legacy hrms_org_units id).
      * $excludeEmployeeId optionally excludes an existing employee (used on edit).
@@ -32,10 +34,59 @@ final class HrmsSeatCapacityService
             return 0;
         }
 
-        return HrmsEmployee::query()
+        $roleCodes = self::roleCodesTargetingLevel($level);
+        if ($roleCodes === []) {
+            return 0;
+        }
+
+        $employeeIds = HrmsEmployee::query()
+            ->active()
             ->where($field, $unitId)
+            ->whereIn('roleLevelCode', $roleCodes)
             ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
-            ->count();
+            ->pluck('id');
+
+        // Also count current postings (in case employee FKs lagged behind a posting save).
+        if (Schema::hasTable('hrms_employee_postings') && Schema::hasColumn('hrms_employee_postings', $field)) {
+            $postingIds = \Illuminate\Support\Facades\DB::table('hrms_employee_postings as p')
+                ->join('hrms_employees as e', 'e.id', '=', 'p.employeeId')
+                ->where('p.isCurrent', true)
+                ->where('p.'.$field, $unitId)
+                ->where('e.isActive', true)
+                ->where('e.status', 'active')
+                ->whereIn('e.roleLevelCode', $roleCodes)
+                ->when($excludeEmployeeId, fn ($q) => $q->where('e.id', '!=', $excludeEmployeeId))
+                ->pluck('e.id');
+
+            $employeeIds = $employeeIds->merge($postingIds)->unique();
+        }
+
+        return $employeeIds->count();
+    }
+
+    /**
+     * Role codes that occupy a seat at the given organogram level.
+     *
+     * @return list<string>
+     */
+    public static function roleCodesTargetingLevel(string $level): array
+    {
+        $codes = [];
+
+        foreach (HrmsEmployeeRoleOrgPlacement::TARGET_LEVEL as $roleCode => $targetLevel) {
+            if ($targetLevel !== $level) {
+                continue;
+            }
+
+            // ROLE_EMPLOYEE is listed under SECTION in TARGET_LEVEL but does not occupy HQ posts.
+            if (HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleCode) !== $level) {
+                continue;
+            }
+
+            $codes[] = $roleCode;
+        }
+
+        return $codes;
     }
 
     /**
