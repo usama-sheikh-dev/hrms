@@ -21,6 +21,24 @@
         ? asset('storage/'.$employee->profilePhoto)
         : null;
     $joiningDisplay = $employee->joiningDate?->format('d-m-Y');
+
+    $resolvedPlacementSteps = (is_array($placementSteps ?? null) && $placementSteps !== [])
+        ? $placementSteps
+        : \App\Support\HrmsEmployeeViewData::placementSteps($employee);
+    $placementPath = \App\Support\HrmsEmployeeOrgPlacement::formatPlacementPath(
+        $employee->orgHeadId,
+        $employee->orgRegionalOfficeId ?? null,
+        $employee->orgSubOfficeId ?? null,
+        $employee->orgWingId,
+        $employee->orgSectionId,
+        $employee->orgSubSection1Id,
+        $employee->orgSubSection2Id,
+    );
+    if ($placementPath === '' && $resolvedPlacementSteps !== []) {
+        $placementPath = collect($resolvedPlacementSteps)->pluck('name')->filter()->implode(' › ');
+    }
+    $wingStep = collect($resolvedPlacementSteps)->firstWhere('level', \App\Support\HrmsOrganogram::LEVEL_WING);
+    $wingLabel = $employee->orgWing?->name ?: ($wingStep['name'] ?? null);
 @endphp
 
 @include('partials.record-detail-styles')
@@ -57,6 +75,9 @@
                                     &nbsp;·&nbsp; <b class="text-white/90 font-semibold font-mono">{{ $employee->employeeCode }}</b>
                                 @endif
                             </div>
+                            @if(filled($placementPath))
+                                <p class="text-[12px] text-white/75 mt-1.5 mb-0 break-words">{{ $placementPath }}</p>
+                            @endif
                         </div>
                     </div>
                     <div class="flex gap-2 flex-wrap">
@@ -71,6 +92,10 @@
                     <div class="ir-meta">
                         <div class="label">{{ __('Designation') }}</div>
                         <div class="value">{{ $displayOrNull($positionLabel) ?? '—' }}</div>
+                    </div>
+                    <div class="ir-meta">
+                        <div class="label">{{ __('Wing / Department') }}</div>
+                        <div class="value">{{ $displayOrNull($wingLabel) ?? '—' }}</div>
                     </div>
                     <div class="ir-meta">
                         <div class="label">{{ __('Employee Code') }}</div>
@@ -95,7 +120,7 @@
                 :employee="$employee"
                 :heading-name="$headingName"
                 :role-label="$roleLabel"
-                :placement-steps="$placementSteps"
+                :placement-steps="$resolvedPlacementSteps"
             />
         </div>
     </div>

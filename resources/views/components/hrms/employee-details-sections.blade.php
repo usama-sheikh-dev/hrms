@@ -89,6 +89,14 @@
         $employee->orgSubSection1Id,
         $employee->orgSubSection2Id,
     );
+    $resolvedPlacementSteps = (is_array($placementSteps) && $placementSteps !== [])
+        ? $placementSteps
+        : \App\Support\HrmsEmployeeViewData::placementSteps($employee);
+    if ($placementPath === '' && $resolvedPlacementSteps !== []) {
+        $placementPath = collect($resolvedPlacementSteps)->pluck('name')->filter()->implode(' › ');
+    }
+    $wingStep = collect($resolvedPlacementSteps)->firstWhere('level', \App\Support\HrmsOrganogram::LEVEL_WING);
+    $wingLabel = $employee->orgWing?->name ?: ($wingStep['name'] ?? null);
     $fieldGrid = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
     $fieldGridBasic = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
     $heroName = filled($headingName) ? $headingName : ($employee->full_name ?: $emptyValue);
@@ -288,6 +296,30 @@
             ],
         ]);
     }
+
+    if (filled($placementPath) || $resolvedPlacementSteps !== []) {
+        $employmentFields[] = [
+            'label' => __('Organizational placement'),
+            'value' => filled($placementPath) ? $placementPath : null,
+            'colSpan' => 2,
+        ];
+        if (filled($wingLabel)) {
+            $employmentFields[] = [
+                'label' => __('Wing / Department'),
+                'value' => $wingLabel,
+            ];
+        }
+        foreach ($resolvedPlacementSteps as $step) {
+            $stepLevel = $step['level'] ?? null;
+            if ($stepLevel === \App\Support\HrmsOrganogram::LEVEL_WING && filled($wingLabel)) {
+                continue;
+            }
+            $employmentFields[] = [
+                'label' => $step['label'] ?? __('Unit'),
+                'value' => $step['name'] ?? null,
+            ];
+        }
+    }
 @endphp
 
 @php
@@ -392,7 +424,11 @@
             <div class="{{ $detailFieldGrid }}">
                 @foreach($employmentFields as $field)
                     @if(! array_key_exists('visible', $field) || $field['visible'])
-                        <x-hrms.detail-field :label="$field['label']" variant="ir">
+                        <x-hrms.detail-field
+                            :label="$field['label']"
+                            :col-span="$field['colSpan'] ?? null"
+                            variant="ir"
+                        >
                             @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
                                 <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
                                     @else
@@ -415,7 +451,7 @@
                 :role-label="$roleLabel"
                 :position-label="$positionLabel"
                 :placement-path="$placementPath"
-                :placement-steps="$placementSteps"
+                :placement-steps="$resolvedPlacementSteps"
                 :field-grid="$fieldGrid"
             />
         </section>
@@ -671,7 +707,7 @@
             <dl class="{{ $fieldGrid }}">
                 @foreach($employmentFields as $field)
                     @if(! array_key_exists('visible', $field) || $field['visible'])
-                        <x-hrms.detail-field :label="$field['label']">
+                        <x-hrms.detail-field :label="$field['label']" :col-span="$field['colSpan'] ?? null">
                             @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
                                 <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
                             @else
@@ -696,7 +732,7 @@
                 :role-label="$roleLabel"
                 :position-label="$positionLabel"
                 :placement-path="$placementPath"
-                :placement-steps="$placementSteps"
+                :placement-steps="$resolvedPlacementSteps"
                 :field-grid="$fieldGrid"
             />
         </x-hrms.collapsible-section>
@@ -966,7 +1002,7 @@
             <dl class="{{ $fieldGrid }}">
                 @foreach($employmentFields as $field)
                     @if(! array_key_exists('visible', $field) || $field['visible'])
-                        <x-hrms.detail-field :label="$field['label']">
+                        <x-hrms.detail-field :label="$field['label']" :col-span="$field['colSpan'] ?? null">
                             @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
                                 <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
                             @else
@@ -986,7 +1022,7 @@
                 :role-label="$roleLabel"
                 :position-label="$positionLabel"
                 :placement-path="$placementPath"
-                :placement-steps="$placementSteps"
+                :placement-steps="$resolvedPlacementSteps"
                 :field-grid="$fieldGrid"
             />
         </div>
