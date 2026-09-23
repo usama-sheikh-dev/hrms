@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
-use App\Jobs\ExportHrmsAttendanceSheetJob;
 use App\Models\HrmsAttendance;
 use App\Models\HrmsEmployee;
 use App\Services\Hrms\HrmsAttendanceExportService;
 use App\Services\Hrms\HrmsAttendanceReportService;
 use App\Support\Hrms;
 use App\Support\HrmsAttendanceExportStatus;
-use App\Support\HrmsAttendanceQueue;
 use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -39,19 +36,6 @@ trait ManagesHrmsAttendanceReportTabs
     public string $attendanceViewTab = HrmsAttendanceTabs::DAILY;
 
     public ?int $detailEmployeeId = null;
-
-    public bool $exportInBackground = false;
-
-    public bool $exportReady = false;
-
-    public bool $exportFailed = false;
-
-    public bool $exportCompleted = false;
-
-    public string $exportStatusMessage = '';
-
-    /** Stream typical sheets in the HTTP request; queue only very large ones. */
-    private const ATTENDANCE_SYNC_EXPORT_MAX_ROWS = 8000;
 
     /**
      * @return list<string>
@@ -262,32 +246,14 @@ trait ManagesHrmsAttendanceReportTabs
             abort(403);
         }
 
-        if (HrmsAttendanceExportStatus::isBusy($userId)) {
-            $this->flashAttendanceExportToast(
-                'error',
-                __('An attendance export is already running. Please wait for it to finish.'),
-            );
-
-            return;
-        }
-
-        $this->exportFailed = false;
-        $this->exportCompleted = false;
-        $this->exportStatusMessage = '';
-        HrmsAttendanceExportStatus::forget($userId);
+        $this->isExporting = true;
 
         $filters = $this->attendanceExportFilters();
         $exporter = app(HrmsAttendanceExportService::class);
         $filename = $exporter->filename($filters);
-        $rowCount = $exporter->query($filters)->count();
 
-        if ($rowCount <= self::ATTENDANCE_SYNC_EXPORT_MAX_ROWS) {
-            $this->finishAttendanceExcelNow($exporter, $filters, $filename, $userId);
-
-            return;
-        }
-
-        $this->queueAttendanceExcel($userId, $filters, $filename, $rowCount);
+        $this->finishAttendanceExcelNow($exporter, $filters, $filename, $userId);
+        $this->isExporting = false;
     }
 
     /**
@@ -300,20 +266,22 @@ trait ManagesHrmsAttendanceReportTabs
         int $userId,
     ): void {
         @ini_set('memory_limit', '512M');
-        @set_time_limit(120);
+        @set_time_limit(600);
 
         $storedPath = 'hrms-attendance-exports/'.$userId.'-sync-'.uniqid('', true).'.xlsx';
         $absolutePath = Storage::disk('local')->path($storedPath);
+        $directory = dirname($absolutePath);
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
 
         try {
             $rows = $exporter->writeXlsx($absolutePath, $filters);
         } catch (\Throwable $e) {
             report($e);
             Storage::disk('local')->delete($storedPath);
-            $this->exportFailed = true;
-            $this->exportCompleted = false;
-            $this->exportStatusMessage = __('Attendance export failed. Please try again.');
-            $this->flashAttendanceExportToast('error', $this->exportStatusMessage);
+            $this->isExporting = false;
+            $this->flashAttendanceExportToast('error', __('Attendance export failed. Please try again.'));
 
             return;
         }
@@ -330,39 +298,6 @@ trait ManagesHrmsAttendanceReportTabs
         );
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
-    protected function queueAttendanceExcel(
-        int $userId,
-        array $filters,
-        string $filename,
-        int $rowCount,
-    ): void {
-        $storedPath = 'hrms-attendance-exports/'.$userId.'-'.uniqid('', true).'.xlsx';
-
-        HrmsAttendanceExportStatus::put($userId, [
-            'status' => HrmsAttendanceExportStatus::QUEUED,
-            'message' => __('Attendance export is queued (:count rows).', ['count' => $rowCount]),
-            'filename' => $filename,
-            'path' => $storedPath,
-            'rows' => 0,
-        ]);
-
-        dispatch(new ExportHrmsAttendanceSheetJob($userId, $filters, $storedPath, $filename));
-        HrmsAttendanceQueue::ensureWorker();
-
-        $this->exportInBackground = true;
-        $this->exportReady = false;
-        $this->exportFailed = false;
-        $this->exportCompleted = false;
-        $this->exportStatusMessage = __('Attendance export is queued (:count rows).', ['count' => $rowCount]);
-        $this->flashAttendanceExportToast(
-            'info',
-            __('Large export started in the background. You can keep using this page; the file will download automatically when it is ready.'),
-        );
-    }
-
     public function exportPdf(): void
     {
         abort_unless(Hrms::canDownloadGeneratedExports(), 403);
@@ -372,11 +307,10 @@ trait ManagesHrmsAttendanceReportTabs
             abort(403);
         }
 
-        @ini_set('memory_limit', '512M');
-        @set_time_limit(120);
+        $this->isExporting = true;
 
-        $this->exportCompleted = false;
-        $this->exportFailed = false;
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(600);
 
         $filters = $this->attendanceExportFilters();
         $exporter = app(HrmsAttendanceExportService::class);
@@ -406,9 +340,8 @@ trait ManagesHrmsAttendanceReportTabs
         } catch (\Throwable $e) {
             report($e);
             Storage::disk('local')->delete($storedPath);
-            $this->exportFailed = true;
-            $this->exportStatusMessage = __('Attendance export failed. Please try again.');
-            $this->flashAttendanceExportToast('error', $this->exportStatusMessage);
+            $this->isExporting = false;
+            $this->flashAttendanceExportToast('error', __('Attendance export failed. Please try again.'));
 
             return;
         }
@@ -424,6 +357,7 @@ trait ManagesHrmsAttendanceReportTabs
             HrmsAttendanceExportStatus::FORMAT_PDF,
             $message,
         );
+        $this->isExporting = false;
     }
 
     public function printReport(): void
@@ -465,10 +399,7 @@ trait ManagesHrmsAttendanceReportTabs
         } catch (\Throwable $e) {
             report($e);
             Storage::disk('local')->delete($storedPath);
-            Notification::make()
-                ->title(__('Unable to prepare the print view. Please try again.'))
-                ->danger()
-                ->send();
+            $this->flashAttendanceExportToast('error', __('Unable to prepare the print view. Please try again.'));
 
             return;
         }
@@ -486,110 +417,6 @@ trait ManagesHrmsAttendanceReportTabs
         $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
     }
 
-    public function checkAttendanceExportStatus(): void
-    {
-        $userId = (int) (auth()->id() ?? 0);
-        if ($userId <= 0) {
-            $this->exportInBackground = false;
-            $this->exportReady = false;
-            $this->exportFailed = false;
-            $this->exportStatusMessage = '';
-
-            return;
-        }
-
-        $status = HrmsAttendanceExportStatus::get($userId);
-        if ($status === null) {
-            $this->exportInBackground = false;
-            $this->exportReady = false;
-            if (! $this->exportFailed) {
-                $this->exportStatusMessage = '';
-            }
-
-            return;
-        }
-
-        $this->exportStatusMessage = (string) ($status['message'] ?? $this->exportStatusMessage);
-
-        if (HrmsAttendanceExportStatus::isBusy($userId)) {
-            $this->exportInBackground = true;
-            $this->exportReady = false;
-            $this->exportFailed = false;
-            if (($status['status'] ?? '') === HrmsAttendanceExportStatus::QUEUED) {
-                HrmsAttendanceQueue::ensureWorker();
-            }
-
-            return;
-        }
-
-        $this->exportInBackground = false;
-
-        if (($status['status'] ?? '') === HrmsAttendanceExportStatus::DONE) {
-            $alreadyReady = $this->exportReady;
-            $this->exportReady = true;
-            $this->exportFailed = false;
-            if (! $alreadyReady) {
-                $this->downloadAttendanceExport();
-            }
-
-            return;
-        }
-
-        $alreadyFailed = $this->exportFailed;
-        $this->exportReady = false;
-        $this->exportFailed = true;
-        $this->exportStatusMessage = (string) ($status['message'] ?? __('Attendance export failed. Please try again.'));
-        if (! $alreadyFailed) {
-            $this->flashAttendanceExportToast('error', $this->exportStatusMessage);
-        }
-    }
-
-    public function dismissAttendanceExportFailure(): void
-    {
-        $userId = (int) (auth()->id() ?? 0);
-        if ($userId > 0) {
-            HrmsAttendanceExportStatus::forget($userId);
-        }
-        $this->exportFailed = false;
-        $this->exportCompleted = false;
-        $this->exportStatusMessage = '';
-        $this->exportReady = false;
-        $this->exportInBackground = false;
-    }
-
-    public function dismissAttendanceExportCompletion(): void
-    {
-        $this->exportCompleted = false;
-        if (! $this->exportReady && ! $this->exportFailed) {
-            $this->exportStatusMessage = '';
-        }
-    }
-
-    public function downloadAttendanceExport(): void
-    {
-        $userId = (int) (auth()->id() ?? 0);
-        $status = HrmsAttendanceExportStatus::get($userId);
-        if ($status === null || ($status['status'] ?? '') !== HrmsAttendanceExportStatus::DONE) {
-            $this->flashAttendanceExportToast(
-                'error',
-                __('The export file is not ready yet. Please wait and try again.'),
-            );
-
-            return;
-        }
-
-        $relative = (string) ($status['path'] ?? '');
-        $filename = (string) ($status['filename'] ?? 'attendance-records.xlsx');
-        $message = (string) ($status['message'] ?? __('Attendance export completed. Your download should start automatically.'));
-
-        $this->startAttendanceFileDownload(
-            $relative,
-            $filename,
-            HrmsAttendanceExportStatus::FORMAT_XLSX,
-            $message,
-        );
-    }
-
     protected function startAttendanceFileDownload(
         string $relative,
         string $filename,
@@ -600,25 +427,14 @@ trait ManagesHrmsAttendanceReportTabs
         $absolute = $relative !== '' ? Storage::disk('local')->path($relative) : '';
 
         if ($userId <= 0 || $absolute === '' || ! is_file($absolute)) {
-            HrmsAttendanceExportStatus::forget($userId);
-            $this->exportReady = false;
-            $this->exportFailed = true;
-            $this->exportCompleted = false;
-            $this->exportStatusMessage = __('The export file could not be found. Please export again.');
-            $this->flashAttendanceExportToast('error', $this->exportStatusMessage);
+            Storage::disk('local')->delete($relative);
+            $this->flashAttendanceExportToast('error', __('The export file could not be found. Please export again.'));
 
             return;
         }
 
         $token = bin2hex(random_bytes(16));
         HrmsAttendanceExportStatus::putDownload($userId, $token, $relative, $filename, $format);
-        HrmsAttendanceExportStatus::forget($userId);
-
-        $this->exportInBackground = false;
-        $this->exportReady = false;
-        $this->exportFailed = false;
-        $this->exportCompleted = true;
-        $this->exportStatusMessage = $message;
         $this->flashAttendanceExportToast('success', $message);
 
         $url = route('hrms.attendance.export.download', ['token' => $token]);
@@ -646,22 +462,6 @@ trait ManagesHrmsAttendanceReportTabs
             'employeeFilter' => (string) ($this->employeeFilter ?? ''),
             'tableSearch' => (string) ($this->tableSearch ?? ''),
         ];
-    }
-
-    protected function syncAttendanceExportFlag(): void
-    {
-        $userId = (int) (auth()->id() ?? 0);
-        $status = $userId > 0 ? HrmsAttendanceExportStatus::get($userId) : null;
-        $state = (string) ($status['status'] ?? '');
-        $this->exportInBackground = in_array($state, [HrmsAttendanceExportStatus::QUEUED, HrmsAttendanceExportStatus::RUNNING], true);
-        $this->exportReady = $state === HrmsAttendanceExportStatus::DONE;
-        $this->exportFailed = $state === HrmsAttendanceExportStatus::FAILED;
-        $this->exportStatusMessage = (string) ($status['message'] ?? '');
-    }
-
-    public function hydrateManagesHrmsAttendanceReportTabs(): void
-    {
-        $this->syncAttendanceExportFlag();
     }
 
     public function updatedReportDay(): void

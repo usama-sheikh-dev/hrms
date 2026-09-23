@@ -23,8 +23,6 @@
                 :autoDismiss="true"
             />
 
-            @include('filament.resources.hrms.attendances.partials.attendance-export-banner')
-
             <x-hrms.module-tabs
                 wireMethod="setActiveTab"
                 :active="$activeTab"

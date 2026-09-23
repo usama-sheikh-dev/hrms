@@ -8,12 +8,10 @@
         ->filter(fn ($col) => is_array($col))
         ->values();
     $colspan = max($visibleColumns->count(), 1);
-    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,downloadEmployeeAnalyticsExport,gotoPage,nextPage,previousPage,selectedExportColumns';
+    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,gotoPage,nextPage,previousPage,selectedExportColumns';
 @endphp
 
 <div class="col-span-12">
-    @include('filament.pages.hrms-reports.partials.employee-analytics-export-banner')
-
     <div class="box overflow-visible">
         <x-hrms.list-box-header
             :title="__('Employee report')"
@@ -41,7 +39,7 @@
                     <div class="hrms-employee-report-toolbar__actions">
                         <x-hrms.export-excel-button
                             class="hrms-employee-report-toolbar__btn"
-                            :busy="$this->analyticsExportInBackground"
+                            :busy="$this->isExporting"
                             :loading-label="__('Exporting…')"
                         />
                         <x-hrms.export-excel-button
@@ -49,7 +47,7 @@
                             target="exportPdf"
                             icon="ri-file-pdf-2-line"
                             :label="__('PDF download')"
-                            :busy="$this->analyticsExportInBackground"
+                            :busy="$this->isExporting"
                             :loading-label="__('Exporting…')"
                         />
                         <button
@@ -57,6 +55,7 @@
                             wire:click="printReport"
                             wire:loading.attr="disabled"
                             wire:target="printReport"
+                            @if($this->isExporting) disabled @endif
                             class="ti-btn ti-btn-outline-primary btn-wave hrms-employee-report-toolbar__btn inline-flex items-center justify-center"
                         >
                             <i class="ri-printer-line me-1" wire:loading.remove wire:target="printReport"></i>
