@@ -737,36 +737,6 @@ trait ManagesHrmsEmployeeActionModals
             $employee->orgSubSection1Id = $placement['orgSubSection1Id'] ?? null;
             $employee->orgSubSection2Id = $placement['orgSubSection2Id'] ?? null;
 
-            // #region agent log
-            file_put_contents(base_path('debug-3dfed5.log'), json_encode([
-                'sessionId' => '3dfed5',
-                'hypothesisId' => 'A,E',
-                'location' => 'ManagesHrmsEmployeeActionModals.php:savePosting',
-                'message' => 'posting save placement written',
-                'data' => [
-                    'employeeId' => (int) $employee->getKey(),
-                    'roleLevelCode' => $roleLevelCode,
-                    'placement' => [
-                        'orgWingId' => $placement['orgWingId'] ?? null,
-                        'orgSectionId' => $placement['orgSectionId'] ?? null,
-                        'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
-                        'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
-                    ],
-                    'postingFormOrg' => [
-                        'orgWingId' => $this->postingForm['orgWingId'] ?? null,
-                        'orgSectionId' => $this->postingForm['orgSectionId'] ?? null,
-                        'orgSubSection1Id' => $this->postingForm['orgSubSection1Id'] ?? null,
-                    ],
-                    'validatedFormOrg' => [
-                        'orgWingId' => $form['orgWingId'] ?? null,
-                        'orgSectionId' => $form['orgSectionId'] ?? null,
-                        'orgSubSection1Id' => $form['orgSubSection1Id'] ?? null,
-                    ],
-                ],
-                'timestamp' => (int) (microtime(true) * 1000),
-            ])."\n", FILE_APPEND);
-            // #endregion
-
             if (! filled($employee->joiningDate) && filled($form['dateFrom'])) {
                 $employee->joiningDate = $form['dateFrom'];
             }
@@ -777,7 +747,76 @@ trait ManagesHrmsEmployeeActionModals
                 $employee->dateOfRetirement = $terms['dateOfRetirement'];
             }
             $employee->save();
+
+            $employee->refresh();
+
+            if (
+                ! $isAdminPool
+                && filled($roleLevelCode)
+                && NavttcHqHierarchy::isHqPostRole($roleLevelCode)
+            ) {
+                $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleLevelCode);
+                $targetField = $targetLevel
+                    ? (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel] ?? null)
+                    : null;
+                $expectedSeatId = $targetField ? ($placement[$targetField] ?? null) : null;
+
+                if ($targetField && filled($expectedSeatId)
+                    && (int) ($employee->{$targetField} ?? 0) !== (int) $expectedSeatId) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'postingForm.'.$targetField => __(
+                            'Organogram seat could not be saved. Please re-select Wing / Director / seat and save again.'
+                        ),
+                    ]);
+                }
+
+                if ($targetField && ! filled($employee->{$targetField} ?? null)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'postingForm.'.$targetField => __(
+                            'Organogram seat is required for this designation. Please complete the hierarchy and save again.'
+                        ),
+                    ]);
+                }
+            }
         });
+
+        $employee->refresh();
+        $employee->load([
+            'designation',
+            'orgWing',
+            'orgSection',
+            'orgSubSection1',
+            'orgSubSection2',
+            'currentPosting',
+        ]);
+
+        // Keep edit-page header / placement path in sync (otherwise only designation shows).
+        if (property_exists($this, 'record')
+            && $this->record instanceof HrmsEmployee
+            && (int) $this->record->getKey() === (int) $employee->getKey()
+        ) {
+            $this->record->refresh();
+            $this->record->load([
+                'designation',
+                'orgWing',
+                'orgSection',
+                'orgSubSection1',
+                'orgSubSection2',
+                'currentPosting',
+                'postings',
+            ]);
+
+            if (isset($this->data) && is_array($this->data)) {
+                $this->data['roleLevelCode'] = $employee->roleLevelCode;
+                $this->data['designationId'] = $employee->designationId;
+                $this->data['orgWingId'] = $employee->orgWingId;
+                $this->data['orgSectionId'] = $employee->orgSectionId;
+                $this->data['orgSubSection1Id'] = $employee->orgSubSection1Id;
+                $this->data['orgSubSection2Id'] = $employee->orgSubSection2Id;
+                $this->data['orgRegionalOfficeId'] = $employee->orgRegionalOfficeId;
+                $this->data['orgSubOfficeId'] = $employee->orgSubOfficeId;
+            }
+        }
 
         $emailRows = $this->postingEmailDetailRows($employee, $form, $designation, $officeScope, $timeScaleEnabled);
 
@@ -896,65 +935,10 @@ trait ManagesHrmsEmployeeActionModals
         );
 
         $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($this->postingRoleLevelCode());
-        $filtered = false;
-        $rawCount = count($options);
         if ($targetLevel === $level) {
             $excludeEmployeeId = $this->actionEmployeeId ? (int) $this->actionEmployeeId : null;
             $options = HrmsSeatCapacityService::filterVacantOptions($level, $options, $excludeEmployeeId);
-            $filtered = true;
         }
-
-        // #region agent log
-        if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1 || $level === HrmsOrganogram::LEVEL_SECTION) {
-            $fillMap = [];
-            foreach (array_keys($options + ($filtered ? [] : $options)) as $oid) {
-                $fillMap[(string) $oid] = [
-                    'filled' => HrmsSeatCapacityService::filledSeatsAt($level, (int) $oid, $this->actionEmployeeId ? (int) $this->actionEmployeeId : null),
-                    'avail' => HrmsSeatCapacityService::availableSeatsAt($level, (int) $oid, $this->actionEmployeeId ? (int) $this->actionEmployeeId : null),
-                ];
-            }
-            // Recompute fill for raw option ids before filter by querying parent children
-            $rawFill = [];
-            foreach (HrmsEmployeeOrgPlacement::optionsForLevel(
-                $level,
-                $parentId,
-                HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($level, $this->postingRoleLevelCode()),
-                $officeScope,
-            ) as $oid => $_label) {
-                $rawFill[(string) $oid] = [
-                    'filled' => HrmsSeatCapacityService::filledSeatsAt($level, (int) $oid, $this->actionEmployeeId ? (int) $this->actionEmployeeId : null),
-                    'label' => $_label,
-                ];
-            }
-            file_put_contents(base_path('debug-3dfed5.log'), json_encode([
-                'sessionId' => '3dfed5',
-                'hypothesisId' => 'A,B,C,D',
-                'location' => 'ManagesHrmsEmployeeActionModals.php:postingOrgOptions',
-                'message' => 'posting org options for seat level',
-                'data' => [
-                    'level' => $level,
-                    'parentId' => $parentId,
-                    'role' => $this->postingRoleLevelCode(),
-                    'targetLevel' => $targetLevel,
-                    'filtered' => $filtered,
-                    'rawCount' => $rawCount,
-                    'vacantCount' => count($options),
-                    'vacantLabels' => array_values($options),
-                    'excludeEmployeeId' => $this->actionEmployeeId ? (int) $this->actionEmployeeId : null,
-                    'actionEmployeeId' => $this->actionEmployeeId,
-                    'formOrg' => [
-                        'wing' => $this->postingForm['orgWingId'] ?? null,
-                        'section' => $this->postingForm['orgSectionId'] ?? null,
-                        'ss1' => $this->postingForm['orgSubSection1Id'] ?? null,
-                        'designationId' => $this->postingForm['designationId'] ?? null,
-                    ],
-                    'rawFill' => $rawFill,
-                    'roleCodesForLevel' => HrmsSeatCapacityService::roleCodesTargetingLevel($level),
-                ],
-                'timestamp' => (int) (microtime(true) * 1000),
-            ])."\n", FILE_APPEND);
-        }
-        // #endregion
 
         return $options;
     }

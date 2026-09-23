@@ -46,14 +46,7 @@ final class HrmsSeatCapacityService
             ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
             ->pluck('id');
 
-        $anyRoleIds = HrmsEmployee::query()
-            ->active()
-            ->where($field, $unitId)
-            ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
-            ->get(['id', 'roleLevelCode']);
-
         // Also count current postings (in case employee FKs lagged behind a posting save).
-        $postingIds = collect();
         if (Schema::hasTable('hrms_employee_postings') && Schema::hasColumn('hrms_employee_postings', $field)) {
             $postingIds = \Illuminate\Support\Facades\DB::table('hrms_employee_postings as p')
                 ->join('hrms_employees as e', 'e.id', '=', 'p.employeeId')
@@ -68,32 +61,7 @@ final class HrmsSeatCapacityService
             $employeeIds = $employeeIds->merge($postingIds)->unique();
         }
 
-        $count = $employeeIds->count();
-
-        // #region agent log
-        if (in_array($level, [HrmsOrganogram::LEVEL_SUB_SECTION_1, HrmsOrganogram::LEVEL_SECTION], true)) {
-            file_put_contents(base_path('debug-3dfed5.log'), json_encode([
-                'sessionId' => '3dfed5',
-                'hypothesisId' => 'A,D',
-                'location' => 'HrmsSeatCapacityService.php:filledSeatsAt',
-                'message' => 'filled seats computation',
-                'data' => [
-                    'level' => $level,
-                    'unitId' => $unitId,
-                    'field' => $field,
-                    'roleCodes' => $roleCodes,
-                    'excludeEmployeeId' => $excludeEmployeeId,
-                    'matchedEmployeeIds' => $employeeIds->values()->all(),
-                    'anyRoleOnUnit' => $anyRoleIds->map(fn ($e) => ['id' => $e->id, 'role' => $e->roleLevelCode])->all(),
-                    'postingMatchedIds' => $postingIds->values()->all(),
-                    'count' => $count,
-                ],
-                'timestamp' => (int) (microtime(true) * 1000),
-            ])."\n", FILE_APPEND);
-        }
-        // #endregion
-
-        return $count;
+        return $employeeIds->count();
     }
 
     /**

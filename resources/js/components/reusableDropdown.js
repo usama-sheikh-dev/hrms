@@ -873,7 +873,7 @@ window.reusableDropdown = function reusableDropdown(config) {
             return this.filteredOptions.length > 0 || this.filteredOptgroups.length > 0;
         },
 
-        selectOption(option) {
+        async selectOption(option) {
             if (this._selectLock) {
                 return;
             }
@@ -901,14 +901,28 @@ window.reusableDropdown = function reusableDropdown(config) {
             }
 
             const wire = safeLivewireComponent(this);
+            const wireModel = String(this.wireModel || '');
+            const isOrgCascade = wireModel.includes('orgWingId')
+                || wireModel.includes('orgSectionId')
+                || wireModel.includes('orgSubSection1Id')
+                || wireModel.includes('orgSubSection2Id')
+                || wireModel.includes('orgRegionalOfficeId')
+                || wireModel.includes('orgSubOfficeId')
+                || wireModel.includes('orgHeadId')
+                || wireModel.endsWith('.officeScope')
+                || wireModel === 'data.officeScope'
+                || wireModel === 'postingForm.officeScope';
 
-            // Reactive org-cascade selects often live inside wire:ignore. The hidden
-            // wire:model.live input event alone can fail to update Livewire there, which
-            // left seats looking vacant after save. Prefer $wire.set so placement IDs persist.
+            // Reactive org-cascade selects live inside wire:ignore. Await $wire.set so
+            // Wing → Director → DD updates cannot race (parent clear wiping child seat).
             if (this.wireModel && wire && this.reactive) {
                 try {
                     if (typeof wire.set === 'function') {
-                        wire.set(this.wireModel, this.selectedValue);
+                        if (isOrgCascade) {
+                            await wire.set(this.wireModel, this.selectedValue);
+                        } else {
+                            wire.set(this.wireModel, this.selectedValue);
+                        }
                     } else if (hiddenInput) {
                         hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
                     }
@@ -917,11 +931,6 @@ window.reusableDropdown = function reusableDropdown(config) {
                         hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
                     }
                 }
-                // #region agent log
-                if (String(this.wireModel || '').includes('orgSubSection1Id') || String(this.wireModel || '').includes('orgSectionId') || String(this.wireModel || '').includes('orgWingId')) {
-                    fetch('http://127.0.0.1:7482/ingest/d38916f9-3547-4c47-8602-41e419be2f33',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'3dfed5'},body:JSON.stringify({sessionId:'3dfed5',hypothesisId:'A,E',location:'reusableDropdown.js:selectOption',message:'org cascade option selected',data:{wireModel:this.wireModel,selectedValue:this.selectedValue,selectedTitle:this.selectedTitle,usedWireSet:typeof wire?.set==='function'},timestamp:Date.now()})}).catch(()=>{});
-                }
-                // #endregion
             } else if (hiddenInput) {
                 hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
                 if (!this.reactive) {
@@ -968,10 +977,7 @@ window.reusableDropdown = function reusableDropdown(config) {
             }
 
             this.closeDropdown();
-            const self = this;
-            window.setTimeout(function () {
-                self._selectLock = false;
-            }, 0);
+            this._selectLock = false;
         },
 
         getParentErrors() {
