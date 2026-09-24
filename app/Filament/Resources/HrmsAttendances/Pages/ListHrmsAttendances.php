@@ -388,7 +388,7 @@ class ListHrmsAttendances extends ListRecords
             'canImportAttendance' => $resource::canCreate(),
             'statusOptions' => $this->dailyAttendanceStatusFilterOptionsForList(),
             'showFiltersReset' => $this->hasAttendanceReportFiltersActive(),
-            'reportPeriod' => in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)
+            'reportPeriod' => $this->attendanceViewTab === self::TAB_MONTHLY && $this->hasMonthlyPeriodSelected()
                 ? $this->resolvedMonthlyReportPeriod()
                 : null,
         ];

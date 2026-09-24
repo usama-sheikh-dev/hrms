@@ -57,11 +57,12 @@ final class HrmsAttendanceReportService
     }
 
     /**
-     * Active employees with attendance counts taken only from hrms_attendance rows in range.
+     * Employees who have at least one hrms_attendance row (optionally limited to a date range).
+     * Counts are taken only from stored rows — Present/Late, Absent, and other statuses.
      *
      * @return Builder<HrmsEmployee>
      */
-    public function employeeSummaryQuery(string $dateFrom, string $dateTo): Builder
+    public function employeeSummaryQuery(?string $dateFrom = null, ?string $dateTo = null): Builder
     {
         $presentIds = array_values(array_filter([
             HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_PRESENT),
@@ -69,34 +70,35 @@ final class HrmsAttendanceReportService
         ]));
         $absentId = HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_ABSENT);
 
+        $inRange = function (Builder $query) use ($dateFrom, $dateTo): void {
+            if (filled($dateFrom)) {
+                $query->whereDate('attendanceDate', '>=', $dateFrom);
+            }
+            if (filled($dateTo)) {
+                $query->whereDate('attendanceDate', '<=', $dateTo);
+            }
+        };
+
         return HrmsEmployee::query()
             ->where('isActive', true)
-            ->whereHas('attendances', function (Builder $query) use ($dateFrom, $dateTo): void {
-                $query->whereDate('attendanceDate', '>=', $dateFrom)
-                    ->whereDate('attendanceDate', '<=', $dateTo);
-            })
+            ->whereHas('attendances', $inRange)
             ->withCount([
-                'attendances as totalDaysCount' => function (Builder $query) use ($dateFrom, $dateTo): void {
-                    $query->whereDate('attendanceDate', '>=', $dateFrom)
-                        ->whereDate('attendanceDate', '<=', $dateTo);
+                'attendances as totalDaysCount' => $inRange,
+                'attendances as presentDaysCount' => function (Builder $query) use ($inRange, $presentIds): void {
+                    $inRange($query);
+                    $query->when(
+                        $presentIds !== [],
+                        fn ($q) => $q->whereIn('attendanceTypeId', $presentIds),
+                        fn ($q) => $q->whereRaw('0 = 1'),
+                    );
                 },
-                'attendances as presentDaysCount' => function (Builder $query) use ($dateFrom, $dateTo, $presentIds): void {
-                    $query->whereDate('attendanceDate', '>=', $dateFrom)
-                        ->whereDate('attendanceDate', '<=', $dateTo)
-                        ->when(
-                            $presentIds !== [],
-                            fn ($q) => $q->whereIn('attendanceTypeId', $presentIds),
-                            fn ($q) => $q->whereRaw('0 = 1'),
-                        );
-                },
-                'attendances as absentDaysCount' => function (Builder $query) use ($dateFrom, $dateTo, $absentId): void {
-                    $query->whereDate('attendanceDate', '>=', $dateFrom)
-                        ->whereDate('attendanceDate', '<=', $dateTo)
-                        ->when(
-                            $absentId !== null,
-                            fn ($q) => $q->where('attendanceTypeId', $absentId),
-                            fn ($q) => $q->whereRaw('0 = 1'),
-                        );
+                'attendances as absentDaysCount' => function (Builder $query) use ($inRange, $absentId): void {
+                    $inRange($query);
+                    $query->when(
+                        $absentId !== null,
+                        fn ($q) => $q->where('attendanceTypeId', $absentId),
+                        fn ($q) => $q->whereRaw('0 = 1'),
+                    );
                 },
             ]);
     }

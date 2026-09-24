@@ -148,26 +148,29 @@ trait ManagesHrmsAttendanceReportTabs
     }
 
     /**
-     * Unique employees with present/absent/% for the selected monthly period.
+     * Unique employees who have stored attendance rows (any status).
+     * Optional month/date filters narrow which DB rows are counted.
      *
      * @return LengthAwarePaginator<int, HrmsEmployee>
      */
     public function getEmployeeWiseRecords(): LengthAwarePaginator
     {
-        if (! $this->hasMonthlyPeriodSelected()) {
-            return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
+        $dateFrom = null;
+        $dateTo = null;
+        if ($this->hasMonthlyPeriodSelected()) {
+            $period = $this->resolvedMonthlyReportPeriod();
+            $dateFrom = $period['effectiveFrom'];
+            $dateTo = $period['effectiveTo'];
         }
 
-        $period = $this->resolvedMonthlyReportPeriod();
-
         $query = app(HrmsAttendanceReportService::class)
-            ->employeeSummaryQuery($period['effectiveFrom'], $period['effectiveTo'])
+            ->employeeSummaryQuery($dateFrom, $dateTo)
             ->with([
                 'designation:id,name',
                 'orgWing:id,name',
             ]);
 
-        $this->applyEmployeeSummaryFilters($query, $period['effectiveFrom'], $period['effectiveTo']);
+        $this->applyEmployeeSummaryFilters($query, (string) ($dateFrom ?? ''), (string) ($dateTo ?? ''));
         $this->applyEmployeeSummarySort($query, 0);
 
         /** @var LengthAwarePaginator<int, HrmsEmployee> $paginator */
@@ -672,7 +675,10 @@ trait ManagesHrmsAttendanceReportTabs
             $this->dateFrom = '';
             $this->dateTo = '';
         } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_EMPLOYEE_WISE) {
-            $this->applyCurrentMonthPeriodDefaults();
+            // Same as Monthly: no auto period — list anyone with stored attendance rows.
+            $this->calendarMonth = '';
+            $this->dateFrom = '';
+            $this->dateTo = '';
         }
     }
 
