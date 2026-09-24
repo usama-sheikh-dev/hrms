@@ -91,7 +91,7 @@
                                         wireModel="tableSearch"
                                         :compact="true"
                                     />
-                                    <x-hrms.list-filter-reset :show="$showFiltersReset" />
+                                    <x-hrms.list-filter-reset :show="$showFiltersReset" :clear-dates-on-reset="true" />
                                 </div>
                             </x-hrms.list-box-header>
                         @else

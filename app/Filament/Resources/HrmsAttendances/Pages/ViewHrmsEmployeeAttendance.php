@@ -5,17 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsAttendances\Pages;
 
 use App\Filament\Concerns\ManagesHrmsAttendanceReportTabs;
+use App\Filament\Concerns\ManagesHrmsEmployeeAttendanceDetail;
 use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsAttendanceListFilters;
+use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
-use App\Models\HrmsAttendance;
-use App\Models\HrmsEmployee;
-use App\Support\Hrms;
-use App\Support\HrmsAttendanceStatuses;
 use Filament\Resources\Pages\Page;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Auth;
 
 class ViewHrmsEmployeeAttendance extends Page
 {
@@ -23,69 +19,23 @@ class ViewHrmsEmployeeAttendance extends Page
     use InteractsWithHrmsAttendanceListFilters;
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsAttendanceReportTabs;
+    use ManagesHrmsEmployeeAttendanceDetail;
 
     protected static string $resource = HrmsAttendanceResource::class;
 
     protected string $view = 'filament.resources.hrms.attendances.view-hrms-employee-attendance';
 
-    /** Route param id — must not share the name of a typed Eloquent property. */
-    public int $employeeId = 0;
-
-    public ?HrmsEmployee $attendanceEmployee = null;
-
-    public string $tableSearch = '';
-
-    public int $tableRecordsPerPage = 25;
-
-    public int $page = 1;
-
-    public ?string $sortColumn = null;
-
-    public ?string $sortDirection = null;
-
-    /** '' = all statuses. */
-    public string $statusFilter = '';
-
-    public string $dateFrom = '';
-
-    public string $dateTo = '';
-
-    public function mount(int|string $employee): void
+    public function mount(int|string $employee): mixed
     {
-        abort_unless(HrmsAttendanceResource::canViewAny(), 403);
-
-        $this->employeeId = (int) $employee;
-        $this->attendanceEmployee = HrmsEmployee::query()
-            ->with([
-                'designation:id,name',
-                'orgWing:id,name',
-            ])
-            ->findOrFail($this->employeeId);
-
-        // No default period — show all stored attendance rows for this employee until filters are set.
-        $this->attendanceViewTab = self::ATTENDANCE_TAB_MONTHLY;
-        $this->employeeFilter = (string) $this->employeeId;
-        $this->calendarMonth = '';
-        $this->dateFrom = '';
-        $this->dateTo = '';
-        $this->statusFilter = '';
-        $this->tableSearch = '';
-    }
-
-    public function getAttendanceEmployee(): HrmsEmployee
-    {
-        if ($this->attendanceEmployee instanceof HrmsEmployee) {
-            return $this->attendanceEmployee;
+        // Legacy ?from=reports → clean reports URL.
+        if (request()->query('from') === 'reports') {
+            return redirect()->to(HrmsReportEmployeeAttendance::getUrl(['employee' => (int) $employee]));
         }
 
-        $this->attendanceEmployee = HrmsEmployee::query()
-            ->with([
-                'designation:id,name',
-                'orgWing:id,name',
-            ])
-            ->findOrFail($this->employeeId);
+        abort_unless(static::canAccess(), 403);
+        $this->bootEmployeeAttendanceDetail($employee);
 
-        return $this->attendanceEmployee;
+        return null;
     }
 
     /**
@@ -96,120 +46,9 @@ class ViewHrmsEmployeeAttendance extends Page
         return ['fi-resource-view-record-page'];
     }
 
-    public function getTitle(): string
-    {
-        return __('Attendance').' — '.$this->getAttendanceEmployee()->full_name;
-    }
-
     public static function canAccess(array $parameters = []): bool
     {
         return HrmsAttendanceResource::canViewAny();
-    }
-
-    public function updatedDateFrom(): void
-    {
-        $this->updatedAttendanceDateFrom();
-    }
-
-    public function updatedDateTo(): void
-    {
-        $this->updatedAttendanceDateTo();
-    }
-
-    public function updatedTableSearch(): void
-    {
-        $this->page = 1;
-    }
-
-    public function updatedStatusFilter(): void
-    {
-        $this->page = 1;
-    }
-
-    public function updatedTableRecordsPerPage(): void
-    {
-        $this->page = 1;
-    }
-
-    public function sortTableColumn(string $column): void
-    {
-        if ($this->sortColumn === $column) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortColumn = $column;
-            $this->sortDirection = in_array($column, ['attendanceDate', 'checkInTime', 'checkOutTime'], true) ? 'desc' : 'asc';
-        }
-        $this->page = 1;
-    }
-
-    public function getSortDirection(string $column): ?string
-    {
-        if ($this->sortColumn === $column) {
-            return $this->sortDirection;
-        }
-
-        return null;
-    }
-
-    public function gotoPage($page, $pageName = 'page'): void
-    {
-        $this->page = (int) $page;
-    }
-
-    public function nextPage($pageName = 'page'): void
-    {
-        $this->page++;
-    }
-
-    public function previousPage($pageName = 'page'): void
-    {
-        if ($this->page > 1) {
-            $this->page--;
-        }
-    }
-
-    public function resetFilters(): void
-    {
-        $this->tableSearch = '';
-        $this->statusFilter = '';
-        $this->calendarMonth = '';
-        $this->dateFrom = '';
-        $this->dateTo = '';
-        $this->sortColumn = null;
-        $this->sortDirection = null;
-        $this->page = 1;
-        $this->dispatchFiltersReset();
-    }
-
-    /**
-     * @return LengthAwarePaginator<int, HrmsAttendance>
-     */
-    public function getEmployeeAttendanceRecords(): LengthAwarePaginator
-    {
-        $query = HrmsAttendance::query()->with([
-            'attendanceType',
-            'employee.designation:id,name',
-            'employee.orgWing:id,name',
-            'employee.orgSection:id,name',
-            'employee.orgRegionalOffice:id,name',
-            'employee.orgSubOffice:id,name',
-            'employee.orgHead:id,name',
-        ])->where('employeeId', $this->employeeId);
-
-        if ($this->hasMonthlyPeriodSelected()) {
-            $period = $this->resolvedMonthlyReportPeriod();
-            $query->whereDate('attendanceDate', '>=', $period['effectiveFrom'])
-                ->whereDate('attendanceDate', '<=', $period['effectiveTo']);
-        }
-
-        if ($this->statusFilter !== '') {
-            $query->where('attendanceTypeId', (int) $this->statusFilter);
-        }
-
-        $this->applyAttendanceEmployeeSearchFilter($query);
-        $this->applySheetAttendanceSort($query);
-
-        return $query->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
     }
 
     public function employeeWiseIndexUrl(): string
@@ -217,20 +56,16 @@ class ViewHrmsEmployeeAttendance extends Page
         return HrmsAttendanceResource::getUrl('index').'?tab='.urlencode(self::ATTENDANCE_TAB_EMPLOYEE_WISE);
     }
 
+    protected function employeeAttendanceBreadcrumbLabel(): string
+    {
+        return HrmsAttendanceResource::getNavigationLabel() ?? 'Attendance';
+    }
+
     /**
      * @return array<string, mixed>
      */
     protected function getViewData(): array
     {
-        $employee = $this->getAttendanceEmployee();
-
-        return [
-            'breadcrumbLabel' => HrmsAttendanceResource::getNavigationLabel() ?? 'Attendance',
-            'statusOptions' => HrmsAttendanceStatuses::filterOptions(includeAll: true),
-            'showFiltersReset' => $this->hasMonthlyFiltersActive(),
-            'canEditList' => Hrms::can(Auth::user(), 'HRMS_ATTENDANCE', 'update'),
-            'attendanceEmployee' => $employee,
-            'listBoxTitle' => __('Attendance').' — '.($employee->full_name ?: __('Employee')),
-        ];
+        return $this->employeeAttendanceViewData();
     }
 }

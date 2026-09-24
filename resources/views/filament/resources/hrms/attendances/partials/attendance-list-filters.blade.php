@@ -91,7 +91,7 @@
                                 wireModel="tableSearch"
                                 :compact="true"
                             />
-                            <x-hrms.list-filter-reset :show="$showReset" />
+                            <x-hrms.list-filter-reset :show="$showReset" :clear-dates-on-reset="true" />
                         </div>
                     </div>
                 </div>
@@ -141,7 +141,7 @@
                                 wireModel="tableSearch"
                                 :compact="true"
                             />
-                            <x-hrms.list-filter-reset :show="$showReset" />
+                            <x-hrms.list-filter-reset :show="$showReset" :clear-dates-on-reset="true" />
                         </div>
                     </div>
                     <div class="hrms-attendance-list-filters__item hrms-attendance-list-filters__item--actions">

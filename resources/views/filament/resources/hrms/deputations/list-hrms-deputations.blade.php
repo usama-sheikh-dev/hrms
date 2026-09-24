@@ -137,6 +137,7 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment ends in') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('borrowingDepartment')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Borrowing department') }}</span>
@@ -149,7 +150,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment ends in') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                                         </tr>
                                     </thead>
@@ -185,7 +185,6 @@
                                                 <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->dateOfJoiningInNavttc) }}</td>
                                                 <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($expiryDate) }}</td>
                                                 <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->extendedWithEffectFrom) }}</td>
-                                                <td class="align-middle">{{ filled($borrowing) ? $borrowing : '—' }}</td>
                                                 <td class="align-middle">
                                                     @if (filled($employmentEnd['badgeClasses']))
                                                         <span class="{{ $employmentEnd['badgeClasses'] }}">{{ $employmentEnd['label'] }}</span>
@@ -193,6 +192,7 @@
                                                         {{ $employmentEnd['label'] }}
                                                     @endif
                                                 </td>
+                                                <td class="align-middle">{{ filled($borrowing) ? $borrowing : '—' }}</td>
                                                 <td class="align-middle">
                                                     @if ($viewUrl)
                                                         <x-hrms.table-row-actions

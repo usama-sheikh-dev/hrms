@@ -2,7 +2,10 @@
     use App\Filament\Pages\Reports\HrmsReportAttendance;
 
     $isDaily = $activeTab === HrmsReportAttendance::TAB_DAILY;
-    $listBoxTitleResolved = $isDaily ? __('Daily Attendance') : __('Monthly Attendance');
+    $isEmployeeWise = $activeTab === HrmsReportAttendance::TAB_EMPLOYEE_WISE;
+    $listBoxTitleResolved = $isDaily
+        ? __('Daily Attendance')
+        : ($isEmployeeWise ? __('Employee Wise Attendance') : __('Monthly Attendance'));
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-report-page'], $this->getPageClasses()))>
@@ -29,6 +32,7 @@
                 :tabs="[
                     ['id' => HrmsReportAttendance::TAB_DAILY, 'label' => __('Daily'), 'icon' => 'ti ti-calendar-event'],
                     ['id' => HrmsReportAttendance::TAB_MONTHLY, 'label' => __('Monthly'), 'icon' => 'ti ti-calendar-stats'],
+                    ['id' => HrmsReportAttendance::TAB_EMPLOYEE_WISE, 'label' => __('Employee Wise'), 'icon' => 'ti ti-users'],
                 ]"
                 :ariaLabel="__('Attendance report types')"
             />
@@ -36,19 +40,38 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box relative" id="attendance-report-box">
-                        <div wire:key="attendance-report-filters-{{ $activeTab }}">
-                            @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
-                                'boxTitle' => $listBoxTitleResolved,
-                                'activeTab' => $activeTab,
-                                'statusOptions' => $statusOptions,
-                                'showReset' => $showFiltersReset,
-                                'showExport' => true,
-                            ])
-                        </div>
+                        @if($isEmployeeWise)
+                            <x-hrms.list-box-header :title="$listBoxTitleResolved" layout="toolbar" class="overflow-visible">
+                                <div class="flex flex-wrap items-center gap-2 justify-end w-full min-w-0">
+                                    <x-hrms.list-filter-search
+                                        :placeholder="__('Search name, designation, wing...')"
+                                        wireModel="tableSearch"
+                                        :compact="true"
+                                    />
+                                    <x-hrms.list-filter-reset :show="$showFiltersReset" :clear-dates-on-reset="true" />
+                                </div>
+                            </x-hrms.list-box-header>
+                        @else
+                            <div wire:key="attendance-report-filters-{{ $activeTab }}">
+                                @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
+                                    'boxTitle' => $listBoxTitleResolved,
+                                    'activeTab' => $activeTab,
+                                    'statusOptions' => $statusOptions,
+                                    'showReset' => $showFiltersReset,
+                                    'showExport' => true,
+                                ])
+                            </div>
+                        @endif
 
                         <div class="box-body" id="hrms-attendance-report-box-body" wire:key="attendance-tab-{{ $activeTab }}">
-                            @if($activeTab === HrmsReportAttendance::TAB_DAILY)
+                            @if($isDaily)
                                 @include('filament.pages.hrms-reports.partials.attendance-tab-daily')
+                            @elseif($isEmployeeWise)
+                                @include('filament.resources.hrms.attendances.partials.attendance-employee-wise-table', [
+                                    'records' => $this->getEmployeeWiseRecords(),
+                                    'workingDays' => ($reportPeriod['workingDays'] ?? 0),
+                                    'fromReports' => true,
+                                ])
                             @else
                                 @include('filament.pages.hrms-reports.partials.attendance-summary-table')
                             @endif

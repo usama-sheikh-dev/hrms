@@ -1,12 +1,15 @@
 @props([
     'records',
     'workingDays' => 0,
+    'fromReports' => false,
 ])
 
 @php
+    use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
     use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 
     $colspan = 7;
+    $fromReports = (bool) $fromReports;
     $loadingTargets = 'tableSearch,tableRecordsPerPage,sortTableColumn,resetFilters,setActiveTab,gotoPage,nextPage,previousPage';
 @endphp
 
@@ -67,7 +70,9 @@
                         'absentDays' => (int) $workingDays,
                         'attendancePercent' => 0.0,
                     ];
-                    $viewUrl = HrmsAttendanceResource::getUrl('employee', ['employee' => $employee]);
+                    $viewUrl = $fromReports
+                        ? HrmsReportEmployeeAttendance::getUrl(['employee' => $employee])
+                        : HrmsAttendanceResource::getUrl('employee', ['employee' => $employee]);
                 @endphp
                 <tr
                     wire:key="hrms-att-emp-wise-{{ $employee->id }}"
