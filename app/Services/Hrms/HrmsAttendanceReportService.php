@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Read-only attendance analytics — queries stored attendance rows only.
+ * Read-only attendance analytics.
  */
 final class HrmsAttendanceReportService
 {
@@ -43,22 +43,22 @@ final class HrmsAttendanceReportService
     /**
      * @return array{workingDays: int, presentDays: int, onLeaveDays: int, absentDays: int, attendancePercent: float}
      */
-    public function summarizeEmployee(int $workingDays, int $presentDays, int $onLeaveDays): array
+    public function summarizeEmployee(int $totalDays, int $presentDays, int $absentDays, int $onLeaveDays = 0): array
     {
-        $absentDays = max(0, $workingDays - $presentDays - $onLeaveDays);
-
         return [
-            'workingDays' => $workingDays,
+            'workingDays' => $totalDays,
             'presentDays' => $presentDays,
             'onLeaveDays' => $onLeaveDays,
             'absentDays' => $absentDays,
-            'attendancePercent' => $workingDays > 0
-                ? round(($presentDays / $workingDays) * 100, 1)
+            'attendancePercent' => $totalDays > 0
+                ? round(($presentDays / $totalDays) * 100, 1)
                 : 0.0,
         ];
     }
 
     /**
+     * Active employees with attendance counts taken only from hrms_attendance rows in range.
+     *
      * @return Builder<HrmsEmployee>
      */
     public function employeeSummaryQuery(string $dateFrom, string $dateTo): Builder
@@ -67,10 +67,19 @@ final class HrmsAttendanceReportService
             HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_PRESENT),
             HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_LATE),
         ]));
+        $absentId = HrmsAttendanceStatuses::idForCode(HrmsAttendanceType::CODE_ABSENT);
 
         return HrmsEmployee::query()
             ->where('isActive', true)
+            ->whereHas('attendances', function (Builder $query) use ($dateFrom, $dateTo): void {
+                $query->whereDate('attendanceDate', '>=', $dateFrom)
+                    ->whereDate('attendanceDate', '<=', $dateTo);
+            })
             ->withCount([
+                'attendances as totalDaysCount' => function (Builder $query) use ($dateFrom, $dateTo): void {
+                    $query->whereDate('attendanceDate', '>=', $dateFrom)
+                        ->whereDate('attendanceDate', '<=', $dateTo);
+                },
                 'attendances as presentDaysCount' => function (Builder $query) use ($dateFrom, $dateTo, $presentIds): void {
                     $query->whereDate('attendanceDate', '>=', $dateFrom)
                         ->whereDate('attendanceDate', '<=', $dateTo)
@@ -80,11 +89,14 @@ final class HrmsAttendanceReportService
                             fn ($q) => $q->whereRaw('0 = 1'),
                         );
                 },
-                'attendances as onLeaveDaysCount' => function (Builder $query) use ($dateFrom, $dateTo): void {
-                    // Leave is no longer a separate attendance type.
+                'attendances as absentDaysCount' => function (Builder $query) use ($dateFrom, $dateTo, $absentId): void {
                     $query->whereDate('attendanceDate', '>=', $dateFrom)
                         ->whereDate('attendanceDate', '<=', $dateTo)
-                        ->whereRaw('0 = 1');
+                        ->when(
+                            $absentId !== null,
+                            fn ($q) => $q->where('attendanceTypeId', $absentId),
+                            fn ($q) => $q->whereRaw('0 = 1'),
+                        );
                 },
             ]);
     }

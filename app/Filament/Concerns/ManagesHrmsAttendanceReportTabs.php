@@ -125,11 +125,12 @@ trait ManagesHrmsAttendanceReportTabs
     /**
      * @return array{workingDays: int, presentDays: int, onLeaveDays: int, absentDays: int, attendancePercent: float}
      */
-    public function summarizeEmployeeAttendance(HrmsEmployee $employee, int $workingDays): array
+    public function summarizeEmployeeAttendance(HrmsEmployee $employee, int $workingDays = 0): array
     {
         return app(HrmsAttendanceReportService::class)->summarizeEmployee(
-            $workingDays,
+            (int) ($employee->totalDaysCount ?? $workingDays),
             (int) ($employee->presentDaysCount ?? 0),
+            (int) ($employee->absentDaysCount ?? 0),
             (int) ($employee->onLeaveDaysCount ?? 0),
         );
     }
@@ -158,7 +159,6 @@ trait ManagesHrmsAttendanceReportTabs
         }
 
         $period = $this->resolvedMonthlyReportPeriod();
-        $workingDays = $period['workingDays'];
 
         $query = app(HrmsAttendanceReportService::class)
             ->employeeSummaryQuery($period['effectiveFrom'], $period['effectiveTo'])
@@ -168,15 +168,15 @@ trait ManagesHrmsAttendanceReportTabs
             ]);
 
         $this->applyEmployeeSummaryFilters($query, $period['effectiveFrom'], $period['effectiveTo']);
-        $this->applyEmployeeSummarySort($query, $workingDays);
+        $this->applyEmployeeSummarySort($query, 0);
 
         /** @var LengthAwarePaginator<int, HrmsEmployee> $paginator */
         $paginator = $query->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
 
-        return $paginator->through(function (HrmsEmployee $employee) use ($workingDays): HrmsEmployee {
+        return $paginator->through(function (HrmsEmployee $employee): HrmsEmployee {
             $employee->setAttribute(
                 'attendanceSummary',
-                $this->summarizeEmployeeAttendance($employee, $workingDays),
+                $this->summarizeEmployeeAttendance($employee),
             );
 
             return $employee;
@@ -828,17 +828,11 @@ trait ManagesHrmsAttendanceReportTabs
         } elseif ($this->sortColumn === 'presentDays') {
             $query->orderBy('presentDaysCount', $dir);
         } elseif ($this->sortColumn === 'absentDays') {
-            $query->orderByRaw(
-                '('.$workingDays.' - COALESCE(presentDaysCount, 0) - COALESCE(onLeaveDaysCount, 0)) '.$dir
-            );
+            $query->orderBy('absentDaysCount', $dir);
         } elseif ($this->sortColumn === 'attendancePercent') {
-            if ($workingDays <= 0) {
-                $query->orderBy($table.'.fullName');
-            } else {
-                $query->orderByRaw(
-                    '(COALESCE(presentDaysCount, 0) * 100.0 / '.$workingDays.') '.$dir
-                );
-            }
+            $query->orderByRaw(
+                '(CASE WHEN COALESCE(totalDaysCount, 0) = 0 THEN 0 ELSE (COALESCE(presentDaysCount, 0) * 100.0 / totalDaysCount) END) '.$dir
+            );
         } else {
             $query->orderBy($table.'.fullName');
         }

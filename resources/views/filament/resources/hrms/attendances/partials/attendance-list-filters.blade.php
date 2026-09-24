@@ -18,6 +18,7 @@
     $showReset = (bool) ($showReset ?? false);
     $showExport = (bool) ($showExport ?? true);
     $showStatusFilter = (bool) ($showStatusFilter ?? ($isMonthly || ($forceMonthlyPeriodFilters ?? false)));
+    $searchPlaceholder = $searchPlaceholder ?? __('Search name, designation, wing...');
     $today = now()->format('Y-m-d');
     $dateFromId = $dateFromId ?? 'attendance-list-date-from';
     $dateToId = $dateToId ?? 'attendance-list-date-to';
@@ -49,7 +50,7 @@
                     </div>
                 </div>
 
-                <div class="hrms-attendance-list-filters__row">
+                <div class="hrms-attendance-list-filters__row hrms-attendance-list-filters__row--dates">
                     <div class="hrms-attendance-list-filters__item">
                         <label class="ti-form-label !mb-0 !text-xs text-textmuted block w-full text-start leading-tight">{{ __('Date From') }}</label>
                         <div class="w-full min-w-0" wire:key="{{ $dateFromId }}">
@@ -81,32 +82,32 @@
                             />
                         </div>
                     </div>
-                </div>
-
-                <div class="hrms-attendance-list-filters__row hrms-attendance-list-filters__row--bottom">
                     <div class="hrms-attendance-list-filters__item hrms-attendance-list-filters__item--search">
+                        <label class="ti-form-label !mb-0 !text-xs text-textmuted block w-full text-start leading-tight invisible select-none" aria-hidden="true">&nbsp;</label>
                         <div class="hrms-attendance-list-filters__search-row">
                             <x-hrms.list-filter-search
                                 class="hrms-attendance-list-filters__search"
-                                :placeholder="__('Search name, designation, wing...')"
+                                :placeholder="$searchPlaceholder"
                                 wireModel="tableSearch"
                                 :compact="true"
                             />
                             <x-hrms.list-filter-reset :show="$showReset" />
                         </div>
                     </div>
-                    <div class="hrms-attendance-list-filters__item hrms-attendance-list-filters__item--actions">
-                        @if($showExport)
+                </div>
+
+                @if($showExport)
+                    <div class="hrms-attendance-list-filters__row hrms-attendance-list-filters__row--bottom">
+                        <div class="hrms-attendance-list-filters__item hrms-attendance-list-filters__item--actions">
                             <div class="hrms-attendance-list-filters__actions-row">
-                                {{-- Reset lives next to search; do not pass showReset here or it duplicates. --}}
                                 @include('filament.pages.hrms-reports.partials.attendance-report-export-buttons', [
                                     'showExport' => true,
                                     'showReset' => false,
                                 ])
                             </div>
-                        @endif
+                        </div>
                     </div>
-                </div>
+                @endif
             </div>
         @else
             <div class="hrms-attendance-list-filters__grid hrms-attendance-list-filters__daily w-full min-w-0 max-w-full overflow-visible">
@@ -136,7 +137,7 @@
                         <div class="hrms-attendance-list-filters__search-row">
                             <x-hrms.list-filter-search
                                 class="hrms-attendance-list-filters__search"
-                                :placeholder="__('Search name, designation, wing...')"
+                                :placeholder="$searchPlaceholder"
                                 wireModel="tableSearch"
                                 :compact="true"
                             />

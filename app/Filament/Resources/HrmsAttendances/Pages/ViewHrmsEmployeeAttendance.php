@@ -11,7 +11,6 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Models\HrmsAttendance;
 use App\Models\HrmsEmployee;
-use App\Services\Hrms\HrmsAttendanceReportService;
 use App\Support\Hrms;
 use App\Support\HrmsAttendanceStatuses;
 use Filament\Resources\Pages\Page;
@@ -63,9 +62,14 @@ class ViewHrmsEmployeeAttendance extends Page
             ])
             ->findOrFail($this->employeeId);
 
-        $this->attendanceViewTab = self::ATTENDANCE_TAB_DAILY;
+        // No default period — show all stored attendance rows for this employee until filters are set.
+        $this->attendanceViewTab = self::ATTENDANCE_TAB_MONTHLY;
         $this->employeeFilter = (string) $this->employeeId;
-        $this->applyCurrentMonthPeriodDefaults();
+        $this->calendarMonth = '';
+        $this->dateFrom = '';
+        $this->dateTo = '';
+        $this->statusFilter = '';
+        $this->tableSearch = '';
     }
 
     public function getAttendanceEmployee(): HrmsEmployee
@@ -168,10 +172,12 @@ class ViewHrmsEmployeeAttendance extends Page
     {
         $this->tableSearch = '';
         $this->statusFilter = '';
+        $this->calendarMonth = '';
+        $this->dateFrom = '';
+        $this->dateTo = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
-        $this->applyCurrentMonthPeriodDefaults();
         $this->dispatchFiltersReset();
     }
 
@@ -206,25 +212,6 @@ class ViewHrmsEmployeeAttendance extends Page
         return $query->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
     }
 
-    /**
-     * @return array{workingDays: int, presentDays: int, onLeaveDays: int, absentDays: int, attendancePercent: float}
-     */
-    public function getEmployeePeriodSummary(): array
-    {
-        $period = $this->resolvedMonthlyReportPeriod();
-        $service = app(HrmsAttendanceReportService::class);
-
-        $row = $service->employeeSummaryQuery($period['effectiveFrom'], $period['effectiveTo'])
-            ->whereKey($this->employeeId)
-            ->first();
-
-        if ($row === null) {
-            return $service->summarizeEmployee($period['workingDays'], 0, 0);
-        }
-
-        return $this->summarizeEmployeeAttendance($row, $period['workingDays']);
-    }
-
     public function employeeWiseIndexUrl(): string
     {
         return HrmsAttendanceResource::getUrl('index').'?tab='.urlencode(self::ATTENDANCE_TAB_EMPLOYEE_WISE);
@@ -235,14 +222,15 @@ class ViewHrmsEmployeeAttendance extends Page
      */
     protected function getViewData(): array
     {
+        $employee = $this->getAttendanceEmployee();
+
         return [
             'breadcrumbLabel' => HrmsAttendanceResource::getNavigationLabel() ?? 'Attendance',
             'statusOptions' => HrmsAttendanceStatuses::filterOptions(includeAll: true),
             'showFiltersReset' => $this->hasMonthlyFiltersActive(),
             'canEditList' => Hrms::can(Auth::user(), 'HRMS_ATTENDANCE', 'update'),
-            'summary' => $this->getEmployeePeriodSummary(),
-            'periodLabel' => $this->monthlyReportPeriodLabel(),
-            'attendanceEmployee' => $this->getAttendanceEmployee(),
+            'attendanceEmployee' => $employee,
+            'listBoxTitle' => __('Attendance').' — '.($employee->full_name ?: __('Employee')),
         ];
     }
 }
