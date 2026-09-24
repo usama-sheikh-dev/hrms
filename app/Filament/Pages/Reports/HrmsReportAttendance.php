@@ -42,10 +42,23 @@ class HrmsReportAttendance extends Page
         return Hrms::can(auth()->user(), 'HRMS_REPORTS', 'read');
     }
 
+    /**
+     * Report page keeps Daily / Monthly only (Employee Wise lives on the Attendance resource list).
+     *
+     * @return list<string>
+     */
+    protected function attendanceReportTabIds(): array
+    {
+        return [
+            self::ATTENDANCE_TAB_DAILY,
+            self::ATTENDANCE_TAB_MONTHLY,
+        ];
+    }
+
     public function mount(): void
     {
         $tab = request()->query('tab');
-        if (is_string($tab) && in_array($tab, [self::TAB_DAILY, self::TAB_MONTHLY], true)) {
+        if (is_string($tab) && in_array($tab, $this->attendanceReportTabIds(), true)) {
             $this->setActiveTab($tab);
         } else {
             $this->applyAttendanceReportTabDefaults();

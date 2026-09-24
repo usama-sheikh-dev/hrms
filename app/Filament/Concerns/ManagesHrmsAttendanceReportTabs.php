@@ -25,6 +25,8 @@ trait ManagesHrmsAttendanceReportTabs
 
     public const ATTENDANCE_TAB_MONTHLY = HrmsAttendanceTabs::MONTHLY;
 
+    public const ATTENDANCE_TAB_EMPLOYEE_WISE = HrmsAttendanceTabs::EMPLOYEE_WISE;
+
     /** Daily tab: single day (Y-m-d). */
     public string $reportDay = '';
 
@@ -45,6 +47,7 @@ trait ManagesHrmsAttendanceReportTabs
         return [
             self::ATTENDANCE_TAB_DAILY,
             self::ATTENDANCE_TAB_MONTHLY,
+            self::ATTENDANCE_TAB_EMPLOYEE_WISE,
         ];
     }
 
@@ -120,7 +123,7 @@ trait ManagesHrmsAttendanceReportTabs
     }
 
     /**
-     * @return array{workingDays: int, presentDays: int, onLeaveDays: int, absentDays: int}
+     * @return array{workingDays: int, presentDays: int, onLeaveDays: int, absentDays: int, attendancePercent: float}
      */
     public function summarizeEmployeeAttendance(HrmsEmployee $employee, int $workingDays): array
     {
@@ -129,6 +132,55 @@ trait ManagesHrmsAttendanceReportTabs
             (int) ($employee->presentDaysCount ?? 0),
             (int) ($employee->onLeaveDaysCount ?? 0),
         );
+    }
+
+    /**
+     * Prefill calendar month + From/To for the current month (capped at today).
+     */
+    protected function applyCurrentMonthPeriodDefaults(): void
+    {
+        $today = now()->copy();
+        $this->calendarMonth = $today->format('Y-m');
+        $this->dateFrom = $today->copy()->startOfMonth()->format('d-m-Y');
+        $monthEnd = $today->copy()->endOfMonth();
+        $this->dateTo = $monthEnd->gt($today) ? $today->format('d-m-Y') : $monthEnd->format('d-m-Y');
+    }
+
+    /**
+     * Unique employees with present/absent/% for the selected monthly period.
+     *
+     * @return LengthAwarePaginator<int, HrmsEmployee>
+     */
+    public function getEmployeeWiseRecords(): LengthAwarePaginator
+    {
+        if (! $this->hasMonthlyPeriodSelected()) {
+            return new LengthAwarePaginator([], 0, $this->tableRecordsPerPage, $this->page);
+        }
+
+        $period = $this->resolvedMonthlyReportPeriod();
+        $workingDays = $period['workingDays'];
+
+        $query = app(HrmsAttendanceReportService::class)
+            ->employeeSummaryQuery($period['effectiveFrom'], $period['effectiveTo'])
+            ->with([
+                'designation:id,name',
+                'orgWing:id,name',
+            ]);
+
+        $this->applyEmployeeSummaryFilters($query, $period['effectiveFrom'], $period['effectiveTo']);
+        $this->applyEmployeeSummarySort($query, $workingDays);
+
+        /** @var LengthAwarePaginator<int, HrmsEmployee> $paginator */
+        $paginator = $query->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
+
+        return $paginator->through(function (HrmsEmployee $employee) use ($workingDays): HrmsEmployee {
+            $employee->setAttribute(
+                'attendanceSummary',
+                $this->summarizeEmployeeAttendance($employee, $workingDays),
+            );
+
+            return $employee;
+        });
     }
 
     /**
@@ -564,6 +616,7 @@ trait ManagesHrmsAttendanceReportTabs
         return match ($this->attendanceViewTab) {
             self::ATTENDANCE_TAB_DAILY => $this->hasDailyFiltersActive(),
             self::ATTENDANCE_TAB_MONTHLY => $this->hasMonthlyFiltersActive(),
+            self::ATTENDANCE_TAB_EMPLOYEE_WISE => $this->hasEmployeeWiseFiltersActive(),
             default => false,
         };
     }
@@ -583,6 +636,12 @@ trait ManagesHrmsAttendanceReportTabs
             || filled($this->dateTo)
             || filled($this->statusFilter)
             || filled($this->tableSearch)
+            || filled($this->sortColumn);
+    }
+
+    protected function hasEmployeeWiseFiltersActive(): bool
+    {
+        return filled($this->tableSearch)
             || filled($this->sortColumn);
     }
 
@@ -612,6 +671,8 @@ trait ManagesHrmsAttendanceReportTabs
             $this->calendarMonth = '';
             $this->dateFrom = '';
             $this->dateTo = '';
+        } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_EMPLOYEE_WISE) {
+            $this->applyCurrentMonthPeriodDefaults();
         }
     }
 
@@ -741,7 +802,13 @@ trait ManagesHrmsAttendanceReportTabs
             $query->where(function (Builder $q) use ($search): void {
                 $q->where('fullName', 'LIKE', $search)
                     ->orWhere('employeeCode', 'LIKE', $search)
-                    ->orWhere('email', 'LIKE', $search);
+                    ->orWhere('email', 'LIKE', $search)
+                    ->orWhereHas('designation', function (Builder $designationQuery) use ($search): void {
+                        $designationQuery->where('name', 'LIKE', $search);
+                    })
+                    ->orWhereHas('orgWing', function (Builder $wingQuery) use ($search): void {
+                        $wingQuery->where('name', 'LIKE', $search);
+                    });
             });
         }
 
@@ -764,6 +831,14 @@ trait ManagesHrmsAttendanceReportTabs
             $query->orderByRaw(
                 '('.$workingDays.' - COALESCE(presentDaysCount, 0) - COALESCE(onLeaveDaysCount, 0)) '.$dir
             );
+        } elseif ($this->sortColumn === 'attendancePercent') {
+            if ($workingDays <= 0) {
+                $query->orderBy($table.'.fullName');
+            } else {
+                $query->orderByRaw(
+                    '(COALESCE(presentDaysCount, 0) * 100.0 / '.$workingDays.') '.$dir
+                );
+            }
         } else {
             $query->orderBy($table.'.fullName');
         }

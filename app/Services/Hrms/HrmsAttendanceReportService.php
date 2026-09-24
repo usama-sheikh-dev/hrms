@@ -41,15 +41,20 @@ final class HrmsAttendanceReportService
     }
 
     /**
-     * @return array{workingDays: int, presentDays: int, onLeaveDays: int, absentDays: int}
+     * @return array{workingDays: int, presentDays: int, onLeaveDays: int, absentDays: int, attendancePercent: float}
      */
     public function summarizeEmployee(int $workingDays, int $presentDays, int $onLeaveDays): array
     {
+        $absentDays = max(0, $workingDays - $presentDays - $onLeaveDays);
+
         return [
             'workingDays' => $workingDays,
             'presentDays' => $presentDays,
             'onLeaveDays' => $onLeaveDays,
-            'absentDays' => max(0, $workingDays - $presentDays - $onLeaveDays),
+            'absentDays' => $absentDays,
+            'attendancePercent' => $workingDays > 0
+                ? round(($presentDays / $workingDays) * 100, 1)
+                : 0.0,
         ];
     }
 

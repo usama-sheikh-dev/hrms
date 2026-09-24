@@ -36,9 +36,30 @@ final class HrmsEmployeeEmploymentEnd
      */
     public static function summarize(HrmsEmployee $employee): array
     {
-        $endDate = self::resolveEndDate($employee);
+        return self::summarizeUntil(
+            self::resolveEndDate($employee),
+            self::displayUnit($employee),
+        );
+    }
 
-        if (! $endDate) {
+    /**
+     * Remaining time until an explicit end date (e.g. deputation expiry on Deputation Out list).
+     *
+     * @return array{
+     *     endDate: ?Carbon,
+     *     daysRemaining: ?int,
+     *     label: string,
+     *     unit: 'years'|'months'|'days'|null,
+     *     isExpiringSoon: bool,
+     *     isExpired: bool,
+     *     badgeClasses: ?string
+     * }
+     */
+    public static function summarizeUntil(mixed $endDate, string $displayUnit = 'months'): array
+    {
+        $parsed = self::asCarbon($endDate);
+
+        if (! $parsed) {
             return [
                 'endDate' => null,
                 'daysRemaining' => null,
@@ -51,10 +72,10 @@ final class HrmsEmployeeEmploymentEnd
         }
 
         $today = now()->startOfDay();
-        $end = $endDate->copy()->startOfDay();
+        $end = $parsed->copy()->startOfDay();
         $daysRemaining = (int) $today->diffInDays($end, false);
         $isExpired = $daysRemaining < 0;
-        $baseUnit = self::displayUnit($employee);
+        $baseUnit = $displayUnit === 'days' ? 'days' : 'months';
 
         if ($isExpired) {
             return [

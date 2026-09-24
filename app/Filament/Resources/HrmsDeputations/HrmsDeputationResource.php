@@ -22,11 +22,11 @@ class HrmsDeputationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowPath;
 
-    protected static ?string $navigationLabel = 'Deputation';
+    protected static ?string $navigationLabel = 'Deputation Out';
 
-    protected static ?string $modelLabel = 'Deputation';
+    protected static ?string $modelLabel = 'Deputation Out';
 
-    protected static ?string $pluralModelLabel = 'Deputation';
+    protected static ?string $pluralModelLabel = 'Deputation Out';
 
     protected static ?int $navigationSort = 13;
 

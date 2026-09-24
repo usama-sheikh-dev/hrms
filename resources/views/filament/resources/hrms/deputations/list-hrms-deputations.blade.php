@@ -1,5 +1,7 @@
 @php
     use App\Filament\Resources\HrmsDeputations\Pages\ListHrmsDeputations;
+    use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+    use App\Support\HrmsEmployeeEmploymentEnd;
 
     $deputationsPaginator = $this->getTableRecords();
     $hasActiveFilters = filled($this->listSearch)
@@ -147,6 +149,8 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment ends in') }}</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody
@@ -161,6 +165,11 @@
                                                 $borrowing = filled($row->borrowingDepartment)
                                                     ? $row->borrowingDepartment
                                                     : ($row->parentOffice ?? '');
+                                                $employee = $row->employee;
+                                                $employmentEnd = HrmsEmployeeEmploymentEnd::summarizeUntil($expiryDate, 'months');
+                                                $viewUrl = $employee
+                                                    ? HrmsEmployeeResource::getUrl('view', ['record' => $employee])
+                                                    : null;
                                             @endphp
                                             <tr
                                                 wire:key="hrms-deputation-row-{{ $row->id }}"
@@ -177,10 +186,33 @@
                                                 <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($expiryDate) }}</td>
                                                 <td class="align-middle whitespace-nowrap">{{ ListHrmsDeputations::formatListDate($row->extendedWithEffectFrom) }}</td>
                                                 <td class="align-middle">{{ filled($borrowing) ? $borrowing : '—' }}</td>
+                                                <td class="align-middle">
+                                                    @if (filled($employmentEnd['badgeClasses']))
+                                                        <span class="{{ $employmentEnd['badgeClasses'] }}">{{ $employmentEnd['label'] }}</span>
+                                                    @else
+                                                        {{ $employmentEnd['label'] }}
+                                                    @endif
+                                                </td>
+                                                <td class="align-middle">
+                                                    @if ($viewUrl)
+                                                        <x-hrms.table-row-actions
+                                                            :dropdown-id="'dropdownDepOut'.$row->id"
+                                                            wire-key="deputation-out-dd-{{ $row->id }}"
+                                                        >
+                                                            <li>
+                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
+                                                                    <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                                </a>
+                                                            </li>
+                                                        </x-hrms.table-row-actions>
+                                                    @else
+                                                        —
+                                                    @endif
+                                                </td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="px-4 py-10 text-center text-slate-500">
+                                                <td colspan="8" class="px-4 py-10 text-center text-slate-500">
                                                     {{ __('No deputed employees found.') }}
                                                 </td>
                                             </tr>

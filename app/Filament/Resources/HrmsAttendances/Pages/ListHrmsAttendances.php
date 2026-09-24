@@ -32,6 +32,8 @@ class ListHrmsAttendances extends ListRecords
 
     public const TAB_MONTHLY = self::ATTENDANCE_TAB_MONTHLY;
 
+    public const TAB_EMPLOYEE_WISE = self::ATTENDANCE_TAB_EMPLOYEE_WISE;
+
     protected static string $resource = HrmsAttendanceResource::class;
 
     protected string $view = 'filament.resources.hrms.attendances.list-hrms-attendances';
@@ -188,14 +190,14 @@ class ListHrmsAttendances extends ListRecords
 
     public function updatedDateFrom(): void
     {
-        if ($this->attendanceViewTab === self::TAB_MONTHLY) {
+        if (in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)) {
             $this->updatedAttendanceDateFrom();
         }
     }
 
     public function updatedDateTo(): void
     {
-        if ($this->attendanceViewTab === self::TAB_MONTHLY) {
+        if (in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)) {
             $this->updatedAttendanceDateTo();
         }
     }
@@ -386,7 +388,7 @@ class ListHrmsAttendances extends ListRecords
             'canImportAttendance' => $resource::canCreate(),
             'statusOptions' => $this->dailyAttendanceStatusFilterOptionsForList(),
             'showFiltersReset' => $this->hasAttendanceReportFiltersActive(),
-            'reportPeriod' => $this->attendanceViewTab === self::TAB_MONTHLY
+            'reportPeriod' => in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)
                 ? $this->resolvedMonthlyReportPeriod()
                 : null,
         ];

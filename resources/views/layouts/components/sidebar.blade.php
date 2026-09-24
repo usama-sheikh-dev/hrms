@@ -139,7 +139,7 @@
                         <li class="slide {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES.'.*') ? 'active' : '' }}">
                             <a href="{{ \App\Support\HrmsRouting::resourceIndexUrl(\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES) }}" class="side-menu__item {{ request()->routeIs('filament.admin.resources.'.\App\Support\HrmsRouting::RESOURCE_DEPUTATION_EMPLOYEES.'.*') ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="deputation" />
-                                <span class="side-menu__label">{{ __('Deputation') }}</span>
+                                <span class="side-menu__label">{{ __('Deputation Out') }}</span>
                             </a>
                         </li>
                         @endif
