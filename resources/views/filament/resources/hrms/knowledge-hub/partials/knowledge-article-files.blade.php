@@ -40,37 +40,35 @@
                     </thead>
                     <tbody>
                         @foreach($existingFiles as $file)
+                            @php
+                                $displayName = pathinfo((string) $file->fileName, PATHINFO_FILENAME);
+                                if ($displayName === '') {
+                                    $displayName = (string) $file->fileName;
+                                }
+                            @endphp
                             <tr wire:key="existing-kh-file-{{ $file->id }}" class="border-t border-slate-100">
                                 <td class="px-4 py-3 align-top">
                                     <input
                                         type="text"
                                         class="form-control w-full bg-slate-50"
-                                        value="{{ $file->fileName }}"
+                                        value="{{ $displayName }}"
                                         readonly
                                     />
                                 </td>
                                 <td class="px-4 py-3 align-top">
                                     <div class="flex flex-wrap items-center gap-2 text-sm">
-                                        <span class="inline-flex items-center gap-1 text-slate-700 truncate max-w-[14rem]" title="{{ $file->fileName }}">
+                                        <span class="inline-flex items-center gap-1 text-slate-700 truncate max-w-[14rem]" title="{{ $displayName }}">
                                             <i class="ri-file-pdf-2-line text-danger"></i>
-                                            {{ $file->fileName }}
+                                            {{ $displayName }}
                                         </span>
                                         @if(filled($file->filePath))
                                             <button
                                                 type="button"
                                                 class="ti-btn ti-btn-xs ti-btn-light"
-                                                onclick="window.openMediaPreview && window.openMediaPreview(@js($file->fileName), @js($file->filePath))"
+                                                onclick="window.openMediaPreview && window.openMediaPreview(@js($displayName), @js($file->filePath))"
                                             >
-                                                {{ __('View') }}
+                                                <i class="ri-eye-line"></i>
                                             </button>
-                                            @if(\App\Support\Hrms::canDownloadStoredFiles())
-                                                <a
-                                                    href="{{ route('file.download', ['path' => $file->filePath]) }}"
-                                                    class="ti-btn ti-btn-xs ti-btn-outline-primary"
-                                                >
-                                                    {{ __('Download') }}
-                                                </a>
-                                            @endif
                                         @endif
                                     </div>
                                 </td>

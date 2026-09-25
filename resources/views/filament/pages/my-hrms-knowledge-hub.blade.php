@@ -87,27 +87,25 @@
                             <h3 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Attachments') }}</h3>
                             <div class="space-y-3">
                                 @foreach($selectedArticle->files as $file)
+                                    @php
+                                        $displayName = pathinfo((string) $file->fileName, PATHINFO_FILENAME);
+                                        if ($displayName === '') {
+                                            $displayName = (string) $file->fileName;
+                                        }
+                                    @endphp
                                     <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
-                                        <p class="mb-2 text-sm text-slate-800 truncate" title="{{ $file->fileName }}">
-                                            <i class="ri-file-pdf-2-line text-danger me-1"></i>{{ $file->fileName }}
+                                        <p class="mb-2 text-sm text-slate-800 truncate" title="{{ $displayName }}">
+                                            <i class="ri-file-pdf-2-line text-danger me-1"></i>{{ $displayName }}
                                         </p>
                                         @if(filled($file->filePath))
                                             <div class="flex items-center gap-2 flex-wrap">
                                                 <button
                                                     type="button"
                                                     class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
-                                                    onclick="window.openMediaPreview && window.openMediaPreview(@js($file->fileName), @js($file->filePath))"
+                                                    onclick="window.openMediaPreview && window.openMediaPreview(@js($displayName), @js($file->filePath))"
                                                 >
                                                     <i class="ri-eye-line me-1"></i>{{ __('View') }}
                                                 </button>
-                                                @if(\App\Support\Hrms::canDownloadStoredFiles())
-                                                    <a
-                                                        href="{{ route('file.download', ['path' => $file->filePath]) }}"
-                                                        class="ti-btn ti-btn-sm ti-btn-primary btn-wave"
-                                                    >
-                                                        <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
-                                                    </a>
-                                                @endif
                                             </div>
                                         @endif
                                     </div>

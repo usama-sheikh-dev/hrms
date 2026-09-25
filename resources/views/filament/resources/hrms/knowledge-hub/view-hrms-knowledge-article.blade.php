@@ -87,32 +87,29 @@
                         <div class="box-body">
                             @php
                                 $articleFiles = $article->files;
-                                $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
                             @endphp
                             @if($articleFiles->isNotEmpty())
                                 <div class="space-y-4">
                                     @foreach($articleFiles as $file)
+                                        @php
+                                            $displayName = pathinfo((string) $file->fileName, PATHINFO_FILENAME);
+                                            if ($displayName === '') {
+                                                $displayName = (string) $file->fileName;
+                                            }
+                                        @endphp
                                         <div @class(['pt-4 border-t border-slate-200/80' => ! $loop->first])>
                                             <div class="grid grid-cols-12 gap-4">
-                                                <x-hrms.detail-field :label="__('File name')" :value="$file->fileName" />
+                                                <x-hrms.detail-field :label="__('File name')" :value="$displayName" />
                                             </div>
                                             @if(filled($file->filePath))
                                                 <div class="mt-3 flex items-center gap-2 flex-wrap">
                                                     <button
                                                         type="button"
                                                         class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
-                                                        onclick="window.openMediaPreview && window.openMediaPreview(@js($file->fileName), @js($file->filePath))"
+                                                        onclick="window.openMediaPreview && window.openMediaPreview(@js($displayName), @js($file->filePath))"
                                                     >
                                                         <i class="ri-eye-line me-1"></i>{{ __('View') }}
                                                     </button>
-                                                    @if($canDownload)
-                                                        <a
-                                                            href="{{ route('file.download', ['path' => $file->filePath]) }}"
-                                                            class="ti-btn ti-btn-sm ti-btn-primary btn-wave"
-                                                        >
-                                                            <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
-                                                        </a>
-                                                    @endif
                                                 </div>
                                             @endif
                                         </div>
