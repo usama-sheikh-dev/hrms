@@ -64,10 +64,12 @@
                                         @if(filled($file->filePath))
                                             <button
                                                 type="button"
-                                                class="ti-btn ti-btn-xs ti-btn-light"
+                                                class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                                                title="{{ __('View file') }}"
                                                 onclick="window.openMediaPreview && window.openMediaPreview(@js($displayName), @js($file->filePath))"
                                             >
-                                                <i class="ri-eye-line"></i>
+                                                <i class="ri-eye-line text-sm"></i>
+                                                <span>{{ __('View') }}</span>
                                             </button>
                                         @endif
                                     </div>
