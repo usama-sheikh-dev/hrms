@@ -639,14 +639,10 @@ class HrmsEmployeeForm
             return;
         }
 
-        $dob = self::parseFormDate($get('dateOfBirth'));
-        if (! $dob) {
-            $set('dateOfRetirement', null);
-
-            return;
-        }
-
-        $set('dateOfRetirement', $dob->copy()->addYears(60)->format('d-m-Y'));
+        $retirement = HrmsEmployeeTypeTerms::serviceRetirementDate($get('dateOfBirth'));
+        $set('dateOfRetirement', $retirement
+            ? Carbon::parse($retirement)->format('d-m-Y')
+            : null);
     }
 
     public static function syncDeputationExtensionDates(callable $set, callable $get): void
@@ -695,11 +691,13 @@ class HrmsEmployeeForm
             return [];
         }
 
-        return District::query()
-            ->where('provinceId', (int) $provinceId)
+        $id = (int) $provinceId;
+
+        return once(fn (): array => District::query()
+            ->where('provinceId', $id)
             ->orderBy('districtName', 'asc')
             ->pluck('districtName', 'districtId')
-            ->all();
+            ->all());
     }
 
     /**
@@ -795,7 +793,7 @@ class HrmsEmployeeForm
         return $field;
     }
 
-    public static function syncAppointmentTerms(callable $set, callable $get): void
+    public static function syncAppointmentTerms(callable $set, callable $get, bool $overwriteRetirement = false): void
     {
         $typeId = $get('employeeTypeId');
         if (! filled($typeId)) {
@@ -813,6 +811,21 @@ class HrmsEmployeeForm
             $get('joiningDate'),
         );
 
+        if (self::isRegularEmploymentType($typeId) || self::isDeputationEmploymentType($typeId)) {
+            $ageYears = self::isRegularEmploymentType($typeId)
+                ? (int) ($type->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
+                : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
+            $retirement = HrmsEmployeeTypeTerms::serviceRetirementDate($get('dateOfBirth'), $ageYears);
+            if ($overwriteRetirement || blank($get('dateOfRetirement'))) {
+                $set('dateOfRetirement', $retirement
+                    ? Carbon::parse($retirement)->format('d-m-Y')
+                    : null);
+            }
+            $set('duration', HrmsEmployeeTypeTerms::remainingUntilLabel($get('dateOfRetirement')) ?? $terms['duration']);
+
+            return;
+        }
+
         $set('duration', $terms['duration']);
 
         if (filled($terms['dateOfRetirement'])) {
@@ -823,11 +836,6 @@ class HrmsEmployeeForm
             }
         } else {
             $set('dateOfRetirement', null);
-        }
-
-        // Deputation "Superannuation / Retirement" is from DOB (age 60), not deputation term end.
-        if (strcasecmp((string) $type->code, 'deputation') === 0) {
-            self::syncDeputationSuperannuation($set, $get);
         }
     }
 }

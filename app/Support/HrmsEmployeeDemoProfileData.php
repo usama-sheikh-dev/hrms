@@ -8,6 +8,7 @@ use App\Models\HrmsQualification;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
 use App\Models\Province;
+use App\Services\HrmsEmployeeFileNumber;
 use Carbon\Carbon;
 
 final class HrmsEmployeeDemoProfileData
@@ -49,7 +50,7 @@ final class HrmsEmployeeDemoProfileData
             $updates['phone'] = self::phoneForSeed($seed);
         }
 
-        if ($force || blank($employee->empNumber)) {
+        if ($force || blank($employee->empNumber) || ! HrmsEmployeeFileNumber::isStandardFormat((string) $employee->empNumber)) {
             $updates['empNumber'] = self::empNumberForSeed($employee);
         }
 
@@ -119,11 +120,9 @@ final class HrmsEmployeeDemoProfileData
 
     public static function empNumberForSeed(HrmsEmployee $employee): string
     {
-        if (filled($employee->employeeCode)) {
-            return 'NAV-'.preg_replace('/[^A-Z0-9]/i', '', (string) $employee->employeeCode);
-        }
-
-        return 'NAV-'.str_pad((string) $employee->id, 5, '0', STR_PAD_LEFT);
+        return HrmsEmployeeFileNumber::ensureStandard(
+            filled($employee->empNumber) ? (string) $employee->empNumber : null
+        );
     }
 
     public static function addressForSeed(int $seed): string

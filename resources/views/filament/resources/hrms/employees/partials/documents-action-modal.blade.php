@@ -7,15 +7,10 @@
 
 @unless($inline ?? false)
     <div class="flex items-start justify-between gap-3 mb-4">
-        <div class="flex items-center gap-2 min-w-0">
-        <button type="button" class="ti-btn ti-btn-sm ti-btn-soft-secondary" wire:click="backToEmployeeMoreActionsPicker" title="{{ __('Back') }}">
-            <i class="ri-arrow-left-line"></i>
-        </button>
         <div class="min-w-0">
             <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Documents') }}</h3>
             <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
         </div>
-    </div>
         <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors" wire:click="closeEmployeeActionModal" title="{{ __('Close') }}" aria-label="{{ __('Close') }}">
             <i class="ri-close-line text-xl"></i>
         </button>
@@ -26,7 +21,9 @@
     class="hrms-documents-panel w-full"
     x-data="{
         uploadingCount: 0,
+        adding: false,
         get isUploading() { return this.uploadingCount > 0; },
+        get isBusy() { return this.adding || this.isUploading; },
         onUploadStart() { this.uploadingCount++; },
         onUploadEnd() { this.uploadingCount = Math.max(0, this.uploadingCount - 1); },
     }"
@@ -118,7 +115,14 @@
                                     @error('pendingDocumentFiles.'.$key)<span class="text-danger text-xs mt-1 block">{{ $message }}</span>@enderror
                                 </td>
                                 <td class="px-4 py-3 align-top text-end">
-                                    <button type="button" wire:click="removePendingDocument('{{ $key }}')" class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger" x-bind:disabled="isUploading"><i class="ri-delete-bin-line"></i></button>
+                                    <button
+                                        type="button"
+                                        wire:click="removePendingDocument('{{ $key }}')"
+                                        wire:loading.attr="disabled"
+                                        wire:target="removePendingDocument"
+                                        class="ti-btn ti-btn-sm ti-btn-icon ti-btn-soft-danger"
+                                        x-bind:disabled="isBusy"
+                                    ><i class="ri-delete-bin-line"></i></button>
                                 </td>
                             </tr>
                         @endforeach
@@ -132,8 +136,27 @@
         </div>
     @endif
 
-    <button type="button" wire:click="addPendingDocument" class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3" x-bind:disabled="isUploading">
-        <i class="ri-add-line me-1"></i>{{ __('Add document') }}
+    <button
+        type="button"
+        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3"
+        x-on:click="
+            if (adding || isUploading) { return; }
+            adding = true;
+            $wire.addPendingDocument()
+                .then(() => { adding = false; })
+                .catch(() => { adding = false; })
+        "
+        x-bind:disabled="isBusy"
+        x-bind:class="{ 'opacity-70 cursor-wait pointer-events-none': adding }"
+        wire:loading.attr="disabled"
+        wire:target="addPendingDocument"
+    >
+        <span x-show="! adding" class="inline-flex items-center">
+            <i class="ri-add-line me-1"></i>{{ __('Add document') }}
+        </span>
+        <span x-show="adding" x-cloak class="inline-flex items-center">
+            <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Adding…') }}
+        </span>
     </button>
 </div>
 
@@ -141,7 +164,7 @@
     <p class="text-xs text-amber-700 mb-0" x-show="isUploading" x-cloak>{{ __('Upload in progress — Save is disabled until it finishes.') }}</p>
     <div class="flex justify-end gap-2">
         @unless($inline ?? false)
-            <button type="button" class="ti-btn ti-btn-secondary btn-wave" wire:click="closeEmployeeActionModal">{{ __('Close') }}</button>
+            <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
         @endunless
         <button
             type="button"
@@ -151,8 +174,8 @@
             wire:loading.attr="disabled"
             wire:loading.class="opacity-70 cursor-wait is-saving"
             wire:target="saveDocumentsAction"
-            x-bind:disabled="isUploading"
-            x-bind:class="{ 'pointer-events-none opacity-60': isUploading }"
+            x-bind:disabled="isBusy"
+            x-bind:class="{ 'pointer-events-none opacity-60': isBusy }"
         >
             <span class="hrms-lw-save-btn__idle inline-flex items-center">
                 <i class="ri-save-line me-1" aria-hidden="true"></i>{{ __('Save record') }}

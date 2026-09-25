@@ -14,6 +14,8 @@
     $fullCol = 'col-span-12 min-w-0';
     $halfCol = 'col-span-12 sm:col-span-6 min-w-0';
     $epoch = (int) ($this->transferFormEpoch ?? 0);
+    // Origin placement is always the employee's current posting — keep it locked.
+    $fromLocked = $side === 'from';
 
     $regionalField = HrmsEmployeeTransferPlacement::fieldForLevel($side, HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
     $subOfficeField = HrmsEmployeeTransferPlacement::fieldForLevel($side, HrmsOrganogram::LEVEL_SUB_OFFICE);
@@ -63,166 +65,178 @@
                 @enderror
             </div>
         @endif
-        {{-- wire:ignore: Alpine selection survives sibling Livewire remorphs. --}}
-        <div class="{{ $fullCol }}" wire:key="transfer-{{ $side }}-scope-{{ $epoch }}" wire:ignore>
+        {{-- Office type / Regional / Sub Office must remorph (no wire:ignore) so child
+             options refresh after a parent change — same pattern as posting-action-form. --}}
+        <div class="{{ $fullCol }}" wire:key="transfer-{{ $side }}-scope-{{ $epoch }}">
             <x-hrms.form-select-field
                 wireModel="transferForm.{{ $side }}OfficeScope"
                 :label="__('Office type')"
                 colSpan=""
                 :options="$officeScopeOptions"
-                :reactive="true"
+                :reactive="! $fromLocked"
+                :disabled="$fromLocked"
                 :initialValue="$officeScopeValue"
             />
         </div>
 
         @if($scope === HrmsOfficeScope::REGIONAL_OFFICE)
             <div
-                class="{{ $fullCol }} relative"
+                class="{{ $fullCol }}"
                 wire:key="transfer-{{ $side }}-regional-{{ $epoch }}-{{ $officeScopeValue ?? 'x' }}"
-                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
-                wire:target="{{ $scopeTarget }}"
             >
-                <div wire:ignore>
-                    <x-hrms.form-select-field
-                        wireModel="transferForm.{{ $regionalField }}"
-                        :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]"
-                        colSpan=""
-                        :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
-                        :reactive="true"
-                        :initialValue="$regionalValue"
-                    />
-                </div>
-                <x-hrms.field-loading-overlay :wireTarget="$scopeTarget" />
+                <x-hrms.form-select-field
+                    wireModel="transferForm.{{ $regionalField }}"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]"
+                    colSpan=""
+                    :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
+                    :reactive="! $fromLocked"
+                    :disabled="$fromLocked"
+                    :initialValue="$regionalValue"
+                />
             </div>
         @endif
 
         @if($scope === HrmsOfficeScope::SUB_OFFICE)
             <div
-                class="{{ $halfCol }} relative"
+                class="{{ $halfCol }}"
                 wire:key="transfer-{{ $side }}-regional-{{ $epoch }}-{{ $officeScopeValue ?? 'x' }}"
-                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
-                wire:target="{{ $scopeTarget }}"
             >
-                <div wire:ignore>
-                    <x-hrms.form-select-field
-                        wireModel="transferForm.{{ $regionalField }}"
-                        :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]"
-                        colSpan=""
-                        :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
-                        :reactive="true"
-                        :initialValue="$regionalValue"
-                    />
-                </div>
-                <x-hrms.field-loading-overlay :wireTarget="$scopeTarget" />
+                <x-hrms.form-select-field
+                    wireModel="transferForm.{{ $regionalField }}"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]"
+                    colSpan=""
+                    :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
+                    :reactive="! $fromLocked"
+                    :disabled="$fromLocked"
+                    :initialValue="$regionalValue"
+                />
             </div>
             <div
-                class="{{ $halfCol }} relative"
+                class="{{ $halfCol }}"
                 wire:key="transfer-{{ $side }}-sub-office-{{ $epoch }}-{{ $regionalValue ?? 'none' }}"
-                wire:loading.class="hrms-cascade-loading-active pointer-events-none"
-                wire:target="{{ $scopeTarget }}, {{ $regionalTarget }}"
             >
-                <div wire:ignore>
-                    <x-hrms.form-select-field
-                        wireModel="transferForm.{{ $subOfficeField }}"
-                        :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE]"
-                        colSpan=""
-                        :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_SUB_OFFICE)"
-                        :reactive="true"
-                        :initialValue="$subOfficeValue"
-                    />
-                </div>
-                <x-hrms.field-loading-overlay wireTarget="{{ $scopeTarget }}, {{ $regionalTarget }}" />
+                <x-hrms.form-select-field
+                    wireModel="transferForm.{{ $subOfficeField }}"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE]"
+                    colSpan=""
+                    :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_SUB_OFFICE)"
+                    :reactive="! $fromLocked"
+                    :disabled="$fromLocked"
+                    :initialValue="$subOfficeValue"
+                />
             </div>
         @endif
 
+        {{-- wire:key remounts when parents change; inner wire:ignore keeps Alpine state. --}}
         <div
             class="{{ $halfCol }} relative"
             wire:key="transfer-{{ $side }}-wing-{{ $epoch }}-{{ $wingParentKey }}"
-            wire:loading.class="hrms-cascade-loading-active pointer-events-none"
-            wire:target="{{ $wingLoadingTargets }}"
+            @unless($fromLocked)
+                wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
+                wire:target="{{ $wingLoadingTargets }}"
+            @endunless
         >
-            <div wire:ignore>
+            <div @unless($fromLocked) wire:ignore @endunless>
                 <x-hrms.form-select-field
                     wireModel="transferForm.{{ $wingField }}"
                     :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING]"
                     colSpan=""
                     :placeholder="__('Select wing')"
                     :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_WING)"
-                    :reactive="true"
+                    :reactive="! $fromLocked"
+                    :disabled="$fromLocked"
                     :initialValue="$wingValue"
                 />
             </div>
-            <x-hrms.field-loading-overlay :wireTarget="$wingLoadingTargets" />
+            @unless($fromLocked)
+                <x-hrms.field-loading-overlay :wireTarget="$wingLoadingTargets" />
+            @endunless
         </div>
 
         <div
             class="{{ $halfCol }} relative"
             wire:key="transfer-{{ $side }}-section-{{ $epoch }}-{{ $wingValue ?? 'none' }}"
-            wire:loading.class="hrms-cascade-loading-active pointer-events-none"
-            wire:target="{{ $sectionLoadingTargets }}"
+            @unless($fromLocked)
+                wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
+                wire:target="{{ $sectionLoadingTargets }}"
+            @endunless
         >
-            <div wire:ignore>
+            <div @unless($fromLocked) wire:ignore @endunless>
                 <x-hrms.form-select-field
                     wireModel="transferForm.{{ $sectionField }}"
                     :label="__('Director (section)')"
                     colSpan=""
                     :placeholder="__('Select director')"
                     :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_SECTION)"
-                    :reactive="true"
+                    :reactive="! $fromLocked"
+                    :disabled="$fromLocked"
                     :initialValue="$sectionValue"
                 />
             </div>
-            <x-hrms.field-loading-overlay :wireTarget="$sectionLoadingTargets" />
+            @unless($fromLocked)
+                <x-hrms.field-loading-overlay :wireTarget="$sectionLoadingTargets" />
+            @endunless
         </div>
 
         <div
             class="{{ $halfCol }} relative"
             wire:key="transfer-{{ $side }}-deputy-{{ $epoch }}-{{ $sectionValue ?? 'none' }}"
-            wire:loading.class="hrms-cascade-loading-active pointer-events-none"
-            wire:target="{{ $deputyLoadingTargets }}"
+            @unless($fromLocked)
+                wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
+                wire:target="{{ $deputyLoadingTargets }}"
+            @endunless
         >
-            <div wire:ignore>
+            <div @unless($fromLocked) wire:ignore @endunless>
                 <x-hrms.form-select-field
                     wireModel="transferForm.{{ $subSection1Field }}"
                     :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1]"
                     colSpan=""
                     :placeholder="__('Select deputy director')"
                     :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_SUB_SECTION_1)"
-                    :reactive="true"
+                    :reactive="! $fromLocked"
+                    :disabled="$fromLocked"
                     :initialValue="$subSection1Value"
                 />
             </div>
-            <x-hrms.field-loading-overlay :wireTarget="$deputyLoadingTargets" />
+            @unless($fromLocked)
+                <x-hrms.field-loading-overlay :wireTarget="$deputyLoadingTargets" />
+            @endunless
         </div>
 
         <div
             class="{{ $halfCol }} relative"
             wire:key="transfer-{{ $side }}-assistant-{{ $epoch }}-{{ $subSection1Value ?? 'none' }}"
-            wire:loading.class="hrms-cascade-loading-active pointer-events-none"
-            wire:target="{{ $assistantLoadingTargets }}"
+            @unless($fromLocked)
+                wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
+                wire:target="{{ $assistantLoadingTargets }}"
+            @endunless
         >
-            <div wire:ignore>
+            <div @unless($fromLocked) wire:ignore @endunless>
                 <x-hrms.form-select-field
                     wireModel="transferForm.{{ $subSection2Field }}"
                     :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_2]"
                     colSpan=""
                     :placeholder="__('Select assistant director')"
                     :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_SUB_SECTION_2)"
-                    :reactive="true"
+                    :reactive="! $fromLocked"
+                    :disabled="$fromLocked"
                     :initialValue="$subSection2Value"
                 />
             </div>
-            <x-hrms.field-loading-overlay :wireTarget="$assistantLoadingTargets" />
+            @unless($fromLocked)
+                <x-hrms.field-loading-overlay :wireTarget="$assistantLoadingTargets" />
+            @endunless
         </div>
 
-        <div class="{{ $fullCol }}" wire:key="transfer-{{ $side }}-designation-{{ $epoch }}" wire:ignore>
+        <div class="{{ $fullCol }}" wire:key="transfer-{{ $side }}-designation-{{ $epoch }}" @unless($fromLocked) wire:ignore @endunless>
             <x-hrms.form-select-field
                 wireModel="transferForm.{{ $designationField }}"
                 :label="__('Designation')"
                 colSpan=""
                 :placeholder="__('Select designation')"
                 :options="$designationOptions"
-                :reactive="true"
+                :reactive="! $fromLocked"
+                :disabled="$fromLocked"
                 :initialValue="$designationValue"
             />
         </div>

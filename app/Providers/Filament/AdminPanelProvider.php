@@ -8,9 +8,12 @@ use App\Filament\Auth\Pages\Login as CustomLogin;
 use App\Filament\Auth\Pages\RequestPasswordReset as CustomRequestPasswordReset;
 use App\Filament\Auth\Pages\ResetPassword as CustomResetPassword;
 use App\Filament\Pages\HrmsReports;
-use App\Filament\Pages\HrmsBudgetSettings;
-use App\Filament\Pages\HrmsBudgetSettingsCreate;
-use App\Filament\Pages\HrmsBudgetSettingsEdit;
+use App\Filament\Pages\HrmsHouseBudgetSettings;
+use App\Filament\Pages\HrmsHouseBudgetSettingsCreate;
+use App\Filament\Pages\HrmsHouseBudgetSettingsEdit;
+use App\Filament\Pages\HrmsMedicalBudgetSettings;
+use App\Filament\Pages\HrmsMedicalBudgetSettingsCreate;
+use App\Filament\Pages\HrmsMedicalBudgetSettingsEdit;
 use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
 use App\Filament\Pages\Reports\HrmsReportLeave;
@@ -30,6 +33,7 @@ use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
+use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
@@ -94,6 +98,7 @@ class AdminPanelProvider extends PanelProvider
                 HrmsQuotaResource::class,
                 HrmsAccommodationTypeResource::class,
                 HrmsEmployeeResource::class,
+                HrmsDeputationResource::class,
                 HrmsAttendanceResource::class,
                 HrmsLeaveRequestResource::class,
                 HrmsJobResource::class,

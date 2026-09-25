@@ -8,12 +8,10 @@
         ->filter(fn ($col) => is_array($col))
         ->values();
     $colspan = max($visibleColumns->count(), 1);
-    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,checkEmployeeAnalyticsExportStatus,downloadEmployeeAnalyticsExport,gotoPage,nextPage,previousPage,selectedExportColumns';
+    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,gotoPage,nextPage,previousPage,selectedExportColumns';
 @endphp
 
 <div class="col-span-12">
-    @include('filament.pages.hrms-reports.partials.employee-analytics-export-banner')
-
     <div class="box overflow-visible">
         <x-hrms.list-box-header
             :title="__('Employee report')"
@@ -41,20 +39,23 @@
                     <div class="hrms-employee-report-toolbar__actions">
                         <x-hrms.export-excel-button
                             class="hrms-employee-report-toolbar__btn"
-                            :loading-label="__('Queuing…')"
+                            :busy="$this->isExporting"
+                            :loading-label="__('Exporting…')"
                         />
                         <x-hrms.export-excel-button
                             class="hrms-employee-report-toolbar__btn"
                             target="exportPdf"
                             icon="ri-file-pdf-2-line"
                             :label="__('PDF download')"
-                            :loading-label="__('Queuing…')"
+                            :busy="$this->isExporting"
+                            :loading-label="__('Exporting…')"
                         />
                         <button
                             type="button"
                             wire:click="printReport"
                             wire:loading.attr="disabled"
                             wire:target="printReport"
+                            @if($this->isExporting) disabled @endif
                             class="ti-btn ti-btn-outline-primary btn-wave hrms-employee-report-toolbar__btn inline-flex items-center justify-center"
                         >
                             <i class="ri-printer-line me-1" wire:loading.remove wire:target="printReport"></i>
@@ -85,6 +86,9 @@
                         wire:target="{{ $loadingTargets }}"
                     >
                         @forelse($records as $employee)
+                            @php
+                                $rowNumber = (int) ($records->firstItem() ?? 1) + $loop->iteration - 1;
+                            @endphp
                             <tr
                                 wire:key="emp-analytics-{{ $employee->id }}"
                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
@@ -92,15 +96,19 @@
                                 @foreach($visibleColumns as $column)
                                     @php
                                         $key = $column['key'];
-                                        $value = HrmsEmployeeReportFilterCatalog::exportCellValue($employee, $key);
+                                        $value = HrmsEmployeeReportFilterCatalog::exportCellValue(
+                                            $employee,
+                                            $key,
+                                            $rowNumber,
+                                        );
                                     @endphp
                                     <td @class([
                                         'text-start align-middle',
-                                        'max-w-[16rem]' => in_array($key, ['fullName', 'address', 'permanentAddress'], true),
+                                        'max-w-[16rem]' => in_array($key, ['fullName', 'rpName', 'address', 'permanentAddress'], true),
                                     ])>
                                         @if($key === 'status')
                                             @include('filament.pages.hrms-reports.partials.status-badge', ['status' => $employee->status])
-                                        @elseif($key === 'fullName')
+                                        @elseif(in_array($key, ['fullName', 'rpName'], true))
                                             <span class="font-medium whitespace-nowrap">{{ $value !== '' ? $value : '—' }}</span>
                                         @else
                                             <span class="block truncate whitespace-nowrap" title="{{ $value }}">{{ $value !== '' ? $value : '—' }}</span>

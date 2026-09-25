@@ -15,12 +15,10 @@ use App\Support\HrmsLeaveReportExportStatus;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsReportCatalog;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HrmsReportLeave extends Page
 {
@@ -216,20 +214,36 @@ class HrmsReportLeave extends Page
         );
     }
 
-    public function exportCsv(): StreamedResponse
+    public function exportCsv(): void
     {
         abort_unless(Hrms::canDownloadGeneratedExports(), 403);
 
         $payload = $this->leaveExportPayload();
+        $filename = 'leave-report-'.now()->format('Y-m-d').'.csv';
+        $rowCount = count($payload['rows']);
 
-        return $this->downloadCsv(
-            'leave-report-'.now()->format('Y-m-d').'.csv',
-            $payload['headers'],
-            $payload['rows'],
+        $this->finishLeaveFileExport(
+            $filename,
+            HrmsLeaveReportExportStatus::FORMAT_CSV,
+            function (string $absolutePath) use ($payload): void {
+                $out = fopen($absolutePath, 'wb');
+                if ($out === false) {
+                    throw new \RuntimeException(__('Could not create the export file.'));
+                }
+                fwrite($out, "\xEF\xBB\xBF");
+                fputcsv($out, $payload['headers']);
+                foreach ($payload['rows'] as $row) {
+                    fputcsv($out, $row);
+                }
+                fclose($out);
+            },
+            $rowCount === 0
+                ? __('No leave rows matched the current filters.')
+                : __('Leave export completed. :count row(s) included.', ['count' => $rowCount]),
         );
     }
 
-    public function exportPdf(): StreamedResponse
+    public function exportPdf(): void
     {
         abort_unless(Hrms::canDownloadGeneratedExports(), 403);
 
@@ -243,14 +257,66 @@ class HrmsReportLeave extends Page
         )->setPaper('a4', 'landscape');
 
         $filename = 'leave-report-'.now()->format('Y-m-d').'.pdf';
+        $rowCount = count($payload['rows']);
 
-        return response()->streamDownload(
-            static function () use ($pdf): void {
-                echo $pdf->output();
-            },
+        $this->finishLeaveFileExport(
             $filename,
-            ['Content-Type' => 'application/pdf'],
+            HrmsLeaveReportExportStatus::FORMAT_PDF,
+            function (string $absolutePath) use ($pdf): void {
+                file_put_contents($absolutePath, $pdf->output());
+            },
+            $rowCount === 0
+                ? __('No leave rows matched the current filters.')
+                : __('PDF export completed. :count row(s) included.', ['count' => $rowCount]),
         );
+    }
+
+    protected function finishLeaveFileExport(
+        string $filename,
+        string $format,
+        callable $writer,
+        string $message,
+    ): void {
+        $userId = (int) (auth()->id() ?? 0);
+        if ($userId <= 0) {
+            abort(403);
+        }
+
+        $this->isExporting = true;
+
+        $ext = $format === HrmsLeaveReportExportStatus::FORMAT_CSV ? 'csv' : 'pdf';
+        $storedPath = 'hrms-leave-report-exports/'.$userId.'-'.uniqid('', true).'.'.$ext;
+        $absolutePath = Storage::disk('local')->path($storedPath);
+        $directory = dirname($absolutePath);
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        try {
+            $writer($absolutePath);
+        } catch (\Throwable $e) {
+            report($e);
+            Storage::disk('local')->delete($storedPath);
+            $this->isExporting = false;
+            $this->flashLeaveExportToast('error', __('Export failed. Please try again.'));
+
+            return;
+        }
+
+        $token = bin2hex(random_bytes(16));
+        HrmsLeaveReportExportStatus::putDownload($userId, $token, $storedPath, $filename, $format);
+        $this->flashLeaveExportToast('success', $message);
+        $this->isExporting = false;
+        $url = route('hrms.leave-report.export.download', ['token' => $token]);
+        $this->js('(() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
+    }
+
+    protected function flashLeaveExportToast(string $type, string $message): void
+    {
+        $this->alertType = $type === 'error'
+            ? 'error'
+            : ($type === 'warning' ? 'warning' : ($type === 'info' ? 'info' : 'success'));
+        $this->alertMessage = $message;
     }
 
     public function printReport(): void
@@ -283,10 +349,7 @@ class HrmsReportLeave extends Page
         } catch (\Throwable $e) {
             report($e);
             Storage::disk('local')->delete($storedPath);
-            Notification::make()
-                ->title(__('Unable to prepare the print view. Please try again.'))
-                ->danger()
-                ->send();
+            $this->flashLeaveExportToast('error', __('Unable to prepare the print view. Please try again.'));
 
             return;
         }

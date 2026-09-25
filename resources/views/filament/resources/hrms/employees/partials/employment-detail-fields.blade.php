@@ -147,6 +147,7 @@
             placeholder="dd-mm-yyyy"
             maxDate=""
             minDate=""
+            :reactive="true"
             :colSpan="$twoCol"
         />
 
@@ -172,12 +173,13 @@
             :colSpan="$twoCol"
         />
 
-        <x-reusable-text-field
+        <x-reusable-date-picker
             wireModel="data.deputationCompletionDate"
             label="Date of Completion of deputation period"
             errorKey="data.deputationCompletionDate"
             placeholder="dd-mm-yyyy"
-            :readonly="true"
+            maxDate=""
+            minDate=""
             :colSpan="$twoCol"
         />
 
@@ -293,6 +295,12 @@
         </div>
     @endif
 
+    @if(($isDeputation || $showEmploymentFields) && $this->createOrgPlacementVisible())
+        @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
+            'twoCol' => $twoCol,
+        ])
+    @endif
+
     @if($isRegular)
         <x-reusable-date-picker
             wireModel="data.governmentServiceEntryDate"
@@ -347,6 +355,7 @@
             placeholder="dd-mm-yyyy"
             maxDate=""
             minDate=""
+            :reactive="true"
             :colSpan="$twoCol"
         />
 
@@ -403,15 +412,18 @@
             :colSpan="$twoCol"
         />
 
-        <x-reusable-date-picker
-            wireModel="data.resourcePersonExpiryDate"
-            label="Date of Expiry"
-            errorKey="data.resourcePersonExpiryDate"
-            placeholder="dd-mm-yyyy"
-            maxDate=""
-            minDate=""
-            :colSpan="$twoCol"
-        />
+        <div wire:key="rp-expiry-{{ ($this->data['joiningDate'] ?? '') }}-{{ ($this->data['resourcePersonTermDays'] ?? '') }}-{{ ($this->data['resourcePersonExpiryDate'] ?? '') }}" class="{{ $twoCol }}">
+            <x-reusable-date-picker
+                wireModel="data.resourcePersonExpiryDate"
+                label="Date of Expiry"
+                errorKey="data.resourcePersonExpiryDate"
+                placeholder="dd-mm-yyyy"
+                maxDate=""
+                minDate=""
+                :reactive="true"
+                colSpan="col-span-12"
+            />
+        </div>
     @endif
 
     @if(! $isCreate)

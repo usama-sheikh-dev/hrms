@@ -8,39 +8,34 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Models\HrmsFyBudget;
 use App\Support\Hrms;
 use App\Support\HrmsFyBudgetService;
-use App\Support\HrmsRouting;
 use Carbon\Carbon;
 use Filament\Pages\Page;
-use Filament\Panel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 
-class HrmsBudgetSettingsCreate extends Page
+/**
+ * Shared create logic for category-scoped budget settings (Medical / House).
+ */
+abstract class HrmsBudgetSettingsCreate extends Page
 {
     use InteractsWithHrmsFilamentTheme;
 
-    protected static ?string $title = 'Set budget';
-
     protected static bool $shouldRegisterNavigation = false;
-
-    protected static string $routePath = HrmsRouting::PAGE_BUDGET_SETTINGS_CREATE;
-
-    protected static ?string $slug = HrmsRouting::PAGE_BUDGET_SETTINGS_CREATE;
 
     protected string $view = 'filament.pages.budget-settings-create';
 
-    /** @var array{category: string, amount: string, dateFrom: string} */
+    /** @var array{amount: string, dateFrom: string} */
     public array $form = [
-        'category' => '',
         'amount' => '',
         'dateFrom' => '',
     ];
 
-    public static function getSlug(?Panel $panel = null): string
-    {
-        return HrmsRouting::PAGE_BUDGET_SETTINGS_CREATE;
-    }
+    abstract public static function budgetCategory(): string;
+
+    /**
+     * @return class-string<HrmsBudgetSettings>
+     */
+    abstract public static function listPageClass(): string;
 
     public static function canAccess(): bool
     {
@@ -68,7 +63,6 @@ class HrmsBudgetSettingsCreate extends Page
     public function getRequiredFormFieldsForMissing(): array
     {
         return [
-            'category' => 'Type',
             'amount' => 'Amount',
             'dateFrom' => 'Date from',
         ];
@@ -87,9 +81,13 @@ class HrmsBudgetSettingsCreate extends Page
      */
     public function getViewData(): array
     {
+        $listClass = static::listPageClass();
+        $label = $listClass::categoryLabelFor(static::budgetCategory());
+
         return [
-            'listUrl' => HrmsBudgetSettings::getUrl(),
-            'sectionLabel' => __('Budget Settings'),
+            'listUrl' => $listClass::getUrl(),
+            'sectionLabel' => $label.' '.__('Budget'),
+            'boxTitle' => __('Set :label budget', ['label' => $label]),
         ];
     }
 
@@ -100,17 +98,9 @@ class HrmsBudgetSettingsCreate extends Page
         }
 
         $validated = $this->validate([
-            'form.category' => [
-                'required',
-                Rule::in([
-                    HrmsFyBudgetService::CATEGORY_MEDICAL,
-                    HrmsFyBudgetService::CATEGORY_HOUSE,
-                ]),
-            ],
             'form.amount' => ['required', 'numeric', 'min:0'],
             'form.dateFrom' => ['required', 'string'],
         ], [], [
-            'form.category' => __('budget type'),
             'form.amount' => __('amount'),
             'form.dateFrom' => __('date from'),
         ]);
@@ -122,11 +112,10 @@ class HrmsBudgetSettingsCreate extends Page
             return;
         }
 
-        $category = $validated['form']['category'];
+        $category = static::budgetCategory();
+        $listClass = static::listPageClass();
         $effectiveTodayOrPast = $dateFrom->lte(Carbon::today()->startOfDay());
-        $label = $category === HrmsFyBudgetService::CATEGORY_HOUSE
-            ? __('House Requisition')
-            : __('Medical Reimbursement');
+        $label = $listClass::categoryLabelFor($category);
 
         $hadActivePrevious = HrmsFyBudget::query()
             ->where('category', $category)
@@ -168,13 +157,12 @@ class HrmsBudgetSettingsCreate extends Page
         session()->flash('alertType', 'success');
         session()->flash('alertMessage', $message);
 
-        $this->redirect(HrmsBudgetSettings::getUrl());
+        $this->redirect($listClass::getUrl());
     }
 
     public function resetCreateForm(): void
     {
         $this->form = [
-            'category' => '',
             'amount' => '',
             'dateFrom' => '',
         ];

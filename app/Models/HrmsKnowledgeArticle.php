@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Support\HrmsKnowledgeHubCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsKnowledgeArticle extends Model
 {
@@ -38,6 +39,23 @@ class HrmsKnowledgeArticle extends Model
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(HrmsKnowledgeArticleFile::class, 'knowledgeArticleId')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (HrmsKnowledgeArticle $article): void {
+            $article->loadMissing('files');
+            foreach ($article->files as $file) {
+                \App\Support\HrmsKnowledgeArticleFileStorage::deleteStoredFile($file->filePath);
+            }
+        });
     }
 
     /**

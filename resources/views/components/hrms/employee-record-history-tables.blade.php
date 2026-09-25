@@ -175,11 +175,22 @@
         @endunless
         @if($postings->isNotEmpty())
             <div class="space-y-3">
-                @foreach($postings as $row)
+                @foreach($postings->sortByDesc(fn ($row) => [(int) $row->isCurrent, $row->dateFrom?->timestamp ?? 0, (int) $row->getKey()])->values() as $row)
                     @php
                         $postingPlacement = $organogramViewFields($row);
+                        $postingHeading = $row->isCurrent ? __('Current posting') : __('Previous posting');
                     @endphp
                     <div class="{{ $cardClass }}" wire:key="view-posting-{{ $row->getKey() }}">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <p class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-0">{{ $postingHeading }}</p>
+                            <span @class([
+                                'badge text-[11px]',
+                                'bg-success/10 text-success' => $row->isCurrent,
+                                'bg-secondary/10 text-secondary' => ! $row->isCurrent,
+                            ])>
+                                {{ $row->isCurrent ? __('Current') : __('Previous') }}
+                            </span>
+                        </div>
                         <dl class="{{ $gridClass }}">
                             @if(filled($roleLabel) && $row->isCurrent)
                                 <x-hrms.detail-field :label="__('NAVTTC Role / Designation in NAVTTC')" :value="$roleLabel" />
@@ -189,15 +200,19 @@
                             @endif
                             <x-hrms.detail-field :label="__('Designation / post')" :value="$row->sanctionedDesignation ?: $row->workingAsDesignation ?: $row->designation?->name" />
                             <x-hrms.detail-field :label="__('Office Type / Place of Posting')" :value="HrmsOfficeScope::label($row->officeScope)" />
+                            @if(filled($row->placeOfPosting))
+                                <x-hrms.detail-field :label="__('Posting location')" :value="$row->placeOfPosting" />
+                            @endif
                             @foreach($postingPlacement as $placementField)
-                                @if(filled($placementField['value']))
-                                    <x-hrms.detail-field :label="$placementField['label']" :value="$placementField['value']" />
-                                @endif
+                                <x-hrms.detail-field
+                                    :label="$placementField['label']"
+                                    :value="$placementField['value']"
+                                    :empty="$emptyValue"
+                                />
                             @endforeach
                             <x-hrms.detail-field :label="__('Joining Date / Period From')" :value="$formatDate($row->dateFrom)" />
-                            <x-hrms.detail-field :label="__('Period To')" :value="$row->dateTo ? $formatDate($row->dateTo) : $emptyValue" />
+                            <x-hrms.detail-field :label="__('Period To')" :value="$row->dateTo ? $formatDate($row->dateTo) : ($row->isCurrent ? __('Present') : $emptyValue)" />
                             <x-hrms.detail-field :label="__('Duration')" :value="$row->duration" />
-                            <x-hrms.detail-field :label="__('Current')" :value="$row->isCurrent ? __('Yes') : __('No')" />
                             @if($row->timeScaleEnabled)
                                 <x-hrms.detail-field
                                     :label="__('Time Scale BPS')"

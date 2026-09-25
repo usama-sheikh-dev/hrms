@@ -1,0 +1,156 @@
+@php
+    use App\Support\HrmsOfficeScope;
+    use App\Support\HrmsOrganogram;
+
+    $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
+    $officeScopeOptions = HrmsOfficeScope::postingDropdownOptions();
+    $createScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+    $designationId = (string) ($this->data['designationId'] ?? '');
+    $roId = (string) ($this->data['orgRegionalOfficeId'] ?? '');
+    $soId = (string) ($this->data['orgSubOfficeId'] ?? '');
+    $wingId = (string) ($this->data['orgWingId'] ?? '');
+    $sectionId = (string) ($this->data['orgSectionId'] ?? '');
+    $ss1Id = (string) ($this->data['orgSubSection1Id'] ?? '');
+    $ss2Id = (string) ($this->data['orgSubSection2Id'] ?? '');
+    $isAdminPool = HrmsOfficeScope::isAdminPool($createScope);
+@endphp
+
+<x-hrms.form-select-field
+    wireModel="data.officeScope"
+    :label="__('Office Type / Place of Posting')"
+    :required="true"
+    errorKey="data.officeScope"
+    :colSpan="$twoCol"
+    :placeholder="__('Select office type')"
+    :options="$officeScopeOptions"
+    :reactive="true"
+    :initialValue="$createScope !== '' ? $createScope : null"
+/>
+
+@if(! $isAdminPool)
+    @if($createScope === HrmsOfficeScope::REGIONAL_OFFICE || $createScope === HrmsOfficeScope::SUB_OFFICE)
+        <div wire:key="create-ro-{{ $createScope }}" class="{{ $twoCol }}">
+            <x-hrms.form-select-field
+                wireModel="data.orgRegionalOfficeId"
+                :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE])"
+                :required="true"
+                errorKey="data.orgRegionalOfficeId"
+                colSpan="col-span-12"
+                :options="$this->createOrgOptions(HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
+                :reactive="true"
+                :initialValue="$roId !== '' ? $roId : null"
+            />
+        </div>
+    @endif
+
+    @if($createScope === HrmsOfficeScope::SUB_OFFICE)
+        <div wire:key="create-so-{{ $createScope }}-{{ $roId }}" class="{{ $twoCol }}">
+            <x-hrms.form-select-field
+                wireModel="data.orgSubOfficeId"
+                :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE])"
+                :required="true"
+                errorKey="data.orgSubOfficeId"
+                colSpan="col-span-12"
+                :options="$this->createOrgOptions(HrmsOrganogram::LEVEL_SUB_OFFICE)"
+                :reactive="true"
+                :initialValue="$soId !== '' ? $soId : null"
+            />
+        </div>
+    @endif
+
+    @if($this->createOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
+        <div
+            wire:key="create-wing-{{ $createScope }}-{{ $roId }}-{{ $soId }}-{{ $designationId }}-{{ $this->createOrgOptionsKey(HrmsOrganogram::LEVEL_WING) }}"
+            class="{{ $twoCol }} relative"
+            wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
+            wire:target="data.officeScope, data.orgRegionalOfficeId, data.orgSubOfficeId, data.designationId"
+        >
+            <div wire:ignore>
+                <x-hrms.form-select-field
+                    wireModel="data.orgWingId"
+                    :label="__('Wing')"
+                    :required="$this->createOrgLevelRequired(HrmsOrganogram::LEVEL_WING)"
+                    errorKey="data.orgWingId"
+                    colSpan="col-span-12"
+                    :placeholder="__('Select wing')"
+                    :options="$this->createOrgOptions(HrmsOrganogram::LEVEL_WING)"
+                    :reactive="true"
+                    :initialValue="$wingId !== '' ? $wingId : null"
+                />
+            </div>
+            <x-hrms.field-loading-overlay wireTarget="data.officeScope, data.orgRegionalOfficeId, data.orgSubOfficeId, data.designationId" />
+        </div>
+    @endif
+
+    @if($this->createOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
+        <div
+            wire:key="create-section-{{ $wingId }}-{{ $designationId }}-{{ $this->createOrgOptionsKey(HrmsOrganogram::LEVEL_SECTION) }}"
+            class="{{ $twoCol }} relative"
+            wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
+            wire:target="data.orgWingId, data.designationId"
+        >
+            <div wire:ignore>
+                <x-hrms.form-select-field
+                    wireModel="data.orgSectionId"
+                    :label="__('Director')"
+                    :required="$this->createOrgLevelRequired(HrmsOrganogram::LEVEL_SECTION)"
+                    errorKey="data.orgSectionId"
+                    colSpan="col-span-12"
+                    :placeholder="__('Select director')"
+                    :options="$this->createOrgOptions(HrmsOrganogram::LEVEL_SECTION)"
+                    :reactive="true"
+                    :initialValue="$sectionId !== '' ? $sectionId : null"
+                />
+            </div>
+            <x-hrms.field-loading-overlay wireTarget="data.orgWingId, data.designationId" />
+        </div>
+    @endif
+
+    @if($this->createOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
+        <div
+            wire:key="create-ss1-{{ $sectionId }}-{{ $designationId }}-{{ $this->createOrgOptionsKey(HrmsOrganogram::LEVEL_SUB_SECTION_1) }}"
+            class="{{ $twoCol }} relative"
+            wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
+            wire:target="data.orgSectionId, data.designationId"
+        >
+            <div wire:ignore>
+                <x-hrms.form-select-field
+                    wireModel="data.orgSubSection1Id"
+                    :label="__('Deputy Director')"
+                    :required="$this->createOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
+                    errorKey="data.orgSubSection1Id"
+                    colSpan="col-span-12"
+                    :placeholder="__('Select deputy director')"
+                    :options="$this->createOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
+                    :reactive="true"
+                    :initialValue="$ss1Id !== '' ? $ss1Id : null"
+                />
+            </div>
+            <x-hrms.field-loading-overlay wireTarget="data.orgSectionId, data.designationId" />
+        </div>
+    @endif
+
+    @if($this->createOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
+        <div
+            wire:key="create-ss2-{{ $ss1Id }}-{{ $designationId }}-{{ $this->createOrgOptionsKey(HrmsOrganogram::LEVEL_SUB_SECTION_2) }}"
+            class="{{ $twoCol }} relative"
+            wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
+            wire:target="data.orgSubSection1Id, data.designationId"
+        >
+            <div wire:ignore>
+                <x-hrms.form-select-field
+                    wireModel="data.orgSubSection2Id"
+                    :label="__('Assistant Director seat')"
+                    :required="$this->createOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_2)"
+                    errorKey="data.orgSubSection2Id"
+                    colSpan="col-span-12"
+                    :placeholder="__('Select vacant AD seat')"
+                    :options="$this->createOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2)"
+                    :reactive="true"
+                    :initialValue="$ss2Id !== '' ? $ss2Id : null"
+                />
+            </div>
+            <x-hrms.field-loading-overlay wireTarget="data.orgSubSection1Id, data.designationId" />
+        </div>
+    @endif
+@endif

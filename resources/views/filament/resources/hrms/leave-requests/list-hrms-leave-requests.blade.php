@@ -3,7 +3,8 @@
     $leavePaginator = $this->getTableRecords();
     $hasActiveFilters = filled($this->listSearch)
         || filled($this->sortColumn)
-        || filled($this->leaveTypeFilter);
+        || filled($this->leaveTypeFilter)
+        || filled($this->statusFilter);
 
     $leaveTypeOptions = [['id' => '', 'name' => 'All types']];
     if ($showHrFilters ?? false) {
@@ -11,6 +12,14 @@
             $leaveTypeOptions[] = ['id' => (string) $lt->id, 'name' => $lt->name];
         }
     }
+
+    $statusOptions = $statusFilterOptions ?? [
+        ['id' => '', 'name' => __('All statuses')],
+        ['id' => 'pending', 'name' => __('Pending')],
+        ['id' => 'approved', 'name' => __('Approved')],
+        ['id' => 'rejected', 'name' => __('Rejected')],
+        ['id' => 'cancelled', 'name' => __('Cancelled')],
+    ];
 @endphp
 
 <div>
@@ -48,6 +57,19 @@
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
                                 @if ($showHrFilters ?? false)
+                                    <div class="w-[200px] min-w-[180px] max-w-[240px] relative">
+                                        <x-reusable-dropdown
+                                            :options="$statusOptions"
+                                            valueField="id"
+                                            displayField="name"
+                                            wireModel="statusFilter"
+                                            name="statusFilter"
+                                            placeholder="All statuses"
+                                            searchPlaceholder="Search statuses..."
+                                            :reactive="true"
+                                            colSpan=""
+                                        />
+                                    </div>
                                     <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                         <x-reusable-dropdown
                                             :options="$leaveTypeOptions"
@@ -160,7 +182,7 @@
                                     <tbody
                                         wire:key="hrms-leave-requests-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                        wire:target="listSearch,tableRecordsPerPage,leaveTypeFilter,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     >
                                         @forelse($leavePaginator as $row)
                                             @php
@@ -305,7 +327,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,leaveTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
+                                    wire:target="listSearch,tableRecordsPerPage,leaveTypeFilter,statusFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,openCancelModal,closeCancelModal,confirmCancel,confirmReview,closeReview,openReview"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

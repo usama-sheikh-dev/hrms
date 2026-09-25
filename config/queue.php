@@ -82,15 +82,6 @@ return [
             // Failed jobs for OCR connection will use tbl_ocrjobs_failed table
         ],
 
-        'hrms-imports' => [
-            'driver' => 'database',
-            'connection' => env('DB_QUEUE_CONNECTION'),
-            'table' => env('DB_QUEUE_TABLE', 'jobs'),
-            'queue' => 'hrms-imports',
-            'retry_after' => 7200,
-            'after_commit' => false,
-        ],
-
     ],
 
     /*

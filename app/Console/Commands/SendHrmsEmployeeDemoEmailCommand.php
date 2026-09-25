@@ -11,7 +11,7 @@ class SendHrmsEmployeeDemoEmailCommand extends Command
 {
     protected $signature = 'hrms:demo-email
                             {--to= : Test recipient (Mailtrap / your inbox). Defaults to MAIL_FROM_ADDRESS}
-                            {--type=all : all | employee_created | transfer | disciplinary | extension | deputation | posting | service_records | house_requisition | medical_reimbursement | status_changed}
+                            {--type=all : all | employee_created | transfer | disciplinary | extension | deputation | posting | service_records | house_requisition | medical_reimbursement | status_changed | period_expiry}
                             {--employee= : Optional hrms_employees.id (defaults to latest employee)}
                             {--sync : Send immediately instead of queueing (easier for local tests)}
                             {--preview-only : Only write HTML previews (no SMTP / no queue) — open in browser}

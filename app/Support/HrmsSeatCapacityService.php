@@ -8,24 +8,20 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsOrgSection;
 use App\Models\HrmsOrgSection1;
 use App\Models\HrmsOrgSection2;
-use App\Models\HrmsOrgUnit;
-use App\Models\HrmsOrgWing;
 use Illuminate\Support\Facades\Schema;
 
 /**
  * Determines seat capacity for a given org hierarchy node.
  *
- * "Seats defined" = number of child rows at the next tier level under the given unit.
- * "Seats filled"  = number of active employees placed at that unit.
- *
- * For the AD level (sub_section_2) each row IS one seat, so seats = 1 and filled = employee count on that unit.
- * For DD level (sub_section_1) seats = count of AD rows under that DD.
- * For Director (section) seats = count of DD rows under that Director, etc.
+ * Each org-unit post row (Wing / Director / DD / AD) is one seat.
+ * "Seats filled" = number of active employees placed on that unit via the matching org FK.
  */
 final class HrmsSeatCapacityService
 {
     /**
-     * Count how many employees are currently placed at the given org unit (tier ID).
+     * Count how many employees currently occupy the seat at the given org unit (tier ID).
+     * Only active employees whose role targets this level are counted (e.g. Directors for a
+     * section seat) — not subordinates who merely inherit the parent org FK.
      * $level is one of HrmsOrganogram::LEVEL_* constants.
      * $unitId is the tier table primary key (not the legacy hrms_org_units id).
      * $excludeEmployeeId optionally excludes an existing employee (used on edit).
@@ -38,31 +34,107 @@ final class HrmsSeatCapacityService
             return 0;
         }
 
-        return HrmsEmployee::query()
+        $roleCodes = self::roleCodesTargetingLevel($level);
+        if ($roleCodes === []) {
+            return 0;
+        }
+
+        $employeeIds = HrmsEmployee::query()
+            ->active()
             ->where($field, $unitId)
+            ->whereIn('roleLevelCode', $roleCodes)
             ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
-            ->count();
+            ->pluck('id');
+
+        // Also count current postings (in case employee FKs lagged behind a posting save).
+        if (Schema::hasTable('hrms_employee_postings') && Schema::hasColumn('hrms_employee_postings', $field)) {
+            $postingIds = \Illuminate\Support\Facades\DB::table('hrms_employee_postings as p')
+                ->join('hrms_employees as e', 'e.id', '=', 'p.employeeId')
+                ->where('p.isCurrent', true)
+                ->where('p.'.$field, $unitId)
+                ->where('e.isActive', true)
+                ->where('e.status', 'active')
+                ->whereIn('e.roleLevelCode', $roleCodes)
+                ->when($excludeEmployeeId, fn ($q) => $q->where('e.id', '!=', $excludeEmployeeId))
+                ->pluck('e.id');
+
+            $employeeIds = $employeeIds->merge($postingIds)->unique();
+        }
+
+        return $employeeIds->count();
     }
 
     /**
-     * Count sanctioned seats (org unit rows) at a given level for a given parent unit ID.
+     * Role codes that occupy a seat at the given organogram level.
      *
-     * For sub_section_2 (AD post) there is no child tier — the post itself is the seat.
-     * So sanctioned seats = 1.
-     *
-     * For sub_section_1 (DD) sanctioned seats = number of AD rows under this DD.
-     * For section (Director) sanctioned seats = number of DD rows under this Director.
-     * For wing sanctioned seats = number of Director rows under this Wing.
+     * @return list<string>
+     */
+    public static function roleCodesTargetingLevel(string $level): array
+    {
+        $codes = [];
+
+        foreach (HrmsEmployeeRoleOrgPlacement::TARGET_LEVEL as $roleCode => $targetLevel) {
+            if ($targetLevel !== $level) {
+                continue;
+            }
+
+            // ROLE_EMPLOYEE is listed under SECTION in TARGET_LEVEL but does not occupy HQ posts.
+            if (HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleCode) !== $level) {
+                continue;
+            }
+
+            $codes[] = $roleCode;
+        }
+
+        return $codes;
+    }
+
+    /**
+     * Sanctioned seats for occupying a specific org-unit post.
+     * Each Wing / Director / DD / AD row is one seat.
      */
     public static function sanctionedSeatsAt(string $level, int $unitId): int
     {
+        if ($unitId <= 0) {
+            return 0;
+        }
+
         return match ($level) {
+            HrmsOrganogram::LEVEL_WING,
+            HrmsOrganogram::LEVEL_SECTION,
+            HrmsOrganogram::LEVEL_SUB_SECTION_1,
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => 1,
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection2::where('section1Id', $unitId)->count(),
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection1::where('sectionId', $unitId)->count(),
-            HrmsOrganogram::LEVEL_WING => HrmsOrgSection::where('wingId', $unitId)->count(),
             default => 0,
         };
+    }
+
+    /**
+     * Drop full seats from a level's select options. Labels include availability suffix.
+     *
+     * @param  array<int|string, string>  $options
+     * @return array<int|string, string>
+     */
+    public static function filterVacantOptions(
+        string $level,
+        array $options,
+        ?int $excludeEmployeeId = null,
+    ): array {
+        $vacant = [];
+
+        foreach ($options as $id => $label) {
+            $unitId = (int) $id;
+            if ($unitId <= 0) {
+                continue;
+            }
+
+            if (self::isAtCapacity($level, $unitId, $excludeEmployeeId)) {
+                continue;
+            }
+
+            $vacant[$id] = $label.self::optionSuffix($level, $unitId, $excludeEmployeeId);
+        }
+
+        return $vacant;
     }
 
     /**
@@ -108,7 +180,16 @@ final class HrmsSeatCapacityService
             return [null, null];
         }
 
-        // For HQ post roles resolved via navttc keys, we must map the name to a tier ID.
+        $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleCode);
+        if ($targetLevel) {
+            $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel] ?? null;
+            $targetId = $field ? (int) ($data[$field] ?? 0) : 0;
+            if ($targetId > 0) {
+                return [$targetLevel, $targetId];
+            }
+        }
+
+        // HQ post roles may still use navttc name keys (legacy form).
         if (NavttcHqHierarchy::isHqPostRole($roleCode)) {
             $officeScope = $data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
@@ -125,7 +206,6 @@ final class HrmsSeatCapacityService
             );
         }
 
-        // For non-HQ roles use the already-resolved orgSubSection* IDs directly.
         $checks = [
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => (int) ($data['orgSubSection2Id'] ?? 0),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => (int) ($data['orgSubSection1Id'] ?? 0),
@@ -227,7 +307,7 @@ final class HrmsSeatCapacityService
      * Seat availability label for a dropdown option (used in navttcAdPost options).
      * Returns e.g. " (1 available)" or " (Full)".
      */
-    public static function optionSuffix(string $level, int $unitId): string
+    public static function optionSuffix(string $level, int $unitId, ?int $excludeEmployeeId = null): string
     {
         $sanctioned = self::sanctionedSeatsAt($level, $unitId);
 
@@ -235,7 +315,7 @@ final class HrmsSeatCapacityService
             return '';
         }
 
-        $available = self::availableSeatsAt($level, $unitId);
+        $available = self::availableSeatsAt($level, $unitId, $excludeEmployeeId);
 
         return $available <= 0 ? ' (Full)' : ' ('.$available.' available)';
     }

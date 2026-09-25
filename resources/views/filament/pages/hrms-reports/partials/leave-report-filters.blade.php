@@ -96,6 +96,7 @@
                             <x-hrms.list-filter-reset :show="$showReset" />
                             <x-hrms.export-excel-button
                                 :show="$showExport"
+                                :busy="$this->isExporting"
                                 class="hrms-leave-report-filters__export hrms-list-filter-action-btn !w-auto !h-[38px] !min-h-[38px] !py-0 inline-flex items-center shrink-0"
                             />
                             <x-hrms.export-excel-button
@@ -104,6 +105,7 @@
                                 icon="ri-file-pdf-2-line"
                                 :label="__('PDF download')"
                                 :loading-label="__('Exporting…')"
+                                :busy="$this->isExporting"
                                 class="hrms-leave-report-filters__export hrms-list-filter-action-btn !w-auto !h-[38px] !min-h-[38px] !py-0 inline-flex items-center shrink-0"
                             />
                             @if($showExport)
@@ -112,6 +114,7 @@
                                     wire:click="printReport"
                                     wire:loading.attr="disabled"
                                     wire:target="printReport"
+                                    @if($this->isExporting) disabled @endif
                                     class="ti-btn ti-btn-outline-primary btn-wave hrms-leave-report-filters__export hrms-list-filter-action-btn !w-auto !h-[38px] !min-h-[38px] !py-0 inline-flex items-center justify-center shrink-0"
                                 >
                                     <i class="ri-printer-line me-1" wire:loading.remove wire:target="printReport"></i>

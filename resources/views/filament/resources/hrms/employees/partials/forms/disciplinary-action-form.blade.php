@@ -10,14 +10,9 @@
 
 @unless($inline)
     <div class="flex items-start justify-between gap-3 mb-4">
-        <div class="flex items-center gap-2 min-w-0">
-            <button type="button" class="ti-btn ti-btn-sm ti-btn-soft-secondary" wire:click="backToEmployeeMoreActionsPicker" title="{{ __('Back') }}">
-                <i class="ri-arrow-left-line"></i>
-            </button>
-            <div class="min-w-0">
-                <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Disciplinary proceedings') }}</h3>
-                <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
-            </div>
+        <div class="min-w-0">
+            <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Disciplinary proceedings') }}</h3>
+            <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
         </div>
         <button
             type="button"

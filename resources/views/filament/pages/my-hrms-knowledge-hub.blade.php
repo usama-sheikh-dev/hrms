@@ -81,6 +81,34 @@
                         <p class="text-sm text-slate-600 mb-4">{{ $selectedArticle->summary }}</p>
                     @endif
                     <div class="prose prose-sm max-w-none text-slate-800 whitespace-pre-wrap">{{ $selectedArticle->body }}</div>
+
+                    @if($selectedArticle->files->isNotEmpty())
+                        <div class="mt-5 border-t border-slate-200 pt-4">
+                            <h3 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Attachments') }}</h3>
+                            <ul class="space-y-2 mb-0">
+                                @foreach($selectedArticle->files as $file)
+                                    <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+                                        <span class="inline-flex items-center gap-2 text-sm text-slate-800 min-w-0">
+                                            <i class="ri-file-pdf-2-line text-danger shrink-0"></i>
+                                            <span class="truncate" title="{{ $file->fileName }}">{{ $file->fileName }}</span>
+                                        </span>
+                                        <span class="inline-flex items-center gap-2 shrink-0">
+                                            <a
+                                                href="{{ route('file.view', ['path' => $file->filePath]) }}"
+                                                target="_blank"
+                                                rel="noopener"
+                                                class="ti-btn ti-btn-xs ti-btn-light"
+                                            >{{ __('View') }}</a>
+                                            <a
+                                                href="{{ route('file.download', ['path' => $file->filePath]) }}"
+                                                class="ti-btn ti-btn-xs ti-btn-outline-primary"
+                                            >{{ __('Download') }}</a>
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

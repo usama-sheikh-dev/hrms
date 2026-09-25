@@ -76,11 +76,23 @@
 
     <button
         type="button"
-        wire:click="addDisciplinaryRow"
-        wire:loading.attr="disabled"
-        wire:target="addDisciplinaryRow"
+        x-data="{ adding: false }"
+        x-on:click="
+            if (adding) { return; }
+            adding = true;
+            $wire.addDisciplinaryRow()
+                .then(() => { adding = false; })
+                .catch(() => { adding = false; })
+        "
+        x-bind:disabled="adding"
+        x-bind:class="{ 'opacity-70 cursor-wait pointer-events-none': adding }"
         class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-3"
     >
-        <i class="ri-add-line me-1"></i>{{ __('Add disciplinary proceeding') }}
+        <span x-show="! adding" class="inline-flex items-center">
+            <i class="ri-add-line me-1"></i>{{ __('Add disciplinary proceeding') }}
+        </span>
+        <span x-show="adding" x-cloak class="inline-flex items-center">
+            <i class="ri-loader-2-fill text-[1rem] animate-spin me-1" aria-hidden="true"></i>{{ __('Adding…') }}
+        </span>
     </button>
 </div>

@@ -8,6 +8,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
+use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacementForm;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceRecords;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
@@ -48,6 +49,7 @@ class EditHrmsEmployee extends EditRecord
     use InteractsWithHrmsFilamentTheme;
     use ManagesHrmsEmployeeActionModals;
     use ManagesHrmsEmployeeFamilyMembers;
+    use ManagesHrmsEmployeeOrgPlacementForm;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
     use WithFileUploads;
@@ -112,6 +114,7 @@ class EditHrmsEmployee extends EditRecord
         }
 
         $this->focusedEmployeeModule = $moduleKey;
+        $this->js('window.initHrmsFlatpickrDates?.(document)');
     }
 
     /**
@@ -267,6 +270,13 @@ class EditHrmsEmployee extends EditRecord
         $set('contractScheme', null);
         $set('designationId', null);
         $set('payScaleGrade', null);
+        $set('roleLevelCode', null);
+        $set('orgRegionalOfficeId', null);
+        $set('orgSubOfficeId', null);
+        $set('orgWingId', null);
+        $set('orgSectionId', null);
+        $set('orgSubSection1Id', null);
+        $set('orgSubSection2Id', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
         // Keep joiningDate so Deputation/Contract completion can sync if already entered.
@@ -316,26 +326,42 @@ class EditHrmsEmployee extends EditRecord
             $set('resourcePersonTermDays', 89);
             HrmsEmployeeForm::syncFixedTermDates($set, $get);
         }
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))) {
+            $this->dispatch('hrms-flatpickr-refresh');
+        }
     }
 
     public function updatedDataProjectId(): void
     {
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
+        $this->data['roleLevelCode'] = null;
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
     }
 
     public function updatedDataDesignationId(mixed $value): void
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
+        $this->syncCreateRoleLevelFromDesignation($value);
+        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+    }
+
+    protected function orgPlacementExcludeEmployeeId(): ?int
+    {
+        $record = $this->getRecord();
+
+        return $record instanceof HrmsEmployee ? (int) $record->getKey() : null;
     }
 
     public function updatedDataDateOfBirth(): void
     {
         [$set, $get] = $this->dataSetGet();
-        HrmsEmployeeForm::syncAppointmentTerms($set, $get);
+        HrmsEmployeeForm::syncAppointmentTerms($set, $get, overwriteRetirement: true);
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
-        HrmsEmployeeForm::syncDeputationDates($set, $get);
+        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function updatedDataJoiningDate(): void
@@ -345,6 +371,13 @@ class EditHrmsEmployee extends EditRecord
         HrmsEmployeeForm::syncDeputationDates($set, $get);
         HrmsEmployeeForm::syncContractDates($set, $get);
         HrmsEmployeeForm::syncFixedTermDates($set, $get);
+
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isShortTermEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))
+            || HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
+            $this->dispatch('hrms-flatpickr-refresh');
+        }
     }
 
     public function updatedDataInitialDeputationPeriodYears(): void
@@ -598,6 +631,7 @@ class EditHrmsEmployee extends EditRecord
                 $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
                 $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
                 $rules['data.initialDeputationPeriodYears'] = ['required'];
+                $rules['data.deputationCompletionDate'] = ['required', 'string'];
                 $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
                 $rules['data.deputationExtensionYears'] = ['nullable', 'integer', 'min:1', 'max:10'];
                 if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
@@ -615,6 +649,8 @@ class EditHrmsEmployee extends EditRecord
             if (! HrmsAdPortalAccess::canManageEmployeeTypeId($typeId)) {
                 abort(403, __('You cannot assign this employment type.'));
             }
+
+            $this->assertOrgPlacementValidForSave();
 
             $this->beginDatabaseTransaction();
             $transactionStarted = true;
@@ -639,17 +675,24 @@ class EditHrmsEmployee extends EditRecord
                 }
             }
 
+            if (! filled($data['orgHeadId'] ?? null)) {
+                $data['orgHeadId'] = HrmsOrganogram::headUnitId();
+            }
+
+            if (HrmsOfficeScope::isAdminPool($data['officeScope'] ?? null)) {
+                $data['orgRegionalOfficeId'] = null;
+                $data['orgSubOfficeId'] = null;
+                $data['orgWingId'] = null;
+                $data['orgSectionId'] = null;
+                $data['orgSubSection1Id'] = null;
+                $data['orgSubSection2Id'] = null;
+            }
+
+            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
+
             $merged = array_merge($this->record->attributesToArray(), $data);
             $merged = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($merged));
             $data = array_intersect_key($merged, array_flip(self::employmentDetailSaveKeys()));
-
-            // Preserve existing end date on edit (extensions update via Extension panel).
-            $existingEnd = $this->record instanceof HrmsEmployee
-                ? $this->record->dateOfRetirement?->toDateString()
-                : null;
-            if (filled($existingEnd)) {
-                $data['dateOfRetirement'] = $existingEnd;
-            }
 
             $this->record->update($data);
             $this->record->refresh();
@@ -872,6 +915,15 @@ class EditHrmsEmployee extends EditRecord
             'contractExpiryDate',
             'resourcePersonTermDays',
             'resourcePersonExpiryDate',
+            'roleLevelCode',
+            'officeScope',
+            'orgHeadId',
+            'orgRegionalOfficeId',
+            'orgSubOfficeId',
+            'orgWingId',
+            'orgSectionId',
+            'orgSubSection1Id',
+            'orgSubSection2Id',
         ];
     }
 
@@ -1039,6 +1091,29 @@ class EditHrmsEmployee extends EditRecord
             }
             if (filled($terms['dateOfRetirement'])) {
                 $data['dateOfRetirement'] = $terms['dateOfRetirement'];
+            }
+
+            $typeId = $data['employeeTypeId'] ?? $this->record->employeeTypeId;
+            if (HrmsEmployeeForm::isRegularEmploymentType($typeId)
+                || HrmsEmployeeForm::isDeputationEmploymentType($typeId)
+            ) {
+                if (blank($data['dateOfRetirement'] ?? null)) {
+                    $ageYears = HrmsEmployeeForm::isRegularEmploymentType($typeId)
+                        ? (int) ($this->record->employeeType?->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
+                        : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
+                    $computedRetirement = HrmsEmployeeTypeTerms::serviceRetirementDate(
+                        $data['dateOfBirth'] ?? $this->record->dateOfBirth,
+                        $ageYears,
+                    );
+                    if (filled($computedRetirement)) {
+                        $data['dateOfRetirement'] = $computedRetirement;
+                    }
+                }
+
+                $remaining = HrmsEmployeeTypeTerms::remainingUntilLabel($data['dateOfRetirement'] ?? null);
+                if (filled($remaining)) {
+                    $data['duration'] = $remaining;
+                }
             }
         }
 
@@ -1208,16 +1283,7 @@ class EditHrmsEmployee extends EditRecord
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        // Preserve current end date on edit (extensions update it via Actions → Extension).
-        $existingEnd = $this->record instanceof HrmsEmployee
-            ? $this->record->dateOfRetirement?->toDateString()
-            : null;
-
         $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
-
-        if (filled($existingEnd)) {
-            $data['dateOfRetirement'] = $existingEnd;
-        }
 
         return $data;
     }

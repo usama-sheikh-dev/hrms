@@ -75,11 +75,12 @@
                     wire:click="downloadEmployeeProfile"
                     wire:loading.attr="disabled"
                     wire:target="downloadEmployeeProfile"
+                    @if($this->isExporting) disabled @endif
                 >
                     <i class="ri-download-2-line me-1" wire:loading.remove wire:target="downloadEmployeeProfile"></i>
                     <i class="ri-loader-4-line animate-spin me-1" wire:loading wire:target="downloadEmployeeProfile"></i>
                     <span wire:loading.remove wire:target="downloadEmployeeProfile">{{ __('Download') }}</span>
-                    <span wire:loading wire:target="downloadEmployeeProfile">{{ __('Queuing…') }}</span>
+                    <span wire:loading wire:target="downloadEmployeeProfile">{{ __('Preparing…') }}</span>
                 </button>
             </div>
         </div>

@@ -15,7 +15,8 @@
     <div
         wire:loading.flex
         wire:target="importAttendance"
-        class="fixed inset-0 z-[12000] items-center justify-center bg-black/35 backdrop-blur-[2px]"
+        class="hidden fixed inset-0 z-[12000] items-center justify-center bg-black/35 backdrop-blur-[2px]"
+        style="display: none"
         aria-live="polite"
         aria-busy="true"
     >
@@ -57,23 +58,6 @@
             @error('importFile')
                 <div class="mb-3 rounded-lg border border-danger/20 bg-danger/5 px-4 py-2 text-danger text-sm" role="alert">{{ $message }}</div>
             @enderror
-
-            @if($this->importInBackground)
-                <div
-                    wire:poll.4s="checkAttendanceImportStatus"
-                    class="mb-3 flex items-start gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sky-900"
-                    role="status"
-                    aria-live="polite"
-                >
-                    <span class="mt-0.5 inline-block size-5 shrink-0 rounded-full border-2 border-sky-200 border-t-sky-600 animate-spin" aria-hidden="true"></span>
-                    <div class="min-w-0">
-                        <p class="text-sm font-semibold mb-0">{{ __('Attendance import is running in the background.') }}</p>
-                        <p class="text-xs mb-0 mt-0.5">{{ __('You can keep using this page. The list will refresh when the import finishes.') }}</p>
-                    </div>
-                </div>
-            @endif
-
-            @include('filament.resources.hrms.attendances.partials.attendance-export-banner')
 
             <x-alert
                 :type="$this->alertType ?? ''"

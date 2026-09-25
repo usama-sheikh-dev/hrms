@@ -134,11 +134,11 @@
         @endif
 
         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
-            {{-- wire:key remounts the wrapper when parents change → inner wire:ignore keeps Alpine state.
+            {{-- wire:key remounts the wrapper when parents or seat capacity change → inner wire:ignore keeps Alpine state.
                  wire:loading.delay.long prevents the initial-hydration Livewire commit (< 300ms) from
                  ever showing the spinner; only real user-triggered requests show the loader. --}}
             <div
-                wire:key="posting-wing-{{ $officeScope }}-{{ $roId }}-{{ $soId }}-{{ $designationId }}"
+                wire:key="posting-wing-{{ $officeScope }}-{{ $roId }}-{{ $soId }}-{{ $designationId }}-{{ $this->postingOrgOptionsKey(HrmsOrganogram::LEVEL_WING) }}"
                 class="{{ $twoCol }} relative"
                 wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
                 wire:target="postingForm.officeScope, postingForm.orgRegionalOfficeId, postingForm.orgSubOfficeId, postingForm.designationId"
@@ -162,7 +162,7 @@
 
         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
             <div
-                wire:key="posting-section-{{ $wingId }}-{{ $designationId }}"
+                wire:key="posting-section-{{ $wingId }}-{{ $designationId }}-{{ $this->postingOrgOptionsKey(HrmsOrganogram::LEVEL_SECTION) }}"
                 class="{{ $twoCol }} relative"
                 wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
                 wire:target="postingForm.orgWingId, postingForm.designationId"
@@ -186,7 +186,7 @@
 
         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
             <div
-                wire:key="posting-ss1-{{ $sectionId }}-{{ $designationId }}"
+                wire:key="posting-ss1-{{ $sectionId }}-{{ $designationId }}-{{ $this->postingOrgOptionsKey(HrmsOrganogram::LEVEL_SUB_SECTION_1) }}"
                 class="{{ $twoCol }} relative"
                 wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
                 wire:target="postingForm.orgSectionId, postingForm.designationId"
@@ -210,7 +210,7 @@
 
         @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
             <div
-                wire:key="posting-ss2-{{ $ss1Id }}-{{ $designationId }}"
+                wire:key="posting-ss2-{{ $ss1Id }}-{{ $designationId }}-{{ $this->postingOrgOptionsKey(HrmsOrganogram::LEVEL_SUB_SECTION_2) }}"
                 class="{{ $twoCol }} relative"
                 wire:loading.class.delay.long="hrms-cascade-loading-active pointer-events-none"
                 wire:target="postingForm.orgSubSection1Id, postingForm.designationId"

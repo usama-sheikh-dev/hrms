@@ -37,6 +37,40 @@ trait AppliesHrmsEmployeeTypeTerms
             $data['duration'] = $terms['duration'];
         }
 
+        $isRegular = HrmsEmployeeForm::isRegularEmploymentType($typeId);
+        $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
+
+        if ($isRegular || $isDeputation) {
+            $enteredRetirement = $this->normalizeTermExpiryDate($data['dateOfRetirement'] ?? null);
+            if ($enteredRetirement !== null) {
+                $data['dateOfRetirement'] = $enteredRetirement;
+            } else {
+                $ageYears = $isRegular
+                    ? (int) ($type->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
+                    : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
+                $data['dateOfRetirement'] = HrmsEmployeeTypeTerms::serviceRetirementDate(
+                    $data['dateOfBirth'] ?? null,
+                    $ageYears,
+                );
+            }
+            $remaining = HrmsEmployeeTypeTerms::remainingUntilLabel($data['dateOfRetirement'] ?? null);
+            if (filled($remaining)) {
+                $data['duration'] = $remaining;
+            }
+
+            if ($isDeputation && ! filled($data['deputationCompletionDate'] ?? null)) {
+                $joining = $this->parseTermDate($data['joiningDate'] ?? null);
+                $years = filled($data['initialDeputationPeriodYears'] ?? null)
+                    ? (int) $data['initialDeputationPeriodYears']
+                    : 0;
+                if ($joining && $years > 0) {
+                    $data['deputationCompletionDate'] = $joining->copy()->addYears($years)->toDateString();
+                }
+            }
+
+            return $data;
+        }
+
         $data['dateOfRetirement'] = $terms['dateOfRetirement'];
 
         // Contract: form months / computed expiry → current end on dateOfRetirement.
@@ -58,8 +92,6 @@ trait AppliesHrmsEmployeeTypeTerms
                 $data['dateOfRetirement'] = $expiry;
             }
         }
-
-        // Deputation: dateOfRetirement = Superannuation (DOB+60); term end = deputationCompletionDate.
 
         // Resource Person / Short Term: prefer explicit term expiry / days.
         if (
@@ -88,25 +120,32 @@ trait AppliesHrmsEmployeeTypeTerms
 
     private function normalizeTermExpiryDate(mixed $value): ?string
     {
+        $parsed = $this->parseTermDate($value);
+
+        return $parsed?->toDateString();
+    }
+
+    private function parseTermDate(mixed $value): ?Carbon
+    {
         if ($value === null || $value === '') {
             return null;
         }
 
         if ($value instanceof \DateTimeInterface) {
-            return Carbon::instance($value)->toDateString();
+            return Carbon::instance($value)->startOfDay();
         }
 
         $value = trim((string) $value);
 
         try {
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-                return Carbon::createFromFormat('Y-m-d', $value)->toDateString();
+                return Carbon::createFromFormat('Y-m-d', $value)->startOfDay();
             }
 
-            return Carbon::createFromFormat('d-m-Y', $value)->toDateString();
+            return Carbon::createFromFormat('d-m-Y', $value)->startOfDay();
         } catch (\Throwable) {
             try {
-                return Carbon::parse($value)->toDateString();
+                return Carbon::parse($value)->startOfDay();
             } catch (\Throwable) {
                 return null;
             }

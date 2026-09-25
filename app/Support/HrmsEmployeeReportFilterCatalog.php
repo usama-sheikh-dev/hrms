@@ -1113,7 +1113,37 @@ final class HrmsEmployeeReportFilterCatalog
     }
 
     /**
-     * Export column catalog — 13 modules (employee actions + personal info).
+     * Ordered export keys for the Resource Person / SPPS downloadable report.
+     *
+     * @return list<string>
+     */
+    public static function resourcePersonSppsExportColumnKeys(): array
+    {
+        return [
+            'srNo',
+            'rpName',
+            'rpDesignation',
+            'joiningDate',
+            'dateOfExpiry',
+            'rpPlaceOfPosting',
+            'rpSection',
+        ];
+    }
+
+    /**
+     * True when the employment-type filter resolves to Resource Person and/or Contract (SPPS).
+     *
+     * @param  list<string>  $employmentTypeCodes
+     */
+    public static function isResourcePersonOrSppsFilter(array $employmentTypeCodes): bool
+    {
+        $codes = self::employeeTypeCodesForFilter($employmentTypeCodes);
+
+        return count(array_intersect($codes, ['resource_person', 'contract_spps'])) > 0;
+    }
+
+        /**
+     * Export column catalog — create/edit personal + employment + all More action cards.
      *
      * @return list<array{key: string, label: string, group: string}>
      */
@@ -1126,8 +1156,9 @@ final class HrmsEmployeeReportFilterCatalog
         ];
 
         return [
-            // 1. Personal information (hrms_employees) — same fields as the employee form
+            // 1. Personal information
             $g('Personal information', 'fullName', 'Full Name'),
+            $g('Personal information', 'empNumber', 'File Number'),
             $g('Personal information', 'employeeCode', 'Employee code'),
             $g('Personal information', 'fatherName', "Father's name"),
             $g('Personal information', 'maritalStatus', 'Marital status'),
@@ -1158,34 +1189,81 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Personal information', 'accountNumberIban', 'Account Number (IBAN)'),
             $g('Personal information', 'accountTitle', 'Title of Account'),
 
-            // 2. Posting
-            $g('Posting', 'designationId', 'Designation'),
-            $g('Posting', 'payScaleGrade', 'Pay scale'),
-            $g('Posting', 'employeeTypeId', 'Employment type'),
-            $g('Posting', 'status', 'Status'),
-            $g('Posting', 'posting.placeOfPosting', 'Place of posting'),
-            $g('Posting', 'posting.officeScope', 'Office type'),
-            $g('Posting', 'posting.dateFrom', 'Posting from'),
-            $g('Posting', 'posting.dateTo', 'Posting to'),
-            $g('Posting', 'posting.duration', 'Posting duration'),
-            $g('Posting', 'posting.workingAsDesignation', 'Working as designation'),
-            $g('Posting', 'posting.sanctionedDesignation', 'Sanctioned designation'),
+            // 2. Employment Detail (create/edit)
+            $g('Employment Detail', 'employeeTypeId', 'Type of Employment'),
+            $g('Employment Detail', 'contractScheme', 'Contract Type'),
+            $g('Employment Detail', 'projectId', 'Project Name'),
+            $g('Employment Detail', 'quotaId', 'Quota'),
+            $g('Employment Detail', 'designationId', 'Designation'),
+            $g('Employment Detail', 'payScaleGrade', 'Pay Scale Grade'),
+            $g('Employment Detail', 'status', 'Status'),
+            $g('Employment Detail', 'joiningDate', 'Date of joining in NAVTTC / Date of Joining'),
+            $g('Employment Detail', 'governmentServiceEntryDate', 'Date of Entry into Government Service'),
+            $g('Employment Detail', 'dateOfRetirement', 'Date of Superannuation / Retirement'),
+            $g('Employment Detail', 'duration', 'Duration'),
+            $g('Employment Detail', 'previousDepartmentName', 'Previous Department / Parent Office'),
+            $g('Employment Detail', 'previousDesignationWithBps', 'Previous / Parent Designation with BPS'),
+            $g('Employment Detail', 'initialDeputationPeriodYears', 'Initial deputation period (years)'),
+            $g('Employment Detail', 'deputationCompletionDate', 'Date of Completion of deputation period'),
+            $g('Employment Detail', 'firstTimePostingInNavttc', 'Whether it is first time posting in NAVTTC?'),
+            $g('Employment Detail', 'deputationTermNumber', 'Deputation Term Number'),
+            $g('Employment Detail', 'deputationFileNo', 'Deputation File No.'),
+            $g('Employment Detail', 'officeScope', 'Office Type / Place of Posting'),
+            $g('Employment Detail', 'orgRegionalOfficeId', 'Regional Office'),
+            $g('Employment Detail', 'orgSubOfficeId', 'Sub Office'),
+            $g('Employment Detail', 'orgWingId', 'Wing'),
+            $g('Employment Detail', 'orgSectionId', 'Director'),
+            $g('Employment Detail', 'orgSubSection1Id', 'Deputy Director'),
+            $g('Employment Detail', 'orgSubSection2Id', 'Assistant Director seat'),
 
-            // 3. Service records
-            $g('Service records', 'service.sanctionedDesignation', 'Sanctioned designation'),
-            $g('Service records', 'service.workingAsDesignation', 'Working as designation'),
-            $g('Service records', 'service.dateFrom', 'From date'),
-            $g('Service records', 'service.dateTo', 'To date'),
-            $g('Service records', 'service.isCurrent', 'Is current'),
+            // 3. Family members
+            $g('Family members', 'family.name', 'Name'),
+            $g('Family members', 'family.dateOfBirth', 'Date of Birth'),
+            $g('Family members', 'family.gender', 'Gender'),
+            $g('Family members', 'family.relationship', 'Relationship'),
 
-            // 4. Extension
-            $g('Extension', 'extension.periodFrom', 'Period from'),
-            $g('Extension', 'extension.periodTo', 'Period to'),
+            // 4. Posting Details
+            $g('Posting Details', 'posting.designationId', 'Designation'),
+            $g('Posting Details', 'posting.officeScope', 'Office Type / Place of Posting'),
+            $g('Posting Details', 'posting.placeOfPosting', 'Place of posting'),
+            $g('Posting Details', 'posting.orgRegionalOfficeId', 'Regional Office'),
+            $g('Posting Details', 'posting.orgSubOfficeId', 'Sub Office'),
+            $g('Posting Details', 'posting.orgWingId', 'Wing'),
+            $g('Posting Details', 'posting.orgSectionId', 'Director'),
+            $g('Posting Details', 'posting.orgSubSection1Id', 'Deputy Director'),
+            $g('Posting Details', 'posting.orgSubSection2Id', 'Assistant Director'),
+            $g('Posting Details', 'posting.dateFrom', 'Joining Date / Period From'),
+            $g('Posting Details', 'posting.dateTo', 'Period To'),
+            $g('Posting Details', 'posting.duration', 'Duration'),
+            $g('Posting Details', 'posting.timeScaleEnabled', 'Time Scale'),
+            $g('Posting Details', 'posting.timeScaleBps', 'Time Scale BPS'),
+            $g('Posting Details', 'posting.timeScaleDate', 'Date of Time Scale'),
+            $g('Posting Details', 'posting.workingAsDesignation', 'Working as designation'),
+            $g('Posting Details', 'posting.sanctionedDesignation', 'Sanctioned designation'),
+            $g('Posting Details', 'posting.remarks', 'Description'),
+            $g('Posting Details', 'posting.isCurrent', 'Is current'),
+
+            // 5. Service Records
+            $g('Service Records', 'service.sanctionedDesignation', 'Designation'),
+            $g('Service Records', 'service.workingAsDesignation', 'Working as'),
+            $g('Service Records', 'service.dateFrom', 'From'),
+            $g('Service Records', 'service.dateTo', 'To'),
+            $g('Service Records', 'service.isCurrent', 'Current posting'),
+
+            // 6. Extension (charge)
+            $g('Extension', 'extension.chargeType', 'Type of Charge'),
+            $g('Extension', 'extension.chargeDesignationName', 'Designation'),
+            $g('Extension', 'extension.chargePeriod', 'Charge Period'),
+            $g('Extension', 'extension.chargePeriodFrom', 'Period from'),
+            $g('Extension', 'extension.chargePeriodTo', 'Period To'),
+            $g('Extension', 'extension.chargeDuration', 'Duration'),
+            $g('Extension', 'extension.periodFrom', 'Period from (stored)'),
+            $g('Extension', 'extension.periodTo', 'Period to (stored)'),
             $g('Extension', 'extension.extensionFrom', 'Extension from'),
             $g('Extension', 'extension.extensionTo', 'Extension to'),
             $g('Extension', 'extension.status', 'Extension status'),
 
-            // 5. Transfer
+            // 7. Transfer
             $g('Transfer', 'transfer.orderNumber', 'Order number'),
             $g('Transfer', 'transfer.orderDate', 'Order date'),
             $g('Transfer', 'transfer.effectiveDate', 'Effective date'),
@@ -1193,75 +1271,128 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Transfer', 'transfer.status', 'Transfer status'),
             $g('Transfer', 'transfer.remarks', 'Remarks'),
             $g('Transfer', 'transfer.fromOfficeScope', 'From office type'),
+            $g('Transfer', 'transfer.fromOrgRegionalOfficeId', 'From Regional Office'),
+            $g('Transfer', 'transfer.fromOrgSubOfficeId', 'From Sub Office'),
+            $g('Transfer', 'transfer.fromOrgWingId', 'From Wing / Director General'),
+            $g('Transfer', 'transfer.fromOrgSectionId', 'From Director'),
+            $g('Transfer', 'transfer.fromOrgSubSection1Id', 'From Deputy Director'),
+            $g('Transfer', 'transfer.fromOrgSubSection2Id', 'From Assistant Director'),
+            $g('Transfer', 'transfer.fromDesignationId', 'From Designation'),
             $g('Transfer', 'transfer.toOfficeScope', 'To office type'),
+            $g('Transfer', 'transfer.toOrgRegionalOfficeId', 'To Regional Office'),
+            $g('Transfer', 'transfer.toOrgSubOfficeId', 'To Sub Office'),
+            $g('Transfer', 'transfer.toOrgWingId', 'To Wing / Director General'),
+            $g('Transfer', 'transfer.toOrgSectionId', 'To Director'),
+            $g('Transfer', 'transfer.toOrgSubSection1Id', 'To Deputy Director'),
+            $g('Transfer', 'transfer.toOrgSubSection2Id', 'To Assistant Director'),
+            $g('Transfer', 'transfer.toDesignationId', 'To Designation'),
 
-            // 6. Death case
-            $g('Death case', 'death.dateOfDeath', 'Date of death'),
-            $g('Death case', 'death.placeOfDeath', 'Place of death'),
-            $g('Death case', 'death.causeOfDeath', 'Cause of death'),
-            $g('Death case', 'death.deathCertificateNo', 'Death certificate no'),
-            $g('Death case', 'death.intimationDate', 'Intimation date'),
-            $g('Death case', 'death.caseReference', 'Case reference'),
-            $g('Death case', 'death.nextOfKinName', 'Next of kin name'),
-            $g('Death case', 'death.nextOfKinRelation', 'Next of kin relation'),
-            $g('Death case', 'death.nextOfKinContact', 'Next of kin contact'),
-            $g('Death case', 'death.remarks', 'Remarks'),
+            // 8. Death Case
+            $g('Death Case', 'death.dateOfDeath', 'Date of Death'),
+            $g('Death Case', 'death.placeOfDeath', 'Place of Death'),
+            $g('Death Case', 'death.causeOfDeath', 'Cause of Death'),
+            $g('Death Case', 'death.deathCertificateNo', 'Death Certificate No.'),
+            $g('Death Case', 'death.intimationDate', 'Date of Intimation'),
+            $g('Death Case', 'death.caseReference', 'Case reference'),
+            $g('Death Case', 'death.nextOfKinName', 'Next of Kin Name'),
+            $g('Death Case', 'death.nextOfKinRelation', 'Next of Kin Relation'),
+            $g('Death Case', 'death.nextOfKinContact', 'Next of Kin Contact'),
+            $g('Death Case', 'death.remarks', 'Remarks'),
+            $g('Death Case', 'death.documentPath', 'Death Certificate / Supporting Document'),
 
-            // 7. Disciplinary
-            $g('Disciplinary proceedings', 'disciplinary.actionType', 'Action type'),
-            $g('Disciplinary proceedings', 'disciplinary.actionDate', 'Action date'),
-            $g('Disciplinary proceedings', 'disciplinary.authority', 'Authority'),
-            $g('Disciplinary proceedings', 'disciplinary.penalty', 'Penalty'),
-            $g('Disciplinary proceedings', 'disciplinary.remarks', 'Remarks'),
+            // 9. Disciplinary Proceedings
+            $g('Disciplinary Proceedings', 'disciplinary.penaltyType', 'Type of Penalty'),
+            $g('Disciplinary Proceedings', 'disciplinary.penalty', 'Penalty'),
+            $g('Disciplinary Proceedings', 'disciplinary.dateOfPenalty', 'Date of Penalty'),
+            $g('Disciplinary Proceedings', 'disciplinary.actionType', 'Action type'),
+            $g('Disciplinary Proceedings', 'disciplinary.actionDate', 'Action date'),
+            $g('Disciplinary Proceedings', 'disciplinary.authority', 'Authority'),
+            $g('Disciplinary Proceedings', 'disciplinary.remarks', 'Remarks'),
 
-            // 8. Deputation
-            $g('Deputation', 'deputation.parentOffice', 'Parent office'),
-            $g('Deputation', 'deputation.parentOfficeDesignation', 'Parent office designation'),
-            $g('Deputation', 'deputation.parentOfficePayScale', 'Parent office pay scale'),
-            $g('Deputation', 'deputation.dateOfJoiningInNavttc', 'Joining in NAVTTC'),
-            $g('Deputation', 'deputation.dateOfCompletionOfDeputation', 'Completion of deputation'),
-            $g('Deputation', 'deputation.initialDeputationPeriodYears', 'Initial period (years)'),
-            $g('Deputation', 'deputation.deputationFileNo', 'Deputation file no'),
-            $g('Deputation', 'deputation.deputationTermNumber', 'Term number'),
+            // 10. Deputation
+            $g('Deputation', 'deputation.parentOffice', 'Parent Office'),
+            $g('Deputation', 'deputation.borrowingDepartment', 'Borrowing department'),
+            $g('Deputation', 'deputation.parentOfficeDesignation', 'Designation in parent office'),
+            $g('Deputation', 'deputation.parentOfficePayScale', 'Pay scale in parent office'),
+            $g('Deputation', 'deputation.occupationalGroupCtp', 'Occupational Group & CTP (if any)'),
+            $g('Deputation', 'deputation.dateOfEntryIntoGovtService', 'Date of Entry into Government Service'),
+            $g('Deputation', 'deputation.dateOfSuperannuation', 'Date of Superannuation / Retirement'),
+            $g('Deputation', 'deputation.initialDeputationPeriodYears', 'Initial deputation period (years)'),
+            $g('Deputation', 'deputation.dateOfJoiningInNavttc', 'Date of deputation / Joining in NAVTTC'),
+            $g('Deputation', 'deputation.dateOfCompletionOfDeputation', 'Date of Completion of deputation period'),
+            $g('Deputation', 'deputation.deputationAgainstDesignationId', 'Deputation against the post of'),
+            $g('Deputation', 'deputation.payScaleInNavttc', 'Pay Scale in NAVTTC'),
+            $g('Deputation', 'deputation.firstTimePostingInNavttc', 'Whether it is first time posting in NAVTTC?'),
+            $g('Deputation', 'deputation.deputationTermNumber', 'If No (Term: 2nd, 3rd..)'),
+            $g('Deputation', 'deputation.deputationFileNo', 'File No.'),
+            $g('Deputation', 'deputation.extensionFurtherPeriodYears', 'Extension for further period of'),
+            $g('Deputation', 'deputation.extendedWithEffectFrom', 'Extended with effect from'),
+            $g('Deputation', 'deputation.dateOfExpiryOfDeputation', 'Date of Expiry of deputation period'),
             $g('Deputation', 'deputation.status', 'Deputation status'),
 
-            // 9. Education
-            $g('Education', 'qualificationId', 'Qualification'),
-            $g('Education', 'education.degreeName', 'Degree name'),
+            // 11. Education
+            $g('Education', 'qualificationId', 'Highest Qualification'),
+            $g('Education', 'education.degreeName', 'Name of Degree'),
             $g('Education', 'education.specialization', 'Specialization'),
-            $g('Education', 'education.technicalQualification', 'Technical qualification'),
+            $g('Education', 'education.technicalQualification', 'Technical Qualification / Courses (If any)'),
 
-            // 10. Training
-            $g('Training', 'training.title', 'Training title'),
-            $g('Training', 'training.locationType', 'Location type'),
+            // 12. Training
+            $g('Training', 'training.title', 'Title'),
+            $g('Training', 'training.locationType', 'Local / Foreign'),
             $g('Training', 'training.organizedBy', 'Organized by'),
-            $g('Training', 'training.countryCity', 'Country / city'),
-            $g('Training', 'training.dateFrom', 'Training from'),
-            $g('Training', 'training.dateTo', 'Training to'),
+            $g('Training', 'training.countryCity', 'Country / City Name'),
+            $g('Training', 'training.dateFrom', 'From'),
+            $g('Training', 'training.dateTo', 'To'),
 
-            // 11. Documents
-            $g('Documents', 'document.documentType', 'Document type'),
+            // 13. Documents
+            $g('Documents', 'document.documentType', 'Document Type'),
             $g('Documents', 'document.fileName', 'File name'),
 
-            // 12. House requisition
-            $g('House requisition', 'house.typeOfAccommodation', 'Type of accommodation'),
-            $g('House requisition', 'house.accommodationAllottedBy', 'Allotted by'),
-            $g('House requisition', 'house.allottedAccommodationAddress', 'Allotted address'),
-            $g('House requisition', 'house.hiringType', 'Hiring type'),
-            $g('House requisition', 'house.nameOfOwner', 'Owner name'),
-            $g('House requisition', 'house.hiredHouseAddress', 'Hired house address'),
-            $g('House requisition', 'house.hiringRate', 'Hiring rate'),
-            $g('House requisition', 'house.standardRentRatePerMonth', 'Standard rent / month'),
-            $g('House requisition', 'house.startDateOfLeaseAgreement', 'Lease start'),
-            $g('House requisition', 'house.endDateOfLeaseAgreement', 'Lease end'),
+            // 14. House Requisition
+            $g('House Requisition', 'house.nameOfEmployee', 'Name of Employee'),
+            $g('House Requisition', 'house.designation', 'Designation'),
+            $g('House Requisition', 'house.payScaleGrade', 'Pay Scale'),
+            $g('House Requisition', 'house.employmentType', 'Employment Type'),
+            $g('House Requisition', 'house.remainingPeriodOfDeputationService', 'Remaining period of deputation / Service'),
+            $g('House Requisition', 'house.typeOfAccommodation', 'Type of Accommodation'),
+            $g('House Requisition', 'house.accommodationAllottedBy', 'Accommodation allotted by'),
+            $g('House Requisition', 'house.allottedAccommodationAddress', 'Allotted accommodation Address'),
+            $g('House Requisition', 'house.standardRentRatePerMonth', 'Standard Rent rate (Per month)'),
+            $g('House Requisition', 'house.paidFromDate', 'Paid from'),
+            $g('House Requisition', 'house.paidToDate', 'Paid To'),
+            $g('House Requisition', 'house.standardRentPaidPeriod', 'Standard Rent paid period'),
+            $g('House Requisition', 'house.hiringType', 'Hiring Type'),
+            $g('House Requisition', 'house.nameOfOwner', 'Name of Owner'),
+            $g('House Requisition', 'house.hiredHouseAddress', 'Hired house Address'),
+            $g('House Requisition', 'house.periodOfLeaseAgreementYears', 'Period of Lease agreement (Years)'),
+            $g('House Requisition', 'house.startDateOfLeaseAgreement', 'Start date of Lease agreement'),
+            $g('House Requisition', 'house.endDateOfLeaseAgreement', 'End date of Lease agreement'),
+            $g('House Requisition', 'house.hiringRate', 'Hiring Rate'),
+            $g('House Requisition', 'house.hiringPaidFromDate', 'Hiring Paid from'),
+            $g('House Requisition', 'house.hiringPaidToDate', 'Hiring Paid To'),
+            $g('House Requisition', 'house.amountPaidForThePeriod', 'Amount paid for the period'),
 
-            // 13. Medical reimbursement
-            $g('Medical reimbursement', 'medical.reimbursementAmount', 'Reimbursement amount'),
-            $g('Medical reimbursement', 'medical.dateOfSanction', 'Date of sanction'),
-            $g('Medical reimbursement', 'medical.natureOfTreatment', 'Nature of treatment'),
-            $g('Medical reimbursement', 'medical.designation', 'Designation (claim)'),
-            $g('Medical reimbursement', 'medical.payScaleGrade', 'Pay scale (claim)'),
-            $g('Medical reimbursement', 'medical.employmentType', 'Employment type (claim)'),
+            // 15. Medical Reimbursement
+            $g('Medical Reimbursement', 'medical.nameOfEmployee', 'Name of Employee'),
+            $g('Medical Reimbursement', 'medical.designation', 'Designation'),
+            $g('Medical Reimbursement', 'medical.payScaleGrade', 'Pay Scale Grade'),
+            $g('Medical Reimbursement', 'medical.employmentType', 'Employment Type'),
+            $g('Medical Reimbursement', 'medical.reimbursementAmount', 'Re-imbursement amount'),
+            $g('Medical Reimbursement', 'medical.dateOfSanction', 'Date of sanction'),
+            $g('Medical Reimbursement', 'medical.natureOfTreatment', 'Nature of treatment'),
+
+            // 16. Inactive
+            $g('Inactive', 'inactiveReason', 'Inactive Reason'),
+            $g('Inactive', 'inactiveDate', 'Inactive Date'),
+            $g('Inactive', 'isActive', 'Is Active'),
+
+            // 17. Resource Person / SPPS downloadable report
+            $g('Resource Person / SPPS', 'srNo', 'Sr. #'),
+            $g('Resource Person / SPPS', 'rpName', 'Name'),
+            $g('Resource Person / SPPS', 'rpDesignation', 'Designation'),
+            $g('Resource Person / SPPS', 'dateOfExpiry', 'Date of Expiry'),
+            $g('Resource Person / SPPS', 'rpPlaceOfPosting', 'Place of posting'),
+            $g('Resource Person / SPPS', 'rpSection', 'Section'),
         ];
     }
 
@@ -1277,7 +1408,7 @@ final class HrmsEmployeeReportFilterCatalog
      * @param  list<string>  $selectedKeys
      * @return array{headers: list<string>, values: list<string>}
      */
-    public static function exportRow(HrmsEmployee $employee, array $selectedKeys): array
+    public static function exportRow(HrmsEmployee $employee, array $selectedKeys, int $rowIndex = 0): array
     {
         $catalog = collect(self::exportColumnCatalog())->keyBy('key');
         $headers = [];
@@ -1289,19 +1420,31 @@ final class HrmsEmployeeReportFilterCatalog
                 continue;
             }
             $headers[] = (string) $meta['label'];
-            $values[] = self::exportCellValue($employee, $key);
+            $values[] = self::exportCellValue($employee, $key, $rowIndex);
         }
 
         return ['headers' => $headers, 'values' => $values];
     }
 
-    public static function exportCellValue(HrmsEmployee $employee, string $key): string
+    public static function exportCellValue(HrmsEmployee $employee, string $key, int $rowIndex = 0): string
     {
+        if ($key === 'srNo') {
+            return $rowIndex > 0 ? (string) $rowIndex : '';
+        }
+
         if (str_contains($key, '.')) {
             [$module, $field] = explode('.', $key, 2);
 
             return self::moduleCellValue($employee, $module, $field);
         }
+
+        $yesNoLabel = static function (mixed $value): string {
+            return match ((string) $value) {
+                'yes', '1' => __('Yes'),
+                'no', '0' => __('No'),
+                default => $value === null || $value === '' ? '' : (string) $value,
+            };
+        };
 
         $boolLabel = static function (mixed $value): string {
             if ($value === null || $value === '') {
@@ -1309,14 +1452,6 @@ final class HrmsEmployeeReportFilterCatalog
             }
 
             return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? __('Yes') : __('No');
-        };
-
-        $yesNoLabel = static function (mixed $value): string {
-            return match ((string) $value) {
-                'yes' => __('Yes'),
-                'no' => __('No'),
-                default => $value === null || $value === '' ? '' : (string) $value,
-            };
         };
 
         $maritalStatusLabel = static function (mixed $value): string {
@@ -1327,8 +1462,11 @@ final class HrmsEmployeeReportFilterCatalog
             };
         };
 
+        $posting = $employee->currentPosting ?? $employee->postings?->first();
+
         return match ($key) {
             'employeeCode' => (string) ($employee->employeeCode ?? ''),
+            'empNumber' => (string) ($employee->empNumber ?? ''),
             'fullName' => (string) ($employee->full_name ?? $employee->fullName ?? ''),
             'fatherName' => (string) ($employee->fatherName ?? ''),
             'maritalStatus' => $maritalStatusLabel($employee->maritalStatus ?? null),
@@ -1361,19 +1499,82 @@ final class HrmsEmployeeReportFilterCatalog
             'designationId' => (string) ($employee->designation?->name ?? ''),
             'payScaleGrade' => (string) ($employee->payScaleGrade ?? ''),
             'employeeTypeId' => (string) ($employee->employeeType?->name ?? ''),
+            'contractScheme' => (string) ($employee->contractScheme ?? ''),
+            'projectId' => (string) ($employee->project?->name ?? ''),
+            'quotaId' => (string) ($employee->quota?->name ?? ''),
             'status' => ucfirst((string) ($employee->status ?? '')),
+            'joiningDate' => self::formatDate($employee->joiningDate ?? null),
+            'governmentServiceEntryDate' => self::formatDate($employee->governmentServiceEntryDate ?? null),
+            'dateOfRetirement' => self::formatDate($employee->dateOfRetirement ?? null),
+            'duration' => (string) ($employee->duration ?? ''),
+            'previousDepartmentName' => (string) ($employee->previousDepartmentName ?? ''),
+            'previousDesignationWithBps' => (string) ($employee->previousDesignationWithBps ?? ''),
+            'initialDeputationPeriodYears' => (string) ($employee->initialDeputationPeriodYears ?? ''),
+            'deputationCompletionDate' => self::formatDate($employee->deputationCompletionDate ?? null),
+            'firstTimePostingInNavttc' => $yesNoLabel($employee->firstTimePostingInNavttc ?? null),
+            'deputationTermNumber' => (string) ($employee->deputationTermNumber ?? ''),
+            'deputationFileNo' => (string) ($employee->deputationFileNo ?? ''),
+            'officeScope' => HrmsOfficeScope::label(
+                filled($posting?->officeScope)
+                    ? (string) $posting->officeScope
+                    : (filled($employee->orgSubOfficeId)
+                        ? HrmsOfficeScope::SUB_OFFICE
+                        : (filled($employee->orgRegionalOfficeId)
+                            ? HrmsOfficeScope::REGIONAL_OFFICE
+                            : HrmsOfficeScope::HEAD_OFFICE))
+            ),
+            'orgRegionalOfficeId' => (string) ($employee->orgRegionalOffice?->name ?? ''),
+            'orgSubOfficeId' => (string) ($employee->orgSubOffice?->name ?? ''),
+            'orgWingId' => (string) ($employee->orgWing?->name ?? ''),
+            'orgSectionId' => (string) ($employee->orgSection?->name ?? ''),
+            'orgSubSection1Id' => (string) ($employee->orgSubSection1?->name ?? ''),
+            'orgSubSection2Id' => (string) ($employee->orgSubSection2?->name ?? ''),
             'qualificationId' => (string) ($employee->hrQualification?->name ?? ''),
             'isActive' => $boolLabel($employee->isActive ?? null),
+            'inactiveReason' => (string) ($employee->inactiveReason ?? ''),
+            'inactiveDate' => self::formatDate($employee->inactiveDate ?? null),
+            'rpName' => (string) ($employee->full_name ?? $employee->fullName ?? ''),
+            'rpDesignation' => (string) ($employee->designation?->name ?? ''),
+            'dateOfExpiry' => self::formatDate($employee->dateOfRetirement ?? null),
+            'rpPlaceOfPosting' => (string) ($posting?->placeOfPosting ?? HrmsOfficeScope::label($posting?->officeScope ?? null)),
+            'rpSection' => (string) ($employee->orgSection?->name ?? ''),
             default => '',
         };
     }
 
     private static function moduleCellValue(HrmsEmployee $employee, string $module, string $field): string
     {
+        if ($module === 'family') {
+            $members = $employee->familyMembers;
+            if ($members === null || $members->isEmpty()) {
+                return '';
+            }
+
+            $parts = $members->map(function ($member) use ($field): string {
+                $value = $member->{$field} ?? null;
+                if ($field === 'dateOfBirth') {
+                    return self::formatDate($value);
+                }
+                if ($field === 'gender' && filled($value)) {
+                    return ucfirst((string) $value);
+                }
+
+                return $value === null || $value === '' ? '' : (string) $value;
+            })->filter(static fn (string $v): bool => $v !== '')->values();
+
+            return $parts->implode('; ');
+        }
+
         $record = match ($module) {
             'posting' => $employee->currentPosting ?? $employee->postings?->first(),
             'service' => $employee->serviceRecords?->first(),
-            'extension' => $employee->appointmentPeriods?->sortByDesc('id')->first(),
+            'extension' => $employee->appointmentPeriods
+                ?->filter(static fn ($period): bool => method_exists($period, 'isExtensionRecord')
+                    ? $period->isExtensionRecord()
+                    : true)
+                ?->sortByDesc('id')
+                ->first()
+                ?? $employee->appointmentPeriods?->sortByDesc('id')->first(),
             'transfer' => $employee->transfers?->sortByDesc('id')->first(),
             'death' => $employee->deathCases?->sortByDesc('id')->first(),
             'disciplinary' => $employee->disciplinaryActions?->first(),
@@ -1390,6 +1591,89 @@ final class HrmsEmployeeReportFilterCatalog
             return '';
         }
 
+        if ($module === 'extension' && str_starts_with($field, 'charge')) {
+            $contextValue = method_exists($record, 'contextValue')
+                ? $record->contextValue($field)
+                : null;
+
+            if ($field === 'chargePeriodFrom' || $field === 'chargePeriodTo') {
+                return self::formatDate($contextValue ?: ($field === 'chargePeriodFrom' ? $record->periodFrom : $record->periodTo));
+            }
+
+            return $contextValue === null || $contextValue === '' ? '' : (string) $contextValue;
+        }
+
+        if ($module === 'disciplinary') {
+            $value = match ($field) {
+                'penaltyType' => $record->severity ?? null,
+                'penalty' => $record->actionType ?? null,
+                'dateOfPenalty' => $record->actionDate ?? null,
+                default => $record->{$field} ?? null,
+            };
+
+            if ($value instanceof \DateTimeInterface) {
+                return self::formatDate($value);
+            }
+
+            return $value === null || $value === '' ? '' : (string) $value;
+        }
+
+        if ($module === 'death' && $field === 'documentPath') {
+            $path = (string) ($record->documentPath ?? '');
+
+            return $path !== '' ? basename($path) : '';
+        }
+
+        if (in_array($module, ['posting', 'transfer'], true) && str_ends_with($field, 'OfficeScope')) {
+            return HrmsOfficeScope::label($record->{$field} ?? null);
+        }
+
+        if ($module === 'posting' && $field === 'officeScope') {
+            return HrmsOfficeScope::label($record->officeScope ?? null);
+        }
+
+        $relationMap = [
+            'posting' => [
+                'designationId' => 'designation',
+                'orgRegionalOfficeId' => 'orgRegionalOffice',
+                'orgSubOfficeId' => 'orgSubOffice',
+                'orgWingId' => 'orgWing',
+                'orgSectionId' => 'orgSection',
+                'orgSubSection1Id' => 'orgSubSection1',
+                'orgSubSection2Id' => 'orgSubSection2',
+            ],
+            'transfer' => [
+                'fromOrgRegionalOfficeId' => 'fromOrgRegionalOffice',
+                'fromOrgSubOfficeId' => 'fromOrgSubOffice',
+                'fromOrgWingId' => 'fromOrgWing',
+                'fromOrgSectionId' => 'fromOrgSection',
+                'fromOrgSubSection1Id' => 'fromOrgSubSection1',
+                'fromOrgSubSection2Id' => 'fromOrgSubSection2',
+                'fromDesignationId' => 'fromDesignation',
+                'toOrgRegionalOfficeId' => 'toOrgRegionalOffice',
+                'toOrgSubOfficeId' => 'toOrgSubOffice',
+                'toOrgWingId' => 'toOrgWing',
+                'toOrgSectionId' => 'toOrgSection',
+                'toOrgSubSection1Id' => 'toOrgSubSection1',
+                'toOrgSubSection2Id' => 'toOrgSubSection2',
+                'toDesignationId' => 'toDesignation',
+            ],
+            'deputation' => [
+                'deputationAgainstDesignationId' => 'deputationAgainstDesignation',
+            ],
+            'education' => [
+                'qualificationId' => 'qualification',
+            ],
+        ];
+
+        if (isset($relationMap[$module][$field])) {
+            $relation = $relationMap[$module][$field];
+            $related = $record->{$relation} ?? null;
+            if ($related !== null) {
+                return (string) ($related->name ?? '');
+            }
+        }
+
         $value = $record->{$field} ?? null;
 
         if ($value instanceof \DateTimeInterface) {
@@ -1400,12 +1684,12 @@ final class HrmsEmployeeReportFilterCatalog
             return $value ? __('Yes') : __('No');
         }
 
-        if ($module === 'education' && $field === 'qualificationId') {
-            return (string) ($record->qualification?->name ?? $value ?? '');
-        }
-
-        if ($module === 'posting' && $field === 'designationId') {
-            return (string) ($record->designation?->name ?? $value ?? '');
+        if ($field === 'firstTimePostingInNavttc') {
+            return match ((string) $value) {
+                'yes', '1' => __('Yes'),
+                'no', '0' => __('No'),
+                default => $value === null || $value === '' ? '' : (string) $value,
+            };
         }
 
         return $value === null ? '' : (string) $value;
@@ -1423,8 +1707,7 @@ final class HrmsEmployeeReportFilterCatalog
             return (string) $value;
         }
     }
-
-    /**
+/**
      * @param  list<string|int>  $values
      * @return list<int>
      */

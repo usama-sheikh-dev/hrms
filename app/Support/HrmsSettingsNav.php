@@ -52,11 +52,19 @@ final class HrmsSettingsNav
                 'kind' => 'resource',
             ],
             [
-                'key' => 'budget_settings',
-                'label' => 'Budget Settings',
-                'slug' => HrmsRouting::PAGE_BUDGET_SETTINGS,
+                'key' => 'medical_budget_settings',
+                'label' => 'Medical Reimbursement Budget',
+                'slug' => HrmsRouting::PAGE_MEDICAL_BUDGET_SETTINGS,
                 'permission' => 'HRMS_BUDGET_SETTINGS',
-                'icon' => 'budget_settings',
+                'icon' => 'medical_budget_settings',
+                'kind' => 'page',
+            ],
+            [
+                'key' => 'house_budget_settings',
+                'label' => 'House Requisition Budget',
+                'slug' => HrmsRouting::PAGE_HOUSE_BUDGET_SETTINGS,
+                'permission' => 'HRMS_BUDGET_SETTINGS',
+                'icon' => 'house_budget_settings',
                 'kind' => 'page',
             ],
         ];

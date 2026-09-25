@@ -9,7 +9,7 @@
     $spouseInService = $this->data['spouseInService'] ?? null;
     $dualNationality = $this->data['dualNationality'] ?? null;
 
-    $provinceOptions = Province::query()->orderBy('provinceName')->pluck('provinceName', 'provinceId');
+    $provinceOptions = once(fn () => Province::query()->orderBy('provinceName')->pluck('provinceName', 'provinceId'));
     $districtOptions = HrmsEmployeeForm::domicileDistrictOptions($provinceId);
     $maritalOptions = HrmsEmployeeForm::maritalStatusOptions();
     $yesNoOptions = HrmsEmployeeForm::yesNoOptions();
@@ -38,6 +38,16 @@
         placeholder="e.g. Ali Khan"
         :maxlength="50"
         :colSpan="$twoCol"
+    />
+
+    <x-reusable-text-field
+        wireModel="data.empNumber"
+        label="File Number"
+        errorKey="data.empNumber"
+        placeholder="—"
+        :maxlength="50"
+        :colSpan="$twoCol"
+        :readonly="true"
     />
 
     <x-reusable-text-field

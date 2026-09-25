@@ -425,15 +425,18 @@ final class HrmsAdPortalAccess
     public static function employmentTypeSelectOptions(?User $user = null): array
     {
         $allowed = self::managedEmploymentTypeCodes($user);
-        $query = HrmsEmployeeType::query()->active()->listed()->orderBy('sortOrder')->orderBy('name');
 
-        if ($allowed !== null) {
-            $query->whereIn('code', $allowed);
-        }
+        return once(function () use ($allowed): array {
+            $query = HrmsEmployeeType::query()->active()->listed()->orderBy('sortOrder')->orderBy('name');
 
-        return $query
-            ->pluck('name', 'id')
-            ->mapWithKeys(fn ($name, $id): array => [(int) $id => (string) $name])
-            ->all();
+            if ($allowed !== null) {
+                $query->whereIn('code', $allowed);
+            }
+
+            return $query
+                ->pluck('name', 'id')
+                ->mapWithKeys(fn ($name, $id): array => [(int) $id => (string) $name])
+                ->all();
+        });
     }
 }

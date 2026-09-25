@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsLeaveRequests\Pages;
 
+use App\Filament\Pages\MyHrmsLeave;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsLeaveRequests\Concerns\CalculatesLeavePeriodDays;
 use App\Filament\Resources\HrmsLeaveRequests\Concerns\NormalizesLeavePayload;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
 use App\Models\HrmsLeaveRequest;
 use App\Services\Hrms\HrmsLeaveWorkflowService;
+use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsLeaveNature;
 use Filament\Notifications\Notification;
@@ -34,6 +36,16 @@ class CreateHrmsLeaveRequest extends CreateRecord
     protected static string $resource = HrmsLeaveRequestResource::class;
 
     protected static bool $canCreateAnother = false;
+
+    /**
+     * ESS users cannot list Leave Management, but they may still open this form.
+     *
+     * @param  array<string, mixed>  $parameters
+     */
+    public static function canAccess(array $parameters = []): bool
+    {
+        return HrmsLeaveRequestResource::canCreate();
+    }
 
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
@@ -162,6 +174,12 @@ class CreateHrmsLeaveRequest extends CreateRecord
 
             HrmsLeaveAttachmentStorage::storeForLeaveRequest($record, $attachment);
 
+            if (! HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers($user)) {
+                $record->recordedByName = $merged['recordedByName'] ?? $record->recordedByName;
+                $record->entrySource = 'ess';
+                $record->save();
+            }
+
             return $record->fresh(['employee', 'leaveType']);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages([
@@ -172,7 +190,7 @@ class CreateHrmsLeaveRequest extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return static::getResource()::getUrl('index');
+        return $this->leavePortalIndexUrl();
     }
 
     protected function getCreatedNotification(): ?Notification
@@ -251,16 +269,29 @@ class CreateHrmsLeaveRequest extends CreateRecord
     {
         $resource = static::getResource();
         $singular = $resource::getModelLabel() ?? 'Leave record';
+        $ess = Hrms::isEssOnlyUser(auth()->user());
+        $onBehalf = HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user());
 
         return [
-            'sectionLabel' => $resource::getNavigationLabel() ?? 'Leave Management',
-            'pageLabel' => HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())
-                ? 'Record leave'
-                : 'New '.$singular,
-            'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())
-                ? 'Record leave'
-                : 'New '.$singular,
+            'sectionLabel' => $ess
+                ? __('Leave')
+                : ($resource::getNavigationLabel() ?? 'Leave Management'),
+            'pageLabel' => $ess
+                ? __('Submit leave request')
+                : ($onBehalf ? 'Record leave' : 'New '.$singular),
+            'listUrl' => $this->leavePortalIndexUrl(),
+            'boxTitle' => $ess
+                ? __('Submit leave request')
+                : ($onBehalf ? 'Record leave' : 'New '.$singular),
         ];
+    }
+
+    private function leavePortalIndexUrl(): string
+    {
+        if (Hrms::isEssOnlyUser(auth()->user())) {
+            return MyHrmsLeave::getUrl();
+        }
+
+        return static::getResource()::getUrl('index');
     }
 }
