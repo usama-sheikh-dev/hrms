@@ -56,23 +56,17 @@
                                     />
                                 </td>
                                 <td class="px-4 py-3 align-top">
-                                    <div class="flex flex-wrap items-center gap-2 text-sm">
-                                        <span class="inline-flex items-center gap-1 text-slate-700 truncate max-w-[14rem]" title="{{ $displayName }}">
-                                            <i class="ri-file-pdf-2-line text-danger"></i>
-                                            {{ $displayName }}
-                                        </span>
-                                        @if(filled($file->filePath))
-                                            <button
-                                                type="button"
-                                                class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
-                                                title="{{ __('View file') }}"
-                                                onclick="window.openMediaPreview && window.openMediaPreview(@js($displayName), @js($file->filePath))"
-                                            >
-                                                <i class="ri-eye-line text-sm"></i>
-                                                <span>{{ __('View') }}</span>
-                                            </button>
-                                        @endif
-                                    </div>
+                                    @if(filled($file->filePath))
+                                        <button
+                                            type="button"
+                                            class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                                            title="{{ __('View file') }}"
+                                            onclick="window.openMediaPreview && window.openMediaPreview(@js($displayName), @js($file->filePath))"
+                                        >
+                                            <i class="ri-eye-line text-sm"></i>
+                                            <span>{{ __('View') }}</span>
+                                        </button>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 align-top text-end">
                                     <button
