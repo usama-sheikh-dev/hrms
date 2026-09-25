@@ -3553,34 +3553,45 @@ trait ManagesHrmsEmployeeActionModals
 
         $parentOfficePayScale = (string) (
             $latest?->parentOfficePayScale
-            ?: $currentPayScale
+            ?: ''
         );
 
-        // Prefer the employee's current designation / office so new deputation rows
-        // are pre-filled from the live record (ticket: Parent Office + Designation).
+        // Parent Office / Designation in parent office = external parent department fields.
+        // Never prefill from NAVTTC organogram path or current NAVTTC designation.
         $designationName = trim((string) ($employee->designation?->name ?? ''));
         $currentDesignationLabel = $designationName !== ''
             ? ($currentPayScale !== '' ? $designationName.' ('.$currentPayScale.')' : $designationName)
             : '';
 
-        $parentOfficeDesignation = (string) (
-            (filled($latest?->parentOfficeDesignation) ? $latest->parentOfficeDesignation : null)
-            ?: ($currentDesignationLabel !== '' ? $currentDesignationLabel : null)
-            ?: $employee->previousDesignationWithBps
-            ?: ''
-        );
-
         $latestPostingPlace = trim((string) ($employee->postings->first()?->placeOfPosting ?? ''));
-        $currentOfficeLabel = $latestPostingPlace !== ''
-            ? $latestPostingPlace
-            : HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
+        $officePath = HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
 
-        $parentOffice = (string) (
-            (filled($latest?->parentOffice) ? $latest->parentOffice : null)
-            ?: ($currentOfficeLabel !== '' ? $currentOfficeLabel : null)
-            ?: $employee->previousDepartmentName
-            ?: ''
-        );
+        $storedParentOffice = filled($latest?->parentOffice) ? trim((string) $latest->parentOffice) : '';
+        if ($storedParentOffice !== '' && (
+            $storedParentOffice === $officePath
+            || ($latestPostingPlace !== '' && $storedParentOffice === $latestPostingPlace)
+        )) {
+            // Previously mis-saved as current NAVTTC placement — ignore for Parent Office.
+            $storedParentOffice = '';
+        }
+
+        $parentOffice = $storedParentOffice !== ''
+            ? $storedParentOffice
+            : trim((string) ($employee->previousDepartmentName ?? ''));
+
+        $storedParentDesignation = filled($latest?->parentOfficeDesignation)
+            ? trim((string) $latest->parentOfficeDesignation)
+            : '';
+        if ($storedParentDesignation !== '' && $currentDesignationLabel !== ''
+            && $storedParentDesignation === $currentDesignationLabel
+        ) {
+            // Previously mis-saved as current NAVTTC designation — prefer employee parent designation.
+            $storedParentDesignation = trim((string) ($employee->previousDesignationWithBps ?? ''));
+        }
+
+        $parentOfficeDesignation = $storedParentDesignation !== ''
+            ? $storedParentDesignation
+            : trim((string) ($employee->previousDesignationWithBps ?? ''));
 
         $govtEntryDate = $latest?->dateOfEntryIntoGovtService
             ?? $employee->governmentServiceEntryDate

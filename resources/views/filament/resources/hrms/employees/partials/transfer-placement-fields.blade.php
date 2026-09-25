@@ -12,7 +12,7 @@
     $designationField = HrmsEmployeeTransferPlacement::designationField($side);
     $designationOptions = $designationOptions ?? [];
     $fullCol = 'col-span-12 min-w-0';
-    $halfCol = 'col-span-12 sm:col-span-6 min-w-0';
+    $halfCol = 'col-span-12 min-w-0'; // one field per row (same width as office type / designation)
     $epoch = (int) ($this->transferFormEpoch ?? 0);
     // Origin placement is always the employee's current posting — keep it locked.
     $fromLocked = $side === 'from';

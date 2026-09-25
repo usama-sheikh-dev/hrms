@@ -111,18 +111,6 @@
         :placeholder="__('Phone / mobile')"
         :colSpan="$twoCol"
     />
-    <div class="col-span-12">
-        <label class="ti-form-label mb-2 block">{{ __('Remarks') }}</label>
-        <textarea
-            wire:model.blur="deathCaseForm.remarks"
-            rows="3"
-            class="form-control w-full @error('deathCaseForm.remarks') border-danger @enderror"
-            placeholder="{{ __('Additional notes') }}"
-        >{{ $this->deathCaseForm['remarks'] ?? '' }}</textarea>
-        @error('deathCaseForm.remarks')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
-    </div>
     <div class="col-span-12 sm:col-span-6">
         @php
             $existingDocumentPath = filled($existingDocument) ? (string) $existingDocument : null;
@@ -165,6 +153,18 @@
                 colSpan=""
             />
         </div>
+    </div>
+    <div class="col-span-12">
+        <label class="ti-form-label mb-2 block">{{ __('Remarks') }}</label>
+        <textarea
+            wire:model.blur="deathCaseForm.remarks"
+            rows="3"
+            class="form-control w-full @error('deathCaseForm.remarks') border-danger @enderror"
+            placeholder="{{ __('Additional notes') }}"
+        >{{ $this->deathCaseForm['remarks'] ?? '' }}</textarea>
+        @error('deathCaseForm.remarks')
+            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+        @enderror
     </div>
     <div class="col-span-12">
         <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">

@@ -7,8 +7,10 @@
         'vacant' => 0,
         'fillRate' => 0.0,
     ];
-    $filterWireTarget = 'searchInput,postFilter,bpsFilter,quotaFilter,occupancyFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $filterWireTarget = 'searchInput,postFilter,bpsFilter,quotaFilter,occupancyFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
     $hasActiveFilters = $this->hasActiveListFilters();
+    $showRegionalOffice = $this->showRegionalOfficeFilter();
+    $showSubOffice = $this->showSubOfficeFilter();
     $formatNum = static fn (mixed $v): string => ($v === null || $v === '')
         ? '—'
         : (is_numeric($v) ? number_format((int) $v) : (string) $v);
@@ -45,6 +47,46 @@
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
                             <div class="flex items-center gap-2 sm:gap-3 flex-wrap flex-1 min-w-0 justify-end">
+                                <div class="w-[160px] min-w-[140px] max-w-[180px] shrink-0 relative" wire:ignore wire:key="ss-filter-office-type">
+                                    <x-reusable-dropdown
+                                        :options="$this->officeTypeOptions()"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="officeTypeFilter"
+                                        placeholder="{{ __('All office types') }}"
+                                        searchPlaceholder="{{ __('Search office types...') }}"
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
+                                @if($showRegionalOffice)
+                                    <div class="w-[180px] min-w-[160px] max-w-[200px] shrink-0 relative" wire:ignore wire:key="ss-filter-regional-{{ $this->officeTypeFilter }}">
+                                        <x-reusable-dropdown
+                                            :options="$this->orgRegionalOfficeOptions()"
+                                            valueField="id"
+                                            displayField="name"
+                                            wireModel="orgRegionalOfficeFilter"
+                                            placeholder="{{ __('All regional offices') }}"
+                                            searchPlaceholder="{{ __('Search regional offices...') }}"
+                                            :reactive="true"
+                                            colSpan=""
+                                        />
+                                    </div>
+                                @endif
+                                @if($showSubOffice)
+                                    <div class="w-[180px] min-w-[160px] max-w-[200px] shrink-0 relative" wire:ignore wire:key="ss-filter-sub-{{ $this->orgRegionalOfficeFilter }}">
+                                        <x-reusable-dropdown
+                                            :options="$this->orgSubOfficeOptions()"
+                                            valueField="id"
+                                            displayField="name"
+                                            wireModel="orgSubOfficeFilter"
+                                            placeholder="{{ __('All sub offices') }}"
+                                            searchPlaceholder="{{ __('Search sub offices...') }}"
+                                            :reactive="true"
+                                            colSpan=""
+                                        />
+                                    </div>
+                                @endif
                                 <div class="w-[160px] min-w-[140px] max-w-[180px] shrink-0 relative" wire:ignore wire:key="ss-filter-post">
                                     <x-reusable-dropdown
                                         :options="$this->postOptions()"
