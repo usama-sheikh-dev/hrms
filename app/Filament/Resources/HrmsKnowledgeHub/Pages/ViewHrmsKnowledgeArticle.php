@@ -27,7 +27,6 @@ class ViewHrmsKnowledgeArticle extends ViewRecord
     protected function getViewData(): array
     {
         $resource = static::getResource();
-        $this->getRecord()->loadMissing('files');
 
         return [
             'article' => $this->getRecord(),
