@@ -56,20 +56,21 @@
                                             {{ $file->fileName }}
                                         </span>
                                         @if(filled($file->filePath))
-                                            <a
-                                                href="{{ route('file.view', ['path' => $file->filePath]) }}"
-                                                target="_blank"
-                                                rel="noopener"
+                                            <button
+                                                type="button"
                                                 class="ti-btn ti-btn-xs ti-btn-light"
+                                                onclick="window.openMediaPreview && window.openMediaPreview(@js($file->fileName), @js($file->filePath))"
                                             >
                                                 {{ __('View') }}
-                                            </a>
-                                            <a
-                                                href="{{ route('file.download', ['path' => $file->filePath]) }}"
-                                                class="ti-btn ti-btn-xs ti-btn-outline-primary"
-                                            >
-                                                {{ __('Download') }}
-                                            </a>
+                                            </button>
+                                            @if(\App\Support\Hrms::canDownloadStoredFiles())
+                                                <a
+                                                    href="{{ route('file.download', ['path' => $file->filePath]) }}"
+                                                    class="ti-btn ti-btn-xs ti-btn-outline-primary"
+                                                >
+                                                    {{ __('Download') }}
+                                                </a>
+                                            @endif
                                         @endif
                                     </div>
                                 </td>

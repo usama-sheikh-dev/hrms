@@ -80,40 +80,49 @@
                         </div>
                     </div>
 
-                    @php
-                        $articleFiles = $article->files;
-                    @endphp
-                    @if($articleFiles->isNotEmpty())
-                        <div class="box mt-0">
-                            <div class="box-header">
-                                <div class="box-title">{{ __('Attachments') }}</div>
-                            </div>
-                            <div class="box-body">
-                                <ul class="space-y-2 mb-0">
-                                    @foreach($articleFiles as $file)
-                                        <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/90 bg-white px-3 py-2.5">
-                                            <span class="inline-flex items-center gap-2 text-sm text-slate-800 min-w-0">
-                                                <i class="ri-file-pdf-2-line text-danger shrink-0"></i>
-                                                <span class="truncate" title="{{ $file->fileName }}">{{ $file->fileName }}</span>
-                                            </span>
-                                            <span class="inline-flex items-center gap-2 shrink-0">
-                                                <a
-                                                    href="{{ route('file.view', ['path' => $file->filePath]) }}"
-                                                    target="_blank"
-                                                    rel="noopener"
-                                                    class="ti-btn ti-btn-xs ti-btn-light"
-                                                >{{ __('View') }}</a>
-                                                <a
-                                                    href="{{ route('file.download', ['path' => $file->filePath]) }}"
-                                                    class="ti-btn ti-btn-xs ti-btn-outline-primary"
-                                                >{{ __('Download') }}</a>
-                                            </span>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </div>
+                    <div class="box mt-0">
+                        <div class="box-header">
+                            <div class="box-title">{{ __('Attachments') }}</div>
                         </div>
-                    @endif
+                        <div class="box-body">
+                            @php
+                                $articleFiles = $article->files;
+                                $canDownload = \App\Support\Hrms::canDownloadStoredFiles();
+                            @endphp
+                            @if($articleFiles->isNotEmpty())
+                                <div class="space-y-4">
+                                    @foreach($articleFiles as $file)
+                                        <div @class(['pt-4 border-t border-slate-200/80' => ! $loop->first])>
+                                            <div class="grid grid-cols-12 gap-4">
+                                                <x-hrms.detail-field :label="__('File name')" :value="$file->fileName" />
+                                            </div>
+                                            @if(filled($file->filePath))
+                                                <div class="mt-3 flex items-center gap-2 flex-wrap">
+                                                    <button
+                                                        type="button"
+                                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
+                                                        onclick="window.openMediaPreview && window.openMediaPreview(@js($file->fileName), @js($file->filePath))"
+                                                    >
+                                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                                    </button>
+                                                    @if($canDownload)
+                                                        <a
+                                                            href="{{ route('file.download', ['path' => $file->filePath]) }}"
+                                                            class="ti-btn ti-btn-sm ti-btn-primary btn-wave"
+                                                        >
+                                                            <i class="ri-download-2-line me-1"></i>{{ __('Download') }}
+                                                        </a>
+                                                    @endif
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="mt-1 mb-0">{{ __('No attachment uploaded.') }}</p>
+                            @endif
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
