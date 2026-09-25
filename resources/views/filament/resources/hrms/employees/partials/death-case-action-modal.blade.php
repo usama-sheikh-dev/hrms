@@ -129,12 +129,21 @@
             $existingDocumentName = $existingDocumentPath
                 ? basename(str_replace('\\', '/', $existingDocumentPath))
                 : null;
+            $isDeathDocCreate = blank($existingDocumentPath);
         @endphp
 
-        @if($existingDocumentPath && $existingDocumentName)
-            <div class="mb-2 flex flex-col gap-1.5 min-w-0">
-                <label class="ti-form-label mb-0 block">{{ __('Death Certificate / Supporting Document') }}</label>
-                <div class="flex items-center gap-2 flex-wrap rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2">
+        <div class="hrms-employee-document-file-field w-full">
+            @if($existingDocumentPath && $existingDocumentName)
+                <div class="mb-2 flex items-center gap-2 text-xs flex-wrap">
+                    <div class="flex items-center gap-1 text-muted">
+                        <i class="ri-file-text-line text-info"></i>
+                        <span class="font-medium">{{ __('Current:') }}</span>
+                    </div>
+                    <span
+                        class="text-defaulttextcolor dark:text-white font-medium truncate"
+                        style="max-width: 180px;"
+                        title="{{ $existingDocumentName }}"
+                    >{{ $existingDocumentName }}</span>
                     <button
                         type="button"
                         class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
@@ -145,26 +154,17 @@
                         <span>{{ __('View') }}</span>
                     </button>
                 </div>
-                <p class="text-[11px] text-slate-500 mb-0">{{ __('Upload a new file below to replace it.') }}</p>
-            </div>
+            @endif
+
             <x-reusable-file-upload
                 wireModel="deathCaseDocumentFile"
-                :label="__('Replace document')"
+                :label="$isDeathDocCreate ? __('Death Certificate / Supporting Document') : __('Replace document')"
                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                 maxSize="5MB"
                 errorKey="deathCaseDocumentFile"
                 colSpan=""
             />
-        @else
-            <x-reusable-file-upload
-                wireModel="deathCaseDocumentFile"
-                :label="__('Death Certificate / Supporting Document')"
-                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                maxSize="5MB"
-                errorKey="deathCaseDocumentFile"
-                colSpan=""
-            />
-        @endif
+        </div>
     </div>
     <div class="col-span-12">
         <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">

@@ -143,6 +143,13 @@ final class HrmsEmployeeEmploymentEnd
 
     public static function resolveEndDate(HrmsEmployee $employee): ?Carbon
     {
+        // Prefer the stored retirement / end date (what staff edit on the employee form).
+        $parsed = self::asCarbon($employee->dateOfRetirement);
+        if ($parsed) {
+            return $parsed;
+        }
+
+        // Regular / Deputation fallback when dateOfRetirement is blank: DOB + retirement age.
         if (HrmsEmployeeForm::isRegularEmploymentType($employee->employeeTypeId)
             || HrmsEmployeeForm::isDeputationEmploymentType($employee->employeeTypeId)
         ) {
@@ -150,15 +157,10 @@ final class HrmsEmployeeEmploymentEnd
                 ? (int) ($employee->employeeType?->retirementAgeYears ?: HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS)
                 : HrmsEmployeeTypeTerms::SERVICE_RETIREMENT_AGE_YEARS;
             $fromDob = HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth, $ageYears);
-            $parsed = self::asCarbon($fromDob);
-            if ($parsed) {
-                return $parsed;
+            $fromDobParsed = self::asCarbon($fromDob);
+            if ($fromDobParsed) {
+                return $fromDobParsed;
             }
-        }
-
-        $parsed = self::asCarbon($employee->dateOfRetirement);
-        if ($parsed) {
-            return $parsed;
         }
 
         // Transition fallback for rows not yet backfilled onto dateOfRetirement.

@@ -543,6 +543,7 @@ class CreateHrmsEmployee extends CreateRecord
         if ($isRegular) {
             $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
             $rules['data.quotaId'] = ['required'];
+            $rules['data.dateOfRetirement'] = ['required', 'string'];
         }
 
         if ($isPsdp || $isShortTerm) {
@@ -555,6 +556,7 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.parentOfficePayScale'] = ['nullable', 'string', 'max:100'];
             $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
             $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
+            $rules['data.dateOfRetirement'] = ['required', 'string'];
             $rules['data.initialDeputationPeriodYears'] = ['required'];
             $rules['data.deputationCompletionDate'] = ['required', 'string'];
             $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
@@ -647,6 +649,7 @@ class CreateHrmsEmployee extends CreateRecord
         if ($isRegular) {
             $fields['governmentServiceEntryDate'] = 'Date of Entry into Government Service';
             $fields['quotaId'] = 'Quota';
+            $fields['dateOfRetirement'] = 'Date of Superannuation / Retirement';
         }
 
         if ($isRegular || $isDeputation || $isContract || $isShortTerm) {
@@ -657,6 +660,7 @@ class CreateHrmsEmployee extends CreateRecord
             $fields['previousDepartmentName'] = 'Parent Office';
             $fields['previousDesignationWithBps'] = 'Designation in parent office';
             $fields['governmentServiceEntryDate'] = 'Date of Entry into Government Service';
+            $fields['dateOfRetirement'] = 'Date of Superannuation / Retirement';
             $fields['initialDeputationPeriodYears'] = 'Initial deputation period (in years)';
             $fields['firstTimePostingInNavttc'] = 'Whether it is first time posting in NAVTTC?';
             if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
