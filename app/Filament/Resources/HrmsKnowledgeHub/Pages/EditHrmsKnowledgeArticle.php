@@ -90,7 +90,7 @@ class EditHrmsKnowledgeArticle extends EditRecord
         /** @var HrmsKnowledgeArticle $article */
         $article = $this->record;
         $this->persistKnowledgeArticleFiles($article);
-        $this->record->load('files');
+        $this->record->refresh();
     }
 
     /**
