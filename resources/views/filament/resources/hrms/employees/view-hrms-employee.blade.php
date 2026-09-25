@@ -25,20 +25,21 @@
     $resolvedPlacementSteps = (is_array($placementSteps ?? null) && $placementSteps !== [])
         ? $placementSteps
         : \App\Support\HrmsEmployeeViewData::placementSteps($employee);
-    $placementPath = \App\Support\HrmsEmployeeOrgPlacement::formatPlacementPath(
-        $employee->orgHeadId,
-        $employee->orgRegionalOfficeId ?? null,
-        $employee->orgSubOfficeId ?? null,
-        $employee->orgWingId,
-        $employee->orgSectionId,
-        $employee->orgSubSection1Id,
-        $employee->orgSubSection2Id,
-    );
-    if ($placementPath === '' && $resolvedPlacementSteps !== []) {
-        $placementPath = collect($resolvedPlacementSteps)->pluck('name')->filter()->implode(' › ');
+    $resolvedPlacementPath = filled($placementPath ?? null)
+        ? (string) $placementPath
+        : \App\Support\HrmsEmployeeViewData::placementPath($employee);
+    if ($resolvedPlacementPath === '' && $resolvedPlacementSteps !== []) {
+        $resolvedPlacementPath = collect($resolvedPlacementSteps)->pluck('name')->filter()->implode(' › ');
     }
-    $wingStep = collect($resolvedPlacementSteps)->firstWhere('level', \App\Support\HrmsOrganogram::LEVEL_WING);
-    $wingLabel = $employee->orgWing?->name ?: ($wingStep['name'] ?? null);
+    $resolvedWingLabel = filled($wingLabel ?? null)
+        ? (string) $wingLabel
+        : \App\Support\HrmsEmployeeViewData::wingLabel($employee);
+    $resolvedUpperHierarchyPath = filled($upperHierarchyPath ?? null)
+        ? (string) $upperHierarchyPath
+        : \App\Support\HrmsEmployeeViewData::upperHierarchyPath($employee);
+    $resolvedUpperHierarchySteps = (is_array($upperHierarchySteps ?? null) && $upperHierarchySteps !== [])
+        ? $upperHierarchySteps
+        : \App\Support\HrmsEmployeeViewData::upperHierarchySteps($employee);
 @endphp
 
 @include('partials.record-detail-styles')
@@ -75,8 +76,8 @@
                                     &nbsp;·&nbsp; <b class="text-white/90 font-semibold font-mono">{{ $employee->employeeCode }}</b>
                                 @endif
                             </div>
-                            @if(filled($placementPath))
-                                <p class="text-[12px] text-white/75 mt-1.5 mb-0 break-words">{{ $placementPath }}</p>
+                            @if(filled($resolvedPlacementPath))
+                                <p class="text-[12px] text-white/75 mt-1.5 mb-0 break-words">{{ $resolvedPlacementPath }}</p>
                             @endif
                         </div>
                     </div>
@@ -95,7 +96,11 @@
                     </div>
                     <div class="ir-meta">
                         <div class="label">{{ __('Wing / Department') }}</div>
-                        <div class="value">{{ $displayOrNull($wingLabel) ?? '—' }}</div>
+                        <div class="value">{{ $displayOrNull($resolvedWingLabel) ?? '—' }}</div>
+                    </div>
+                    <div class="ir-meta">
+                        <div class="label">{{ __('Upper Hierarchy') }}</div>
+                        <div class="value">{{ $displayOrNull($resolvedUpperHierarchyPath) ?? '—' }}</div>
                     </div>
                     <div class="ir-meta">
                         <div class="label">{{ __('Employee Code') }}</div>
@@ -121,6 +126,10 @@
                 :heading-name="$headingName"
                 :role-label="$roleLabel"
                 :placement-steps="$resolvedPlacementSteps"
+                :placement-path="$resolvedPlacementPath"
+                :wing-label="$resolvedWingLabel"
+                :upper-hierarchy-path="$resolvedUpperHierarchyPath"
+                :upper-hierarchy-steps="$resolvedUpperHierarchySteps"
             />
         </div>
     </div>

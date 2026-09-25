@@ -2,6 +2,10 @@
     'employee',
     'roleLabel' => 'N/A',
     'placementSteps' => [],
+    'placementPath' => null,
+    'wingLabel' => null,
+    'upperHierarchyPath' => null,
+    'upperHierarchySteps' => [],
     /**
      * record = Registration/Affiliation ir-* section cards (admin employee view);
      * cards = numbered accordion panels (profile);
@@ -80,23 +84,27 @@
         ? 'badge bg-success/10 text-success'
         : 'badge bg-secondary/10 text-secondary';
     $statusLabel = $isActive ? __('Active') : __('Inactive');
-    $placementPath = \App\Support\HrmsEmployeeOrgPlacement::formatPlacementPath(
-        $employee->orgHeadId,
-        $employee->orgRegionalOfficeId ?? null,
-        $employee->orgSubOfficeId ?? null,
-        $employee->orgWingId,
-        $employee->orgSectionId,
-        $employee->orgSubSection1Id,
-        $employee->orgSubSection2Id,
-    );
     $resolvedPlacementSteps = (is_array($placementSteps) && $placementSteps !== [])
         ? $placementSteps
         : \App\Support\HrmsEmployeeViewData::placementSteps($employee);
-    if ($placementPath === '' && $resolvedPlacementSteps !== []) {
-        $placementPath = collect($resolvedPlacementSteps)->pluck('name')->filter()->implode(' › ');
+    $resolvedPlacementPath = filled($placementPath)
+        ? (string) $placementPath
+        : \App\Support\HrmsEmployeeViewData::placementPath($employee);
+    if ($resolvedPlacementPath === '' && $resolvedPlacementSteps !== []) {
+        $resolvedPlacementPath = collect($resolvedPlacementSteps)->pluck('name')->filter()->implode(' › ');
     }
-    $wingStep = collect($resolvedPlacementSteps)->firstWhere('level', \App\Support\HrmsOrganogram::LEVEL_WING);
-    $wingLabel = $employee->orgWing?->name ?: ($wingStep['name'] ?? null);
+    $resolvedWingLabel = filled($wingLabel)
+        ? (string) $wingLabel
+        : \App\Support\HrmsEmployeeViewData::wingLabel($employee);
+    $resolvedUpperHierarchySteps = (is_array($upperHierarchySteps) && $upperHierarchySteps !== [])
+        ? $upperHierarchySteps
+        : \App\Support\HrmsEmployeeViewData::upperHierarchySteps($employee);
+    $resolvedUpperHierarchyPath = filled($upperHierarchyPath)
+        ? (string) $upperHierarchyPath
+        : (\App\Support\HrmsEmployeeViewData::upperHierarchyPath($employee)
+            ?: collect($resolvedUpperHierarchySteps)->pluck('name')->filter()->implode(' › '));
+    $placementPath = $resolvedPlacementPath;
+    $wingLabel = $resolvedWingLabel;
     $fieldGrid = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
     $fieldGridBasic = 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3';
     $heroName = filled($headingName) ? $headingName : ($employee->full_name ?: $emptyValue);
@@ -297,18 +305,22 @@
         ]);
     }
 
+    $employmentFields[] = [
+        'label' => __('Wing / Department'),
+        'value' => $wingLabel,
+    ];
+    $employmentFields[] = [
+        'label' => __('Upper Hierarchy'),
+        'value' => filled($resolvedUpperHierarchyPath) ? $resolvedUpperHierarchyPath : null,
+        'colSpan' => 2,
+    ];
+
     if ($layout !== 'record' && (filled($placementPath) || $resolvedPlacementSteps !== [])) {
         $employmentFields[] = [
             'label' => __('Organizational placement'),
             'value' => filled($placementPath) ? $placementPath : null,
             'colSpan' => 2,
         ];
-        if (filled($wingLabel)) {
-            $employmentFields[] = [
-                'label' => __('Wing / Department'),
-                'value' => $wingLabel,
-            ];
-        }
         foreach ($resolvedPlacementSteps as $step) {
             $stepLevel = $step['level'] ?? null;
             if ($stepLevel === \App\Support\HrmsOrganogram::LEVEL_WING && filled($wingLabel)) {
@@ -347,22 +359,23 @@
             'visible' => filled($officeTypeLabel),
         ],
         [
+            'label' => __('Wing / Department'),
+            'value' => $wingLabel,
+        ],
+        [
+            'label' => __('Upper Hierarchy'),
+            'value' => filled($resolvedUpperHierarchyPath) ? $resolvedUpperHierarchyPath : null,
+            'colSpan' => 2,
+        ],
+        [
             'label' => __('Organizational placement'),
             'value' => filled($placementPath) ? $placementPath : null,
             'colSpan' => 2,
         ],
     ];
-    if (filled($wingLabel)) {
-        $hierarchyFields[] = [
-            'label' => __('Wing'),
-            'value' => $wingLabel,
-        ];
-    }
+
+    // Full chain as labeled rows (Head, Wing, Director, DD, AD, …).
     foreach ($resolvedPlacementSteps as $step) {
-        $stepLevel = $step['level'] ?? null;
-        if ($stepLevel === \App\Support\HrmsOrganogram::LEVEL_WING && filled($wingLabel)) {
-            continue;
-        }
         $hierarchyFields[] = [
             'label' => $step['label'] ?? __('Unit'),
             'value' => $step['name'] ?? null,
@@ -516,6 +529,8 @@
                 :position-label="$positionLabel"
                 :placement-path="$placementPath"
                 :placement-steps="$resolvedPlacementSteps"
+                :wing-label="$wingLabel"
+                :upper-hierarchy-path="$resolvedUpperHierarchyPath"
                 :field-grid="$fieldGrid"
             />
         </section>
@@ -797,6 +812,8 @@
                 :position-label="$positionLabel"
                 :placement-path="$placementPath"
                 :placement-steps="$resolvedPlacementSteps"
+                :wing-label="$wingLabel"
+                :upper-hierarchy-path="$resolvedUpperHierarchyPath"
                 :field-grid="$fieldGrid"
             />
         </x-hrms.collapsible-section>
@@ -1087,6 +1104,8 @@
                 :position-label="$positionLabel"
                 :placement-path="$placementPath"
                 :placement-steps="$resolvedPlacementSteps"
+                :wing-label="$wingLabel"
+                :upper-hierarchy-path="$resolvedUpperHierarchyPath"
                 :field-grid="$fieldGrid"
             />
         </div>

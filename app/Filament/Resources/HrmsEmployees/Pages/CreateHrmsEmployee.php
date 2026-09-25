@@ -25,7 +25,6 @@ use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsValidationAttributes;
 use App\Support\NavttcHqHierarchy;
-use App\Support\NavttcHqHierarchyMapper;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -314,7 +313,9 @@ class CreateHrmsEmployee extends CreateRecord
     {
         // Custom Blade binds to $this->data; prefer Livewire-bound fields over Filament dehydrated state
         // so org placement IDs (orgWingId / orgSectionId / …) are not dropped on create.
+        // Snapshot from beforeValidate covers the case where getState() cleared $this->data.
         $data = array_merge($data, $this->data ?? []);
+        $data = $this->mergeOrgPlacementSnapshot($data);
 
         unset($data['pendingDocuments']);
 
@@ -436,23 +437,20 @@ class CreateHrmsEmployee extends CreateRecord
             $data['orgSubSection2Id'] = null;
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         } elseif (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
-            $hasOrgIds = filled($data['orgWingId'] ?? null)
-                || filled($data['orgSectionId'] ?? null)
-                || filled($data['orgSubSection1Id'] ?? null)
-                || filled($data['orgSubSection2Id'] ?? null);
-
-            if ($hasOrgIds) {
-                $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
-            } else {
-                $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
-            }
+            // Always prefer explicit org IDs from the Blade cascade (merged/snapshot above).
+            // Do not fall back to name-key mapper when IDs were selected — empty dehydrated
+            // state used to skip normalize and leave seats unoccupied in capacity counts.
+            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         } elseif (filled($data['roleLevelCode'] ?? null)) {
             HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
             HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         }
 
-        return HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
+        $data = HrmsEmployeeForm::stripVirtualFormFields($this->applyEmployeeTypeTerms($data));
+        $this->assertMutatedOrgPlacementHasTargetSeat($data);
+
+        return $data;
     }
 
     protected function afterCreate(): void

@@ -76,6 +76,10 @@ class ViewHrmsEmployee extends ViewRecord
                 : null,
             'roleLabel' => HrmsEmployeeViewData::roleLabel($employee, includeOrderPrefix: false, includeBps: false),
             'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
+            'wingLabel' => HrmsEmployeeViewData::wingLabel($employee),
+            'upperHierarchyPath' => HrmsEmployeeViewData::upperHierarchyPath($employee),
+            'upperHierarchySteps' => HrmsEmployeeViewData::upperHierarchySteps($employee),
+            'placementPath' => HrmsEmployeeViewData::placementPath($employee),
         ];
     }
 }
