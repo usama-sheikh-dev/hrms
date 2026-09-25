@@ -17,7 +17,7 @@ trait ManagesHrmsKnowledgeArticleFiles
     /** @var array<string, TemporaryUploadedFile|null> */
     public array $knowledgeFileUploads = [];
 
-    /** @var list<int> */
+    /** @var list<string> */
     public array $removedKnowledgeFileIds = [];
 
     public function addKnowledgeFile(): void
@@ -33,8 +33,13 @@ trait ManagesHrmsKnowledgeArticleFiles
         unset($this->knowledgeFileNames[$key], $this->knowledgeFileUploads[$key]);
     }
 
-    public function removeExistingKnowledgeFile(int $fileId): void
+    public function removeExistingKnowledgeFile(string $fileId): void
     {
+        $fileId = trim($fileId);
+        if ($fileId === '') {
+            return;
+        }
+
         if (! in_array($fileId, $this->removedKnowledgeFileIds, true)) {
             $this->removedKnowledgeFileIds[] = $fileId;
         }

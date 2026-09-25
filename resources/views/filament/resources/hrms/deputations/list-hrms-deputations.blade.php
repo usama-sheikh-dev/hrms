@@ -1,6 +1,6 @@
 @php
+    use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
     use App\Filament\Resources\HrmsDeputations\Pages\ListHrmsDeputations;
-    use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
     use App\Support\HrmsEmployeeEmploymentEnd;
 
     $deputationsPaginator = $this->getTableRecords();
@@ -165,11 +165,8 @@
                                                 $borrowing = filled($row->borrowingDepartment)
                                                     ? $row->borrowingDepartment
                                                     : ($row->parentOffice ?? '');
-                                                $employee = $row->employee;
                                                 $employmentEnd = HrmsEmployeeEmploymentEnd::summarizeUntil($expiryDate, 'months');
-                                                $viewUrl = $employee
-                                                    ? HrmsEmployeeResource::getUrl('view', ['record' => $employee])
-                                                    : null;
+                                                $viewUrl = HrmsDeputationResource::getUrl('view', ['record' => $row]);
                                             @endphp
                                             <tr
                                                 wire:key="hrms-deputation-row-{{ $row->id }}"

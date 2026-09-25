@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsKnowledgeArticle;
-use App\Models\HrmsKnowledgeArticleFile;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 final class HrmsKnowledgeArticleFileStorage
@@ -33,7 +33,12 @@ final class HrmsKnowledgeArticleFileStorage
 
         $articleId = (int) $article->getKey();
         $uploadedBy = Auth::user()?->getAttribute('loginId');
-        $sortBase = (int) $article->files()->max('sortOrder');
+        /** @var list<array{id: string, fileName: string, filePath: string, sortOrder: int, uploadedBy: int|null}> $attachments */
+        $attachments = array_values(array_filter(
+            is_array($article->attachments) ? $article->attachments : [],
+            static fn ($row) => is_array($row),
+        ));
+        $sortBase = (int) collect($attachments)->max('sortOrder');
         $stored = 0;
 
         foreach ($rows as $row) {
@@ -63,33 +68,69 @@ final class HrmsKnowledgeArticleFileStorage
                 'public',
             );
 
-            HrmsKnowledgeArticleFile::query()->create([
-                'knowledgeArticleId' => $articleId,
+            $attachments[] = [
+                'id' => (string) Str::uuid(),
                 'fileName' => $fileName,
                 'filePath' => $path,
                 'sortOrder' => ++$sortBase,
-                'uploadedBy' => $uploadedBy,
-            ]);
+                'uploadedBy' => $uploadedBy !== null ? (int) $uploadedBy : null,
+            ];
             $stored++;
+        }
+
+        if ($stored > 0) {
+            $article->attachments = $attachments;
+            $article->save();
         }
 
         return $stored;
     }
 
     /**
-     * @param  list<int>  $fileIds
+     * @param  list<string>  $fileIds
      */
     public static function deleteByIds(HrmsKnowledgeArticle $article, array $fileIds): void
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $fileIds))));
+        $ids = array_values(array_unique(array_filter(array_map('strval', $fileIds))));
         if ($ids === []) {
             return;
         }
 
-        $files = $article->files()->whereIn('id', $ids)->get();
-        foreach ($files as $file) {
-            self::deleteStoredFile($file->filePath);
-            $file->delete();
+        /** @var list<array{id?: string, fileName?: string, filePath?: string, sortOrder?: int, uploadedBy?: int|null}> $attachments */
+        $attachments = array_values(array_filter(
+            is_array($article->attachments) ? $article->attachments : [],
+            static fn ($row) => is_array($row),
+        ));
+
+        $kept = [];
+        $changed = false;
+
+        foreach ($attachments as $row) {
+            $id = (string) ($row['id'] ?? '');
+            if ($id !== '' && in_array($id, $ids, true)) {
+                self::deleteStoredFile(isset($row['filePath']) ? (string) $row['filePath'] : null);
+                $changed = true;
+
+                continue;
+            }
+
+            $kept[] = $row;
+        }
+
+        if ($changed) {
+            $article->attachments = $kept;
+            $article->save();
+        }
+    }
+
+    public static function deleteAllForArticle(HrmsKnowledgeArticle $article): void
+    {
+        $attachments = is_array($article->attachments) ? $article->attachments : [];
+        foreach ($attachments as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            self::deleteStoredFile(isset($row['filePath']) ? (string) $row['filePath'] : null);
         }
     }
 

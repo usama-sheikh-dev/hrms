@@ -81,9 +81,7 @@
                     </div>
 
                     @php
-                        $articleFiles = $article->relationLoaded('files')
-                            ? $article->files
-                            : $article->files()->orderBy('sortOrder')->orderBy('id')->get();
+                        $articleFiles = $article->files;
                     @endphp
                     @if($articleFiles->isNotEmpty())
                         <div class="box mt-0">

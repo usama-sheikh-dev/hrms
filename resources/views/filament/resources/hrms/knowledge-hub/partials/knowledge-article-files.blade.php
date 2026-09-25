@@ -5,15 +5,10 @@
         && $this->record instanceof \App\Models\HrmsKnowledgeArticle
         && $this->record->exists
     ) {
-        $existingFiles = $this->record->relationLoaded('files')
-            ? $this->record->files->reject(
-                fn ($file) => in_array((int) $file->id, $this->removedKnowledgeFileIds ?? [], true),
-            )
-            : $this->record->files()
-                ->whereNotIn('id', $this->removedKnowledgeFileIds ?? [])
-                ->orderBy('sortOrder')
-                ->orderBy('id')
-                ->get();
+        $removed = $this->removedKnowledgeFileIds ?? [];
+        $existingFiles = $this->record->files->reject(
+            fn ($file) => in_array((string) $file->id, $removed, true),
+        )->values();
     }
 
     $hasPending = count($this->knowledgeFileNames ?? []) > 0;
@@ -82,7 +77,7 @@
                                     <button
                                         type="button"
                                         class="ti-btn ti-btn-sm ti-btn-light text-danger"
-                                        wire:click="removeExistingKnowledgeFile({{ (int) $file->id }})"
+                                        wire:click="removeExistingKnowledgeFile({{ json_encode((string) $file->id) }})"
                                         title="{{ __('Remove') }}"
                                     >
                                         <i class="ri-close-line"></i>

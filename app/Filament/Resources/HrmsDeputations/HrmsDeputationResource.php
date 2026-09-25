@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsDeputations;
 
 use App\Filament\Resources\HrmsDeputations\Pages\ListHrmsDeputations;
+use App\Filament\Resources\HrmsDeputations\Pages\ViewHrmsDeputation;
 use App\Models\HrmsDeputation;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsRouting;
@@ -46,10 +47,16 @@ class HrmsDeputationResource extends Resource
     {
         return [
             'index' => ListHrmsDeputations::route('/'),
+            'view' => ViewHrmsDeputation::route('/{record}'),
         ];
     }
 
     public static function canViewAny(): bool
+    {
+        return HrmsAdPortalAccess::canAccessDeputation();
+    }
+
+    public static function canView($record): bool
     {
         return HrmsAdPortalAccess::canAccessDeputation();
     }
