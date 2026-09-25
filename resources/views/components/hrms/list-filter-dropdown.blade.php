@@ -10,6 +10,7 @@
     'narrow' => false,
     'fullWidth' => false,
     'label' => '',
+    'disabled' => false,
 ])
 
 @if($fullWidth)
@@ -24,6 +25,7 @@
             :searchPlaceholder="$searchPlaceholder"
             :label="$label"
             :reactive="true"
+            :disabled="$disabled"
             size="toolbar"
             colSpan=""
         />
@@ -44,6 +46,7 @@
             :searchPlaceholder="$searchPlaceholder"
             :label="$label"
             :reactive="true"
+            :disabled="$disabled"
             colSpan=""
         />
     </div>

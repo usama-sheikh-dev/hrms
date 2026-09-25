@@ -27,7 +27,7 @@
     ];
 @endphp
 
-<div>
+<div class="hrms-ui-ref">
     <div class="main-content app-content">
         <div class="container-fluid">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
@@ -44,116 +44,100 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
-                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-2 sm:gap-3 flex-wrap flex-1 min-w-0 justify-end">
-                                <div class="w-[160px] min-w-[140px] max-w-[180px] shrink-0 relative" wire:ignore wire:key="ss-filter-office-type">
-                                    <x-reusable-dropdown
-                                        :options="$this->officeTypeOptions()"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="officeTypeFilter"
-                                        placeholder="{{ __('All office types') }}"
-                                        searchPlaceholder="{{ __('Search office types...') }}"
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                @if($showRegionalOffice)
-                                    <div class="w-[180px] min-w-[160px] max-w-[200px] shrink-0 relative" wire:ignore wire:key="ss-filter-regional-{{ $this->officeTypeFilter }}">
-                                        <x-reusable-dropdown
-                                            :options="$this->orgRegionalOfficeOptions()"
-                                            valueField="id"
-                                            displayField="name"
-                                            wireModel="orgRegionalOfficeFilter"
-                                            placeholder="{{ __('All regional offices') }}"
-                                            searchPlaceholder="{{ __('Search regional offices...') }}"
-                                            :reactive="true"
-                                            colSpan=""
+                        <div class="hrms-workforce-analytics-filters">
+                            <x-hrms.list-box-header
+                                :title="$boxTitle"
+                                layout="stacked-toolbar"
+                                class="overflow-visible border-b border-slate-200 pb-0"
+                            />
+
+                            <div class="hrms-employee-advanced-search bg-slate-50/70">
+                                <div class="hrms-employee-advanced-search__body px-4 py-4 md:px-5 md:py-5 space-y-4">
+                                    <div class="hrms-employee-advanced-search__grid">
+                                        <x-hrms.list-filter-dropdown
+                                            :options="$this->officeTypeOptions()"
+                                            wireModel="officeTypeFilter"
+                                            :placeholder="__('All office types')"
+                                            :searchPlaceholder="__('Search office types...')"
+                                            :label="__('Office type')"
+                                            :fullWidth="true"
                                         />
-                                    </div>
-                                @endif
-                                @if($showSubOffice)
-                                    <div class="w-[180px] min-w-[160px] max-w-[200px] shrink-0 relative" wire:ignore wire:key="ss-filter-sub-{{ $this->orgRegionalOfficeFilter }}">
-                                        <x-reusable-dropdown
-                                            :options="$this->orgSubOfficeOptions()"
-                                            valueField="id"
-                                            displayField="name"
-                                            wireModel="orgSubOfficeFilter"
-                                            placeholder="{{ __('All sub offices') }}"
-                                            searchPlaceholder="{{ __('Search sub offices...') }}"
-                                            :reactive="true"
-                                            colSpan=""
+
+                                        <div wire:key="ss-filter-regional-{{ $showRegionalOffice ? 'on' : 'off' }}">
+                                            <x-hrms.list-filter-dropdown
+                                                :options="$showRegionalOffice ? $this->orgRegionalOfficeOptions() : []"
+                                                wireModel="orgRegionalOfficeFilter"
+                                                :placeholder="__('All regional offices')"
+                                                :searchPlaceholder="__('Search regional offices...')"
+                                                :label="__('Regional office')"
+                                                :fullWidth="true"
+                                                :disabled="! $showRegionalOffice"
+                                            />
+                                        </div>
+
+                                        <div wire:key="ss-filter-sub-{{ $showSubOffice ? 'on' : 'off' }}-{{ $this->orgRegionalOfficeFilter }}">
+                                            <x-hrms.list-filter-dropdown
+                                                :options="$showSubOffice ? $this->orgSubOfficeOptions() : []"
+                                                wireModel="orgSubOfficeFilter"
+                                                :placeholder="__('All sub offices')"
+                                                :searchPlaceholder="__('Search sub offices...')"
+                                                :label="__('Sub office')"
+                                                :fullWidth="true"
+                                                :disabled="! $showSubOffice"
+                                            />
+                                        </div>
+
+                                        <x-hrms.list-filter-dropdown
+                                            :options="$this->postOptions()"
+                                            wireModel="postFilter"
+                                            :placeholder="__('All posts')"
+                                            :searchPlaceholder="__('Search posts...')"
+                                            :label="__('Post')"
+                                            :fullWidth="true"
                                         />
+
+                                        <x-hrms.list-filter-dropdown
+                                            :options="$this->bpsOptions()"
+                                            wireModel="bpsFilter"
+                                            :placeholder="__('All BPS')"
+                                            :searchPlaceholder="__('Search BPS...')"
+                                            :label="__('BPS')"
+                                            :fullWidth="true"
+                                        />
+
+                                        <x-hrms.list-filter-dropdown
+                                            :options="$this->quotaOptions()"
+                                            wireModel="quotaFilter"
+                                            :placeholder="__('All quotas')"
+                                            :searchPlaceholder="__('Search...')"
+                                            :label="__('Quota')"
+                                            :fullWidth="true"
+                                        />
+
+                                        <x-hrms.list-filter-dropdown
+                                            :options="$this->occupancyOptions()"
+                                            wireModel="occupancyFilter"
+                                            :placeholder="__('All occupancy')"
+                                            :searchPlaceholder="__('Search...')"
+                                            :label="__('Occupancy')"
+                                            :fullWidth="true"
+                                        />
+
+                                        <div class="hrms-list-filter-multiselect hrms-list-filter-select w-full min-w-0 max-w-none" wire:key="ss-filter-search">
+                                            <label class="ti-form-label">{{ __('Search') }}</label>
+                                            <input
+                                                type="search"
+                                                wire:model.live.debounce.300ms="searchInput"
+                                                class="ti-form-input form-control w-full"
+                                                placeholder="{{ __('Search post, BPS…') }}"
+                                            >
+                                        </div>
                                     </div>
-                                @endif
-                                <div class="w-[160px] min-w-[140px] max-w-[180px] shrink-0 relative" wire:ignore wire:key="ss-filter-post">
-                                    <x-reusable-dropdown
-                                        :options="$this->postOptions()"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="postFilter"
-                                        placeholder="{{ __('All posts') }}"
-                                        searchPlaceholder="{{ __('Search posts...') }}"
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
+
+                                    <div class="flex flex-wrap items-center justify-start gap-2 pt-1">
+                                        <x-hrms.list-filter-reset :show="$hasActiveFilters" />
+                                    </div>
                                 </div>
-                                <div class="w-[120px] min-w-[110px] max-w-[140px] shrink-0 relative" wire:ignore wire:key="ss-filter-bps">
-                                    <x-reusable-dropdown
-                                        :options="$this->bpsOptions()"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="bpsFilter"
-                                        placeholder="{{ __('All BPS') }}"
-                                        searchPlaceholder="{{ __('Search BPS...') }}"
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                <div class="w-[150px] min-w-[140px] max-w-[170px] shrink-0 relative" wire:ignore wire:key="ss-filter-quota">
-                                    <x-reusable-dropdown
-                                        :options="$this->quotaOptions()"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="quotaFilter"
-                                        placeholder="{{ __('All quotas') }}"
-                                        searchPlaceholder="{{ __('Search...') }}"
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                <div class="w-[150px] min-w-[140px] max-w-[170px] shrink-0 relative" wire:ignore wire:key="ss-filter-occupancy">
-                                    <x-reusable-dropdown
-                                        :options="$this->occupancyOptions()"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="occupancyFilter"
-                                        placeholder="{{ __('All occupancy') }}"
-                                        searchPlaceholder="{{ __('Search...') }}"
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                <div class="relative w-full max-w-[260px] sm:w-[240px] shrink-0" wire:key="ss-filter-search">
-                                    <input
-                                        type="search"
-                                        wire:model.live.debounce.300ms="searchInput"
-                                        class="form-control pr-12 w-full"
-                                        placeholder="{{ __('Search post, BPS…') }}"
-                                        style="padding: 0.6rem 0.75rem !important;"
-                                    >
-                                </div>
-                                @if ($hasActiveFilters)
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave shrink-0"
-                                        title="{{ __('Reset all filters') }}"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
-                                    </button>
-                                @endif
                             </div>
                         </div>
 
