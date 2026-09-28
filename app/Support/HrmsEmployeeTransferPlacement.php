@@ -77,12 +77,17 @@ final class HrmsEmployeeTransferPlacement
      */
     public static function formStateFromEmployee(HrmsEmployee $employee): array
     {
-        $employee->loadMissing('currentPosting');
-        $current = $employee->currentPosting;
+        $employee->loadMissing(['currentPosting', 'designation', 'postings']);
+        $current = $employee->currentPosting
+            ?? ($employee->relationLoaded('postings')
+                ? $employee->postings->firstWhere('isCurrent', true)
+                : null);
         $state = self::emptyFormState();
 
+        $ids = HrmsEmployeeViewData::resolvedPlacementIds($employee);
+
         foreach (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL as $field) {
-            $value = $current?->{$field} ?: $employee->{$field};
+            $value = $ids[$field] ?? null;
             $state[self::field('from', $field)] = filled($value) ? (string) $value : '';
         }
 
@@ -90,11 +95,14 @@ final class HrmsEmployeeTransferPlacement
         $state['fromDesignationId'] = filled($designationId) ? (string) $designationId : '';
         $state['fromOfficeScope'] = filled($current?->officeScope)
             ? (string) $current->officeScope
-            : self::inferOfficeScope($employee, $current);
+            : self::inferOfficeScopeFromResolvedIds($ids, $employee, $current);
         $state['orderDate'] = now()->format('Y-m-d');
 
         if (! filled($state['fromOrgHeadId'] ?? null)) {
-            $headId = $current?->orgHeadId ?: $employee->orgHeadId ?: HrmsOrganogram::headUnitId();
+            $headId = $ids['orgHeadId']
+                ?? $current?->orgHeadId
+                ?? $employee->orgHeadId
+                ?? HrmsOrganogram::headUnitId();
             $state['fromOrgHeadId'] = filled($headId) ? (string) $headId : '';
         }
 
@@ -330,13 +338,31 @@ final class HrmsEmployeeTransferPlacement
         }
     }
 
-    private static function inferOfficeScope(HrmsEmployee $employee, ?HrmsEmployeePosting $current = null): string
-    {
-        if (filled($current?->orgSubOfficeId) || filled($employee->orgSubOfficeId)) {
+    /**
+     * @param  array{
+     *     orgHeadId: ?int,
+     *     orgRegionalOfficeId: ?int,
+     *     orgSubOfficeId: ?int,
+     *     orgWingId: ?int,
+     *     orgSectionId: ?int,
+     *     orgSubSection1Id: ?int,
+     *     orgSubSection2Id: ?int
+     * }  $ids
+     */
+    private static function inferOfficeScopeFromResolvedIds(
+        array $ids,
+        HrmsEmployee $employee,
+        ?HrmsEmployeePosting $current = null,
+    ): string {
+        if (filled($ids['orgSubOfficeId'] ?? null)
+            || filled($current?->orgSubOfficeId)
+            || filled($employee->orgSubOfficeId)) {
             return HrmsOfficeScope::SUB_OFFICE;
         }
 
-        if (filled($current?->orgRegionalOfficeId) || filled($employee->orgRegionalOfficeId)) {
+        if (filled($ids['orgRegionalOfficeId'] ?? null)
+            || filled($current?->orgRegionalOfficeId)
+            || filled($employee->orgRegionalOfficeId)) {
             return HrmsOfficeScope::REGIONAL_OFFICE;
         }
 

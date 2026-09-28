@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsDeputations;
 
 use App\Filament\Resources\HrmsDeputations\Pages\ListHrmsDeputations;
+use App\Filament\Resources\HrmsDeputations\Pages\ViewHrmsDeputation;
 use App\Models\HrmsDeputation;
-use App\Support\Hrms;
+use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsRouting;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -22,11 +23,11 @@ class HrmsDeputationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowPath;
 
-    protected static ?string $navigationLabel = 'Deputation';
+    protected static ?string $navigationLabel = 'Deputation Out';
 
-    protected static ?string $modelLabel = 'Deputation';
+    protected static ?string $modelLabel = 'Deputation Out';
 
-    protected static ?string $pluralModelLabel = 'Deputation';
+    protected static ?string $pluralModelLabel = 'Deputation Out';
 
     protected static ?int $navigationSort = 13;
 
@@ -46,12 +47,18 @@ class HrmsDeputationResource extends Resource
     {
         return [
             'index' => ListHrmsDeputations::route('/'),
+            'view' => ViewHrmsDeputation::route('/{record}'),
         ];
     }
 
     public static function canViewAny(): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_EMPLOYEES', 'read');
+        return HrmsAdPortalAccess::canAccessDeputation();
+    }
+
+    public static function canView($record): bool
+    {
+        return HrmsAdPortalAccess::canAccessDeputation();
     }
 
     public static function canCreate(): bool

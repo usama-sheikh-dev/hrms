@@ -62,6 +62,7 @@ class ViewHrmsEmployee extends ViewRecord
     {
         /** @var \App\Models\HrmsEmployee $employee */
         $employee = $this->record;
+        $employee->loadMissing(HrmsEmployeeViewData::relations());
         $resource = static::getResource();
 
         return [
@@ -75,6 +76,10 @@ class ViewHrmsEmployee extends ViewRecord
                 : null,
             'roleLabel' => HrmsEmployeeViewData::roleLabel($employee, includeOrderPrefix: false, includeBps: false),
             'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
+            'wingLabel' => HrmsEmployeeViewData::wingLabel($employee),
+            'upperHierarchyPath' => HrmsEmployeeViewData::upperHierarchyPath($employee),
+            'upperHierarchySteps' => HrmsEmployeeViewData::upperHierarchySteps($employee),
+            'placementPath' => HrmsEmployeeViewData::placementPath($employee),
         ];
     }
 }

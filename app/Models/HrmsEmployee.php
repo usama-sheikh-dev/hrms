@@ -218,7 +218,10 @@ class HrmsEmployee extends Model
 
     public function familyMembers(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeFamilyMember::class, 'employeeId')->orderBy('sortOrder')->orderBy('id');
+        return $this->hasMany(HrmsEmployeeFamilyMember::class, 'employeeId')
+            ->orderByRaw('CASE WHEN dateOfBirth IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('dateOfBirth')
+            ->orderBy('id');
     }
 
     public function currentPosting(): HasOne
@@ -303,16 +306,10 @@ class HrmsEmployee extends Model
             if (filled($employee->designationId)) {
                 $designation = HrmsDesignation::query()
                     ->whereKey((int) $employee->designationId)
-                    ->first(['projectId', 'payScaleGrade']);
+                    ->first(['payScaleGrade']);
 
-                if ($designation) {
-                    if ($designation->projectId !== null) {
-                        $employee->projectId = $designation->projectId;
-                    }
-
-                    if (filled($designation->payScaleGrade)) {
-                        $employee->payScaleGrade = $designation->payScaleGrade;
-                    }
+                if ($designation && filled($designation->payScaleGrade)) {
+                    $employee->payScaleGrade = $designation->payScaleGrade;
                 }
             }
         });

@@ -107,6 +107,7 @@ final class HrmsValidationAttributes
             'data.payScaleGrade' => __('Pay Scale Grade'),
             'data.joiningDate' => __('Joining Date'),
             'data.governmentServiceEntryDate' => __('Date of Entry into Government Service'),
+            'data.dateOfRetirement' => __('Date of Superannuation / Retirement'),
             'data.quotaId' => __('Quota'),
             'data.previousDepartmentName' => __('Parent Office / Previous Department'),
             'data.previousDesignationWithBps' => __('Designation in parent / previous department'),

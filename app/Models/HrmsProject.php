@@ -68,7 +68,7 @@ class HrmsProject extends Model
     }
 
     /**
-     * Active projects for an employment type (by category + designation links).
+     * Active projects for an employment type (by category from settings).
      *
      * @return array<string, string> id => name
      */
@@ -91,21 +91,13 @@ class HrmsProject extends Model
                 default => null,
             };
 
+            if ($category === null) {
+                return [];
+            }
+
             return static::query()
                 ->active()
-                ->when(
-                    filled($category),
-                    fn (Builder $query) => $query->where('category', $category),
-                )
-                ->whereHas(
-                    'designations',
-                    fn ($query) => $query
-                        ->where('status', 'active')
-                        ->whereHas(
-                            'employeeTypes',
-                            fn ($q) => $q->where('hrms_employee_types.id', $typeId),
-                        ),
-                )
+                ->where('category', $category)
                 ->orderBy('name', 'asc')
                 ->get(['id', 'name'])
                 ->mapWithKeys(fn (self $project): array => [

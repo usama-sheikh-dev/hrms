@@ -4,7 +4,7 @@
 @endphp
 
 <div class="hrms-attendance-list-filters__exports flex flex-wrap items-center gap-2 shrink-0">
-    <x-hrms.list-filter-reset :show="$showReset" />
+    <x-hrms.list-filter-reset :show="$showReset" :clear-dates-on-reset="true" />
     <x-hrms.export-excel-button
         :show="$showExport"
         :busy="$this->isExporting ?? false"

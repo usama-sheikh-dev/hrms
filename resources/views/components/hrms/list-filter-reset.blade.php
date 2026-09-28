@@ -1,5 +1,7 @@
 @props([
     'show' => false,
+    /** When true, Date From / Date To / month clear to empty instead of current month. */
+    'clearDatesOnReset' => false,
 ])
 
 @if($show)
@@ -7,6 +9,7 @@
         type="button"
         x-data="{
             running: false,
+            clearDatesOnReset: @js((bool) $clearDatesOnReset),
             pad(n) { return String(n).padStart(2, '0'); },
             fmt(d) { return this.pad(d.getDate()) + '-' + this.pad(d.getMonth() + 1) + '-' + d.getFullYear(); },
             silentSet(key, value) {
@@ -43,12 +46,28 @@
                         if (val === undefined || val === null) {
                             return;
                         }
-                        input.value = val;
+                        input.value = val || '';
                         if (input._flatpickr) {
-                            input._flatpickr.setDate(val, false, 'd-m-Y');
+                            if (val === '' || val === null) {
+                                input._flatpickr.clear(false);
+                            } else {
+                                input._flatpickr.setDate(val, false, 'd-m-Y');
+                            }
                         }
                     } catch (e) {}
                 });
+            },
+            resetDateFields() {
+                if (this.clearDatesOnReset) {
+                    this.silentSet('calendarMonth', '');
+                    this.silentSet('dateFrom', '');
+                    this.silentSet('dateTo', '');
+                    this.silentSet('reportDay', '');
+                    return;
+                }
+                const now = new Date();
+                this.silentSet('dateFrom', this.fmt(new Date(now.getFullYear(), now.getMonth(), 1)));
+                this.silentSet('dateTo', this.fmt(now));
             },
             run() {
                 if (this.running) {
@@ -64,12 +83,11 @@
                 this.silentSet('employeeTypeFilter', '');
                 this.silentSet('sortColumn', null);
                 this.silentSet('sortDirection', null);
-                const now = new Date();
-                this.silentSet('dateFrom', this.fmt(new Date(now.getFullYear(), now.getMonth(), 1)));
-                this.silentSet('dateTo', this.fmt(now));
+                this.resetDateFields();
                 this.syncDateInputs();
                 this.$dispatch('filters-reset', { immediate: true });
                 Promise.resolve($wire.resetFilters()).finally(() => {
+                    this.syncDateInputs();
                     this.running = false;
                 });
             },

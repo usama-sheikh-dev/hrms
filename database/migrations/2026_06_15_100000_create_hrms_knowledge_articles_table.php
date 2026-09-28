@@ -18,6 +18,7 @@ return new class extends Migration
             $table->timestamp('publishedAt')->nullable();
             $table->unsignedInteger('sortOrder')->default(0);
             $table->unsignedBigInteger('createdByUserId')->nullable();
+            $table->json('attachments')->nullable();
             $table->timestamp('createdAt')->useCurrent();
             $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
 

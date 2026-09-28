@@ -16,6 +16,7 @@ use App\Filament\Pages\HrmsMedicalBudgetSettingsCreate;
 use App\Filament\Pages\HrmsMedicalBudgetSettingsEdit;
 use App\Filament\Pages\HrmsSanctionedStrength;
 use App\Filament\Pages\Reports\HrmsReportAttendance;
+use App\Filament\Pages\Reports\HrmsReportEmployeeAttendance;
 use App\Filament\Pages\Reports\HrmsReportLeave;
 use App\Filament\Pages\Reports\HrmsReportWorkforceAnalytics;
 use App\Filament\Pages\MyHrmsAttendance;
@@ -110,6 +111,7 @@ class AdminPanelProvider extends PanelProvider
                 ChangePassword::class,
                 HrmsReports::class,
                 HrmsReportAttendance::class,
+                HrmsReportEmployeeAttendance::class,
                 HrmsReportLeave::class,
                 HrmsReportWorkforceAnalytics::class,
                 HrmsSanctionedStrength::class,

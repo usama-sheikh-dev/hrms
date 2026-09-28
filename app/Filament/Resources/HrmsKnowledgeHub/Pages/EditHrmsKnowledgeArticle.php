@@ -38,8 +38,6 @@ class EditHrmsKnowledgeArticle extends EditRecord
     {
         parent::mount($record);
 
-        $this->record->loadMissing('files');
-
         $this->data['category'] = (string) ($this->record->category ?? '');
         $this->data['title'] = (string) ($this->record->title ?? '');
         $this->data['summary'] = (string) ($this->record->summary ?? '');
@@ -92,7 +90,7 @@ class EditHrmsKnowledgeArticle extends EditRecord
         /** @var HrmsKnowledgeArticle $article */
         $article = $this->record;
         $this->persistKnowledgeArticleFiles($article);
-        $this->record->load('files');
+        $this->record->refresh();
     }
 
     /**

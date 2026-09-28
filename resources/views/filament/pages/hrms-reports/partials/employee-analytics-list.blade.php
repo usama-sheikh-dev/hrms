@@ -39,8 +39,9 @@
                     <div class="hrms-employee-report-toolbar__actions">
                         <x-hrms.export-excel-button
                             class="hrms-employee-report-toolbar__btn"
+                            :label="__('Generate sheet')"
                             :busy="$this->isExporting"
-                            :loading-label="__('Exporting…')"
+                            :loading-label="__('Generating…')"
                         />
                         <x-hrms.export-excel-button
                             class="hrms-employee-report-toolbar__btn"

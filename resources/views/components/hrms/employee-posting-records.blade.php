@@ -4,6 +4,8 @@
     'positionLabel' => null,
     'placementPath' => null,
     'placementSteps' => [],
+    'wingLabel' => null,
+    'upperHierarchyPath' => null,
     'fieldGrid' => 'hrms-detail-dl grid grid-cols-12 gap-x-6 gap-y-3',
 ])
 
@@ -12,18 +14,49 @@
     use App\Support\HrmsEmployeeTransferPlacement;
     use App\Support\HrmsEmployeeViewData;
     use App\Support\HrmsOfficeScope;
+    use App\Support\HrmsOrganogram;
 
     $emptyValue = __('N/A');
     $cardClass = 'rounded-lg border border-slate-200 bg-white p-4 shadow-sm';
 
-    $steps = is_array($placementSteps) ? $placementSteps : [];
-    if ($steps === []) {
-        $steps = HrmsEmployeeViewData::placementSteps($employee);
-    }
+    $steps = is_array($placementSteps) && $placementSteps !== []
+        ? $placementSteps
+        : HrmsEmployeeViewData::placementSteps($employee);
 
     $path = filled($placementPath)
         ? (string) $placementPath
-        : collect($steps)->pluck('name')->filter()->implode(' › ');
+        : HrmsEmployeeViewData::placementPath($employee);
+    if ($path === '' && $steps !== []) {
+        $path = collect($steps)->pluck('name')->filter()->implode(' › ');
+    }
+
+    $resolvedWingLabel = filled($wingLabel)
+        ? (string) $wingLabel
+        : HrmsEmployeeViewData::wingLabel($employee);
+
+    $resolvedUpperHierarchyPath = filled($upperHierarchyPath)
+        ? (string) $upperHierarchyPath
+        : HrmsEmployeeViewData::upperHierarchyPath($employee);
+
+    $sectionUnitLabel = null;
+    $sectionStep = collect($steps)->firstWhere('level', HrmsOrganogram::LEVEL_SECTION);
+    if (filled($sectionStep['name'] ?? null)) {
+        $sectionUnitLabel = (string) $sectionStep['name'];
+    } else {
+        foreach (array_reverse($steps) as $step) {
+            $level = $step['level'] ?? null;
+            if (in_array($level, [
+                HrmsOrganogram::LEVEL_HEAD,
+                HrmsOrganogram::LEVEL_WING,
+            ], true)) {
+                continue;
+            }
+            if (filled($step['name'] ?? null)) {
+                $sectionUnitLabel = (string) $step['name'];
+                break;
+            }
+        }
+    }
 
     $currentPosting = $employee->relationLoaded('currentPosting')
         ? $employee->currentPosting
@@ -53,15 +86,99 @@
         $latestTransfer->loadMissing(HrmsEmployeeTransfer::relationNames());
     }
 
-    $postedFromSummary = $latestTransfer instanceof HrmsEmployeeTransfer
-        ? HrmsEmployeeTransferPlacement::placementSummary($latestTransfer, 'from')
-        : null;
-    if ($postedFromSummary === '—') {
-        $postedFromSummary = null;
+    $postedFromSummary = null;
+    $postedFromTransferDate = null;
+
+    if ($latestTransfer instanceof HrmsEmployeeTransfer) {
+        $fromTransfer = HrmsEmployeeTransferPlacement::placementSummary($latestTransfer, 'from');
+        if ($fromTransfer !== '—' && filled($fromTransfer)) {
+            $postedFromSummary = $fromTransfer;
+            $postedFromTransferDate = $latestTransfer->effectiveDate?->format('d-m-Y');
+        }
     }
 
+    if (! filled($postedFromSummary)) {
+        $postingsCollection = $employee->relationLoaded('postings')
+            ? $employee->postings
+            : $employee->postings()->with([
+                'orgHead',
+                'orgRegionalOffice',
+                'orgSubOffice',
+                'orgWing',
+                'orgSection',
+                'orgSubSection1',
+                'orgSubSection2',
+                'designation',
+            ])->get();
+
+        $priorPosting = $postingsCollection
+            ->filter(fn ($row) => ! $row->isCurrent)
+            ->sortByDesc(fn ($row) => [
+                $row->dateTo?->timestamp ?? $row->dateFrom?->timestamp ?? 0,
+                (int) $row->getKey(),
+            ])
+            ->first();
+
+        if ($priorPosting) {
+            $priorPosting->loadMissing([
+                'orgHead',
+                'orgRegionalOffice',
+                'orgSubOffice',
+                'orgWing',
+                'orgSection',
+                'orgSubSection1',
+                'orgSubSection2',
+                'designation',
+            ]);
+
+            $priorParts = array_values(array_filter([
+                $priorPosting->orgHead?->name,
+                $priorPosting->orgRegionalOffice?->name,
+                $priorPosting->orgSubOffice?->name,
+                $priorPosting->orgWing?->name,
+                $priorPosting->orgSection?->name,
+                $priorPosting->orgSubSection1?->name,
+                $priorPosting->orgSubSection2?->name,
+                $priorPosting->sanctionedDesignation
+                    ?: $priorPosting->workingAsDesignation
+                    ?: $priorPosting->designation?->name,
+            ], static fn ($part) => filled($part)));
+
+            if ($priorParts !== []) {
+                $postedFromSummary = implode(' › ', $priorParts);
+            }
+        }
+    }
+
+    $coveredLevels = [
+        HrmsOrganogram::LEVEL_WING => filled($resolvedWingLabel),
+        HrmsOrganogram::LEVEL_SECTION => filled($sectionUnitLabel),
+    ];
+
+    $extraSteps = collect($steps)->filter(function (array $step) use ($coveredLevels, $resolvedWingLabel, $sectionUnitLabel): bool {
+        $level = $step['level'] ?? null;
+        $name = trim((string) ($step['name'] ?? ''));
+        if ($name === '') {
+            return false;
+        }
+        if ($level === HrmsOrganogram::LEVEL_WING && ($coveredLevels[HrmsOrganogram::LEVEL_WING] ?? false)) {
+            return false;
+        }
+        if ($level === HrmsOrganogram::LEVEL_SECTION && ($coveredLevels[HrmsOrganogram::LEVEL_SECTION] ?? false)
+            && $name === trim((string) $sectionUnitLabel)) {
+            return false;
+        }
+        if ($level === HrmsOrganogram::LEVEL_WING && $name === trim((string) $resolvedWingLabel)) {
+            return false;
+        }
+
+        return true;
+    })->values()->all();
+
     $hasCurrentPlacement = $steps !== [] || filled($path) || filled($positionLabel) || filled($roleLabel)
-        || filled($officeTypeLabel) || filled($placeOfPosting) || filled($postedFromSummary);
+        || filled($officeTypeLabel) || filled($placeOfPosting) || filled($resolvedWingLabel)
+        || filled($resolvedUpperHierarchyPath) || filled($sectionUnitLabel) || filled($postedFromSummary)
+        || filled($currentPosting);
 @endphp
 
 @if($hasCurrentPlacement)
@@ -74,33 +191,42 @@
             @if(filled($roleLabel) && $roleLabel !== $emptyValue)
                 <x-hrms.detail-field :label="__('NAVTTC Role / Designation in NAVTTC')" :value="$roleLabel" />
             @endif
-            @if(filled($positionLabel))
-                <x-hrms.detail-field :label="__('Current position')" :value="$positionLabel" />
-            @endif
-            @if(filled($officeTypeLabel))
-                <x-hrms.detail-field :label="__('Office Type / Place of Posting')" :value="$officeTypeLabel" />
-            @endif
-            @if(filled($placeOfPosting))
-                <x-hrms.detail-field :label="__('Posting location')" :value="$placeOfPosting" />
-            @endif
-            @foreach($steps as $step)
+            <x-hrms.detail-field :label="__('Current position')" :value="$positionLabel" :empty="$emptyValue" />
+            <x-hrms.detail-field :label="__('Office Type / Place of Posting')" :value="$officeTypeLabel" :empty="$emptyValue" />
+            <x-hrms.detail-field :label="__('Posting location')" :value="filled($placeOfPosting) ? $placeOfPosting : null" :empty="$emptyValue" />
+            <x-hrms.detail-field :label="__('Wing / Department')" :value="$resolvedWingLabel" :empty="$emptyValue" />
+            <x-hrms.detail-field :label="__('Section / Unit')" :value="$sectionUnitLabel" :empty="$emptyValue" />
+            <x-hrms.detail-field
+                :label="__('Upper Hierarchy')"
+                :value="$resolvedUpperHierarchyPath"
+                colSpan="full"
+                :empty="$emptyValue"
+            />
+            <x-hrms.detail-field
+                :label="__('Organizational placement')"
+                :value="filled($path) ? $path : null"
+                colSpan="full"
+                :empty="$emptyValue"
+            />
+            @foreach($extraSteps as $step)
                 <x-hrms.detail-field
                     :label="$step['label'] ?? __('Unit')"
                     :value="$step['name'] ?? null"
+                    :empty="$emptyValue"
                 />
             @endforeach
-            @if(filled($postedFromSummary))
+            <x-hrms.detail-field
+                :label="__('Previous posting / Posted from')"
+                :value="$postedFromSummary"
+                colSpan="full"
+                :empty="$emptyValue"
+            />
+            @if(filled($postedFromTransferDate))
                 <x-hrms.detail-field
-                    :label="__('Previous posting / Posted from')"
-                    :value="$postedFromSummary"
-                    colSpan="full"
+                    :label="__('Transfer effective date')"
+                    :value="$postedFromTransferDate"
+                    :empty="$emptyValue"
                 />
-                @if(filled($latestTransfer?->effectiveDate))
-                    <x-hrms.detail-field
-                        :label="__('Transfer effective date')"
-                        :value="$latestTransfer->effectiveDate->format('d-m-Y')"
-                    />
-                @endif
             @endif
         </dl>
     </div>
@@ -114,4 +240,6 @@
     :always-show="true"
     :show-service-records="false"
     :role-label="$roleLabel"
+    :posted-from="$postedFromSummary"
+    :posted-from-transfer-date="$postedFromTransferDate"
 />

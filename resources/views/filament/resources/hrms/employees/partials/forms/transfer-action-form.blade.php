@@ -18,6 +18,8 @@
             'officeScopeOptions' => $officeScopeOptions,
             'designationOptions' => $designations,
         ])
+    </div>
+    <div class="grid grid-cols-1 gap-3 mb-4">
         <div>
             <label class="ti-form-label text-xs mb-1">{{ __('Order number') }}</label>
             <input
@@ -67,11 +69,11 @@
                 <option value="cancelled" @selected($status === 'cancelled')>{{ __('Cancelled') }}</option>
             </select>
         </div>
-        <div class="xl:col-span-2">
+        <div>
             <label class="ti-form-label text-xs mb-1">{{ __('Reason') }}</label>
             <textarea wire:model.blur="transferForm.reason" rows="2" class="form-control w-full text-sm">{{ $this->transferForm['reason'] ?? '' }}</textarea>
         </div>
-        <div class="xl:col-span-2">
+        <div>
             <label class="ti-form-label text-xs mb-1">{{ __('Remarks') }}</label>
             <textarea wire:model.blur="transferForm.remarks" rows="2" class="form-control w-full text-sm">{{ $this->transferForm['remarks'] ?? '' }}</textarea>
         </div>
