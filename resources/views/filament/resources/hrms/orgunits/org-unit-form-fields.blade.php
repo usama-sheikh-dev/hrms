@@ -126,21 +126,16 @@
     @endif
 
     @if($usesOfficeScope)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="org-unit-office-scope" class="ti-form-label mb-1">{{ __('Office type') }} <span class="text-danger">*</span></label>
-            <select
-                id="org-unit-office-scope"
-                wire:model.live="data.officeScope"
-                class="ti-form-select w-full"
-                required
-            >
-                @foreach($officeScopeOptions as $option)
-                    <option value="{{ $option['id'] }}">{{ $option['name'] }}</option>
-                @endforeach
-            </select>
-            @error('data.officeScope')
-                <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-            @enderror
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-office-scope">
+            <x-hrms.form-select-field
+                wireModel="data.officeScope"
+                :label="__('Office type')"
+                :required="true"
+                errorKey="data.officeScope"
+                :options="$officeScopeOptions"
+                :reactive="true"
+                colSpan=""
+            />
         </div>
     @endif
 
@@ -152,139 +147,81 @@
     @endif
 
     @if($wingNeedsParentPicker)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="org-unit-wing-parent" class="ti-form-label mb-1">
-                {{ $wingParentLabel }}
-                <span class="text-danger">*</span>
-            </label>
-            <select
-                id="org-unit-wing-parent"
-                wire:model="data.parentId"
-                class="ti-form-select w-full"
-                required
-            >
-                <option value="">— {{ __('Select') }} —</option>
-                @foreach($parentOptions as $parentId => $parentName)
-                    <option value="{{ $parentId }}">{{ $parentName }}</option>
-                @endforeach
-            </select>
-            @error('data.parentId')
-                <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-            @enderror
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-wing-parent-{{ $officeScope }}">
+            <x-hrms.form-select-field
+                wireModel="data.parentId"
+                :label="$wingParentLabel"
+                :required="true"
+                errorKey="data.parentId"
+                :options="$parentOptions"
+                colSpan=""
+            />
         </div>
     @endif
 
     @if($usesWingDirectorCascade)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="org-unit-cascade-wing" class="ti-form-label mb-1">
-                {{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] }}
-                <span class="text-danger">*</span>
-            </label>
-            <select
-                id="org-unit-cascade-wing"
-                wire:model.live="data.cascadeWingId"
-                class="ti-form-select w-full"
-                required
-            >
-                <option value="">— {{ __('Select') }} —</option>
-                @foreach($wingOptions as $wingId => $wingName)
-                    <option value="{{ $wingId }}">{{ $wingName }}</option>
-                @endforeach
-            </select>
-            @error('data.cascadeWingId')
-                <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-            @enderror
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-cascade-wing-{{ $officeScope }}">
+            <x-hrms.form-select-field
+                wireModel="data.cascadeWingId"
+                :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING]"
+                :required="true"
+                errorKey="data.cascadeWingId"
+                :options="$wingOptions"
+                :reactive="true"
+                colSpan=""
+            />
         </div>
 
         @if($isAssistantDirectorLevel)
-            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-                <label for="org-unit-cascade-section" class="ti-form-label mb-1">
-                    {{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] }}
-                    <span class="text-danger">*</span>
-                </label>
-                <select
-                    id="org-unit-cascade-section"
-                    wire:model.live="data.cascadeSectionId"
-                    class="ti-form-select w-full"
-                    required
-                    @disabled(! filled($cascadeWingId))
-                >
-                    <option value="">— {{ __('Select') }} —</option>
-                    @foreach($directorOptions as $directorId => $directorName)
-                        <option value="{{ $directorId }}">{{ $directorName }}</option>
-                    @endforeach
-                </select>
-                @error('data.cascadeSectionId')
-                    <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-                @enderror
+            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-cascade-section-{{ $cascadeWingId ?? 'x' }}">
+                <x-hrms.form-select-field
+                    wireModel="data.cascadeSectionId"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]"
+                    :required="true"
+                    errorKey="data.cascadeSectionId"
+                    :options="$directorOptions"
+                    :reactive="true"
+                    :disabled="! filled($cascadeWingId)"
+                    colSpan=""
+                />
             </div>
         @else
-            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-                <label for="org-unit-parent" class="ti-form-label mb-1">
-                    {{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] }}
-                    <span class="text-danger">*</span>
-                </label>
-                <select
-                    id="org-unit-parent"
-                    wire:model="data.parentId"
-                    class="ti-form-select w-full"
-                    required
-                    @disabled(! filled($cascadeWingId))
-                >
-                    <option value="">— {{ __('Select') }} —</option>
-                    @foreach($directorOptions as $directorId => $directorName)
-                        <option value="{{ $directorId }}">{{ $directorName }}</option>
-                    @endforeach
-                </select>
-                @error('data.parentId')
-                    <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-                @enderror
+            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-parent-director-{{ $cascadeWingId ?? 'x' }}">
+                <x-hrms.form-select-field
+                    wireModel="data.parentId"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]"
+                    :required="true"
+                    errorKey="data.parentId"
+                    :options="$directorOptions"
+                    :disabled="! filled($cascadeWingId)"
+                    colSpan=""
+                />
             </div>
         @endif
 
         @if($isAssistantDirectorLevel)
-            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-                <label for="org-unit-parent" class="ti-form-label mb-1">
-                    {{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] }}
-                    <span class="text-danger">*</span>
-                </label>
-                <select
-                    id="org-unit-parent"
-                    wire:model="data.parentId"
-                    class="ti-form-select w-full"
-                    required
-                    @disabled(! filled($cascadeSectionId))
-                >
-                    <option value="">— {{ __('Select') }} —</option>
-                    @foreach($deputyDirectorOptions as $deputyDirectorId => $deputyDirectorName)
-                        <option value="{{ $deputyDirectorId }}">{{ $deputyDirectorName }}</option>
-                    @endforeach
-                </select>
-                @error('data.parentId')
-                    <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-                @enderror
+            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-parent-deputy-{{ $cascadeSectionId ?? 'x' }}">
+                <x-hrms.form-select-field
+                    wireModel="data.parentId"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1]"
+                    :required="true"
+                    errorKey="data.parentId"
+                    :options="$deputyDirectorOptions"
+                    :disabled="! filled($cascadeSectionId)"
+                    colSpan=""
+                />
             </div>
         @endif
     @elseif(HrmsOrganogram::requiresParentPicker($level) && ! $isWingLevel)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="org-unit-parent" class="ti-form-label mb-1">
-                {{ $parentLabel }}
-                <span class="text-danger">*</span>
-            </label>
-            <select
-                id="org-unit-parent"
-                wire:model="data.parentId"
-                class="ti-form-select w-full"
-                required
-            >
-                <option value="">— {{ __('Select') }} —</option>
-                @foreach($parentOptions as $parentId => $parentName)
-                    <option value="{{ $parentId }}">{{ $parentName }}</option>
-                @endforeach
-            </select>
-            @error('data.parentId')
-                <p class="text-danger text-sm mt-1 mb-0">{{ $message }}</p>
-            @enderror
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-parent-{{ $level }}-{{ $officeScope }}">
+            <x-hrms.form-select-field
+                wireModel="data.parentId"
+                :label="$parentLabel"
+                :required="true"
+                errorKey="data.parentId"
+                :options="$parentOptions"
+                colSpan=""
+            />
         </div>
     @endif
 

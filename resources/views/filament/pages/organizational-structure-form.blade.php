@@ -95,16 +95,17 @@
                                     :colSpan="$twoCol"
                                 />
 
-                                <x-hrms.form-select-field
+                                <x-reusable-dropdown
                                     wireModel="form.status"
                                     label="{{ __('Status') }}"
                                     :required="true"
                                     errorKey="form.status"
                                     placeholder="{{ __('Select status') }}"
+                                    searchPlaceholder="{{ __('Search...') }}"
                                     :colSpan="$twoCol"
                                     :options="[
-                                        'active' => __('Active'),
-                                        'inactive' => __('Inactive'),
+                                        ['id' => 'active', 'name' => __('Active')],
+                                        ['id' => 'inactive', 'name' => __('Inactive')],
                                     ]"
                                 />
                             </div>

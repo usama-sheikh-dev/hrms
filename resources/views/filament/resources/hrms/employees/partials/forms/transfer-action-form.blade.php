@@ -59,15 +59,19 @@
                 <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
             @enderror
         </div>
-        <div>
-            <label class="ti-form-label text-xs mb-1">{{ __('Status') }}</label>
-            <select wire:model.live="transferForm.status" class="form-control w-full text-sm">
-                @php $status = (string) ($this->transferForm['status'] ?? 'pending'); @endphp
-                <option value="pending" @selected($status === 'pending')>{{ __('Pending') }}</option>
-                <option value="approved" @selected($status === 'approved')>{{ __('Approved') }}</option>
-                <option value="completed" @selected($status === 'completed')>{{ __('Completed') }}</option>
-                <option value="cancelled" @selected($status === 'cancelled')>{{ __('Cancelled') }}</option>
-            </select>
+        <div wire:key="transfer-status-{{ $epoch }}">
+            <x-hrms.form-select-field
+                wireModel="transferForm.status"
+                :label="__('Status')"
+                :options="[
+                    'pending' => __('Pending'),
+                    'approved' => __('Approved'),
+                    'completed' => __('Completed'),
+                    'cancelled' => __('Cancelled'),
+                ]"
+                :reactive="true"
+                colSpan=""
+            />
         </div>
         <div>
             <label class="ti-form-label text-xs mb-1">{{ __('Reason') }}</label>

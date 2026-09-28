@@ -32,35 +32,26 @@
                             colSpan="min-w-0"
                             maxDate="today"
                         />
-                        <div class="min-w-0">
-                            <label class="ti-form-label text-xs mb-1 block">{{ __('Gender') }}</label>
-                            <select
-                                wire:model="familyMemberRows.{{ $key }}.gender"
-                                class="form-control form-select w-full text-sm @error('familyMemberRows.'.$key.'.gender') border-danger @enderror"
-                            >
-                                <option value="">{{ __('Select gender') }}</option>
-                                @foreach($genderOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            @error('familyMemberRows.'.$key.'.gender')
-                                <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                            @enderror
+                        <div class="min-w-0" wire:key="family-member-gender-{{ $key }}">
+                            <x-hrms.form-select-field
+                                wireModel="familyMemberRows.{{ $key }}.gender"
+                                :label="__('Gender')"
+                                errorKey="familyMemberRows.{{ $key }}.gender"
+                                :options="$genderOptions"
+                                placeholder="{{ __('Select gender') }}"
+                                colSpan=""
+                            />
                         </div>
-                        <div class="min-w-0">
-                            <label class="ti-form-label text-xs mb-1 block">{{ __('Relationship') }} <span class="text-danger">*</span></label>
-                            <select
-                                wire:model="familyMemberRows.{{ $key }}.relationship"
-                                class="form-control form-select w-full text-sm @error('familyMemberRows.'.$key.'.relationship') border-danger @enderror"
-                            >
-                                <option value="">{{ __('Select relationship') }}</option>
-                                @foreach($relationshipOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            @error('familyMemberRows.'.$key.'.relationship')
-                                <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-                            @enderror
+                        <div class="min-w-0" wire:key="family-member-relationship-{{ $key }}">
+                            <x-hrms.form-select-field
+                                wireModel="familyMemberRows.{{ $key }}.relationship"
+                                :label="__('Relationship')"
+                                :required="true"
+                                errorKey="familyMemberRows.{{ $key }}.relationship"
+                                :options="$relationshipOptions"
+                                placeholder="{{ __('Select relationship') }}"
+                                colSpan=""
+                            />
                         </div>
                     </div>
                     <div class="flex justify-end mt-3 pt-3 border-t border-slate-100">
