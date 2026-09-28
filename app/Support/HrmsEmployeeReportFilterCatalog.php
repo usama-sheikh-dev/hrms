@@ -9,9 +9,9 @@ use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgRegionalOffice;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsOrgWing;
 use App\Models\HrmsQualification;
@@ -505,16 +505,16 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSectionOptions(array $wingIds = []): array
     {
-        $query = HrmsOrgSection::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgDirector::query()->active()->orderBy('sortOrder')->orderBy('name');
         $ids = self::intIds($wingIds);
         if ($ids !== []) {
             $query->whereIn('wingId', $ids);
         }
 
         return $query->get(['id', 'name'])
-            ->unique(static fn (HrmsOrgSection $row): string => self::normalizeLabel((string) $row->name))
+            ->unique(static fn (HrmsOrgDirector $row): string => self::normalizeLabel((string) $row->name))
             ->values()
-            ->map(fn (HrmsOrgSection $row): array => [
+            ->map(fn (HrmsOrgDirector $row): array => [
                 'id' => (string) $row->id,
                 'name' => (string) $row->name,
             ])
@@ -535,7 +535,7 @@ final class HrmsEmployeeReportFilterCatalog
             return [];
         }
 
-        $names = HrmsOrgSection::query()
+        $names = HrmsOrgDirector::query()
             ->whereIn('id', $ids)
             ->pluck('name')
             ->map(static fn ($name): string => trim((string) $name))
@@ -548,7 +548,7 @@ final class HrmsEmployeeReportFilterCatalog
             return $ids;
         }
 
-        return HrmsOrgSection::query()
+        return HrmsOrgDirector::query()
             ->active()
             ->whereIn('name', $names)
             ->pluck('id')
@@ -564,14 +564,14 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSubSection1Options(array $sectionIds = []): array
     {
-        $query = HrmsOrgSection1::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgDeputyDirector::query()->active()->orderBy('sortOrder')->orderBy('name');
         $ids = self::intIds($sectionIds);
         if ($ids !== []) {
             $query->whereIn('sectionId', $ids);
         }
 
         return $query->get(['id', 'name'])
-            ->map(fn (HrmsOrgSection1 $row): array => [
+            ->map(fn (HrmsOrgDeputyDirector $row): array => [
                 'id' => (string) $row->id,
                 'name' => (string) $row->name,
             ])
@@ -585,14 +585,14 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSubSection2Options(array $subSection1Ids = []): array
     {
-        $query = HrmsOrgSection2::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgAssistantDirector::query()->active()->orderBy('sortOrder')->orderBy('name');
         $ids = self::intIds($subSection1Ids);
         if ($ids !== []) {
             $query->whereIn('section1Id', $ids);
         }
 
         return $query->get(['id', 'name'])
-            ->map(fn (HrmsOrgSection2 $row): array => [
+            ->map(fn (HrmsOrgAssistantDirector $row): array => [
                 'id' => (string) $row->id,
                 'name' => (string) $row->name,
             ])

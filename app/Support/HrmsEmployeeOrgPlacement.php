@@ -6,9 +6,9 @@ namespace App\Support;
 
 use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgRegionalOffice;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
@@ -119,7 +119,7 @@ final class HrmsEmployeeOrgPlacement
                 ->pluck('name', 'id')
                 ->all(),
             HrmsOrganogram::LEVEL_WING => self::wingTierOptions($parentId, $scope, $filterRole),
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()
                 ->active()
                 ->where('wingId', $parentId)
                 ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $scope))
@@ -127,10 +127,10 @@ final class HrmsEmployeeOrgPlacement
                 ->orderBy('sortOrder')
                 ->orderBy('name')
                 ->get()
-                ->filter(fn (HrmsOrgSection $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
-                ->mapWithKeys(fn (HrmsOrgSection $u): array => [$u->id => $u->name])
+                ->filter(fn (HrmsOrgDirector $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
+                ->mapWithKeys(fn (HrmsOrgDirector $u): array => [$u->id => $u->name])
                 ->all(),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()
                 ->active()
                 ->where('sectionId', $parentId)
                 ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $scope))
@@ -138,10 +138,10 @@ final class HrmsEmployeeOrgPlacement
                 ->orderBy('sortOrder')
                 ->orderBy('name')
                 ->get()
-                ->filter(fn (HrmsOrgSection1 $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
-                ->mapWithKeys(fn (HrmsOrgSection1 $u): array => [$u->id => $u->name])
+                ->filter(fn (HrmsOrgDeputyDirector $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
+                ->mapWithKeys(fn (HrmsOrgDeputyDirector $u): array => [$u->id => $u->name])
                 ->all(),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()
                 ->active()
                 ->where('section1Id', $parentId)
                 ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $scope))
@@ -149,8 +149,8 @@ final class HrmsEmployeeOrgPlacement
                 ->orderBy('sortOrder')
                 ->orderBy('name')
                 ->get()
-                ->filter(fn (HrmsOrgSection2 $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
-                ->mapWithKeys(fn (HrmsOrgSection2 $u): array => [$u->id => $u->name])
+                ->filter(fn (HrmsOrgAssistantDirector $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
+                ->mapWithKeys(fn (HrmsOrgAssistantDirector $u): array => [$u->id => $u->name])
                 ->all(),
             default => [],
         };
@@ -333,9 +333,9 @@ final class HrmsEmployeeOrgPlacement
                 $regionalOfficeId ? HrmsOrgRegionalOffice::query()->whereKey($regionalOfficeId)->value('name') : null,
                 $subOfficeId ? HrmsOrgSubOffice::query()->whereKey($subOfficeId)->value('name') : null,
                 $wingId ? HrmsOrgWing::query()->whereKey($wingId)->value('name') : null,
-                $sectionId ? HrmsOrgSection::query()->whereKey($sectionId)->value('name') : null,
-                $ss1Id ? HrmsOrgSection1::query()->whereKey($ss1Id)->value('name') : null,
-                $ss2Id ? HrmsOrgSection2::query()->whereKey($ss2Id)->value('name') : null,
+                $sectionId ? HrmsOrgDirector::query()->whereKey($sectionId)->value('name') : null,
+                $ss1Id ? HrmsOrgDeputyDirector::query()->whereKey($ss1Id)->value('name') : null,
+                $ss2Id ? HrmsOrgAssistantDirector::query()->whereKey($ss2Id)->value('name') : null,
             ]);
 
             return implode(' › ', $parts);

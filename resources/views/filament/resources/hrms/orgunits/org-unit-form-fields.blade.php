@@ -105,16 +105,25 @@
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
 
-    $officeScopeOptions = HrmsOfficeScope::organogramDropdownOptions();
-    $wingNeedsParentPicker = $isWingLevel && in_array($officeScope, [
-        HrmsOfficeScope::REGIONAL_OFFICE,
-        HrmsOfficeScope::SUB_OFFICE,
-    ], true);
-    $wingParentLabel = match ($officeScope) {
-        HrmsOfficeScope::REGIONAL_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE],
-        HrmsOfficeScope::SUB_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE],
-        default => __('Parent'),
-    };
+    $officeScopeOptions = $isWingLevel
+        ? HrmsOfficeScope::wingCreateDropdownOptions()
+        : HrmsOfficeScope::organogramDropdownOptions();
+
+    // Wing form stores UI value regional_and_sub (or legacy regional/sub until remounted).
+    $wingUiScope = $officeScope;
+    if ($isWingLevel) {
+        $uiScopeRaw = (string) ($this->data['officeScope'] ?? $officeScope);
+        $wingUiScope = HrmsOfficeScope::wingUiScopeFromStored($uiScopeRaw);
+        if (HrmsOfficeScope::isRegionalAndSubUi($uiScopeRaw)) {
+            $wingUiScope = HrmsOfficeScope::REGIONAL_AND_SUB;
+        }
+    }
+
+    $wingNeedsParentPicker = $isWingLevel && HrmsOfficeScope::isRegionalAndSubUi($wingUiScope);
+    $wingParentLabel = __('Regional / Sub Office');
+    $wingBranchOptions = $wingNeedsParentPicker
+        ? HrmsOfficeScope::wingRegionalSubBranchOptions()
+        : [];
 @endphp
 
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
@@ -126,7 +135,7 @@
     @endif
 
     @if($usesOfficeScope)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-office-scope">
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-office-scope-{{ $isWingLevel ? 'wing' : $level }}">
             <x-hrms.form-select-field
                 wireModel="data.officeScope"
                 :label="__('Office type')"
@@ -139,7 +148,7 @@
         </div>
     @endif
 
-    @if($isWingLevel && \App\Support\HrmsOfficeScope::isHeadOfficeLike($officeScope))
+    @if($isWingLevel && \App\Support\HrmsOfficeScope::isHeadOfficeLike($wingUiScope))
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
             <label class="ti-form-label mb-1">{{ __('Head') }}</label>
             <input type="text" class="form-control bg-slate-50" value="{{ $headName }}" readonly disabled>
@@ -147,15 +156,21 @@
     @endif
 
     @if($wingNeedsParentPicker)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-wing-parent-{{ $officeScope }}">
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-wing-branch">
             <x-hrms.form-select-field
                 wireModel="data.parentId"
                 :label="$wingParentLabel"
                 :required="true"
                 errorKey="data.parentId"
-                :options="$parentOptions"
+                :options="$wingBranchOptions"
+                :reactive="true"
                 colSpan=""
             />
+            @if ($wingBranchOptions === [])
+                <p class="text-xs text-muted mt-1">
+                    {{ __('No Regional or Sub Offices found. Add them under Settings → Organizational Structure first.') }}
+                </p>
+            @endif
         </div>
     @endif
 

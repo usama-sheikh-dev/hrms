@@ -204,9 +204,9 @@ final class HrmsEmployeeRoleOrgPlacement
         $level = match ($unit::class) {
             \App\Models\HrmsOrgHead::class => HrmsOrganogram::LEVEL_HEAD,
             \App\Models\HrmsOrgWing::class => HrmsOrganogram::LEVEL_WING,
-            \App\Models\HrmsOrgSection::class => HrmsOrganogram::LEVEL_SECTION,
-            \App\Models\HrmsOrgSection1::class => HrmsOrganogram::LEVEL_SUB_SECTION_1,
-            \App\Models\HrmsOrgSection2::class => HrmsOrganogram::LEVEL_SUB_SECTION_2,
+            \App\Models\HrmsOrgDirector::class => HrmsOrganogram::LEVEL_SECTION,
+            \App\Models\HrmsOrgDeputyDirector::class => HrmsOrganogram::LEVEL_SUB_SECTION_1,
+            \App\Models\HrmsOrgAssistantDirector::class => HrmsOrganogram::LEVEL_SUB_SECTION_2,
             default => null,
         };
 

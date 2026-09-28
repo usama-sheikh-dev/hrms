@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsDesignation;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgWing;
 use App\Support\HrmsOfficeScope;
 
@@ -154,7 +154,7 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            return HrmsOrgSection::query()
+            return HrmsOrgDirector::query()
                 ->where('status', 'active')
                 ->where('wingId', $wingModel->id)
                 ->orderBy('sortOrder')
@@ -194,7 +194,7 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            $section = HrmsOrgSection::query()
+            $section = HrmsOrgDirector::query()
                 ->where('name', $director)
                 ->where('wingId', $wingModel->id)
                 ->where('status', 'active')
@@ -204,7 +204,7 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            return HrmsOrgSection1::query()
+            return HrmsOrgDeputyDirector::query()
                 ->where('status', 'active')
                 ->where('sectionId', $section->id)
                 ->orderBy('sortOrder')
@@ -245,7 +245,7 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            $section = HrmsOrgSection::query()
+            $section = HrmsOrgDirector::query()
                 ->where('name', $director)
                 ->where('wingId', $wingModel->id)
                 ->where('status', 'active')
@@ -255,7 +255,7 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            $ddModel = HrmsOrgSection1::query()
+            $ddModel = HrmsOrgDeputyDirector::query()
                 ->where('name', $dd)
                 ->where('sectionId', $section->id)
                 ->where('status', 'active')
@@ -265,7 +265,7 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            return HrmsOrgSection2::query()
+            return HrmsOrgAssistantDirector::query()
                 ->where('status', 'active')
                 ->where('section1Id', $ddModel->id)
                 ->orderBy('sortOrder')
@@ -500,7 +500,7 @@ final class NavttcHqHierarchy
             ]);
 
             foreach ($wingNode['directors'] as $directorName => $directorNode) {
-                $section = HrmsOrgSection::query()
+                $section = HrmsOrgDirector::query()
                     ->where('name', $directorName)
                     ->where('wingId', $wing->id)
                     ->first();
@@ -518,7 +518,7 @@ final class NavttcHqHierarchy
                 }
 
                 foreach ($directorNode['dds'] as $ddName => $adPosts) {
-                    $dd = HrmsOrgSection1::query()
+                    $dd = HrmsOrgDeputyDirector::query()
                         ->where('name', $ddName)
                         ->where('sectionId', $section->id)
                         ->first();
@@ -536,7 +536,7 @@ final class NavttcHqHierarchy
                     }
 
                     foreach ($adPosts as $adName) {
-                        $ad = HrmsOrgSection2::query()
+                        $ad = HrmsOrgAssistantDirector::query()
                             ->where('name', $adName)
                             ->where('section1Id', $dd->id)
                             ->first();

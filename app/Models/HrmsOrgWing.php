@@ -66,7 +66,7 @@ class HrmsOrgWing extends Model
 
     public function sections(): HasMany
     {
-        return $this->hasMany(HrmsOrgSection::class, 'wingId');
+        return $this->hasMany(HrmsOrgDirector::class, 'wingId');
     }
 
     public function scopeActive($query)

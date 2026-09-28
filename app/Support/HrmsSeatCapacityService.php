@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsEmployee;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -251,7 +251,7 @@ final class HrmsSeatCapacityService
             return [null, null];
         }
 
-        $section = HrmsOrgSection::query()
+        $section = HrmsOrgDirector::query()
             ->where('name', $director)
             ->where('wingId', $wingModel->id)
             ->first();
@@ -264,7 +264,7 @@ final class HrmsSeatCapacityService
             return [null, null];
         }
 
-        $ddModel = HrmsOrgSection1::query()
+        $ddModel = HrmsOrgDeputyDirector::query()
             ->where('name', $dd)
             ->where('sectionId', $section->id)
             ->first();
@@ -278,7 +278,7 @@ final class HrmsSeatCapacityService
             return [null, null];
         }
 
-        $adModel = HrmsOrgSection2::query()
+        $adModel = HrmsOrgAssistantDirector::query()
             ->where('name', $adPost)
             ->where('section1Id', $ddModel->id)
             ->first();

@@ -276,9 +276,9 @@ final class HrmsDesignationPlacement
                 HrmsOrganogram::LEVEL_REGIONAL_OFFICE => \App\Models\HrmsOrgRegionalOffice::query()->whereKey($id)->value('name'),
                 HrmsOrganogram::LEVEL_SUB_OFFICE => \App\Models\HrmsOrgSubOffice::query()->whereKey($id)->value('name'),
                 HrmsOrganogram::LEVEL_WING => \App\Models\HrmsOrgWing::query()->whereKey($id)->value('name'),
-                HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgSection::query()->whereKey($id)->value('name'),
-                HrmsOrganogram::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgSection1::query()->whereKey($id)->value('name'),
-                HrmsOrganogram::LEVEL_SUB_SECTION_2 => \App\Models\HrmsOrgSection2::query()->whereKey($id)->value('name'),
+                HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgDirector::query()->whereKey($id)->value('name'),
+                HrmsOrganogram::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgDeputyDirector::query()->whereKey($id)->value('name'),
+                HrmsOrganogram::LEVEL_SUB_SECTION_2 => \App\Models\HrmsOrgAssistantDirector::query()->whereKey($id)->value('name'),
                 default => null,
             };
         }

@@ -9,8 +9,8 @@ use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOfficeScopeOrgForm;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsOrganogram;
 use App\Support\NavttcHqHierarchy;
@@ -197,7 +197,7 @@ final class HrmsEmployeeNavttcHierarchyForm
             return $baseOptions;
         }
 
-        $ddModel = HrmsOrgSection1::query()
+        $ddModel = HrmsOrgDeputyDirector::query()
             ->where('name', $dd)
             ->when(filled($director), function ($q) use ($director, $wing) {
                 $q->whereHas('section', function ($sq) use ($director, $wing) {
@@ -215,7 +215,7 @@ final class HrmsEmployeeNavttcHierarchyForm
 
         $enriched = [];
         foreach ($baseOptions as $key => $label) {
-            $adModel = HrmsOrgSection2::query()
+            $adModel = HrmsOrgAssistantDirector::query()
                 ->where('name', $key)
                 ->where('section1Id', $ddModel->id)
                 ->first();
@@ -239,7 +239,7 @@ final class HrmsEmployeeNavttcHierarchyForm
             return false;
         }
 
-        $ddModel = HrmsOrgSection1::query()
+        $ddModel = HrmsOrgDeputyDirector::query()
             ->where('name', $dd)
             ->when(filled($director), function ($q) use ($director, $wing) {
                 $q->whereHas('section', function ($sq) use ($director, $wing) {
@@ -255,7 +255,7 @@ final class HrmsEmployeeNavttcHierarchyForm
             return false;
         }
 
-        $adModel = HrmsOrgSection2::query()
+        $adModel = HrmsOrgAssistantDirector::query()
             ->where('name', $adPostName)
             ->where('section1Id', $ddModel->id)
             ->first();

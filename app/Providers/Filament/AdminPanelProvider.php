@@ -32,7 +32,7 @@ use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgHeadResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgRegionalOfficeResource;
-use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSectionResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrgDirectorResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubOfficeResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource;
@@ -95,7 +95,7 @@ class AdminPanelProvider extends PanelProvider
                 HrmsOrgRegionalOfficeResource::class,
                 HrmsOrgSubOfficeResource::class,
                 HrmsOrgWingResource::class,
-                HrmsOrgSectionResource::class,
+                HrmsOrgDirectorResource::class,
                 HrmsOrgSubSection1Resource::class,
                 HrmsOrgSubSection2Resource::class,
                 HrmsDesignationResource::class,

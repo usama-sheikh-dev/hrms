@@ -59,6 +59,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
             $this->redirectIfMissingHead();
+            $this->ensureRegionalSubMirrorForWingPicker();
         }
 
         // Prefill next sequential code (HEAD-0002, WING-0005, …) so the field is not empty.
@@ -128,6 +129,11 @@ class CreateHrmsOrgUnit extends CreateRecord
             $fields['officeScope'] = 'Office type';
         }
 
+        if ($level === HrmsOrganogram::LEVEL_WING
+            && HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
+            $fields['parentId'] = __('Regional / Sub Office');
+        }
+
         if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
             $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
             $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
@@ -178,9 +184,11 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['officeScope'] = null;
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
-            $scope = $this->normalizeOrganogramOfficeScope($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            $uiScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            $parentId = filled($this->data['parentId'] ?? null) ? (int) $this->data['parentId'] : null;
+            $scope = HrmsOfficeScope::resolveWingStoredScope($uiScope, $parentId);
             $data['officeScope'] = $scope;
-            $data['parentId'] = $this->resolveWingParentId($scope);
+            $data['parentId'] = $this->resolveWingParentId($scope, $parentId);
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
             $data['parentId'] = filled($this->data['parentId'] ?? null)
@@ -246,9 +254,9 @@ class CreateHrmsOrgUnit extends CreateRecord
         ];
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
-            $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingScopeValues())];
+            $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingCreateScopeValues())];
             $wingScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
-            if (in_array($wingScope, [HrmsOfficeScope::REGIONAL_OFFICE, HrmsOfficeScope::SUB_OFFICE], true)) {
+            if (HrmsOfficeScope::isRegionalAndSubUi($wingScope)) {
                 $rules['data.parentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
             }
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
@@ -350,6 +358,30 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_HEAD));
     }
 
+    /**
+     * Settings RO/SO CRUD writes tier tables; wing picker needs matching hrms_org_units rows.
+     */
+    private function ensureRegionalSubMirrorForWingPicker(): void
+    {
+        if (! HrmsOrganogram::usesTierTables()) {
+            return;
+        }
+
+        if (! \App\Models\HrmsOrgRegionalOffice::query()->exists()) {
+            return;
+        }
+
+        $hasMirrorRo = HrmsOrgUnit::query()
+            ->where('level', HrmsOrganogram::LEVEL_REGIONAL_OFFICE)
+            ->exists();
+
+        if ($hasMirrorRo) {
+            return;
+        }
+
+        app(HrmsOrganogramTierSync::class)->rebuildUnifiedOrgUnits();
+    }
+
     private function normalizeOrganogramOfficeScope(?string $scope): string
     {
         $scope = (string) ($scope ?? HrmsOfficeScope::HEAD_OFFICE);
@@ -359,15 +391,14 @@ class CreateHrmsOrgUnit extends CreateRecord
             : HrmsOfficeScope::HEAD_OFFICE;
     }
 
-    private function resolveWingParentId(string $scope): ?int
+    private function resolveWingParentId(string $scope, ?int $selectedParentId = null): ?int
     {
         if ($scope === HrmsOfficeScope::HEAD_OFFICE || $scope === HrmsOfficeScope::ADMIN_POOL) {
             return HrmsOrganogram::headUnit()?->id;
         }
 
-        return filled($this->data['parentId'] ?? null)
-            ? (int) $this->data['parentId']
-            : null;
+        return $selectedParentId
+            ?? (filled($this->data['parentId'] ?? null) ? (int) $this->data['parentId'] : null);
     }
 
     private function resolveInheritedOfficeScope(?int $parentId): string

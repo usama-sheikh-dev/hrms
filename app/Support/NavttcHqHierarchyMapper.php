@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsDesignation;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgWing;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsOfficeScope;
@@ -91,7 +91,7 @@ final class NavttcHqHierarchyMapper
             return $data;
         }
 
-        $section = HrmsOrgSection::query()
+        $section = HrmsOrgDirector::query()
             ->where('name', $director)
             ->when($wingModel, fn ($q) => $q->where('wingId', $wingModel->id))
             ->first();
@@ -108,7 +108,7 @@ final class NavttcHqHierarchyMapper
         $ddModel = null;
 
         if (filled($dd)) {
-            $ddModel = HrmsOrgSection1::query()
+            $ddModel = HrmsOrgDeputyDirector::query()
                 ->where('name', $dd)
                 ->when($section, fn ($q) => $q->where('sectionId', $section->id))
                 ->first();
@@ -122,7 +122,7 @@ final class NavttcHqHierarchyMapper
         }
 
         if (filled($adPost)) {
-            $adModel = HrmsOrgSection2::query()
+            $adModel = HrmsOrgAssistantDirector::query()
                 ->where('name', $adPost)
                 ->when(isset($ddModel) && $ddModel, fn ($q) => $q->where('section1Id', $ddModel->id))
                 ->first();
@@ -253,9 +253,9 @@ final class NavttcHqHierarchyMapper
             return [];
         }
 
-        $section = $sectionId ? HrmsOrgSection::query()->find($sectionId) : null;
-        $dd = $ddId ? HrmsOrgSection1::query()->find($ddId) : null;
-        $ad = $adId ? HrmsOrgSection2::query()->find($adId) : null;
+        $section = $sectionId ? HrmsOrgDirector::query()->find($sectionId) : null;
+        $dd = $ddId ? HrmsOrgDeputyDirector::query()->find($ddId) : null;
+        $ad = $adId ? HrmsOrgAssistantDirector::query()->find($adId) : null;
 
         return [
             'navttcWing' => $wing?->name,

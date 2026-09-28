@@ -6,9 +6,9 @@ namespace App\Services\Hrms;
 
 use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgRegionalOffice;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
@@ -184,15 +184,15 @@ final class HrmsOrganogramTierSync
                     'officeScope' => $officeScope,
                 ],
             ),
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->updateOrCreate(
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->updateOrCreate(
                 ['externalId' => $node['id']],
                 [...$payload, 'wingId' => $parentTierId, 'officeScope' => $officeScope],
             ),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()->updateOrCreate(
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->updateOrCreate(
                 ['externalId' => $node['id']],
                 [...$payload, 'sectionId' => $parentTierId, 'officeScope' => $officeScope],
             ),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()->updateOrCreate(
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->updateOrCreate(
                 ['externalId' => $node['id']],
                 [...$payload, 'section1Id' => $parentTierId, 'officeScope' => $officeScope],
             ),
@@ -352,9 +352,9 @@ final class HrmsOrganogramTierSync
 
     private function clearTiers(): void
     {
-        HrmsOrgSection2::query()->delete();
-        HrmsOrgSection1::query()->delete();
-        HrmsOrgSection::query()->delete();
+        HrmsOrgAssistantDirector::query()->delete();
+        HrmsOrgDeputyDirector::query()->delete();
+        HrmsOrgDirector::query()->delete();
         HrmsOrgWing::query()->delete();
         HrmsOrgSubOffice::query()->delete();
         HrmsOrgRegionalOffice::query()->delete();
@@ -398,17 +398,17 @@ final class HrmsOrganogramTierSync
                 ...$this->wingParentPayload($officeScope, $parentTierId),
                 'officeScope' => $officeScope,
             ]),
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->create([
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->create([
                 ...$payload,
                 'wingId' => $parentTierId,
                 'officeScope' => $officeScope,
             ]),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()->create([
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->create([
                 ...$payload,
                 'sectionId' => $parentTierId,
                 'officeScope' => $officeScope,
             ]),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()->create([
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->create([
                 ...$payload,
                 'section1Id' => $parentTierId,
                 'officeScope' => $officeScope,
@@ -469,15 +469,15 @@ final class HrmsOrganogramTierSync
                     'officeScope' => $scope,
                 ],
             )->id,
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->updateOrCreate(
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->updateOrCreate(
                 ['externalId' => $unit->externalId],
                 [...$payload, 'wingId' => $parentTierId, 'officeScope' => $scope],
             )->id,
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()->updateOrCreate(
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->updateOrCreate(
                 ['externalId' => $unit->externalId],
                 [...$payload, 'sectionId' => $parentTierId, 'officeScope' => $scope],
             )->id,
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()->updateOrCreate(
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->updateOrCreate(
                 ['externalId' => $unit->externalId],
                 [...$payload, 'section1Id' => $parentTierId, 'officeScope' => $scope],
             )->id,
@@ -526,9 +526,9 @@ final class HrmsOrganogramTierSync
             HrmsOrganogram::LEVEL_SUB_OFFICE => $this->parseSyntheticTierId('org-so-', $externalId)
                 ?? $this->resolveSubOfficeId('', $externalId),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->where('externalId', $externalId)->value('id'),
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->where('externalId', $externalId)->value('id'),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()->where('externalId', $externalId)->value('id'),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()->where('externalId', $externalId)->value('id'),
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->where('externalId', $externalId)->value('id'),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->where('externalId', $externalId)->value('id'),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->where('externalId', $externalId)->value('id'),
             default => null,
         };
 

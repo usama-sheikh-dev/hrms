@@ -353,7 +353,7 @@ final class HrmsOrganogram
             self::LEVEL_REGIONAL_OFFICE => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgRegionalOfficeResource::class,
             self::LEVEL_SUB_OFFICE => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubOfficeResource::class,
             self::LEVEL_WING => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource::class,
-            self::LEVEL_SECTION => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgSectionResource::class,
+            self::LEVEL_SECTION => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgDirectorResource::class,
             self::LEVEL_SUB_SECTION_1 => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource::class,
             self::LEVEL_SUB_SECTION_2 => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource::class,
             default => \App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource::class,

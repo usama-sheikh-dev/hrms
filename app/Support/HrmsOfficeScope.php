@@ -17,6 +17,11 @@ final class HrmsOfficeScope
     public const ADMIN_POOL = 'admin_pool';
 
     /**
+     * Wing create/edit UI only — expands to regional_office or sub_office on save.
+     */
+    public const REGIONAL_AND_SUB = 'regional_and_sub';
+
+    /**
      * Fallback when hrms_offices is empty / unavailable.
      *
      * @return array<int, array{id: string, name: string}>
@@ -29,6 +34,192 @@ final class HrmsOfficeScope
             ['id' => self::SUB_OFFICE, 'name' => __('Sub Office')],
             ['id' => self::ADMIN_POOL, 'name' => __('Admin Pool')],
         ];
+    }
+
+    /**
+     * Wing create/edit Office type: Head / Regional & Sub / Admin Pool.
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function wingCreateDropdownOptions(): array
+    {
+        return [
+            ['id' => self::HEAD_OFFICE, 'name' => __('Head Office')],
+            ['id' => self::REGIONAL_AND_SUB, 'name' => __('Regional & Sub Office')],
+            ['id' => self::ADMIN_POOL, 'name' => __('Admin Pool')],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function wingCreateScopeValues(): array
+    {
+        return [
+            self::HEAD_OFFICE,
+            self::REGIONAL_AND_SUB,
+            self::ADMIN_POOL,
+        ];
+    }
+
+    public static function isRegionalAndSubUi(?string $scope): bool
+    {
+        return $scope === self::REGIONAL_AND_SUB;
+    }
+
+    /**
+     * Map wing form UI office type + selected parent org-unit to a stored officeScope.
+     */
+    public static function resolveWingStoredScope(?string $uiScope, ?int $parentOrgUnitId): string
+    {
+        $uiScope = (string) ($uiScope ?? self::HEAD_OFFICE);
+
+        if ($uiScope === self::HEAD_OFFICE || $uiScope === self::ADMIN_POOL) {
+            return $uiScope;
+        }
+
+        if ($uiScope === self::REGIONAL_AND_SUB || in_array($uiScope, [self::REGIONAL_OFFICE, self::SUB_OFFICE], true)) {
+            if ($parentOrgUnitId) {
+                $parentLevel = \App\Models\HrmsOrgUnit::query()->whereKey($parentOrgUnitId)->value('level');
+                if ($parentLevel === HrmsOrganogram::LEVEL_SUB_OFFICE) {
+                    return self::SUB_OFFICE;
+                }
+                if ($parentLevel === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
+                    return self::REGIONAL_OFFICE;
+                }
+            }
+
+            return self::REGIONAL_OFFICE;
+        }
+
+        return self::HEAD_OFFICE;
+    }
+
+    /**
+     * Combined Regional / Sub Office picker for wings.
+     * Format when SO exists: "RO (Lahore) — SO (Multan)"
+     * Format when RO has no SO: "RO (Lahore)"
+     * Option ids are hrms_org_units.id values.
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function wingRegionalSubBranchOptions(): array
+    {
+        $options = [];
+
+        $regionals = \App\Models\HrmsOrgRegionalOffice::query()
+            ->active()
+            ->with(['subOffices' => fn ($q) => $q->active()->orderBy('sortOrder')->orderBy('name')])
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get();
+
+        foreach ($regionals as $ro) {
+            $roLabel = self::formatWingBranchOfficeLabel((string) $ro->name, 'RO');
+            $activeSubs = $ro->subOffices;
+
+            if ($activeSubs->isNotEmpty()) {
+                foreach ($activeSubs as $so) {
+                    $soOrgId = self::resolveOrgUnitIdForTier(
+                        HrmsOrganogram::LEVEL_SUB_OFFICE,
+                        (int) $so->id,
+                        (string) $so->name,
+                    );
+
+                    if (! $soOrgId) {
+                        continue;
+                    }
+
+                    $soLabel = self::formatWingBranchOfficeLabel((string) $so->name, 'SO');
+                    $options[] = [
+                        'id' => (string) $soOrgId,
+                        'name' => $roLabel.' — '.$soLabel,
+                    ];
+                }
+
+                continue;
+            }
+
+            $roOrgId = self::resolveOrgUnitIdForTier(
+                HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
+                (int) $ro->id,
+                (string) $ro->name,
+            );
+
+            if (! $roOrgId) {
+                continue;
+            }
+
+            $options[] = [
+                'id' => (string) $roOrgId,
+                'name' => $roLabel,
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Ensure labels look like "RO (Lahore)" / "SO (Multan)".
+     */
+    private static function formatWingBranchOfficeLabel(string $name, string $prefix): string
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return $prefix;
+        }
+
+        $upper = strtoupper($prefix);
+        // Already "RO (Lahore)" / "SO (Multan)" — keep as-is.
+        if (preg_match('/^'.preg_quote($upper, '/').'\s*\(/i', $name) === 1) {
+            return $name;
+        }
+
+        // Strip a bare "RO" / "SO" prefix then wrap.
+        $stripped = preg_replace('/^'.preg_quote($upper, '/').'\s*[-:]?\s*/i', '', $name) ?? $name;
+        $stripped = trim($stripped, " \t\n\r\0\x0B()-");
+
+        if ($stripped === '') {
+            return $upper;
+        }
+
+        // If already wrapped in parentheses only, keep inner text.
+        if (preg_match('/^\((.+)\)$/', $stripped, $m) === 1) {
+            $stripped = trim($m[1]);
+        }
+
+        return $upper.' ('.$stripped.')';
+    }
+
+    private static function resolveOrgUnitIdForTier(string $level, int $tierId, string $name): ?int
+    {
+        $orgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier($level, $tierId);
+        if ($orgUnitId) {
+            return $orgUnitId;
+        }
+
+        $fallback = \App\Models\HrmsOrgUnit::query()
+            ->where('level', $level)
+            ->where('name', $name)
+            ->value('id');
+
+        return $fallback !== null ? (int) $fallback : null;
+    }
+
+    /**
+     * UI office-type value for an existing wing row.
+     */
+    public static function wingUiScopeFromStored(?string $storedScope): string
+    {
+        if (in_array($storedScope, [self::REGIONAL_OFFICE, self::SUB_OFFICE], true)) {
+            return self::REGIONAL_AND_SUB;
+        }
+
+        if ($storedScope === self::ADMIN_POOL) {
+            return self::ADMIN_POOL;
+        }
+
+        return self::HEAD_OFFICE;
     }
 
     /**
@@ -144,7 +335,7 @@ final class HrmsOfficeScope
      */
     public static function wingScopeValues(): array
     {
-        return self::organogramScopeValues();
+        return self::wingCreateScopeValues();
     }
 
     /**
@@ -152,7 +343,7 @@ final class HrmsOfficeScope
      */
     public static function wingDropdownOptions(): array
     {
-        return self::organogramDropdownOptions();
+        return self::wingCreateDropdownOptions();
     }
 
     /**

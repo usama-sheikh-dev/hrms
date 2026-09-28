@@ -8,11 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Deputy Director (DD) — organogram tier (formerly section_1). */
-class HrmsOrgSection1 extends Model
+class HrmsOrgDirector extends Model
 {
-    /** Physical table renamed; class name kept for BC. */
-    protected $table = 'hrms_org_deputy_directors';
+    protected $table = 'hrms_org_directors';
 
     public static $snakeAttributes = false;
 
@@ -22,7 +20,7 @@ class HrmsOrgSection1 extends Model
 
     protected $fillable = [
         'externalId',
-        'sectionId',
+        'wingId',
         'code',
         'name',
         'officeScope',
@@ -34,7 +32,7 @@ class HrmsOrgSection1 extends Model
     protected function casts(): array
     {
         return [
-            'sectionId' => 'integer',
+            'wingId' => 'integer',
             'sortOrder' => 'integer',
             'isFixed' => 'boolean',
             'createdAt' => 'datetime',
@@ -42,14 +40,14 @@ class HrmsOrgSection1 extends Model
         ];
     }
 
-    public function section(): BelongsTo
+    public function wing(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection::class, 'sectionId');
+        return $this->belongsTo(HrmsOrgWing::class, 'wingId');
     }
 
-    public function section2Units(): HasMany
+    public function section1Units(): HasMany
     {
-        return $this->hasMany(HrmsOrgSection2::class, 'section1Id');
+        return $this->hasMany(HrmsOrgDeputyDirector::class, 'sectionId');
     }
 
     public function scopeActive($query)

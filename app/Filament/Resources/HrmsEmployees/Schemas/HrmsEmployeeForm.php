@@ -10,8 +10,8 @@ use App\Models\HrmsEmployeeType;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsProject;
 use App\Models\HrmsQuota;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgWing;
 use App\Models\Province;
 use App\Support\HrmsAdPortalAccess;
@@ -170,10 +170,10 @@ class HrmsEmployeeForm
                 ? HrmsOrgWing::query()->find($get('orgWingId'))?->name
                 : null,
             HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($get('orgSubSection1Id'))
-                ? HrmsOrgSection::query()->find($get('orgSectionId'))?->name
+                ? HrmsOrgDirector::query()->find($get('orgSectionId'))?->name
                 : null,
             HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => filled($get('orgSubSection2Id'))
-                ? HrmsOrgSection1::query()->find($get('orgSubSection1Id'))?->name
+                ? HrmsOrgDeputyDirector::query()->find($get('orgSubSection1Id'))?->name
                 : null,
             default => null,
         };

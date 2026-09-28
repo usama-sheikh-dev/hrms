@@ -6,7 +6,7 @@ namespace App\Filament\Resources\HrmsOrgUnits;
 
 use App\Support\HrmsOrganogram;
 
-class HrmsOrgSectionResource extends HrmsOrgUnitResource
+class HrmsOrgDirectorResource extends HrmsOrgUnitResource
 {
     public static function organogramLevel(): string
     {
