@@ -16,20 +16,32 @@ class HrmsPurgeTestOrgSectionsSeeder extends Seeder
 {
     public function run(): void
     {
-        if (! Schema::hasTable('hrms_org_sections')) {
+        $directorsTable = Schema::hasTable('hrms_org_directors')
+            ? 'hrms_org_directors'
+            : (Schema::hasTable('hrms_org_sections') ? 'hrms_org_sections' : null);
+
+        if ($directorsTable === null) {
             return;
         }
 
-        $removed = $this->purge();
+        $removed = $this->purge($directorsTable);
 
         if ($this->command) {
             $this->command->info("HrmsPurgeTestOrgSectionsSeeder: removed {$removed} test section(s).");
         }
     }
 
-    public function purge(): int
+    public function purge(?string $directorsTable = null): int
     {
-        $sectionIds = DB::table('hrms_org_sections')
+        $directorsTable ??= (Schema::hasTable('hrms_org_directors') ? 'hrms_org_directors' : 'hrms_org_sections');
+        $ddTable = Schema::hasTable('hrms_org_deputy_directors')
+            ? 'hrms_org_deputy_directors'
+            : (Schema::hasTable('hrms_org_section_1') ? 'hrms_org_section_1' : null);
+        $adTable = Schema::hasTable('hrms_org_assistant_directors')
+            ? 'hrms_org_assistant_directors'
+            : (Schema::hasTable('hrms_org_section_2') ? 'hrms_org_section_2' : null);
+
+        $sectionIds = DB::table($directorsTable)
             ->where(function ($q): void {
                 $q->where('externalId', 'like', '%test%')
                     ->orWhere('code', 'like', '%TEST%')
@@ -51,8 +63,8 @@ class HrmsPurgeTestOrgSectionsSeeder extends Seeder
         }
 
         $ddIds = [];
-        if (Schema::hasTable('hrms_org_section_1')) {
-            $ddIds = DB::table('hrms_org_section_1')
+        if ($ddTable !== null) {
+            $ddIds = DB::table($ddTable)
                 ->whereIn('sectionId', $sectionIds)
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
@@ -60,8 +72,8 @@ class HrmsPurgeTestOrgSectionsSeeder extends Seeder
         }
 
         $adIds = [];
-        if ($ddIds !== [] && Schema::hasTable('hrms_org_section_2')) {
-            $adIds = DB::table('hrms_org_section_2')
+        if ($ddIds !== [] && $adTable !== null) {
+            $adIds = DB::table($adTable)
                 ->whereIn('section1Id', $ddIds)
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
@@ -70,14 +82,14 @@ class HrmsPurgeTestOrgSectionsSeeder extends Seeder
 
         $this->nullEmployeePlacementFks($sectionIds, $ddIds, $adIds);
 
-        if ($adIds !== [] && Schema::hasTable('hrms_org_section_2')) {
-            DB::table('hrms_org_section_2')->whereIn('id', $adIds)->delete();
+        if ($adIds !== [] && $adTable !== null) {
+            DB::table($adTable)->whereIn('id', $adIds)->delete();
         }
-        if ($ddIds !== [] && Schema::hasTable('hrms_org_section_1')) {
-            DB::table('hrms_org_section_1')->whereIn('id', $ddIds)->delete();
+        if ($ddIds !== [] && $ddTable !== null) {
+            DB::table($ddTable)->whereIn('id', $ddIds)->delete();
         }
 
-        DB::table('hrms_org_sections')->whereIn('id', $sectionIds)->delete();
+        DB::table($directorsTable)->whereIn('id', $sectionIds)->delete();
 
         $this->purgeTestOrgUnits();
         $this->purgeTierMapsForDeletedTiers($sectionIds, $ddIds, $adIds);

@@ -69,6 +69,16 @@ final class HrmsRouting
 
     public const PAGE_HOUSE_BUDGET_SETTINGS_EDIT = 'house-budget-settings/{record}/edit';
 
+    public const PAGE_ORGANIZATIONAL_STRUCTURE = 'organizational-structure';
+
+    public const PAGE_ORGANIZATIONAL_STRUCTURE_REGIONAL_CREATE = 'organizational-structure/regional/create';
+
+    public const PAGE_ORGANIZATIONAL_STRUCTURE_REGIONAL_EDIT = 'organizational-structure/regional/{record}/edit';
+
+    public const PAGE_ORGANIZATIONAL_STRUCTURE_SUB_CREATE = 'organizational-structure/sub/create';
+
+    public const PAGE_ORGANIZATIONAL_STRUCTURE_SUB_EDIT = 'organizational-structure/sub/{record}/edit';
+
     /** ESS (employee self-service) portal pages. */
     public const PAGE_MY_LEAVE_REQUESTS = 'leave-requests';
 
@@ -168,6 +178,7 @@ final class HrmsRouting
                 self::PAGE_BUDGET_SETTINGS,
                 self::PAGE_MEDICAL_BUDGET_SETTINGS,
                 self::PAGE_HOUSE_BUDGET_SETTINGS,
+                self::PAGE_ORGANIZATIONAL_STRUCTURE,
                 self::RESOURCE_ATTENDANCES,
                 self::RESOURCE_LEAVE_REQUESTS,
                 self::RESOURCE_JOBS,

@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Deputy Director (DD) — organogram Section 1. */
+/** Deputy Director (DD) — organogram tier (formerly section_1). */
 class HrmsOrgSection1 extends Model
 {
-    protected $table = 'hrms_org_section_1';
+    /** Physical table renamed; class name kept for BC. */
+    protected $table = 'hrms_org_deputy_directors';
 
     public static $snakeAttributes = false;
 

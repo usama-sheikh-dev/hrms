@@ -293,8 +293,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
         $query = DB::table('hrms_org_regional_offices');
         $query->where(function ($q) use ($hints): void {
             foreach ($hints as $hint) {
-                $q->orWhere('name', 'like', '%'.$hint.'%')
-                    ->orWhere('code', 'like', '%'.$hint.'%');
+                $q->orWhere('name', 'like', '%'.$hint.'%');
             }
         });
 
@@ -309,8 +308,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
         $query = DB::table('hrms_org_sub_offices');
         $query->where(function ($q) use ($hints): void {
             foreach ($hints as $hint) {
-                $q->orWhere('name', 'like', '%'.$hint.'%')
-                    ->orWhere('code', 'like', '%'.$hint.'%');
+                $q->orWhere('name', 'like', '%'.$hint.'%');
             }
         });
 

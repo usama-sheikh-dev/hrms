@@ -551,17 +551,17 @@ trait ManagesHrmsEmployeeActionModals
             'postingForm.orgSectionId' => [
                 $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SECTION) ? 'required' : 'nullable',
                 'integer',
-                'exists:hrms_org_sections,id',
+                'exists:hrms_org_directors,id',
             ],
             'postingForm.orgSubSection1Id' => [
                 $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_1) ? 'required' : 'nullable',
                 'integer',
-                'exists:hrms_org_section_1,id',
+                'exists:hrms_org_deputy_directors,id',
             ],
             'postingForm.orgSubSection2Id' => [
                 $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_2) ? 'required' : 'nullable',
                 'integer',
-                'exists:hrms_org_section_2,id',
+                'exists:hrms_org_assistant_directors,id',
             ],
             'postingForm.dateFrom' => ['required', 'date', 'before_or_equal:today'],
             'postingForm.dateTo' => ['nullable', 'date', 'after_or_equal:postingForm.dateFrom'],

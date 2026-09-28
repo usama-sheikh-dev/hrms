@@ -47,35 +47,39 @@ final class HrmsOrganogramTierSync
 
         DB::transaction(function () use ($offices, $headId): void {
             foreach ($offices as $sort => $office) {
-                HrmsOrgRegionalOffice::query()->updateOrCreate(
-                    ['externalId' => $office['id']],
+                $name = trim((string) ($office['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+
+                $ro = HrmsOrgRegionalOffice::query()->updateOrCreate(
                     [
-                        'headId' => $headId,
-                        'code' => $office['code'],
-                        'name' => $office['name'],
+                        'headId' => (int) $headId,
+                        'name' => $name,
+                    ],
+                    [
                         'sortOrder' => $sort,
                         'isFixed' => false,
                         'status' => 'active',
                     ],
                 );
 
-                $roId = HrmsOrgRegionalOffice::query()
-                    ->where('externalId', $office['id'])
-                    ->value('id');
-
                 $sub = $office['subOffice'] ?? null;
-                if ($roId && is_array($sub)) {
-                    HrmsOrgSubOffice::query()->updateOrCreate(
-                        ['externalId' => $sub['id']],
-                        [
-                            'regionalOfficeId' => $roId,
-                            'code' => $sub['code'],
-                            'name' => $sub['name'],
-                            'sortOrder' => 0,
-                            'isFixed' => false,
-                            'status' => 'active',
-                        ],
-                    );
+                if (is_array($sub)) {
+                    $subName = trim((string) ($sub['name'] ?? ''));
+                    if ($subName !== '') {
+                        HrmsOrgSubOffice::query()->updateOrCreate(
+                            [
+                                'regionalOfficeId' => $ro->id,
+                                'name' => $subName,
+                            ],
+                            [
+                                'sortOrder' => 0,
+                                'isFixed' => false,
+                                'status' => 'active',
+                            ],
+                        );
+                    }
                 }
             }
 
@@ -86,22 +90,19 @@ final class HrmsOrganogramTierSync
     /**
      * Upsert regional / sub office wing trees (does not modify HQ head_office wings).
      *
-     * @param  list<array{parentExternalId: string, officeScope: string, wings: list<array<string, mixed>>}>  $branches
+     * @param  list<array{parentExternalId?: string, parentName?: string, officeScope: string, wings: list<array<string, mixed>>}>  $branches
      */
     public function upsertRegionalBranches(array $branches): void
     {
         DB::transaction(function () use ($branches): void {
             foreach ($branches as $branch) {
                 $scope = (string) $branch['officeScope'];
-                $parentExternalId = (string) $branch['parentExternalId'];
+                $parentName = trim((string) ($branch['parentName'] ?? ''));
+                $parentExternalId = (string) ($branch['parentExternalId'] ?? '');
 
                 $parentTierId = match ($scope) {
-                    HrmsOfficeScope::REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()
-                        ->where('externalId', $parentExternalId)
-                        ->value('id'),
-                    HrmsOfficeScope::SUB_OFFICE => HrmsOrgSubOffice::query()
-                        ->where('externalId', $parentExternalId)
-                        ->value('id'),
+                    HrmsOfficeScope::REGIONAL_OFFICE => $this->resolveRegionalOfficeId($parentName, $parentExternalId),
+                    HrmsOfficeScope::SUB_OFFICE => $this->resolveSubOfficeId($parentName, $parentExternalId),
                     default => null,
                 };
 
@@ -168,12 +169,26 @@ final class HrmsOrganogramTierSync
                 $payload,
             ),
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->updateOrCreate(
-                ['externalId' => $node['id']],
-                [...$payload, 'headId' => $parentTierId],
+                [
+                    'headId' => $parentTierId,
+                    'name' => $node['name'],
+                ],
+                [
+                    'sortOrder' => $sort,
+                    'isFixed' => false,
+                    'status' => 'active',
+                ],
             ),
             HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->updateOrCreate(
-                ['externalId' => $node['id']],
-                [...$payload, 'regionalOfficeId' => $parentTierId],
+                [
+                    'regionalOfficeId' => $parentTierId,
+                    'name' => $node['name'],
+                ],
+                [
+                    'sortOrder' => $sort,
+                    'isFixed' => false,
+                    'status' => 'active',
+                ],
             ),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->updateOrCreate(
                 ['externalId' => $node['id']],
@@ -198,7 +213,7 @@ final class HrmsOrganogramTierSync
             default => null,
         };
 
-        $tierId = $this->tierIdForExternalId($level, (string) $node['id']);
+        $tierId = $this->tierIdForNode($level, (string) ($node['id'] ?? ''), (string) ($node['name'] ?? ''), $parentTierId);
 
         foreach ($node['children'] ?? [] as $i => $child) {
             $childScope = $child['officeScope'] ?? ($level === HrmsOrganogram::LEVEL_WING ? $officeScope : $parentScope);
@@ -243,8 +258,8 @@ final class HrmsOrganogramTierSync
                 foreach ($head->regionalOffices()->orderBy('sortOrder')->orderBy('id')->get() as $ro) {
                     $roOrgId = $this->createUnifiedUnit(
                         HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
-                        $ro->externalId,
-                        $ro->code,
+                        $this->syntheticExternalId(HrmsOrganogram::LEVEL_REGIONAL_OFFICE, (int) $ro->id),
+                        $this->syntheticCode(HrmsOrganogram::LEVEL_REGIONAL_OFFICE, (int) $ro->id),
                         $ro->name,
                         $headOrgId,
                         null,
@@ -257,8 +272,8 @@ final class HrmsOrganogramTierSync
                     foreach ($ro->subOffices()->orderBy('sortOrder')->orderBy('id')->get() as $so) {
                         $soOrgId = $this->createUnifiedUnit(
                             HrmsOrganogram::LEVEL_SUB_OFFICE,
-                            $so->externalId,
-                            $so->code,
+                            $this->syntheticExternalId(HrmsOrganogram::LEVEL_SUB_OFFICE, (int) $so->id),
+                            $this->syntheticCode(HrmsOrganogram::LEVEL_SUB_OFFICE, (int) $so->id),
                             $so->name,
                             $roOrgId,
                             null,
@@ -377,12 +392,18 @@ final class HrmsOrganogramTierSync
         match ($level) {
             HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->create($payload),
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->create([
-                ...$payload,
                 'headId' => $parentTierId,
+                'name' => $node['name'],
+                'sortOrder' => $sort,
+                'isFixed' => false,
+                'status' => 'active',
             ]),
             HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->create([
-                ...$payload,
                 'regionalOfficeId' => $parentTierId,
+                'name' => $node['name'],
+                'sortOrder' => $sort,
+                'isFixed' => false,
+                'status' => 'active',
             ]),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->create([
                 ...$payload,
@@ -407,7 +428,7 @@ final class HrmsOrganogramTierSync
             default => null,
         };
 
-        $tierId = $this->tierIdForExternalId($level, (string) $node['id']);
+        $tierId = $this->tierIdForNode($level, (string) ($node['id'] ?? ''), (string) ($node['name'] ?? ''), $parentTierId);
 
         foreach ($node['children'] ?? [] as $i => $child) {
             $childScope = $child['officeScope'] ?? ($level === HrmsOrganogram::LEVEL_WING ? $officeScope : $parentScope);
@@ -434,12 +455,26 @@ final class HrmsOrganogramTierSync
 
         return match ($unit->level) {
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->updateOrCreate(
-                ['externalId' => $unit->externalId],
-                [...$payload, 'headId' => $parentTierId ?? HrmsOrganogram::headUnitId()],
+                [
+                    'headId' => $parentTierId ?? HrmsOrganogram::headUnitId(),
+                    'name' => $unit->name,
+                ],
+                [
+                    'sortOrder' => $unit->sortOrder,
+                    'isFixed' => (bool) $unit->isFixed,
+                    'status' => $unit->status,
+                ],
             )->id,
             HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->updateOrCreate(
-                ['externalId' => $unit->externalId],
-                [...$payload, 'regionalOfficeId' => $parentTierId],
+                [
+                    'regionalOfficeId' => $parentTierId,
+                    'name' => $unit->name,
+                ],
+                [
+                    'sortOrder' => $unit->sortOrder,
+                    'isFixed' => (bool) $unit->isFixed,
+                    'status' => $unit->status,
+                ],
             )->id,
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->updateOrCreate(
                 ['externalId' => $unit->externalId],
@@ -501,8 +536,10 @@ final class HrmsOrganogramTierSync
     {
         $id = match ($level) {
             HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->where('externalId', $externalId)->value('id'),
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->where('externalId', $externalId)->value('id'),
-            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->where('externalId', $externalId)->value('id'),
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => $this->parseSyntheticTierId('org-ro-', $externalId)
+                ?? $this->resolveRegionalOfficeId('', $externalId),
+            HrmsOrganogram::LEVEL_SUB_OFFICE => $this->parseSyntheticTierId('org-so-', $externalId)
+                ?? $this->resolveSubOfficeId('', $externalId),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->where('externalId', $externalId)->value('id'),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->where('externalId', $externalId)->value('id'),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()->where('externalId', $externalId)->value('id'),
@@ -511,6 +548,133 @@ final class HrmsOrganogramTierSync
         };
 
         return $id !== null ? (int) $id : null;
+    }
+
+    private function tierIdForNode(string $level, string $externalId, string $name, ?int $parentTierId): ?int
+    {
+        if (in_array($level, [HrmsOrganogram::LEVEL_REGIONAL_OFFICE, HrmsOrganogram::LEVEL_SUB_OFFICE], true)) {
+            $byName = match ($level) {
+                HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()
+                    ->when($parentTierId, fn ($q) => $q->where('headId', $parentTierId))
+                    ->where('name', $name)
+                    ->value('id'),
+                HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()
+                    ->when($parentTierId, fn ($q) => $q->where('regionalOfficeId', $parentTierId))
+                    ->where('name', $name)
+                    ->value('id'),
+                default => null,
+            };
+
+            return $byName !== null ? (int) $byName : null;
+        }
+
+        return $this->tierIdForExternalId($level, $externalId);
+    }
+
+    private function syntheticExternalId(string $level, int $id): string
+    {
+        return match ($level) {
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'org-ro-'.$id,
+            HrmsOrganogram::LEVEL_SUB_OFFICE => 'org-so-'.$id,
+            default => 'org-node-'.$id,
+        };
+    }
+
+    private function syntheticCode(string $level, int $id): string
+    {
+        return match ($level) {
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'RO-'.$id,
+            HrmsOrganogram::LEVEL_SUB_OFFICE => 'SO-'.$id,
+            default => 'ORG-'.$id,
+        };
+    }
+
+    private function parseSyntheticTierId(string $prefix, string $externalId): ?int
+    {
+        if (! str_starts_with($externalId, $prefix)) {
+            return null;
+        }
+
+        $suffix = substr($externalId, strlen($prefix));
+        if ($suffix === '' || ! ctype_digit($suffix)) {
+            return null;
+        }
+
+        return (int) $suffix;
+    }
+
+    private function resolveRegionalOfficeId(string $name, string $legacyExternalId = ''): ?int
+    {
+        if ($name !== '') {
+            $id = HrmsOrgRegionalOffice::query()->where('name', $name)->value('id');
+            if ($id) {
+                return (int) $id;
+            }
+        }
+
+        $mappedName = $this->legacyRegionalName($legacyExternalId);
+        if ($mappedName !== null) {
+            $id = HrmsOrgRegionalOffice::query()->where('name', $mappedName)->value('id');
+            if ($id) {
+                return (int) $id;
+            }
+        }
+
+        $synthetic = $this->parseSyntheticTierId('org-ro-', $legacyExternalId);
+        if ($synthetic && HrmsOrgRegionalOffice::query()->whereKey($synthetic)->exists()) {
+            return $synthetic;
+        }
+
+        return null;
+    }
+
+    private function resolveSubOfficeId(string $name, string $legacyExternalId = ''): ?int
+    {
+        if ($name !== '') {
+            $id = HrmsOrgSubOffice::query()->where('name', $name)->value('id');
+            if ($id) {
+                return (int) $id;
+            }
+        }
+
+        $mappedName = $this->legacySubOfficeName($legacyExternalId);
+        if ($mappedName !== null) {
+            $id = HrmsOrgSubOffice::query()->where('name', $mappedName)->value('id');
+            if ($id) {
+                return (int) $id;
+            }
+        }
+
+        $synthetic = $this->parseSyntheticTierId('org-so-', $legacyExternalId);
+        if ($synthetic && HrmsOrgSubOffice::query()->whereKey($synthetic)->exists()) {
+            return $synthetic;
+        }
+
+        return null;
+    }
+
+    private function legacyRegionalName(string $externalId): ?string
+    {
+        return match ($externalId) {
+            'org-ro-ict' => 'RO (ICT)',
+            'org-ro-karachi' => 'RO (Karachi)',
+            'org-ro-lahore' => 'RO (Lahore)',
+            'org-ro-peshawar' => 'RO (Peshawar)',
+            'org-ro-quetta' => 'RO (Quetta)',
+            default => null,
+        };
+    }
+
+    private function legacySubOfficeName(string $externalId): ?string
+    {
+        return match ($externalId) {
+            'org-so-gb-ajk' => 'SO (GB & AJK)',
+            'org-so-larkana' => 'SO (Larkana)',
+            'org-so-multan' => 'SO (Multan)',
+            'org-so-fata' => 'SO (FATA)',
+            'org-so-gawadar' => 'SO (Gawadar)',
+            default => null,
+        };
     }
 
     private function createUnifiedUnit(

@@ -67,6 +67,14 @@ final class HrmsSettingsNav
                 'icon' => 'house_budget_settings',
                 'kind' => 'page',
             ],
+            [
+                'key' => 'organizational_structure',
+                'label' => 'Organizational Structure',
+                'slug' => HrmsRouting::PAGE_ORGANIZATIONAL_STRUCTURE,
+                'permission' => 'HRMS_ORGANIZATIONAL_STRUCTURE',
+                'icon' => 'organizational_structure',
+                'kind' => 'page',
+            ],
         ];
     }
 

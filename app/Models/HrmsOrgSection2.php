@@ -7,10 +7,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Assistant Director (AD) — organogram Section 2. */
+/** Assistant Director (AD) — organogram tier (formerly section_2). */
 class HrmsOrgSection2 extends Model
 {
-    protected $table = 'hrms_org_section_2';
+    /** Physical table renamed; class name kept for BC. */
+    protected $table = 'hrms_org_assistant_directors';
 
     public static $snakeAttributes = false;
 

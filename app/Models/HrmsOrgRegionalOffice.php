@@ -19,9 +19,7 @@ class HrmsOrgRegionalOffice extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
-        'externalId',
         'headId',
-        'code',
         'name',
         'sortOrder',
         'isFixed',

@@ -670,9 +670,9 @@ final class HrmsOrganogram
             self::LEVEL_REGIONAL_OFFICE => 'hrms_org_regional_offices',
             self::LEVEL_SUB_OFFICE => 'hrms_org_sub_offices',
             self::LEVEL_WING => 'hrms_org_wings',
-            self::LEVEL_SECTION => 'hrms_org_sections',
-            self::LEVEL_SUB_SECTION_1 => 'hrms_org_section_1',
-            self::LEVEL_SUB_SECTION_2 => 'hrms_org_section_2',
+            self::LEVEL_SECTION => 'hrms_org_directors',
+            self::LEVEL_SUB_SECTION_1 => 'hrms_org_deputy_directors',
+            self::LEVEL_SUB_SECTION_2 => 'hrms_org_assistant_directors',
             default => null,
         };
     }

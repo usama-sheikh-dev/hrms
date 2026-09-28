@@ -20,9 +20,9 @@ final class HrmsDesignationOrgForeignKeys
     public const COLUMN_TABLES = [
         'orgHeadId' => 'hrms_org_heads',
         'orgWingId' => 'hrms_org_wings',
-        'orgSectionId' => 'hrms_org_sections',
-        'orgSubSection1Id' => 'hrms_org_section_1',
-        'orgSubSection2Id' => 'hrms_org_section_2',
+        'orgSectionId' => 'hrms_org_directors',
+        'orgSubSection1Id' => 'hrms_org_deputy_directors',
+        'orgSubSection2Id' => 'hrms_org_assistant_directors',
     ];
 
     /**

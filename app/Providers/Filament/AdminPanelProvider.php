@@ -7,6 +7,11 @@ use App\Filament\Auth\Http\Responses\PasswordResetResponse as CustomPasswordRese
 use App\Filament\Auth\Pages\Login as CustomLogin;
 use App\Filament\Auth\Pages\RequestPasswordReset as CustomRequestPasswordReset;
 use App\Filament\Auth\Pages\ResetPassword as CustomResetPassword;
+use App\Filament\Pages\HrmsOrganizationalStructure;
+use App\Filament\Pages\HrmsOrganizationalStructureRegionalCreate;
+use App\Filament\Pages\HrmsOrganizationalStructureRegionalEdit;
+use App\Filament\Pages\HrmsOrganizationalStructureSubCreate;
+use App\Filament\Pages\HrmsOrganizationalStructureSubEdit;
 use App\Filament\Pages\HrmsReports;
 use App\Filament\Pages\HrmsHouseBudgetSettings;
 use App\Filament\Pages\HrmsHouseBudgetSettingsCreate;
@@ -121,6 +126,11 @@ class AdminPanelProvider extends PanelProvider
                 HrmsMedicalBudgetSettings::class,
                 HrmsMedicalBudgetSettingsCreate::class,
                 HrmsMedicalBudgetSettingsEdit::class,
+                HrmsOrganizationalStructure::class,
+                HrmsOrganizationalStructureRegionalCreate::class,
+                HrmsOrganizationalStructureRegionalEdit::class,
+                HrmsOrganizationalStructureSubCreate::class,
+                HrmsOrganizationalStructureSubEdit::class,
                 MyHrmsLeave::class,
                 MyHrmsAttendance::class,
                 MyHrmsKnowledgeHub::class,

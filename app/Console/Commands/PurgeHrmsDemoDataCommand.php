@@ -549,8 +549,8 @@ class PurgeHrmsDemoDataCommand extends Command
             if (Schema::hasColumn('hrms_employees', 'orgWingId')) {
                 $inUse = DB::table('hrms_employees')->where('orgWingId', $wingId)->exists();
             }
-            if (! $inUse && Schema::hasTable('hrms_org_sections') && Schema::hasColumn('hrms_org_sections', 'wingId')) {
-                $inUse = DB::table('hrms_org_sections')->where('wingId', $wingId)->exists();
+            if (! $inUse && Schema::hasTable('hrms_org_directors') && Schema::hasColumn('hrms_org_directors', 'wingId')) {
+                $inUse = DB::table('hrms_org_directors')->where('wingId', $wingId)->exists();
             }
             if ($inUse) {
                 continue;

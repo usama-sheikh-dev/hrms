@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsOrgSection extends Model
 {
-    protected $table = 'hrms_org_sections';
+    /** Physical table renamed to directors; class name kept for BC. */
+    protected $table = 'hrms_org_directors';
 
     public static $snakeAttributes = false;
 
