@@ -26,6 +26,8 @@ class HrmsReportAttendance extends Page
 
     public const TAB_MONTHLY = self::ATTENDANCE_TAB_MONTHLY;
 
+    public const TAB_EMPLOYEE_WISE = self::ATTENDANCE_TAB_EMPLOYEE_WISE;
+
     protected static ?string $title = 'Attendance Reports';
 
     protected static bool $shouldRegisterNavigation = false;
@@ -45,7 +47,7 @@ class HrmsReportAttendance extends Page
     public function mount(): void
     {
         $tab = request()->query('tab');
-        if (is_string($tab) && in_array($tab, [self::TAB_DAILY, self::TAB_MONTHLY], true)) {
+        if (is_string($tab) && in_array($tab, $this->attendanceReportTabIds(), true)) {
             $this->setActiveTab($tab);
         } else {
             $this->applyAttendanceReportTabDefaults();
@@ -54,9 +56,11 @@ class HrmsReportAttendance extends Page
 
     public function getListBoxTitle(): string
     {
-        return $this->attendanceViewTab === self::TAB_DAILY
-            ? __('Daily Attendance')
-            : __('Monthly Attendance');
+        return match ($this->attendanceViewTab) {
+            self::TAB_DAILY => __('Daily Attendance'),
+            self::TAB_EMPLOYEE_WISE => __('Employee Wise Attendance'),
+            default => __('Monthly Attendance'),
+        };
     }
 
     public function resetFilters(): void
@@ -68,14 +72,14 @@ class HrmsReportAttendance extends Page
 
     public function updatedDateFrom(): void
     {
-        if ($this->attendanceViewTab === self::TAB_MONTHLY) {
+        if (in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)) {
             $this->updatedAttendanceDateFrom();
         }
     }
 
     public function updatedDateTo(): void
     {
-        if ($this->attendanceViewTab === self::TAB_MONTHLY) {
+        if (in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)) {
             $this->updatedAttendanceDateTo();
         }
     }
@@ -96,7 +100,7 @@ class HrmsReportAttendance extends Page
             'listBoxTitle' => $this->getListBoxTitle(),
             'statusOptions' => $this->dailyAttendanceStatusFilterOptionsForList(),
             'showFiltersReset' => $this->hasAttendanceReportFiltersActive(),
-            'reportPeriod' => $this->attendanceViewTab === self::TAB_MONTHLY
+            'reportPeriod' => in_array($this->attendanceViewTab, [self::TAB_MONTHLY, self::TAB_EMPLOYEE_WISE], true)
                 ? $this->resolvedMonthlyReportPeriod()
                 : null,
         ];

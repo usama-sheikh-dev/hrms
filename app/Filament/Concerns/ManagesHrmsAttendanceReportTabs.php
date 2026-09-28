@@ -25,6 +25,8 @@ trait ManagesHrmsAttendanceReportTabs
 
     public const ATTENDANCE_TAB_MONTHLY = HrmsAttendanceTabs::MONTHLY;
 
+    public const ATTENDANCE_TAB_EMPLOYEE_WISE = HrmsAttendanceTabs::EMPLOYEE_WISE;
+
     /** Daily tab: single day (Y-m-d). */
     public string $reportDay = '';
 
@@ -45,6 +47,7 @@ trait ManagesHrmsAttendanceReportTabs
         return [
             self::ATTENDANCE_TAB_DAILY,
             self::ATTENDANCE_TAB_MONTHLY,
+            self::ATTENDANCE_TAB_EMPLOYEE_WISE,
         ];
     }
 
@@ -120,15 +123,67 @@ trait ManagesHrmsAttendanceReportTabs
     }
 
     /**
-     * @return array{workingDays: int, presentDays: int, onLeaveDays: int, absentDays: int}
+     * @return array{workingDays: int, presentDays: int, onLeaveDays: int, absentDays: int, attendancePercent: float}
      */
-    public function summarizeEmployeeAttendance(HrmsEmployee $employee, int $workingDays): array
+    public function summarizeEmployeeAttendance(HrmsEmployee $employee, int $workingDays = 0): array
     {
         return app(HrmsAttendanceReportService::class)->summarizeEmployee(
-            $workingDays,
+            (int) ($employee->totalDaysCount ?? $workingDays),
             (int) ($employee->presentDaysCount ?? 0),
+            (int) ($employee->absentDaysCount ?? 0),
             (int) ($employee->onLeaveDaysCount ?? 0),
         );
+    }
+
+    /**
+     * Prefill calendar month + From/To for the current month (capped at today).
+     */
+    protected function applyCurrentMonthPeriodDefaults(): void
+    {
+        $today = now()->copy();
+        $this->calendarMonth = $today->format('Y-m');
+        $this->dateFrom = $today->copy()->startOfMonth()->format('d-m-Y');
+        $monthEnd = $today->copy()->endOfMonth();
+        $this->dateTo = $monthEnd->gt($today) ? $today->format('d-m-Y') : $monthEnd->format('d-m-Y');
+    }
+
+    /**
+     * Unique employees who have stored attendance rows (any status).
+     * Optional month/date filters narrow which DB rows are counted.
+     *
+     * @return LengthAwarePaginator<int, HrmsEmployee>
+     */
+    public function getEmployeeWiseRecords(): LengthAwarePaginator
+    {
+        $dateFrom = null;
+        $dateTo = null;
+        if ($this->hasMonthlyPeriodSelected()) {
+            $period = $this->resolvedMonthlyReportPeriod();
+            $dateFrom = $period['effectiveFrom'];
+            $dateTo = $period['effectiveTo'];
+        }
+
+        $query = app(HrmsAttendanceReportService::class)
+            ->employeeSummaryQuery($dateFrom, $dateTo)
+            ->with([
+                'designation:id,name',
+                'orgWing:id,name',
+            ]);
+
+        $this->applyEmployeeSummaryFilters($query, (string) ($dateFrom ?? ''), (string) ($dateTo ?? ''));
+        $this->applyEmployeeSummarySort($query, 0);
+
+        /** @var LengthAwarePaginator<int, HrmsEmployee> $paginator */
+        $paginator = $query->paginate($this->tableRecordsPerPage, ['*'], 'page', $this->page);
+
+        return $paginator->through(function (HrmsEmployee $employee): HrmsEmployee {
+            $employee->setAttribute(
+                'attendanceSummary',
+                $this->summarizeEmployeeAttendance($employee),
+            );
+
+            return $employee;
+        });
     }
 
     /**
@@ -564,6 +619,7 @@ trait ManagesHrmsAttendanceReportTabs
         return match ($this->attendanceViewTab) {
             self::ATTENDANCE_TAB_DAILY => $this->hasDailyFiltersActive(),
             self::ATTENDANCE_TAB_MONTHLY => $this->hasMonthlyFiltersActive(),
+            self::ATTENDANCE_TAB_EMPLOYEE_WISE => $this->hasEmployeeWiseFiltersActive(),
             default => false,
         };
     }
@@ -583,6 +639,12 @@ trait ManagesHrmsAttendanceReportTabs
             || filled($this->dateTo)
             || filled($this->statusFilter)
             || filled($this->tableSearch)
+            || filled($this->sortColumn);
+    }
+
+    protected function hasEmployeeWiseFiltersActive(): bool
+    {
+        return filled($this->tableSearch)
             || filled($this->sortColumn);
     }
 
@@ -609,6 +671,11 @@ trait ManagesHrmsAttendanceReportTabs
             $this->reportDay = '';
         } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_MONTHLY) {
             // Monthly From / To / Month start empty — no auto-selected dates.
+            $this->calendarMonth = '';
+            $this->dateFrom = '';
+            $this->dateTo = '';
+        } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_EMPLOYEE_WISE) {
+            // Same as Monthly: no auto period — list anyone with stored attendance rows.
             $this->calendarMonth = '';
             $this->dateFrom = '';
             $this->dateTo = '';
@@ -741,7 +808,13 @@ trait ManagesHrmsAttendanceReportTabs
             $query->where(function (Builder $q) use ($search): void {
                 $q->where('fullName', 'LIKE', $search)
                     ->orWhere('employeeCode', 'LIKE', $search)
-                    ->orWhere('email', 'LIKE', $search);
+                    ->orWhere('email', 'LIKE', $search)
+                    ->orWhereHas('designation', function (Builder $designationQuery) use ($search): void {
+                        $designationQuery->where('name', 'LIKE', $search);
+                    })
+                    ->orWhereHas('orgWing', function (Builder $wingQuery) use ($search): void {
+                        $wingQuery->where('name', 'LIKE', $search);
+                    });
             });
         }
 
@@ -761,8 +834,10 @@ trait ManagesHrmsAttendanceReportTabs
         } elseif ($this->sortColumn === 'presentDays') {
             $query->orderBy('presentDaysCount', $dir);
         } elseif ($this->sortColumn === 'absentDays') {
+            $query->orderBy('absentDaysCount', $dir);
+        } elseif ($this->sortColumn === 'attendancePercent') {
             $query->orderByRaw(
-                '('.$workingDays.' - COALESCE(presentDaysCount, 0) - COALESCE(onLeaveDaysCount, 0)) '.$dir
+                '(CASE WHEN COALESCE(totalDaysCount, 0) = 0 THEN 0 ELSE (COALESCE(presentDaysCount, 0) * 100.0 / totalDaysCount) END) '.$dir
             );
         } else {
             $query->orderBy($table.'.fullName');

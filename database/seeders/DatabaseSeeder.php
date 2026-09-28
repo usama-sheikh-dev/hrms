@@ -45,7 +45,6 @@ class DatabaseSeeder extends Seeder
             HrmsStandardizeCodesSeeder::class,
 
             // One ESS Employee login (employee / 11223344) with attendance, leave, and knowledge data.
-            HrmsEssEmployeeDemoSeeder::class,
         ]);
     }
 

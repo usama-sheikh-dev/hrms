@@ -136,7 +136,7 @@
             >
                 <i class="ri-folder-download-line me-1" wire:loading.remove wire:target="applyFilters"></i>
                 <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="applyFilters"></i>
-                {{ __('Exports') }}
+                {{ __('Generate sheet') }}
             </button>
         </div>
     </div>

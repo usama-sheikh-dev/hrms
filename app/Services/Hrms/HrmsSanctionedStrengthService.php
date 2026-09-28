@@ -7,7 +7,9 @@ namespace App\Services\Hrms;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsPost;
 use App\Support\HrmsEmployeeTypeCatalog;
+use App\Support\HrmsOfficeScope;
 use App\Support\HrmsSanctionedStrengthDataCheck;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -204,20 +206,31 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
-     * Load all cadre SS-NNN-* posts once (excludes Naib Qasid SS-NQ-*).
+     * Load cadre SS-NNN-* posts (excludes Naib Qasid SS-NQ-*), optionally scoped by office location.
      *
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
      * @return array<int, list<object>>
      */
-    private static function loadCadrePostsBySerial(): array
+    private static function loadCadrePostsBySerial(?array $location = null): array
     {
         if (! self::tableExists('hrms_posts')) {
             return [];
         }
 
-        $posts = HrmsPost::query()
+        $columns = ['id', 'quotaType', 'designationId', 'postCode', 'payScaleGrade'];
+        foreach (['orgHeadId', 'orgRegionalOfficeId', 'orgSubOfficeId', 'centreId'] as $col) {
+            if (self::columnExists('hrms_posts', $col)) {
+                $columns[] = $col;
+            }
+        }
+
+        $query = HrmsPost::query()
             ->where('postCode', 'like', 'SS-%')
-            ->where('postCode', 'not like', 'SS-NQ-%')
-            ->get(['id', 'quotaType', 'designationId', 'postCode', 'payScaleGrade']);
+            ->where('postCode', 'not like', 'SS-NQ-%');
+
+        self::applyPostLocationFilter($query, $location);
+
+        $posts = $query->get($columns);
 
         $bySerial = [];
         foreach ($posts as $post) {
@@ -231,12 +244,137 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Models\HrmsPost>|\Illuminate\Database\Eloquent\Builder  $query
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
+     */
+    private static function applyPostLocationFilter($query, ?array $location): void
+    {
+        if ($location === null || self::locationFiltersEmpty($location)) {
+            return;
+        }
+
+        if (! self::columnExists('hrms_posts', 'orgRegionalOfficeId')
+            || ! self::columnExists('hrms_posts', 'orgSubOfficeId')
+        ) {
+            return;
+        }
+
+        $officeType = trim((string) ($location['officeType'] ?? ''));
+        $roId = filled($location['orgRegionalOfficeId'] ?? null) ? (int) $location['orgRegionalOfficeId'] : null;
+        $soId = filled($location['orgSubOfficeId'] ?? null) ? (int) $location['orgSubOfficeId'] : null;
+
+        if ($officeType === HrmsOfficeScope::HEAD_OFFICE) {
+            $query->whereNull('orgRegionalOfficeId')->whereNull('orgSubOfficeId');
+
+            return;
+        }
+
+        if ($officeType === HrmsOfficeScope::REGIONAL_OFFICE) {
+            $query->whereNotNull('orgRegionalOfficeId')->whereNull('orgSubOfficeId');
+            if ($roId !== null && $roId > 0) {
+                $query->where('orgRegionalOfficeId', $roId);
+            }
+
+            return;
+        }
+
+        if ($officeType === HrmsOfficeScope::SUB_OFFICE) {
+            $query->whereNotNull('orgSubOfficeId');
+            if ($soId !== null && $soId > 0) {
+                $query->where('orgSubOfficeId', $soId);
+            } elseif ($roId !== null && $roId > 0) {
+                $query->where('orgRegionalOfficeId', $roId);
+            }
+
+            return;
+        }
+
+        if ($soId !== null && $soId > 0) {
+            $query->where('orgSubOfficeId', $soId);
+
+            return;
+        }
+
+        if ($roId !== null && $roId > 0) {
+            $query->where('orgRegionalOfficeId', $roId)->whereNull('orgSubOfficeId');
+        }
+    }
+
+    /**
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}  $location
+     */
+    private static function locationFiltersEmpty(array $location): bool
+    {
+        return trim((string) ($location['officeType'] ?? '')) === ''
+            && ! filled($location['orgRegionalOfficeId'] ?? null)
+            && ! filled($location['orgSubOfficeId'] ?? null);
+    }
+
+    /**
+     * @param  QueryBuilder  $query
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
+     */
+    private static function applyEmployeeLocationFilter(QueryBuilder $query, ?array $location): void
+    {
+        if ($location === null || self::locationFiltersEmpty($location)) {
+            return;
+        }
+
+        if (! self::columnExists('hrms_employees', 'orgRegionalOfficeId')
+            || ! self::columnExists('hrms_employees', 'orgSubOfficeId')
+        ) {
+            return;
+        }
+
+        $officeType = trim((string) ($location['officeType'] ?? ''));
+        $roId = filled($location['orgRegionalOfficeId'] ?? null) ? (int) $location['orgRegionalOfficeId'] : null;
+        $soId = filled($location['orgSubOfficeId'] ?? null) ? (int) $location['orgSubOfficeId'] : null;
+
+        if ($officeType === HrmsOfficeScope::HEAD_OFFICE) {
+            $query->whereNull('e.orgRegionalOfficeId')->whereNull('e.orgSubOfficeId');
+
+            return;
+        }
+
+        if ($officeType === HrmsOfficeScope::REGIONAL_OFFICE) {
+            $query->whereNotNull('e.orgRegionalOfficeId')->whereNull('e.orgSubOfficeId');
+            if ($roId !== null && $roId > 0) {
+                $query->where('e.orgRegionalOfficeId', $roId);
+            }
+
+            return;
+        }
+
+        if ($officeType === HrmsOfficeScope::SUB_OFFICE) {
+            $query->whereNotNull('e.orgSubOfficeId');
+            if ($soId !== null && $soId > 0) {
+                $query->where('e.orgSubOfficeId', $soId);
+            } elseif ($roId !== null && $roId > 0) {
+                $query->where('e.orgRegionalOfficeId', $roId);
+            }
+
+            return;
+        }
+
+        if ($soId !== null && $soId > 0) {
+            $query->where('e.orgSubOfficeId', $soId);
+
+            return;
+        }
+
+        if ($roId !== null && $roId > 0) {
+            $query->where('e.orgRegionalOfficeId', $roId)->whereNull('e.orgSubOfficeId');
+        }
+    }
+
+    /**
      * SQL-aggregated active headcounts for cadre matching (avoids loading every employee).
      *
      * Buckets mirror the previous per-employee OR match:
      * designationId in post designations OR designation name equals post name
      * (name-only rows exclude designationIds already counted).
      *
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
      * @return array{
      *     hasTypes: bool,
      *     hasDesignations: bool,
@@ -247,7 +385,7 @@ final class HrmsSanctionedStrengthService
      *     nameRows: list<array{designationId: int, name: string, regular: int, deputation: int}>
      * }
      */
-    private static function preloadActiveEmployeeCountBuckets(): array
+    private static function preloadActiveEmployeeCountBuckets(?array $location = null): array
     {
         $empty = [
             'hasTypes' => false,
@@ -270,6 +408,8 @@ final class HrmsSanctionedStrengthService
         $query = DB::table('hrms_employees as e')
             ->where('e.isActive', true)
             ->where('e.status', 'active');
+
+        self::applyEmployeeLocationFilter($query, $location);
 
         $select = ['e.designationId'];
         $groupBy = ['e.designationId'];
@@ -844,7 +984,14 @@ final class HrmsSanctionedStrengthService
     public static function detailDataset(array $filters = []): array
     {
         $dataset = self::dataset();
-        $enriched = self::enrichedDataRows();
+        $location = [
+            'officeType' => $filters['officeType'] ?? null,
+            'orgRegionalOfficeId' => $filters['orgRegionalOfficeId'] ?? null,
+            'orgSubOfficeId' => $filters['orgSubOfficeId'] ?? null,
+        ];
+        $enriched = self::enrichedDataRows(
+            self::locationFiltersEmpty($location) ? null : $location
+        );
 
         $search = trim((string) ($filters['search'] ?? ''));
         $donors = array_values(array_filter(array_map('strval', $filters['donors'] ?? [])));
@@ -953,10 +1100,15 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
      * @return list<array<string, mixed>>
      */
-    private static function enrichedDataRows(): array
+    private static function enrichedDataRows(?array $location = null): array
     {
+        if ($location !== null && ! self::locationFiltersEmpty($location)) {
+            return self::enrichedDataRowsForLocation($location);
+        }
+
         $dataset = self::dataset();
         $dataRows = array_values(array_filter(
             $dataset['rows'] ?? [],
@@ -978,5 +1130,62 @@ final class HrmsSanctionedStrengthService
                 'fillRate' => $sanctioned > 0 ? round(($filled / $sanctioned) * 100, 1) : 0.0,
             ]);
         }, $dataRows);
+    }
+
+    /**
+     * Rebuild cadre rows for a geographic scope (office type / RO / Sub Office).
+     *
+     * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}  $location
+     * @return list<array<string, mixed>>
+     */
+    private static function enrichedDataRowsForLocation(array $location): array
+    {
+        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset();
+        $postsBySerial = self::loadCadrePostsBySerial($location);
+        $employeeCounts = self::preloadActiveEmployeeCountBuckets($location);
+        $rows = [];
+
+        foreach ($catalog['rows'] as $catalogRow) {
+            if (($catalogRow['rowType'] ?? '') !== 'data') {
+                continue;
+            }
+
+            $serial = (int) ($catalogRow['serial'] ?? 0);
+            $posts = $postsBySerial[$serial] ?? [];
+            if ($posts === []) {
+                continue;
+            }
+
+            $postName = trim((string) ($catalogRow['postName'] ?? ''));
+            $catalogSanctioned = (int) ($catalogRow['sanctioned'] ?? 0);
+            $live = self::aggregateCadreRowFromCache(
+                $serial,
+                $postName,
+                $catalogSanctioned,
+                $posts,
+                $employeeCounts,
+            );
+
+            $merged = array_merge($catalogRow, $live);
+            if (trim((string) ($merged['bps'] ?? '')) === '') {
+                $merged['bps'] = self::bpsLabelFromPosts($posts)
+                    ?? self::bpsLabelFromDesignationName($postName);
+            }
+
+            $sanctioned = (int) ($merged['sanctioned'] ?? 0);
+            $filled = (int) ($merged['filled'] ?? 0);
+            $vacant = (int) ($merged['vacant'] ?? max(0, $sanctioned - $filled));
+
+            $rows[] = array_merge($merged, [
+                'donor' => self::donorForSerial($serial),
+                'cadreGroup' => self::cadreGroupForSerial($serial),
+                'sanctioned' => $sanctioned,
+                'filled' => $filled,
+                'vacant' => $vacant,
+                'fillRate' => $sanctioned > 0 ? round(($filled / $sanctioned) * 100, 1) : 0.0,
+            ]);
+        }
+
+        return $rows;
     }
 }

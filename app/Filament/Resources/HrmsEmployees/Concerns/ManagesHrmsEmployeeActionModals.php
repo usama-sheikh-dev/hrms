@@ -103,6 +103,9 @@ trait ManagesHrmsEmployeeActionModals
     /** @var array<string, mixed> */
     public array $deputationForm = [];
 
+    /** Bumped on init/save so deferred deputation inputs remount with seeded values. */
+    public int $deputationFormEpoch = 0;
+
     /** @var array<string, mixed> */
     public array $trainingForm = [];
 
@@ -371,10 +374,7 @@ trait ManagesHrmsEmployeeActionModals
             ?: HrmsOfficeScope::HEAD_OFFICE;
 
         $designationId = $current?->designationId ?: $employee?->designationId;
-        $projectId = $employee?->projectId
-            ?: ($designationId
-                ? HrmsDesignation::query()->whereKey((int) $designationId)->value('projectId')
-                : null);
+        $projectId = $employee?->projectId;
 
         $this->postingForm = [
             'employeeTypeId' => (string) ($employee?->employeeTypeId ?: ''),
@@ -722,7 +722,7 @@ trait ManagesHrmsEmployeeActionModals
 
             $employee->projectId = filled($form['projectId'] ?? null)
                 ? (int) $form['projectId']
-                : ($designation?->projectId);
+                : null;
             if ($designation) {
                 $employee->designationId = (int) $designation->getKey();
             }
@@ -1072,11 +1072,9 @@ trait ManagesHrmsEmployeeActionModals
      */
     public function postingProjectOptions(): array
     {
-        return HrmsProject::query()
-            ->active()
-            ->orderBy('name')
-            ->pluck('name', 'id')
-            ->all();
+        $typeId = $this->postingForm['employeeTypeId'] ?? null;
+
+        return HrmsProject::selectOptionsForEmployeeType($typeId);
     }
 
     public function postingSelectedDesignationAllowsTimeScale(): bool
@@ -3491,7 +3489,7 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeTransferForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['currentPosting'])
+            ->with(['currentPosting', 'designation', 'postings'])
             ->find($this->actionEmployeeId);
 
         $this->transferFormEpoch++;
@@ -3535,6 +3533,8 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
+        $this->deputationFormEpoch++;
+
         $latest = $this->shouldPrefillActionFormsFromExistingRecords()
             ? $employee->deputations->sortByDesc('id')->first()
             : null;
@@ -3551,35 +3551,65 @@ trait ManagesHrmsEmployeeActionModals
             (string) ($latest?->payScaleInNavttc ?: $currentPayScale)
         ) ?? '';
 
-        $parentOfficePayScale = (string) (
-            $latest?->parentOfficePayScale
-            ?: $currentPayScale
-        );
-
-        // Prefer the employee's current designation / office so new deputation rows
-        // are pre-filled from the live record (ticket: Parent Office + Designation).
+        // Parent Office / Designation in parent office = external parent department fields.
+        // Never prefill from NAVTTC organogram path or current NAVTTC designation.
         $designationName = trim((string) ($employee->designation?->name ?? ''));
         $currentDesignationLabel = $designationName !== ''
             ? ($currentPayScale !== '' ? $designationName.' ('.$currentPayScale.')' : $designationName)
             : '';
 
-        $parentOfficeDesignation = (string) (
-            (filled($latest?->parentOfficeDesignation) ? $latest->parentOfficeDesignation : null)
-            ?: ($currentDesignationLabel !== '' ? $currentDesignationLabel : null)
-            ?: $employee->previousDesignationWithBps
-            ?: ''
-        );
-
         $latestPostingPlace = trim((string) ($employee->postings->first()?->placeOfPosting ?? ''));
-        $currentOfficeLabel = $latestPostingPlace !== ''
-            ? $latestPostingPlace
-            : HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
+        $officePath = HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
 
-        $parentOffice = (string) (
-            (filled($latest?->parentOffice) ? $latest->parentOffice : null)
-            ?: ($currentOfficeLabel !== '' ? $currentOfficeLabel : null)
-            ?: $employee->previousDepartmentName
-            ?: ''
+        $formData = is_array($this->data ?? null) ? $this->data : [];
+
+        $fromDataOffice = trim((string) ($formData['previousDepartmentName'] ?? ''));
+        $fromDataDesignation = trim((string) ($formData['previousDesignationWithBps'] ?? ''));
+        $fromDataPayScale = trim((string) ($formData['parentOfficePayScale'] ?? ''));
+        $fromDataCtp = trim((string) ($formData['occupationalGroupCtp'] ?? ''));
+
+        $fromEmployeeOffice = trim((string) ($employee->previousDepartmentName ?? ''));
+        $fromEmployeeDesignation = trim((string) ($employee->previousDesignationWithBps ?? ''));
+
+        $fromLatestOffice = filled($latest?->parentOffice) ? trim((string) $latest->parentOffice) : '';
+        if ($fromLatestOffice !== '' && (
+            $fromLatestOffice === $officePath
+            || ($latestPostingPlace !== '' && $fromLatestOffice === $latestPostingPlace)
+        )) {
+            // Previously mis-saved as current NAVTTC placement — ignore for Parent Office.
+            $fromLatestOffice = '';
+        }
+
+        $fromLatestDesignation = filled($latest?->parentOfficeDesignation)
+            ? trim((string) $latest->parentOfficeDesignation)
+            : '';
+        if ($fromLatestDesignation !== '' && $currentDesignationLabel !== ''
+            && $fromLatestDesignation === $currentDesignationLabel
+        ) {
+            // Previously mis-saved as current NAVTTC designation — ignore.
+            $fromLatestDesignation = '';
+        }
+
+        $firstFilled = static function (string ...$candidates): string {
+            foreach ($candidates as $candidate) {
+                if ($candidate !== '') {
+                    return $candidate;
+                }
+            }
+
+            return '';
+        };
+
+        // Prefer: live Edit form data → employee employment fields → latest deputation.
+        $parentOffice = $firstFilled($fromDataOffice, $fromEmployeeOffice, $fromLatestOffice);
+        $parentOfficeDesignation = $firstFilled($fromDataDesignation, $fromEmployeeDesignation, $fromLatestDesignation);
+        $parentOfficePayScale = $firstFilled(
+            $fromDataPayScale,
+            filled($latest?->parentOfficePayScale) ? trim((string) $latest->parentOfficePayScale) : '',
+        );
+        $occupationalGroupCtp = $firstFilled(
+            $fromDataCtp,
+            filled($latest?->occupationalGroupCtp) ? trim((string) $latest->occupationalGroupCtp) : '',
         );
 
         $govtEntryDate = $latest?->dateOfEntryIntoGovtService
@@ -3591,7 +3621,7 @@ trait ManagesHrmsEmployeeActionModals
             'borrowingDepartment' => (string) ($latest?->borrowingDepartment ?: ''),
             'parentOfficeDesignation' => $parentOfficeDesignation,
             'parentOfficePayScale' => $parentOfficePayScale,
-            'occupationalGroupCtp' => (string) ($latest?->occupationalGroupCtp ?: ''),
+            'occupationalGroupCtp' => $occupationalGroupCtp,
             'dateOfEntryIntoGovtService' => $this->formatPostingDateForForm($govtEntryDate),
             'dateOfSuperannuation' => $this->formatPostingDateForForm(
                 HrmsEmployeeTypeTerms::serviceRetirementDate($employee->dateOfBirth)

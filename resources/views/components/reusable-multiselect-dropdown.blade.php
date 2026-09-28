@@ -124,12 +124,28 @@
                         :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
                         @click="toggleOption(option)"
                     >
-                        <input 
-                            type="checkbox" 
-                            :checked="isSelected(option[valueField])"
-                            class="form-check-input"
-                            @change.stop="toggleOption(option)"
+                        {{-- Decorative indicator only — native checkboxes double-toggle with the row click.
+                             Inline checked styles: Tailwind !bg-primary may be missing from the built CSS. --}}
+                        <span
+                            class="form-check-input shrink-0 inline-flex items-center justify-center"
+                            style="pointer-events: none !important;"
+                            :style="isSelected(option[valueField])
+                                ? 'pointer-events: none !important; background-color: rgb(var(--primary)) !important; border-color: rgb(var(--primary)) !important;'
+                                : 'pointer-events: none !important;'"
+                            aria-hidden="true"
                         >
+                            <svg
+                                x-show="isSelected(option[valueField])"
+                                class="w-2.5 h-2.5"
+                                style="color: #fff;"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="3"
+                                viewBox="0 0 24 24"
+                            >
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </span>
                         <span class="text-defaulttextcolor dark:text-white flex-1" x-text="option[displayField]"></span>
                     </li>
                 </template>
@@ -149,12 +165,26 @@
                                 :class="{ 'bg-primary/10 dark:bg-primary/20': isSelected(option[valueField]) }"
                                 @click="toggleOption(option)"
                             >
-                                <input 
-                                    type="checkbox" 
-                                    :checked="isSelected(option[valueField])"
-                                    class="form-check-input"
-                                    @change.stop="toggleOption(option)"
+                                <span
+                                    class="form-check-input shrink-0 inline-flex items-center justify-center"
+                                    style="pointer-events: none !important;"
+                                    :style="isSelected(option[valueField])
+                                        ? 'pointer-events: none !important; background-color: rgb(var(--primary)) !important; border-color: rgb(var(--primary)) !important;'
+                                        : 'pointer-events: none !important;'"
+                                    aria-hidden="true"
                                 >
+                                    <svg
+                                        x-show="isSelected(option[valueField])"
+                                        class="w-2.5 h-2.5"
+                                        style="color: #fff;"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="3"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                </span>
                                 <span class="text-defaulttextcolor dark:text-white flex-1" x-text="option[displayField]"></span>
                             </li>
                         </template>

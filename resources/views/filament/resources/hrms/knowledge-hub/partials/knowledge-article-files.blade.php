@@ -5,15 +5,10 @@
         && $this->record instanceof \App\Models\HrmsKnowledgeArticle
         && $this->record->exists
     ) {
-        $existingFiles = $this->record->relationLoaded('files')
-            ? $this->record->files->reject(
-                fn ($file) => in_array((int) $file->id, $this->removedKnowledgeFileIds ?? [], true),
-            )
-            : $this->record->files()
-                ->whereNotIn('id', $this->removedKnowledgeFileIds ?? [])
-                ->orderBy('sortOrder')
-                ->orderBy('id')
-                ->get();
+        $removed = $this->removedKnowledgeFileIds ?? [];
+        $existingFiles = $this->record->files->reject(
+            fn ($file) => in_array((string) $file->id, $removed, true),
+        )->values();
     }
 
     $hasPending = count($this->knowledgeFileNames ?? []) > 0;
@@ -45,44 +40,39 @@
                     </thead>
                     <tbody>
                         @foreach($existingFiles as $file)
+                            @php
+                                $displayName = pathinfo((string) $file->fileName, PATHINFO_FILENAME);
+                                if ($displayName === '') {
+                                    $displayName = (string) $file->fileName;
+                                }
+                            @endphp
                             <tr wire:key="existing-kh-file-{{ $file->id }}" class="border-t border-slate-100">
                                 <td class="px-4 py-3 align-top">
                                     <input
                                         type="text"
                                         class="form-control w-full bg-slate-50"
-                                        value="{{ $file->fileName }}"
+                                        value="{{ $displayName }}"
                                         readonly
                                     />
                                 </td>
                                 <td class="px-4 py-3 align-top">
-                                    <div class="flex flex-wrap items-center gap-2 text-sm">
-                                        <span class="inline-flex items-center gap-1 text-slate-700 truncate max-w-[14rem]" title="{{ $file->fileName }}">
-                                            <i class="ri-file-pdf-2-line text-danger"></i>
-                                            {{ $file->fileName }}
-                                        </span>
-                                        @if(filled($file->filePath))
-                                            <a
-                                                href="{{ route('file.view', ['path' => $file->filePath]) }}"
-                                                target="_blank"
-                                                rel="noopener"
-                                                class="ti-btn ti-btn-xs ti-btn-light"
-                                            >
-                                                {{ __('View') }}
-                                            </a>
-                                            <a
-                                                href="{{ route('file.download', ['path' => $file->filePath]) }}"
-                                                class="ti-btn ti-btn-xs ti-btn-outline-primary"
-                                            >
-                                                {{ __('Download') }}
-                                            </a>
-                                        @endif
-                                    </div>
+                                    @if(filled($file->filePath))
+                                        <button
+                                            type="button"
+                                            class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                                            title="{{ __('View file') }}"
+                                            onclick="window.openMediaPreview && window.openMediaPreview(@js($displayName), @js($file->filePath))"
+                                        >
+                                            <i class="ri-eye-line text-sm"></i>
+                                            <span>{{ __('View') }}</span>
+                                        </button>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 align-top text-end">
                                     <button
                                         type="button"
                                         class="ti-btn ti-btn-sm ti-btn-light text-danger"
-                                        wire:click="removeExistingKnowledgeFile({{ (int) $file->id }})"
+                                        wire:click="removeExistingKnowledgeFile({{ json_encode((string) $file->id) }})"
                                         title="{{ __('Remove') }}"
                                     >
                                         <i class="ri-close-line"></i>

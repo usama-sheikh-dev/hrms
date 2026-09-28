@@ -42,10 +42,11 @@ return [
     ],
 
     /*
-    | Daily cron: hrms:notify-period-expiry
+    | Daily schedule: hrms:notify-period-expiry (routes/console.php)
+    | Ops (registration_sys pattern): laravel-scheduler.bat every minute + email-queue-worker.bat.
     | Contract / short-term / resource person → 30, 15, 7 days before end.
     | Deputation → 90, 30, 15 days before end.
-    | Sent to the employee and HR admins (HRMS_ADMIN + owning AD).
+    | Sent to the employee and HR admins (HRMS_ADMIN + owning AD) via SendHrmsEmployeeActivityEmailJob.
     */
     'period_expiry' => [
         'milestones' => [

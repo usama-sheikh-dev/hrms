@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Seeds the shared NAVTTC designation name/BPS catalog.
  *
+ * Create-if-missing only: does not overwrite BPS or other fields on titles
+ * already seeded by employment-path seeders (Regular/Deputation, PSDP, SPPS, etc.).
+ *
  * Intentionally does NOT set organogram placement (orgWingId, etc.).
  * Placement belongs on the employee (and on HQ role-mapped designation rows
  * that carry roleLevelCode). Stamping a wing on catalog titles caused
@@ -36,7 +39,7 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
             ->value('id');
 
         $created = 0;
-        $updated = 0;
+        $skipped = 0;
 
         foreach ($rows as $row) {
             $title = trim((string) ($row['title'] ?? ''));
@@ -50,28 +53,12 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
                 ? 'BPS-'.(int) $row['bps']
                 : (is_string($legacyLevel) ? str_replace('BPS ', 'BPS-', $legacyLevel) : null);
 
-            $designation = HrmsDesignation::query()
+            $exists = HrmsDesignation::query()
                 ->where('name', $title)
-                ->orderBy('id')
-                ->first();
+                ->exists();
 
-            if ($designation) {
-                $designation->payScaleGrade = $payScaleGrade;
-                $designation->status = 'active';
-                if ($regularTypeId && blank($designation->employeeTypeId)) {
-                    $designation->employeeTypeId = (int) $regularTypeId;
-                }
-                // Catalog rows must not force a wing; clear only when not HQ-mapped.
-                if (blank($designation->roleLevelCode)) {
-                    $designation->orgWingId = null;
-                    $designation->orgRegionalOfficeId = null;
-                    $designation->orgSubOfficeId = null;
-                    $designation->orgSectionId = null;
-                    $designation->orgSubSection1Id = null;
-                    $designation->orgSubSection2Id = null;
-                }
-                $designation->save();
-                $updated++;
+            if ($exists) {
+                $skipped++;
 
                 continue;
             }
@@ -88,9 +75,9 @@ class HrmsNavttcMasterDesignationsSeeder extends Seeder
         $cleared = $this->clearCatalogOrganogramStamps();
 
         $this->command?->info(sprintf(
-            'NAVTTC master designations: %d created, %d updated (%d rows in catalog)%s.',
+            'NAVTTC master designations: %d created, %d skipped (already exist), %d rows in catalog%s.',
             $created,
-            $updated,
+            $skipped,
             count($rows),
             $cleared > 0 ? ", cleared organogram stamps on {$cleared} catalog row(s)" : '',
         ));

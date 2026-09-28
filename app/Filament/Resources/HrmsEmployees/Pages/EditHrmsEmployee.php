@@ -618,6 +618,7 @@ class EditHrmsEmployee extends EditRecord
             if ($isRegular) {
                 $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
                 $rules['data.quotaId'] = ['required'];
+                $rules['data.dateOfRetirement'] = ['required', 'string'];
             }
 
             if ($isPsdp || $isShortTerm) {
@@ -630,6 +631,7 @@ class EditHrmsEmployee extends EditRecord
                 $rules['data.parentOfficePayScale'] = ['nullable', 'string', 'max:100'];
                 $rules['data.occupationalGroupCtp'] = ['nullable', 'string', 'max:255'];
                 $rules['data.governmentServiceEntryDate'] = ['required', 'string'];
+                $rules['data.dateOfRetirement'] = ['required', 'string'];
                 $rules['data.initialDeputationPeriodYears'] = ['required'];
                 $rules['data.deputationCompletionDate'] = ['required', 'string'];
                 $rules['data.firstTimePostingInNavttc'] = ['required', Rule::in(['yes', 'no'])];
