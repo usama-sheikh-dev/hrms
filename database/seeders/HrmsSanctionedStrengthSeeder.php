@@ -247,11 +247,10 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             $so = $this->findSubOfficeByHints($nameHints);
             if ($so) {
                 $roId = (int) $so->regionalOfficeId;
-                $roHead = DB::table('hrms_org_regional_offices')->where('id', $roId)->value('headId');
 
                 return [
                     'centreId' => HrmsOffice::idForType(HrmsOfficeScope::SUB_OFFICE),
-                    'orgHeadId' => $roHead ? (int) $roHead : $headId,
+                    'orgHeadId' => $headId,
                     'orgRegionalOfficeId' => $roId,
                     'orgSubOfficeId' => (int) $so->id,
                 ];
@@ -275,7 +274,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             if ($ro) {
                 return [
                     'centreId' => HrmsOffice::idForType(HrmsOfficeScope::REGIONAL_OFFICE),
-                    'orgHeadId' => $ro->headId ? (int) $ro->headId : $headId,
+                    'orgHeadId' => $headId,
                     'orgRegionalOfficeId' => (int) $ro->id,
                     'orgSubOfficeId' => null,
                 ];

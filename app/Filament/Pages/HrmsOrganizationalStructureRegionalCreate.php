@@ -91,17 +91,7 @@ class HrmsOrganizationalStructureRegionalCreate extends Page
     {
         $this->validate($this->regionalValidationRules());
 
-        $headId = $this->defaultHeadId();
-        if (! $headId) {
-            session()->flash('alertType', 'error');
-            session()->flash('alertMessage', __('Head Office is missing. Seed the organogram head first.'));
-            $this->redirect(HrmsOrganizationalStructure::getUrl().'?tab=regional');
-
-            return;
-        }
-
         HrmsOrgRegionalOffice::query()->create([
-            'headId' => $headId,
             'name' => trim((string) $this->form['name']),
             'status' => $this->form['status'] ?? 'active',
             'sortOrder' => (int) ($this->form['sortOrder'] ?? 0),

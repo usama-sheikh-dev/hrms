@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages\Concerns;
 
-use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgRegionalOffice;
 use App\Models\HrmsOrgSubOffice;
 use App\Services\Hrms\HrmsOrganogramTierSync;
@@ -26,18 +25,6 @@ trait ManagesOrganizationalStructureForms
         ];
     }
 
-    protected function defaultHeadId(): ?int
-    {
-        $id = HrmsOrganogram::headUnitId();
-        if ($id) {
-            return (int) $id;
-        }
-
-        $fallback = HrmsOrgHead::query()->orderBy('sortOrder')->orderBy('id')->value('id');
-
-        return $fallback !== null ? (int) $fallback : null;
-    }
-
     protected function rebuildOrgMirror(): void
     {
         if (! HrmsOrganogram::usesTierTables()) {
@@ -52,16 +39,12 @@ trait ManagesOrganizationalStructureForms
      */
     protected function regionalValidationRules(?int $ignoreId = null): array
     {
-        $headId = $this->defaultHeadId();
-
         return [
             'form.name' => [
                 'required',
                 'string',
                 'max:150',
-                Rule::unique('hrms_org_regional_offices', 'name')
-                    ->where(fn ($q) => $q->where('headId', $headId))
-                    ->ignore($ignoreId),
+                Rule::unique('hrms_org_regional_offices', 'name')->ignore($ignoreId),
             ],
             'form.status' => ['required', Rule::in(['active', 'inactive'])],
             'form.sortOrder' => ['nullable', 'integer', 'min:0', 'max:65535'],

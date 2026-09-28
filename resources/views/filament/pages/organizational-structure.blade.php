@@ -2,10 +2,11 @@
 @php
     use App\Filament\Pages\HrmsOrganizationalStructure;
 
-    $filterWireTarget = 'listSearch,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,setActiveTab,deleteRecord';
+    $filterWireTarget = 'listSearch,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,setActiveTab,deactivateRecord,activateRecord';
     $hasActiveFilters = $this->hasActiveListFilters();
     $paginator = $this->getTableRecords();
     $isRegional = $this->activeTab === HrmsOrganizationalStructure::TAB_REGIONAL;
+    $entityLabel = $isRegional ? __('Regional Office') : __('Sub Office');
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-organizational-structure'], $this->getPageClasses()))>
@@ -36,18 +37,20 @@
                 :autoDismiss="true"
             />
 
+            {{-- Compact tab nav (same pattern as registration_sys Visit Details) --}}
             <x-hrms.module-tabs
+                wireMethod="setActiveTab"
                 :active="$this->activeTab"
-                aria-label="{{ __('Organizational Structure sections') }}"
+                :ariaLabel="__('Organizational Structure sections')"
                 :tabs="[
-                    ['id' => HrmsOrganizationalStructure::TAB_REGIONAL, 'label' => __('Regional Office')],
-                    ['id' => HrmsOrganizationalStructure::TAB_SUB, 'label' => __('Sub Office')],
+                    ['id' => HrmsOrganizationalStructure::TAB_REGIONAL, 'label' => __('Regional Office'), 'icon' => 'ti ti-building'],
+                    ['id' => HrmsOrganizationalStructure::TAB_SUB, 'label' => __('Sub Office'), 'icon' => 'ti ti-building-community'],
                 ]"
             />
 
-            <div class="grid grid-cols-12 gap-6">
+            <div class="grid grid-cols-12 gap-x-6 mt-0">
                 <div class="col-span-12">
-                    <div class="box">
+                    <div class="box relative" id="org-structure-box">
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
@@ -137,23 +140,112 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td>
-                                                    <div class="flex items-center gap-2">
-                                                        @if ($canUpdate ?? false)
-                                                            <a href="{{ $this->editUrl((int) $row->id) }}" class="ti-btn ti-btn-sm ti-btn-soft-primary" title="{{ __('Edit') }}">
-                                                                <i class="ri-pencil-line"></i>
-                                                            </a>
-                                                        @endif
-                                                        @if ($canDelete ?? false)
-                                                            <button
-                                                                type="button"
-                                                                class="ti-btn ti-btn-sm ti-btn-soft-danger"
-                                                                title="{{ __('Delete') }}"
-                                                                wire:click="deleteRecord({{ (int) $row->id }})"
-                                                                wire:confirm="{{ __('Are you sure you want to delete this record?') }}"
+                                                <td onclick="event.stopPropagation()">
+                                                    @php
+                                                        $rowId = (int) $row->id;
+                                                        $isActive = $row->status === 'active';
+                                                        $hasActions = ($canUpdate ?? false);
+                                                    @endphp
+                                                    <div
+                                                        class="hs-dropdown ti-dropdown"
+                                                        wire:key="org-structure-dd-{{ $this->activeTab }}-{{ $rowId }}"
+                                                        data-hs-dropdown-strategy="fixed"
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            class="ti-btn ti-btn-sm {{ $hasActions ? 'ti-btn-secondary' : 'ti-btn-secondary bg-light text-textmuted' }} ti-dropdown-toggle hs-dropdown-toggle {{ ! $hasActions ? 'pointer-events-none opacity-60' : '' }}"
+                                                            id="dropdownOrgStructure{{ $this->activeTab }}{{ $rowId }}"
+                                                            aria-expanded="false"
+                                                            @if (! $hasActions) disabled @endif
+                                                        >
+                                                            {{ __('Actions') }}<i class="ri-arrow-down-s-line align-middle ms-1 inline-block"></i>
+                                                        </button>
+                                                        @if ($hasActions)
+                                                            <ul
+                                                                class="hs-dropdown-menu ti-dropdown-menu hidden"
+                                                                aria-labelledby="dropdownOrgStructure{{ $this->activeTab }}{{ $rowId }}"
                                                             >
-                                                                <i class="ri-delete-bin-line"></i>
-                                                            </button>
+                                                                <li>
+                                                                    <a href="{{ $this->editUrl($rowId) }}" class="ti-dropdown-item">
+                                                                        <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
+                                                                    </a>
+                                                                </li>
+                                                                @if ($isActive)
+                                                                    <li>
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-danger text-start w-full"
+                                                                            x-data="{ confirmId: 'deactivate-org-{{ $this->activeTab }}-{{ $rowId }}', recordId: {{ $rowId }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
+                                                                                const id = recordId;
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
+                                                                                const handler = (e) => {
+                                                                                    if (e?.detail?.id !== rid) return;
+                                                                                    window.removeEventListener('confirmation-modal:result', handler);
+                                                                                    if (e?.detail?.accepted) { $wire.deactivateRecord(id); }
+                                                                                };
+                                                                                window.addEventListener('confirmation-modal:result', handler);
+                                                                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                    id: rid,
+                                                                                    title: @js(__('Inactive')),
+                                                                                    message: @js(__('Are you sure you want to mark this :entity as inactive? You can still see it when filtering by inactive or all.', ['entity' => strtolower($entityLabel)])),
+                                                                                    acceptText: @js(__('Inactive')),
+                                                                                    cancelText: @js(__('Cancel')),
+                                                                                    acceptIcon: 'ri-forbid-line',
+                                                                                    cancelIcon: 'ri-close-line',
+                                                                                    variant: 'danger',
+                                                                                }}));
+                                                                            "
+                                                                        >
+                                                                            <i class="ri-forbid-line me-2"></i>{{ __('Inactive') }}
+                                                                        </button>
+                                                                    </li>
+                                                                @else
+                                                                    <li>
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-success text-start w-full"
+                                                                            x-data="{ confirmId: 'activate-org-{{ $this->activeTab }}-{{ $rowId }}', recordId: {{ $rowId }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
+                                                                                const id = recordId;
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
+                                                                                const handler = (e) => {
+                                                                                    if (e?.detail?.id !== rid) return;
+                                                                                    window.removeEventListener('confirmation-modal:result', handler);
+                                                                                    if (e?.detail?.accepted) { $wire.activateRecord(id); }
+                                                                                };
+                                                                                window.addEventListener('confirmation-modal:result', handler);
+                                                                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                    id: rid,
+                                                                                    title: @js(__('Active')),
+                                                                                    message: @js(__('Are you sure you want to mark this :entity as active? It will be available again in selection lists.', ['entity' => strtolower($entityLabel)])),
+                                                                                    acceptText: @js(__('Active')),
+                                                                                    cancelText: @js(__('Cancel')),
+                                                                                    acceptIcon: 'ri-checkbox-circle-line',
+                                                                                    cancelIcon: 'ri-close-line',
+                                                                                    variant: 'primary',
+                                                                                }}));
+                                                                            "
+                                                                        >
+                                                                            <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
+                                                                        </button>
+                                                                    </li>
+                                                                @endif
+                                                            </ul>
                                                         @endif
                                                     </div>
                                                 </td>
@@ -184,6 +276,8 @@
                                 </div>
                             @endif
                         </div>
+
+                        <x-hrms.list-tab-loading-overlay wireTarget="setActiveTab" />
                     </div>
                 </div>
             </div>

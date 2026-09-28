@@ -41,11 +41,6 @@ class HrmsOrgHead extends Model
         return $this->hasMany(HrmsOrgWing::class, 'headId');
     }
 
-    public function regionalOffices(): HasMany
-    {
-        return $this->hasMany(HrmsOrgRegionalOffice::class, 'headId');
-    }
-
     public function scopeActive($query)
     {
         return $query->where('status', 'active');

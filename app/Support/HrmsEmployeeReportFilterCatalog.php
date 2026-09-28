@@ -318,11 +318,8 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgRegionalOfficeOptions(array $headIds = []): array
     {
+        // headIds kept for call-site BC; regional offices are no longer filtered by head.
         $query = HrmsOrgRegionalOffice::query()->active()->orderBy('sortOrder')->orderBy('name');
-        $ids = self::intIds($headIds);
-        if ($ids !== []) {
-            $query->whereIn('headId', $ids);
-        }
 
         return $query->get(['id', 'name'])
             ->map(fn (HrmsOrgRegionalOffice $row): array => [
