@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             HrmsOrgUnitsSeeder::class,
             HrmsPurgeTestOrgSectionsSeeder::class,
             HrmsPortalRbacCleanupSeeder::class, // includes HrmsRolesSeeder + HrmsRolePermissionsSeeder
+            HrmsPortalUsersSeeder::class, // portal logins + sys_user_roles (2× Admin + Director/AD-I/AD-II/Employee)
 
             // --- Reference catalogs ---
             HrmsOfficesSeeder::class,
@@ -43,8 +44,6 @@ class DatabaseSeeder extends Seeder
 
             // Normalize display codes to PREFIX-#### (skips semantic catalogs).
             HrmsStandardizeCodesSeeder::class,
-
-            // One ESS Employee login (employee / 11223344) with attendance, leave, and knowledge data.
         ]);
     }
 
