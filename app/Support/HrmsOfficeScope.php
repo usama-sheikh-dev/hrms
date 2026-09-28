@@ -37,11 +37,11 @@ final class HrmsOfficeScope
     }
 
     /**
-     * Wing create/edit Office type: Head / Regional & Sub / Admin Pool.
+     * Fallback for Wings Office type when hrms_offices has no wing rows.
      *
      * @return array<int, array{id: string, name: string}>
      */
-    public static function wingCreateDropdownOptions(): array
+    private static function fallbackWingCreateDropdownOptions(): array
     {
         return [
             ['id' => self::HEAD_OFFICE, 'name' => __('Head Office')],
@@ -51,11 +51,25 @@ final class HrmsOfficeScope
     }
 
     /**
+     * Wing create/edit Office type — loaded from hrms_offices.
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function wingCreateDropdownOptions(): array
+    {
+        $fromDb = HrmsOffice::wingTypeDropdownOptions();
+
+        return $fromDb !== [] ? $fromDb : self::fallbackWingCreateDropdownOptions();
+    }
+
+    /**
      * @return list<string>
      */
     public static function wingCreateScopeValues(): array
     {
-        return [
+        $ids = array_column(self::wingCreateDropdownOptions(), 'id');
+
+        return $ids !== [] ? array_values($ids) : [
             self::HEAD_OFFICE,
             self::REGIONAL_AND_SUB,
             self::ADMIN_POOL,
