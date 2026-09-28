@@ -70,8 +70,15 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->data['branchRegionalOfficeId'] = $this->data['branchRegionalOfficeId'] ?? null;
         $this->data['cascadeWingId'] = $this->data['cascadeWingId'] ?? null;
         $this->data['cascadeSectionId'] = $this->data['cascadeSectionId'] ?? null;
-        $this->data['officeScope'] = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
-        $this->data['status'] = $this->data['status'] ?? 'active';
+
+        // Wings create: leave Office type / Status empty so placeholders show ("Select…").
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
+            $this->data['officeScope'] = null;
+            $this->data['status'] = null;
+        } else {
+            $this->data['officeScope'] = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+            $this->data['status'] = $this->data['status'] ?? 'active';
+        }
     }
 
     public function updatedDataOfficeScope(?string $value): void

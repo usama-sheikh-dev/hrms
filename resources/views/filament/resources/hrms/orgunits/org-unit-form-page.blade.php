@@ -1,5 +1,8 @@
 {{-- Shared org-unit create/edit shell — registration_sys fee-rules layout + Missing: action row --}}
 @php
+    use App\Support\HrmsOfficeScope;
+    use App\Support\HrmsOrganogram;
+
     $pageMode = $pageMode ?? 'edit';
     $isCreate = $pageMode === 'create';
     $listUrl = $listUrl ?? '#';
@@ -17,6 +20,20 @@
             'code' => 'Code',
             'status' => 'Status',
         ];
+
+    // Wings: Alpine adds parentId only when Office type = Regional & Sub Office.
+    // Other levels keep the full static map from PHP (parent / cascade fields).
+    $isWingLevel = ($this->orgLevel ?? null) === HrmsOrganogram::LEVEL_WING;
+    $baseRequiredFields = $requiredFields;
+    if ($isWingLevel) {
+        unset($baseRequiredFields['parentId']);
+    }
+
+    $validationMeta = [
+        'isWingLevel' => $isWingLevel,
+        'regionalAndSubValue' => HrmsOfficeScope::REGIONAL_AND_SUB,
+        'regionalParentLabel' => __('Regional / Sub Office'),
+    ];
 @endphp
 
 <div>
@@ -60,7 +77,7 @@
                         id="{{ $formId }}"
                         wire:submit="{{ $wireSubmit }}"
                         novalidate
-                        x-data="hrmsOrgUnitForm(@js($formId), @js($requiredFields))"
+                        x-data="hrmsOrgUnitForm(@js($formId), @js($baseRequiredFields), @js($validationMeta))"
                         x-init="init()"
                     >
                         <div class="box">
@@ -106,13 +123,16 @@
 </div>
 
 <script>
-    window.hrmsOrgUnitForm = window.hrmsOrgUnitForm || function hrmsOrgUnitForm(formId, requiredFields) {
+    window.hrmsOrgUnitForm = window.hrmsOrgUnitForm || function hrmsOrgUnitForm(formId, baseRequiredFields, validationMeta) {
         formId = formId || 'hrms-org-unit-form';
-        requiredFields = requiredFields || {};
+        baseRequiredFields = baseRequiredFields || {};
+        validationMeta = validationMeta || {};
 
         return {
             isFormValid: true,
             missingFieldLabels: [],
+            baseRequiredFields: { ...baseRequiredFields },
+            validationMeta: { ...validationMeta },
             _debounce: null,
 
             getMissingFieldLabels() {
@@ -127,8 +147,27 @@
                 return { ...this.$wire.data };
             },
 
+            /**
+             * Build required fields for the current form state.
+             * When Office type = Regional & Sub Office, parentId becomes required.
+             */
+            resolveRequiredFields(data) {
+                const fields = { ...this.baseRequiredFields };
+                const meta = this.validationMeta || {};
+
+                if (meta.isWingLevel) {
+                    const scope = String(data.officeScope ?? '');
+                    if (scope === String(meta.regionalAndSubValue || 'regional_and_sub')) {
+                        fields.parentId = meta.regionalParentLabel || 'Regional / Sub Office';
+                    }
+                }
+
+                return fields;
+            },
+
             validateAll() {
                 const data = this.collectSnapshot();
+                const requiredFields = this.resolveRequiredFields(data);
                 const missing = [];
 
                 Object.keys(requiredFields).forEach((key) => {
@@ -158,15 +197,19 @@
 
             init() {
                 const form = document.getElementById(formId);
-                if (!form || form.dataset.hrmsOrgUnitFormBound === '1') {
+                if (!form) {
                     return;
                 }
-                form.dataset.hrmsOrgUnitFormBound = '1';
 
-                const onInteract = () => this.validateAllDebounced();
-                form.addEventListener('input', onInteract, true);
-                form.addEventListener('change', onInteract, true);
-                form.addEventListener('blur', () => this.validateAll(), true);
+                // Bind listeners once; always re-run validate after Livewire/Alpine remount.
+                if (form.dataset.hrmsOrgUnitFormBound !== '1') {
+                    form.dataset.hrmsOrgUnitFormBound = '1';
+
+                    const onInteract = () => this.validateAllDebounced();
+                    form.addEventListener('input', onInteract, true);
+                    form.addEventListener('change', onInteract, true);
+                    form.addEventListener('blur', () => this.validateAll(), true);
+                }
 
                 this.$nextTick(() => {
                     this.validateAll();
