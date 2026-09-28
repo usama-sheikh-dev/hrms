@@ -74,48 +74,51 @@
 
                             <div>
                                 <label class="ti-form-label text-xs font-semibold text-textmuted mb-1">{{ __('Body') }}</label>
-                                {{-- Keep text flush to the tag: whitespace-pre-* preserves Blade indent as a fake first-line indent --}}
-                                <div class="mt-2 rounded-lg border border-slate-200/90 dark:border-defaultborder/20 bg-slate-50/70 dark:bg-bodybg/40 px-4 py-4 text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">{{ filled($article->body) ? $article->body : '—' }}</div>
+                                <p class="mt-1 mb-0 text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{{ filled($article->body) ? $article->body : '—' }}</p>
                             </div>
                         </div>
                     </div>
 
-                    @php
-                        $articleFiles = $article->relationLoaded('files')
-                            ? $article->files
-                            : $article->files()->orderBy('sortOrder')->orderBy('id')->get();
-                    @endphp
-                    @if($articleFiles->isNotEmpty())
-                        <div class="box mt-0">
-                            <div class="box-header">
-                                <div class="box-title">{{ __('Attachments') }}</div>
-                            </div>
-                            <div class="box-body">
-                                <ul class="space-y-2 mb-0">
-                                    @foreach($articleFiles as $file)
-                                        <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/90 bg-white px-3 py-2.5">
-                                            <span class="inline-flex items-center gap-2 text-sm text-slate-800 min-w-0">
-                                                <i class="ri-file-pdf-2-line text-danger shrink-0"></i>
-                                                <span class="truncate" title="{{ $file->fileName }}">{{ $file->fileName }}</span>
-                                            </span>
-                                            <span class="inline-flex items-center gap-2 shrink-0">
-                                                <a
-                                                    href="{{ route('file.view', ['path' => $file->filePath]) }}"
-                                                    target="_blank"
-                                                    rel="noopener"
-                                                    class="ti-btn ti-btn-xs ti-btn-light"
-                                                >{{ __('View') }}</a>
-                                                <a
-                                                    href="{{ route('file.download', ['path' => $file->filePath]) }}"
-                                                    class="ti-btn ti-btn-xs ti-btn-outline-primary"
-                                                >{{ __('Download') }}</a>
-                                            </span>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </div>
+                    <div class="box mt-0">
+                        <div class="box-header">
+                            <div class="box-title">{{ __('Attachments') }}</div>
                         </div>
-                    @endif
+                        <div class="box-body">
+                            @php
+                                $articleFiles = $article->files;
+                            @endphp
+                            @if($articleFiles->isNotEmpty())
+                                <div class="space-y-4">
+                                    @foreach($articleFiles as $file)
+                                        @php
+                                            $displayName = pathinfo((string) $file->fileName, PATHINFO_FILENAME);
+                                            if ($displayName === '') {
+                                                $displayName = (string) $file->fileName;
+                                            }
+                                        @endphp
+                                        <div @class(['pt-4 border-t border-slate-200/80' => ! $loop->first])>
+                                            <div class="grid grid-cols-12 gap-4">
+                                                <x-hrms.detail-field :label="__('File name')" :value="$displayName" />
+                                            </div>
+                                            @if(filled($file->filePath))
+                                                <div class="mt-3 flex items-center gap-2 flex-wrap">
+                                                    <button
+                                                        type="button"
+                                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave"
+                                                        onclick="window.openMediaPreview && window.openMediaPreview(@js($displayName), @js($file->filePath))"
+                                                    >
+                                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
+                                                    </button>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="mt-1 mb-0">{{ __('No attachment uploaded.') }}</p>
+                            @endif
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -19,11 +19,110 @@ use App\Support\NavttcHqHierarchy;
  */
 trait ManagesHrmsEmployeeOrgPlacementForm
 {
+    /**
+     * Org placement captured during beforeValidate so Filament form->getState()
+     * cannot drop Blade/Livewire-bound seat IDs before mutateFormDataBeforeCreate.
+     *
+     * @var array<string, mixed>|null
+     */
+    protected ?array $orgPlacementSnapshot = null;
+
+    /** @var list<string> */
+    private const ORG_PLACEMENT_SNAPSHOT_KEYS = [
+        'roleLevelCode',
+        'officeScope',
+        'orgHeadId',
+        'orgRegionalOfficeId',
+        'orgSubOfficeId',
+        'orgWingId',
+        'orgSectionId',
+        'orgSubSection1Id',
+        'orgSubSection2Id',
+        'designationId',
+    ];
+
     public function createOrgPlacementVisible(): bool
     {
         $roleCode = $this->createOrgRoleLevelCode();
 
         return filled($roleCode) && NavttcHqHierarchy::isHqPostRole($roleCode);
+    }
+
+    /**
+     * Capture org placement from Livewire $this->data (call from beforeValidate).
+     */
+    protected function snapshotOrgPlacementFromLivewire(): void
+    {
+        $snap = [];
+        foreach (self::ORG_PLACEMENT_SNAPSHOT_KEYS as $key) {
+            if (array_key_exists($key, $this->data ?? [])) {
+                $snap[$key] = $this->data[$key];
+            }
+        }
+        $this->orgPlacementSnapshot = $snap;
+    }
+
+    /**
+     * Prefer Livewire/snapshot org fields over Filament-dehydrated state.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mergeOrgPlacementSnapshot(array $data): array
+    {
+        foreach (self::ORG_PLACEMENT_SNAPSHOT_KEYS as $key) {
+            $fromLivewire = $this->data[$key] ?? null;
+            $fromSnapshot = $this->orgPlacementSnapshot[$key] ?? null;
+
+            if (filled($fromLivewire)) {
+                $data[$key] = $fromLivewire;
+            } elseif (filled($fromSnapshot) && ! filled($data[$key] ?? null)) {
+                $data[$key] = $fromSnapshot;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * After normalize, ensure the role's target seat FK is still present.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function assertMutatedOrgPlacementHasTargetSeat(array $data): void
+    {
+        $roleCode = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
+        if (! filled($roleCode) || ! NavttcHqHierarchy::isHqPostRole($roleCode)) {
+            return;
+        }
+
+        $officeScope = $data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+        if (HrmsOfficeScope::isAdminPool(is_string($officeScope) ? $officeScope : null)) {
+            return;
+        }
+
+        $targetLevel = HrmsEmployeeRoleOrgPlacement::targetLevelForRole($roleCode);
+        $targetField = $targetLevel
+            ? (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$targetLevel] ?? null)
+            : null;
+
+        if (! $targetField || filled($data[$targetField] ?? null)) {
+            return;
+        }
+
+        $labels = [
+            'orgWingId' => __('Wing'),
+            'orgSectionId' => __('Director'),
+            'orgSubSection1Id' => __('Deputy Director'),
+            'orgSubSection2Id' => __('Assistant Director seat'),
+        ];
+
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            'data.'.$targetField => __(
+                'Organogram seat could not be saved. Please re-select :field and save again.',
+                ['field' => $labels[$targetField] ?? __('placement')]
+            ),
+        ]);
     }
 
     public function createOrgRoleLevelCode(): ?string
@@ -217,6 +316,9 @@ trait ManagesHrmsEmployeeOrgPlacementForm
 
         $roleCode = $this->createOrgRoleLevelCode();
         $this->data['roleLevelCode'] = $roleCode;
+
+        // Capture before Filament getState() can drop Blade-bound org IDs.
+        $this->snapshotOrgPlacementFromLivewire();
 
         if (! filled($roleCode) || ! NavttcHqHierarchy::isHqPostRole($roleCode)) {
             return;

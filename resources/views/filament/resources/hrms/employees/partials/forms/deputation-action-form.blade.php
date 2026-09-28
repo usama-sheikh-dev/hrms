@@ -1,4 +1,7 @@
-<div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
+<div
+    class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
+    wire:key="deputation-action-form-{{ (int) ($this->deputationFormEpoch ?? 0) }}"
+>
     <x-reusable-text-field
         wireModel="deputationForm.parentOffice"
         :label="__('Parent Office')"

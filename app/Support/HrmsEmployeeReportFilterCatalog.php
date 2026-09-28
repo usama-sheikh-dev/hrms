@@ -1143,7 +1143,8 @@ final class HrmsEmployeeReportFilterCatalog
     }
 
         /**
-     * Export column catalog — create/edit personal + employment + all More action cards.
+     * Export column catalog — UX-facing fields only (create/edit + More action cards).
+     * Do not expose storage mirrors, system flags, or legacy DB aliases here.
      *
      * @return list<array{key: string, label: string, group: string}>
      */
@@ -1222,10 +1223,9 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Family members', 'family.gender', 'Gender'),
             $g('Family members', 'family.relationship', 'Relationship'),
 
-            // 4. Posting Details
-            $g('Posting Details', 'posting.designationId', 'Designation'),
+            // 4. Posting Details (More → Posting)
+            $g('Posting Details', 'posting.designationId', 'NAVTTC Role / Designation in NAVTTC'),
             $g('Posting Details', 'posting.officeScope', 'Office Type / Place of Posting'),
-            $g('Posting Details', 'posting.placeOfPosting', 'Place of posting'),
             $g('Posting Details', 'posting.orgRegionalOfficeId', 'Regional Office'),
             $g('Posting Details', 'posting.orgSubOfficeId', 'Sub Office'),
             $g('Posting Details', 'posting.orgWingId', 'Wing'),
@@ -1238,10 +1238,7 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Posting Details', 'posting.timeScaleEnabled', 'Time Scale'),
             $g('Posting Details', 'posting.timeScaleBps', 'Time Scale BPS'),
             $g('Posting Details', 'posting.timeScaleDate', 'Date of Time Scale'),
-            $g('Posting Details', 'posting.workingAsDesignation', 'Working as designation'),
-            $g('Posting Details', 'posting.sanctionedDesignation', 'Sanctioned designation'),
             $g('Posting Details', 'posting.remarks', 'Description'),
-            $g('Posting Details', 'posting.isCurrent', 'Is current'),
 
             // 5. Service Records
             $g('Service Records', 'service.sanctionedDesignation', 'Designation'),
@@ -1250,18 +1247,13 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Service Records', 'service.dateTo', 'To'),
             $g('Service Records', 'service.isCurrent', 'Current posting'),
 
-            // 6. Extension (charge)
+            // 6. Extension (More → Extension) — same 6 charge fields as the create form
             $g('Extension', 'extension.chargeType', 'Type of Charge'),
             $g('Extension', 'extension.chargeDesignationName', 'Designation'),
             $g('Extension', 'extension.chargePeriod', 'Charge Period'),
             $g('Extension', 'extension.chargePeriodFrom', 'Period from'),
             $g('Extension', 'extension.chargePeriodTo', 'Period To'),
             $g('Extension', 'extension.chargeDuration', 'Duration'),
-            $g('Extension', 'extension.periodFrom', 'Period from (stored)'),
-            $g('Extension', 'extension.periodTo', 'Period to (stored)'),
-            $g('Extension', 'extension.extensionFrom', 'Extension from'),
-            $g('Extension', 'extension.extensionTo', 'Extension to'),
-            $g('Extension', 'extension.status', 'Extension status'),
 
             // 7. Transfer
             $g('Transfer', 'transfer.orderNumber', 'Order number'),
@@ -1293,7 +1285,6 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Death Case', 'death.causeOfDeath', 'Cause of Death'),
             $g('Death Case', 'death.deathCertificateNo', 'Death Certificate No.'),
             $g('Death Case', 'death.intimationDate', 'Date of Intimation'),
-            $g('Death Case', 'death.caseReference', 'Case reference'),
             $g('Death Case', 'death.nextOfKinName', 'Next of Kin Name'),
             $g('Death Case', 'death.nextOfKinRelation', 'Next of Kin Relation'),
             $g('Death Case', 'death.nextOfKinContact', 'Next of Kin Contact'),
@@ -1304,8 +1295,6 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Disciplinary Proceedings', 'disciplinary.penaltyType', 'Type of Penalty'),
             $g('Disciplinary Proceedings', 'disciplinary.penalty', 'Penalty'),
             $g('Disciplinary Proceedings', 'disciplinary.dateOfPenalty', 'Date of Penalty'),
-            $g('Disciplinary Proceedings', 'disciplinary.actionType', 'Action type'),
-            $g('Disciplinary Proceedings', 'disciplinary.actionDate', 'Action date'),
             $g('Disciplinary Proceedings', 'disciplinary.authority', 'Authority'),
             $g('Disciplinary Proceedings', 'disciplinary.remarks', 'Remarks'),
 
@@ -1328,7 +1317,6 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Deputation', 'deputation.extensionFurtherPeriodYears', 'Extension for further period of'),
             $g('Deputation', 'deputation.extendedWithEffectFrom', 'Extended with effect from'),
             $g('Deputation', 'deputation.dateOfExpiryOfDeputation', 'Date of Expiry of deputation period'),
-            $g('Deputation', 'deputation.status', 'Deputation status'),
 
             // 11. Education
             $g('Education', 'qualificationId', 'Highest Qualification'),
@@ -1361,7 +1349,7 @@ final class HrmsEmployeeReportFilterCatalog
             $g('House Requisition', 'house.paidFromDate', 'Paid from'),
             $g('House Requisition', 'house.paidToDate', 'Paid To'),
             $g('House Requisition', 'house.standardRentPaidPeriod', 'Standard Rent paid period'),
-            $g('House Requisition', 'house.hiringType', 'Hiring Type'),
+            $g('House Requisition', 'house.hiringType', 'Type'),
             $g('House Requisition', 'house.nameOfOwner', 'Name of Owner'),
             $g('House Requisition', 'house.hiredHouseAddress', 'Hired house Address'),
             $g('House Requisition', 'house.periodOfLeaseAgreementYears', 'Period of Lease agreement (Years)'),

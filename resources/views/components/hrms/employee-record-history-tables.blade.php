@@ -8,6 +8,8 @@
     /** Module keys to skip when rendering the full (section=null) history block */
     'omitSections' => [],
     'roleLabel' => null,
+    'postedFrom' => null,
+    'postedFromTransferDate' => null,
 ])
 
 @php
@@ -204,12 +206,29 @@
                                 <x-hrms.detail-field :label="__('Posting location')" :value="$row->placeOfPosting" />
                             @endif
                             @foreach($postingPlacement as $placementField)
+                                @if(filled($placementField['value'] ?? null))
+                                    <x-hrms.detail-field
+                                        :label="$placementField['label']"
+                                        :value="$placementField['value']"
+                                        :empty="$emptyValue"
+                                    />
+                                @endif
+                            @endforeach
+                            @if($row->isCurrent)
                                 <x-hrms.detail-field
-                                    :label="$placementField['label']"
-                                    :value="$placementField['value']"
+                                    :label="__('Previous posting / Posted from')"
+                                    :value="$postedFrom"
+                                    colSpan="full"
                                     :empty="$emptyValue"
                                 />
-                            @endforeach
+                                @if(filled($postedFromTransferDate))
+                                    <x-hrms.detail-field
+                                        :label="__('Transfer effective date')"
+                                        :value="$postedFromTransferDate"
+                                        :empty="$emptyValue"
+                                    />
+                                @endif
+                            @endif
                             <x-hrms.detail-field :label="__('Joining Date / Period From')" :value="$formatDate($row->dateFrom)" />
                             <x-hrms.detail-field :label="__('Period To')" :value="$row->dateTo ? $formatDate($row->dateTo) : ($row->isCurrent ? __('Present') : $emptyValue)" />
                             <x-hrms.detail-field :label="__('Duration')" :value="$row->duration" />

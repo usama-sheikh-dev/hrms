@@ -104,11 +104,38 @@ final class HrmsEmployeeDeputationWriter
             return $data;
         }
 
-        if (! filled($data['previousDepartmentName'] ?? null) && filled($latest->parentOffice)) {
-            $data['previousDepartmentName'] = (string) $latest->parentOffice;
+        $officePath = HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
+        $latestPostingPlace = trim((string) ($employee->postings()->reorder()->orderByDesc('id')->value('placeOfPosting') ?? ''));
+        $latestParentOffice = filled($latest->parentOffice) ? trim((string) $latest->parentOffice) : '';
+        if ($latestParentOffice !== '' && (
+            $latestParentOffice === $officePath
+            || ($latestPostingPlace !== '' && $latestParentOffice === $latestPostingPlace)
+        )) {
+            $latestParentOffice = '';
         }
-        if (! filled($data['previousDesignationWithBps'] ?? null) && filled($latest->parentOfficeDesignation)) {
-            $data['previousDesignationWithBps'] = (string) $latest->parentOfficeDesignation;
+
+        if (! filled($data['previousDepartmentName'] ?? null) && $latestParentOffice !== '') {
+            $data['previousDepartmentName'] = $latestParentOffice;
+        }
+
+        $payScale = HrmsPayScaleGrades::normalize(
+            (string) ($employee->payScaleGrade ?: $employee->designation?->payScaleGrade ?: '')
+        ) ?? '';
+        $designationName = trim((string) ($employee->designation?->name ?? ''));
+        $currentDesignationLabel = $designationName !== ''
+            ? ($payScale !== '' ? $designationName.' ('.$payScale.')' : $designationName)
+            : '';
+        $latestParentDesignation = filled($latest->parentOfficeDesignation)
+            ? trim((string) $latest->parentOfficeDesignation)
+            : '';
+        if ($latestParentDesignation !== '' && $currentDesignationLabel !== ''
+            && $latestParentDesignation === $currentDesignationLabel
+        ) {
+            $latestParentDesignation = '';
+        }
+
+        if (! filled($data['previousDesignationWithBps'] ?? null) && $latestParentDesignation !== '') {
+            $data['previousDesignationWithBps'] = $latestParentDesignation;
         }
 
         $data['parentOfficePayScale'] = (string) ($latest->parentOfficePayScale ?: ($data['parentOfficePayScale'] ?? ''));

@@ -10,6 +10,8 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
 use App\Support\Hrms;
+use App\Support\HrmsEmployeeReportFilterCatalog;
+use App\Support\HrmsOfficeScope;
 use App\Support\HrmsRouting;
 use Filament\Pages\Page;
 use Filament\Panel;
@@ -43,6 +45,13 @@ class HrmsSanctionedStrength extends Page
 
     /** all | filled | vacant */
     public string $occupancyFilter = 'all';
+
+    /** '' | head_office | regional_office | sub_office */
+    public string $officeTypeFilter = '';
+
+    public string $orgRegionalOfficeFilter = '';
+
+    public string $orgSubOfficeFilter = '';
 
     public static function getSlug(?Panel $panel = null): string
     {
@@ -104,6 +113,30 @@ class HrmsSanctionedStrength extends Page
         $this->page = 1;
     }
 
+    public function updatedOfficeTypeFilter(): void
+    {
+        if ($this->officeTypeFilter !== HrmsOfficeScope::REGIONAL_OFFICE
+            && $this->officeTypeFilter !== HrmsOfficeScope::SUB_OFFICE
+        ) {
+            $this->orgRegionalOfficeFilter = '';
+        }
+        if ($this->officeTypeFilter !== HrmsOfficeScope::SUB_OFFICE) {
+            $this->orgSubOfficeFilter = '';
+        }
+        $this->page = 1;
+    }
+
+    public function updatedOrgRegionalOfficeFilter(): void
+    {
+        $this->orgSubOfficeFilter = '';
+        $this->page = 1;
+    }
+
+    public function updatedOrgSubOfficeFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function resetFilters(): void
     {
         $this->searchInput = '';
@@ -111,6 +144,9 @@ class HrmsSanctionedStrength extends Page
         $this->bpsFilter = '';
         $this->quotaFilter = 'all';
         $this->occupancyFilter = 'all';
+        $this->officeTypeFilter = '';
+        $this->orgRegionalOfficeFilter = '';
+        $this->orgSubOfficeFilter = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->page = 1;
@@ -124,6 +160,9 @@ class HrmsSanctionedStrength extends Page
             || trim($this->bpsFilter) !== ''
             || ($this->quotaFilter !== '' && $this->quotaFilter !== 'all')
             || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
+            || trim($this->officeTypeFilter) !== ''
+            || trim($this->orgRegionalOfficeFilter) !== ''
+            || trim($this->orgSubOfficeFilter) !== ''
             || filled($this->sortColumn);
     }
 
@@ -146,6 +185,9 @@ class HrmsSanctionedStrength extends Page
             'occupancy' => in_array($this->occupancyFilter, ['filled', 'vacant'], true)
                 ? $this->occupancyFilter
                 : null,
+            'officeType' => $this->officeTypeFilter !== '' ? $this->officeTypeFilter : null,
+            'orgRegionalOfficeId' => $this->orgRegionalOfficeFilter !== '' ? $this->orgRegionalOfficeFilter : null,
+            'orgSubOfficeId' => $this->orgSubOfficeFilter !== '' ? $this->orgSubOfficeFilter : null,
         ]);
     }
 
@@ -221,5 +263,66 @@ class HrmsSanctionedStrength extends Page
             ['id' => 'filled', 'name' => __('Filled')],
             ['id' => 'vacant', 'name' => __('Vacant')],
         ];
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function officeTypeOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All office types')]];
+        foreach (HrmsOfficeScope::postingDropdownOptions() as $option) {
+            if (($option['id'] ?? '') === HrmsOfficeScope::ADMIN_POOL) {
+                continue;
+            }
+            $options[] = [
+                'id' => (string) ($option['id'] ?? ''),
+                'name' => (string) ($option['name'] ?? ''),
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function orgRegionalOfficeOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All regional offices')]];
+        foreach (HrmsEmployeeReportFilterCatalog::orgRegionalOfficeOptions() as $option) {
+            $options[] = $option;
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function orgSubOfficeOptions(): array
+    {
+        $regionalIds = $this->orgRegionalOfficeFilter !== ''
+            ? [$this->orgRegionalOfficeFilter]
+            : [];
+        $options = [['id' => '', 'name' => __('All sub offices')]];
+        foreach (HrmsEmployeeReportFilterCatalog::orgSubOfficeOptions($regionalIds) as $option) {
+            $options[] = $option;
+        }
+
+        return $options;
+    }
+
+    public function showRegionalOfficeFilter(): bool
+    {
+        return in_array($this->officeTypeFilter, [
+            HrmsOfficeScope::REGIONAL_OFFICE,
+            HrmsOfficeScope::SUB_OFFICE,
+        ], true);
+    }
+
+    public function showSubOfficeFilter(): bool
+    {
+        return $this->officeTypeFilter === HrmsOfficeScope::SUB_OFFICE;
     }
 }

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Auth;
  * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard layout
  * Hidden from both ADs (sidebar): Organization, Job Postings, Settings
  * Hidden from AD-I only: Attendance, Leave (AD-II has these modules)
+ * Hidden from AD-II only: Deputation (Regular employment type; AD-I / Admin / Director)
  * Dashboard: same card layout for all portals; AD-I gets employment-type scoped KPIs;
  * AD-II matches Admin for Employees / Gender / By Type / Leave & Attendance trends;
  * AD-I fills House/Medical slots with leave/headcount substitutes.
@@ -160,6 +161,24 @@ final class HrmsAdPortalAccess
         }
 
         return self::isAdmin($user) || self::isDirector($user);
+    }
+
+    /**
+     * Deputation module — Regular employees only (Admin, Director, AD-I).
+     * Hidden from AD-II (Short Term / Contract PSDP ownership).
+     */
+    public static function canAccessDeputation(?User $user = null): bool
+    {
+        $user = self::user($user);
+        if (! $user || Hrms::isEssOnlyUser($user)) {
+            return false;
+        }
+
+        if (! Hrms::can($user, 'HRMS_EMPLOYEES', 'read')) {
+            return false;
+        }
+
+        return self::canManageEmploymentTypeCode(HrmsEmployeeTypeCatalog::CODE_REGULAR, $user);
     }
 
     public static function canManageHouseRequisition(?User $user = null): bool

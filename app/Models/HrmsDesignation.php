@@ -163,7 +163,9 @@ class HrmsDesignation extends Model
     }
 
     /**
-     * Designation options filtered by employment type (and optional project / SPPS).
+     * Designation options filtered by employment type (and SPPS / Resource Person when withoutProject).
+     * Project is independent of designation for PSDP / Short Term — $projectId is accepted for
+     * call-site compatibility but does not filter the list.
      * Unique by name so duplicate catalog rows (e.g. Regular + Deputation copies) do not appear twice.
      * Membership is driven by the designation↔type pivot (Create/Edit sync this).
      *
@@ -179,9 +181,8 @@ class HrmsDesignation extends Model
         }
 
         $typeId = (int) $employeeTypeId;
-        $projectKey = filled($projectId) ? (int) $projectId : null;
 
-        return once(function () use ($typeId, $projectKey, $withoutProject): array {
+        return once(function () use ($typeId, $withoutProject): array {
             return static::query()
                 ->active()
                 ->withNonEmptyName()
@@ -192,10 +193,6 @@ class HrmsDesignation extends Model
                 ->when(
                     $withoutProject,
                     fn ($query) => $query->whereNull('projectId'),
-                )
-                ->when(
-                    ! $withoutProject && filled($projectKey),
-                    fn ($query) => $query->where('projectId', $projectKey),
                 )
                 ->orderBy('id')
                 ->orderBy('payScaleGrade')

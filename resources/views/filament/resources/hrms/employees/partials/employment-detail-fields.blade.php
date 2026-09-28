@@ -143,6 +143,7 @@
         <x-reusable-date-picker
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
+            :required="true"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
             maxDate=""
@@ -351,6 +352,7 @@
         <x-reusable-date-picker
             wireModel="data.dateOfRetirement"
             label="Date of Superannuation / Retirement"
+            :required="true"
             errorKey="data.dateOfRetirement"
             placeholder="dd-mm-yyyy"
             maxDate=""

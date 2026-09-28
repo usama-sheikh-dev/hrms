@@ -92,7 +92,6 @@ class MyHrmsKnowledgeHub extends Page
 
         return HrmsKnowledgeArticle::query()
             ->published()
-            ->with('files')
             ->whereKey($this->selectedArticleId)
             ->first();
     }

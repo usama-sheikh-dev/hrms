@@ -280,8 +280,8 @@ class ListHrmsDeputations extends ListRecords
     protected function getViewData(): array
     {
         return [
-            'breadcrumbLabel' => __('Deputation'),
-            'boxTitle' => HrmsOrganogram::listBoxTitle(__('Deputation')),
+            'breadcrumbLabel' => __('Deputation Out'),
+            'boxTitle' => HrmsOrganogram::listBoxTitle(__('Deputation Out')),
             'designationOptions' => $this->designationFilterOptions(),
         ];
     }
