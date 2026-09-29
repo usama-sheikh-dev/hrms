@@ -145,8 +145,9 @@
                                                 </td>
                                                 <td onclick="event.stopPropagation()">
                                                     <div
-                                                        class="hs-dropdown ti-dropdown"
+                                                        class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="hrms-quota-dd-{{ $quota->id }}"
+                                                        data-table-actions-dropdown
                                                         data-hs-dropdown-strategy="fixed"
                                                     >
                                                         <button

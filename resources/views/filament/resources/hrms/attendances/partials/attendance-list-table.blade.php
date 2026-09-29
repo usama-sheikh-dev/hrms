@@ -103,8 +103,9 @@
                     <td @if(filled($editUrl)) onclick="event.stopPropagation()" @endif>
                         @if(filled($editUrl))
                             <div
-                                class="hs-dropdown ti-dropdown"
+                                class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                 wire:key="hrms-att-dd-{{ $rowKey }}"
+                                data-table-actions-dropdown
                                 data-hs-dropdown-strategy="fixed"
                             >
                                 <button

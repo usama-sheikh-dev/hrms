@@ -147,8 +147,9 @@
                                                         $hasActions = ($canUpdate ?? false);
                                                     @endphp
                                                     <div
-                                                        class="hs-dropdown ti-dropdown"
+                                                        class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="org-structure-dd-{{ $this->activeTab }}-{{ $rowId }}"
+                                                        data-table-actions-dropdown
                                                         data-hs-dropdown-strategy="fixed"
                                                     >
                                                         <button

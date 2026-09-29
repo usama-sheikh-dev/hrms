@@ -243,8 +243,9 @@
                                                         <span class="text-textmuted text-sm">—</span>
                                                     @else
                                                         <div
-                                                            class="hs-dropdown ti-dropdown"
+                                                            class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                             wire:key="hrms-org-unit-dd-{{ $unit->id }}"
+                                                            data-table-actions-dropdown
                                                             data-hs-dropdown-strategy="fixed"
                                                         >
                                                             <button
