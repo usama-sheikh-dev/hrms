@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasHrmsOfficeId;
 use App\Support\HrmsOfficeScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsOrgWing extends Model
 {
+    use HasHrmsOfficeId;
+
     protected $table = 'hrms_org_wings';
 
     public static $snakeAttributes = false;
@@ -23,16 +26,11 @@ class HrmsOrgWing extends Model
         'headId',
         'regionalOfficeId',
         'subOfficeId',
-        'officeScope',
         'officeId',
         'name',
         'sortOrder',
         'isFixed',
         'status',
-    ];
-
-    protected $attributes = [
-        'officeScope' => HrmsOfficeScope::HEAD_OFFICE,
     ];
 
     protected function casts(): array
@@ -47,6 +45,15 @@ class HrmsOrgWing extends Model
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $wing): void {
+            if (! filled($wing->officeId)) {
+                $wing->officeId = HrmsOfficeScope::officeIdForScope(HrmsOfficeScope::HEAD_OFFICE);
+            }
+        });
     }
 
     public function head(): BelongsTo
@@ -72,10 +79,5 @@ class HrmsOrgWing extends Model
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
-    }
-
-    public function scopeOfficeScope($query, string $scope)
-    {
-        return $query->where('officeScope', $scope);
     }
 }

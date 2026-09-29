@@ -131,7 +131,7 @@ class ListHrmsOrgUnits extends ListRecords
         if (HrmsOrganogram::usesOfficeScope($this->orgLevel)
             && $this->officeScopeFilter !== 'all'
             && in_array($this->officeScopeFilter, HrmsOfficeScope::values(), true)) {
-            $query->where('officeScope', $this->officeScopeFilter);
+            HrmsOfficeScope::constrainQueryToType($query, $this->officeScopeFilter);
         }
 
         if ($this->listSearch !== '') {

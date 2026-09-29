@@ -76,7 +76,7 @@ final class HrmsEmployeeOrgPlacement
         }
 
         if (filled($officeScope) && HrmsOrganogram::usesOfficeScope($level)) {
-            $query->where('officeScope', $officeScope);
+            HrmsOfficeScope::constrainQueryToType($query, $officeScope);
         }
 
         $filterRole = HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($level, $roleCode);
@@ -122,7 +122,7 @@ final class HrmsEmployeeOrgPlacement
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()
                 ->active()
                 ->where('wingId', $parentId)
-                ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $scope))
+                ->when(filled($officeScope), fn ($q) => HrmsOfficeScope::constrainQueryToType($q, $scope))
                 ->with('wing')
                 ->orderBy('sortOrder')
                 ->orderBy('name')
@@ -133,7 +133,7 @@ final class HrmsEmployeeOrgPlacement
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()
                 ->active()
                 ->where('sectionId', $parentId)
-                ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $scope))
+                ->when(filled($officeScope), fn ($q) => HrmsOfficeScope::constrainQueryToType($q, $scope))
                 ->with('section')
                 ->orderBy('sortOrder')
                 ->orderBy('name')
@@ -144,7 +144,7 @@ final class HrmsEmployeeOrgPlacement
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()
                 ->active()
                 ->where('section1Id', $parentId)
-                ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $scope))
+                ->when(filled($officeScope), fn ($q) => HrmsOfficeScope::constrainQueryToType($q, $scope))
                 ->with('section1')
                 ->orderBy('sortOrder')
                 ->orderBy('name')
@@ -177,23 +177,25 @@ final class HrmsEmployeeOrgPlacement
                     ->pluck('id');
 
                 $q->where(function ($q2) use ($parentId): void {
-                    $q2->where('officeScope', HrmsOfficeScope::REGIONAL_OFFICE)
-                        ->where('regionalOfficeId', $parentId);
+                    HrmsOfficeScope::constrainQueryToType($q2, HrmsOfficeScope::REGIONAL_OFFICE);
+                    $q2->where('regionalOfficeId', $parentId);
                 });
 
                 if ($subOfficeIds->isNotEmpty()) {
                     $q->orWhere(function ($q2) use ($subOfficeIds): void {
-                        $q2->where('officeScope', HrmsOfficeScope::SUB_OFFICE)
-                            ->whereIn('subOfficeId', $subOfficeIds);
+                        HrmsOfficeScope::constrainQueryToType($q2, HrmsOfficeScope::SUB_OFFICE);
+                        $q2->whereIn('subOfficeId', $subOfficeIds);
                     });
                 }
             }),
-            HrmsOfficeScope::SUB_OFFICE => $query
-                ->where('officeScope', HrmsOfficeScope::SUB_OFFICE)
-                ->where('subOfficeId', $parentId),
-            default => $query
-                ->where('officeScope', $scope)
-                ->where('headId', $parentId),
+            HrmsOfficeScope::SUB_OFFICE => tap(
+                $query->where('subOfficeId', $parentId),
+                fn ($q) => HrmsOfficeScope::constrainQueryToType($q, HrmsOfficeScope::SUB_OFFICE)
+            ),
+            default => tap(
+                $query->where('headId', $parentId),
+                fn ($q) => HrmsOfficeScope::constrainQueryToType($q, $scope)
+            ),
         };
 
         return $query

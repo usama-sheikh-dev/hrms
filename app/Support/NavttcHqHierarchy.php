@@ -81,7 +81,7 @@ final class NavttcHqHierarchy
         if (HrmsOrganogram::usesTierTables()) {
             return HrmsOrgWing::query()
                 ->where('status', 'active')
-                ->where('officeScope', HrmsOfficeScope::HEAD_OFFICE)
+                ->officeScope(HrmsOfficeScope::HEAD_OFFICE)
                 ->orderBy('sortOrder')
                 ->orderBy('name')
                 ->pluck('name', 'name')
@@ -132,7 +132,7 @@ final class NavttcHqHierarchy
                 $q->where('name', $hierarchyKey)
                     ->orWhere('name', $displayName);
             })
-            ->where('officeScope', HrmsOfficeScope::HEAD_OFFICE)
+            ->officeScope(HrmsOfficeScope::HEAD_OFFICE)
             ->orderBy('sortOrder')
             ->orderBy('id')
             ->first();

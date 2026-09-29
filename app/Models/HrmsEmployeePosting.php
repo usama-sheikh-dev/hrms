@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\HrmsOfficeScope;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -19,7 +21,6 @@ class HrmsEmployeePosting extends Model
 
     protected $fillable = [
         'employeeId',
-        'officeScope',
         'placeOfPosting',
         'designationId',
         'orgHeadId',
@@ -124,5 +125,25 @@ class HrmsEmployeePosting extends Model
     public function centre(): BelongsTo
     {
         return $this->belongsTo(HrmsOffice::class, 'centreId');
+    }
+
+    /**
+     * Derived from centreId → hrms_offices.type (officeScope column retired).
+     */
+    protected function officeScope(): Attribute
+    {
+        return Attribute::make(
+            get: function (?string $value): ?string {
+                if ($this->relationLoaded('centre') && $this->centre) {
+                    return (string) $this->centre->type;
+                }
+
+                if (filled($this->attributes['centreId'] ?? null)) {
+                    return HrmsOfficeScope::typeFromOfficeId((int) $this->attributes['centreId']) ?? $value;
+                }
+
+                return filled($value) ? (string) $value : null;
+            },
+        );
     }
 }

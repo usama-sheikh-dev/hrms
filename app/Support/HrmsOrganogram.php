@@ -564,8 +564,8 @@ final class HrmsOrganogram
         return HrmsOrgUnit::query()
             ->active()
             ->where('level', self::LEVEL_WING)
-            ->where('officeScope', HrmsOfficeScope::REGIONAL_OFFICE)
             ->where('parentId', $unit->id)
+            ->tap(fn ($q) => HrmsOfficeScope::constrainQueryToType($q, HrmsOfficeScope::REGIONAL_OFFICE))
             ->exists();
     }
 
@@ -578,8 +578,8 @@ final class HrmsOrganogram
         return HrmsOrgUnit::query()
             ->active()
             ->where('level', self::LEVEL_WING)
-            ->where('officeScope', HrmsOfficeScope::SUB_OFFICE)
             ->where('parentId', $unit->id)
+            ->tap(fn ($q) => HrmsOfficeScope::constrainQueryToType($q, HrmsOfficeScope::SUB_OFFICE))
             ->exists();
     }
 

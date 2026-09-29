@@ -30,8 +30,8 @@ class ListHrmsOrgSubOffice extends ListHrmsOrgUnits
     {
         $query = HrmsOrgUnit::query()
             ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->where('officeScope', HrmsOfficeScope::SUB_OFFICE)
             ->with(['parent.parent.parent']);
+        HrmsOfficeScope::constrainQueryToType($query, HrmsOfficeScope::SUB_OFFICE);
 
         if ($this->statusFilter === 'active') {
             $query->where('status', 'active');

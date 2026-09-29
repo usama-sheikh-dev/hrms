@@ -697,7 +697,7 @@ trait ManagesHrmsEmployeeActionModals
                 ->where('isCurrent', true)
                 ->update(['isCurrent' => false]);
 
-            HrmsEmployeePosting::query()->create([
+            HrmsEmployeePosting::query()->create(HrmsOfficeScope::syncCentreIdOnPostingPayload([
                 'employeeId' => (int) $employee->getKey(),
                 'officeScope' => $officeScope,
                 'designationId' => $designation ? (int) $designation->getKey() : null,
@@ -718,7 +718,7 @@ trait ManagesHrmsEmployeeActionModals
                 'timeScaleDate' => $timeScaleEnabled && filled($form['timeScaleDate'] ?? null) ? $form['timeScaleDate'] : null,
                 'remarks' => $form['remarks'] ?: null,
                 'isCurrent' => true,
-            ]);
+            ]));
 
             $employee->projectId = filled($form['projectId'] ?? null)
                 ? (int) $form['projectId']

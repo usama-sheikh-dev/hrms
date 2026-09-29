@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasHrmsOfficeId;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsOrgDirector extends Model
 {
+    use HasHrmsOfficeId;
+
     protected $table = 'hrms_org_directors';
 
     public static $snakeAttributes = false;
@@ -23,7 +26,6 @@ class HrmsOrgDirector extends Model
         'wingId',
         'code',
         'name',
-        'officeScope',
         'officeId',
         'sortOrder',
         'isFixed',

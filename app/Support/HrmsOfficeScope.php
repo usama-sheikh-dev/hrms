@@ -411,7 +411,7 @@ final class HrmsOfficeScope
     }
 
     /**
-     * Resolve catalog office id for a stored scope string (dual-write helper).
+     * Resolve catalog office id for a stored scope string.
      */
     public static function officeIdForScope(?string $scope): ?int
     {
@@ -423,20 +423,87 @@ final class HrmsOfficeScope
     }
 
     /**
-     * Ensure payload includes officeId when officeScope is present.
+     * Type string for an office catalog id.
+     */
+    public static function typeFromOfficeId(?int $officeId): ?string
+    {
+        if (! $officeId) {
+            return null;
+        }
+
+        $type = HrmsOffice::query()->whereKey($officeId)->value('type');
+
+        return filled($type) ? (string) $type : null;
+    }
+
+    /**
+     * Constrain query by officeId matching a type code (or Regional & Sub → RO|SO ids).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\Illuminate\Database\Eloquent\Model>|\Illuminate\Database\Query\Builder  $query
+     * @return \Illuminate\Database\Eloquent\Builder<\Illuminate\Database\Eloquent\Model>|\Illuminate\Database\Query\Builder
+     */
+    public static function constrainQueryToType($query, ?string $type, string $column = 'officeId')
+    {
+        if (! filled($type)) {
+            return $query;
+        }
+
+        $type = (string) $type;
+
+        if ($type === self::REGIONAL_AND_SUB) {
+            $ids = array_values(array_filter([
+                self::officeIdForScope(self::REGIONAL_OFFICE),
+                self::officeIdForScope(self::SUB_OFFICE),
+            ]));
+
+            return $ids === []
+                ? $query->whereRaw('0 = 1')
+                : $query->whereIn($column, $ids);
+        }
+
+        $id = self::officeIdForScope($type);
+
+        return $id === null
+            ? $query->whereRaw('0 = 1')
+            : $query->where($column, $id);
+    }
+
+    /**
+     * Map officeScope in a write payload to officeId and remove officeScope (DB column retired).
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
     public static function syncOfficeIdOnPayload(array $payload): array
     {
-        if (! array_key_exists('officeScope', $payload)) {
+        if (! array_key_exists('officeScope', $payload) && array_key_exists('officeId', $payload)) {
             return $payload;
         }
 
-        $payload['officeId'] = self::officeIdForScope(
-            filled($payload['officeScope'] ?? null) ? (string) $payload['officeScope'] : null
-        );
+        if (array_key_exists('officeScope', $payload)) {
+            $payload['officeId'] = self::officeIdForScope(
+                filled($payload['officeScope'] ?? null) ? (string) $payload['officeScope'] : null
+            );
+            unset($payload['officeScope']);
+        }
+
+        return $payload;
+    }
+
+    /**
+     * For employee postings: map officeScope form value onto centreId (catalog FK).
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public static function syncCentreIdOnPostingPayload(array $payload): array
+    {
+        if (array_key_exists('officeScope', $payload)) {
+            $payload['centreId'] = self::officeIdForScope(
+                filled($payload['officeScope'] ?? null) ? (string) $payload['officeScope'] : null
+            );
+            unset($payload['officeScope']);
+        }
 
         return $payload;
     }

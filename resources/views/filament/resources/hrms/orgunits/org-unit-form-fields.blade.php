@@ -60,7 +60,7 @@
         $parentOptions = HrmsOrgUnit::query()
             ->active()
             ->where('level', HrmsOrganogram::parentLevelFor($level))
-            ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $officeScope))
+            ->when(filled($officeScope), fn ($q) => HrmsOfficeScope::constrainQueryToType($q, $officeScope))
             ->orderBy('name')
             ->pluck('name', 'id');
     } elseif ($parentLevel && ! $usesWingStyleOfficeType) {
@@ -114,13 +114,11 @@
                     ->pluck('name', 'id');
             }
         } elseif ($wingUiScope === HrmsOfficeScope::ADMIN_POOL) {
-            $sectionWingOptions = $sectionWingQuery
-                ->where('officeScope', HrmsOfficeScope::ADMIN_POOL)
-                ->pluck('name', 'id');
+            HrmsOfficeScope::constrainQueryToType($sectionWingQuery, HrmsOfficeScope::ADMIN_POOL);
+            $sectionWingOptions = $sectionWingQuery->pluck('name', 'id');
         } else {
-            $sectionWingOptions = $sectionWingQuery
-                ->where('officeScope', HrmsOfficeScope::HEAD_OFFICE)
-                ->pluck('name', 'id');
+            HrmsOfficeScope::constrainQueryToType($sectionWingQuery, HrmsOfficeScope::HEAD_OFFICE);
+            $sectionWingOptions = $sectionWingQuery->pluck('name', 'id');
         }
     }
 

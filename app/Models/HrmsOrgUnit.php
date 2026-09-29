@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasHrmsOfficeId;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsOrganogramTierBridge;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsOrgUnit extends Model
 {
+    use HasHrmsOfficeId;
+
     protected $table = 'hrms_org_units';
 
     public static $snakeAttributes = false;
@@ -28,7 +31,6 @@ class HrmsOrgUnit extends Model
     protected $fillable = [
         'externalId',
         'level',
-        'officeScope',
         'officeId',
         'name',
         'code',
@@ -53,11 +55,6 @@ class HrmsOrgUnit extends Model
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parentId');
-    }
-
-    public function office(): BelongsTo
-    {
-        return $this->belongsTo(HrmsOffice::class, 'officeId');
     }
 
     public function children(): HasMany

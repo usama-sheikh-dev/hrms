@@ -366,9 +366,9 @@ final class HrmsEmployeeReportFilterCatalog
         $scope = HrmsOfficeScope::organogramScope($officeType);
         $query = HrmsOrgWing::query()
             ->active()
-            ->where('officeScope', $scope)
             ->orderBy('sortOrder')
             ->orderBy('name');
+        HrmsOfficeScope::constrainQueryToType($query, $scope);
 
         $regionals = self::intIds($regionalOfficeIds);
         $subs = self::intIds($subOfficeIds);
@@ -425,10 +425,14 @@ final class HrmsEmployeeReportFilterCatalog
         }
 
         if ($officeType === HrmsOfficeScope::ADMIN_POOL) {
-            $query->whereHas('currentPosting', function (Builder $posting): void {
-                $posting
-                    ->where('isCurrent', true)
-                    ->where('officeScope', HrmsOfficeScope::ADMIN_POOL);
+            $adminOfficeId = HrmsOfficeScope::officeIdForScope(HrmsOfficeScope::ADMIN_POOL);
+            $query->whereHas('currentPosting', function (Builder $posting) use ($adminOfficeId): void {
+                $posting->where('isCurrent', true);
+                if ($adminOfficeId) {
+                    $posting->where('centreId', $adminOfficeId);
+                } else {
+                    $posting->whereRaw('0 = 1');
+                }
             });
 
             return;
@@ -448,12 +452,14 @@ final class HrmsEmployeeReportFilterCatalog
         }
 
         // Head office: HQ placement, excluding employees currently posted to Admin Pool.
+        $adminOfficeId = HrmsOfficeScope::officeIdForScope(HrmsOfficeScope::ADMIN_POOL);
         $query->whereNull('orgRegionalOfficeId')
             ->whereNull('orgSubOfficeId')
-            ->whereDoesntHave('currentPosting', function (Builder $posting): void {
-                $posting
-                    ->where('isCurrent', true)
-                    ->where('officeScope', HrmsOfficeScope::ADMIN_POOL);
+            ->whereDoesntHave('currentPosting', function (Builder $posting) use ($adminOfficeId): void {
+                $posting->where('isCurrent', true);
+                if ($adminOfficeId) {
+                    $posting->where('centreId', $adminOfficeId);
+                }
             });
     }
 

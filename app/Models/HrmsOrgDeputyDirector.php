@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\HasHrmsOfficeId;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Deputy Director (DD) — organogram tier. */
 class HrmsOrgDeputyDirector extends Model
 {
+    use HasHrmsOfficeId;
+
     protected $table = 'hrms_org_deputy_directors';
 
     public static $snakeAttributes = false;
@@ -24,7 +27,6 @@ class HrmsOrgDeputyDirector extends Model
         'sectionId',
         'code',
         'name',
-        'officeScope',
         'officeId',
         'sortOrder',
         'isFixed',

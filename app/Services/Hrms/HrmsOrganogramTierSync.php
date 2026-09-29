@@ -282,18 +282,18 @@ final class HrmsOrganogramTierSync
                             );
                             $this->mapTier($soOrgId, HrmsOrganogram::LEVEL_SUB_OFFICE, $so->id);
 
-                            foreach ($so->wings()->where('officeScope', HrmsOfficeScope::SUB_OFFICE)->orderBy('sortOrder')->orderBy('id')->get() as $wing) {
+                            foreach ($so->wings()->officeScope(HrmsOfficeScope::SUB_OFFICE)->orderBy('sortOrder')->orderBy('id')->get() as $wing) {
                                 $this->syncWingBranch($wing, $soOrgId);
                             }
                         }
 
-                        foreach ($ro->wings()->where('officeScope', HrmsOfficeScope::REGIONAL_OFFICE)->orderBy('sortOrder')->orderBy('id')->get() as $wing) {
+                        foreach ($ro->wings()->officeScope(HrmsOfficeScope::REGIONAL_OFFICE)->orderBy('sortOrder')->orderBy('id')->get() as $wing) {
                             $this->syncWingBranch($wing, $roOrgId);
                         }
                     }
                 }
 
-                foreach ($head->wings()->where('officeScope', HrmsOfficeScope::HEAD_OFFICE)->orderBy('sortOrder')->orderBy('id')->get() as $wing) {
+                foreach ($head->wings()->officeScope(HrmsOfficeScope::HEAD_OFFICE)->orderBy('sortOrder')->orderBy('id')->get() as $wing) {
                     $this->syncWingBranch($wing, $headOrgId);
                 }
             }
@@ -543,13 +543,13 @@ final class HrmsOrganogramTierSync
     }
 
     /**
-     * @return array{name: string, officeScope: string, headId: ?int, regionalOfficeId: ?int, subOfficeId: ?int}
+     * @return array{name: string, officeId: ?int, headId: ?int, regionalOfficeId: ?int, subOfficeId: ?int}
      */
     private function wingIdentityKeys(string $officeScope, ?int $parentTierId, string $name): array
     {
         return [
             'name' => $name,
-            'officeScope' => $officeScope,
+            'officeId' => HrmsOfficeScope::officeIdForScope($officeScope),
             ...$this->wingParentPayload($officeScope, $parentTierId),
         ];
     }

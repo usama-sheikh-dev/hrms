@@ -30,7 +30,14 @@ class HrmsOrgUnitsTable
         if (HrmsOrganogram::usesOfficeScope($level)) {
             $filters[] = SelectFilter::make('officeScope')
                 ->label('Office type')
-                ->options(collect(HrmsOfficeScope::dropdownOptions())->pluck('name', 'id')->all());
+                ->options(collect(HrmsOfficeScope::dropdownOptions())->pluck('name', 'id')->all())
+                ->query(function (Builder $query, array $data): Builder {
+                    $value = $data['value'] ?? null;
+
+                    return filled($value)
+                        ? HrmsOfficeScope::constrainQueryToType($query, (string) $value)
+                        : $query;
+                });
         }
 
         return $table

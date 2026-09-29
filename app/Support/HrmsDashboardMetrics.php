@@ -902,7 +902,7 @@ final class HrmsDashboardMetrics
                     HrmsOrganogram::applyDirectorGeneralWingScope($query);
                 }
 
-                foreach ($query->select(['officeScope'])->get() as $row) {
+                foreach ($query->select(['officeId'])->get() as $row) {
                     $scope = trim((string) ($row->officeScope ?? ''));
                     if ($scope === '' || ! isset($matrix[$label][$scope])) {
                         $scope = HrmsOfficeScope::HEAD_OFFICE;
