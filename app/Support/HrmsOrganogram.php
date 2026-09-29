@@ -545,6 +545,21 @@ final class HrmsOrganogram
         return true;
     }
 
+    public static function canActivateUnit(HrmsOrgUnit $unit): bool
+    {
+        if ($unit->status !== 'inactive') {
+            return false;
+        }
+
+        $parent = $unit->parent;
+
+        if ($parent && $parent->status !== 'active') {
+            return false;
+        }
+
+        return true;
+    }
+
     public static function regionalOfficeHasDependents(HrmsOrgUnit $unit): bool
     {
         if ($unit->level !== self::LEVEL_REGIONAL_OFFICE) {

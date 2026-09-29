@@ -8,6 +8,7 @@ use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsOrganogramTierBridge;
 use App\Support\HrmsSeatCapacityService;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -53,10 +54,22 @@ class HrmsOrgUnitsTable
             ->recordActions([
                 EditAction::make(),
                 HrmsDeleteAction::make()
-                    ->visible(fn (HrmsOrgUnit $record): bool => ! $record->isFixed)
+                    ->visible(fn (HrmsOrgUnit $record): bool => ! $record->isFixed && HrmsOrganogram::canDeleteUnit($record))
                     ->label('Inactive')
                     ->modalHeading('Inactive')
                     ->modalSubmitActionLabel('Inactive'),
+                Action::make('activate')
+                    ->label('Active')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalHeading('Active')
+                    ->modalSubmitActionLabel('Active')
+                    ->visible(fn (HrmsOrgUnit $record): bool => HrmsOrganogram::canActivateUnit($record))
+                    ->action(function (HrmsOrgUnit $record): void {
+                        $record->status = 'active';
+                        $record->save();
+                    }),
             ])
             ->recordActionsColumnLabel('Actions')
             ->defaultSort('id', 'desc');

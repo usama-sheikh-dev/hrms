@@ -175,7 +175,7 @@
                                     <tbody
                                         wire:key="hrms-org-units-table-body-{{ $orgLevel }}"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
+                                                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit,activateOrgUnit"
                                     >
                                         @forelse ($unitsPaginator as $unit)
                                             @php
@@ -187,6 +187,7 @@
                                                     )
                                                     : null;
                                                 $canDelete = (! $readOnlyList) && \App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canDelete($unit);
+                                                $canEnable = (! $readOnlyList) && \App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource::canEnable($unit);
                                             @endphp
                                             <tr
                                                 wire:key="hrms-org-unit-row-{{ $unit->id }}"
@@ -319,6 +320,53 @@
                                                                         </button>
                                                                     </li>
                                                                 @endif
+                                                                @if ($canEnable)
+                                                                    @php
+                                                                        $activateSingular = \App\Support\HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->level]
+                                                                            ?? __('unit');
+                                                                    @endphp
+                                                                    <li>
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-success text-start w-full"
+                                                                            x-data="{ confirmId: 'activate-org-{{ $unit->id }}', unitId: {{ $unit->id }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
+                                                                                const uid = unitId;
+                                                                                const wireId = document.querySelector('[data-hrms-org-units-wire]')?.getAttribute('data-hrms-org-units-wire');
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
+                                                                                const handler = (e) => {
+                                                                                    if (e?.detail?.id !== rid) return;
+                                                                                    window.removeEventListener('confirmation-modal:result', handler);
+                                                                                    if (!e?.detail?.accepted) return;
+                                                                                    const component = (wireId && window.Livewire) ? window.Livewire.find(wireId) : null;
+                                                                                    if (component && typeof component.activateOrgUnit === 'function') {
+                                                                                        component.activateOrgUnit(uid);
+                                                                                        return;
+                                                                                    }
+                                                                                    window.dispatchEvent(new CustomEvent('confirmation-modal:done', { detail: { id: rid } }));
+                                                                                };
+                                                                                window.addEventListener('confirmation-modal:result', handler);
+                                                                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                    id: rid,
+                                                                                    title: 'Active',
+                                                                                    message: @js('Are you sure you want to mark this '.strtolower($activateSingular).' as active? It will be available again in selection lists.'),
+                                                                                    acceptText: 'Active',
+                                                                                    cancelText: 'Cancel',
+                                                                                    variant: 'primary',
+                                                                                }}));
+                                                                            "
+                                                                        >
+                                                                            <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
+                                                                        </button>
+                                                                    </li>
+                                                                @endif
                                                             </ul>
                                                         </div>
                                                     @endif
@@ -336,7 +384,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,officeScopeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteOrgUnit,activateOrgUnit"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

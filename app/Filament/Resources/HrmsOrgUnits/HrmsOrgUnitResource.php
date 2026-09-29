@@ -238,6 +238,34 @@ abstract class HrmsOrgUnitResource extends Resource
 
 
 
+    public static function canEnable($record): bool
+
+    {
+
+        $user = auth()->user();
+
+        if (! Hrms::can($user, 'HRMS_ORG_UNITS', 'update')) {
+
+            return false;
+
+        }
+
+
+
+        if (! $record instanceof HrmsOrgUnit) {
+
+            return false;
+
+        }
+
+
+
+        return HrmsOrganogram::canActivateUnit($record);
+
+    }
+
+
+
     public static function canDeleteAny(): bool
 
     {

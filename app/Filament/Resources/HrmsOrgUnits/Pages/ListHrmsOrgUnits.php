@@ -293,6 +293,42 @@ class ListHrmsOrgUnits extends ListRecords
         $this->page = 1;
     }
 
+    public function activateOrgUnit(int $orgUnitId): void
+    {
+        $unit = HrmsOrgUnit::query()->with('parent')->find($orgUnitId);
+
+        if (! $unit) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'Organogram unit not found.';
+
+            return;
+        }
+
+        if (! HrmsOrgUnitResource::canEnable($unit)) {
+            $this->alertType = 'error';
+            if ($unit->status !== 'inactive') {
+                $this->alertMessage = 'This unit is already active.';
+            } elseif ($unit->parent && $unit->parent->status !== 'active') {
+                $parentLabel = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->parent->level] ?? 'parent';
+                $this->alertMessage = 'Activate the '.$parentLabel.' first before activating this unit.';
+            } else {
+                $this->alertMessage = 'You do not have permission to activate this unit.';
+            }
+
+            return;
+        }
+
+        $name = $unit->name;
+        $unit->status = 'active';
+        $unit->save();
+
+        $this->alertType = 'success';
+        $this->alertMessage = filled($name)
+            ? $name.' has been marked active.'
+            : 'Organogram unit has been marked active.';
+        $this->page = 1;
+    }
+
     /**
      * @return array<string, mixed>
      */
