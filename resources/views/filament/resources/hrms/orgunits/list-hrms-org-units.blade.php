@@ -130,10 +130,32 @@
                                                 </div>
                                             </th>
                                             @if (filled($parentColumnLabel ?? null))
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ $parentColumnLabel }}</th>
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('parentName')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ $parentColumnLabel }}</span>
+                                                        @if ($this->getSortDirection('parentName') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('parentName') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
                                             @endif
                                             @if (! empty($showOfficeTypeColumn))
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Office type') }}</th>
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('officeType')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Office type') }}</span>
+                                                        @if ($this->getSortDirection('officeType') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('officeType') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
                                             @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">

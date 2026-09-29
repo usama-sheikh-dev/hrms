@@ -28,33 +28,27 @@ class ListHrmsOrgSubOffice extends ListHrmsOrgUnits
 
     public function getTableRecords(): LengthAwarePaginator
     {
+        $table = (new HrmsOrgUnit)->getTable();
         $query = HrmsOrgUnit::query()
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
+            ->where($table.'.level', HrmsOrganogram::LEVEL_SECTION)
             ->with(['parent.parent.parent']);
-        HrmsOfficeScope::constrainQueryToType($query, HrmsOfficeScope::SUB_OFFICE);
+        HrmsOfficeScope::constrainQueryToType($query, HrmsOfficeScope::SUB_OFFICE, $table.'.officeId');
 
         if ($this->statusFilter === 'active') {
-            $query->where('status', 'active');
+            $query->where($table.'.status', 'active');
         } elseif ($this->statusFilter === 'inactive') {
-            $query->where('status', 'inactive');
+            $query->where($table.'.status', 'inactive');
         }
 
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
-            $query->where(function ($q) use ($search): void {
-                $q->where('name', 'LIKE', $search)
-                    ->orWhere('code', 'LIKE', $search);
+            $query->where(function ($q) use ($search, $table): void {
+                $q->where($table.'.name', 'LIKE', $search)
+                    ->orWhere($table.'.code', 'LIKE', $search);
             });
         }
 
-        $sortable = ['name', 'code', 'status', 'createdAt'];
-        \App\Support\HrmsCodedListSorting::apply(
-            $query,
-            $this->sortColumn,
-            $this->sortDirection === 'desc' ? 'desc' : 'asc',
-            $sortable,
-            ['code'],
-        );
+        $this->applyListSorting($query, $table);
 
         return $query->paginate(
             $this->tableRecordsPerPage,
