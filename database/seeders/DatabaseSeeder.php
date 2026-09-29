@@ -37,7 +37,6 @@ class DatabaseSeeder extends Seeder
             HrmsContractPsdpDesignationsSeeder::class,
             HrmsContractSppsDesignationsSeeder::class,
             HrmsResourcePersonDesignationSeeder::class,
-            HrmsNavttcMasterDesignationsSeeder::class,
             HrmsLeaveTypesSeeder::class,
             HrmsSanctionedStrengthSeeder::class,
             HrmsLeaveBalancesBackfillSeeder::class,

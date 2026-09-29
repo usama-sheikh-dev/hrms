@@ -101,9 +101,8 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
             $designationIds = array_values(array_unique($designationIds));
             $sanctionedNames = array_values(array_unique($sanctionedNames));
 
-            // Keep Regular/Deputation Create-Employee dropdowns limited to the sanctioned list
-            // via the pivot only. Do not wipe employeeTypeId on other catalog rows — that field
-            // is mandatory on create and must remain visible in the designations list.
+            // Catalog membership for Create-Employee / Posting dropdowns is the pivot only
+            // (25 sanctioned names × Regular + Deputation).
 
             if (
                 $designationIds === []
