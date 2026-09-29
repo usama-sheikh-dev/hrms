@@ -393,13 +393,13 @@ final class HrmsOfficeScope
     }
 
     /**
-     * Assistant Directors can sit under Head, Regional, Sub, or Admin Pool.
+     * Assistant Directors share the same Office type UI as Wings / Directors / DDs.
      *
      * @return list<string>
      */
     public static function assistantDirectorScopeValues(): array
     {
-        return self::organogramScopeValues();
+        return self::wingCreateScopeValues();
     }
 
     /**
@@ -407,7 +407,7 @@ final class HrmsOfficeScope
      */
     public static function assistantDirectorDropdownOptions(): array
     {
-        return self::organogramDropdownOptions();
+        return self::wingCreateDropdownOptions();
     }
 
     public static function label(?string $scope): string

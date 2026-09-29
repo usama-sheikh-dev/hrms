@@ -21,28 +21,34 @@
             'status' => 'Status',
         ];
 
-    // Wings / Directors / Deputy Directors: Alpine adds Regional/Sub parent only when Office type = Regional & Sub Office.
-    // Directors always also require Wing (parentId). Deputy Directors require Wing + Director.
+    // Wings / Directors / DD / AD: Alpine adds Regional/Sub parent only when Office type = Regional & Sub Office.
     $isWingLevel = ($this->orgLevel ?? null) === HrmsOrganogram::LEVEL_WING;
-    $isSectionLevel = ($this->orgLevel ?? (method_exists($this, 'getRecord') ? $this->getRecord()?->level : null))
-        === HrmsOrganogram::LEVEL_SECTION;
-    $isDeputyDirectorLevel = ($this->orgLevel ?? (method_exists($this, 'getRecord') ? $this->getRecord()?->level : null))
-        === HrmsOrganogram::LEVEL_SUB_SECTION_1;
-    $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel || $isDeputyDirectorLevel;
+    $resolvedLevel = $this->orgLevel ?? (method_exists($this, 'getRecord') ? $this->getRecord()?->level : null);
+    $isSectionLevel = $resolvedLevel === HrmsOrganogram::LEVEL_SECTION;
+    $isDeputyDirectorLevel = $resolvedLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1;
+    $isAssistantDirectorLevel = $resolvedLevel === HrmsOrganogram::LEVEL_SUB_SECTION_2;
+    $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel || $isDeputyDirectorLevel || $isAssistantDirectorLevel;
     $baseRequiredFields = $requiredFields;
     if ($usesWingStyleOfficeType) {
-        unset($baseRequiredFields['parentId'], $baseRequiredFields['branchParentId'], $baseRequiredFields['cascadeWingId']);
+        unset(
+            $baseRequiredFields['parentId'],
+            $baseRequiredFields['branchParentId'],
+            $baseRequiredFields['cascadeWingId'],
+            $baseRequiredFields['cascadeSectionId'],
+        );
     }
 
     $validationMeta = [
         'isWingLevel' => $isWingLevel,
         'isSectionLevel' => $isSectionLevel,
         'isDeputyDirectorLevel' => $isDeputyDirectorLevel,
+        'isAssistantDirectorLevel' => $isAssistantDirectorLevel,
         'isWingStyleOfficeType' => $usesWingStyleOfficeType,
         'regionalAndSubValue' => HrmsOfficeScope::REGIONAL_AND_SUB,
         'regionalParentLabel' => __('Regional / Sub Office'),
         'wingParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing',
         'directorParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director',
+        'deputyDirectorParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Deputy Director',
     ];
 @endphp
 
@@ -180,6 +186,13 @@
                         }
                         fields.cascadeWingId = meta.wingParentLabel || 'Wing';
                         fields.parentId = meta.directorParentLabel || 'Director';
+                    } else if (meta.isAssistantDirectorLevel) {
+                        if (isRegionalAndSub) {
+                            fields.branchParentId = meta.regionalParentLabel || 'Regional / Sub Office';
+                        }
+                        fields.cascadeWingId = meta.wingParentLabel || 'Wing';
+                        fields.cascadeSectionId = meta.directorParentLabel || 'Director';
+                        fields.parentId = meta.deputyDirectorParentLabel || 'Deputy Director';
                     } else if (isRegionalAndSub) {
                         fields.parentId = meta.regionalParentLabel || 'Regional / Sub Office';
                     }

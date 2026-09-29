@@ -30,9 +30,9 @@ class ListHrmsOrgUnits extends ListRecords
 
     public string $listSearch = '';
 
-    public ?string $sortColumn = null;
+    public ?string $sortColumn = 'id';
 
-    public ?string $sortDirection = null;
+    public ?string $sortDirection = 'desc';
 
     public int $page = 1;
 
@@ -142,7 +142,7 @@ class ListHrmsOrgUnits extends ListRecords
             });
         }
 
-        $sortable = ['name', 'code', 'status', 'createdAt'];
+        $sortable = ['id', 'name', 'code', 'status', 'createdAt'];
         \App\Support\HrmsCodedListSorting::apply(
             $query,
             $this->sortColumn,
@@ -220,8 +220,8 @@ class ListHrmsOrgUnits extends ListRecords
     {
         $this->listSearch = '';
         $this->tableSearch = '';
-        $this->sortColumn = null;
-        $this->sortDirection = null;
+        $this->sortColumn = 'id';
+        $this->sortDirection = 'desc';
         $this->statusFilter = 'all';
         $this->officeScopeFilter = 'all';
         $this->page = 1;
