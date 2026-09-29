@@ -535,11 +535,13 @@ final class HrmsOfficeScope
      */
     public static function badgeClasses(?string $scope): string
     {
+        // Theme accent tokens from resources/assets/scss/_variables.scss
+        // (primary/secondary are the same blue here — do not pair them.)
         return match ((string) ($scope ?? '')) {
             self::HEAD_OFFICE => 'badge bg-primary/10 text-primary',
             self::REGIONAL_OFFICE => 'badge bg-info/10 text-info',
             self::SUB_OFFICE => 'badge bg-warning/10 text-warning',
-            self::ADMIN_POOL => 'badge bg-secondary/10 text-secondary',
+            self::ADMIN_POOL => 'badge bg-purplemain/10 text-purplemain',
             self::REGIONAL_AND_SUB => 'badge bg-success/10 text-success',
             default => 'badge bg-light text-defaulttextcolor',
         };
@@ -554,7 +556,7 @@ final class HrmsOfficeScope
             self::HEAD_OFFICE => 'primary',
             self::REGIONAL_OFFICE => 'info',
             self::SUB_OFFICE => 'warning',
-            self::ADMIN_POOL => 'gray',
+            self::ADMIN_POOL => 'purple',
             self::REGIONAL_AND_SUB => 'success',
             default => 'gray',
         };
