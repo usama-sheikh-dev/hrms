@@ -419,8 +419,7 @@ final class NavttcHqHierarchy
         $wingCodes = self::canonicalWingCodes();
 
         $head = [
-            'id' => 'org-head',
-            'code' => 'HEAD-ED',
+            'id' => 'org-head', // in-memory / org_units mirror key only — not stored on hrms_org_heads
             'name' => 'Executive Director',
             'level' => 'head',
             'children' => [],

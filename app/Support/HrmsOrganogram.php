@@ -637,16 +637,20 @@ final class HrmsOrganogram
                 ->value('id');
         }
 
-        return HrmsOrgHead::query()
-            ->where('externalId', self::DEFAULT_HEAD_EXTERNAL_ID)
+        $id = HrmsOrgHead::query()
+            ->orderBy('sortOrder')
+            ->orderBy('id')
             ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     public static function headUnitName(): string
     {
         if (\Illuminate\Support\Facades\Schema::hasTable('hrms_org_heads')) {
             return (string) (HrmsOrgHead::query()
-                ->where('externalId', self::DEFAULT_HEAD_EXTERNAL_ID)
+                ->orderBy('sortOrder')
+                ->orderBy('id')
                 ->value('name') ?? '—');
         }
 

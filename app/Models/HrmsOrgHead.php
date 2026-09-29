@@ -18,8 +18,6 @@ class HrmsOrgHead extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
-        'externalId',
-        'code',
         'name',
         'sortOrder',
         'isFixed',

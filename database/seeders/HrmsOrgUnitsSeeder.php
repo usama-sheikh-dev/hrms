@@ -6,6 +6,10 @@ use App\Models\HrmsOrgHead;
 use App\Services\Hrms\HrmsOrganogramTierSync;
 use Illuminate\Database\Seeder;
 
+/**
+ * Seeds HQ organogram tiers when empty.
+ * hrms_org_heads uses id only (no externalId / code); FKs use that id.
+ */
 class HrmsOrgUnitsSeeder extends Seeder
 {
     public function run(): void
