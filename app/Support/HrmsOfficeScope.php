@@ -381,7 +381,7 @@ final class HrmsOfficeScope
      */
     public static function deputyDirectorScopeValues(): array
     {
-        return self::organogramScopeValues();
+        return self::wingCreateScopeValues();
     }
 
     /**
@@ -389,7 +389,7 @@ final class HrmsOfficeScope
      */
     public static function deputyDirectorDropdownOptions(): array
     {
-        return self::organogramDropdownOptions();
+        return self::wingCreateDropdownOptions();
     }
 
     /**

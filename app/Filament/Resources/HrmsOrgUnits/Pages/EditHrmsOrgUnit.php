@@ -60,6 +60,7 @@ class EditHrmsOrgUnit extends EditRecord
             $this->data['officeScope'] = in_array($unit->level, [
                 HrmsOrganogram::LEVEL_WING,
                 HrmsOrganogram::LEVEL_SECTION,
+                HrmsOrganogram::LEVEL_SUB_SECTION_1,
             ], true)
                 ? HrmsOfficeScope::wingUiScopeFromStored($storedScope)
                 : $storedScope;
@@ -82,6 +83,15 @@ class EditHrmsOrgUnit extends EditRecord
         if ($unit->level === HrmsOrganogram::LEVEL_SUB_SECTION_1 && $unit->parentId) {
             $section = HrmsOrgUnit::query()->find($unit->parentId);
             $this->data['cascadeWingId'] = $section?->parentId;
+            if ($section?->parentId) {
+                $wing = HrmsOrgUnit::query()->find($section->parentId);
+                if ($wing && in_array($wing->officeScope, [
+                    HrmsOfficeScope::REGIONAL_OFFICE,
+                    HrmsOfficeScope::SUB_OFFICE,
+                ], true)) {
+                    $this->data['branchParentId'] = $wing->parentId;
+                }
+            }
         }
         if ($unit->level === HrmsOrganogram::LEVEL_SUB_SECTION_2 && $unit->parentId) {
             $deputyDirector = HrmsOrgUnit::query()->find($unit->parentId);
@@ -105,6 +115,8 @@ class EditHrmsOrgUnit extends EditRecord
     public function updatedDataBranchParentId(): void
     {
         $this->data['parentId'] = null;
+        $this->data['cascadeWingId'] = null;
+        $this->data['cascadeSectionId'] = null;
     }
 
     public function updatedDataBranchRegionalOfficeId(): void
@@ -175,6 +187,9 @@ class EditHrmsOrgUnit extends EditRecord
         }
 
         if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
+            if (HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
+                $fields['branchParentId'] = __('Regional / Sub Office');
+            }
             $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
             $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
         } elseif ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
@@ -182,7 +197,11 @@ class EditHrmsOrgUnit extends EditRecord
             $fields['cascadeSectionId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
             $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Deputy Director';
         } elseif (HrmsOrganogram::requiresParentPicker($level)
-            && ! in_array($level, [HrmsOrganogram::LEVEL_WING, HrmsOrganogram::LEVEL_SECTION], true)) {
+            && ! in_array($level, [
+                HrmsOrganogram::LEVEL_WING,
+                HrmsOrganogram::LEVEL_SECTION,
+                HrmsOrganogram::LEVEL_SUB_SECTION_1,
+            ], true)) {
             $parentLevel = HrmsOrganogram::parentLevelFor($level);
             $fields['parentId'] = $parentLevel
                 ? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$parentLevel] ?? 'Parent')
@@ -244,12 +263,12 @@ class EditHrmsOrgUnit extends EditRecord
                 ? (int) $this->data['parentId']
                 : $record->parentId;
         } elseif ($record->level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
+            $uiScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            $branchId = filled($this->data['branchParentId'] ?? null) ? (int) $this->data['branchParentId'] : null;
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : $record->parentId;
-            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
-                $this->data['officeScope'] ?? $record->officeScope ?? HrmsOfficeScope::HEAD_OFFICE
-            );
+            $data['officeScope'] = HrmsOfficeScope::resolveWingStoredScope($uiScope, $branchId);
         } elseif ($record->level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
@@ -323,9 +342,13 @@ class EditHrmsOrgUnit extends EditRecord
                 $rules['data.branchParentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
             }
         } elseif ($record->level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
-            $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::deputyDirectorScopeValues())];
+            $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingCreateScopeValues())];
             $rules['data.cascadeWingId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
             $rules['data.parentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
+            $ddScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            if (HrmsOfficeScope::isRegionalAndSubUi($ddScope)) {
+                $rules['data.branchParentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
+            }
         } elseif ($record->level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::assistantDirectorScopeValues())];
             $rules['data.cascadeWingId'] = ['required', 'integer', 'exists:hrms_org_units,id'];

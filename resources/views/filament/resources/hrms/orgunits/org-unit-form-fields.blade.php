@@ -14,7 +14,7 @@
 
     $record = method_exists($this, 'getRecord') ? $this->getRecord() : null;
     $usesOfficeScope = HrmsOrganogram::usesOfficeScope($level);
-    // Do not default to Head Office while empty — Create Wings/Directors should show "Select Office type".
+    // Do not default to Head Office while empty — Create Wings/Directors/DDs should show "Select Office type".
     $officeScopeRaw = $this->data['officeScope'] ?? $record?->officeScope ?? null;
     $officeScope = filled($officeScopeRaw) ? (string) $officeScopeRaw : null;
 
@@ -37,9 +37,10 @@
     $isSectionLevel = $level === HrmsOrganogram::LEVEL_SECTION;
     $isDeputyDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_1;
     $isAssistantDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_2;
-    $usesWingDirectorCascade = $isDeputyDirectorLevel || $isAssistantDirectorLevel;
-    // Wings + Directors share Head / Regional & Sub / Admin Pool office-type UX.
-    $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel;
+    // Assistant Directors keep the legacy office-scope + Wing → Director → DD cascade.
+    $usesWingDirectorCascade = $isAssistantDirectorLevel;
+    // Wings + Directors + Deputy Directors share Head / Regional & Sub / Admin Pool office-type UX.
+    $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel || $isDeputyDirectorLevel;
 
     $cascadeWingId = $this->data['cascadeWingId'] ?? null;
     $cascadeSectionId = $this->data['cascadeSectionId'] ?? null;
@@ -86,14 +87,14 @@
             HrmsOfficeScope::SUB_OFFICE => $subOfficeOptions,
             default => collect(),
         };
-    } elseif ($usesOfficeScope && ! $usesWingDirectorCascade && ! $isSectionLevel) {
+    } elseif ($usesOfficeScope && ! $usesWingDirectorCascade && ! $isSectionLevel && ! $isDeputyDirectorLevel) {
         $parentOptions = HrmsOrgUnit::query()
             ->active()
             ->where('level', HrmsOrganogram::parentLevelFor($level))
             ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $officeScope))
             ->orderBy('name')
             ->pluck('name', 'id');
-    } elseif ($parentLevel && ! $isSectionLevel) {
+    } elseif ($parentLevel && ! $isSectionLevel && ! $isDeputyDirectorLevel) {
         $parentOptions = HrmsOrgUnit::query()
             ->active()
             ->where('level', $parentLevel)
@@ -129,9 +130,9 @@
         : [];
     $isWingStyleCreate = $usesWingStyleOfficeType && ! $record;
 
-    // Directors: Wing parent options depend on office type (+ RO/SO branch when Regional & Sub).
+    // Directors / Deputy Directors: Wing options depend on office type (+ RO/SO branch when Regional & Sub).
     $sectionWingOptions = collect();
-    if ($isSectionLevel && filled($wingUiScope)) {
+    if (($isSectionLevel || $isDeputyDirectorLevel) && filled($wingUiScope)) {
         $sectionWingQuery = HrmsOrgUnit::query()
             ->active()
             ->where('level', HrmsOrganogram::LEVEL_WING)
@@ -152,6 +153,16 @@
                 ->where('officeScope', HrmsOfficeScope::HEAD_OFFICE)
                 ->pluck('name', 'id');
         }
+    }
+
+    // Deputy Directors: Director options under the selected Wing.
+    if ($isDeputyDirectorLevel && filled($cascadeWingId)) {
+        $directorOptions = HrmsOrgUnit::query()
+            ->active()
+            ->where('level', HrmsOrganogram::LEVEL_SECTION)
+            ->where('parentId', $cascadeWingId)
+            ->orderBy('name')
+            ->pluck('name', 'id');
     }
 @endphp
 
@@ -209,16 +220,16 @@
                     <input type="text" class="form-control bg-slate-50" value="{{ $headName }}" readonly disabled>
                 @elseif($wingNeedsParentPicker)
                     <x-hrms.form-select-field
-                        wireModel="{{ $isSectionLevel ? 'data.branchParentId' : 'data.parentId' }}"
+                        wireModel="{{ ($isSectionLevel || $isDeputyDirectorLevel) ? 'data.branchParentId' : 'data.parentId' }}"
                         :label="$wingParentLabel"
                         :required="true"
-                        :errorKey="$isSectionLevel ? 'data.branchParentId' : 'data.parentId'"
+                        :errorKey="($isSectionLevel || $isDeputyDirectorLevel) ? 'data.branchParentId' : 'data.parentId'"
                         :options="$wingBranchOptions"
                         :reactive="true"
                         placeholder="{{ __('Select Regional / Sub Office') }}"
                         colSpan=""
                     />
-                    @if ($isSectionLevel)
+                    @if ($isSectionLevel || $isDeputyDirectorLevel)
                         <div
                             wire:loading.flex
                             wire:target="data.branchParentId"
@@ -229,7 +240,8 @@
                         </div>
                     @endif
                     @if ($wingBranchOptions === [])
-                        <p class="text-xs text-muted mt-1 mb-0">
+                        <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
+                            <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
                             {{ __('No Regional or Sub Offices found. Add them under Settings → Organizational Structure first.') }}
                         </p>
                     @endif
@@ -259,12 +271,90 @@
                     colSpan=""
                 />
                 @if ($wingNeedsParentPicker && ! $branchParentId)
-                    <p class="text-xs text-muted mt-1 mb-0">
+                    <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
+                        <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
                         {{ __('Select a Regional / Sub Office first.') }}
                     </p>
                 @elseif ($sectionWingOptions->isEmpty())
-                    <p class="text-xs text-muted mt-1 mb-0">
+                    <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
+                        <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
                         {{ __('No Wings found for this office type. Create a Wing first.') }}
+                    </p>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    @if($isDeputyDirectorLevel && filled($wingUiScope))
+        <div
+            class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+            wire:key="org-unit-dd-wing-{{ $wingUiScope }}-{{ $branchParentId ?? 'x' }}"
+        >
+            <div
+                wire:loading.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                wire:target="data.officeScope,data.branchParentId"
+            >
+                <x-hrms.form-select-field
+                    wireModel="data.cascadeWingId"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING]"
+                    :required="true"
+                    errorKey="data.cascadeWingId"
+                    :options="$sectionWingOptions"
+                    :reactive="true"
+                    :disabled="$wingNeedsParentPicker && ! $branchParentId"
+                    placeholder="{{ __('Select Wing') }}"
+                    colSpan=""
+                />
+                @if ($wingNeedsParentPicker && ! $branchParentId)
+                    <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
+                        <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
+                        {{ __('Select a Regional / Sub Office first.') }}
+                    </p>
+                @elseif ($sectionWingOptions->isEmpty())
+                    <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
+                        <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
+                        {{ __('No Wings found for this office type. Create a Wing first.') }}
+                    </p>
+                @endif
+            </div>
+            <div
+                wire:loading.flex
+                wire:target="data.cascadeWingId"
+                class="items-center gap-2 mt-2 text-sm text-primary"
+            >
+                <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                <span>{{ __('Loading…') }}</span>
+            </div>
+        </div>
+
+        <div
+            class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+            wire:key="org-unit-dd-director-{{ $cascadeWingId ?? 'x' }}"
+        >
+            <div
+                wire:loading.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                wire:target="data.officeScope,data.branchParentId,data.cascadeWingId"
+            >
+                <x-hrms.form-select-field
+                    wireModel="data.parentId"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]"
+                    :required="true"
+                    errorKey="data.parentId"
+                    :options="$directorOptions"
+                    :reactive="true"
+                    :disabled="! filled($cascadeWingId)"
+                    placeholder="{{ __('Select Director') }}"
+                    colSpan=""
+                />
+                @if (! filled($cascadeWingId))
+                    <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
+                        <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
+                        {{ __('Select a Wing first.') }}
+                    </p>
+                @elseif ($directorOptions->isEmpty())
+                    <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
+                        <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
+                        {{ __('No Directors found for this Wing. Create a Director first.') }}
                     </p>
                 @endif
             </div>
@@ -284,47 +374,31 @@
             />
         </div>
 
-        @if($isAssistantDirectorLevel)
-            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-cascade-section-{{ $cascadeWingId ?? 'x' }}">
-                <x-hrms.form-select-field
-                    wireModel="data.cascadeSectionId"
-                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]"
-                    :required="true"
-                    errorKey="data.cascadeSectionId"
-                    :options="$directorOptions"
-                    :reactive="true"
-                    :disabled="! filled($cascadeWingId)"
-                    colSpan=""
-                />
-            </div>
-        @else
-            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-parent-director-{{ $cascadeWingId ?? 'x' }}">
-                <x-hrms.form-select-field
-                    wireModel="data.parentId"
-                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]"
-                    :required="true"
-                    errorKey="data.parentId"
-                    :options="$directorOptions"
-                    :disabled="! filled($cascadeWingId)"
-                    colSpan=""
-                />
-            </div>
-        @endif
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-cascade-section-{{ $cascadeWingId ?? 'x' }}">
+            <x-hrms.form-select-field
+                wireModel="data.cascadeSectionId"
+                :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]"
+                :required="true"
+                errorKey="data.cascadeSectionId"
+                :options="$directorOptions"
+                :reactive="true"
+                :disabled="! filled($cascadeWingId)"
+                colSpan=""
+            />
+        </div>
 
-        @if($isAssistantDirectorLevel)
-            <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-parent-deputy-{{ $cascadeSectionId ?? 'x' }}">
-                <x-hrms.form-select-field
-                    wireModel="data.parentId"
-                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1]"
-                    :required="true"
-                    errorKey="data.parentId"
-                    :options="$deputyDirectorOptions"
-                    :disabled="! filled($cascadeSectionId)"
-                    colSpan=""
-                />
-            </div>
-        @endif
-    @elseif(HrmsOrganogram::requiresParentPicker($level) && ! $isWingLevel && ! $isSectionLevel)
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-parent-deputy-{{ $cascadeSectionId ?? 'x' }}">
+            <x-hrms.form-select-field
+                wireModel="data.parentId"
+                :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1]"
+                :required="true"
+                errorKey="data.parentId"
+                :options="$deputyDirectorOptions"
+                :disabled="! filled($cascadeSectionId)"
+                colSpan=""
+            />
+        </div>
+    @elseif(HrmsOrganogram::requiresParentPicker($level) && ! $isWingLevel && ! $isSectionLevel && ! $isDeputyDirectorLevel)
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-parent-{{ $level }}-{{ $officeScope }}">
             <x-hrms.form-select-field
                 wireModel="data.parentId"

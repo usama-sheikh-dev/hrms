@@ -21,24 +21,28 @@
             'status' => 'Status',
         ];
 
-    // Wings / Directors: Alpine adds Regional/Sub parent only when Office type = Regional & Sub Office.
-    // Directors always also require Wing (parentId).
+    // Wings / Directors / Deputy Directors: Alpine adds Regional/Sub parent only when Office type = Regional & Sub Office.
+    // Directors always also require Wing (parentId). Deputy Directors require Wing + Director.
     $isWingLevel = ($this->orgLevel ?? null) === HrmsOrganogram::LEVEL_WING;
     $isSectionLevel = ($this->orgLevel ?? (method_exists($this, 'getRecord') ? $this->getRecord()?->level : null))
         === HrmsOrganogram::LEVEL_SECTION;
-    $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel;
+    $isDeputyDirectorLevel = ($this->orgLevel ?? (method_exists($this, 'getRecord') ? $this->getRecord()?->level : null))
+        === HrmsOrganogram::LEVEL_SUB_SECTION_1;
+    $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel || $isDeputyDirectorLevel;
     $baseRequiredFields = $requiredFields;
     if ($usesWingStyleOfficeType) {
-        unset($baseRequiredFields['parentId'], $baseRequiredFields['branchParentId']);
+        unset($baseRequiredFields['parentId'], $baseRequiredFields['branchParentId'], $baseRequiredFields['cascadeWingId']);
     }
 
     $validationMeta = [
         'isWingLevel' => $isWingLevel,
         'isSectionLevel' => $isSectionLevel,
+        'isDeputyDirectorLevel' => $isDeputyDirectorLevel,
         'isWingStyleOfficeType' => $usesWingStyleOfficeType,
         'regionalAndSubValue' => HrmsOfficeScope::REGIONAL_AND_SUB,
         'regionalParentLabel' => __('Regional / Sub Office'),
         'wingParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing',
+        'directorParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director',
     ];
 @endphp
 
@@ -170,6 +174,12 @@
                             fields.branchParentId = meta.regionalParentLabel || 'Regional / Sub Office';
                         }
                         fields.parentId = meta.wingParentLabel || 'Wing';
+                    } else if (meta.isDeputyDirectorLevel) {
+                        if (isRegionalAndSub) {
+                            fields.branchParentId = meta.regionalParentLabel || 'Regional / Sub Office';
+                        }
+                        fields.cascadeWingId = meta.wingParentLabel || 'Wing';
+                        fields.parentId = meta.directorParentLabel || 'Director';
                     } else if (isRegionalAndSub) {
                         fields.parentId = meta.regionalParentLabel || 'Regional / Sub Office';
                     }
