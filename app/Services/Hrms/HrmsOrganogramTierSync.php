@@ -181,11 +181,13 @@ final class HrmsOrganogramTierSync
                 ],
             ),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->updateOrCreate(
-                ['externalId' => $node['id']],
+                $this->wingIdentityKeys($officeScope, $parentTierId, (string) $node['name']),
                 [
-                    ...$payload,
-                    ...$this->wingParentPayload($officeScope, $parentTierId),
+                    'sortOrder' => $sort,
+                    'isFixed' => HrmsOrganogram::isFixedLevel($level),
+                    'status' => 'active',
                     'officeScope' => $officeScope,
+                    ...$this->wingParentPayload($officeScope, $parentTierId),
                 ],
             ),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->updateOrCreate(
@@ -302,8 +304,8 @@ final class HrmsOrganogramTierSync
     {
         $wingOrgId = $this->createUnifiedUnit(
             HrmsOrganogram::LEVEL_WING,
-            $wing->externalId,
-            $wing->code,
+            $this->wingMirrorExternalId($wing),
+            $this->wingMirrorCode($wing),
             $wing->name,
             $parentOrgId,
             $wing->officeScope,
@@ -408,7 +410,10 @@ final class HrmsOrganogramTierSync
                 'status' => 'active',
             ]),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->create([
-                ...$payload,
+                'name' => $node['name'],
+                'sortOrder' => $sort,
+                'isFixed' => HrmsOrganogram::isFixedLevel($level),
+                'status' => 'active',
                 ...$this->wingParentPayload($officeScope, $parentTierId),
                 'officeScope' => $officeScope,
             ]),
@@ -476,14 +481,7 @@ final class HrmsOrganogramTierSync
                     'status' => $unit->status,
                 ],
             )->id,
-            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->updateOrCreate(
-                ['externalId' => $unit->externalId],
-                [
-                    ...$payload,
-                    ...$this->wingParentPayload($scope, $parentTierId),
-                    'officeScope' => $scope,
-                ],
-            )->id,
+            HrmsOrganogram::LEVEL_WING => $this->upsertWingFromOrgUnit($unit, $parentTierId, $scope),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->updateOrCreate(
                 ['externalId' => $unit->externalId],
                 [...$payload, 'wingId' => $parentTierId, 'officeScope' => $scope],
@@ -517,6 +515,43 @@ final class HrmsOrganogramTierSync
         }
 
         return (int) HrmsOrgHead::query()->create($attributes)->id;
+    }
+
+    private function upsertWingFromOrgUnit(HrmsOrgUnit $unit, ?int $parentTierId, string $scope): int
+    {
+        $existingTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
+        $parents = $this->wingParentPayload($scope, $parentTierId);
+        $attributes = [
+            'name' => $unit->name,
+            'sortOrder' => (int) $unit->sortOrder,
+            'isFixed' => (bool) $unit->isFixed,
+            'status' => $unit->status,
+            'officeScope' => $scope,
+            ...$parents,
+        ];
+
+        if ($existingTierId) {
+            HrmsOrgWing::query()->whereKey($existingTierId)->update($attributes);
+
+            return (int) $existingTierId;
+        }
+
+        return (int) HrmsOrgWing::query()->updateOrCreate(
+            $this->wingIdentityKeys($scope, $parentTierId, (string) $unit->name),
+            $attributes,
+        )->id;
+    }
+
+    /**
+     * @return array{name: string, officeScope: string, headId: ?int, regionalOfficeId: ?int, subOfficeId: ?int}
+     */
+    private function wingIdentityKeys(string $officeScope, ?int $parentTierId, string $name): array
+    {
+        return [
+            'name' => $name,
+            'officeScope' => $officeScope,
+            ...$this->wingParentPayload($officeScope, $parentTierId),
+        ];
     }
 
     /**
@@ -559,7 +594,7 @@ final class HrmsOrganogramTierSync
                 ?? $this->resolveRegionalOfficeId('', $externalId),
             HrmsOrganogram::LEVEL_SUB_OFFICE => $this->parseSyntheticTierId('org-so-', $externalId)
                 ?? $this->resolveSubOfficeId('', $externalId),
-            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->where('externalId', $externalId)->value('id'),
+            HrmsOrganogram::LEVEL_WING => $this->resolveWingTierId($externalId),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->where('externalId', $externalId)->value('id'),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->where('externalId', $externalId)->value('id'),
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->where('externalId', $externalId)->value('id'),
@@ -601,6 +636,29 @@ final class HrmsOrganogramTierSync
             return $this->resolveHeadTierId($externalId);
         }
 
+        if ($level === HrmsOrganogram::LEVEL_WING) {
+            if ($name !== '') {
+                $byName = HrmsOrgWing::query()
+                    ->where('name', $name)
+                    ->when(
+                        $parentTierId,
+                        function ($q) use ($parentTierId): void {
+                            $q->where(function ($inner) use ($parentTierId): void {
+                                $inner->where('headId', $parentTierId)
+                                    ->orWhere('regionalOfficeId', $parentTierId)
+                                    ->orWhere('subOfficeId', $parentTierId);
+                            });
+                        }
+                    )
+                    ->value('id');
+                if ($byName !== null) {
+                    return (int) $byName;
+                }
+            }
+
+            return $this->resolveWingTierId($externalId);
+        }
+
         if (in_array($level, [HrmsOrganogram::LEVEL_REGIONAL_OFFICE, HrmsOrganogram::LEVEL_SUB_OFFICE], true)) {
             $byName = match ($level) {
                 HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()
@@ -619,6 +677,59 @@ final class HrmsOrganogramTierSync
         return $this->tierIdForExternalId($level, $externalId);
     }
 
+    private function resolveWingTierId(string $externalId): ?int
+    {
+        $synthetic = $this->parseSyntheticTierId('org-wing-', $externalId);
+        if ($synthetic && HrmsOrgWing::query()->whereKey($synthetic)->exists()) {
+            return $synthetic;
+        }
+
+        $legacyName = $this->legacyWingName($externalId);
+        if ($legacyName !== null) {
+            $id = HrmsOrgWing::query()->where('name', $legacyName)->value('id');
+            if ($id !== null) {
+                return (int) $id;
+            }
+        }
+
+        return null;
+    }
+
+    private function legacyWingName(string $externalId): ?string
+    {
+        return match ($externalId) {
+            'org-wing-af' => 'Admin & Finance',
+            'org-wing-pd' => 'Director General (P&D)',
+            'org-wing-sc' => 'Director General (S&C)',
+            'org-wing-ac' => 'Accreditation & Certification',
+            default => null,
+        };
+    }
+
+    private function wingMirrorExternalId(HrmsOrgWing $wing): string
+    {
+        foreach (\App\Support\NavttcHqHierarchy::canonicalWingCodes() as $meta) {
+            $legacyName = $this->legacyWingName($meta['id']);
+            if ($legacyName !== null && $legacyName === $wing->name) {
+                return $meta['id'];
+            }
+        }
+
+        return $this->syntheticExternalId(HrmsOrganogram::LEVEL_WING, (int) $wing->id);
+    }
+
+    private function wingMirrorCode(HrmsOrgWing $wing): string
+    {
+        foreach (\App\Support\NavttcHqHierarchy::canonicalWingCodes() as $meta) {
+            $legacyName = $this->legacyWingName($meta['id']);
+            if ($legacyName !== null && $legacyName === $wing->name) {
+                return $meta['code'];
+            }
+        }
+
+        return $this->syntheticCode(HrmsOrganogram::LEVEL_WING, (int) $wing->id);
+    }
+
     private function isPrimaryHead(HrmsOrgHead $head): bool
     {
         $firstId = HrmsOrgHead::query()->orderBy('sortOrder')->orderBy('id')->value('id');
@@ -632,6 +743,7 @@ final class HrmsOrganogramTierSync
             HrmsOrganogram::LEVEL_HEAD => 'org-head-'.$id,
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'org-ro-'.$id,
             HrmsOrganogram::LEVEL_SUB_OFFICE => 'org-so-'.$id,
+            HrmsOrganogram::LEVEL_WING => 'org-wing-'.$id,
             default => 'org-node-'.$id,
         };
     }
@@ -642,6 +754,7 @@ final class HrmsOrganogramTierSync
             HrmsOrganogram::LEVEL_HEAD => 'HEAD-'.$id,
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'RO-'.$id,
             HrmsOrganogram::LEVEL_SUB_OFFICE => 'SO-'.$id,
+            HrmsOrganogram::LEVEL_WING => 'WING-'.$id,
             default => 'ORG-'.$id,
         };
     }

@@ -20,12 +20,10 @@ class HrmsOrgWing extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
-        'externalId',
         'headId',
         'regionalOfficeId',
         'subOfficeId',
         'officeScope',
-        'code',
         'name',
         'sortOrder',
         'isFixed',

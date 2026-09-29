@@ -257,18 +257,18 @@ class ImportHrmsDesignationsFromXls extends Command
     private function resolveWingsByCode(): array
     {
         $map = [
-            'PD' => ['WING-PD', 'org-wing-pd'],
-            'AF' => ['WING-AF', 'org-wing-af'],
-            'AC' => ['WING-AC', 'org-wing-ac'],
-            'SC' => ['WING-SC', 'org-wing-sc'],
+            'PD' => ['Director General (P&D)'],
+            'AF' => ['Admin & Finance', 'Director General (A&F)'],
+            'AC' => ['Accreditation & Certification', 'Director General (A&C)'],
+            'SC' => ['Director General (S&C)'],
         ];
 
         $out = [];
-        foreach ($map as $key => $codes) {
+        foreach ($map as $key => $names) {
             $wingId = HrmsOrgWing::query()
-                ->where(function ($q) use ($codes): void {
-                    $q->whereIn('code', $codes)->orWhereIn('externalId', $codes);
-                })
+                ->whereIn('name', $names)
+                ->orderBy('sortOrder')
+                ->orderBy('id')
                 ->value('id');
 
             if ($wingId) {

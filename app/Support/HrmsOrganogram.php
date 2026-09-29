@@ -26,7 +26,19 @@ final class HrmsOrganogram
 
     public const DEFAULT_HEAD_EXTERNAL_ID = 'org-head';
 
-    /** @var list<string> */
+    /**
+     * Seeded HQ wing names that must not be deleted from the org_units UI.
+     *
+     * @var list<string>
+     */
+    public const CANONICAL_WING_NAMES = [
+        'Admin & Finance',
+        'Director General (P&D)',
+        'Director General (S&C)',
+        'Accreditation & Certification',
+    ];
+
+    /** @deprecated Prefer {@see CANONICAL_WING_NAMES}; kept for org_units mirror keys. */
     public const CANONICAL_WING_EXTERNAL_IDS = [
         'org-wing-pd',
         'org-wing-af',
@@ -496,6 +508,11 @@ final class HrmsOrganogram
             return false;
         }
 
+        if (in_array((string) $unit->name, self::CANONICAL_WING_NAMES, true)) {
+            return true;
+        }
+
+        // Legacy org_units mirror keys (pre-wing id-only catalog).
         return in_array((string) $unit->externalId, self::CANONICAL_WING_EXTERNAL_IDS, true);
     }
 

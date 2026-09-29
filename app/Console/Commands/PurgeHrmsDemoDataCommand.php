@@ -33,6 +33,12 @@ class PurgeHrmsDemoDataCommand extends Command
     ];
 
     /** @var list<string> */
+    private const JUNK_WING_NAMES = [
+        'IT Seed Wing',
+        'HR Seed Wing',
+    ];
+
+    /** @var list<string> */
     private const JUNK_WING_CODES = [
         'WING-IT-SEED',
         'WING-HR-SEED',
@@ -297,11 +303,18 @@ class PurgeHrmsDemoDataCommand extends Command
 
     private function countJunkWings(): int
     {
-        if (! Schema::hasTable('hrms_org_wings') || ! Schema::hasColumn('hrms_org_wings', 'code')) {
+        if (! Schema::hasTable('hrms_org_wings')) {
             return 0;
         }
 
-        return (int) DB::table('hrms_org_wings')->whereIn('code', self::JUNK_WING_CODES)->count();
+        return (int) DB::table('hrms_org_wings')
+            ->where(function ($q): void {
+                $q->whereIn('name', self::JUNK_WING_NAMES);
+                if (Schema::hasColumn('hrms_org_wings', 'code')) {
+                    $q->orWhereIn('code', self::JUNK_WING_CODES);
+                }
+            })
+            ->count();
     }
 
     private function deleteMarkerRows(): void
@@ -534,11 +547,18 @@ class PurgeHrmsDemoDataCommand extends Command
 
     private function purgeJunkWings(): void
     {
-        if (! Schema::hasTable('hrms_org_wings') || ! Schema::hasColumn('hrms_org_wings', 'code')) {
+        if (! Schema::hasTable('hrms_org_wings')) {
             return;
         }
 
-        $wingIds = DB::table('hrms_org_wings')->whereIn('code', self::JUNK_WING_CODES)->pluck('id');
+        $wingIds = DB::table('hrms_org_wings')
+            ->where(function ($q): void {
+                $q->whereIn('name', self::JUNK_WING_NAMES);
+                if (Schema::hasColumn('hrms_org_wings', 'code')) {
+                    $q->orWhereIn('code', self::JUNK_WING_CODES);
+                }
+            })
+            ->pluck('id');
         if ($wingIds->isEmpty()) {
             return;
         }

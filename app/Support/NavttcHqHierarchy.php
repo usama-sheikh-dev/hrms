@@ -125,14 +125,16 @@ final class NavttcHqHierarchy
             return null;
         }
 
-        $externalId = self::canonicalWingCodes()[$hierarchyKey]['id'] ?? null;
-        if ($externalId) {
-            return HrmsOrgWing::query()->where('externalId', $externalId)->first();
-        }
+        $displayName = self::wingDisplayName($hierarchyKey);
 
         return HrmsOrgWing::query()
-            ->where('name', $hierarchyKey)
-            ->orWhere('name', self::wingDisplayName($hierarchyKey))
+            ->where(function ($q) use ($hierarchyKey, $displayName): void {
+                $q->where('name', $hierarchyKey)
+                    ->orWhere('name', $displayName);
+            })
+            ->where('officeScope', HrmsOfficeScope::HEAD_OFFICE)
+            ->orderBy('sortOrder')
+            ->orderBy('id')
             ->first();
     }
 
