@@ -6,14 +6,15 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
-use App\Support\HrmsDesignationCatalogCleanup;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Seeds the Regular / Deputation designation catalog (25 sanctioned posts)
- * and links them only to those two employment types for Create + Posting dropdowns.
+ * Seeds the Regular / Deputation designation catalog (25 sanctioned post titles).
+ *
+ * Client rule: Regular and Deputation share the same titles, but each employment
+ * type gets its own hrms_designations rows (employeeTypeId + pivot link).
  */
 class HrmsRegularDeputationDesignationsSeeder extends Seeder
 {
@@ -44,12 +45,14 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
             return;
         }
 
-        $designationIds = [];
-        $sanctionedNames = [];
+        /** @var array<string, list<int>> $designationIdsByType */
+        $designationIdsByType = [
+            'regular' => [],
+            'deputation' => [],
+        ];
 
-        DB::transaction(function () use ($rows, $typeIds, &$designationIds, &$sanctionedNames): void {
+        DB::transaction(function () use ($rows, $typeIds, &$designationIdsByType): void {
             $typeIdList = array_values($typeIds);
-            $regularTypeId = (int) ($typeIds['regular'] ?? array_values($typeIds)[0]);
 
             foreach ($rows as $row) {
                 $name = trim((string) $row['name']);
@@ -57,68 +60,50 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
                     continue;
                 }
 
-                $sanctionedNames[] = mb_strtolower($name);
                 $payScaleGrade = 'BPS-'.(int) $row['bps'];
+                $allowsTimeScale = (bool) ($row['allowsTimeScale'] ?? true);
+                $nameKey = mb_strtolower($name);
 
-                // Prefer the earliest row as the canonical catalog entry for this post name.
-                $matches = HrmsDesignation::query()
-                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($name)])
-                    ->orderBy('id')
-                    ->get();
+                foreach (self::TYPE_CODES as $typeCode) {
+                    $typeId = (int) $typeIds[$typeCode];
 
-                $designation = $matches->first();
+                    $designation = $this->resolveRowForType($nameKey, $typeId, $typeCode);
 
-                $payload = [
-                    'name' => $name,
-                    'payScaleGrade' => $payScaleGrade,
-                    'allowsTimeScale' => (bool) ($row['allowsTimeScale'] ?? true),
-                    'status' => 'active',
-                    'employeeTypeId' => $regularTypeId,
-                ];
+                    $payload = [
+                        'name' => $name,
+                        'payScaleGrade' => $payScaleGrade,
+                        'allowsTimeScale' => $allowsTimeScale,
+                        'status' => 'active',
+                        'employeeTypeId' => $typeId,
+                    ];
 
-                if ($designation) {
-                    $designation->fill($payload)->save();
-                } else {
-                    $designation = HrmsDesignation::query()->create($payload);
-                }
-
-                $canonicalId = (int) $designation->getKey();
-                $designationIds[] = $canonicalId;
-
-                // Extra rows with the same name must not also claim Regular/Deputation.
-                foreach ($matches as $duplicate) {
-                    if ((int) $duplicate->getKey() === $canonicalId) {
-                        continue;
+                    if ($designation) {
+                        $designation->fill($payload)->save();
+                    } else {
+                        $designation = HrmsDesignation::query()->create($payload);
                     }
 
-                    if (in_array((int) $duplicate->employeeTypeId, $typeIdList, true)) {
-                        $duplicate->employeeTypeId = null;
-                        $duplicate->save();
-                    }
+                    $designationIdsByType[$typeCode][] = (int) $designation->getKey();
                 }
             }
 
-            $designationIds = array_values(array_unique($designationIds));
-            $sanctionedNames = array_values(array_unique($sanctionedNames));
+            foreach (self::TYPE_CODES as $typeCode) {
+                $designationIdsByType[$typeCode] = array_values(array_unique($designationIdsByType[$typeCode]));
+            }
 
-            // Catalog membership for Create-Employee / Posting dropdowns is the pivot only
-            // (25 sanctioned names × Regular + Deputation).
-
-            if (
-                $designationIds === []
-                || ! Schema::hasTable('hrms_designation_employee_types')
-            ) {
+            if (! Schema::hasTable('hrms_designation_employee_types')) {
                 return;
             }
 
-            // Regular + Deputation dropdowns should show only this sanctioned list.
+            // Rebuild pivot: each row belongs to exactly one of Regular / Deputation.
             DB::table('hrms_designation_employee_types')
                 ->whereIn('employeeTypeId', $typeIdList)
                 ->delete();
 
             $pivotRows = [];
-            foreach ($designationIds as $designationId) {
-                foreach ($typeIdList as $typeId) {
+            foreach (self::TYPE_CODES as $typeCode) {
+                $typeId = (int) $typeIds[$typeCode];
+                foreach ($designationIdsByType[$typeCode] as $designationId) {
                     $pivotRows[] = [
                         'designationId' => $designationId,
                         'employeeTypeId' => $typeId,
@@ -129,17 +114,51 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
             foreach (array_chunk($pivotRows, 100) as $chunk) {
                 DB::table('hrms_designation_employee_types')->insertOrIgnore($chunk);
             }
-
-            // Remove leftover same-name catalog clones (untyped "—" rows in the list).
-            $removed = HrmsDesignationCatalogCleanup::mergeSameNameDuplicates();
-            if ($removed > 0) {
-                $this->command?->info("Merged {$removed} duplicate designation row(s).");
-            }
         });
 
         $this->command?->info(sprintf(
-            'Regular/Deputation designations: %d posts linked to Regular + Deputation.',
-            count($designationIds),
+            'Regular/Deputation designations: %d Regular rows + %d Deputation rows (same titles, separate records).',
+            count($designationIdsByType['regular']),
+            count($designationIdsByType['deputation']),
         ));
+    }
+
+    /**
+     * Find an existing designation row for this employment type, or null to create.
+     */
+    private function resolveRowForType(string $nameKey, int $typeId, string $typeCode): ?HrmsDesignation
+    {
+        // Already typed for this employment type.
+        $typed = HrmsDesignation::query()
+            ->whereRaw('LOWER(TRIM(name)) = ?', [$nameKey])
+            ->where('employeeTypeId', $typeId)
+            ->orderBy('id')
+            ->first();
+
+        if ($typed) {
+            return $typed;
+        }
+
+        // Claim an untyped same-name row.
+        $untyped = HrmsDesignation::query()
+            ->whereRaw('LOWER(TRIM(name)) = ?', [$nameKey])
+            ->whereNull('employeeTypeId')
+            ->orderBy('id')
+            ->first();
+
+        if ($untyped) {
+            return $untyped;
+        }
+
+        // Legacy shared catalog row (FK Regular, pivot had both types): Regular keeps it.
+        if ($typeCode === 'regular') {
+            return HrmsDesignation::query()
+                ->whereRaw('LOWER(TRIM(name)) = ?', [$nameKey])
+                ->orderBy('id')
+                ->first();
+        }
+
+        // Deputation always gets its own row when Regular already owns the legacy one.
+        return null;
     }
 }

@@ -164,6 +164,11 @@
                                                 <td>
                                                     @php
                                                         $employmentTypes = $designation->resolvedEmployeeTypes();
+                                                        if ($this->isEmployeeTypeLocked()) {
+                                                            $employmentTypes = $employmentTypes
+                                                                ->where('id', (int) $this->employeeTypeFilter)
+                                                                ->values();
+                                                        }
                                                     @endphp
                                                     @if ($employmentTypes->isNotEmpty())
                                                         <div class="flex flex-wrap gap-1">

@@ -2,7 +2,8 @@
 
 /**
  * Regular + Deputation designations (sanctioned posts with substantive BPS).
- * Same list is used for both employment types.
+ * Same titles for both employment types; the seeder creates a separate
+ * hrms_designations row per type (Regular id vs Deputation id).
  *
  * @return list<array{sortOrder: int, name: string, bps: int, allowsTimeScale: bool}>
  */
