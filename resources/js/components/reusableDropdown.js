@@ -99,9 +99,9 @@ window.reusableDropdown = function reusableDropdown(config) {
         dropdownZIndex: 1050,
         initialDisabled: config.initialDisabled || false,
         isViewOnly: false,
-        // Only show the hydration spinner when there are no server-rendered options yet
-        // (empty cascade child). Dropdowns with pre-rendered options show content immediately.
-        isHydrating: !(Array.isArray(config.options) && config.options.length > 0) && !config.selectedValue,
+        // Never start in Loading — empty cascade children show the placeholder / "No options found".
+        // Mid-request UX uses opacity on the wrapper, not this flag (hrms-cascade-loading-active was too aggressive).
+        isHydrating: false,
         deferred: config.deferred || false,
         /** When true, hidden input uses wire:model.live — sync via DOM input only so Livewire wire:loading targets match. */
         reactive: !!config.reactive,
@@ -917,6 +917,7 @@ window.reusableDropdown = function reusableDropdown(config) {
                 || wireModel === 'data.officeScope'
                 || wireModel === 'postingForm.officeScope'
                 || wireModel === 'data.parentId'
+                || wireModel === 'data.branchParentId'
                 || wireModel === 'data.cascadeWingId'
                 || wireModel === 'data.cascadeSectionId';
 

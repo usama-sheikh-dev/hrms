@@ -21,18 +21,24 @@
             'status' => 'Status',
         ];
 
-    // Wings: Alpine adds parentId only when Office type = Regional & Sub Office.
-    // Other levels keep the full static map from PHP (parent / cascade fields).
+    // Wings / Directors: Alpine adds Regional/Sub parent only when Office type = Regional & Sub Office.
+    // Directors always also require Wing (parentId).
     $isWingLevel = ($this->orgLevel ?? null) === HrmsOrganogram::LEVEL_WING;
+    $isSectionLevel = ($this->orgLevel ?? (method_exists($this, 'getRecord') ? $this->getRecord()?->level : null))
+        === HrmsOrganogram::LEVEL_SECTION;
+    $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel;
     $baseRequiredFields = $requiredFields;
-    if ($isWingLevel) {
-        unset($baseRequiredFields['parentId']);
+    if ($usesWingStyleOfficeType) {
+        unset($baseRequiredFields['parentId'], $baseRequiredFields['branchParentId']);
     }
 
     $validationMeta = [
         'isWingLevel' => $isWingLevel,
+        'isSectionLevel' => $isSectionLevel,
+        'isWingStyleOfficeType' => $usesWingStyleOfficeType,
         'regionalAndSubValue' => HrmsOfficeScope::REGIONAL_AND_SUB,
         'regionalParentLabel' => __('Regional / Sub Office'),
+        'wingParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing',
     ];
 @endphp
 
@@ -149,15 +155,22 @@
 
             /**
              * Build required fields for the current form state.
-             * When Office type = Regional & Sub Office, parentId becomes required.
+             * When Office type = Regional & Sub Office, branch/parent becomes required.
              */
             resolveRequiredFields(data) {
                 const fields = { ...this.baseRequiredFields };
                 const meta = this.validationMeta || {};
 
-                if (meta.isWingLevel) {
+                if (meta.isWingStyleOfficeType || meta.isWingLevel) {
                     const scope = String(data.officeScope ?? '');
-                    if (scope === String(meta.regionalAndSubValue || 'regional_and_sub')) {
+                    const isRegionalAndSub = scope === String(meta.regionalAndSubValue || 'regional_and_sub');
+
+                    if (meta.isSectionLevel) {
+                        if (isRegionalAndSub) {
+                            fields.branchParentId = meta.regionalParentLabel || 'Regional / Sub Office';
+                        }
+                        fields.parentId = meta.wingParentLabel || 'Wing';
+                    } else if (isRegionalAndSub) {
                         fields.parentId = meta.regionalParentLabel || 'Regional / Sub Office';
                     }
                 }

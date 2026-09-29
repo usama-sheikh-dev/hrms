@@ -14,7 +14,7 @@
 
     $record = method_exists($this, 'getRecord') ? $this->getRecord() : null;
     $usesOfficeScope = HrmsOrganogram::usesOfficeScope($level);
-    // Do not default to Head Office while empty — Create Wings should show "Select Office type".
+    // Do not default to Head Office while empty — Create Wings/Directors should show "Select Office type".
     $officeScopeRaw = $this->data['officeScope'] ?? $record?->officeScope ?? null;
     $officeScope = filled($officeScopeRaw) ? (string) $officeScopeRaw : null;
 
@@ -38,9 +38,12 @@
     $isDeputyDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_1;
     $isAssistantDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_2;
     $usesWingDirectorCascade = $isDeputyDirectorLevel || $isAssistantDirectorLevel;
+    // Wings + Directors share Head / Regional & Sub / Admin Pool office-type UX.
+    $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel;
 
     $cascadeWingId = $this->data['cascadeWingId'] ?? null;
     $cascadeSectionId = $this->data['cascadeSectionId'] ?? null;
+    $branchParentId = filled($this->data['branchParentId'] ?? null) ? (int) $this->data['branchParentId'] : null;
 
     $wingOptions = collect();
     $directorOptions = collect();
@@ -83,14 +86,14 @@
             HrmsOfficeScope::SUB_OFFICE => $subOfficeOptions,
             default => collect(),
         };
-    } elseif ($usesOfficeScope && ! $usesWingDirectorCascade) {
+    } elseif ($usesOfficeScope && ! $usesWingDirectorCascade && ! $isSectionLevel) {
         $parentOptions = HrmsOrgUnit::query()
             ->active()
             ->where('level', HrmsOrganogram::parentLevelFor($level))
             ->when(filled($officeScope), fn ($q) => $q->where('officeScope', $officeScope))
             ->orderBy('name')
             ->pluck('name', 'id');
-    } elseif ($parentLevel) {
+    } elseif ($parentLevel && ! $isSectionLevel) {
         $parentOptions = HrmsOrgUnit::query()
             ->active()
             ->where('level', $parentLevel)
@@ -98,8 +101,6 @@
             ->pluck('name', 'id');
     }
 
-    $codeLocked = (bool) ($codeLocked ?? false);
-    // Codes are system-assigned from the name (create) or preserved (edit) — never free-typed.
     $codeLocked = true;
 
     $statusOptions = [
@@ -107,26 +108,51 @@
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
 
-    $officeScopeOptions = $isWingLevel
+    $officeScopeOptions = $usesWingStyleOfficeType
         ? HrmsOfficeScope::wingCreateDropdownOptions()
         : HrmsOfficeScope::organogramDropdownOptions();
 
-    // Wing form stores UI value regional_and_sub (or legacy regional/sub until remounted).
+    // Wing/Director forms store UI value regional_and_sub (or legacy regional/sub until remounted).
     $wingUiScope = '';
-    if ($isWingLevel && filled($officeScope)) {
+    if ($usesWingStyleOfficeType && filled($officeScope)) {
         $wingUiScope = HrmsOfficeScope::wingUiScopeFromStored($officeScope);
         if (HrmsOfficeScope::isRegionalAndSubUi($officeScope)) {
             $wingUiScope = HrmsOfficeScope::REGIONAL_AND_SUB;
         }
     }
 
-    $wingNeedsParentPicker = $isWingLevel && HrmsOfficeScope::isRegionalAndSubUi($wingUiScope);
-    $wingShowsHead = $isWingLevel && filled($wingUiScope) && HrmsOfficeScope::isHeadOfficeLike($wingUiScope);
+    $wingNeedsParentPicker = $usesWingStyleOfficeType && HrmsOfficeScope::isRegionalAndSubUi($wingUiScope);
+    $wingShowsHead = $usesWingStyleOfficeType && filled($wingUiScope) && HrmsOfficeScope::isHeadOfficeLike($wingUiScope);
     $wingParentLabel = __('Regional / Sub Office');
     $wingBranchOptions = $wingNeedsParentPicker
         ? HrmsOfficeScope::wingRegionalSubBranchOptions()
         : [];
-    $isWingCreate = $isWingLevel && ! $record;
+    $isWingStyleCreate = $usesWingStyleOfficeType && ! $record;
+
+    // Directors: Wing parent options depend on office type (+ RO/SO branch when Regional & Sub).
+    $sectionWingOptions = collect();
+    if ($isSectionLevel && filled($wingUiScope)) {
+        $sectionWingQuery = HrmsOrgUnit::query()
+            ->active()
+            ->where('level', HrmsOrganogram::LEVEL_WING)
+            ->orderBy('name');
+
+        if (HrmsOfficeScope::isRegionalAndSubUi($wingUiScope)) {
+            if ($branchParentId) {
+                $sectionWingOptions = $sectionWingQuery
+                    ->where('parentId', $branchParentId)
+                    ->pluck('name', 'id');
+            }
+        } elseif ($wingUiScope === HrmsOfficeScope::ADMIN_POOL) {
+            $sectionWingOptions = $sectionWingQuery
+                ->where('officeScope', HrmsOfficeScope::ADMIN_POOL)
+                ->pluck('name', 'id');
+        } else {
+            $sectionWingOptions = $sectionWingQuery
+                ->where('officeScope', HrmsOfficeScope::HEAD_OFFICE)
+                ->pluck('name', 'id');
+        }
+    }
 @endphp
 
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
@@ -138,7 +164,7 @@
     @endif
 
     @if($usesOfficeScope)
-        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-office-scope-{{ $isWingLevel ? 'wing' : $level }}">
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-office-scope-{{ $usesWingStyleOfficeType ? 'wing-style' : $level }}">
             <x-hrms.form-select-field
                 wireModel="data.officeScope"
                 :label="__('Office type')"
@@ -147,16 +173,16 @@
                 :options="$officeScopeOptions"
                 :reactive="true"
                 placeholder="{{ __('Select Office type') }}"
-                :initialValue="$isWingCreate ? null : $officeScope"
+                :initialValue="$isWingStyleCreate ? null : $officeScope"
                 colSpan=""
             />
-            @if($isWingCreate && ! filled($wingUiScope))
+            @if($isWingStyleCreate && ! filled($wingUiScope))
                 <p class="mt-2 text-xs text-muted flex items-center gap-1 mb-0" role="status">
                     <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
                     {{ __('Please select an office type first.') }}
                 </p>
             @endif
-            @if($isWingLevel)
+            @if($usesWingStyleOfficeType)
                 <div
                     wire:loading.flex
                     wire:target="data.officeScope"
@@ -169,8 +195,7 @@
         </div>
     @endif
 
-    @if($isWingLevel && ($wingShowsHead || $wingNeedsParentPicker))
-        {{-- Only show dependent column when Office type drives Head or Regional/Sub picker --}}
+    @if($usesWingStyleOfficeType && ($wingShowsHead || $wingNeedsParentPicker))
         <div
             class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
             wire:key="org-unit-wing-scope-dependent-{{ $wingUiScope }}"
@@ -184,10 +209,10 @@
                     <input type="text" class="form-control bg-slate-50" value="{{ $headName }}" readonly disabled>
                 @elseif($wingNeedsParentPicker)
                     <x-hrms.form-select-field
-                        wireModel="data.parentId"
+                        wireModel="{{ $isSectionLevel ? 'data.branchParentId' : 'data.parentId' }}"
                         :label="$wingParentLabel"
                         :required="true"
-                        errorKey="data.parentId"
+                        :errorKey="$isSectionLevel ? 'data.branchParentId' : 'data.parentId'"
                         :options="$wingBranchOptions"
                         :reactive="true"
                         placeholder="{{ __('Select Regional / Sub Office') }}"
@@ -198,6 +223,39 @@
                             {{ __('No Regional or Sub Offices found. Add them under Settings → Organizational Structure first.') }}
                         </p>
                     @endif
+                @endif
+            </div>
+        </div>
+    @endif
+
+    @if($isSectionLevel && filled($wingUiScope))
+        <div
+            class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+            wire:key="org-unit-director-wing-{{ $wingUiScope }}-{{ $branchParentId ?? 'x' }}"
+        >
+            <div
+                wire:loading.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                wire:target="data.officeScope,data.branchParentId"
+            >
+                <x-hrms.form-select-field
+                    wireModel="data.parentId"
+                    :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING]"
+                    :required="true"
+                    errorKey="data.parentId"
+                    :options="$sectionWingOptions"
+                    :reactive="true"
+                    :disabled="$wingNeedsParentPicker && ! $branchParentId"
+                    placeholder="{{ __('Select Wing') }}"
+                    colSpan=""
+                />
+                @if ($wingNeedsParentPicker && ! $branchParentId)
+                    <p class="text-xs text-muted mt-1 mb-0">
+                        {{ __('Select a Regional / Sub Office first.') }}
+                    </p>
+                @elseif ($sectionWingOptions->isEmpty())
+                    <p class="text-xs text-muted mt-1 mb-0">
+                        {{ __('No Wings found for this office type. Create a Wing first.') }}
+                    </p>
                 @endif
             </div>
         </div>
@@ -256,7 +314,7 @@
                 />
             </div>
         @endif
-    @elseif(HrmsOrganogram::requiresParentPicker($level) && ! $isWingLevel)
+    @elseif(HrmsOrganogram::requiresParentPicker($level) && ! $isWingLevel && ! $isSectionLevel)
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-parent-{{ $level }}-{{ $officeScope }}">
             <x-hrms.form-select-field
                 wireModel="data.parentId"
@@ -300,7 +358,7 @@
         placeholder="{{ __('Select Status') }}"
         searchPlaceholder="{{ __('Search...') }}"
         :options="$statusOptions"
-        :initialValue="$isWingCreate ? null : ($this->data['status'] ?? $record?->status)"
+        :initialValue="$isWingStyleCreate ? null : ($this->data['status'] ?? $record?->status)"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 </div>

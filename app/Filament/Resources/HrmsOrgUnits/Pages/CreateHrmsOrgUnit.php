@@ -57,7 +57,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         parent::mount();
 
-        if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
+        if (in_array($this->orgLevel, [HrmsOrganogram::LEVEL_WING, HrmsOrganogram::LEVEL_SECTION], true)) {
             $this->redirectIfMissingHead();
             $this->ensureRegionalSubMirrorForWingPicker();
         }
@@ -67,12 +67,13 @@ class CreateHrmsOrgUnit extends CreateRecord
             ? (string) $this->data['code']
             : $this->nextOrgUnitCode();
         $this->data['parentId'] = $this->data['parentId'] ?? null;
+        $this->data['branchParentId'] = $this->data['branchParentId'] ?? null;
         $this->data['branchRegionalOfficeId'] = $this->data['branchRegionalOfficeId'] ?? null;
         $this->data['cascadeWingId'] = $this->data['cascadeWingId'] ?? null;
         $this->data['cascadeSectionId'] = $this->data['cascadeSectionId'] ?? null;
 
-        // Wings create: leave Office type / Status empty so placeholders show ("Select…").
-        if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
+        // Wings / Directors create: leave Office type / Status empty so placeholders show ("Select…").
+        if (in_array($this->orgLevel, [HrmsOrganogram::LEVEL_WING, HrmsOrganogram::LEVEL_SECTION], true)) {
             $this->data['officeScope'] = null;
             $this->data['status'] = null;
         } else {
@@ -84,9 +85,15 @@ class CreateHrmsOrgUnit extends CreateRecord
     public function updatedDataOfficeScope(?string $value): void
     {
         $this->data['parentId'] = null;
+        $this->data['branchParentId'] = null;
         $this->data['branchRegionalOfficeId'] = null;
         $this->data['cascadeWingId'] = null;
         $this->data['cascadeSectionId'] = null;
+    }
+
+    public function updatedDataBranchParentId(): void
+    {
+        $this->data['parentId'] = null;
     }
 
     public function updatedDataBranchRegionalOfficeId(): void
@@ -141,6 +148,13 @@ class CreateHrmsOrgUnit extends CreateRecord
             $fields['parentId'] = __('Regional / Sub Office');
         }
 
+        if ($level === HrmsOrganogram::LEVEL_SECTION) {
+            if (HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
+                $fields['branchParentId'] = __('Regional / Sub Office');
+            }
+            $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
+        }
+
         if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
             $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
             $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
@@ -148,7 +162,8 @@ class CreateHrmsOrgUnit extends CreateRecord
             $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
             $fields['cascadeSectionId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
             $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Deputy Director';
-        } elseif (HrmsOrganogram::requiresParentPicker($level) && $level !== HrmsOrganogram::LEVEL_WING) {
+        } elseif (HrmsOrganogram::requiresParentPicker($level)
+            && ! in_array($level, [HrmsOrganogram::LEVEL_WING, HrmsOrganogram::LEVEL_SECTION], true)) {
             $parentLevel = HrmsOrganogram::parentLevelFor($level);
             $fields['parentId'] = $parentLevel
                 ? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$parentLevel] ?? 'Parent')
@@ -198,12 +213,12 @@ class CreateHrmsOrgUnit extends CreateRecord
             $data['parentId'] = $this->resolveWingParentId($scope, $parentId);
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
+            $uiScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            $branchId = filled($this->data['branchParentId'] ?? null) ? (int) $this->data['branchParentId'] : null;
+            $data['officeScope'] = HrmsOfficeScope::resolveWingStoredScope($uiScope, $branchId);
             $data['parentId'] = filled($this->data['parentId'] ?? null)
                 ? (int) $this->data['parentId']
                 : null;
-            $data['officeScope'] = $this->normalizeOrganogramOfficeScope(
-                $this->data['officeScope'] ?? $this->resolveInheritedOfficeScope($data['parentId'])
-            );
             $data['externalId'] = HrmsOrganogram::uniqueExternalIdForLevel($this->orgLevel, (string) $data['code']);
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
             $data['parentId'] = filled($this->data['parentId'] ?? null)
@@ -267,7 +282,12 @@ class CreateHrmsOrgUnit extends CreateRecord
                 $rules['data.parentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
             }
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION) {
-            $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::sectionScopeValues())];
+            $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingCreateScopeValues())];
+            $rules['data.parentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
+            $sectionScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+            if (HrmsOfficeScope::isRegionalAndSubUi($sectionScope)) {
+                $rules['data.branchParentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
+            }
         } elseif ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::deputyDirectorScopeValues())];
             $rules['data.cascadeWingId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
@@ -290,6 +310,7 @@ class CreateHrmsOrgUnit extends CreateRecord
                 HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
                 HrmsOrganogram::LEVEL_SUB_OFFICE,
                 HrmsOrganogram::LEVEL_WING,
+                HrmsOrganogram::LEVEL_SECTION,
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
                 HrmsOrganogram::LEVEL_SUB_SECTION_2,
             ], true)) {

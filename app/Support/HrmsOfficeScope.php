@@ -365,7 +365,7 @@ final class HrmsOfficeScope
      */
     public static function sectionScopeValues(): array
     {
-        return self::organogramScopeValues();
+        return self::wingCreateScopeValues();
     }
 
     /**
@@ -373,7 +373,7 @@ final class HrmsOfficeScope
      */
     public static function sectionDropdownOptions(): array
     {
-        return self::organogramDropdownOptions();
+        return self::wingCreateDropdownOptions();
     }
 
     /**
