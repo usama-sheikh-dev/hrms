@@ -29,6 +29,7 @@ class HrmsOrgUnit extends Model
         'externalId',
         'level',
         'officeScope',
+        'officeId',
         'name',
         'code',
         'parentId',
@@ -41,6 +42,7 @@ class HrmsOrgUnit extends Model
     {
         return [
             'parentId' => 'integer',
+            'officeId' => 'integer',
             'sortOrder' => 'integer',
             'isFixed' => 'boolean',
             'createdAt' => 'datetime',
@@ -51,6 +53,11 @@ class HrmsOrgUnit extends Model
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parentId');
+    }
+
+    public function office(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOffice::class, 'officeId');
     }
 
     public function children(): HasMany

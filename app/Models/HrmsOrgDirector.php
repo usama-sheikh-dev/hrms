@@ -24,6 +24,7 @@ class HrmsOrgDirector extends Model
         'code',
         'name',
         'officeScope',
+        'officeId',
         'sortOrder',
         'isFixed',
         'status',
@@ -33,6 +34,7 @@ class HrmsOrgDirector extends Model
     {
         return [
             'wingId' => 'integer',
+            'officeId' => 'integer',
             'sortOrder' => 'integer',
             'isFixed' => 'boolean',
             'createdAt' => 'datetime',

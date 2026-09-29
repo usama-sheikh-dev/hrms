@@ -410,6 +410,37 @@ final class HrmsOfficeScope
         return self::wingCreateDropdownOptions();
     }
 
+    /**
+     * Resolve catalog office id for a stored scope string (dual-write helper).
+     */
+    public static function officeIdForScope(?string $scope): ?int
+    {
+        if (! filled($scope)) {
+            return null;
+        }
+
+        return HrmsOffice::idForType((string) $scope);
+    }
+
+    /**
+     * Ensure payload includes officeId when officeScope is present.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public static function syncOfficeIdOnPayload(array $payload): array
+    {
+        if (! array_key_exists('officeScope', $payload)) {
+            return $payload;
+        }
+
+        $payload['officeId'] = self::officeIdForScope(
+            filled($payload['officeScope'] ?? null) ? (string) $payload['officeScope'] : null
+        );
+
+        return $payload;
+    }
+
     public static function label(?string $scope): string
     {
         if (! filled($scope)) {

@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Office-type catalog: Head / Regional & Sub / Admin Pool only.
- * Upserts by type; relations use hrms_offices.id (e.g. centreId).
+ * Office-type catalog: Head / Regional / Sub / Admin Pool (4 concrete rows).
+ * Organogram UI merges Regional + Sub in code; relations use hrms_offices.id.
  */
 class HrmsOfficesSeeder extends Seeder
 {
@@ -26,14 +26,19 @@ class HrmsOfficesSeeder extends Seeder
             'sortOrder' => 1,
         ],
         [
-            'type' => HrmsOfficeScope::REGIONAL_AND_SUB,
-            'name' => 'Regional & Sub Office',
+            'type' => HrmsOfficeScope::REGIONAL_OFFICE,
+            'name' => 'Regional Office',
             'sortOrder' => 2,
+        ],
+        [
+            'type' => HrmsOfficeScope::SUB_OFFICE,
+            'name' => 'Sub Office',
+            'sortOrder' => 3,
         ],
         [
             'type' => HrmsOfficeScope::ADMIN_POOL,
             'name' => 'Admin Pool',
-            'sortOrder' => 3,
+            'sortOrder' => 4,
         ],
     ];
 
@@ -74,8 +79,9 @@ class HrmsOfficesSeeder extends Seeder
         }
 
         $replacementId = HrmsOffice::query()
-            ->where('type', HrmsOfficeScope::REGIONAL_AND_SUB)
-            ->value('id');
+            ->where('type', HrmsOfficeScope::REGIONAL_OFFICE)
+            ->value('id')
+            ?? HrmsOffice::query()->where('type', HrmsOfficeScope::HEAD_OFFICE)->value('id');
 
         if ($replacementId !== null) {
             if (Schema::hasTable('hrms_posts') && Schema::hasColumn('hrms_posts', 'centreId')) {
@@ -88,6 +94,20 @@ class HrmsOfficesSeeder extends Seeder
                 DB::table('hrms_employee_postings')
                     ->whereIn('centreId', $extraIds)
                     ->update(['centreId' => $replacementId]);
+            }
+
+            foreach ([
+                'hrms_org_units',
+                'hrms_org_wings',
+                'hrms_org_directors',
+                'hrms_org_deputy_directors',
+                'hrms_org_assistant_directors',
+            ] as $table) {
+                if (Schema::hasTable($table) && Schema::hasColumn($table, 'officeId')) {
+                    DB::table($table)
+                        ->whereIn('officeId', $extraIds)
+                        ->update(['officeId' => $replacementId]);
+                }
             }
         }
 

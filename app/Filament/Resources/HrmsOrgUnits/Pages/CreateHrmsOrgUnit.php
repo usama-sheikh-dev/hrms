@@ -271,7 +271,7 @@ class CreateHrmsOrgUnit extends CreateRecord
             ->where('level', $this->orgLevel)
             ->max('sortOrder') ?? 0) + 1;
 
-        return $data;
+        return HrmsOfficeScope::syncOfficeIdOnPayload($data);
     }
 
     protected function afterCreate(): void

@@ -311,7 +311,7 @@ class EditHrmsOrgUnit extends EditRecord
             ? $this->data['status']
             : ($record->status ?? 'active');
 
-        return $data;
+        return HrmsOfficeScope::syncOfficeIdOnPayload($data);
     }
 
     protected function afterSave(): void

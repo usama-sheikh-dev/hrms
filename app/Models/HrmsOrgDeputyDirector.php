@@ -25,6 +25,7 @@ class HrmsOrgDeputyDirector extends Model
         'code',
         'name',
         'officeScope',
+        'officeId',
         'sortOrder',
         'isFixed',
         'status',
@@ -34,6 +35,7 @@ class HrmsOrgDeputyDirector extends Model
     {
         return [
             'sectionId' => 'integer',
+            'officeId' => 'integer',
             'sortOrder' => 'integer',
             'isFixed' => 'boolean',
             'createdAt' => 'datetime',

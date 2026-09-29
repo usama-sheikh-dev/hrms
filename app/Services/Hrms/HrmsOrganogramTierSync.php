@@ -182,25 +182,25 @@ final class HrmsOrganogramTierSync
             ),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->updateOrCreate(
                 $this->wingIdentityKeys($officeScope, $parentTierId, (string) $node['name']),
-                [
+                HrmsOfficeScope::syncOfficeIdOnPayload([
                     'sortOrder' => $sort,
                     'isFixed' => HrmsOrganogram::isFixedLevel($level),
                     'status' => 'active',
                     'officeScope' => $officeScope,
                     ...$this->wingParentPayload($officeScope, $parentTierId),
-                ],
+                ]),
             ),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->updateOrCreate(
                 ['externalId' => $node['id']],
-                [...$payload, 'wingId' => $parentTierId, 'officeScope' => $officeScope],
+                HrmsOfficeScope::syncOfficeIdOnPayload([...$payload, 'wingId' => $parentTierId, 'officeScope' => $officeScope]),
             ),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->updateOrCreate(
                 ['externalId' => $node['id']],
-                [...$payload, 'sectionId' => $parentTierId, 'officeScope' => $officeScope],
+                HrmsOfficeScope::syncOfficeIdOnPayload([...$payload, 'sectionId' => $parentTierId, 'officeScope' => $officeScope]),
             ),
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->updateOrCreate(
                 ['externalId' => $node['id']],
-                [...$payload, 'section1Id' => $parentTierId, 'officeScope' => $officeScope],
+                HrmsOfficeScope::syncOfficeIdOnPayload([...$payload, 'section1Id' => $parentTierId, 'officeScope' => $officeScope]),
             ),
             default => null,
         };
@@ -409,29 +409,29 @@ final class HrmsOrganogramTierSync
                 'isFixed' => false,
                 'status' => 'active',
             ]),
-            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->create([
+            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
                 'name' => $node['name'],
                 'sortOrder' => $sort,
                 'isFixed' => HrmsOrganogram::isFixedLevel($level),
                 'status' => 'active',
                 ...$this->wingParentPayload($officeScope, $parentTierId),
                 'officeScope' => $officeScope,
-            ]),
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->create([
+            ])),
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
                 ...$payload,
                 'wingId' => $parentTierId,
                 'officeScope' => $officeScope,
-            ]),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->create([
+            ])),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
                 ...$payload,
                 'sectionId' => $parentTierId,
                 'officeScope' => $officeScope,
-            ]),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->create([
+            ])),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
                 ...$payload,
                 'section1Id' => $parentTierId,
                 'officeScope' => $officeScope,
-            ]),
+            ])),
             default => null,
         };
 
@@ -484,15 +484,15 @@ final class HrmsOrganogramTierSync
             HrmsOrganogram::LEVEL_WING => $this->upsertWingFromOrgUnit($unit, $parentTierId, $scope),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->updateOrCreate(
                 ['externalId' => $unit->externalId],
-                [...$payload, 'wingId' => $parentTierId, 'officeScope' => $scope],
+                HrmsOfficeScope::syncOfficeIdOnPayload([...$payload, 'wingId' => $parentTierId, 'officeScope' => $scope]),
             )->id,
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->updateOrCreate(
                 ['externalId' => $unit->externalId],
-                [...$payload, 'sectionId' => $parentTierId, 'officeScope' => $scope],
+                HrmsOfficeScope::syncOfficeIdOnPayload([...$payload, 'sectionId' => $parentTierId, 'officeScope' => $scope]),
             )->id,
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->updateOrCreate(
                 ['externalId' => $unit->externalId],
-                [...$payload, 'section1Id' => $parentTierId, 'officeScope' => $scope],
+                HrmsOfficeScope::syncOfficeIdOnPayload([...$payload, 'section1Id' => $parentTierId, 'officeScope' => $scope]),
             )->id,
             default => null,
         };
@@ -521,14 +521,14 @@ final class HrmsOrganogramTierSync
     {
         $existingTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
         $parents = $this->wingParentPayload($scope, $parentTierId);
-        $attributes = [
+        $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
             'name' => $unit->name,
             'sortOrder' => (int) $unit->sortOrder,
             'isFixed' => (bool) $unit->isFixed,
             'status' => $unit->status,
             'officeScope' => $scope,
             ...$parents,
-        ];
+        ]);
 
         if ($existingTierId) {
             HrmsOrgWing::query()->whereKey($existingTierId)->update($attributes);
@@ -860,7 +860,7 @@ final class HrmsOrganogramTierSync
     ): int {
         $unit = HrmsOrgUnit::query()->updateOrCreate(
             ['externalId' => $externalId],
-            [
+            HrmsOfficeScope::syncOfficeIdOnPayload([
                 'level' => $level,
                 'code' => $code,
                 'name' => $name,
@@ -869,7 +869,7 @@ final class HrmsOrganogramTierSync
                 'sortOrder' => $sortOrder,
                 'isFixed' => $isFixed,
                 'status' => $status,
-            ],
+            ]),
         );
 
         return (int) $unit->id;
