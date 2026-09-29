@@ -218,6 +218,16 @@
                         placeholder="{{ __('Select Regional / Sub Office') }}"
                         colSpan=""
                     />
+                    @if ($isSectionLevel)
+                        <div
+                            wire:loading.flex
+                            wire:target="data.branchParentId"
+                            class="items-center gap-2 mt-2 text-sm text-primary"
+                        >
+                            <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                            <span>{{ __('Loading…') }}</span>
+                        </div>
+                    @endif
                     @if ($wingBranchOptions === [])
                         <p class="text-xs text-muted mt-1 mb-0">
                             {{ __('No Regional or Sub Offices found. Add them under Settings → Organizational Structure first.') }}
