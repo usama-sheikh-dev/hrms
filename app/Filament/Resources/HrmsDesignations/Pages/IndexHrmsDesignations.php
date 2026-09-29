@@ -78,14 +78,15 @@ class IndexHrmsDesignations extends Page
 
     protected function designationCountForType(int $employeeTypeId): int
     {
+        // Catalog membership for employment-type hubs is the pivot
+        // (hrms_designation_employee_types), not employeeTypeId alone.
+        // Regular/Deputation sanctioned list is 25 posts on the pivot;
+        // employeeTypeId also appears on many NAVTTC master title rows.
         return (int) HrmsDesignation::query()
-            ->where(function ($q) use ($employeeTypeId): void {
-                $q->where('hrms_designations.employeeTypeId', $employeeTypeId)
-                    ->orWhereHas(
-                        'employeeTypes',
-                        fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
-                    );
-            })
+            ->whereHas(
+                'employeeTypes',
+                fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
+            )
             ->count();
     }
 

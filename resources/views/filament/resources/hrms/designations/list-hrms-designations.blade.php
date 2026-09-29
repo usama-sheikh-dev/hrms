@@ -7,7 +7,7 @@
     $hasActiveFilters = filled($this->listSearch)
         || filled($this->sortColumn)
         || ($this->statusFilter ?? 'all') !== 'all'
-        || ($this->employeeTypeFilter ?? 'all') !== 'all';
+        || ((! $this->isEmployeeTypeLocked()) && ($this->employeeTypeFilter ?? 'all') !== 'all');
 
     $statusOptions = [
         ['id' => 'all', 'name' => 'All Status'],
@@ -56,24 +56,28 @@
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                    <x-reusable-dropdown
-                                        :options="$employeeTypeOptions"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="employeeTypeFilter"
-                                        placeholder="All employment types"
-                                        searchPlaceholder="Search employment type..."
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
+                                @if (! $this->isEmployeeTypeLocked())
+                                    <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                        <x-reusable-dropdown
+                                            :options="$employeeTypeOptions"
+                                            valueField="id"
+                                            displayField="name"
+                                            wireModel="employeeTypeFilter"
+                                            :initialValue="$this->employeeTypeFilter"
+                                            placeholder="All employment types"
+                                            searchPlaceholder="Search employment type..."
+                                            :reactive="true"
+                                            colSpan=""
+                                        />
+                                    </div>
+                                @endif
                                 <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                     <x-reusable-dropdown
                                         :options="$statusOptions"
                                         valueField="id"
                                         displayField="name"
                                         wireModel="statusFilter"
+                                        :initialValue="$this->statusFilter"
                                         placeholder="All Status"
                                         searchPlaceholder="Search status..."
                                         :reactive="true"

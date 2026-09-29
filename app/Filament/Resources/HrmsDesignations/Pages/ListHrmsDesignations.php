@@ -12,6 +12,7 @@ use App\Models\HrmsEmployeeType;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Url;
 
 class ListHrmsDesignations extends ListRecords
 {
@@ -32,6 +33,7 @@ class ListHrmsDesignations extends ListRecords
 
     public string $statusFilter = 'all';
 
+    #[Url(as: 'employeeTypeFilter', except: 'all')]
     public string $employeeTypeFilter = 'all';
 
     public string $alertType = '';
@@ -80,6 +82,11 @@ class ListHrmsDesignations extends ListRecords
             $this->alertMessage = (string) session('error');
             session()->forget('error');
         }
+    }
+
+    public function isEmployeeTypeLocked(): bool
+    {
+        return filled($this->employeeTypeFilter) && $this->employeeTypeFilter !== 'all';
     }
 
     public function closeAlert(): void
@@ -145,13 +152,11 @@ class ListHrmsDesignations extends ListRecords
 
         if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
             $employeeTypeId = (int) $this->employeeTypeFilter;
-            $query->where(function ($q) use ($employeeTypeId): void {
-                $q->where('hrms_designations.employeeTypeId', $employeeTypeId)
-                    ->orWhereHas(
-                        'employeeTypes',
-                        fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
-                    );
-            });
+            // Same as Create-Employee dropdowns: employment type → pivot catalog only.
+            $query->whereHas(
+                'employeeTypes',
+                fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
+            );
         }
 
         if ($this->listSearch !== '') {
@@ -247,12 +252,14 @@ class ListHrmsDesignations extends ListRecords
 
     public function resetFilters(): void
     {
+        $lockedType = $this->isEmployeeTypeLocked() ? $this->employeeTypeFilter : 'all';
+
         $this->listSearch = '';
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->statusFilter = 'all';
-        $this->employeeTypeFilter = 'all';
+        $this->employeeTypeFilter = $lockedType;
         $this->page = 1;
         $this->dispatchFiltersReset();
     }
