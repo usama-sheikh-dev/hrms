@@ -19,7 +19,6 @@
 
             <x-hrms.org-unit-details-sections
                 :unit="$unit"
-                :ancestor-chain="$ancestorChain ?? []"
                 :child-level-label="$childLevelLabel ?? null"
                 :child-level-plural-label="$childLevelPluralLabel ?? null"
             />

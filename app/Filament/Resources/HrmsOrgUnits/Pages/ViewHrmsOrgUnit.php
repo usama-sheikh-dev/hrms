@@ -69,7 +69,6 @@ class ViewHrmsOrgUnit extends ViewRecord
                     HrmsOrganogram::routeParametersForRecord($unit)
                 ))
                 : null,
-            'ancestorChain' => HrmsOrganogram::ancestorChain($unit),
             'childLevelLabel' => $childLevel
                 ? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$childLevel] ?? null)
                 : null,

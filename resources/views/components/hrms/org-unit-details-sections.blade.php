@@ -12,8 +12,6 @@
     $statusClasses = $unit->status === 'active'
         ? 'badge bg-success/10 text-success'
         : 'badge bg-secondary/10 text-secondary';
-    $ancestors = is_array($ancestorChain) ? $ancestorChain : \App\Support\HrmsOrganogram::ancestorChain($unit);
-    $hierarchyPath = \App\Support\HrmsOrganogram::hierarchyPathForUnit($unit, $ancestors);
     $activeChildren = $unit->relationLoaded('children')
         ? $unit->children
         : $unit->children()->where('status', 'active')->orderBy('name')->get();
@@ -28,12 +26,10 @@
             </div>
             <div class="box-body">
                 <div class="grid grid-cols-12 gap-4">
-                    <x-hrms.detail-field :label="__('Name')" col-span="2">
+                    <x-hrms.detail-field :label="__('Name')">
                         <span class="break-words">{{ $unit->name ?: '—' }}</span>
-                        @if(filled($unit->code))
-                            <span class="hrms-detail-value-meta block mt-1">{{ $unit->code }}</span>
-                        @endif
                     </x-hrms.detail-field>
+                    <x-hrms.detail-field :label="__('Code')" :value="$unit->code" />
                     <x-hrms.detail-field :label="__('Level')" :value="$levelLabel" />
                     @if(filled($unit->officeScope))
                         <x-hrms.detail-field :label="__('Office type')" :value="\App\Support\HrmsOfficeScope::label($unit->officeScope)" />
@@ -41,26 +37,9 @@
                     <x-hrms.detail-field :label="__('Status')">
                         <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
                     </x-hrms.detail-field>
-                    <x-hrms.detail-field :label="__('Created At')">
-                        {{ \display_datetime($unit->createdAt) }}
-                    </x-hrms.detail-field>
-                    <x-hrms.detail-field :label="__('Updated At')">
-                        {{ \display_datetime($unit->updatedAt) }}
-                    </x-hrms.detail-field>
                 </div>
             </div>
         </div>
-
-        @if(filled($hierarchyPath) && count($ancestors) > 0)
-            <div class="box mt-4">
-                <div class="box-header">
-                    <div class="box-title">{{ __('Hierarchy') }}</div>
-                </div>
-                <div class="box-body">
-                    <p class="hrms-hierarchy-path mb-0 mt-1 break-words">{{ $hierarchyPath }}</p>
-                </div>
-            </div>
-        @endif
 
         @if(filled($childLevelLabel) && $activeChildren->isNotEmpty())
             <div class="box mt-4">
@@ -83,7 +62,5 @@
                 </div>
             </div>
         @endif
-
-        {{-- Stats section removed intentionally from org unit view pages. --}}
     </div>
 </div>
