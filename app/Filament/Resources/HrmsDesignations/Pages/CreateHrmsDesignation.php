@@ -199,7 +199,7 @@ class CreateHrmsDesignation extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return static::getResource()::getUrl('index');
+        return static::getResource()::getUrl('list');
     }
 
     protected function getCreatedNotification(): ?Notification
@@ -239,7 +239,7 @@ class CreateHrmsDesignation extends CreateRecord
             'pageMode' => 'create',
             'sectionLabel' => $plural,
             'pageLabel' => 'Create '.$singular,
-            'listUrl' => $resource::getUrl('index'),
+            'listUrl' => $resource::getUrl('list'),
             'boxTitle' => 'Create '.$singular,
         ];
     }

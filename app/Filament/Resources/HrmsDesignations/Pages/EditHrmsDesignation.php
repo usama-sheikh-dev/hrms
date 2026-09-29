@@ -204,7 +204,7 @@ class EditHrmsDesignation extends EditRecord
 
     protected function getRedirectUrl(): ?string
     {
-        return static::getResource()::getUrl('index');
+        return static::getResource()::getUrl('list');
     }
 
     protected function getSavedNotification(): ?Notification
@@ -243,7 +243,7 @@ class EditHrmsDesignation extends EditRecord
             'pageMode' => 'edit',
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
-            'listUrl' => $resource::getUrl('index'),
+            'listUrl' => $resource::getUrl('list'),
             'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Designation'),
         ];
     }

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\HrmsDesignations;
 
 use App\Filament\Resources\HrmsDesignations\Pages\CreateHrmsDesignation;
 use App\Filament\Resources\HrmsDesignations\Pages\EditHrmsDesignation;
+use App\Filament\Resources\HrmsDesignations\Pages\IndexHrmsDesignations;
 use App\Filament\Resources\HrmsDesignations\Pages\ListHrmsDesignations;
 use App\Filament\Resources\HrmsDesignations\Pages\ViewHrmsDesignation;
 use App\Filament\Resources\HrmsDesignations\Schemas\HrmsDesignationForm;
@@ -52,7 +53,8 @@ class HrmsDesignationResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListHrmsDesignations::route('/'),
+            'index' => IndexHrmsDesignations::route('/'),
+            'list' => ListHrmsDesignations::route('/list'),
             'create' => CreateHrmsDesignation::route('/create'),
             'edit' => EditHrmsDesignation::route('/{record}/edit'),
             'view' => ViewHrmsDesignation::route('/{record}'),

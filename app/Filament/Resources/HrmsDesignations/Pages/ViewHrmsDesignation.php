@@ -39,7 +39,7 @@ class ViewHrmsDesignation extends ViewRecord
             'designation' => $designation,
             'breadcrumbLabel' => __('View Designation'),
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Designations',
-            'listUrl' => $resource::getUrl('index'),
+            'listUrl' => $resource::getUrl('list'),
             'editUrl' => $resource::canEdit($designation)
                 ? $resource::getUrl('edit', ['record' => $designation])
                 : null,

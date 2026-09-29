@@ -59,6 +59,11 @@ class ListHrmsDesignations extends ListRecords
         $this->activeTab = null;
         $this->isTableReordering = false;
 
+        $requestedType = request()->query('employeeTypeFilter');
+        if (filled($requestedType) && (string) $requestedType !== 'all') {
+            $this->employeeTypeFilter = (string) $requestedType;
+        }
+
         if (session()->has('alertType') && session()->has('alertMessage')) {
             $this->alertType = (string) session('alertType');
             $this->alertMessage = (string) session('alertMessage');
@@ -287,10 +292,20 @@ class ListHrmsDesignations extends ListRecords
     protected function getViewData(): array
     {
         $resource = static::getResource();
+        $typeLabel = null;
+        if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
+            $typeLabel = HrmsEmployeeType::query()
+                ->whereKey((int) $this->employeeTypeFilter)
+                ->value('name');
+        }
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Designations',
-            'boxTitle' => HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Designations'),
+            'hubUrl' => $resource::getUrl('index'),
+            'filteredTypeLabel' => filled($typeLabel) ? (string) $typeLabel : null,
+            'boxTitle' => filled($typeLabel)
+                ? __('Designations').' — '.$typeLabel
+                : HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Designations'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Designation'),
             'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
         ];
