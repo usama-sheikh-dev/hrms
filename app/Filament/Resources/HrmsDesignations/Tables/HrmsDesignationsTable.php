@@ -27,7 +27,8 @@ class HrmsDesignationsTable
                     ->label('Pay Scale Grade')
                     ->searchable(),
                 TextColumn::make('status')
-                    ->badge(),
+                    ->badge()
+                    ->color(fn (?string $state): string => $state === 'inactive' ? 'danger' : 'success'),
                 TextColumn::make('createdAt')
                     ->dateTime()
                     ->sortable()
