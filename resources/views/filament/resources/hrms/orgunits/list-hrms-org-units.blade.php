@@ -4,8 +4,11 @@
     $listResourceLevel = $unitViewResourceLevel ?? $orgLevel;
     $resourceClass = \App\Support\HrmsOrganogram::resourceClassForLevel($listResourceLevel);
     $readOnlyList = (bool) ($readOnlyList ?? false);
+    $defaultSortColumn = 'id';
+    $defaultSortDirection = 'desc';
     $hasActiveFilters = filled($this->listSearch)
-        || filled($this->sortColumn)
+        || (($this->sortColumn ?? $defaultSortColumn) !== $defaultSortColumn
+            || ($this->sortDirection ?? $defaultSortDirection) !== $defaultSortDirection)
         || ($this->statusFilter ?? 'all') !== 'all'
         || ($this->officeScopeFilter ?? 'all') !== 'all';
 
@@ -200,7 +203,7 @@
                                                 @endif
                                                 @if (! empty($showOfficeTypeColumn))
                                                     <td>
-                                                        <span class="badge bg-primary/10 text-primary">
+                                                        <span class="{{ \App\Support\HrmsOfficeScope::badgeClasses($unit->officeScope) }}">
                                                             {{ \App\Support\HrmsOfficeScope::label($unit->officeScope) }}
                                                         </span>
                                                     </td>
@@ -209,7 +212,7 @@
                                                     @if ($unit->status === 'active')
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
                                                     @else
-                                                        <span class="badge bg-secondary/10 text-secondary">{{ __('Inactive') }}</span>
+                                                        <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
                                                 <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>

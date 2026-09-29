@@ -75,6 +75,8 @@ class HrmsOrgUnitsTable
         if (HrmsOrganogram::usesOfficeScope($level)) {
             $cols[] = TextColumn::make('officeScope')
                 ->label('Office type')
+                ->badge()
+                ->color(fn (?string $state): string => HrmsOfficeScope::filamentBadgeColor($state))
                 ->formatStateUsing(fn (?string $state): string => HrmsOfficeScope::label($state));
         }
 
@@ -95,7 +97,9 @@ class HrmsOrgUnitsTable
             $cols[] = TextColumn::make('parent.parent.parent.name')->label('Wing');
         }
 
-        $cols[] = TextColumn::make('status')->badge();
+        $cols[] = TextColumn::make('status')
+            ->badge()
+            ->color(fn (?string $state): string => $state === 'inactive' ? 'danger' : 'success');
         $cols[] = TextColumn::make('seat_capacity')
             ->label('Seats (filled / sanctioned)')
             ->getStateUsing(function (HrmsOrgUnit $record) use ($level): string {

@@ -14,7 +14,7 @@
     $statusLabel = $unit->status === 'active' ? __('Active') : __('Inactive');
     $statusClasses = $unit->status === 'active'
         ? 'badge bg-success/10 text-success'
-        : 'badge bg-secondary/10 text-secondary';
+        : 'badge bg-danger/10 text-danger';
     $activeChildren = $unit->relationLoaded('children')
         ? $unit->children
         : $unit->children()->where('status', 'active')->orderBy('name')->get();
@@ -205,7 +205,11 @@
                     <x-hrms.detail-field :label="__('Code')" :value="$unit->code" />
                     <x-hrms.detail-field :label="__('Level')" :value="$levelLabel" />
                     @if(filled($unit->officeScope))
-                        <x-hrms.detail-field :label="__('Office type')" :value="HrmsOfficeScope::label($unit->officeScope)" />
+                        <x-hrms.detail-field :label="__('Office type')">
+                            <span class="{{ HrmsOfficeScope::badgeClasses($unit->officeScope) }}">
+                                {{ HrmsOfficeScope::label($unit->officeScope) }}
+                            </span>
+                        </x-hrms.detail-field>
                     @endif
 
                     @foreach($placementFields as $field)
