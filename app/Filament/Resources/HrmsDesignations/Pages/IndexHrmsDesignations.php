@@ -68,7 +68,7 @@ class IndexHrmsDesignations extends Page
                 'icon' => $icons[$code] ?? 'ti ti-briefcase',
                 'variant' => $variants[$index % count($variants)],
                 'count' => $count,
-                'url' => HrmsDesignationResource::getUrl('list').'?employeeTypeFilter='.(string) $typeId,
+                'url' => HrmsDesignationResource::listUrlForEmployeeType((int) $typeId),
             ];
             $index++;
         }

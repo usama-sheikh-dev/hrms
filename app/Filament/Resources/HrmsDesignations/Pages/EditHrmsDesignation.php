@@ -25,11 +25,32 @@ class EditHrmsDesignation extends EditRecord
 
     protected string $view = 'filament.resources.hrms.designations.edit-hrms-designation';
 
+    public ?string $returnEmployeeTypeId = null;
+
     protected function getHeaderActions(): array
     {
         $btnOutline = 'ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light inline-flex items-center justify-center';
 
         return [
+            \Filament\Actions\Action::make('activate')
+                ->label('Active')
+                ->modalHeading('Active')
+                ->modalDescription('Mark this designation as active again?')
+                ->modalSubmitActionLabel('Active')
+                ->requiresConfirmation()
+                ->visible(fn (): bool => HrmsDesignationResource::canEnable($this->getRecord()))
+                ->button()
+                ->color('success')
+                ->extraAttributes(['class' => $btnOutline.' !border-success/30 text-success hover:bg-success/5'])
+                ->action(function (): void {
+                    /** @var HrmsDesignation $record */
+                    $record = $this->getRecord();
+                    $record->status = 'active';
+                    $record->save();
+                    $this->data['status'] = 'active';
+
+                    HrmsDesignationResource::activateSuccessNotification($record)->send();
+                }),
             HrmsDeleteAction::make()
                 ->label('Inactive')
                 ->modalHeading('Inactive')
@@ -56,23 +77,36 @@ class EditHrmsDesignation extends EditRecord
         /** @var HrmsDesignation $designation */
         $designation = $this->record->load('employeeTypes');
 
+        $requestedType = request()->query('employeeTypeFilter');
+        $this->returnEmployeeTypeId = filled($requestedType) && (string) $requestedType !== 'all'
+            ? (string) ((int) $requestedType)
+            : null;
+
         $this->data['name'] = (string) $designation->name;
         $this->data['payScaleGrade'] = $designation->payScaleGrade !== null && $designation->payScaleGrade !== ''
             ? (string) $designation->payScaleGrade
             : null;
         $this->data['allowsTimeScale'] = (bool) $designation->allowsTimeScale;
-        $this->data['timeScaleBps'] = $designation->timeScaleBps !== null
+        $this->data['timeScaleBps'] = $this->data['allowsTimeScale'] && $designation->timeScaleBps !== null
             ? (string) $designation->timeScaleBps
             : null;
-        $this->data['timeScaleDate'] = $designation->timeScaleDate?->format('d-m-Y');
-        $this->data['employeeTypeId'] = filled($designation->employeeTypeId)
-            ? (string) $designation->employeeTypeId
-            : ($designation->employeeTypes->first()?->id
-                ? (string) $designation->employeeTypes->first()->id
-                : null);
+        $this->data['timeScaleDate'] = $this->data['allowsTimeScale']
+            ? $designation->timeScaleDate?->format('d-m-Y')
+            : null;
+        $this->data['employeeTypeId'] = filled($this->returnEmployeeTypeId)
+            ? (string) $this->returnEmployeeTypeId
+            : (filled($designation->employeeTypeId)
+                ? (string) $designation->employeeTypeId
+                : ($designation->employeeTypes->first()?->id
+                    ? (string) $designation->employeeTypes->first()->id
+                    : null));
         $this->data['status'] = in_array($designation->status ?? '', ['active', 'inactive'], true)
             ? $designation->status
             : 'active';
+
+        if ($this->returnEmployeeTypeId === null && filled($this->data['employeeTypeId'] ?? null)) {
+            $this->returnEmployeeTypeId = (string) $this->data['employeeTypeId'];
+        }
     }
 
     public function form(Schema $schema): Schema
@@ -99,7 +133,10 @@ class EditHrmsDesignation extends EditRecord
 
     public function updatedDataAllowsTimeScale(mixed $value): void
     {
-        if (! (bool) $value) {
+        $enabled = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        $this->data['allowsTimeScale'] = $enabled;
+
+        if (! $enabled) {
             $this->data['timeScaleBps'] = null;
             $this->data['timeScaleDate'] = null;
 
@@ -122,7 +159,10 @@ class EditHrmsDesignation extends EditRecord
         $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
             filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
         );
-        $data['allowsTimeScale'] = (bool) ($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false);
+        $data['allowsTimeScale'] = filter_var(
+            $this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false,
+            FILTER_VALIDATE_BOOLEAN
+        );
         if ($data['allowsTimeScale']) {
             $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
             $data['timeScaleBps'] = filled($bps) ? (int) $bps : null;
@@ -134,38 +174,49 @@ class EditHrmsDesignation extends EditRecord
             $data['timeScaleDate'] = null;
         }
 
-        if (($this->record->status ?? '') === 'inactive') {
-            $data['status'] = 'inactive';
-        } else {
-            $data['status'] = $this->record->status ?? 'active';
-        }
+        $data['status'] = in_array(($this->data['status'] ?? $data['status'] ?? ''), ['active', 'inactive'], true)
+            ? (string) ($this->data['status'] ?? $data['status'])
+            : ($this->record->status ?? 'active');
 
-        $data['employeeTypeId'] = filled($data['employeeTypeId'] ?? null)
-            ? (int) $data['employeeTypeId']
-            : null;
+        $typeId = filled($this->returnEmployeeTypeId)
+            ? (int) $this->returnEmployeeTypeId
+            : (filled($data['employeeTypeId'] ?? null) ? (int) $data['employeeTypeId'] : null);
+        $data['employeeTypeId'] = $typeId;
+        $this->data['employeeTypeId'] = $typeId ? (string) $typeId : null;
 
         return $data;
     }
 
     protected function beforeValidate(): void
     {
-        if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
+        if (filled($this->returnEmployeeTypeId) && ! filled($this->data['employeeTypeId'] ?? null)) {
+            $this->data['employeeTypeId'] = (string) $this->returnEmployeeTypeId;
+        }
+
+        $allowsTimeScale = filter_var($this->data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $this->data['allowsTimeScale'] = $allowsTimeScale;
+
+        if ($allowsTimeScale) {
             $this->data['timeScaleDate'] = CreateHrmsDesignation::normalizeTimeScaleDate($this->data['timeScaleDate'] ?? null);
+        } else {
+            $this->data['timeScaleBps'] = null;
+            $this->data['timeScaleDate'] = null;
         }
 
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'data.payScaleGrade' => ['nullable', 'string', 'max:50'],
+            'data.status' => ['required', 'in:active,inactive'],
             'data.allowsTimeScale' => ['nullable', 'boolean'],
             'data.timeScaleBps' => [
-                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
+                $allowsTimeScale ? 'required' : 'nullable',
                 'integer',
                 'min:1',
                 'max:22',
             ],
             'data.timeScaleDate' => [
-                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
+                $allowsTimeScale ? 'required' : 'nullable',
                 'date',
             ],
         ]);
@@ -178,24 +229,20 @@ class EditHrmsDesignation extends EditRecord
      */
     public function getRequiredFormFieldsForMissing(): array
     {
-        $fields = [
-            'employeeTypeId' => 'Employment Type',
+        return [
             'name' => 'Designation name',
+            'status' => 'Status',
+            // Always listed; Alpine only enforces these when Time Scale is enabled.
+            'timeScaleBps' => 'Time Scale BPS',
+            'timeScaleDate' => 'Date of Time Scale',
         ];
-
-        if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
-            $fields['timeScaleBps'] = 'Time Scale BPS';
-            $fields['timeScaleDate'] = 'Set Date of Time Scale';
-        }
-
-        return $fields;
     }
 
     protected function afterSave(): void
     {
         /** @var HrmsDesignation $record */
         $record = $this->record;
-        $typeId = (int) ($this->data['employeeTypeId'] ?? 0);
+        $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
 
         if ($typeId > 0) {
             $record->employeeTypes()->sync([$typeId]);
@@ -204,7 +251,15 @@ class EditHrmsDesignation extends EditRecord
 
     protected function getRedirectUrl(): ?string
     {
-        return static::getResource()::getUrl('list');
+        $typeId = (int) ($this->data['employeeTypeId'] ?? 0);
+        if ($typeId <= 0) {
+            $typeId = (int) ($this->returnEmployeeTypeId ?? 0);
+        }
+        if ($typeId <= 0) {
+            $typeId = (int) (HrmsDesignationResource::employeeTypeIdForDesignation($this->record) ?? 0);
+        }
+
+        return HrmsDesignationResource::listUrlForEmployeeType($typeId > 0 ? $typeId : null);
     }
 
     protected function getSavedNotification(): ?Notification
@@ -238,13 +293,23 @@ class EditHrmsDesignation extends EditRecord
     {
         $resource = static::getResource();
         $plural = $resource::getPluralModelLabel() ?? 'Designations';
+        $singular = $resource::getModelLabel() ?? 'Designation';
+        $typeId = filled($this->returnEmployeeTypeId)
+            ? (int) $this->returnEmployeeTypeId
+            : (HrmsDesignationResource::employeeTypeIdForDesignation($this->record)
+                ?? (filled($this->data['employeeTypeId'] ?? null) ? (int) $this->data['employeeTypeId'] : null));
+        $typeLabel = $typeId
+            ? \App\Models\HrmsEmployeeType::query()->whereKey($typeId)->value('name')
+            : null;
 
         return [
             'pageMode' => 'edit',
             'sectionLabel' => $plural,
+            'typeLabel' => filled($typeLabel) ? (string) $typeLabel : null,
+            'hubUrl' => $resource::getUrl('index'),
             'pageLabel' => __('Edit'),
-            'listUrl' => $resource::getUrl('list'),
-            'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Designation'),
+            'listUrl' => HrmsDesignationResource::listUrlForEmployeeType($typeId),
+            'boxTitle' => $singular,
         ];
     }
 }

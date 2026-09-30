@@ -17,6 +17,23 @@ class ViewHrmsDesignation extends ViewRecord
 
     protected string $view = 'filament.resources.hrms.designations.view-hrms-designation';
 
+    public ?string $returnEmployeeTypeId = null;
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        $requestedType = request()->query('employeeTypeFilter');
+        $this->returnEmployeeTypeId = filled($requestedType) && (string) $requestedType !== 'all'
+            ? (string) ((int) $requestedType)
+            : null;
+
+        if ($this->returnEmployeeTypeId === null) {
+            $typeId = HrmsDesignationResource::employeeTypeIdForDesignation($this->record);
+            $this->returnEmployeeTypeId = $typeId ? (string) $typeId : null;
+        }
+    }
+
     public function getLayout(): string
     {
         return 'layouts.filament-master';
@@ -35,13 +52,19 @@ class ViewHrmsDesignation extends ViewRecord
             ->filter()
             ->implode(', ');
 
+        $typeId = filled($this->returnEmployeeTypeId)
+            ? (int) $this->returnEmployeeTypeId
+            : HrmsDesignationResource::employeeTypeIdForDesignation($designation);
+
         return [
             'designation' => $designation,
             'breadcrumbLabel' => __('View Designation'),
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Designations',
-            'listUrl' => $resource::getUrl('list'),
+            'listUrl' => HrmsDesignationResource::listUrlForEmployeeType($typeId),
             'editUrl' => $resource::canEdit($designation)
-                ? $resource::getUrl('edit', ['record' => $designation])
+                ? $resource::getUrl('edit', ['record' => $designation]).(
+                    $typeId ? '?employeeTypeFilter='.(string) $typeId : ''
+                )
                 : null,
             'employmentTypes' => $employmentTypeNames !== '' ? $employmentTypeNames : '—',
         ];

@@ -61,6 +61,55 @@ class HrmsDesignationResource extends Resource
         ];
     }
 
+    /**
+     * List URL scoped to an employment-type hub card (Regular, Deputation, …).
+     * Without a type, returns the designations hub (not the bare /list page).
+     */
+    public static function listUrlForEmployeeType(int|string|null $employeeTypeId = null): string
+    {
+        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+
+        if ($typeId <= 0) {
+            return static::getUrl('index');
+        }
+
+        return static::getUrl('list').'?employeeTypeFilter='.(string) $typeId;
+    }
+
+    /**
+     * Resolve the employment type a designation belongs to (FK, then pivot).
+     */
+    public static function employeeTypeIdForDesignation(?HrmsDesignation $designation): ?int
+    {
+        if (! $designation) {
+            return null;
+        }
+
+        if (filled($designation->employeeTypeId)) {
+            return (int) $designation->employeeTypeId;
+        }
+
+        if (! $designation->relationLoaded('employeeTypes')) {
+            $designation->load('employeeTypes');
+        }
+
+        $pivotId = $designation->employeeTypes->first()?->id;
+
+        return filled($pivotId) ? (int) $pivotId : null;
+    }
+
+    public static function createUrlForEmployeeType(int|string|null $employeeTypeId = null): string
+    {
+        $createUrl = static::getUrl('create');
+        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+
+        if ($typeId <= 0) {
+            return $createUrl;
+        }
+
+        return $createUrl.'?employeeTypeFilter='.(string) $typeId;
+    }
+
     public static function canViewAny(): bool
     {
         return Hrms::can(auth()->user(), 'HRMS_DESIGNATIONS', 'read');
@@ -90,6 +139,19 @@ class HrmsDesignationResource extends Resource
         return $record->status === 'active';
     }
 
+    public static function canEnable($record): bool
+    {
+        if (! Hrms::can(auth()->user(), 'HRMS_DESIGNATIONS', 'update')) {
+            return false;
+        }
+
+        if (! $record instanceof HrmsDesignation) {
+            return false;
+        }
+
+        return $record->status === 'inactive';
+    }
+
     public static function canDeleteAny(): bool
     {
         return Hrms::can(auth()->user(), 'HRMS_DESIGNATIONS', 'delete');
@@ -115,6 +177,29 @@ class HrmsDesignationResource extends Resource
         return Notification::make()
             ->success()
             ->title('Designation removed')
+            ->body($body);
+    }
+
+    /**
+     * Success toast after a designation is marked active again.
+     */
+    public static function activateSuccessNotification(Model|array|null $record): Notification
+    {
+        $name = null;
+
+        if ($record instanceof HrmsDesignation) {
+            $name = $record->name;
+        } elseif (is_array($record)) {
+            $name = $record['name'] ?? null;
+        }
+
+        $body = filled($name)
+            ? $name.' has been marked active.'
+            : 'This designation has been marked active.';
+
+        return Notification::make()
+            ->success()
+            ->title('Designation activated')
             ->body($body);
     }
 }

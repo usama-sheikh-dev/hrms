@@ -40,7 +40,7 @@ class HrmsDesignationForm
                             ->label('Pay Scale Grade')
                             ->options(fn (): array => HrmsPayScaleGrades::selectOptions())
                             ->searchable()
-                            ->placeholder('Select pay scale grade')
+                            ->placeholder('Select Pay Scale Grade')
                             ->nullable(),
                         ViewField::make('allowsTimeScale')
                             ->hiddenLabel()

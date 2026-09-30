@@ -37,7 +37,7 @@
     x-init="isViewOnly = $el.closest('.view-only-mode') !== null"
 >
     @if(filled($label) || $required || filled($infoText))
-        <label class="ti-form-label text-xs mb-1 block" for="{{ $fieldId }}">
+        <label class="ti-form-label" for="{{ $fieldId }}">
             {{ $label }}
             @if($infoText)
                 <x-field-info-icon :text="$infoText" />

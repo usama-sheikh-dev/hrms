@@ -9,7 +9,6 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
-use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Url;
@@ -64,6 +63,13 @@ class ListHrmsDesignations extends ListRecords
         $requestedType = request()->query('employeeTypeFilter');
         if (filled($requestedType) && (string) $requestedType !== 'all') {
             $this->employeeTypeFilter = (string) $requestedType;
+        }
+
+        // Hub cards are the entry point — unfiltered /list is not a destination.
+        if (! $this->isEmployeeTypeLocked()) {
+            $this->redirect(HrmsDesignationResource::getUrl('index'), navigate: true);
+
+            return;
         }
 
         if (session()->has('alertType') && session()->has('alertMessage')) {
@@ -293,6 +299,37 @@ class ListHrmsDesignations extends ListRecords
         $this->page = 1;
     }
 
+    public function activateDesignation(int $designationId): void
+    {
+        $designation = HrmsDesignation::query()->find($designationId);
+
+        if (! $designation) {
+            $this->alertType = 'error';
+            $this->alertMessage = 'Designation not found.';
+
+            return;
+        }
+
+        if (! HrmsDesignationResource::canEnable($designation)) {
+            $this->alertType = 'error';
+            $this->alertMessage = $designation->status !== 'inactive'
+                ? 'This designation is already active.'
+                : 'You do not have permission to activate this designation.';
+
+            return;
+        }
+
+        $name = $designation->name;
+        $designation->status = 'active';
+        $designation->save();
+
+        $this->alertType = 'success';
+        $this->alertMessage = filled($name)
+            ? $name.' has been marked active.'
+            : 'Designation has been marked active.';
+        $this->page = 1;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -310,11 +347,13 @@ class ListHrmsDesignations extends ListRecords
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Designations',
             'hubUrl' => $resource::getUrl('index'),
             'filteredTypeLabel' => filled($typeLabel) ? (string) $typeLabel : null,
-            'boxTitle' => filled($typeLabel)
-                ? __('Designations').' — '.$typeLabel
-                : HrmsOrganogram::listBoxTitle($resource::getPluralModelLabel() ?? 'Designations'),
+            'boxTitle' => $resource::getPluralModelLabel() ?? 'Designations',
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Designation'),
-            'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
+            'createUrl' => $resource::canCreate()
+                ? HrmsDesignationResource::createUrlForEmployeeType(
+                    $this->isEmployeeTypeLocked() ? $this->employeeTypeFilter : null
+                )
+                : null,
         ];
     }
 }

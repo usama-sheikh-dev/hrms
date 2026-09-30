@@ -2,16 +2,23 @@
 @php
     $pageMode = $pageMode ?? 'create';
     $isCreate = $pageMode === 'create';
-    $listUrl = $listUrl ?? '#';
+    $hubUrl = $hubUrl ?? \App\Filament\Resources\HrmsDesignations\HrmsDesignationResource::getUrl('index');
+    $returnTypeId = filled($this->returnEmployeeTypeId ?? null)
+        ? (int) $this->returnEmployeeTypeId
+        : (filled($this->data['employeeTypeId'] ?? null) ? (int) $this->data['employeeTypeId'] : null);
+    $listUrl = $returnTypeId
+        ? \App\Filament\Resources\HrmsDesignations\HrmsDesignationResource::listUrlForEmployeeType($returnTypeId)
+        : ($listUrl ?? $hubUrl);
     $sectionLabel = $sectionLabel ?? __('Designations');
+    $typeLabel = $typeLabel ?? null;
     $crumbCurrent = $isCreate ? 'Create' : 'Edit';
     $formId = $isCreate ? 'hrms-designation-create-form' : 'hrms-designation-edit-form';
     $wireSubmit = $isCreate ? 'create' : 'save';
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
-            'employeeTypeId' => 'Employment Type',
             'name' => 'Designation name',
+            'status' => 'Status',
         ];
     $formWireKey = $pageMode;
 @endphp
@@ -24,7 +31,10 @@
                     <nav>
                         <ol class="breadcrumb mb-1">
                             <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
-                            <li class="breadcrumb-item"><a href="{{ $listUrl }}">{{ $sectionLabel }}</a></li>
+                            <li class="breadcrumb-item"><a href="{{ $hubUrl }}">{{ $sectionLabel }}</a></li>
+                            @if (filled($typeLabel))
+                                <li class="breadcrumb-item"><a href="{{ $listUrl }}">{{ $typeLabel }}</a></li>
+                            @endif
                             <li class="breadcrumb-item active" aria-current="page">{{ $crumbCurrent }}</li>
                         </ol>
                     </nav>
@@ -98,16 +108,46 @@
             validateAll() {
                 const data = this.collectSnapshot();
                 const missing = [];
+                const form = document.getElementById(formId);
+                let allowsTimeScale = !!(data.allowsTimeScale === true
+                    || data.allowsTimeScale === 1
+                    || data.allowsTimeScale === '1'
+                    || data.allowsTimeScale === 'true'
+                    || data.allowsTimeScale === 'on');
 
-                Object.keys(requiredFields).forEach((key) => {
+                if (form) {
+                    const checkbox = Array.from(form.querySelectorAll('input[type="checkbox"]')).find((el) => {
+                        const wireModel = el.getAttribute('wire:model.live')
+                            || el.getAttribute('wire:model')
+                            || '';
+
+                        return wireModel === 'data.allowsTimeScale';
+                    });
+                    if (checkbox) {
+                        allowsTimeScale = checkbox.checked;
+                    }
+                }
+
+                const fields = {
+                    ...requiredFields,
+                    timeScaleBps: requiredFields.timeScaleBps || 'Time Scale BPS',
+                    timeScaleDate: requiredFields.timeScaleDate || 'Date of Time Scale',
+                };
+
+                Object.keys(fields).forEach((key) => {
+                    if ((key === 'timeScaleBps' || key === 'timeScaleDate') && !allowsTimeScale) {
+                        return;
+                    }
+
                     const value = data[key];
                     const empty = value === null
                         || typeof value === 'undefined'
                         || (typeof value === 'string' && value.trim() === '')
+                        || value === false
                         || value === '';
 
                     if (empty) {
-                        missing.push(requiredFields[key]);
+                        missing.push(fields[key]);
                     }
                 });
 
@@ -135,6 +175,13 @@
                 form.addEventListener('input', onInteract, true);
                 form.addEventListener('change', onInteract, true);
                 form.addEventListener('blur', () => this.validateAll(), true);
+
+                // Time-scale fields mount after checkbox; re-validate once they appear.
+                this.$watch?.('$wire.data.allowsTimeScale', () => {
+                    this.validateAllDebounced();
+                    setTimeout(() => this.validateAll(), 50);
+                    setTimeout(() => this.validateAll(), 300);
+                });
 
                 this.$nextTick(() => {
                     this.validateAll();

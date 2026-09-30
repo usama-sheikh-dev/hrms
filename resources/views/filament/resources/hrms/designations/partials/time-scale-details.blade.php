@@ -20,7 +20,7 @@
 
             <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
                 <label class="ti-form-label mb-2 block">
-                    {{ __('Set Date of Time Scale') }} <span class="text-danger">*</span>
+                    {{ __('Date of Time Scale') }} <span class="text-danger">*</span>
                 </label>
                 <input
                     type="text"

@@ -89,7 +89,7 @@
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="Search name, pay scale, or employment type..."
+                                        placeholder="Search name or pay scale..."
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
@@ -123,7 +123,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment Type') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Pay Scale Grade') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Time Scale') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
@@ -144,15 +143,19 @@
                                     <tbody
                                         wire:key="hrms-designations-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation"
+                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation"
                                     >
                                         @forelse ($designationsPaginator as $designation)
                                             @php
-                                                $viewUrl = $resource::getUrl('view', ['record' => $designation]);
+                                                $typeQuery = $this->isEmployeeTypeLocked()
+                                                    ? '?employeeTypeFilter='.(string) $this->employeeTypeFilter
+                                                    : '';
+                                                $viewUrl = $resource::getUrl('view', ['record' => $designation]).$typeQuery;
                                                 $editUrl = $resource::canEdit($designation)
-                                                    ? $resource::getUrl('edit', ['record' => $designation])
+                                                    ? $resource::getUrl('edit', ['record' => $designation]).$typeQuery
                                                     : null;
                                                 $canDelete = $resource::canDelete($designation);
+                                                $canEnable = $resource::canEnable($designation);
                                             @endphp
                                             <tr
                                                 wire:key="hrms-designation-row-{{ $designation->id }}"
@@ -160,25 +163,6 @@
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $designation->name }}</div>
-                                                </td>
-                                                <td>
-                                                    @php
-                                                        $employmentTypes = $designation->resolvedEmployeeTypes();
-                                                        if ($this->isEmployeeTypeLocked()) {
-                                                            $employmentTypes = $employmentTypes
-                                                                ->where('id', (int) $this->employeeTypeFilter)
-                                                                ->values();
-                                                        }
-                                                    @endphp
-                                                    @if ($employmentTypes->isNotEmpty())
-                                                        <div class="flex flex-wrap gap-1">
-                                                            @foreach ($employmentTypes as $employeeType)
-                                                                <span class="badge bg-primary/10 text-primary">{{ $employeeType->name }}</span>
-                                                            @endforeach
-                                                        </div>
-                                                    @else
-                                                        —
-                                                    @endif
                                                 </td>
                                                 <td>{{ $designation->payScaleGrade ?: '—' }}</td>
                                                 <td>
@@ -262,13 +246,49 @@
                                                                     </button>
                                                                 </li>
                                                             @endif
+                                                            @if ($canEnable)
+                                                                <li>
+                                                                    <button
+                                                                        type="button"
+                                                                        class="ti-dropdown-item text-success text-start w-full"
+                                                                        x-data="{ confirmId: 'activate-desig-{{ $designation->id }}', desigId: {{ $designation->id }} }"
+                                                                        x-on:click.prevent.stop="
+                                                                            const rid = confirmId;
+                                                                            const did = desigId;
+                                                                            const dd = $el.closest('.hs-dropdown');
+                                                                            if (dd && window.HSDropdown) {
+                                                                                try {
+                                                                                    const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                    if (inst && typeof inst.close === 'function') inst.close();
+                                                                                } catch (_) {}
+                                                                            }
+                                                                            const handler = (e) => {
+                                                                                if (e?.detail?.id !== rid) return;
+                                                                                window.removeEventListener('confirmation-modal:result', handler);
+                                                                                if (e?.detail?.accepted) { $wire.activateDesignation(did); }
+                                                                            };
+                                                                            window.addEventListener('confirmation-modal:result', handler);
+                                                                            window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                id: rid,
+                                                                                title: 'Active',
+                                                                                message: 'Are you sure you want to mark this designation as active?',
+                                                                                acceptText: 'Active',
+                                                                                cancelText: 'Cancel',
+                                                                                variant: 'success',
+                                                                            }}));
+                                                                        "
+                                                                    >
+                                                                        <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
+                                                                    </button>
+                                                                </li>
+                                                            @endif
                                                         </ul>
                                                     </div>
                                                 </td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="6" class="text-center py-4">
+                                                <td colspan="5" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No designations found.') }}</p>
                                                 </td>
                                             </tr>
@@ -278,7 +298,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

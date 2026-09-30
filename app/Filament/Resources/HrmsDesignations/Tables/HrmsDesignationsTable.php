@@ -4,6 +4,9 @@ namespace App\Filament\Resources\HrmsDesignations\Tables;
 
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Actions\HrmsDeleteBulkAction;
+use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+use App\Models\HrmsDesignation;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -77,6 +80,18 @@ class HrmsDesignationsTable
                     ->label('Inactive')
                     ->modalHeading('Inactive')
                     ->modalSubmitActionLabel('Inactive'),
+                Action::make('activate')
+                    ->label('Active')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalHeading('Active')
+                    ->modalSubmitActionLabel('Active')
+                    ->visible(fn (HrmsDesignation $record): bool => HrmsDesignationResource::canEnable($record))
+                    ->action(function (HrmsDesignation $record): void {
+                        $record->status = 'active';
+                        $record->save();
+                    }),
             ])
             ->recordActionsColumnLabel('Actions')
             ->toolbarActions([
