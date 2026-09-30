@@ -130,14 +130,17 @@
             },
         });
 
-        const originalInit = formApi.init.bind(formApi);
+        // Preserve Alpine `this` (do not .bind raw api) so $wire/$nextTick/$watch work.
+        const baseInit = formApi.init;
         formApi.init = function () {
-            originalInit();
-            this.$watch?.('$wire.data.allowsTimeScale', () => {
-                this.validateAllDebounced();
-                setTimeout(() => this.validateAll(this.submitAttempted), 50);
-                setTimeout(() => this.validateAll(this.submitAttempted), 300);
-            });
+            baseInit.call(this);
+            if (typeof this.$watch === 'function') {
+                this.$watch('$wire.data.allowsTimeScale', () => {
+                    this.validateAllDebounced();
+                    setTimeout(() => this.validateAll(this.submitAttempted), 50);
+                    setTimeout(() => this.validateAll(this.submitAttempted), 300);
+                });
+            }
         };
 
         return formApi;

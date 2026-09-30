@@ -99,8 +99,6 @@ class IndexHrmsDesignations extends Page
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? __('Designations'),
-            'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Designation'),
-            'createUrl' => $resource::canCreate() ? $resource::getUrl('create') : null,
             'cards' => $this->designationTypeCards(),
         ];
     }

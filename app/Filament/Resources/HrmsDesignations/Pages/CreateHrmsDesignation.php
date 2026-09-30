@@ -53,9 +53,11 @@ class CreateHrmsDesignation extends CreateRecord
         $this->data['timeScaleDate'] = null;
         $this->data['status'] = null;
 
-        // Create is only available from an employment-type card.
+        // Create must come from an employment-type list (card → list → create).
         if (! filled($this->returnEmployeeTypeId)) {
             $this->redirect(HrmsDesignationResource::getUrl('index'), navigate: true);
+
+            return;
         }
     }
 

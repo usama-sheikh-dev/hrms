@@ -354,6 +354,27 @@
         box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25) !important;
     }
 
+    /* Hide native spinner arrows on number fields (Chrome/Edge/Safari/Firefox). */
+    .fi-hrms-shell input[type="number"].form-control,
+    .fi-hrms-shell input[type="number"].ti-form-input,
+    .hrms-ui-ref input[type="number"].form-control,
+    .hrms-ui-ref input[type="number"].ti-form-input {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+
+    .fi-hrms-shell input[type="number"].form-control::-webkit-outer-spin-button,
+    .fi-hrms-shell input[type="number"].form-control::-webkit-inner-spin-button,
+    .fi-hrms-shell input[type="number"].ti-form-input::-webkit-outer-spin-button,
+    .fi-hrms-shell input[type="number"].ti-form-input::-webkit-inner-spin-button,
+    .hrms-ui-ref input[type="number"].form-control::-webkit-outer-spin-button,
+    .hrms-ui-ref input[type="number"].form-control::-webkit-inner-spin-button,
+    .hrms-ui-ref input[type="number"].ti-form-input::-webkit-outer-spin-button,
+    .hrms-ui-ref input[type="number"].ti-form-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
     html.fi .alert.custom-alert-icon > div:last-of-type {
         font-size: inherit !important;
         font-weight: 400 !important;
