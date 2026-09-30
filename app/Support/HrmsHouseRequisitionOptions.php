@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Schema;
 
 final class HrmsHouseRequisitionOptions
 {
+    /** @deprecated Legacy seeder code; prefer catalog ACC-#### codes */
     public const ACCOMMODATION_GOVT = 'government_owned';
 
+    /** @deprecated Legacy seeder code; prefer catalog ACC-#### codes */
     public const ACCOMMODATION_HIRED = 'hired';
 
     public const ALLOTTED_ESTATE = 'estate_office';
@@ -40,8 +42,8 @@ final class HrmsHouseRequisitionOptions
         }
 
         return [
-            self::ACCOMMODATION_GOVT => __('Govt. owned'),
-            self::ACCOMMODATION_HIRED => __('Hired'),
+            'ACC-0001' => __('Govt. owned'),
+            'ACC-0002' => __('Hired'),
         ];
     }
 
@@ -76,31 +78,57 @@ final class HrmsHouseRequisitionOptions
     public static function isGovernmentOwned(?string $value): bool
     {
         $code = strtolower(trim((string) $value));
-
-        if ($code === '' || $code === self::ACCOMMODATION_HIRED) {
+        if ($code === '') {
             return false;
         }
 
-        if ($code === self::ACCOMMODATION_GOVT) {
+        if (self::matchesHiredCode($code)) {
+            return false;
+        }
+
+        if (self::matchesGovtCode($code)) {
             return true;
         }
 
-        return str_contains($code, 'govt')
-            || str_contains($code, 'government');
+        $label = strtolower(self::accommodationLabel($value));
+
+        return str_contains($label, 'govt')
+            || str_contains($label, 'government');
     }
 
     public static function isHired(?string $value): bool
     {
         $code = strtolower(trim((string) $value));
-
         if ($code === '') {
             return false;
         }
 
-        if ($code === self::ACCOMMODATION_HIRED || str_contains($code, 'hir')) {
+        if (self::matchesHiredCode($code)) {
             return true;
         }
 
-        return ! self::isGovernmentOwned($code);
+        if (self::matchesGovtCode($code)) {
+            return false;
+        }
+
+        $label = strtolower(self::accommodationLabel($value));
+
+        return str_contains($label, 'hir')
+            || str_contains($label, 'rent');
+    }
+
+    private static function matchesGovtCode(string $code): bool
+    {
+        return $code === strtolower(self::ACCOMMODATION_GOVT)
+            || $code === 'acc-0001'
+            || str_contains($code, 'govt')
+            || str_contains($code, 'government');
+    }
+
+    private static function matchesHiredCode(string $code): bool
+    {
+        return $code === strtolower(self::ACCOMMODATION_HIRED)
+            || $code === 'acc-0002'
+            || ($code !== 'acc-0001' && str_contains($code, 'hir'));
     }
 }

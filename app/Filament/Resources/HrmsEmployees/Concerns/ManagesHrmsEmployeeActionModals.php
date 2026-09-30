@@ -1616,8 +1616,7 @@ trait ManagesHrmsEmployeeActionModals
             'houseRequisitionForm.remainingPeriodOfDeputationService' => ['nullable', 'string', 'max:100'],
         ];
 
-        if ($typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_GOVT
-            || HrmsHouseRequisitionOptions::isGovernmentOwned($typeOfAccommodation)) {
+        if (HrmsHouseRequisitionOptions::isGovernmentOwned($typeOfAccommodation)) {
             $rules = array_merge($rules, [
                 'houseRequisitionForm.accommodationAllottedBy' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsHouseRequisitionOptions::allottedByOptions()))],
                 'houseRequisitionForm.allottedAccommodationAddress' => ['nullable', 'string', 'max:500'],
@@ -1626,8 +1625,7 @@ trait ManagesHrmsEmployeeActionModals
                 'houseRequisitionForm.paidToDate' => ['nullable', 'date', 'after_or_equal:houseRequisitionForm.paidFromDate'],
                 'houseRequisitionForm.standardRentPaidPeriod' => ['nullable', 'string', 'max:100'],
             ]);
-        } elseif ($typeOfAccommodation === HrmsHouseRequisitionOptions::ACCOMMODATION_HIRED
-            || HrmsHouseRequisitionOptions::isHired($typeOfAccommodation)) {
+        } elseif (HrmsHouseRequisitionOptions::isHired($typeOfAccommodation)) {
             $rules = array_merge($rules, [
                 'houseRequisitionForm.hiringType' => ['required', 'string', 'in:'.implode(',', array_keys(HrmsHouseRequisitionOptions::hiringTypeOptions()))],
                 'houseRequisitionForm.nameOfOwner' => ['nullable', 'string', 'max:255'],
