@@ -89,13 +89,6 @@ class EditHrmsDesignation extends EditRecord
         $this->data['payScaleGrade'] = $designation->payScaleGrade !== null && $designation->payScaleGrade !== ''
             ? (string) $designation->payScaleGrade
             : null;
-        $this->data['allowsTimeScale'] = (bool) $designation->allowsTimeScale;
-        $this->data['timeScaleBps'] = $this->data['allowsTimeScale'] && $designation->timeScaleBps !== null
-            ? (string) $designation->timeScaleBps
-            : null;
-        $this->data['timeScaleDate'] = $this->data['allowsTimeScale']
-            ? $designation->timeScaleDate?->format('d-m-Y')
-            : null;
         $this->data['employeeTypeId'] = filled($this->returnEmployeeTypeId)
             ? (string) $this->returnEmployeeTypeId
             : (filled($designation->employeeTypeId)
@@ -110,6 +103,27 @@ class EditHrmsDesignation extends EditRecord
         if ($this->returnEmployeeTypeId === null && filled($this->data['employeeTypeId'] ?? null)) {
             $this->returnEmployeeTypeId = (string) $this->data['employeeTypeId'];
         }
+
+        if ($this->supportsTimeScale()) {
+            $this->data['allowsTimeScale'] = (bool) $designation->allowsTimeScale;
+            $this->data['timeScaleBps'] = $this->data['allowsTimeScale'] && $designation->timeScaleBps !== null
+                ? (string) $designation->timeScaleBps
+                : null;
+            $this->data['timeScaleDate'] = $this->data['allowsTimeScale']
+                ? $designation->timeScaleDate?->format('d-m-Y')
+                : null;
+        } else {
+            $this->data['allowsTimeScale'] = false;
+            $this->data['timeScaleBps'] = null;
+            $this->data['timeScaleDate'] = null;
+        }
+    }
+
+    public function supportsTimeScale(): bool
+    {
+        return \App\Support\HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale(
+            $this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? null)
+        );
     }
 
     public function form(Schema $schema): Schema
@@ -136,6 +150,14 @@ class EditHrmsDesignation extends EditRecord
 
     public function updatedDataAllowsTimeScale(mixed $value): void
     {
+        if (! $this->supportsTimeScale()) {
+            $this->data['allowsTimeScale'] = false;
+            $this->data['timeScaleBps'] = null;
+            $this->data['timeScaleDate'] = null;
+
+            return;
+        }
+
         $enabled = filter_var($value, FILTER_VALIDATE_BOOLEAN);
         $this->data['allowsTimeScale'] = $enabled;
 
@@ -162,11 +184,10 @@ class EditHrmsDesignation extends EditRecord
         $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
             filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
         );
-        $data['allowsTimeScale'] = filter_var(
-            $this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false,
-            FILTER_VALIDATE_BOOLEAN
-        );
-        if ($data['allowsTimeScale']) {
+        $allowsTimeScale = $this->supportsTimeScale()
+            && filter_var($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $data['allowsTimeScale'] = $allowsTimeScale;
+        if ($allowsTimeScale) {
             $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
             $data['timeScaleBps'] = filled($bps) ? (int) $bps : null;
             $data['timeScaleDate'] = CreateHrmsDesignation::normalizeTimeScaleDate(
@@ -196,7 +217,8 @@ class EditHrmsDesignation extends EditRecord
             $this->data['employeeTypeId'] = (string) $this->returnEmployeeTypeId;
         }
 
-        $allowsTimeScale = filter_var($this->data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $allowsTimeScale = $this->supportsTimeScale()
+            && filter_var($this->data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $this->data['allowsTimeScale'] = $allowsTimeScale;
 
         if ($allowsTimeScale) {
@@ -232,13 +254,17 @@ class EditHrmsDesignation extends EditRecord
      */
     public function getRequiredFormFieldsForMissing(): array
     {
-        return [
+        $fields = [
             'name' => 'Designation name',
             'status' => 'Status',
-            // Always listed; Alpine only enforces these when Time Scale is enabled.
-            'timeScaleBps' => 'Time Scale BPS',
-            'timeScaleDate' => 'Date of Time Scale',
         ];
+
+        if ($this->supportsTimeScale()) {
+            $fields['timeScaleBps'] = 'Time Scale BPS';
+            $fields['timeScaleDate'] = 'Date of Time Scale';
+        }
+
+        return $fields;
     }
 
     protected function afterSave(): void
@@ -312,6 +338,7 @@ class EditHrmsDesignation extends EditRecord
             'pageLabel' => __('Edit'),
             'listUrl' => HrmsDesignationResource::listUrlForEmployeeType($typeId),
             'boxTitle' => $singular,
+            'showTimeScale' => $this->supportsTimeScale(),
         ];
     }
 }

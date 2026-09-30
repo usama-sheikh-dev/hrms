@@ -95,11 +95,7 @@
 
         const formApi = window.createHrmsTouchForm({
             formId: formId,
-            requiredFields: {
-                ...requiredFields,
-                timeScaleBps: requiredFields.timeScaleBps || 'Time Scale BPS',
-                timeScaleDate: requiredFields.timeScaleDate || 'Date of Time Scale',
-            },
+            requiredFields: requiredFields,
             datasetGuard: 'hrmsDesignationFormBound',
             commitHookKey: '__hrmsDesignationFormCommitHook',
             formIdsForCommit: ['hrms-designation-create-form', 'hrms-designation-edit-form'],

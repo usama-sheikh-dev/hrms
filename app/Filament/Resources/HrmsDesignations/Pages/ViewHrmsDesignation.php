@@ -67,6 +67,7 @@ class ViewHrmsDesignation extends ViewRecord
                 )
                 : null,
             'employmentTypes' => $employmentTypeNames !== '' ? $employmentTypeNames : '—',
+            'showTimeScale' => \App\Support\HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale($typeId),
         ];
     }
 }

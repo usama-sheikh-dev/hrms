@@ -59,6 +59,19 @@ class CreateHrmsDesignation extends CreateRecord
 
             return;
         }
+
+        if (! $this->supportsTimeScale()) {
+            $this->data['allowsTimeScale'] = false;
+            $this->data['timeScaleBps'] = null;
+            $this->data['timeScaleDate'] = null;
+        }
+    }
+
+    public function supportsTimeScale(): bool
+    {
+        return \App\Support\HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale(
+            $this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? null)
+        );
     }
 
     public function form(Schema $schema): Schema
@@ -85,6 +98,14 @@ class CreateHrmsDesignation extends CreateRecord
 
     public function updatedDataAllowsTimeScale(mixed $value): void
     {
+        if (! $this->supportsTimeScale()) {
+            $this->data['allowsTimeScale'] = false;
+            $this->data['timeScaleBps'] = null;
+            $this->data['timeScaleDate'] = null;
+
+            return;
+        }
+
         $enabled = filter_var($value, FILTER_VALIDATE_BOOLEAN);
         $this->data['allowsTimeScale'] = $enabled;
 
@@ -111,11 +132,10 @@ class CreateHrmsDesignation extends CreateRecord
         $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
             filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
         );
-        $data['allowsTimeScale'] = filter_var(
-            $this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false,
-            FILTER_VALIDATE_BOOLEAN
-        );
-        if ($data['allowsTimeScale']) {
+        $allowsTimeScale = $this->supportsTimeScale()
+            && filter_var($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $data['allowsTimeScale'] = $allowsTimeScale;
+        if ($allowsTimeScale) {
             $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
             $data['timeScaleBps'] = filled($bps) ? (int) $bps : null;
             $data['timeScaleDate'] = self::normalizeTimeScaleDate(
@@ -152,7 +172,8 @@ class CreateHrmsDesignation extends CreateRecord
             $this->data['employeeTypeId'] = (string) $this->returnEmployeeTypeId;
         }
 
-        $allowsTimeScale = filter_var($this->data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $allowsTimeScale = $this->supportsTimeScale()
+            && filter_var($this->data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $this->data['allowsTimeScale'] = $allowsTimeScale;
 
         if ($allowsTimeScale) {
@@ -211,13 +232,17 @@ class CreateHrmsDesignation extends CreateRecord
      */
     public function getRequiredFormFieldsForMissing(): array
     {
-        return [
+        $fields = [
             'name' => 'Designation name',
             'status' => 'Status',
-            // Always listed; Alpine only enforces these when Time Scale is enabled.
-            'timeScaleBps' => 'Time Scale BPS',
-            'timeScaleDate' => 'Date of Time Scale',
         ];
+
+        if ($this->supportsTimeScale()) {
+            $fields['timeScaleBps'] = 'Time Scale BPS';
+            $fields['timeScaleDate'] = 'Date of Time Scale';
+        }
+
+        return $fields;
     }
 
     protected function afterCreate(): void
@@ -289,6 +314,7 @@ class CreateHrmsDesignation extends CreateRecord
             'pageLabel' => 'Create '.$singular,
             'listUrl' => HrmsDesignationResource::listUrlForEmployeeType($typeId),
             'boxTitle' => $singular,
+            'showTimeScale' => $this->supportsTimeScale(),
         ];
     }
 }

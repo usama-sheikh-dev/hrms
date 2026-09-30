@@ -1,6 +1,7 @@
 {{-- Designations list — same UI as deputy-directors / org-units --}}
 @php
     use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+    use App\Support\HrmsEmployeeTypeCatalog;
 
     $designationsPaginator = $this->getTableRecords();
     $resource = HrmsDesignationResource::class;
@@ -15,6 +16,9 @@
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
     $employeeTypeOptions = $this->employeeTypeFilterOptions();
+    $showTimeScaleColumn = ! $this->isEmployeeTypeLocked()
+        || HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale($this->employeeTypeFilter);
+    $emptyColspan = $showTimeScaleColumn ? 5 : 4;
 @endphp
 
 <div>
@@ -124,7 +128,9 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Pay Scale Grade') }}</th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Time Scale') }}</th>
+                                            @if ($showTimeScaleColumn)
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Time Scale') }}</th>
+                                            @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Status') }}</span>
@@ -174,13 +180,15 @@
                                                     <div>{{ $designation->name }}</div>
                                                 </td>
                                                 <td>{{ $designation->payScaleGrade ?: '—' }}</td>
-                                                <td>
-                                                    @if ($designation->allowsTimeScale)
-                                                        <span class="badge bg-success/10 text-success">{{ __('Yes') }}</span>
-                                                    @else
-                                                        <span class="badge bg-secondary/10 text-secondary">{{ __('No') }}</span>
-                                                    @endif
-                                                </td>
+                                                @if ($showTimeScaleColumn)
+                                                    <td>
+                                                        @if ($designation->allowsTimeScale)
+                                                            <span class="badge bg-success/10 text-success">{{ __('Yes') }}</span>
+                                                        @else
+                                                            <span class="badge bg-secondary/10 text-secondary">{{ __('No') }}</span>
+                                                        @endif
+                                                    </td>
+                                                @endif
                                                 <td>
                                                     @if ($designation->status === 'active')
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
@@ -297,7 +305,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5" class="text-center py-4">
+                                                <td colspan="{{ $emptyColspan }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No designations found.') }}</p>
                                                 </td>
                                             </tr>

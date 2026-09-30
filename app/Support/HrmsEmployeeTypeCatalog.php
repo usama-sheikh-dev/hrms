@@ -76,6 +76,29 @@ final class HrmsEmployeeTypeCatalog
         return $code === self::CODE_CONTRACT_SPPS || $code === 'spps';
     }
 
+    /**
+     * Time Scale on designations applies only to Regular / Deputation posts.
+     */
+    public static function supportsDesignationTimeScale(?string $code): bool
+    {
+        return in_array($code, [self::CODE_REGULAR, self::CODE_DEPUTATION], true);
+    }
+
+    /**
+     * Resolve whether a designation employment-type id supports Time Scale.
+     */
+    public static function employeeTypeIdSupportsDesignationTimeScale(int|string|null $employeeTypeId): bool
+    {
+        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+        if ($typeId <= 0) {
+            return false;
+        }
+
+        $code = \App\Models\HrmsEmployeeType::query()->whereKey($typeId)->value('code');
+
+        return self::supportsDesignationTimeScale(is_string($code) ? $code : null);
+    }
+
     public static function categoryForCode(?string $code): string
     {
         return match ($code) {
