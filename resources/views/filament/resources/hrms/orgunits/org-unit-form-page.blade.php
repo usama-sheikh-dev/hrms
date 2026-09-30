@@ -144,32 +144,20 @@
         baseRequiredFields = baseRequiredFields || {};
         validationMeta = validationMeta || {};
 
-        return {
-            isFormValid: true,
-            missingFieldLabels: [],
-            baseRequiredFields: { ...baseRequiredFields },
-            validationMeta: { ...validationMeta },
-            _debounce: null,
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsOrgUnitForm');
+            return { isFormValid: true, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
+        }
 
-            getMissingFieldLabels() {
-                return this.missingFieldLabels || [];
-            },
-
-            collectSnapshot() {
-                if (!this.$wire || !this.$wire.data) {
-                    return {};
-                }
-
-                return { ...this.$wire.data };
-            },
-
-            /**
-             * Build required fields for the current form state.
-             * When Office type = Regional & Sub Office, branch/parent becomes required.
-             */
-            resolveRequiredFields(data) {
-                const fields = { ...this.baseRequiredFields };
-                const meta = this.validationMeta || {};
+        return window.createHrmsTouchForm({
+            formId: formId,
+            requiredFields: baseRequiredFields,
+            datasetGuard: 'hrmsOrgUnitFormBound',
+            commitHookKey: '__hrmsOrgUnitFormCommitHook',
+            formIdsForCommit: ['hrms-org-unit-create-form', 'hrms-org-unit-edit-form'],
+            resolveRequiredFields: function (data, _formEl, baseFields) {
+                const fields = { ...(baseFields || baseRequiredFields || {}) };
+                const meta = validationMeta || {};
 
                 if (meta.isWingStyleOfficeType || meta.isWingLevel) {
                     const scope = String(data.officeScope ?? '');
@@ -200,91 +188,6 @@
 
                 return fields;
             },
-
-            validateAll() {
-                const data = this.collectSnapshot();
-                const requiredFields = this.resolveRequiredFields(data);
-                const missing = [];
-
-                Object.keys(requiredFields).forEach((key) => {
-                    const value = data[key];
-                    const empty = value === null
-                        || typeof value === 'undefined'
-                        || (typeof value === 'string' && value.trim() === '')
-                        || value === '';
-
-                    if (empty) {
-                        missing.push(requiredFields[key]);
-                    }
-                });
-
-                this.missingFieldLabels = missing;
-                this.isFormValid = missing.length === 0;
-
-                return this.isFormValid;
-            },
-
-            validateAllDebounced() {
-                if (this._debounce) {
-                    clearTimeout(this._debounce);
-                }
-                this._debounce = setTimeout(() => this.validateAll(), 150);
-            },
-
-            init() {
-                const form = document.getElementById(formId);
-                if (!form) {
-                    return;
-                }
-
-                // Bind listeners once; always re-run validate after Livewire/Alpine remount.
-                if (form.dataset.hrmsOrgUnitFormBound !== '1') {
-                    form.dataset.hrmsOrgUnitFormBound = '1';
-
-                    const onInteract = () => this.validateAllDebounced();
-                    form.addEventListener('input', onInteract, true);
-                    form.addEventListener('change', onInteract, true);
-                    form.addEventListener('blur', () => this.validateAll(), true);
-                }
-
-                this.$nextTick(() => {
-                    this.validateAll();
-                    setTimeout(() => this.validateAll(), 200);
-                    setTimeout(() => this.validateAll(), 700);
-                });
-
-                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function' && !window.__hrmsOrgUnitFormCommitHook) {
-                    window.__hrmsOrgUnitFormCommitHook = true;
-                    Livewire.hook('commit', (payload) => {
-                        const succeed = payload && typeof payload.succeed === 'function' ? payload.succeed : null;
-                        if (!succeed) {
-                            return;
-                        }
-                        succeed(() => {
-                            requestAnimationFrame(() => {
-                                ['hrms-org-unit-create-form', 'hrms-org-unit-edit-form'].forEach((id) => {
-                                    const el = document.getElementById(id);
-                                    if (!el) {
-                                        return;
-                                    }
-                                    let data = null;
-                                    try {
-                                        if (window.Alpine && typeof window.Alpine.$data === 'function') {
-                                            data = window.Alpine.$data(el);
-                                        }
-                                    } catch (_) {}
-                                    if (!data && el._x_dataStack && el._x_dataStack[0]) {
-                                        data = el._x_dataStack[0];
-                                    }
-                                    if (data && typeof data.validateAll === 'function') {
-                                        data.validateAll();
-                                    }
-                                });
-                            });
-                        });
-                    });
-                }
-            },
-        };
+        });
     };
 </script>

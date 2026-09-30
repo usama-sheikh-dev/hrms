@@ -34,9 +34,15 @@
             }
         })());
     $name = $name ?? (str_starts_with($wireModel, 'data.') ? str_replace('data.', '', $wireModel) : $wireModel);
+    $resolvedErrorKey = $errorKey ?? $wireModel;
 @endphp
 
-<div @if($colSpan) class="{{ $colSpan }}" @endif>
+<div
+    @if($colSpan) class="{{ $colSpan }} min-w-0" @endif
+    @if(filled($resolvedErrorKey))
+        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js($resolvedErrorKey)) : ''"
+    @endif
+>
 <div class="relative"
     data-dropdown-options='@json($options)'
     x-data="reusableDropdown({
@@ -49,7 +55,9 @@
         displayField: @js($displayField),
         subDisplayField: @js($subDisplayField),
         initialDisabled: @js($disabled),
-        reactive: @js($reactive)
+        reactive: @js($reactive),
+        fieldName: @js($resolvedErrorKey),
+        required: @js((bool) $required)
     })"
     x-init="init()">
     @if($label)
@@ -70,7 +78,11 @@
         :disabled="isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null"
         style="box-sizing: border-box; height: 38px; min-height: 38px; max-height: 38px; padding: 0 0.75rem !important;"
         class="w-full form-control text-left flex items-center gap-2 overflow-hidden bg-white border border-defaultborder dark:border-defaultborder/10 dark:bg-bodybg"
-        :class="{ 'border-primary': isOpen, 'border-danger': hasError || @js($errors->has($errorKey ?? $wireModel)), 'opacity-70 cursor-not-allowed': isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null }"
+        :class="{
+            'border-primary': isOpen,
+            'border-danger': hasError || @js($errors->has($resolvedErrorKey)),
+            'opacity-70 cursor-not-allowed': isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null
+        }"
     >
         <span class="min-w-0 flex-1 truncate text-start leading-none text-defaulttextcolor dark:text-white" x-text="selectedTitle || @js($placeholder)"></span>
         <svg class="h-4 w-4 shrink-0 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -78,10 +90,6 @@
         </svg>
     </button>
     
-    @error($errorKey ?? $wireModel)
-        <div class="text-danger text-xs mt-1">{{ $message }}</div>
-    @enderror
-
     {{ $slot }}
     
     <div 
@@ -168,6 +176,14 @@
         >
     @endif
     </div>
+    @error($resolvedErrorKey)
+        <div class="text-danger text-xs mt-1 font-normal">{{ $message }}</div>
+    @enderror
+    @if(! $errors->has($resolvedErrorKey) && filled($resolvedErrorKey))
+        <template x-if="typeof showErr === 'function' && showErr(@js($resolvedErrorKey))">
+            <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js($resolvedErrorKey))"></span>
+        </template>
+    @endif
 </div>
 
 {{-- reusableDropdown() is provided by resources/js/components/reusableDropdown.js (Vite bundle) --}}

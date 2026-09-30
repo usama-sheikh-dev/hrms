@@ -22,6 +22,7 @@
     $fieldId = $id ?? 'date_' . md5($wireModel . ($name ?? ''));
     $fieldName = $name ?? str_replace('data.', '', $wireModel);
     $wireLive = $wireLive || $reactive;
+    $resolvedErrorKey = $errorKey ?? $wireModel;
 
     $shouldSetMaxDate = ($maxDate !== null && $maxDate !== '' && $maxDate !== 'null');
     $shouldSetMinDate = ($minDate !== null && $minDate !== '' && $minDate !== 'null');
@@ -32,10 +33,16 @@
   A large x-data HTML attribute previously leaked as visible text when quotes/comparisons broke the tag.
 --}}
 <div
-    class="{{ $colSpan }}"
-    x-data="{ isViewOnly: false }"
-    x-init="isViewOnly = $el.closest('.view-only-mode') !== null"
+    class="{{ $colSpan }} min-w-0"
+    data-hrms-date-field="1"
+    @if(filled($resolvedErrorKey))
+        x-bind:class="typeof ctlErrClass === 'function' ? ctlErrClass(@js($resolvedErrorKey)) : ''"
+    @endif
 >
+    <div
+        x-data="{ isViewOnly: false }"
+        x-init="isViewOnly = $el.closest('.view-only-mode') !== null"
+    >
     @if(filled($label) || $required || filled($infoText))
         <label class="ti-form-label" for="{{ $fieldId }}">
             {{ $label }}
@@ -68,7 +75,7 @@
             name="{{ $fieldName }}"
         @endif
         style="padding: 0.6rem 0.75rem !important;"
-        class="form-control hrms-flatpickr-date-input @error($errorKey ?? $wireModel) border-danger ring-2 ring-red-500 @enderror"
+        class="form-control hrms-flatpickr-date-input @error($resolvedErrorKey) border-danger ring-2 ring-red-500 @enderror"
         placeholder="{{ $placeholder }}"
         readonly
         autocomplete="off"
@@ -85,9 +92,15 @@
         x-bind:class="{ 'opacity-70 cursor-not-allowed': isViewOnly }"
         @if($required) required @endif
     >
-    @error($errorKey ?? $wireModel)
-        <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+    </div>
+    @error($resolvedErrorKey)
+        <span class="text-danger text-xs mt-1 block font-normal">{{ $message }}</span>
     @enderror
+    @if(! $errors->has($resolvedErrorKey) && filled($resolvedErrorKey))
+        <template x-if="typeof showErr === 'function' && showErr(@js($resolvedErrorKey))">
+            <span class="text-danger text-xs mt-1 block font-normal" x-text="showErr(@js($resolvedErrorKey))"></span>
+        </template>
+    @endif
 
     {{ $slot }}
 </div>

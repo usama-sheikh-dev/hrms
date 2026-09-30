@@ -88,39 +88,37 @@
         formId = formId || 'hrms-designation-form';
         requiredFields = requiredFields || {};
 
-        return {
-            isFormValid: true,
-            missingFieldLabels: [],
-            _debounce: null,
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsDesignationForm');
+            return { isFormValid: true, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
+        }
 
-            getMissingFieldLabels() {
-                return this.missingFieldLabels || [];
+        const formApi = window.createHrmsTouchForm({
+            formId: formId,
+            requiredFields: {
+                ...requiredFields,
+                timeScaleBps: requiredFields.timeScaleBps || 'Time Scale BPS',
+                timeScaleDate: requiredFields.timeScaleDate || 'Date of Time Scale',
             },
-
-            collectSnapshot() {
-                if (!this.$wire || !this.$wire.data) {
-                    return {};
+            datasetGuard: 'hrmsDesignationFormBound',
+            commitHookKey: '__hrmsDesignationFormCommitHook',
+            formIdsForCommit: ['hrms-designation-create-form', 'hrms-designation-edit-form'],
+            isFieldRequired: function (key, data, formEl) {
+                if (key !== 'timeScaleBps' && key !== 'timeScaleDate') {
+                    return true;
                 }
 
-                return { ...this.$wire.data };
-            },
-
-            validateAll() {
-                const data = this.collectSnapshot();
-                const missing = [];
-                const form = document.getElementById(formId);
                 let allowsTimeScale = !!(data.allowsTimeScale === true
                     || data.allowsTimeScale === 1
                     || data.allowsTimeScale === '1'
                     || data.allowsTimeScale === 'true'
                     || data.allowsTimeScale === 'on');
 
-                if (form) {
-                    const checkbox = Array.from(form.querySelectorAll('input[type="checkbox"]')).find((el) => {
+                if (formEl) {
+                    const checkbox = Array.from(formEl.querySelectorAll('input[type="checkbox"]')).find((el) => {
                         const wireModel = el.getAttribute('wire:model.live')
                             || el.getAttribute('wire:model')
                             || '';
-
                         return wireModel === 'data.allowsTimeScale';
                     });
                     if (checkbox) {
@@ -128,99 +126,20 @@
                     }
                 }
 
-                const fields = {
-                    ...requiredFields,
-                    timeScaleBps: requiredFields.timeScaleBps || 'Time Scale BPS',
-                    timeScaleDate: requiredFields.timeScaleDate || 'Date of Time Scale',
-                };
-
-                Object.keys(fields).forEach((key) => {
-                    if ((key === 'timeScaleBps' || key === 'timeScaleDate') && !allowsTimeScale) {
-                        return;
-                    }
-
-                    const value = data[key];
-                    const empty = value === null
-                        || typeof value === 'undefined'
-                        || (typeof value === 'string' && value.trim() === '')
-                        || value === false
-                        || value === '';
-
-                    if (empty) {
-                        missing.push(fields[key]);
-                    }
-                });
-
-                this.missingFieldLabels = missing;
-                this.isFormValid = missing.length === 0;
-
-                return this.isFormValid;
+                return allowsTimeScale;
             },
+        });
 
-            validateAllDebounced() {
-                if (this._debounce) {
-                    clearTimeout(this._debounce);
-                }
-                this._debounce = setTimeout(() => this.validateAll(), 150);
-            },
-
-            init() {
-                const form = document.getElementById(formId);
-                if (!form || form.dataset.hrmsDesignationFormBound === '1') {
-                    return;
-                }
-                form.dataset.hrmsDesignationFormBound = '1';
-
-                const onInteract = () => this.validateAllDebounced();
-                form.addEventListener('input', onInteract, true);
-                form.addEventListener('change', onInteract, true);
-                form.addEventListener('blur', () => this.validateAll(), true);
-
-                // Time-scale fields mount after checkbox; re-validate once they appear.
-                this.$watch?.('$wire.data.allowsTimeScale', () => {
-                    this.validateAllDebounced();
-                    setTimeout(() => this.validateAll(), 50);
-                    setTimeout(() => this.validateAll(), 300);
-                });
-
-                this.$nextTick(() => {
-                    this.validateAll();
-                    setTimeout(() => this.validateAll(), 200);
-                    setTimeout(() => this.validateAll(), 700);
-                });
-
-                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function' && !window.__hrmsDesignationFormCommitHook) {
-                    window.__hrmsDesignationFormCommitHook = true;
-                    Livewire.hook('commit', (payload) => {
-                        const succeed = payload && typeof payload.succeed === 'function' ? payload.succeed : null;
-                        if (!succeed) {
-                            return;
-                        }
-                        succeed(() => {
-                            requestAnimationFrame(() => {
-                                ['hrms-designation-create-form', 'hrms-designation-edit-form'].forEach((id) => {
-                                    const el = document.getElementById(id);
-                                    if (!el) {
-                                        return;
-                                    }
-                                    let data = null;
-                                    try {
-                                        if (window.Alpine && typeof window.Alpine.$data === 'function') {
-                                            data = window.Alpine.$data(el);
-                                        }
-                                    } catch (_) {}
-                                    if (!data && el._x_dataStack && el._x_dataStack[0]) {
-                                        data = el._x_dataStack[0];
-                                    }
-                                    if (data && typeof data.validateAll === 'function') {
-                                        data.validateAll();
-                                    }
-                                });
-                            });
-                        });
-                    });
-                }
-            },
+        const originalInit = formApi.init.bind(formApi);
+        formApi.init = function () {
+            originalInit();
+            this.$watch?.('$wire.data.allowsTimeScale', () => {
+                this.validateAllDebounced();
+                setTimeout(() => this.validateAll(this.submitAttempted), 50);
+                setTimeout(() => this.validateAll(this.submitAttempted), 300);
+            });
         };
+
+        return formApi;
     };
 </script>

@@ -1,0 +1,304 @@
+/**
+ * Registration-style touch (blur) validation for HRMS Filament forms.
+ *
+ * - Errors show only after a field is touched (blur/input/change) or submit is attempted.
+ * - Required dropdowns participate via hidden wire:model inputs + bubbling input on select.
+ * - Missing: footer + disabled Save still driven by the same validateAll().
+ */
+(function () {
+    function isEmptyValue(value) {
+        return (
+            value === null ||
+            typeof value === 'undefined' ||
+            value === false ||
+            value === '' ||
+            (typeof value === 'string' && value.trim() === '')
+        );
+    }
+
+    function wireKey(prefix, shortKey) {
+        if (!shortKey) {
+            return '';
+        }
+        if (String(shortKey).startsWith('data.') || String(shortKey).startsWith('form.')) {
+            return String(shortKey);
+        }
+        return `${prefix}${shortKey}`;
+    }
+
+    function shortKeyFromWire(prefix, wireModel) {
+        if (!wireModel) {
+            return '';
+        }
+        const wm = String(wireModel);
+        if (prefix && wm.startsWith(prefix)) {
+            return wm.slice(prefix.length);
+        }
+        if (wm.startsWith('data.')) {
+            return wm.slice(5);
+        }
+        if (wm.startsWith('form.')) {
+            return wm.slice(5);
+        }
+        return wm;
+    }
+
+    /**
+     * @param {object} options
+     * @param {string} options.formId
+     * @param {Record<string,string>} [options.requiredFields] short keys => labels
+     * @param {string} [options.wirePrefix='data.']
+     * @param {string} [options.errClass='hrms-form-ctl-err']
+     * @param {string} [options.datasetGuard]
+     * @param {string} [options.commitHookKey]
+     * @param {string[]} [options.formIdsForCommit]
+     * @param {(key:string, data:object, formEl:HTMLElement|null)=>boolean} [options.isFieldRequired]
+     * @param {(key:string, label:string, data:object)=>string} [options.messageFor]
+     * @param {string} [options.wireDataKey='data'] Livewire property holding fields (data|form)
+     * @param {string} [options.wirePrefix] defaults to `${wireDataKey}.`
+     */
+    window.createHrmsTouchForm = function createHrmsTouchForm(options) {
+        const formId = options.formId || 'hrms-form';
+        const requiredFields = options.requiredFields || {};
+        const wireDataKey = options.wireDataKey || 'data';
+        const wirePrefix = options.wirePrefix || `${wireDataKey}.`;
+        const errClass = options.errClass || 'hrms-form-ctl-err';
+        const datasetGuard = options.datasetGuard || 'hrmsTouchFormBound';
+        const commitHookKey = options.commitHookKey || '__hrmsTouchFormCommitHook';
+        const formIdsForCommit = options.formIdsForCommit || [formId];
+        const isFieldRequired =
+            typeof options.isFieldRequired === 'function'
+                ? options.isFieldRequired
+                : () => true;
+        const messageFor =
+            typeof options.messageFor === 'function'
+                ? options.messageFor
+                : (_key, label) => `${label} is required.`;
+
+        return {
+            isFormValid: true,
+            missingFieldLabels: [],
+            errors: {},
+            touchedFields: new Set(),
+            submitAttempted: false,
+            _debounce: null,
+
+            getMissingFieldLabels() {
+                return this.missingFieldLabels || [];
+            },
+
+            collectSnapshot() {
+                if (!this.$wire || !this.$wire[wireDataKey]) {
+                    return {};
+                }
+                return { ...this.$wire[wireDataKey] };
+            },
+
+            resolveRequiredFields(data, formEl) {
+                if (typeof options.resolveRequiredFields === 'function') {
+                    return options.resolveRequiredFields(data, formEl, { ...requiredFields }) || {};
+                }
+
+                const fields = { ...requiredFields };
+                Object.keys(fields).forEach((key) => {
+                    if (!isFieldRequired(key, data, formEl)) {
+                        delete fields[key];
+                    }
+                });
+                return fields;
+            },
+
+            validateAll(markAllTouched) {
+                const formEl = document.getElementById(formId);
+                const data = this.collectSnapshot();
+                const fields = this.resolveRequiredFields(data, formEl);
+                const next = {};
+                const missing = [];
+
+                if (markAllTouched) {
+                    Object.keys(fields).forEach((key) => {
+                        this.touchedFields.add(wireKey(wirePrefix, key));
+                    });
+                }
+
+                Object.keys(fields).forEach((key) => {
+                    const label = fields[key];
+                    const value = data[key];
+                    if (isEmptyValue(value)) {
+                        const fullKey = wireKey(wirePrefix, key);
+                        next[fullKey] = messageFor(key, label, data);
+                        if (missing.indexOf(label) === -1) {
+                            missing.push(label);
+                        }
+                    }
+                });
+
+                this.errors = next;
+                this.missingFieldLabels = missing;
+                this.isFormValid = Object.keys(next).length === 0;
+
+                return this.isFormValid;
+            },
+
+            validateAllDebounced() {
+                if (this._debounce) {
+                    clearTimeout(this._debounce);
+                }
+                this._debounce = setTimeout(() => this.validateAll(this.submitAttempted), 150);
+            },
+
+            showErr(key) {
+                const fullKey = wireKey(wirePrefix, shortKeyFromWire(wirePrefix, key) || key);
+                if (!this.touchedFields.has(fullKey) && !this.submitAttempted) {
+                    return '';
+                }
+                return this.errors[fullKey] || this.errors[key] || '';
+            },
+
+            ctlErrClass(key) {
+                return this.showErr(key) ? errClass : '';
+            },
+
+            markTouchedFromEvent(evt) {
+                const form = document.getElementById(formId);
+                const el = evt?.target;
+                if (!el || !form?.contains(el)) {
+                    return;
+                }
+
+                const attrs = Array.from(el.attributes || []);
+                for (let i = 0; i < attrs.length; i++) {
+                    const attr = attrs[i];
+                    if (!attr?.name || !attr.name.startsWith('wire:model')) {
+                        continue;
+                    }
+                    const wm = attr.value;
+                    if (wm && (wm.startsWith(wirePrefix) || wm.startsWith('data.') || wm.startsWith('form.'))) {
+                        this.touchedFields.add(wm);
+                        return;
+                    }
+                }
+
+                const ddRoot = el.closest?.('[x-data*="reusableDropdown"]');
+                if (ddRoot && form.contains(ddRoot)) {
+                    const hid = ddRoot.querySelector('input[type="hidden"]');
+                    if (hid) {
+                        const wm =
+                            hid.getAttribute('wire:model.defer') ||
+                            hid.getAttribute('wire:model.live') ||
+                            hid.getAttribute('wire:model.blur') ||
+                            hid.getAttribute('wire:model');
+                        if (wm) {
+                            this.touchedFields.add(wm);
+                        }
+                    }
+                }
+
+                const dateRoot = el.closest?.('[data-hrms-date-field], .flatpickr-input, .hrms-date-picker');
+                if (dateRoot && form.contains(dateRoot)) {
+                    const input =
+                        dateRoot.matches?.('input')
+                            ? dateRoot
+                            : dateRoot.querySelector?.('input[wire\\:model], input[wire\\:model\\.defer], input[wire\\:model\\.live], input[wire\\:model\\.blur]');
+                    if (input) {
+                        const attrs2 = Array.from(input.attributes || []);
+                        for (let i = 0; i < attrs2.length; i++) {
+                            const attr = attrs2[i];
+                            if (attr?.name?.startsWith('wire:model') && attr.value) {
+                                this.touchedFields.add(attr.value);
+                                return;
+                            }
+                        }
+                    }
+                }
+            },
+
+            init() {
+                const form = document.getElementById(formId);
+                if (!form || form.dataset[datasetGuard] === '1') {
+                    return;
+                }
+                form.dataset[datasetGuard] = '1';
+
+                const onInteract = (evt) => {
+                    this.markTouchedFromEvent(evt);
+                    this.validateAllDebounced();
+                };
+
+                form.addEventListener('input', onInteract, true);
+                form.addEventListener('change', onInteract, true);
+                form.addEventListener(
+                    'blur',
+                    (evt) => {
+                        this.markTouchedFromEvent(evt);
+                        this.validateAll(this.submitAttempted);
+                    },
+                    true
+                );
+
+                form.addEventListener(
+                    'hrms-flatpickr-change',
+                    (evt) => {
+                        this.markTouchedFromEvent(evt);
+                        this.$nextTick(() => this.validateAll(this.submitAttempted));
+                        setTimeout(() => this.validateAll(this.submitAttempted), 50);
+                    },
+                    true
+                );
+
+                form.addEventListener(
+                    'submit',
+                    (evt) => {
+                        this.submitAttempted = true;
+                        const ok = this.validateAll(true);
+                        if (!ok) {
+                            evt.preventDefault();
+                            evt.stopImmediatePropagation();
+                        }
+                    },
+                    true
+                );
+
+                this.$nextTick(() => {
+                    this.validateAll(false);
+                    setTimeout(() => this.validateAll(false), 200);
+                    setTimeout(() => this.validateAll(false), 700);
+                });
+
+                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function' && !window[commitHookKey]) {
+                    window[commitHookKey] = true;
+                    Livewire.hook('commit', (payload) => {
+                        const succeed = payload && typeof payload.succeed === 'function' ? payload.succeed : null;
+                        if (!succeed) {
+                            return;
+                        }
+                        succeed(() => {
+                            requestAnimationFrame(() => {
+                                formIdsForCommit.forEach((id) => {
+                                    const el = document.getElementById(id);
+                                    if (!el) {
+                                        return;
+                                    }
+                                    let data = null;
+                                    try {
+                                        if (window.Alpine && typeof window.Alpine.$data === 'function') {
+                                            data = window.Alpine.$data(el);
+                                        }
+                                    } catch (_) {
+                                        /* ignore */
+                                    }
+                                    if (!data && el._x_dataStack && el._x_dataStack[0]) {
+                                        data = el._x_dataStack[0];
+                                    }
+                                    if (data && typeof data.validateAll === 'function') {
+                                        data.validateAll(!!data.submitAttempted);
+                                    }
+                                });
+                            });
+                        });
+                    });
+                }
+            },
+        };
+    };
+})();

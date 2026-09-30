@@ -90,7 +90,6 @@ window.reusableDropdown = function reusableDropdown(config) {
         disabledField: config.disabledField || 'disabled',
         badgeField: config.badgeField || 'badge',
         wireModel: config.wireModel || '',
-        hasError: false,
         showAbove: false,
         floatingMenu: false,
         menuTop: 0,
@@ -115,6 +114,27 @@ window.reusableDropdown = function reusableDropdown(config) {
         get isDisabled() {
             // Do not disable when options.length === 0 — user should open and see "No options found".
             return this.initialDisabled || !Array.isArray(this.options);
+        },
+
+        /** Touch-gated when parent form exposes showErr (registration_sys parity). */
+        get hasError() {
+            this.errorCheckTrigger;
+            const field = this.fieldName;
+            if (!field) {
+                return false;
+            }
+            try {
+                const stack = this.$el?._x_dataStack || [];
+                for (const data of stack) {
+                    if (data && typeof data.showErr === 'function') {
+                        return !!data.showErr(field);
+                    }
+                }
+            } catch (_) {
+                /* ignore */
+            }
+            const err = this.getParentErrors()[field];
+            return !!err;
         },
 
         get showLoader() {
@@ -504,7 +524,7 @@ window.reusableDropdown = function reusableDropdown(config) {
                 this.isHydrating = false;
             });
 
-            if (this.deferred && this.fieldName) {
+            if (this.fieldName) {
                 this.lastError = '';
 
                 const handleValidation = (event) => {
@@ -517,16 +537,20 @@ window.reusableDropdown = function reusableDropdown(config) {
 
                 const errorCheckInterval = setInterval(() => {
                     try {
-                        const parentScope = this.$el.closest('[x-data]');
-                        if (parentScope && parentScope._x_dataStack && parentScope._x_dataStack[0]) {
-                            const formData = parentScope._x_dataStack[0];
-                            if (formData && formData.errors) {
-                                const currentError = formData.errors[this.fieldName] || '';
-                                if (currentError !== this.lastError) {
-                                    this.lastError = currentError;
-                                    this.errorCheckTrigger++;
-                                }
+                        let currentError = '';
+                        const stack = this.$el?._x_dataStack || [];
+                        for (const data of stack) {
+                            if (data && typeof data.showErr === 'function') {
+                                currentError = data.showErr(this.fieldName) || '';
+                                break;
                             }
+                        }
+                        if (!currentError) {
+                            currentError = this.getParentErrors()[this.fieldName] || '';
+                        }
+                        if (currentError !== this.lastError) {
+                            this.lastError = currentError;
+                            this.errorCheckTrigger++;
                         }
                     } catch (_) {}
                 }, 200);
@@ -968,11 +992,11 @@ window.reusableDropdown = function reusableDropdown(config) {
 
                 if (this.deferred && this.fieldName) {
                     try {
-                        const parentScope = this.$el.closest('[x-data]');
-                        if (parentScope && parentScope._x_dataStack && parentScope._x_dataStack[0]) {
-                            const formData = parentScope._x_dataStack[0];
-                            if (formData && formData.errors && Object.prototype.hasOwnProperty.call(formData.errors, this.fieldName)) {
-                                formData.errors[this.fieldName] = '';
+                        const stack = this.$el?._x_dataStack || [];
+                        for (const data of stack) {
+                            if (data && data.errors && Object.prototype.hasOwnProperty.call(data.errors, this.fieldName)) {
+                                data.errors[this.fieldName] = '';
+                                break;
                             }
                         }
                     } catch (_) {}
@@ -992,12 +1016,11 @@ window.reusableDropdown = function reusableDropdown(config) {
 
         getParentErrors() {
             try {
-                const parentScope = this.$el.closest('[x-data]');
-                if (!parentScope || !parentScope._x_dataStack || parentScope._x_dataStack.length === 0) return {};
-
-                const formData = parentScope._x_dataStack[0];
-                if (formData && formData.errors) {
-                    return formData.errors;
+                const stack = this.$el?._x_dataStack || [];
+                for (const data of stack) {
+                    if (data && data.errors && typeof data.errors === 'object') {
+                        return data.errors;
+                    }
                 }
             } catch (_) {}
             return {};
@@ -1006,27 +1029,29 @@ window.reusableDropdown = function reusableDropdown(config) {
         runValidation() {
             if (!this.deferred || !this.fieldName) return;
 
-            if (!this.required) {
+            const formData = (() => {
                 try {
-                    const parentScope = this.$el.closest('[x-data]');
-                    if (parentScope && parentScope._x_dataStack && parentScope._x_dataStack[0]) {
-                        const formData = parentScope._x_dataStack[0];
-                        if (formData && formData.errors) {
-                            formData.errors[this.fieldName] = '';
+                    const stack = this.$el?._x_dataStack || [];
+                    for (const data of stack) {
+                        if (data && data.errors && typeof data.errors === 'object') {
+                            return data;
                         }
                     }
+                } catch (_) {}
+                return null;
+            })();
+
+            if (!formData) return;
+
+            if (!this.required) {
+                try {
+                    formData.errors[this.fieldName] = '';
                     document.dispatchEvent(new CustomEvent('dropdown-validation', {
                         detail: { fieldName: this.fieldName, error: '' },
                     }));
                 } catch (_) {}
                 return;
             }
-
-            const parentScope = this.$el.closest('[x-data]');
-            if (!parentScope || !parentScope._x_dataStack || parentScope._x_dataStack.length === 0) return;
-
-            const formData = parentScope._x_dataStack[0];
-            if (!formData || !formData.errors) return;
 
             let validationFn = null;
             if (this.validationFunction && formData[this.validationFunction]) {
