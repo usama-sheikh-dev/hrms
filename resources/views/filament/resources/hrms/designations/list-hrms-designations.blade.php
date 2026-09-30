@@ -159,7 +159,16 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-designation-row-{{ $designation->id }}"
-                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                                                @class([
+                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
+                                                    'cursor-pointer' => filled($viewUrl),
+                                                ])
+                                                @if (filled($viewUrl))
+                                                    role="link"
+                                                    tabindex="0"
+                                                    onclick="window.location.href = @js($viewUrl)"
+                                                    onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href = @js($viewUrl); }"
+                                                @endif
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $designation->name }}</div>
@@ -179,7 +188,7 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td onclick="event.stopPropagation()">
+                                                <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
                                                     <div
                                                         class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="hrms-designation-dd-{{ $designation->id }}"
