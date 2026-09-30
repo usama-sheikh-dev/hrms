@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsPayScale;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -66,11 +67,13 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
 
                 foreach (self::TYPE_CODES as $typeCode) {
                     $typeId = (int) $typeIds[$typeCode];
+                    $payScaleId = HrmsPayScale::idForEmployeeTypeAndName($typeId, $payScaleGrade);
 
                     $designation = $this->resolveRowForType($nameKey, $typeId, $typeCode);
 
                     $payload = [
                         'name' => $name,
+                        'payScaleId' => $payScaleId,
                         'payScaleGrade' => $payScaleGrade,
                         'allowsTimeScale' => $allowsTimeScale,
                         'status' => 'active',

@@ -5,9 +5,9 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
-use App\Support\HrmsPayScaleGrades;
-use Carbon\Carbon;
+use App\Models\HrmsPayScale;
 use App\Support\HrmsPageAlert;
+use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -47,7 +47,7 @@ class CreateHrmsDesignation extends CreateRecord
         $this->returnEmployeeTypeId = $prefilledTypeId;
         $this->data['employeeTypeId'] = $prefilledTypeId;
         $this->data['name'] = $this->data['name'] ?? '';
-        $this->data['payScaleGrade'] = $this->data['payScaleGrade'] ?? null;
+        $this->data['payScaleId'] = $this->data['payScaleId'] ?? null;
         $this->data['allowsTimeScale'] = false;
         $this->data['timeScaleBps'] = null;
         $this->data['timeScaleDate'] = null;
@@ -129,9 +129,16 @@ class CreateHrmsDesignation extends CreateRecord
         $data = array_merge($this->data ?? [], $data);
 
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
-            filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
-        );
+        $typeId = filled($this->returnEmployeeTypeId)
+            ? (int) $this->returnEmployeeTypeId
+            : (filled($data['employeeTypeId'] ?? null) ? (int) $data['employeeTypeId'] : null);
+        $payScaleId = filled($this->data['payScaleId'] ?? $data['payScaleId'] ?? null)
+            ? (int) ($this->data['payScaleId'] ?? $data['payScaleId'])
+            : null;
+        $data['payScaleId'] = $payScaleId;
+        $data['payScaleGrade'] = $payScaleId
+            ? (HrmsPayScale::query()->whereKey($payScaleId)->value('name') ?: null)
+            : null;
         $allowsTimeScale = $this->supportsTimeScale()
             && filter_var($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $data['allowsTimeScale'] = $allowsTimeScale;
@@ -157,11 +164,9 @@ class CreateHrmsDesignation extends CreateRecord
         $data['orgSubSection1Id'] = null;
         $data['orgSubSection2Id'] = null;
 
-        $typeId = filled($this->returnEmployeeTypeId)
-            ? (int) $this->returnEmployeeTypeId
-            : (filled($data['employeeTypeId'] ?? null) ? (int) $data['employeeTypeId'] : null);
         $data['employeeTypeId'] = $typeId;
         $this->data['employeeTypeId'] = $typeId ? (string) $typeId : null;
+        $this->data['payScaleId'] = $payScaleId ? (string) $payScaleId : null;
 
         return $data;
     }
@@ -171,6 +176,8 @@ class CreateHrmsDesignation extends CreateRecord
         if (filled($this->returnEmployeeTypeId) && ! filled($this->data['employeeTypeId'] ?? null)) {
             $this->data['employeeTypeId'] = (string) $this->returnEmployeeTypeId;
         }
+
+        $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
 
         $allowsTimeScale = $this->supportsTimeScale()
             && filter_var($this->data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -186,7 +193,24 @@ class CreateHrmsDesignation extends CreateRecord
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
-            'data.payScaleGrade' => ['nullable', 'string', 'max:50'],
+            'data.payScaleId' => [
+                'required',
+                'integer',
+                'exists:hrms_pay_scales,id',
+                function (string $attribute, mixed $value, \Closure $fail) use ($typeId): void {
+                    if ($typeId <= 0 || ! filled($value)) {
+                        return;
+                    }
+                    $ok = HrmsPayScale::query()
+                        ->whereKey((int) $value)
+                        ->where('employeeTypeId', $typeId)
+                        ->where('status', 'active')
+                        ->exists();
+                    if (! $ok) {
+                        $fail(__('Selected pay scale does not belong to this employment type.'));
+                    }
+                },
+            ],
             'data.status' => ['required', 'in:active,inactive'],
             'data.allowsTimeScale' => ['nullable', 'boolean'],
             'data.timeScaleBps' => [
@@ -234,6 +258,7 @@ class CreateHrmsDesignation extends CreateRecord
     {
         $fields = [
             'name' => 'Designation name',
+            'payScaleId' => 'Pay Scale Grade',
             'status' => 'Status',
         ];
 

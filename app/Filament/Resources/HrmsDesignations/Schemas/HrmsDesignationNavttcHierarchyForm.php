@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsDesignations\Schemas;
 
+use App\Models\HrmsPayScale;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
@@ -58,7 +59,13 @@ final class HrmsDesignationNavttcHierarchyForm
 
                     $role = HrmsNavttcRoleLevels::get(is_string($state) ? $state : null);
                     if ($role) {
-                        $set('payScaleGrade', 'BPS-'.$role['bps']);
+                        $gradeName = 'BPS-'.$role['bps'];
+                        $payScaleId = HrmsPayScale::idForEmployeeTypeAndName(
+                            $get('employeeTypeId'),
+                            $gradeName,
+                        );
+                        $set('payScaleId', $payScaleId);
+                        $set('payScaleGrade', $gradeName);
                     }
                 }),
 

@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsPayScale;
 use App\Support\HrmsPayScaleGrades;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +52,7 @@ class HrmsContractSppsDesignationsSeeder extends Seeder
                 }
 
                 $payScaleGrade = HrmsPayScaleGrades::normalize(strtoupper(trim((string) $row['payScale'])));
+                $payScaleId = HrmsPayScale::idForEmployeeTypeAndName($contractTypeId, $payScaleGrade);
 
                 $designation = HrmsDesignation::query()
                     ->whereNull('projectId')
@@ -61,6 +63,7 @@ class HrmsContractSppsDesignationsSeeder extends Seeder
                 $payload = [
                     'name' => $name,
                     'projectId' => null,
+                    'payScaleId' => $payScaleId,
                     'payScaleGrade' => $payScaleGrade,
                     'allowsTimeScale' => false,
                     'status' => 'active',

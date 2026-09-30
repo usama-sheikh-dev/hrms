@@ -27,7 +27,7 @@
                             <div class="grid grid-cols-12 gap-4">
                                 <x-hrms.detail-field :label="__('Designation name')" :value="$designation->name" />
                                 <x-hrms.detail-field :label="__('Employment Type')" :value="$employmentTypes" />
-                                <x-hrms.detail-field :label="__('Pay Scale Grade')" :value="$designation->payScaleGrade" />
+                                <x-hrms.detail-field :label="__('Pay Scale Grade')" :value="$designation->payScaleLabel()" />
                                 @if ($showTimeScale ?? true)
                                     <x-hrms.detail-field :label="__('Time Scale')" :value="$designation->allowsTimeScale ? __('Yes') : __('No')" />
                                     @if($designation->allowsTimeScale)

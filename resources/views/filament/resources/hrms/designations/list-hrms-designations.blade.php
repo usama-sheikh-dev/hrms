@@ -179,7 +179,7 @@
                                                 <td class="text-start">
                                                     <div>{{ $designation->name }}</div>
                                                 </td>
-                                                <td>{{ $designation->payScaleGrade ?: '—' }}</td>
+                                                <td>{{ $designation->payScaleLabel() ?: '—' }}</td>
                                                 @if ($showTimeScaleColumn)
                                                     <td>
                                                         @if ($designation->allowsTimeScale)

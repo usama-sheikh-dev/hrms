@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * Canonical pay-scale grade options stored on designations (payScaleGrade).
- * Replaces the former hrms_pay_scales lookup table.
+ * Pay-scale name normalization helpers (legacy string matching / imports).
+ * Canonical per-type options live in hrms_pay_scales.name.
  */
 final class HrmsPayScaleGrades
 {
     /**
      * @return list<string>
+     * @deprecated Prefer HrmsPayScale::selectOptionsForEmployeeType()
      */
     public static function all(): array
     {
@@ -19,7 +20,6 @@ final class HrmsPayScaleGrades
 
         for ($i = 1; $i <= 22; $i++) {
             $grades[] = 'BPS-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT);
-            // Also offer unpadded form commonly used in seed data.
             $grades[] = 'BPS-'.$i;
         }
 
@@ -37,9 +37,8 @@ final class HrmsPayScaleGrades
     }
 
     /**
-     * Options for Filament selects: value => label (same string).
-     *
      * @return array<string, string>
+     * @deprecated Prefer HrmsPayScale::selectOptionsForEmployeeType()
      */
     public static function selectOptions(): array
     {

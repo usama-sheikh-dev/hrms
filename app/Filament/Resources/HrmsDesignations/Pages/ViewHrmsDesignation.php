@@ -45,7 +45,7 @@ class ViewHrmsDesignation extends ViewRecord
     protected function getViewData(): array
     {
         /** @var HrmsDesignation $designation */
-        $designation = $this->record->load(['employeeType', 'employeeTypes']);
+        $designation = $this->record->load(['employeeType', 'employeeTypes', 'payScale']);
         $resource = static::getResource();
         $employmentTypeNames = $designation->resolvedEmployeeTypes()
             ->pluck('name')

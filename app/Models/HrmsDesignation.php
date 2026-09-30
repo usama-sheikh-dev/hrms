@@ -21,6 +21,7 @@ class HrmsDesignation extends Model
         'employeeTypeId',
         'projectId',
         'name',
+        'payScaleId',
         'payScaleGrade',
         'allowsTimeScale',
         'timeScaleBps',
@@ -41,6 +42,7 @@ class HrmsDesignation extends Model
         return [
             'employeeTypeId' => 'integer',
             'projectId' => 'integer',
+            'payScaleId' => 'integer',
             'allowsTimeScale' => 'boolean',
             'timeScaleBps' => 'integer',
             'timeScaleDate' => 'date',
@@ -54,6 +56,29 @@ class HrmsDesignation extends Model
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
+    }
+
+    public function payScale(): BelongsTo
+    {
+        return $this->belongsTo(HrmsPayScale::class, 'payScaleId');
+    }
+
+    /**
+     * Display label for pay scale (relation name, else legacy string column).
+     */
+    public function payScaleLabel(): ?string
+    {
+        $fromRelation = $this->relationLoaded('payScale')
+            ? $this->payScale?->name
+            : ($this->payScaleId ? $this->payScale()->value('name') : null);
+
+        if (filled($fromRelation)) {
+            return (string) $fromRelation;
+        }
+
+        $legacy = trim((string) ($this->attributes['payScaleGrade'] ?? ''));
+
+        return $legacy !== '' ? $legacy : null;
     }
 
     public function orgWing(): BelongsTo

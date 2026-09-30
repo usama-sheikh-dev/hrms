@@ -1,6 +1,6 @@
 {{-- Designation form — employee create field pattern --}}
 @php
-    use App\Support\HrmsPayScaleGrades;
+    use App\Models\HrmsPayScale;
 
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $fullCol = 'col-span-12';
@@ -17,6 +17,7 @@
     $allowsTimeScale = filter_var($this->data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
     $showTimeScale = $showTimeScale
         ?? (method_exists($this, 'supportsTimeScale') ? $this->supportsTimeScale() : true);
+    $payScaleOptions = HrmsPayScale::selectOptionsForEmployeeType($returnTypeId);
 @endphp
 
 <div class="box">
@@ -37,12 +38,14 @@
             />
 
             <x-hrms.form-select-field
-                wireModel="data.payScaleGrade"
+                wireModel="data.payScaleId"
                 label="Pay Scale Grade"
-                errorKey="data.payScaleGrade"
+                :required="true"
+                errorKey="data.payScaleId"
                 placeholder="Select Pay Scale Grade"
                 :colSpan="$twoCol"
-                :options="HrmsPayScaleGrades::selectOptions()"
+                :options="$payScaleOptions"
+                :initialValue="$this->data['payScaleId'] ?? null"
             />
 
             <x-hrms.form-select-field

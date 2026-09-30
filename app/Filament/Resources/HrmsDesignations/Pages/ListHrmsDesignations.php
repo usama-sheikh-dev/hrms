@@ -125,6 +125,7 @@ class ListHrmsDesignations extends ListRecords
         $query = HrmsDesignation::query()
             ->with([
                 'employeeType',
+                'payScale',
                 'employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name'),
             ])
             // Hide untyped clone rows when another same-name designation already has employment types.
@@ -170,6 +171,9 @@ class ListHrmsDesignations extends ListRecords
             $query->where(function ($q) use ($search): void {
                 $q->where('hrms_designations.name', 'LIKE', $search)
                     ->orWhere('hrms_designations.payScaleGrade', 'LIKE', $search)
+                    ->orWhereHas('payScale', function ($pq) use ($search): void {
+                        $pq->where('hrms_pay_scales.name', 'LIKE', $search);
+                    })
                     ->orWhereHas('orgWing', function ($wq) use ($search): void {
                         $wq->where('name', 'LIKE', $search);
                     })
