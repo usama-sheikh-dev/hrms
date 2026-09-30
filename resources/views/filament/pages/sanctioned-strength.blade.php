@@ -62,19 +62,55 @@
                         ])
 
                         <div class="box-body" id="hrms-sanctioned-strength-list-box-body">
-                            <div class="flex flex-wrap items-center gap-2 mb-4">
-                                <span class="badge bg-secondary/10 text-secondary">
-                                    {{ __('Sanctioned') }}: {{ number_format((int) ($summary['sanctioned'] ?? 0)) }}
-                                </span>
-                                <span class="badge bg-success/10 text-success">
-                                    {{ __('Filled') }}: {{ number_format((int) ($summary['filled'] ?? 0)) }}
-                                </span>
-                                <span class="badge bg-warning/10 text-warning">
-                                    {{ __('Vacant') }}: {{ number_format((int) ($summary['vacant'] ?? 0)) }}
-                                </span>
-                                <span class="badge bg-primary/10 text-primary">
-                                    {{ __('Fill rate') }}: {{ number_format((float) ($summary['fillRate'] ?? 0), 1) }}%
-                                </span>
+                            @php
+                                $ssSummaryCards = [
+                                    [
+                                        'key' => 'sanctioned',
+                                        'label' => __('Sanctioned'),
+                                        'value' => number_format((int) ($summary['sanctioned'] ?? 0)),
+                                        'icon' => 'ri-building-4-line',
+                                        'tone' => 'slate',
+                                        'hint' => __('Approved posts'),
+                                    ],
+                                    [
+                                        'key' => 'filled',
+                                        'label' => __('Filled'),
+                                        'value' => number_format((int) ($summary['filled'] ?? 0)),
+                                        'icon' => 'ri-user-follow-line',
+                                        'tone' => 'success',
+                                        'hint' => __('Posts occupied'),
+                                    ],
+                                    [
+                                        'key' => 'vacant',
+                                        'label' => __('Vacant'),
+                                        'value' => number_format((int) ($summary['vacant'] ?? 0)),
+                                        'icon' => 'ri-user-unfollow-line',
+                                        'tone' => 'warning',
+                                        'hint' => __('Posts available'),
+                                    ],
+                                    [
+                                        'key' => 'fillRate',
+                                        'label' => __('Fill rate'),
+                                        'value' => number_format((float) ($summary['fillRate'] ?? 0), 1).'%',
+                                        'icon' => 'ri-pie-chart-2-line',
+                                        'tone' => 'primary',
+                                        'hint' => __('Filled ÷ sanctioned'),
+                                    ],
+                                ];
+                            @endphp
+                            <div class="hrms-ss-summary-cards mb-5" role="group" aria-label="{{ __('Sanctioned strength summary') }}">
+                                @foreach ($ssSummaryCards as $card)
+                                    <div class="hrms-ss-summary-card hrms-ss-summary-card--{{ $card['tone'] }}">
+                                        <div class="hrms-ss-summary-card__icon" aria-hidden="true">
+                                            <i class="{{ $card['icon'] }}"></i>
+                                        </div>
+                                        <div class="hrms-ss-summary-card__body">
+                                            <span class="hrms-ss-summary-card__label">{{ $card['label'] }}</span>
+                                            <span class="hrms-ss-summary-card__value">{{ $card['value'] }}</span>
+                                            <span class="hrms-ss-summary-card__hint">{{ $card['hint'] }}</span>
+                                        </div>
+                                    </div>
+                                @endforeach
                             </div>
 
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
