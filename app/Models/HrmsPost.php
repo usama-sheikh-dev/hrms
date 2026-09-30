@@ -21,6 +21,7 @@ class HrmsPost extends Model
     protected $fillable = [
         'postCode',
         'designationId',
+        'sanctionedStrengthId',
         'payScaleGrade',
         'centreId',
         'orgHeadId',
@@ -36,6 +37,7 @@ class HrmsPost extends Model
     {
         return [
             'designationId' => 'integer',
+            'sanctionedStrengthId' => 'integer',
             'centreId' => 'integer',
             'orgHeadId' => 'integer',
             'orgRegionalOfficeId' => 'integer',
@@ -50,6 +52,11 @@ class HrmsPost extends Model
     public function designation(): BelongsTo
     {
         return $this->belongsTo(HrmsDesignation::class, 'designationId');
+    }
+
+    public function sanctionedStrength(): BelongsTo
+    {
+        return $this->belongsTo(HrmsSanctionedStrength::class, 'sanctionedStrengthId');
     }
 
     /** Office type (Head / Regional / Sub) — not a physical location. */

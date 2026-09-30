@@ -46,6 +46,11 @@ final class HrmsSanctionedStrengthService
             && HrmsPost::query()->where('postCode', 'like', 'SS-%')->exists();
     }
 
+    public static function isCatalogReady(): bool
+    {
+        return HrmsSanctionedStrengthDataCheck::catalogIsReady();
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -60,11 +65,12 @@ final class HrmsSanctionedStrengthService
      */
     private static function buildDataset(): array
     {
+        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset();
+
         if (! self::isDatabaseReady()) {
-            return self::withEmployeeOccupancyOnGrandTotal(HrmsSanctionedStrengthDataCheck::staticDataset());
+            return self::withEmployeeOccupancyOnGrandTotal($catalog);
         }
 
-        $catalog = HrmsSanctionedStrengthDataCheck::staticDataset();
         $postsBySerial = self::loadCadrePostsBySerial();
         $employeeCounts = self::preloadActiveEmployeeCountBuckets();
         $rows = [];
@@ -101,7 +107,7 @@ final class HrmsSanctionedStrengthService
 
         return [
             'title' => $catalog['title'] ?? 'Approved posts & vacancy summary',
-            'source' => 'hrms_posts / hrms_employees',
+            'source' => 'hrms_posts / hrms_employees / hrms_sanctioned_strengths',
             'asOf' => $catalog['asOf'] ?? now()->toDateString(),
             'rows' => $rows,
             'footnotes' => $catalog['footnotes'] ?? [],
@@ -724,21 +730,61 @@ final class HrmsSanctionedStrengthService
     {
         $dataRows = array_values(array_filter($rows, fn (array $r): bool => ($r['rowType'] ?? '') === 'data'));
 
-        $management = array_values(array_filter($dataRows, fn (array $r): bool => (int) ($r['serial'] ?? 0) >= 1 && (int) ($r['serial'] ?? 0) <= 8));
-        $support = array_values(array_filter($dataRows, fn (array $r): bool => (int) ($r['serial'] ?? 0) >= 9 && (int) ($r['serial'] ?? 0) <= 25));
+        $management = array_values(array_filter(
+            $dataRows,
+            static function (array $r): bool {
+                $group = (string) ($r['cadreGroup'] ?? '');
+                if ($group !== '') {
+                    return $group === 'management';
+                }
 
-        $rows = self::applyTotalRow($rows, 114, $management);
-        $rows = self::applyTotalRow($rows, 218, $support);
+                $serial = (int) ($r['serial'] ?? 0);
 
-        $all = array_merge($management, $support);
+                return $serial >= 1 && $serial <= 8;
+            }
+        ));
+        $support = array_values(array_filter(
+            $dataRows,
+            static function (array $r) use ($management): bool {
+                foreach ($management as $m) {
+                    if ((int) ($m['serial'] ?? 0) === (int) ($r['serial'] ?? 0)) {
+                        return false;
+                    }
+                }
 
-        return array_map(function (array $row) use ($all): array {
-            if (($row['rowType'] ?? '') !== 'grand_total') {
-                return $row;
+                return true;
+            }
+        ));
+
+        $result = [];
+        $managementTotalApplied = false;
+        $supportTotalApplied = false;
+
+        foreach ($rows as $row) {
+            $rowType = (string) ($row['rowType'] ?? '');
+
+            if ($rowType === 'total') {
+                if (! $managementTotalApplied) {
+                    $result[] = array_merge($row, self::summarizeSubset($management));
+                    $managementTotalApplied = true;
+                    continue;
+                }
+                if (! $supportTotalApplied) {
+                    $result[] = array_merge($row, self::summarizeSubset($support));
+                    $supportTotalApplied = true;
+                    continue;
+                }
             }
 
-            return array_merge($row, self::summarizeSubset($all));
-        }, $rows);
+            if ($rowType === 'grand_total') {
+                $result[] = array_merge($row, self::summarizeSubset(array_merge($management, $support)));
+                continue;
+            }
+
+            $result[] = $row;
+        }
+
+        return $result;
     }
 
     /**
@@ -769,22 +815,6 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
-     * @param  list<array<string, mixed>>  $rows
-     * @param  list<array<string, mixed>>  $subset
-     * @return list<array<string, mixed>>
-     */
-    private static function applyTotalRow(array $rows, int $sanctionedMarker, array $subset): array
-    {
-        return array_map(function (array $row) use ($sanctionedMarker, $subset): array {
-            if (($row['rowType'] ?? '') !== 'total' || (int) ($row['sanctioned'] ?? 0) !== $sanctionedMarker) {
-                return $row;
-            }
-
-            return array_merge($row, self::summarizeSubset($subset));
-        }, $rows);
-    }
-
-    /**
      * @param  list<array<string, mixed>>  $subset
      * @return array<string, int|null>
      */
@@ -808,59 +838,68 @@ final class HrmsSanctionedStrengthService
      */
     private static function naibQasidByOfficeRows(): array
     {
+        $catalogRows = HrmsSanctionedStrengthDataCheck::naibQasidRows();
+        if ($catalogRows === []) {
+            return [];
+        }
+
         if (! self::tableExists('hrms_posts')) {
-            return HrmsSanctionedStrengthDataCheck::naibQasidRows();
+            return $catalogRows;
         }
 
-        $hasOrgCols = self::columnExists('hrms_posts', 'orgHeadId')
-            && self::columnExists('hrms_posts', 'orgRegionalOfficeId')
-            && self::columnExists('hrms_posts', 'orgSubOfficeId');
-
-        if (! $hasOrgCols) {
-            return HrmsSanctionedStrengthDataCheck::naibQasidRows();
-        }
-
-        $officeRows = DB::table('hrms_posts as p')
-            ->leftJoin('hrms_org_heads as h', 'h.id', '=', 'p.orgHeadId')
-            ->leftJoin('hrms_org_regional_offices as ro', 'ro.id', '=', 'p.orgRegionalOfficeId')
-            ->leftJoin('hrms_org_sub_offices as so', 'so.id', '=', 'p.orgSubOfficeId')
-            ->where('p.postCode', 'like', 'SS-NQ-%')
-            ->selectRaw("CASE
-                WHEN p.orgSubOfficeId IS NOT NULL THEN COALESCE(so.name, 'Sub Office')
-                WHEN p.orgRegionalOfficeId IS NOT NULL THEN COALESCE(ro.name, 'Regional Office')
-                WHEN p.orgHeadId IS NOT NULL THEN COALESCE(h.name, 'Head Office')
-                ELSE 'Unknown'
-            END as office")
-            ->selectRaw('COUNT(*) as sanctioned')
-            ->selectRaw("SUM(CASE WHEN EXISTS (
-                SELECT 1 FROM hrms_employee_postings ep
-                WHERE ep.postId = p.id AND ep.isCurrent = 1
-            ) THEN 1 ELSE 0 END) as filled")
-            ->groupByRaw("CASE
-                WHEN p.orgSubOfficeId IS NOT NULL THEN COALESCE(so.name, 'Sub Office')
-                WHEN p.orgRegionalOfficeId IS NOT NULL THEN COALESCE(ro.name, 'Regional Office')
-                WHEN p.orgHeadId IS NOT NULL THEN COALESCE(h.name, 'Head Office')
-                ELSE 'Unknown'
-            END")
-            ->orderBy('office')
+        $filledBySlug = [];
+        $posts = DB::table('hrms_posts')
+            ->where('postCode', 'like', 'SS-NQ-%')
+            ->select(['id', 'postCode'])
             ->get();
 
-        if ($officeRows->isEmpty()) {
-            return HrmsSanctionedStrengthDataCheck::naibQasidRows();
+        $hasPostings = self::tableExists('hrms_employee_postings');
+        $filledPostIds = [];
+        if ($hasPostings && $posts->isNotEmpty()) {
+            $filledPostIds = DB::table('hrms_employee_postings')
+                ->where('isCurrent', 1)
+                ->whereIn('postId', $posts->pluck('id')->all())
+                ->pluck('postId')
+                ->map(static fn ($id): int => (int) $id)
+                ->flip()
+                ->all();
+        }
+
+        foreach ($posts as $post) {
+            $code = (string) $post->postCode;
+            // SS-NQ-{SLUG}-001
+            if (preg_match('/^SS-NQ-(.+)-(\d{3})$/', $code, $m) !== 1) {
+                continue;
+            }
+            $slug = $m[1];
+            $filledBySlug[$slug]['sanctioned'] = ($filledBySlug[$slug]['sanctioned'] ?? 0) + 1;
+            if (isset($filledPostIds[(int) $post->id])) {
+                $filledBySlug[$slug]['filled'] = ($filledBySlug[$slug]['filled'] ?? 0) + 1;
+            }
         }
 
         $rows = [];
         $totalSan = 0;
         $totalFill = 0;
 
-        foreach ($officeRows as $row) {
-            $sanctioned = (int) $row->sanctioned;
-            $filled = (int) $row->filled;
+        foreach ($catalogRows as $row) {
+            if (($row['rowType'] ?? '') === 'total') {
+                continue;
+            }
+
+            $office = (string) ($row['office'] ?? '');
+            $slug = strtoupper(preg_replace('/[^A-Z0-9]+/i', '-', $office) ?: 'OFFICE');
+            $sanctioned = (int) ($row['sanctioned'] ?? 0);
+            $filled = (int) ($filledBySlug[$slug]['filled'] ?? 0);
+            if ($sanctioned > 0) {
+                $filled = min($filled, $sanctioned);
+            }
+
             $totalSan += $sanctioned;
             $totalFill += $filled;
 
             $rows[] = [
-                'office' => (string) $row->office,
+                'office' => $office,
                 'sanctioned' => $sanctioned,
                 'filled' => $filled,
                 'vacant' => max(0, $sanctioned - $filled),
@@ -883,21 +922,15 @@ final class HrmsSanctionedStrengthService
      */
     public static function donorForSerial(int $serial): string
     {
-        return match (true) {
-            $serial >= 1 && $serial <= 5 => 'Government of Pakistan',
-            $serial >= 6 && $serial <= 8 => 'Deputation Pool',
-            $serial >= 9 && $serial <= 15 => 'PSDP / Development Budget',
-            $serial >= 16 && $serial <= 20 => 'Development Partners',
-            default => 'Contingent / DPL',
-        };
+        return HrmsSanctionedStrengthDataCheck::defaultDonor($serial);
     }
 
     /**
-     * Cadre group for a data-row serial (management 1–8, support 9–25).
+     * Cadre group for a data-row serial (management 1–8, support 9+).
      */
     public static function cadreGroupForSerial(int $serial): string
     {
-        return $serial >= 1 && $serial <= 8 ? 'management' : 'support';
+        return HrmsSanctionedStrengthDataCheck::defaultCadreGroup($serial);
     }
 
     /**
@@ -1122,8 +1155,8 @@ final class HrmsSanctionedStrengthService
             $vacant = (int) ($row['vacant'] ?? max(0, $sanctioned - $filled));
 
             return array_merge($row, [
-                'donor' => self::donorForSerial($serial),
-                'cadreGroup' => self::cadreGroupForSerial($serial),
+                'donor' => (string) ($row['donor'] ?? self::donorForSerial($serial)),
+                'cadreGroup' => (string) ($row['cadreGroup'] ?? self::cadreGroupForSerial($serial)),
                 'sanctioned' => $sanctioned,
                 'filled' => $filled,
                 'vacant' => $vacant,
@@ -1177,8 +1210,8 @@ final class HrmsSanctionedStrengthService
             $vacant = (int) ($merged['vacant'] ?? max(0, $sanctioned - $filled));
 
             $rows[] = array_merge($merged, [
-                'donor' => self::donorForSerial($serial),
-                'cadreGroup' => self::cadreGroupForSerial($serial),
+                'donor' => (string) ($merged['donor'] ?? self::donorForSerial($serial)),
+                'cadreGroup' => (string) ($merged['cadreGroup'] ?? self::cadreGroupForSerial($serial)),
                 'sanctioned' => $sanctioned,
                 'filled' => $filled,
                 'vacant' => $vacant,
