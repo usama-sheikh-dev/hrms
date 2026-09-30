@@ -17,7 +17,6 @@ class DatabaseSeeder extends Seeder
             // --- Platform / RBAC foundation ---
             HrmsPermissionsSeeder::class, // stable permissionId 8001+
             HrmsOrgUnitsSeeder::class,
-            HrmsPurgeTestOrgSectionsSeeder::class,
             HrmsPortalRbacCleanupSeeder::class, // includes HrmsRolesSeeder + HrmsRolePermissionsSeeder
             HrmsPortalUsersSeeder::class, // portal logins + sys_user_roles (2× Admin + Director/AD-I/AD-II/Employee)
 
@@ -33,7 +32,6 @@ class DatabaseSeeder extends Seeder
             HrmsAccommodationTypesSeeder::class,
             HrmsChargeTypesSeeder::class,
             HrmsAttendanceTypesSeeder::class,
-            HrmsEnsureDesignationOrgForeignKeysSeeder::class,
             HrmsRegularDeputationDesignationsSeeder::class,
             HrmsContractPsdpDesignationsSeeder::class,
             HrmsContractSppsDesignationsSeeder::class,

@@ -1,0 +1,180 @@
+{{-- Sanctioned Strength filters — registration report pattern; fixed rows 4 / 3 / search --}}
+@props([
+    'boxTitle',
+    'officeTypeOptions' => [],
+    'regionalOfficeOptions' => [],
+    'subOfficeOptions' => [],
+    'postOptions' => [],
+    'bpsOptions' => [],
+    'quotaOptions' => [],
+    'occupancyOptions' => [],
+    'showRegionalOffice' => false,
+    'showSubOffice' => false,
+    'showReset' => false,
+    'regionalWireKey' => 'off',
+    'subWireKey' => 'off',
+    'isExporting' => false,
+])
+
+<div class="box-header hrms-ss-report-filters flex flex-col gap-4 items-center w-full">
+    <h5 class="box-title mb-0 w-full text-start">{{ $boxTitle }}</h5>
+
+    {{-- Row 1: 4 filters --}}
+    <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
+        <div class="hrms-ss-report-filters__dropdowns hrms-ss-report-filters__dropdowns--row4">
+            <div class="hrms-ss-report-filters__dd">
+                <x-reusable-dropdown
+                    :options="$officeTypeOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="officeTypeFilter"
+                    placeholder="All Office Types"
+                    searchPlaceholder="Search office types..."
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+
+            <div class="hrms-ss-report-filters__dd" wire:key="ss-filter-regional-{{ $regionalWireKey }}">
+                <x-reusable-dropdown
+                    :options="$showRegionalOffice ? $regionalOfficeOptions : []"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="orgRegionalOfficeFilter"
+                    placeholder="All Regional Offices"
+                    searchPlaceholder="Search regional offices..."
+                    :disabled="! $showRegionalOffice"
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+
+            <div class="hrms-ss-report-filters__dd" wire:key="ss-filter-sub-{{ $subWireKey }}">
+                <x-reusable-dropdown
+                    :options="$showSubOffice ? $subOfficeOptions : []"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="orgSubOfficeFilter"
+                    placeholder="All Sub Offices"
+                    searchPlaceholder="Search sub offices..."
+                    :disabled="! $showSubOffice"
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+
+            <div class="hrms-ss-report-filters__dd">
+                <x-reusable-dropdown
+                    :options="$postOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="postFilter"
+                    placeholder="All Posts"
+                    searchPlaceholder="Search posts..."
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+        </div>
+    </div>
+
+    {{-- Row 2: 3 filters --}}
+    <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
+        <div class="hrms-ss-report-filters__dropdowns hrms-ss-report-filters__dropdowns--row3">
+            <div class="hrms-ss-report-filters__dd">
+                <x-reusable-dropdown
+                    :options="$bpsOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="bpsFilter"
+                    placeholder="All BPS"
+                    searchPlaceholder="Search BPS..."
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+
+            <div class="hrms-ss-report-filters__dd">
+                <x-reusable-dropdown
+                    :options="$quotaOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="quotaFilter"
+                    placeholder="All Quotas"
+                    searchPlaceholder="Search quotas..."
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+
+            <div class="hrms-ss-report-filters__dd">
+                <x-reusable-dropdown
+                    :options="$occupancyOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="occupancyFilter"
+                    placeholder="All Occupancy"
+                    searchPlaceholder="Search occupancy..."
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+        </div>
+    </div>
+
+    {{-- Row 3: search + reset + PDF + Excel (same markup as registration_sys visit-pipeline) --}}
+    <div class="hrms-ss-report-filters__actions-wrap w-full flex flex-wrap justify-center items-end gap-4">
+        <div class="hrms-ss-report-filters__actions flex flex-col gap-2 sm:flex-row sm:flex-wrap justify-center items-center w-full sm:w-auto max-w-3xl">
+            <div class="hrms-ss-report-filters__search-group flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <div class="hrms-ss-report-filters__search w-full sm:w-[260px] lg:w-[320px] mx-auto sm:mx-0 shrink-0">
+                    <input
+                        type="search"
+                        wire:model.live.debounce.300ms="searchInput"
+                        class="form-control pr-12 w-full"
+                        placeholder="{{ __('Search post, BPS…') }}"
+                        style="padding: 0.6rem 0.75rem !important;"
+                    >
+                </div>
+                @if($showReset)
+                    <button
+                        type="button"
+                        wire:click="resetFilters"
+                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave w-full sm:w-auto shrink-0"
+                        title="{{ __('Reset all filters') }}"
+                    >
+                        <i class="ri-refresh-line me-1"></i>{{ __('Reset Filters') }}
+                    </button>
+                @endif
+            </div>
+
+            <div class="hrms-ss-report-filters__exports flex flex-wrap justify-center items-center gap-2 w-full sm:w-auto">
+                <button
+                    type="button"
+                    wire:click="exportPdf"
+                    wire:loading.attr="disabled"
+                    wire:target="exportPdf"
+                    class="ti-btn ti-btn-sm ti-btn-danger btn-wave w-full sm:w-auto"
+                    @if($isExporting) disabled @endif
+                >
+                    <i class="fe fe-file-text me-1" wire:loading.remove wire:target="exportPdf"></i>
+                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="exportPdf"></i>
+                    <span wire:loading.remove wire:target="exportPdf">{{ __('PDF') }}</span>
+                    <span wire:loading wire:target="exportPdf">{{ __('Generating...') }}</span>
+                </button>
+                <button
+                    type="button"
+                    wire:click="exportExcel"
+                    wire:loading.attr="disabled"
+                    wire:target="exportExcel"
+                    class="ti-btn ti-btn-sm ti-btn-success btn-wave w-full sm:w-auto"
+                    @if($isExporting) disabled @endif
+                >
+                    <i class="fe fe-file-text me-1" wire:loading.remove wire:target="exportExcel"></i>
+                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="exportExcel"></i>
+                    <span wire:loading.remove wire:target="exportExcel">{{ __('Excel') }}</span>
+                    <span wire:loading wire:target="exportExcel">{{ __('Generating...') }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

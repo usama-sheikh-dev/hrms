@@ -1,4 +1,4 @@
-{{-- Sanctioned Strength — same list UI as employees / leave / org-units --}}
+{{-- Sanctioned Strength — report-style list filters (Leave / registration report pattern) --}}
 @php
     $rowsPaginator = $this->getTableRecords();
     $summary = $this->detailDataset['summary'] ?? [
@@ -44,102 +44,22 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="hrms-workforce-analytics-filters">
-                            <x-hrms.list-box-header
-                                :title="$boxTitle"
-                                layout="stacked-toolbar"
-                                class="overflow-visible border-b border-slate-200 pb-0"
-                            />
-
-                            <div class="hrms-employee-advanced-search bg-slate-50/70">
-                                <div class="hrms-employee-advanced-search__body px-4 py-4 md:px-5 md:py-5 space-y-4">
-                                    <div class="hrms-employee-advanced-search__grid">
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->officeTypeOptions()"
-                                            wireModel="officeTypeFilter"
-                                            :placeholder="__('All office types')"
-                                            :searchPlaceholder="__('Search office types...')"
-                                            :label="__('Office type')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <div wire:key="ss-filter-regional-{{ $showRegionalOffice ? 'on' : 'off' }}">
-                                            <x-hrms.list-filter-dropdown
-                                                :options="$showRegionalOffice ? $this->orgRegionalOfficeOptions() : []"
-                                                wireModel="orgRegionalOfficeFilter"
-                                                :placeholder="__('All regional offices')"
-                                                :searchPlaceholder="__('Search regional offices...')"
-                                                :label="__('Regional office')"
-                                                :fullWidth="true"
-                                                :disabled="! $showRegionalOffice"
-                                            />
-                                        </div>
-
-                                        <div wire:key="ss-filter-sub-{{ $showSubOffice ? 'on' : 'off' }}-{{ $this->orgRegionalOfficeFilter }}">
-                                            <x-hrms.list-filter-dropdown
-                                                :options="$showSubOffice ? $this->orgSubOfficeOptions() : []"
-                                                wireModel="orgSubOfficeFilter"
-                                                :placeholder="__('All sub offices')"
-                                                :searchPlaceholder="__('Search sub offices...')"
-                                                :label="__('Sub office')"
-                                                :fullWidth="true"
-                                                :disabled="! $showSubOffice"
-                                            />
-                                        </div>
-
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->postOptions()"
-                                            wireModel="postFilter"
-                                            :placeholder="__('All posts')"
-                                            :searchPlaceholder="__('Search posts...')"
-                                            :label="__('Post')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->bpsOptions()"
-                                            wireModel="bpsFilter"
-                                            :placeholder="__('All BPS')"
-                                            :searchPlaceholder="__('Search BPS...')"
-                                            :label="__('BPS')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->quotaOptions()"
-                                            wireModel="quotaFilter"
-                                            :placeholder="__('All quotas')"
-                                            :searchPlaceholder="__('Search...')"
-                                            :label="__('Quota')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <x-hrms.list-filter-dropdown
-                                            :options="$this->occupancyOptions()"
-                                            wireModel="occupancyFilter"
-                                            :placeholder="__('All occupancy')"
-                                            :searchPlaceholder="__('Search...')"
-                                            :label="__('Occupancy')"
-                                            :fullWidth="true"
-                                        />
-
-                                        <div class="hrms-list-filter-multiselect hrms-list-filter-select w-full min-w-0 max-w-none" wire:key="ss-filter-search">
-                                            <label class="ti-form-label">{{ __('Search') }}</label>
-                                            <input
-                                                type="search"
-                                                wire:model.live.debounce.300ms="searchInput"
-                                                class="ti-form-input form-control w-full"
-                                                placeholder="{{ __('Search post, BPS…') }}"
-                                            >
-                                        </div>
-                                    </div>
-
-                                    <div class="flex flex-wrap items-center justify-start gap-2 pt-1">
-                                        <x-hrms.list-filter-reset :show="$hasActiveFilters" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        @include('filament.pages.hrms-reports.partials.sanctioned-strength-list-filters', [
+                            'boxTitle' => $boxTitle,
+                            'officeTypeOptions' => $this->officeTypeOptions(),
+                            'regionalOfficeOptions' => $showRegionalOffice ? $this->orgRegionalOfficeOptions() : [],
+                            'subOfficeOptions' => $showSubOffice ? $this->orgSubOfficeOptions() : [],
+                            'postOptions' => $this->postOptions(),
+                            'bpsOptions' => $this->bpsOptions(),
+                            'quotaOptions' => $this->quotaOptions(),
+                            'occupancyOptions' => $this->occupancyOptions(),
+                            'showRegionalOffice' => $showRegionalOffice,
+                            'showSubOffice' => $showSubOffice,
+                            'showReset' => $hasActiveFilters,
+                            'regionalWireKey' => $showRegionalOffice ? 'on' : 'off',
+                            'subWireKey' => ($showSubOffice ? 'on' : 'off').'-'.($this->orgRegionalOfficeFilter ?: 'none'),
+                            'isExporting' => (bool) ($this->isExporting ?? false),
+                        ])
 
                         <div class="box-body" id="hrms-sanctioned-strength-list-box-body">
                             <div class="flex flex-wrap items-center gap-2 mb-4">

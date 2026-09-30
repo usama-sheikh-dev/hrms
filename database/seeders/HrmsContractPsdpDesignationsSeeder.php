@@ -53,10 +53,7 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
             'short_term_expert' => [],
         ];
 
-        /** @var list<int> $canonicalProjectIds */
-        $canonicalProjectIds = [];
-
-        DB::transaction(function () use ($projects, $typeIds, &$designationIdsByType, &$canonicalProjectIds): void {
+        DB::transaction(function () use ($projects, $typeIds, &$designationIdsByType): void {
             foreach ($projects as $bundle) {
                 $typeCode = (string) ($bundle['employeeTypeCode'] ?? '');
                 if (! isset($typeIds[$typeCode])) {
@@ -71,7 +68,6 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
                         ? HrmsProject::CATEGORY_SHORT_TERM
                         : HrmsProject::CATEGORY_PSDP,
                 );
-                $canonicalProjectIds[] = (int) $project->getKey();
 
                 $typeId = (int) $typeIds[$typeCode];
                 $activeNames = [];
@@ -92,16 +88,6 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
                         ->orderBy('id')
                         ->first();
 
-                    // Prefer an existing same-name row on a duplicate project of this category.
-                    if (! $designation) {
-                        $designation = HrmsDesignation::query()
-                            ->where('employeeTypeId', $typeId)
-                            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($name)])
-                            ->whereNotNull('projectId')
-                            ->orderBy('id')
-                            ->first();
-                    }
-
                     $payload = [
                         'name' => $name,
                         'projectId' => (int) $project->id,
@@ -121,7 +107,7 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
                     $designationIdsByType[$typeCode][] = (int) $designation->getKey();
                 }
 
-                // Deactivate leftover titles on the canonical project that are not in the seed list.
+                // Deactivate titles on this project that are no longer in the seed list.
                 HrmsDesignation::query()
                     ->where('projectId', (int) $project->id)
                     ->where('status', 'active')
@@ -137,9 +123,7 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
                     });
             }
 
-            $this->deactivateDuplicateProjectDesignations($canonicalProjectIds, $typeIds);
-            $this->deactivateOrphanTestDesignations($typeIds);
-            $this->syncPivots($typeIds, $designationIdsByType, $canonicalProjectIds);
+            $this->syncPivots($typeIds, $designationIdsByType);
         });
 
         $this->command?->info(sprintf(
@@ -193,148 +177,27 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
     }
 
     /**
-     * @param  list<int>  $canonicalProjectIds
-     * @param  array<string, int>  $typeIds
-     */
-    private function deactivateDuplicateProjectDesignations(array $canonicalProjectIds, array $typeIds): void
-    {
-        $canonicalProjectIds = array_values(array_unique(array_filter($canonicalProjectIds)));
-        if ($canonicalProjectIds === []) {
-            return;
-        }
-
-        $canonicalNames = HrmsProject::query()
-            ->whereIn('id', $canonicalProjectIds)
-            ->pluck('name', 'id')
-            ->map(static fn ($name): string => mb_strtolower(trim((string) $name)))
-            ->all();
-
-        $duplicateProjectIds = HrmsProject::query()
-            ->whereNotIn('id', $canonicalProjectIds)
-            ->whereIn('category', [HrmsProject::CATEGORY_PSDP, HrmsProject::CATEGORY_SHORT_TERM])
-            ->where('status', 'active')
-            ->get(['id', 'name', 'category'])
-            ->filter(function (HrmsProject $project) use ($canonicalNames): bool {
-                $nameKey = mb_strtolower(trim((string) $project->name));
-
-                return $nameKey !== '' && in_array($nameKey, $canonicalNames, true);
-            })
-            ->pluck('id')
-            ->map(static fn ($id): int => (int) $id)
-            ->all();
-
-        if ($duplicateProjectIds === []) {
-            // Still ensure designations on already-inactive duplicate projects stay inactive.
-            $inactiveDuplicateIds = HrmsProject::query()
-                ->whereNotIn('id', $canonicalProjectIds)
-                ->whereIn('category', [HrmsProject::CATEGORY_PSDP, HrmsProject::CATEGORY_SHORT_TERM])
-                ->where('status', 'inactive')
-                ->get(['id', 'name'])
-                ->filter(function (HrmsProject $project) use ($canonicalNames): bool {
-                    $nameKey = mb_strtolower(trim((string) $project->name));
-
-                    return $nameKey !== '' && in_array($nameKey, $canonicalNames, true);
-                })
-                ->pluck('id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
-
-            if ($inactiveDuplicateIds !== []) {
-                HrmsDesignation::query()
-                    ->whereIn('projectId', $inactiveDuplicateIds)
-                    ->where('status', 'active')
-                    ->update(['status' => 'inactive', 'updatedAt' => now()]);
-            }
-
-            return;
-        }
-
-        $dupDesignationIds = HrmsDesignation::query()
-            ->whereIn('projectId', $duplicateProjectIds)
-            ->pluck('id')
-            ->map(static fn ($id): int => (int) $id)
-            ->all();
-
-        if ($dupDesignationIds !== []) {
-            if (Schema::hasTable('hrms_designation_employee_types')) {
-                DB::table('hrms_designation_employee_types')
-                    ->whereIn('designationId', $dupDesignationIds)
-                    ->delete();
-            }
-
-            HrmsDesignation::query()
-                ->whereIn('id', $dupDesignationIds)
-                ->update(['status' => 'inactive', 'updatedAt' => now()]);
-        }
-
-        HrmsProject::query()
-            ->whereIn('id', $duplicateProjectIds)
-            ->update(['status' => 'inactive', 'updatedAt' => now()]);
-
-        $this->command?->info('Deactivated '.count($duplicateProjectIds).' duplicate PSDP/Short Term project(s) and their designations.');
-    }
-
-    /**
-     * @param  array<string, int>  $typeIds
-     */
-    private function deactivateOrphanTestDesignations(array $typeIds): void
-    {
-        $shortTermTypeId = (int) ($typeIds['short_term_expert'] ?? 0);
-        if ($shortTermTypeId <= 0) {
-            return;
-        }
-
-        $updated = HrmsDesignation::query()
-            ->where('employeeTypeId', $shortTermTypeId)
-            ->whereNull('projectId')
-            ->whereRaw('LOWER(TRIM(name)) = ?', ['test'])
-            ->where('status', 'active')
-            ->update(['status' => 'inactive', 'updatedAt' => now()]);
-
-        if ($updated > 0) {
-            $this->command?->info("Deactivated {$updated} orphan Short Term test designation(s).");
-        }
-    }
-
-    /**
      * @param  array<string, int>  $typeIds
      * @param  array<string, list<int>>  $designationIdsByType
-     * @param  list<int>  $canonicalProjectIds
      */
-    private function syncPivots(array $typeIds, array $designationIdsByType, array $canonicalProjectIds): void
+    private function syncPivots(array $typeIds, array $designationIdsByType): void
     {
         if (! Schema::hasTable('hrms_designation_employee_types')) {
             return;
         }
 
-        $canonicalProjectIds = array_values(array_unique(array_filter($canonicalProjectIds)));
-        $canonicalDesignationIds = $canonicalProjectIds === []
-            ? []
-            : HrmsDesignation::query()
-                ->whereIn('projectId', $canonicalProjectIds)
-                ->where('status', 'active')
-                ->pluck('id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
+        $seededIds = [];
+        foreach ($designationIdsByType as $designationIds) {
+            foreach ($designationIds as $designationId) {
+                $seededIds[] = (int) $designationId;
+            }
+        }
+        $seededIds = array_values(array_unique($seededIds));
 
-        if ($canonicalDesignationIds !== []) {
+        if ($seededIds !== []) {
             DB::table('hrms_designation_employee_types')
                 ->whereIn('employeeTypeId', array_values($typeIds))
-                ->whereIn('designationId', $canonicalDesignationIds)
-                ->delete();
-        }
-
-        // Also drop pivots for inactive project-linked designations of these types.
-        $inactiveProjectDesignationIds = HrmsDesignation::query()
-            ->whereIn('employeeTypeId', array_values($typeIds))
-            ->whereNotNull('projectId')
-            ->where('status', 'inactive')
-            ->pluck('id')
-            ->all();
-
-        if ($inactiveProjectDesignationIds !== []) {
-            DB::table('hrms_designation_employee_types')
-                ->whereIn('designationId', $inactiveProjectDesignationIds)
+                ->whereIn('designationId', $seededIds)
                 ->delete();
         }
 

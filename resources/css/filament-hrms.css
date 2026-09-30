@@ -2704,6 +2704,163 @@
         width: 100%;
     }
 
+    /*
+     | Sanctioned Strength list — registration_sys report filter header
+     | (visit-pipeline / trade-wise): centered horizontal dropdown wrap.
+     | Theme .box-header is flex-row; force column. Do not rely on Tailwind sm:*.
+     */
+    .hrms-ui-ref .box-header.hrms-ss-report-filters {
+        display: flex !important;
+        flex-direction: column !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 1rem !important;
+        overflow: visible;
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters > .box-title {
+        width: 100%;
+        text-align: start;
+        margin-bottom: 0;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns-wrap {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 0.5rem;
+        width: auto;
+        max-width: 100%;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 12rem));
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: calc((12rem * 4) + (0.5rem * 3));
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 12rem));
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: calc((12rem * 3) + (0.5rem * 2));
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dd {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__dd > div,
+    .hrms-ui-ref .hrms-ss-report-filters__dd [x-data*="reusableDropdown"] {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    /* Row 3: search | Reset | PDF | Excel — one centered row (registration_sys) */
+    .hrms-ui-ref .hrms-ss-report-filters__actions-wrap {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        align-items: center !important;
+        gap: 0.5rem !important;
+        width: 100% !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__actions {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.5rem !important;
+        width: auto !important;
+        max-width: 100% !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__search-group {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.5rem !important;
+        width: auto !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__search {
+        width: 20rem !important;
+        max-width: min(100%, 20rem) !important;
+        flex: 0 1 20rem !important;
+        min-width: 0 !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__exports {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.5rem !important;
+        width: auto !important;
+    }
+
+    .hrms-ui-ref .hrms-ss-report-filters__actions .ti-btn,
+    .hrms-ui-ref .hrms-ss-report-filters__exports .ti-btn,
+    .hrms-ui-ref .hrms-ss-report-filters__search-group .ti-btn {
+        width: auto !important;
+        white-space: nowrap;
+        flex: 0 0 auto;
+    }
+
+    @media (max-width: 900px) {
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row4 {
+            grid-template-columns: repeat(2, minmax(0, 12rem));
+            max-width: calc((12rem * 2) + 0.5rem);
+        }
+
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row3 {
+            grid-template-columns: repeat(2, minmax(0, 12rem));
+            max-width: calc((12rem * 2) + 0.5rem);
+        }
+    }
+
+    @media (max-width: 640px) {
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row4,
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row3 {
+            grid-template-columns: minmax(0, 1fr);
+            max-width: 20rem;
+        }
+
+        .hrms-ui-ref .hrms-ss-report-filters__search {
+            flex: 1 1 100% !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+
+        .hrms-ui-ref .hrms-ss-report-filters__actions .ti-btn,
+        .hrms-ui-ref .hrms-ss-report-filters__exports .ti-btn,
+        .hrms-ui-ref .hrms-ss-report-filters__search-group .ti-btn {
+            width: 100% !important;
+        }
+    }
+
     .hrms-ui-ref .hrms-leave-report-filters__block {
         width: 100%;
         margin-left: 0;

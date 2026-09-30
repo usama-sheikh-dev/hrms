@@ -13,10 +13,12 @@ use App\Support\Hrms;
 use App\Support\HrmsEmployeeReportFilterCatalog;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsRouting;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HrmsSanctionedStrength extends Page
 {
@@ -193,26 +195,7 @@ class HrmsSanctionedStrength extends Page
 
     public function getTableRecords(): LengthAwarePaginator
     {
-        $rows = collect($this->detailDataset['rows'] ?? []);
-
-        if (filled($this->sortColumn)) {
-            $column = (string) $this->sortColumn;
-            $direction = $this->sortDirection === 'desc' ? 'desc' : 'asc';
-            $rows = $rows->sortBy(
-                static function (array $row) use ($column): mixed {
-                    $value = $row[$column] ?? null;
-                    if (is_numeric($value)) {
-                        return (float) $value;
-                    }
-
-                    return mb_strtolower((string) ($value ?? ''));
-                },
-                SORT_REGULAR,
-                $direction === 'desc',
-            )->values();
-        }
-
-        return $this->paginateCollection($rows);
+        return $this->paginateCollection(collect($this->getFilteredRows()));
     }
 
     /**
@@ -324,5 +307,110 @@ class HrmsSanctionedStrength extends Page
     public function showSubOfficeFilter(): bool
     {
         return $this->officeTypeFilter === HrmsOfficeScope::SUB_OFFICE;
+    }
+
+    /**
+     * Filtered + sorted rows for the table / exports (no pagination).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getFilteredRows(): array
+    {
+        $rows = collect($this->detailDataset['rows'] ?? []);
+
+        if (filled($this->sortColumn)) {
+            $column = (string) $this->sortColumn;
+            $direction = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+            $rows = $rows->sortBy(
+                static function (array $row) use ($column): mixed {
+                    $value = $row[$column] ?? null;
+                    if (is_numeric($value)) {
+                        return (float) $value;
+                    }
+
+                    return mb_strtolower((string) ($value ?? ''));
+                },
+                SORT_REGULAR,
+                $direction === 'desc',
+            )->values();
+        }
+
+        return $rows->all();
+    }
+
+    /**
+     * @return array{0: list<string>, 1: list<list<string|int|float|null>>}
+     */
+    protected function exportTablePayload(): array
+    {
+        $headers = [
+            __('Name'),
+            __('BPS'),
+            __('Sanctioned'),
+            __('Regular'),
+            __('Deputation'),
+            __('Filled'),
+            __('Vacant'),
+            __('Actual Regular'),
+        ];
+
+        $rows = [];
+        foreach ($this->getFilteredRows() as $row) {
+            $rows[] = [
+                (string) ($row['postName'] ?? ''),
+                (string) ($row['bps'] ?? ''),
+                $row['sanctioned'] ?? '',
+                $row['regular'] ?? '',
+                $row['deputation'] ?? '',
+                $row['filled'] ?? '',
+                $row['vacant'] ?? '',
+                $row['actualRegularStrength'] ?? '',
+            ];
+        }
+
+        return [$headers, $rows];
+    }
+
+    public function exportExcel(): StreamedResponse
+    {
+        abort_unless(static::canAccess(), 403);
+
+        [$headers, $rows] = $this->exportTablePayload();
+
+        return $this->downloadCsv(
+            'sanctioned-strength-'.now()->format('Y-m-d_His').'.csv',
+            $headers,
+            $rows,
+        );
+    }
+
+    public function exportPdf(): StreamedResponse
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $this->isExporting = true;
+
+        [$headers, $rows] = $this->exportTablePayload();
+
+        $pdf = Pdf::loadView(
+            'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+            [
+                'mode' => 'pdf',
+                'title' => __('Sanctioned Strength'),
+                'generatedAt' => now()->format('d-m-Y H:i:s'),
+                'headers' => $headers,
+                'rows' => $rows,
+                'emptyMessage' => __('No posts match the selected filters.'),
+            ],
+        )->setPaper('a4', 'landscape');
+
+        $filename = 'sanctioned-strength-'.now()->format('Y-m-d_His').'.pdf';
+
+        return response()->streamDownload(function () use ($pdf): void {
+            echo $pdf->output();
+            $this->isExporting = false;
+        }, $filename, [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 }
