@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsKnowledgeHub\Concerns\ManagesHrmsKnowledgeArticleFiles;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Models\HrmsKnowledgeArticle;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -87,6 +88,8 @@ class EditHrmsKnowledgeArticle extends EditRecord
 
     protected function afterSave(): void
     {
+        HrmsPageAlert::success(__('Article updated successfully.'));
+
         /** @var HrmsKnowledgeArticle $article */
         $article = $this->record;
         $this->persistKnowledgeArticleFiles($article);
@@ -115,10 +118,7 @@ class EditHrmsKnowledgeArticle extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Article updated successfully.'))
-            ->seconds(6);
+        return null;
     }
 
     /**

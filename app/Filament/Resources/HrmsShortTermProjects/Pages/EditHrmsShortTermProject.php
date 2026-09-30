@@ -9,6 +9,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsShortTermProjects\HrmsShortTermProjectResource;
 use App\Models\HrmsProject;
 use Filament\Actions\DeleteAction;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -37,9 +38,10 @@ class EditHrmsShortTermProject extends EditRecord
                 ->modalHeading('Inactive')
                 ->modalDescription('The project will be hidden from selection lists. Existing records keep their stored project.')
                 ->modalSubmitActionLabel('Inactive')
-                ->successNotification(
-                    fn (DeleteAction $action): Notification => HrmsShortTermProjectResource::deleteSuccessNotification($action->getRecord())
-                )
+                ->successNotification(null)
+                ->after(function (): void {
+                    HrmsShortTermProjectResource::flashDeleteSuccess($this->getRecord());
+                })
                 ->visible(fn (): bool => static::getResource()::canDisable($this->getRecord()))
                 ->button()
                 ->color('danger')
@@ -125,10 +127,12 @@ class EditHrmsShortTermProject extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Short Term project updated successfully.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterSave(): void
+    {
+        HrmsPageAlert::success(__('Short Term project updated successfully.'));
     }
 
     /**

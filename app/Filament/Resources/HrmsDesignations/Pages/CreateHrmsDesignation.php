@@ -7,6 +7,7 @@ use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Support\HrmsPayScaleGrades;
 use Carbon\Carbon;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -219,6 +220,8 @@ class CreateHrmsDesignation extends CreateRecord
 
     protected function afterCreate(): void
     {
+        HrmsPageAlert::success(__('Designation created successfully.'));
+
         /** @var HrmsDesignation $record */
         $record = $this->record;
         $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
@@ -240,10 +243,7 @@ class CreateHrmsDesignation extends CreateRecord
 
     protected function getCreatedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Designation created successfully.'))
-            ->seconds(6);
+        return null;
     }
 
     /**

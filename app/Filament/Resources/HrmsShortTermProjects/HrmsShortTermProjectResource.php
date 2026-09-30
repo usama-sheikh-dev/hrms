@@ -11,8 +11,8 @@ use App\Filament\Resources\HrmsShortTermProjects\Pages\ListHrmsShortTermProjects
 use App\Filament\Resources\HrmsShortTermProjects\Pages\ViewHrmsShortTermProject;
 use App\Models\HrmsProject;
 use App\Support\Hrms;
+use App\Support\HrmsPageAlert;
 use BackedEnum;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -117,7 +117,7 @@ class HrmsShortTermProjectResource extends Resource
         return Hrms::can(auth()->user(), 'HRMS_SHORT_TERM_PROJECTS', 'delete');
     }
 
-    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    public static function flashDeleteSuccess(Model|array|null $record): void
     {
         $name = null;
 
@@ -127,13 +127,10 @@ class HrmsShortTermProjectResource extends Resource
             $name = $record['name'] ?? null;
         }
 
-        $body = filled($name)
-            ? $name.' has been marked inactive.'
-            : 'This Short Term project has been marked inactive.';
-
-        return Notification::make()
-            ->success()
-            ->title('Short Term project disabled')
-            ->body($body);
+        HrmsPageAlert::success(
+            filled($name)
+                ? $name.' has been marked inactive.'
+                : 'This Short Term project has been marked inactive.'
+        );
     }
 }

@@ -163,13 +163,6 @@ class EditHrmsEmployee extends EditRecord
         $employeeId = (int) $this->getRecord()->getKey();
 
         if (! $this->prepareEmployeeActionModal($employeeId)) {
-            if (filled($this->alertMessage)) {
-                Notification::make()
-                    ->danger()
-                    ->title($this->alertMessage)
-                    ->send();
-            }
-
             return;
         }
 
@@ -200,26 +193,19 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Edit Employee uses Filament toast only (no page banner). Other pages keep x-alert banners.
+     * Same pattern as registration_sys: page banner via x-alert.
      */
     protected function notifyEditToast(string $status, string $title, ?string $body = null, ?int $seconds = null): void
     {
-        $this->clearAlert();
-
-        $notification = Notification::make()->title($title);
-
-        if (filled($body)) {
-            $notification->body($body);
-        }
-
-        match ($status) {
-            'success' => $notification->success()->seconds($seconds ?? 6),
-            'warning' => $notification->warning()->seconds($seconds ?? 8),
-            'danger', 'error' => $notification->danger()->seconds($seconds ?? 8),
-            default => $notification->seconds($seconds ?? 6),
+        $type = match ($status) {
+            'danger', 'error' => 'error',
+            'warning' => 'warning',
+            'info' => 'info',
+            default => 'success',
         };
 
-        $notification->send();
+        $this->alertType = $type;
+        $this->alertMessage = filled($body) ? ($title.': '.$body) : $title;
     }
 
     /**
@@ -935,10 +921,9 @@ class EditHrmsEmployee extends EditRecord
 
         return [
             HrmsDisableAction::make()
-                ->successNotification(
-                    fn (DeleteAction $action): Notification => HrmsEmployeeResource::disableSuccessNotification($action->getRecord())
-                )
+                ->successNotification(null)
                 ->after(function (HrmsEmployee $record): void {
+                    HrmsEmployeeResource::flashDisableSuccess($record);
                     app(HrmsEmployeeNotificationService::class)->notifyActivity(
                         $record,
                         HrmsEmailActivityType::STATUS_CHANGED,
@@ -1474,10 +1459,7 @@ class EditHrmsEmployee extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Employee updated successfully.'))
-            ->seconds(6);
+        return null;
     }
 
     /**

@@ -46,9 +46,10 @@ class ViewHrmsEmployee extends ViewRecord
         return [
             HrmsDisableAction::make()
                 ->visible(fn (): bool => static::getResource()::canDelete($this->getRecord()))
-                ->successNotification(
-                    fn (\Filament\Actions\DeleteAction $action): \Filament\Notifications\Notification => HrmsEmployeeResource::disableSuccessNotification($action->getRecord())
-                )
+                ->successNotification(null)
+                ->after(function (): void {
+                    HrmsEmployeeResource::flashDisableSuccess($this->getRecord());
+                })
                 ->button()
                 ->color('danger')
                 ->extraAttributes(['class' => $btnOutline.' !border-danger/30 text-danger hover:bg-danger/5']),

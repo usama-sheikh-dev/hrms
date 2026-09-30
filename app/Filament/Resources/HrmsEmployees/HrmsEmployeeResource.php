@@ -11,8 +11,8 @@ use App\Filament\Resources\HrmsEmployees\Tables\HrmsEmployeesTable;
 use App\Models\HrmsEmployee;
 use App\Support\Hrms;
 use App\Support\HrmsAdPortalAccess;
+use App\Support\HrmsPageAlert;
 use BackedEnum;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -126,9 +126,9 @@ class HrmsEmployeeResource extends Resource
     }
 
     /**
-     * Success toast after an employee is removed from the active list (soft delete via isActive).
+     * Flash list banner after an employee is removed from the active list (soft delete via isActive).
      */
-    public static function disableSuccessNotification(Model|array|null $record): Notification
+    public static function flashDisableSuccess(Model|array|null $record): void
     {
         $name = null;
 
@@ -138,19 +138,16 @@ class HrmsEmployeeResource extends Resource
             $name = filled($record['fullName'] ?? null) ? trim((string) $record['fullName']) : null;
         }
 
-        $body = filled($name)
-            ? $name.' has been disabled and removed from the active employee list.'
-            : 'This employee has been disabled and removed from the active list.';
-
-        return Notification::make()
-            ->success()
-            ->title(__('Employee disabled'))
-            ->body($body);
+        HrmsPageAlert::success(
+            filled($name)
+                ? $name.' has been disabled and removed from the active employee list.'
+                : 'This employee has been disabled and removed from the active list.'
+        );
     }
 
-    /** @deprecated Use disableSuccessNotification() */
-    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    /** @deprecated Use flashDisableSuccess() */
+    public static function flashDeleteSuccess(Model|array|null $record): void
     {
-        return static::disableSuccessNotification($record);
+        static::flashDisableSuccess($record);
     }
 }

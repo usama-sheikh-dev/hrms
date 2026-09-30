@@ -9,6 +9,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAccommodationTypes\HrmsAccommodationTypeResource;
 use App\Models\HrmsAccommodationType;
 use Filament\Actions\DeleteAction;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -37,9 +38,10 @@ class EditHrmsAccommodationType extends EditRecord
                 ->modalHeading('Inactive')
                 ->modalDescription('The accommodation type will be hidden from selection lists. Existing records keep their stored type.')
                 ->modalSubmitActionLabel('Inactive')
-                ->successNotification(
-                    fn (DeleteAction $action): Notification => HrmsAccommodationTypeResource::deleteSuccessNotification($action->getRecord())
-                )
+                ->successNotification(null)
+                ->after(function (): void {
+                    HrmsAccommodationTypeResource::flashDeleteSuccess($this->getRecord());
+                })
                 ->visible(fn (): bool => static::getResource()::canDisable($this->getRecord()))
                 ->button()
                 ->color('danger')
@@ -125,10 +127,12 @@ class EditHrmsAccommodationType extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Accommodation type updated successfully.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterSave(): void
+    {
+        HrmsPageAlert::success(__('Accommodation type updated successfully.'));
     }
 
     /**

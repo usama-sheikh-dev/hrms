@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsShortTermProjects\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsShortTermProjects\HrmsShortTermProjectResource;
 use App\Models\HrmsProject;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -118,10 +119,12 @@ class CreateHrmsShortTermProject extends CreateRecord
 
     protected function getCreatedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Short Term project saved successfully.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterCreate(): void
+    {
+        HrmsPageAlert::success(__('Short Term project saved successfully.'));
     }
 
     /**

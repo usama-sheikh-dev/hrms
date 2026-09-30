@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsAccommodationTypes\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAccommodationTypes\HrmsAccommodationTypeResource;
 use App\Models\HrmsAccommodationType;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -118,10 +119,12 @@ class CreateHrmsAccommodationType extends CreateRecord
 
     protected function getCreatedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Accommodation type saved successfully.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterCreate(): void
+    {
+        HrmsPageAlert::success(__('Accommodation type saved successfully.'));
     }
 
     /**

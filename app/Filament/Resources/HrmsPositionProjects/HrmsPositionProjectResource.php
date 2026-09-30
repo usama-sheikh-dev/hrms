@@ -11,8 +11,8 @@ use App\Filament\Resources\HrmsPositionProjects\Pages\ViewHrmsPositionProject;
 use App\Filament\Resources\HrmsPositionProjects\Schemas\HrmsPositionProjectForm;
 use App\Models\HrmsProject;
 use App\Support\Hrms;
+use App\Support\HrmsPageAlert;
 use BackedEnum;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -113,7 +113,7 @@ class HrmsPositionProjectResource extends Resource
         return Hrms::can(auth()->user(), 'HRMS_PSDP_PROJECTS', 'delete');
     }
 
-    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    public static function flashDeleteSuccess(Model|array|null $record): void
     {
         $name = null;
 
@@ -123,13 +123,10 @@ class HrmsPositionProjectResource extends Resource
             $name = $record['name'] ?? null;
         }
 
-        $body = filled($name)
-            ? $name.' has been marked inactive.'
-            : 'This PSDP project has been marked inactive.';
-
-        return Notification::make()
-            ->success()
-            ->title('PSDP project disabled')
-            ->body($body);
+        HrmsPageAlert::success(
+            filled($name)
+                ? $name.' has been marked inactive.'
+                : 'This PSDP project has been marked inactive.'
+        );
     }
 }

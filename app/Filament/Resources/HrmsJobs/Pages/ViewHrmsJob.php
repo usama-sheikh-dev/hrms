@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Models\HrmsJob;
 use App\Support\HrmsJobPosting;
+use App\Support\HrmsPageAlert;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewHrmsJob extends ViewRecord
@@ -31,7 +32,11 @@ class ViewHrmsJob extends ViewRecord
     {
         parent::mount($record);
 
-        if (session()->has('success')) {
+        if (session()->has('alertType') && session()->has('alertMessage')) {
+            $this->alertType = (string) session('alertType');
+            $this->alertMessage = (string) session('alertMessage');
+            session()->forget(['alertType', 'alertMessage']);
+        } elseif (session()->has('success')) {
             $this->alertType = 'success';
             $this->alertMessage = (string) session('success');
             session()->forget('success');

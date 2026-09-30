@@ -9,6 +9,13 @@
                 class="min-w-0 mb-3"
             />
 
+            <x-alert
+                type="{{ $this->alertType ?? '' }}"
+                :message="$this->alertMessage ?? ''"
+                :dismissible="true"
+                :autoDismiss="true"
+            />
+
             {{-- Validation shows under fields inside each panel (no page-top error list). --}}
 
             <div class="grid grid-cols-12 gap-x-6 min-w-0">

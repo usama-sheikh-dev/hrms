@@ -463,10 +463,9 @@ class CreateHrmsEmployee extends CreateRecord
         $this->validateFamilyMembers();
         if ($this->getErrorBag()->isNotEmpty()) {
             // Keep employee created; surface family validation so user can fix on edit if needed.
-            Notification::make()
-                ->warning()
-                ->title(__('Employee saved, but family members were not saved. Please review Family Tree on edit.'))
-                ->send();
+            \App\Support\HrmsPageAlert::warning(
+                __('Employee saved, but family members were not saved. Please review Family Tree on edit.')
+            );
         } else {
             $this->syncFamilyMembersForEmployee($this->record);
         }
@@ -577,7 +576,9 @@ class CreateHrmsEmployee extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        session()->flash('success', 'Employee created successfully.');
+        if (! session()->has('alertType')) {
+            \App\Support\HrmsPageAlert::success(__('Employee created successfully.'));
+        }
 
         return HrmsEmployeeResource::getUrl('index');
     }

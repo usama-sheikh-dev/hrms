@@ -13,6 +13,7 @@ use App\Models\HrmsOrgUnit;
 use App\Services\Hrms\HrmsOrganogramTierSync;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -279,6 +280,9 @@ class CreateHrmsOrgUnit extends CreateRecord
         /** @var HrmsOrgUnit $record */
         $record = $this->getRecord();
         app(HrmsOrganogramTierSync::class)->syncOrgUnit($record);
+
+        $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$this->orgLevel] ?? 'Unit';
+        HrmsPageAlert::success(__($label.' created successfully.'));
     }
 
     protected function beforeValidate(): void
@@ -361,12 +365,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     protected function getCreatedNotification(): ?Notification
     {
-        $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$this->orgLevel] ?? 'Unit';
-
-        return Notification::make()
-            ->success()
-            ->title(__($label.' created successfully.'))
-            ->seconds(6);
+        return null;
     }
 
     protected function getFormActions(): array
@@ -408,11 +407,7 @@ class CreateHrmsOrgUnit extends CreateRecord
             return;
         }
 
-        Notification::make()
-            ->danger()
-            ->title('HQ head not found')
-            ->body('Seed the organogram before adding wings.')
-            ->send();
+        HrmsPageAlert::error(__('Seed the organogram before adding wings.'));
 
         $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_HEAD));
     }

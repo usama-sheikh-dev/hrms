@@ -14,6 +14,7 @@ use App\Models\HrmsOrgUnit;
 use App\Services\Hrms\HrmsOrganogramTierSync;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsPageAlert;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -235,9 +236,10 @@ class EditHrmsOrgUnit extends EditRecord
                 ->modalHeading('Inactive')
                 ->modalDescription('This marks the unit as inactive. Units with active children cannot be removed.')
                 ->modalSubmitActionLabel('Inactive')
-                ->successNotification(
-                    fn (DeleteAction $action): Notification => HrmsOrgUnitResource::deleteSuccessNotification($action->getRecord())
-                )
+                ->successNotification(null)
+                ->after(function (): void {
+                    HrmsOrgUnitResource::flashDeleteSuccess($this->getRecord());
+                })
                 ->visible(fn (): bool => HrmsOrgUnitResource::canDelete($this->getRecord()))
                 ->button()
                 ->color('danger')
@@ -319,6 +321,9 @@ class EditHrmsOrgUnit extends EditRecord
         /** @var HrmsOrgUnit $record */
         $record = $this->getRecord();
         app(HrmsOrganogramTierSync::class)->syncOrgUnit($record->fresh());
+
+        $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$record->level] ?? 'Unit';
+        HrmsPageAlert::success(__($label.' updated successfully.'));
     }
 
     protected function beforeValidate(): void
@@ -416,14 +421,7 @@ class EditHrmsOrgUnit extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        /** @var HrmsOrgUnit $record */
-        $record = $this->getRecord();
-        $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$record->level] ?? 'Unit';
-
-        return Notification::make()
-            ->success()
-            ->title(__($label.' updated successfully.'))
-            ->seconds(6);
+        return null;
     }
 
     protected function getFormActions(): array

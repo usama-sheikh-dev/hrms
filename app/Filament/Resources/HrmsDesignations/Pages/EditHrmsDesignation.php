@@ -8,6 +8,7 @@ use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Support\HrmsPayScaleGrades;
 use Filament\Actions\DeleteAction;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -49,15 +50,17 @@ class EditHrmsDesignation extends EditRecord
                     $record->save();
                     $this->data['status'] = 'active';
 
-                    HrmsDesignationResource::activateSuccessNotification($record)->send();
+                    HrmsDesignationResource::flashActivateSuccess($record);
+                    $this->redirect($this->getRedirectUrl());
                 }),
             HrmsDeleteAction::make()
                 ->label('Inactive')
                 ->modalHeading('Inactive')
                 ->modalSubmitActionLabel('Inactive')
-                ->successNotification(
-                    fn (DeleteAction $action): Notification => HrmsDesignationResource::deleteSuccessNotification($action->getRecord())
-                )
+                ->successNotification(null)
+                ->after(function (): void {
+                    HrmsDesignationResource::flashDeleteSuccess($this->getRecord());
+                })
                 ->visible(fn (): bool => static::getResource()::canDelete($this->getRecord()))
                 ->button()
                 ->color('danger')
@@ -240,6 +243,8 @@ class EditHrmsDesignation extends EditRecord
 
     protected function afterSave(): void
     {
+        HrmsPageAlert::success(__('Designation updated successfully.'));
+
         /** @var HrmsDesignation $record */
         $record = $this->record;
         $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
@@ -264,10 +269,7 @@ class EditHrmsDesignation extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Designation updated successfully.'))
-            ->seconds(6);
+        return null;
     }
 
     /**

@@ -121,9 +121,10 @@ class HrmsEmployeesTable
                     ->label('Delete')
                     ->modalHeading('Delete employee')
                     ->modalSubmitActionLabel('Delete')
-                    ->successNotification(
-                        fn (DeleteAction $action): Notification => HrmsEmployeeResource::deleteSuccessNotification($action->getRecord())
-                    ),
+                    ->successNotification(null)
+                    ->after(function (DeleteAction $action): void {
+                        HrmsEmployeeResource::flashDeleteSuccess($action->getRecord());
+                    }),
             ])
             ->recordActionsColumnLabel('Actions')
             ->toolbarActions([

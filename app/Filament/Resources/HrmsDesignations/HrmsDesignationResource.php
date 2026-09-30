@@ -11,8 +11,8 @@ use App\Filament\Resources\HrmsDesignations\Schemas\HrmsDesignationForm;
 use App\Filament\Resources\HrmsDesignations\Tables\HrmsDesignationsTable;
 use App\Models\HrmsDesignation;
 use App\Support\Hrms;
+use App\Support\HrmsPageAlert;
 use BackedEnum;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -158,9 +158,9 @@ class HrmsDesignationResource extends Resource
     }
 
     /**
-     * Success toast after a designation is marked inactive from the edit screen.
+     * Flash list banner after a designation is marked inactive from the edit screen.
      */
-    public static function deleteSuccessNotification(Model|array|null $record): Notification
+    public static function flashDeleteSuccess(Model|array|null $record): void
     {
         $name = null;
 
@@ -170,20 +170,17 @@ class HrmsDesignationResource extends Resource
             $name = $record['name'] ?? null;
         }
 
-        $body = filled($name)
-            ? $name.' has been marked inactive.'
-            : 'This designation has been marked inactive.';
-
-        return Notification::make()
-            ->success()
-            ->title('Designation removed')
-            ->body($body);
+        HrmsPageAlert::success(
+            filled($name)
+                ? $name.' has been marked inactive.'
+                : 'This designation has been marked inactive.'
+        );
     }
 
     /**
-     * Success toast after a designation is marked active again.
+     * Flash list banner after a designation is marked active again.
      */
-    public static function activateSuccessNotification(Model|array|null $record): Notification
+    public static function flashActivateSuccess(Model|array|null $record): void
     {
         $name = null;
 
@@ -193,13 +190,10 @@ class HrmsDesignationResource extends Resource
             $name = $record['name'] ?? null;
         }
 
-        $body = filled($name)
-            ? $name.' has been marked active.'
-            : 'This designation has been marked active.';
-
-        return Notification::make()
-            ->success()
-            ->title('Designation activated')
-            ->body($body);
+        HrmsPageAlert::success(
+            filled($name)
+                ? $name.' has been marked active.'
+                : 'This designation has been marked active.'
+        );
     }
 }
