@@ -155,14 +155,6 @@ class CreateHrmsDesignation extends CreateRecord
         $data['status'] = in_array(($this->data['status'] ?? $data['status'] ?? ''), ['active', 'inactive'], true)
             ? (string) ($this->data['status'] ?? $data['status'])
             : 'active';
-        $data['roleLevelCode'] = null;
-        $data['orgHeadId'] = null;
-        $data['orgRegionalOfficeId'] = null;
-        $data['orgSubOfficeId'] = null;
-        $data['orgWingId'] = null;
-        $data['orgSectionId'] = null;
-        $data['orgSubSection1Id'] = null;
-        $data['orgSubSection2Id'] = null;
 
         $data['employeeTypeId'] = $typeId;
         $this->data['employeeTypeId'] = $typeId ? (string) $typeId : null;

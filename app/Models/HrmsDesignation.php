@@ -26,15 +26,7 @@ class HrmsDesignation extends Model
         'allowsTimeScale',
         'timeScaleBps',
         'timeScaleDate',
-        'roleLevelCode',
         'status',
-        'orgHeadId',
-        'orgRegionalOfficeId',
-        'orgSubOfficeId',
-        'orgWingId',
-        'orgSectionId',
-        'orgSubSection1Id',
-        'orgSubSection2Id',
     ];
 
     protected function casts(): array
@@ -46,13 +38,6 @@ class HrmsDesignation extends Model
             'allowsTimeScale' => 'boolean',
             'timeScaleBps' => 'integer',
             'timeScaleDate' => 'date',
-            'orgHeadId' => 'integer',
-            'orgRegionalOfficeId' => 'integer',
-            'orgSubOfficeId' => 'integer',
-            'orgWingId' => 'integer',
-            'orgSectionId' => 'integer',
-            'orgSubSection1Id' => 'integer',
-            'orgSubSection2Id' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -79,11 +64,6 @@ class HrmsDesignation extends Model
         $legacy = trim((string) ($this->attributes['payScaleGrade'] ?? ''));
 
         return $legacy !== '' ? $legacy : null;
-    }
-
-    public function orgWing(): BelongsTo
-    {
-        return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
     }
 
     public function employeeType(): BelongsTo
@@ -222,7 +202,7 @@ class HrmsDesignation extends Model
                 ->orderBy('id')
                 ->orderBy('payScaleGrade')
                 ->orderBy('name')
-                ->get(['id', 'name', 'payScaleGrade', 'roleLevelCode', 'orgSubSection2Id'])
+                ->get(['id', 'name', 'payScaleGrade'])
                 ->filter(fn (self $designation): bool => trim((string) $designation->name) !== '')
                 ->unique(fn (self $designation): string => mb_strtolower(trim((string) $designation->name)))
                 ->sortBy([

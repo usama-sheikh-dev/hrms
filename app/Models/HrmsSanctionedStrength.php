@@ -19,31 +19,22 @@ class HrmsSanctionedStrength extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
-        'serial',
-        'postName',
         'designationId',
-        'payScaleId',
         'bpsLabel',
         'sanctioned',
         'contingentSlots',
         'remarks',
-        'cadreGroup',
-        'donor',
         'sortOrder',
         'status',
-        'asOf',
     ];
 
     protected function casts(): array
     {
         return [
-            'serial' => 'integer',
             'designationId' => 'integer',
-            'payScaleId' => 'integer',
             'sanctioned' => 'integer',
             'contingentSlots' => 'integer',
             'sortOrder' => 'integer',
-            'asOf' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -52,11 +43,6 @@ class HrmsSanctionedStrength extends Model
     public function designation(): BelongsTo
     {
         return $this->belongsTo(HrmsDesignation::class, 'designationId');
-    }
-
-    public function payScale(): BelongsTo
-    {
-        return $this->belongsTo(HrmsPayScale::class, 'payScaleId');
     }
 
     public function officeQuotas(): HasMany

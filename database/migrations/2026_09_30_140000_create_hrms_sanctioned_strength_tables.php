@@ -16,37 +16,23 @@ return new class extends Migration
         if (! Schema::hasTable('hrms_sanctioned_strengths')) {
             Schema::create('hrms_sanctioned_strengths', function (Blueprint $table): void {
                 $table->id();
-                $table->unsignedSmallInteger('serial');
-                $table->string('postName', 150);
                 $table->unsignedBigInteger('designationId');
-                $table->unsignedBigInteger('payScaleId')->nullable();
                 $table->string('bpsLabel', 20)->nullable();
                 $table->unsignedInteger('sanctioned')->default(0);
                 $table->unsignedInteger('contingentSlots')->default(0);
                 $table->text('remarks')->nullable();
-                $table->string('cadreGroup', 30)->default('support');
-                $table->string('donor', 100)->nullable();
                 $table->unsignedInteger('sortOrder')->default(0);
                 $table->enum('status', ['active', 'inactive'])->default('active');
-                $table->date('asOf')->nullable();
                 $table->timestamp('createdAt')->useCurrent();
                 $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
 
-                $table->unique('serial', 'hrms_ss_serial_unique');
                 $table->index(['status', 'sortOrder'], 'hrms_ss_status_sort_idx');
-                $table->index(['cadreGroup', 'sortOrder'], 'hrms_ss_cadre_sort_idx');
 
                 $table->foreign('designationId', 'hrms_ss_designation_fk')
                     ->references('id')
                     ->on('hrms_designations')
                     ->cascadeOnUpdate()
                     ->restrictOnDelete();
-
-                $table->foreign('payScaleId', 'hrms_ss_pay_scale_fk')
-                    ->references('id')
-                    ->on('hrms_pay_scales')
-                    ->cascadeOnUpdate()
-                    ->nullOnDelete();
             });
         }
 

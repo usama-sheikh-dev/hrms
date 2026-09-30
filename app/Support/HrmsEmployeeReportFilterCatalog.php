@@ -33,13 +33,13 @@ final class HrmsEmployeeReportFilterCatalog
                 ->withNonEmptyName()
                 ->orderBy('name')
                 ->orderBy('id')
-                ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id'])
+                ->get(['id', 'name'])
         );
     }
 
     /**
      * Designations for the deepest selected org path (AD → DD → section → wing).
-     * Prefers designations mapped to that unit; falls back to titles used by employees there.
+     * Designations no longer store org placement — resolve via employees at that path.
      *
      * @param  list<string|int>  $wingIds
      * @param  list<string|int>  $sectionIds
@@ -60,26 +60,6 @@ final class HrmsEmployeeReportFilterCatalog
 
         if ($wings === [] && $sections === [] && $dds === [] && $ads === []) {
             return [];
-        }
-
-        $mapped = HrmsDesignation::query()->active()->withNonEmptyName()->orderBy('name');
-
-        if ($ads !== []) {
-            $mapped->whereIn('orgSubSection2Id', $ads);
-        } elseif ($dds !== []) {
-            $mapped->whereIn('orgSubSection1Id', $dds);
-        } elseif ($sections !== []) {
-            $mapped->whereIn('orgSectionId', $sections);
-        } else {
-            $mapped->whereIn('orgWingId', $wings);
-        }
-
-        $options = HrmsDesignation::toFilterOptions(
-            $mapped->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id'])
-        );
-
-        if ($options !== []) {
-            return $options;
         }
 
         $employeeQuery = HrmsEmployee::query()->whereNotNull('designationId');
@@ -104,21 +84,10 @@ final class HrmsEmployeeReportFilterCatalog
                 ->withNonEmptyName()
                 ->whereIn('id', $designationIds)
                 ->orderBy('name')
-                ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id'])
+                ->get(['id', 'name'])
         );
     }
 
-    /**
-     * Designation filter options for Employee Analytics.
-     * All designations by default; narrow by org path and/or employment-type codes when selected.
-     *
-     * @param  list<string|int>  $wingIds
-     * @param  list<string|int>  $sectionIds
-     * @param  list<string|int>  $subSection1Ids
-     * @param  list<string|int>  $subSection2Ids
-     * @param  list<string>  $employmentTypeCodes  filter values (codes / legacy slugs)
-     * @return list<array{id: string, name: string}>
-     */
     /**
      * Designation filter options for Employee Analytics.
      *
@@ -173,7 +142,7 @@ final class HrmsEmployeeReportFilterCatalog
                 })
                 ->orderBy('name')
                 ->orderBy('id')
-                ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']),
+                ->get(['id', 'name']),
         );
     }
 

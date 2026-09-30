@@ -199,8 +199,8 @@ class ImportHrmsDesignationsFromXls extends Command
         $updated = 0;
         foreach ($rows as $row) {
             $existing = HrmsDesignation::query()
-                ->where('orgWingId', $row['org_wing_id'])
                 ->where('name', $row['designation'])
+                ->orderBy('id')
                 ->first();
 
             if ($existing) {
@@ -211,7 +211,6 @@ class ImportHrmsDesignationsFromXls extends Command
             } else {
                 HrmsDesignation::query()->create([
                     'name' => $row['designation'],
-                    'orgWingId' => $row['org_wing_id'],
                     'payScaleGrade' => $row['level'],
                     'status' => 'active',
                 ]);

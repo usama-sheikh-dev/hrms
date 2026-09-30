@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use App\Models\HrmsSanctionedStrength;
 use App\Models\HrmsSanctionedStrengthOfficeQuota;
 use App\Support\HrmsPayScaleGrades;
+use App\Support\HrmsSanctionedStrengthDataCheck;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -35,8 +36,9 @@ class HrmsSanctionedStrengthSeeder extends Seeder
 
         $catalog = HrmsSanctionedStrength::query()
             ->active()
+            ->with('designation:id,name')
             ->orderBy('sortOrder')
-            ->orderBy('serial')
+            ->orderBy('id')
             ->get();
 
         if ($catalog->isEmpty()) {
@@ -46,11 +48,11 @@ class HrmsSanctionedStrengthSeeder extends Seeder
         }
 
         $now = now();
+        $asOf = HrmsSanctionedStrengthDataCheck::catalogAsOf();
         $batch = [];
         $hasSsFk = Schema::hasColumn('hrms_posts', 'sanctionedStrengthId');
 
         foreach ($catalog as $row) {
-            $asOf = optional($row->asOf)->toDateString() ?? now()->toDateString();
             $payScaleGrade = $this->payScaleGradeForRow($row);
 
             foreach ($this->buildPostRows($row, $payScaleGrade, $asOf, $now, $hasSsFk) as $postRow) {
@@ -62,9 +64,10 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             }
         }
 
-        $naib = $catalog->first(static fn (HrmsSanctionedStrength $r): bool => mb_strtolower((string) $r->postName) === 'naib qasid');
+        $naib = $catalog->first(
+            static fn (HrmsSanctionedStrength $r): bool => mb_strtolower(trim((string) ($r->designation?->name ?? ''))) === 'naib qasid'
+        );
         if ($naib) {
-            $asOf = optional($naib->asOf)->toDateString() ?? now()->toDateString();
             $quotas = HrmsSanctionedStrengthOfficeQuota::query()
                 ->where('sanctionedStrengthId', $naib->id)
                 ->orderBy('sortOrder')
@@ -106,7 +109,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             array_fill(0, $contingent, 'contingent'),
         );
 
-        $prefix = 'SS-'.str_pad((string) $row->serial, 3, '0', STR_PAD_LEFT).'-';
+        $prefix = 'SS-'.str_pad((string) max(0, (int) $row->sortOrder), 3, '0', STR_PAD_LEFT).'-';
         $posts = [];
 
         for ($i = 0; $i < $sanctioned; $i++) {
@@ -189,26 +192,36 @@ class HrmsSanctionedStrengthSeeder extends Seeder
 
     private function payScaleGradeForRow(HrmsSanctionedStrength $row): ?string
     {
-        if ($row->payScaleId) {
-            $name = DB::table('hrms_pay_scales')->where('id', $row->payScaleId)->value('name');
+        $bps = trim((string) ($row->bpsLabel ?? ''));
+        if ($bps !== '') {
+            if (preg_match('/(\d+)\s*\/\s*(\d+)/', $bps, $m) === 1) {
+                return HrmsPayScaleGrades::normalize('BPS-'.$m[1]);
+            }
+
+            if (preg_match('/(\d+)/', $bps, $m) === 1) {
+                return HrmsPayScaleGrades::normalize('BPS-'.$m[1]);
+            }
+
+            return HrmsPayScaleGrades::normalize($bps);
+        }
+
+        $designation = DB::table('hrms_designations')
+            ->where('id', (int) $row->designationId)
+            ->first(['payScaleGrade', 'payScaleId']);
+
+        $grade = trim((string) ($designation->payScaleGrade ?? ''));
+        if ($grade !== '') {
+            return HrmsPayScaleGrades::normalize($grade) ?? $grade;
+        }
+
+        $payScaleId = (int) ($designation->payScaleId ?? 0);
+        if ($payScaleId > 0) {
+            $name = DB::table('hrms_pay_scales')->where('id', $payScaleId)->value('name');
             if (filled($name)) {
                 return HrmsPayScaleGrades::normalize((string) $name) ?? (string) $name;
             }
         }
 
-        $bps = trim((string) ($row->bpsLabel ?? ''));
-        if ($bps === '') {
-            return null;
-        }
-
-        if (preg_match('/(\d+)\s*\/\s*(\d+)/', $bps, $m) === 1) {
-            return HrmsPayScaleGrades::normalize('BPS-'.$m[1]);
-        }
-
-        if (preg_match('/(\d+)/', $bps, $m) === 1) {
-            return HrmsPayScaleGrades::normalize('BPS-'.$m[1]);
-        }
-
-        return HrmsPayScaleGrades::normalize($bps);
+        return null;
     }
 }

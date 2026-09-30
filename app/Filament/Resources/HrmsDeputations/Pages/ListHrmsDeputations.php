@@ -93,7 +93,7 @@ class ListHrmsDeputations extends ListRecords
             ->withNonEmptyName()
             ->orderBy('name')
             ->orderBy('id')
-            ->get(['id', 'name', 'roleLevelCode', 'orgSubSection2Id']) as $designation) {
+            ->get(['id', 'name']) as $designation) {
             $name = trim((string) $designation->name);
             if ($name === '') {
                 continue;

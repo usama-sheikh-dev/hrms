@@ -156,15 +156,9 @@ final class HrmsNavttcRoleLevels
             return $name;
         }
 
-        $roleCode = filled($designation->roleLevelCode)
-            ? (string) $designation->roleLevelCode
-            : HrmsDesignationPlacement::inferRoleCodeFromName($name);
+        $roleCode = HrmsDesignationPlacement::inferRoleCodeFromName($name);
 
         if ($roleCode === self::ROLE_ASSISTANT_DIRECTOR) {
-            return self::get(self::ROLE_ASSISTANT_DIRECTOR)['title'];
-        }
-
-        if (filled($designation->orgSubSection2Id) && strcasecmp($name, 'Assistant') === 0) {
             return self::get(self::ROLE_ASSISTANT_DIRECTOR)['title'];
         }
 

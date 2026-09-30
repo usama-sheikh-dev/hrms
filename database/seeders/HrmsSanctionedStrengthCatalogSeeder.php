@@ -7,15 +7,11 @@ namespace Database\Seeders;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsOffice;
-use App\Models\HrmsPayScale;
 use App\Models\HrmsSanctionedStrength;
 use App\Models\HrmsSanctionedStrengthFootnote;
 use App\Models\HrmsSanctionedStrengthOfficeQuota;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsOfficeScope;
-use App\Support\HrmsOrganogram;
-use App\Support\HrmsPayScaleGrades;
-use App\Support\HrmsSanctionedStrengthDataCheck;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -50,10 +46,9 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
 
         /** @var array<string, mixed> $snapshot */
         $snapshot = require $path;
-        $asOf = (string) ($snapshot['asOf'] ?? now()->toDateString());
         $now = now();
 
-        DB::transaction(function () use ($snapshot, $asOf, $now): void {
+        DB::transaction(function () use ($snapshot, $now): void {
             $naibStrengthId = null;
 
             foreach ($snapshot['rows'] ?? [] as $row) {
@@ -61,30 +56,24 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
                     continue;
                 }
 
-                $serial = (int) ($row['serial'] ?? 0);
+                // Snapshot "serial" is sheet order only — stored as sortOrder (no serial column).
+                $sortOrder = (int) ($row['serial'] ?? 0);
                 $postName = trim((string) ($row['postName'] ?? ''));
-                if ($serial <= 0 || $postName === '') {
+                if ($sortOrder <= 0 || $postName === '') {
                     continue;
                 }
 
                 $bpsLabel = trim((string) ($row['bps'] ?? ''));
                 $designationId = $this->resolveRegularDesignationId($postName);
-                $payScaleId = $this->resolvePayScaleId($designationId, $bpsLabel);
 
                 $strength = HrmsSanctionedStrength::query()->create([
-                    'serial' => $serial,
-                    'postName' => mb_substr($postName, 0, 150),
                     'designationId' => $designationId,
-                    'payScaleId' => $payScaleId,
                     'bpsLabel' => $bpsLabel !== '' ? mb_substr($bpsLabel, 0, 20) : null,
                     'sanctioned' => max(0, (int) ($row['sanctioned'] ?? 0)),
                     'contingentSlots' => max(0, (int) ($row['contingentDpl'] ?? 0)),
                     'remarks' => $row['remarks'] ?? null,
-                    'cadreGroup' => HrmsSanctionedStrengthDataCheck::defaultCadreGroup($serial),
-                    'donor' => HrmsSanctionedStrengthDataCheck::defaultDonor($serial),
-                    'sortOrder' => $serial,
+                    'sortOrder' => $sortOrder,
                     'status' => 'active',
-                    'asOf' => $asOf,
                     'createdAt' => $now,
                     'updatedAt' => $now,
                 ]);
@@ -208,52 +197,9 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
             'name' => mb_substr($postName, 0, 100),
             'status' => 'active',
             'employeeTypeId' => $regularTypeId ? (int) $regularTypeId : null,
-            'orgHeadId' => HrmsOrganogram::headUnitId(),
         ]);
 
         return (int) $created->getKey();
-    }
-
-    private function resolvePayScaleId(int $designationId, string $bpsLabel): ?int
-    {
-        $fromDesignation = HrmsDesignation::query()->whereKey($designationId)->first(['payScaleId', 'employeeTypeId', 'payScaleGrade']);
-        if ($fromDesignation?->payScaleId) {
-            return (int) $fromDesignation->payScaleId;
-        }
-
-        $typeId = (int) ($fromDesignation?->employeeTypeId ?? 0);
-        if ($typeId <= 0) {
-            $typeId = (int) (HrmsEmployeeType::query()
-                ->where('code', HrmsEmployeeTypeCatalog::CODE_REGULAR)
-                ->value('id') ?? 0);
-        }
-
-        if ($typeId <= 0) {
-            return null;
-        }
-
-        $candidates = [];
-        if (preg_match('/(\d+)\s*\/\s*(\d+)/', $bpsLabel, $m) === 1) {
-            $candidates[] = 'BPS-'.(int) $m[2];
-            $candidates[] = 'BPS-'.(int) $m[1];
-        } elseif (preg_match('/(\d+)/', $bpsLabel, $m) === 1) {
-            $candidates[] = 'BPS-'.(int) $m[1];
-        }
-
-        $grade = trim((string) ($fromDesignation?->payScaleGrade ?? ''));
-        if ($grade !== '') {
-            array_unshift($candidates, $grade);
-        }
-
-        foreach ($candidates as $name) {
-            $normalized = HrmsPayScaleGrades::normalize($name) ?? $name;
-            $id = HrmsPayScale::idForEmployeeTypeAndName($typeId, $normalized);
-            if ($id) {
-                return $id;
-            }
-        }
-
-        return null;
     }
 
     /**

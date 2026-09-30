@@ -14,15 +14,28 @@ use Illuminate\Support\Facades\Schema;
  * Sanctioned strength catalog loader (hrms_sanctioned_strengths*).
  *
  * Runtime never reads the PHP seed snapshot; that file is import-only.
+ * donor / cadreGroup are derived from sortOrder; asOf comes from CATALOG_AS_OF.
+ * Payload "serial" is the display sheet order (= sortOrder), not a DB column.
+ * Payload "postName" comes from designationId → hrms_designations.name.
  */
 final class HrmsSanctionedStrengthDataCheck
 {
+    /**
+     * Master Data snapshot date (keep in sync with seeders/data/navttc_sanctioned_strength_data_check.php asOf).
+     */
+    public const CATALOG_AS_OF = '2026-04-30';
+
     /**
      * @return array<string, mixed>
      */
     public static function dataset(): array
     {
         return HrmsSanctionedStrengthService::dataset();
+    }
+
+    public static function catalogAsOf(): string
+    {
+        return self::CATALOG_AS_OF;
     }
 
     /**
@@ -38,32 +51,28 @@ final class HrmsSanctionedStrengthDataCheck
 
         $rows = HrmsSanctionedStrength::query()
             ->active()
+            ->with('designation:id,name')
             ->orderBy('sortOrder')
-            ->orderBy('serial')
+            ->orderBy('id')
             ->get();
 
         if ($rows->isEmpty()) {
             return self::emptyDataset();
         }
 
-        $asOf = null;
-        foreach ($rows as $row) {
-            if ($row->asOf !== null) {
-                $asOf = optional($row->asOf)->toDateString();
-                break;
-            }
-        }
-        $asOf = $asOf ?? now()->toDateString();
-
+        $asOf = self::catalogAsOf();
         $dataRows = [];
         $management = [];
         $support = [];
 
         foreach ($rows as $row) {
+            $sortOrder = (int) $row->sortOrder;
+            $postName = trim((string) ($row->designation?->name ?? ''));
             $payload = [
                 'rowType' => 'data',
-                'serial' => (int) $row->serial,
-                'postName' => (string) $row->postName,
+                // Display / sheet order # (formerly DB serial); kept for UI + donor/cadre helpers.
+                'serial' => $sortOrder,
+                'postName' => $postName,
                 'bps' => $row->bpsLabel !== null && $row->bpsLabel !== '' ? (string) $row->bpsLabel : null,
                 'sanctioned' => (int) $row->sanctioned,
                 'regular' => 0,
@@ -73,13 +82,10 @@ final class HrmsSanctionedStrengthDataCheck
                 'contingentDpl' => (int) $row->contingentSlots > 0 ? (int) $row->contingentSlots : null,
                 'remarks' => $row->remarks,
                 'actualRegularStrength' => null,
-                'cadreGroup' => (string) ($row->cadreGroup ?: self::defaultCadreGroup((int) $row->serial)),
-                'donor' => $row->donor !== null && $row->donor !== ''
-                    ? (string) $row->donor
-                    : self::defaultDonor((int) $row->serial),
+                'cadreGroup' => self::defaultCadreGroup($sortOrder),
+                'donor' => self::defaultDonor($sortOrder),
                 'sanctionedStrengthId' => (int) $row->id,
                 'designationId' => (int) $row->designationId,
-                'payScaleId' => $row->payScaleId !== null ? (int) $row->payScaleId : null,
             ];
 
             $dataRows[] = $payload;
@@ -207,18 +213,42 @@ final class HrmsSanctionedStrengthDataCheck
             && HrmsSanctionedStrength::query()->active()->exists();
     }
 
-    public static function defaultCadreGroup(int $serial): string
+    /**
+     * Resolve catalog row id for a sheet sort-order number (legacy SS-NNN postCode fallback).
+     */
+    public static function strengthIdForSortOrder(int $sortOrder): ?int
     {
-        return $serial >= 1 && $serial <= 8 ? 'management' : 'support';
+        if ($sortOrder <= 0 || ! Schema::hasTable('hrms_sanctioned_strengths')) {
+            return null;
+        }
+
+        $id = HrmsSanctionedStrength::query()
+            ->active()
+            ->where('sortOrder', $sortOrder)
+            ->orderBy('id')
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
-    public static function defaultDonor(int $serial): string
+    /**
+     * Cadre group from sheet order (management 1–8, support 9+).
+     */
+    public static function defaultCadreGroup(int $sortOrder): string
+    {
+        return $sortOrder >= 1 && $sortOrder <= 8 ? 'management' : 'support';
+    }
+
+    /**
+     * Donor label from sheet order bands.
+     */
+    public static function defaultDonor(int $sortOrder): string
     {
         return match (true) {
-            $serial >= 1 && $serial <= 5 => 'Government of Pakistan',
-            $serial >= 6 && $serial <= 8 => 'Deputation Pool',
-            $serial >= 9 && $serial <= 15 => 'PSDP / Development Budget',
-            $serial >= 16 && $serial <= 20 => 'Development Partners',
+            $sortOrder >= 1 && $sortOrder <= 5 => 'Government of Pakistan',
+            $sortOrder >= 6 && $sortOrder <= 8 => 'Deputation Pool',
+            $sortOrder >= 9 && $sortOrder <= 15 => 'PSDP / Development Budget',
+            $sortOrder >= 16 && $sortOrder <= 20 => 'Development Partners',
             default => 'Contingent / DPL',
         };
     }
@@ -255,7 +285,7 @@ final class HrmsSanctionedStrengthDataCheck
         return [
             'title' => 'Approved posts & vacancy summary',
             'source' => 'hrms_sanctioned_strengths',
-            'asOf' => now()->toDateString(),
+            'asOf' => self::catalogAsOf(),
             'rows' => [],
             'footnotes' => [],
             'naibQasidByOffice' => [],

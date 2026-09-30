@@ -983,8 +983,10 @@ trait ManagesHrmsEmployeeActionModals
             return null;
         }
 
-        if (filled($designation->roleLevelCode)) {
-            return HrmsNavttcRoleLevels::normalizeEmployeeFormRole((string) $designation->roleLevelCode);
+        if (filled($designation->name)) {
+            return HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
+                HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name)
+            );
         }
 
         return HrmsNavttcRoleLevels::normalizeEmployeeFormRole(

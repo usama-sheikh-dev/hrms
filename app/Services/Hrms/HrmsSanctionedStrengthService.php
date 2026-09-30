@@ -71,7 +71,7 @@ final class HrmsSanctionedStrengthService
             return self::withEmployeeOccupancyOnGrandTotal($catalog);
         }
 
-        $postsBySerial = self::loadCadrePostsBySerial();
+        $postsByStrengthId = self::loadCadrePostsByStrengthId();
         $employeeCounts = self::preloadActiveEmployeeCountBuckets();
         $rows = [];
 
@@ -79,20 +79,20 @@ final class HrmsSanctionedStrengthService
             $rowType = (string) ($catalogRow['rowType'] ?? '');
 
             if ($rowType === 'data') {
-                $serial = (int) ($catalogRow['serial'] ?? 0);
+                $strengthId = (int) ($catalogRow['sanctionedStrengthId'] ?? 0);
                 $sanctioned = (int) ($catalogRow['sanctioned'] ?? 0);
                 $postName = trim((string) ($catalogRow['postName'] ?? ''));
+                $posts = $postsByStrengthId[$strengthId] ?? [];
                 $live = self::aggregateCadreRowFromCache(
-                    $serial,
                     $postName,
                     $sanctioned,
-                    $postsBySerial[$serial] ?? [],
+                    $posts,
                     $employeeCounts,
                 );
 
                 $merged = array_merge($catalogRow, $live);
                 if (trim((string) ($merged['bps'] ?? '')) === '') {
-                    $merged['bps'] = self::bpsLabelFromPosts($postsBySerial[$serial] ?? [])
+                    $merged['bps'] = self::bpsLabelFromPosts($posts)
                         ?? self::bpsLabelFromDesignationName($postName);
                 }
 
@@ -212,19 +212,19 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
-     * Load cadre SS-NNN-* posts (excludes Naib Qasid SS-NQ-*), optionally scoped by office location.
+     * Load cadre SS-* posts keyed by sanctionedStrengthId (excludes Naib Qasid SS-NQ-*).
      *
      * @param  array{officeType?: string|null, orgRegionalOfficeId?: int|string|null, orgSubOfficeId?: int|string|null}|null  $location
      * @return array<int, list<object>>
      */
-    private static function loadCadrePostsBySerial(?array $location = null): array
+    private static function loadCadrePostsByStrengthId(?array $location = null): array
     {
         if (! self::tableExists('hrms_posts')) {
             return [];
         }
 
         $columns = ['id', 'quotaType', 'designationId', 'postCode', 'payScaleGrade'];
-        foreach (['orgHeadId', 'orgRegionalOfficeId', 'orgSubOfficeId', 'centreId'] as $col) {
+        foreach (['orgHeadId', 'orgRegionalOfficeId', 'orgSubOfficeId', 'centreId', 'sanctionedStrengthId'] as $col) {
             if (self::columnExists('hrms_posts', $col)) {
                 $columns[] = $col;
             }
@@ -237,16 +237,31 @@ final class HrmsSanctionedStrengthService
         self::applyPostLocationFilter($query, $location);
 
         $posts = $query->get($columns);
+        $hasStrengthFk = self::columnExists('hrms_posts', 'sanctionedStrengthId');
 
-        $bySerial = [];
+        $byStrengthId = [];
         foreach ($posts as $post) {
+            if ($hasStrengthFk) {
+                $strengthId = (int) ($post->sanctionedStrengthId ?? 0);
+                if ($strengthId > 0) {
+                    $byStrengthId[$strengthId][] = $post;
+
+                    continue;
+                }
+            }
+
+            // Legacy fallback: SS-NNN-* where NNN matches catalog sortOrder.
             if (! preg_match('/^SS-(\d{3})-/', (string) $post->postCode, $matches)) {
                 continue;
             }
-            $bySerial[(int) $matches[1]][] = $post;
+            $sortOrder = (int) $matches[1];
+            $legacyId = (int) (HrmsSanctionedStrengthDataCheck::strengthIdForSortOrder($sortOrder) ?? 0);
+            if ($legacyId > 0) {
+                $byStrengthId[$legacyId][] = $post;
+            }
         }
 
-        return $bySerial;
+        return $byStrengthId;
     }
 
     /**
@@ -538,7 +553,6 @@ final class HrmsSanctionedStrengthService
      * }
      */
     private static function aggregateCadreRowFromCache(
-        int $serial,
         string $postName,
         int $catalogSanctioned,
         array $posts,
@@ -747,6 +761,11 @@ final class HrmsSanctionedStrengthService
             $dataRows,
             static function (array $r) use ($management): bool {
                 foreach ($management as $m) {
+                    $mId = (int) ($m['sanctionedStrengthId'] ?? 0);
+                    $rId = (int) ($r['sanctionedStrengthId'] ?? 0);
+                    if ($mId > 0 && $rId > 0 && $mId === $rId) {
+                        return false;
+                    }
                     if ((int) ($m['serial'] ?? 0) === (int) ($r['serial'] ?? 0)) {
                         return false;
                     }
@@ -918,19 +937,19 @@ final class HrmsSanctionedStrengthService
     }
 
     /**
-     * Wireframe donor labels for sanctioned strength analysis.
+     * Wireframe donor labels for sanctioned strength analysis (by sheet sort order).
      */
-    public static function donorForSerial(int $serial): string
+    public static function donorForSerial(int $sortOrder): string
     {
-        return HrmsSanctionedStrengthDataCheck::defaultDonor($serial);
+        return HrmsSanctionedStrengthDataCheck::defaultDonor($sortOrder);
     }
 
     /**
-     * Cadre group for a data-row serial (management 1–8, support 9+).
+     * Cadre group for a data-row sheet order (management 1–8, support 9+).
      */
-    public static function cadreGroupForSerial(int $serial): string
+    public static function cadreGroupForSerial(int $sortOrder): string
     {
-        return HrmsSanctionedStrengthDataCheck::defaultCadreGroup($serial);
+        return HrmsSanctionedStrengthDataCheck::defaultCadreGroup($sortOrder);
     }
 
     /**
@@ -1174,7 +1193,7 @@ final class HrmsSanctionedStrengthService
     private static function enrichedDataRowsForLocation(array $location): array
     {
         $catalog = HrmsSanctionedStrengthDataCheck::staticDataset();
-        $postsBySerial = self::loadCadrePostsBySerial($location);
+        $postsByStrengthId = self::loadCadrePostsByStrengthId($location);
         $employeeCounts = self::preloadActiveEmployeeCountBuckets($location);
         $rows = [];
 
@@ -1183,16 +1202,16 @@ final class HrmsSanctionedStrengthService
                 continue;
             }
 
-            $serial = (int) ($catalogRow['serial'] ?? 0);
-            $posts = $postsBySerial[$serial] ?? [];
+            $strengthId = (int) ($catalogRow['sanctionedStrengthId'] ?? 0);
+            $posts = $postsByStrengthId[$strengthId] ?? [];
             if ($posts === []) {
                 continue;
             }
 
             $postName = trim((string) ($catalogRow['postName'] ?? ''));
             $catalogSanctioned = (int) ($catalogRow['sanctioned'] ?? 0);
+            $sortOrder = (int) ($catalogRow['serial'] ?? 0);
             $live = self::aggregateCadreRowFromCache(
-                $serial,
                 $postName,
                 $catalogSanctioned,
                 $posts,
@@ -1210,8 +1229,8 @@ final class HrmsSanctionedStrengthService
             $vacant = (int) ($merged['vacant'] ?? max(0, $sanctioned - $filled));
 
             $rows[] = array_merge($merged, [
-                'donor' => (string) ($merged['donor'] ?? self::donorForSerial($serial)),
-                'cadreGroup' => (string) ($merged['cadreGroup'] ?? self::cadreGroupForSerial($serial)),
+                'donor' => (string) ($merged['donor'] ?? self::donorForSerial($sortOrder)),
+                'cadreGroup' => (string) ($merged['cadreGroup'] ?? self::cadreGroupForSerial($sortOrder)),
                 'sanctioned' => $sanctioned,
                 'filled' => $filled,
                 'vacant' => $vacant,
