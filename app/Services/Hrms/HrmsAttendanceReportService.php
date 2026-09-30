@@ -72,10 +72,10 @@ final class HrmsAttendanceReportService
 
         $inRange = function (Builder $query) use ($dateFrom, $dateTo): void {
             if (filled($dateFrom)) {
-                $query->whereDate('attendanceDate', '>=', $dateFrom);
+                $query->where('attendanceDate', '>=', $dateFrom);
             }
             if (filled($dateTo)) {
-                $query->whereDate('attendanceDate', '<=', $dateTo);
+                $query->where('attendanceDate', '<=', $dateTo);
             }
         };
 

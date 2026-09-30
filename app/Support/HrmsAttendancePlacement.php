@@ -25,8 +25,7 @@ final class HrmsAttendancePlacement
             'orgRegionalOffice:id,name',
             'orgSubOffice:id,name',
             'orgHead:id,name',
-            'designation:id,name,orgWingId',
-            'designation.orgWing:id,name',
+            'designation:id,name',
             'currentPosting',
         ]);
 
@@ -40,25 +39,6 @@ final class HrmsAttendancePlacement
             $postingWing = trim((string) (HrmsOrgWing::query()->whereKey($postingWingId)->value('name') ?? ''));
             if ($postingWing !== '') {
                 return $postingWing;
-            }
-        }
-
-        $designationWing = trim((string) ($employee->designation?->orgWing?->name ?? ''));
-        if ($designationWing !== '') {
-            return $designationWing;
-        }
-
-        if (filled($employee->currentPosting?->designationId)) {
-            $fromPostingDesignation = trim((string) (
-                HrmsDesignation::query()
-                    ->whereKey((int) $employee->currentPosting->designationId)
-                    ->with('orgWing:id,name')
-                    ->first()
-                    ?->orgWing
-                    ?->name ?? ''
-            ));
-            if ($fromPostingDesignation !== '') {
-                return $fromPostingDesignation;
             }
         }
 

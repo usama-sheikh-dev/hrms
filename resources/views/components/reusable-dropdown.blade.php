@@ -14,6 +14,7 @@
     'disabled' => false, // Whether the dropdown is disabled
     'name' => null, // Optional HTML name attribute (auto-generated from wireModel)
     'reactive' => false, // If true, uses wire:model.live (for dependent dropdowns that need immediate server calls)
+    'liveDebounceMs' => null, // Optional debounce for reactive dropdowns (e.g. 200) — keeps list filters snappy under Livewire queueing
     'alpineModel' => null, // Alpine model expression for Alpine-only forms (e.g., 'room.classroom_floor')
     'alpineName' => null,  // Alpine expression for dynamic name (e.g., `classrooms[${index}][classroom_floor]`)
     'infoText' => null, // Optional help text for info icon tooltip
@@ -35,6 +36,12 @@
         })());
     $name = $name ?? (str_starts_with($wireModel, 'data.') ? str_replace('data.', '', $wireModel) : $wireModel);
     $resolvedErrorKey = $errorKey ?? $wireModel;
+    $liveDebounceMs = is_numeric($liveDebounceMs) ? max(0, (int) $liveDebounceMs) : null;
+    $reactiveWireModelDirective = $reactive
+        ? ($liveDebounceMs !== null && $liveDebounceMs > 0
+            ? 'wire:model.live.debounce.'.$liveDebounceMs.'ms'
+            : 'wire:model.live')
+        : 'wire:model.defer';
 @endphp
 
 <div
@@ -148,7 +155,7 @@
         @if($reactive)
             <input
                 type="hidden"
-                wire:model.live="{{ $wireModel }}"
+                {{ $reactiveWireModelDirective }}="{{ $wireModel }}"
                 name="{{ $name }}"
                 value="{{ $initialValue !== null && $initialValue !== '' ? $initialValue : '' }}"
                 x-ref="hiddenInput"

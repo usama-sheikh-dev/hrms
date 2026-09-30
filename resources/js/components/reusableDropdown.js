@@ -475,8 +475,14 @@ window.reusableDropdown = function reusableDropdown(config) {
                         }
                         const empty = resolved === undefined || resolved === null || String(resolved).trim() === '';
                         if (empty) {
-                            // Do not wipe a known initial selection on a transient empty read.
-                            if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                            // Reactive filters (wire:model.live) must trust server clears on tab/reset.
+                            // Deferred form fields still protect against a transient empty hydrate.
+                            if (
+                                !this.reactive
+                                && this.selectedValue !== undefined
+                                && this.selectedValue !== null
+                                && String(this.selectedValue).trim() !== ''
+                            ) {
                                 this.setSelectedTitle(this.selectedValue);
                                 return;
                             }
@@ -650,8 +656,13 @@ window.reusableDropdown = function reusableDropdown(config) {
                 let v = this.getCurrentWireValue();
                 const empty = v === undefined || v === null || String(v).trim() === '';
                 if (empty) {
-                    // Keep server-rendered / initialValue selection when Livewire briefly reads empty.
-                    if (this.selectedValue !== undefined && this.selectedValue !== null && String(this.selectedValue).trim() !== '') {
+                    // Reactive filters must clear when Livewire is empty (tab switch / resetFilters).
+                    if (
+                        !this.reactive
+                        && this.selectedValue !== undefined
+                        && this.selectedValue !== null
+                        && String(this.selectedValue).trim() !== ''
+                    ) {
                         this.setSelectedTitle(this.selectedValue);
                         const keepHidden = this.$refs?.hiddenInput;
                         if (keepHidden && String(keepHidden.value).trim() === '') {

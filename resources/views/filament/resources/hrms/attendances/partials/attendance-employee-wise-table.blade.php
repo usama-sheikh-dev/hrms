@@ -10,7 +10,7 @@
 
     $colspan = 7;
     $fromReports = (bool) $fromReports;
-    $loadingTargets = 'tableSearch,tableRecordsPerPage,sortTableColumn,resetFilters,setActiveTab,gotoPage,nextPage,previousPage';
+    $loadingTargets = 'tableSearch,tableRecordsPerPage,sortTableColumn,resetFilters,setActiveTab,gotoPage,nextPage,previousPage,calendarMonth,dateFrom,dateTo,statusFilter,employeeFilter,designationFilter,wingFilter,exportCsv,exportPdf,printReport';
 @endphp
 
 <div class="table-bordered overflow-auto relative min-h-[120px]">

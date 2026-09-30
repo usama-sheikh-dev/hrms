@@ -34,6 +34,9 @@ class HrmsReportLeave extends Page
 
     public string $leaveTypeFilter = '';
 
+    /** Bumped on reset so filter Alpine dropdowns remount cleanly. */
+    public int $filtersUiKey = 0;
+
     public static function getSlug(?Panel $panel = null): string
     {
         return HrmsReportCatalog::SLUG_LEAVE;
@@ -49,6 +52,7 @@ class HrmsReportLeave extends Page
         $this->reportDate = now()->format('d-m-Y');
         $this->dateFrom = '';
         $this->dateTo = '';
+        $this->tableRecordsPerPage = 10;
     }
 
     public function mountInteractsWithHrmsReportPage(): void
@@ -74,7 +78,7 @@ class HrmsReportLeave extends Page
      */
     public function leaveTypeFilterOptions(): array
     {
-        $options = [['id' => '', 'name' => __('All leave types')]];
+        $options = [['id' => '', 'name' => __('All Leave Types')]];
         foreach (HrmsLeaveNature::primaryLeaveTypeDropdownOptions() as $row) {
             $options[] = [
                 'id' => (string) $row['id'],
@@ -91,7 +95,7 @@ class HrmsReportLeave extends Page
     public function leaveStatusFilterOptions(): array
     {
         return [
-            ['id' => '', 'name' => __('All statuses')],
+            ['id' => '', 'name' => __('All Status')],
             ['id' => 'pending', 'name' => __('Pending')],
             ['id' => 'approved', 'name' => __('Approved')],
             ['id' => 'rejected', 'name' => __('Rejected')],
@@ -106,6 +110,7 @@ class HrmsReportLeave extends Page
 
     public function resetFilters(): void
     {
+        $this->filtersUiKey++;
         $this->tableSearch = '';
         $this->statusFilter = '';
         $this->employeeTypeFilter = '';
@@ -434,6 +439,7 @@ class HrmsReportLeave extends Page
     {
         return [
             'listBoxTitle' => $this->getListBoxTitle(),
+            'filtersUiKey' => $this->filtersUiKey,
             'leaveTypeOptions' => $this->leaveTypeFilterOptions(),
             'statusOptions' => $this->leaveStatusFilterOptions(),
             'employeeTypeOptions' => $this->employeeTypeFilterOptions(),

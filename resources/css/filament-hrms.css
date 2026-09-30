@@ -2716,8 +2716,10 @@
         align-items: stretch !important;
         justify-content: flex-start !important;
         gap: 1rem !important;
-        overflow: visible;
+        overflow: visible !important;
         width: 100%;
+        position: relative;
+        z-index: 20;
     }
 
     /* Summary metric cards — clearer than tiny badges */
@@ -2881,6 +2883,15 @@
         max-width: calc((12rem * 3) + (0.5rem * 2));
     }
 
+    .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 12rem));
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: calc((12rem * 2) + 0.5rem);
+    }
+
     .hrms-ui-ref .hrms-ss-report-filters__dd {
         width: 100%;
         max-width: 100%;
@@ -2888,8 +2899,17 @@
         box-sizing: border-box;
     }
 
+    .hrms-ui-ref .hrms-ss-report-filters__dd--date {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        align-items: stretch;
+    }
+
     .hrms-ui-ref .hrms-ss-report-filters__dd > div,
-    .hrms-ui-ref .hrms-ss-report-filters__dd [x-data*="reusableDropdown"] {
+    .hrms-ui-ref .hrms-ss-report-filters__dd [x-data*="reusableDropdown"],
+    .hrms-ui-ref .hrms-ss-report-filters__dd .hrms-list-filter-month,
+    .hrms-ui-ref .hrms-ss-report-filters__dd .hrms-list-filter-single-date {
         width: 100%;
         max-width: 100%;
     }
@@ -2964,7 +2984,8 @@
 
     @media (max-width: 640px) {
         .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row4,
-        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row3 {
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row3,
+        .hrms-ui-ref .hrms-ss-report-filters__dropdowns--row2 {
             grid-template-columns: minmax(0, 1fr);
             max-width: 20rem;
         }
@@ -3426,6 +3447,10 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
+    .hrms-ui-ref .hrms-attendance-list-filters__row--quad {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
     .hrms-ui-ref .hrms-attendance-list-filters__row--bottom {
         display: flex;
         justify-content: flex-end;
@@ -3590,6 +3615,11 @@
         .hrms-ui-ref .hrms-attendance-list-filters__row--dates,
         .hrms-ui-ref .hrms-attendance-list-filters__row--triple {
             grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        /* Keep Month | From | To | Status on one row (not 2×2 → three total rows) */
+        .hrms-ui-ref .hrms-attendance-list-filters__row--quad {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
 
         .hrms-ui-ref .hrms-attendance-list-filters__col {

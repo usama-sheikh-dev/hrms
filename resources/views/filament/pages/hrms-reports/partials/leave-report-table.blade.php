@@ -3,8 +3,8 @@
     $loadingTargets = 'tableSearch,statusFilter,leaveTypeFilter,employeeTypeFilter,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,gotoPage,nextPage,previousPage';
 @endphp
 
-<div class="data-table-wrapper hrms-leave-report-table-wrap table-bordered overflow-auto relative min-h-[120px]">
-    <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-leave-report-table">
+<div class="table-bordered overflow-auto relative min-h-[120px]">
+    <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
         <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
             <tr>
                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employee')">
@@ -100,8 +100,8 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="px-4 py-10 text-center text-slate-500">
-                        {{ __('No leave records for the selected filters.') }}
+                    <td colspan="7" class="text-center py-4">
+                        <p class="text-muted mb-0">{{ __('No leave records for the selected filters.') }}</p>
                     </td>
                 </tr>
             @endforelse
@@ -119,8 +119,8 @@
         </div>
     </div>
 </div>
+
 <x-table-pagination
-    class="hrms-ref-table-pagination px-4 py-3 border-t border-slate-100"
     :paginator="$leavePaginator"
     recordsPerPageModel="tableRecordsPerPage"
 />

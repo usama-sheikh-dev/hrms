@@ -59,7 +59,7 @@
         id="{{ $fieldId }}"
         @if(! empty($wireModel))
             @if($wireLive)
-                wire:model.live="{{ $wireModel }}"
+                wire:model.live.debounce.300ms="{{ $wireModel }}"
             @else
                 wire:model.defer="{{ $wireModel }}"
             @endif

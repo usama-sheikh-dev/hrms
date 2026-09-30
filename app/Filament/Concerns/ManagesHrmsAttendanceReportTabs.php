@@ -37,6 +37,9 @@ trait ManagesHrmsAttendanceReportTabs
     #[Url(as: 'tab', history: true, except: HrmsAttendanceTabs::DAILY)]
     public string $attendanceViewTab = HrmsAttendanceTabs::DAILY;
 
+    /** Bumped on tab change / reset so filter Alpine dropdowns remount with empty labels. */
+    public int $filtersUiKey = 0;
+
     public ?int $detailEmployeeId = null;
 
     /**
@@ -57,9 +60,23 @@ trait ManagesHrmsAttendanceReportTabs
             return;
         }
 
+        if ($this->attendanceViewTab === $tab) {
+            return;
+        }
+
         $this->attendanceViewTab = $tab;
+        if (property_exists($this, 'filterOptionsReady')) {
+            $this->filterOptionsReady = false;
+        }
+        $this->filtersUiKey++;
         $this->closeEmployeeDetail();
+        $this->attendanceDesignationOptionsCache = null;
+        $this->attendanceWingOptionsCache = null;
         $this->resetAttendanceReportTabFilters();
+
+        if (method_exists($this, 'dispatchFiltersReset')) {
+            $this->dispatchFiltersReset();
+        }
     }
 
     /**
@@ -162,6 +179,7 @@ trait ManagesHrmsAttendanceReportTabs
             $dateFrom = $period['effectiveFrom'];
             $dateTo = $period['effectiveTo'];
         }
+        // Empty dates: do not invent a period — list anyone with stored attendance rows.
 
         $query = app(HrmsAttendanceReportService::class)
             ->employeeSummaryQuery($dateFrom, $dateTo)
@@ -221,13 +239,15 @@ trait ManagesHrmsAttendanceReportTabs
     public function getDailyRecords(): LengthAwarePaginator
     {
         $query = $this->applyDailyTabFilters(HrmsAttendance::query()->with([
-            'attendanceType',
+            'attendanceType:id,name,code',
+            'employee:id,fullName,employeeCode,designationId,orgWingId,orgSectionId,orgRegionalOfficeId,orgSubOfficeId,orgHeadId',
             'employee.designation:id,name',
             'employee.orgWing:id,name',
             'employee.orgSection:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',
             'employee.orgHead:id,name',
+            'employee.currentPosting',
         ]));
 
         $this->applySheetAttendanceSort($query);
@@ -241,13 +261,15 @@ trait ManagesHrmsAttendanceReportTabs
     public function getMonthlyRecords(): LengthAwarePaginator
     {
         $query = $this->applyMonthlyTabFilters(HrmsAttendance::query()->with([
-            'attendanceType',
+            'attendanceType:id,name,code',
+            'employee:id,fullName,employeeCode,designationId,orgWingId,orgSectionId,orgRegionalOfficeId,orgSubOfficeId,orgHeadId',
             'employee.designation:id,name',
             'employee.orgWing:id,name',
             'employee.orgSection:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',
             'employee.orgHead:id,name',
+            'employee.currentPosting',
         ]));
 
         $this->applySheetAttendanceSort($query);
@@ -515,6 +537,8 @@ trait ManagesHrmsAttendanceReportTabs
             'dateTo' => (string) ($this->dateTo ?? ''),
             'statusFilter' => (string) ($this->statusFilter ?? ''),
             'employeeFilter' => (string) ($this->employeeFilter ?? ''),
+            'designationFilter' => (string) ($this->designationFilter ?? ''),
+            'wingFilter' => (string) ($this->wingFilter ?? ''),
             'tableSearch' => (string) ($this->tableSearch ?? ''),
         ];
     }
@@ -580,8 +604,7 @@ trait ManagesHrmsAttendanceReportTabs
             $this->dateTo = $this->dateFrom;
         }
 
-        $this->syncCalendarMonthFromDateFrom();
-
+        // Do not auto-sync calendar month — Month picker was removed from report filters.
         $this->page = 1;
         $this->closeEmployeeDetail();
     }
@@ -600,8 +623,7 @@ trait ManagesHrmsAttendanceReportTabs
             $this->dateFrom = $this->dateTo;
         }
 
-        $this->syncCalendarMonthFromDateFrom();
-
+        // Do not auto-sync calendar month — Month picker was removed from report filters.
         $this->page = 1;
         $this->closeEmployeeDetail();
     }
@@ -611,7 +633,9 @@ trait ManagesHrmsAttendanceReportTabs
      */
     protected function dailyAttendanceStatusFilterOptionsForList(): array
     {
-        return HrmsAttendanceStatuses::filterOptions(includeAll: true);
+        return cache()->remember('hrms.attendance-report.status-filter-options.v1', 300, function (): array {
+            return HrmsAttendanceStatuses::filterOptions(includeAll: true);
+        });
     }
 
     protected function hasAttendanceReportFiltersActive(): bool
@@ -627,24 +651,35 @@ trait ManagesHrmsAttendanceReportTabs
     protected function hasDailyFiltersActive(): bool
     {
         return filled($this->reportDay)
+            || filled($this->dateFrom)
+            || filled($this->dateTo)
             || filled($this->statusFilter)
+            || filled($this->designationFilter)
+            || filled($this->wingFilter)
             || filled($this->tableSearch)
             || filled($this->sortColumn);
     }
 
     protected function hasMonthlyFiltersActive(): bool
     {
-        return filled($this->calendarMonth)
-            || filled($this->dateFrom)
+        return filled($this->dateFrom)
             || filled($this->dateTo)
             || filled($this->statusFilter)
+            || filled($this->designationFilter)
+            || filled($this->wingFilter)
             || filled($this->tableSearch)
             || filled($this->sortColumn);
     }
 
     protected function hasEmployeeWiseFiltersActive(): bool
     {
-        return filled($this->tableSearch)
+        return filled($this->dateFrom)
+            || filled($this->dateTo)
+            || filled($this->statusFilter)
+            || filled($this->employeeFilter)
+            || filled($this->designationFilter)
+            || filled($this->wingFilter)
+            || filled($this->tableSearch)
             || filled($this->sortColumn);
     }
 
@@ -653,6 +688,8 @@ trait ManagesHrmsAttendanceReportTabs
         $this->tableSearch = '';
         $this->statusFilter = '';
         $this->employeeFilter = '';
+        $this->designationFilter = '';
+        $this->wingFilter = '';
         $this->reportDay = '';
         $this->calendarMonth = '';
         $this->dateFrom = '';
@@ -667,18 +704,39 @@ trait ManagesHrmsAttendanceReportTabs
     protected function applyAttendanceReportTabDefaults(): void
     {
         if ($this->attendanceViewTab === self::ATTENDANCE_TAB_DAILY) {
-            // Daily date filter starts empty — no default day selected.
+            // Daily From / To start empty — no default day selected.
             $this->reportDay = '';
+            $this->calendarMonth = '';
+            $this->dateFrom = '';
+            $this->dateTo = '';
         } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_MONTHLY) {
             // Monthly From / To / Month start empty — no auto-selected dates.
             $this->calendarMonth = '';
             $this->dateFrom = '';
             $this->dateTo = '';
+            $this->reportDay = '';
         } elseif ($this->attendanceViewTab === self::ATTENDANCE_TAB_EMPLOYEE_WISE) {
             // Same as Monthly: no auto period — list anyone with stored attendance rows.
             $this->calendarMonth = '';
             $this->dateFrom = '';
             $this->dateTo = '';
+            $this->reportDay = '';
+            $this->employeeFilter = '';
+        }
+    }
+
+    /**
+     * Prefer range compares over whereDate() so MySQL can use attendanceDate indexes.
+     *
+     * @param  Builder<HrmsAttendance>  $query
+     */
+    protected function applyAttendanceDateColumnRange(Builder $query, ?string $fromYmd, ?string $toYmd): void
+    {
+        if ($fromYmd !== null) {
+            $query->where('attendanceDate', '>=', $fromYmd);
+        }
+        if ($toYmd !== null) {
+            $query->where('attendanceDate', '<=', $toYmd);
         }
     }
 
@@ -688,12 +746,26 @@ trait ManagesHrmsAttendanceReportTabs
     protected function applyDailyTabFilters(Builder $query): Builder
     {
         $today = now()->format('Y-m-d');
-        $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
-        if ($day !== null) {
-            if ($day > $today) {
-                $day = $today;
+        $from = $this->resolveAttendanceFilterDateYmd($this->dateFrom);
+        $to = $this->resolveAttendanceFilterDateYmd($this->dateTo);
+
+        if ($from === null && $to === null) {
+            $day = $this->resolveAttendanceFilterDateYmd($this->reportDay);
+            if ($day !== null) {
+                if ($day > $today) {
+                    $day = $today;
+                }
+                $this->applyAttendanceDateColumnRange($query, $day, $day);
             }
-            $query->whereDate('attendanceDate', $day);
+            // Empty Date From/To (and no legacy reportDay): show all attendance rows.
+        } else {
+            if ($from !== null && $from > $today) {
+                $from = $today;
+            }
+            if ($to !== null && $to > $today) {
+                $to = $today;
+            }
+            $this->applyAttendanceDateColumnRange($query, $from, $to);
         }
 
         $this->applyAttendanceHierarchyScope($query);
@@ -705,6 +777,8 @@ trait ManagesHrmsAttendanceReportTabs
         if ($this->statusFilter !== '') {
             $query->where('attendanceTypeId', (int) $this->statusFilter);
         }
+
+        $this->applyAttendanceDesignationWingFilters($query);
 
         $this->applyAttendanceEmployeeSearchFilter($query);
 
@@ -718,10 +792,9 @@ trait ManagesHrmsAttendanceReportTabs
     {
         if ($this->hasMonthlyPeriodSelected()) {
             $period = $this->resolvedMonthlyReportPeriod();
-
-            $query->whereDate('attendanceDate', '>=', $period['effectiveFrom'])
-                ->whereDate('attendanceDate', '<=', $period['effectiveTo']);
+            $this->applyAttendanceDateColumnRange($query, $period['effectiveFrom'], $period['effectiveTo']);
         }
+        // Empty dates: no invented month window — list matching attendance rows (paginated).
 
         $this->applyAttendanceHierarchyScope($query);
 
@@ -732,6 +805,8 @@ trait ManagesHrmsAttendanceReportTabs
         if ($this->statusFilter !== '') {
             $query->where('attendanceTypeId', (int) $this->statusFilter);
         }
+
+        $this->applyAttendanceDesignationWingFilters($query);
 
         $this->applyAttendanceEmployeeSearchFilter($query);
 
@@ -801,6 +876,21 @@ trait ManagesHrmsAttendanceReportTabs
 
         if ($this->employeeFilter !== '') {
             $query->where('id', (int) $this->employeeFilter);
+        }
+
+        $this->applyEmployeeDesignationWingFilters($query);
+
+        if ($this->statusFilter !== '') {
+            $statusId = (int) $this->statusFilter;
+            $query->whereHas('attendances', function (Builder $attendanceQuery) use ($statusId, $dateFrom, $dateTo): void {
+                $attendanceQuery->where('attendanceTypeId', $statusId);
+                if ($dateFrom !== '') {
+                    $attendanceQuery->where('attendanceDate', '>=', $dateFrom);
+                }
+                if ($dateTo !== '') {
+                    $attendanceQuery->where('attendanceDate', '<=', $dateTo);
+                }
+            });
         }
 
         if ($this->tableSearch !== '') {

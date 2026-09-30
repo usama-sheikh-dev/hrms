@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Hrms;
 
 use App\Models\HrmsAttendance;
+use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployee;
 use App\Support\HrmsAttendanceTabs;
 use App\Support\HrmsStreamingXlsxWriter;
 use Carbon\Carbon;
@@ -19,6 +21,17 @@ final class HrmsAttendanceExportService
     public function filename(array $filters): string
     {
         $tab = (string) ($filters['tab'] ?? HrmsAttendanceTabs::DAILY);
+
+        if ($tab === HrmsAttendanceTabs::EMPLOYEE_WISE) {
+            $suffix = 'all';
+            if ($this->hasMonthlyPeriodSelected($filters)) {
+                $period = $this->resolvedMonthlyPeriod($filters);
+                $suffix = $period['from'].'-'.$period['to'];
+            }
+
+            return 'attendance-employee-wise-'.$suffix.'.xlsx';
+        }
+
         if ($tab === HrmsAttendanceTabs::MONTHLY) {
             $suffix = 'all';
             if ($this->hasMonthlyPeriodSelected($filters)) {
@@ -30,6 +43,14 @@ final class HrmsAttendanceExportService
         }
 
         $day = $this->resolveYmd((string) ($filters['reportDay'] ?? ''));
+        $from = $this->resolveYmd((string) ($filters['dateFrom'] ?? ''));
+        $to = $this->resolveYmd((string) ($filters['dateTo'] ?? ''));
+
+        if ($from !== null || $to !== null) {
+            $suffix = ($from ?? 'start').'-'.($to ?? 'end');
+
+            return 'attendance-records-'.$suffix.'.xlsx';
+        }
 
         return 'attendance-records-'.($day ?? 'all').'.xlsx';
     }
@@ -41,6 +62,11 @@ final class HrmsAttendanceExportService
      */
     public function writeXlsx(string $absolutePath, array $filters): int
     {
+        $tab = (string) ($filters['tab'] ?? HrmsAttendanceTabs::DAILY);
+        if ($tab === HrmsAttendanceTabs::EMPLOYEE_WISE) {
+            return $this->writeEmployeeWiseXlsx($absolutePath, $filters);
+        }
+
         $writer = HrmsStreamingXlsxWriter::create($absolutePath);
         $count = 0;
 
@@ -93,7 +119,7 @@ final class HrmsAttendanceExportService
         $query = HrmsAttendance::query();
         $tab = (string) ($filters['tab'] ?? HrmsAttendanceTabs::DAILY);
 
-        if ($tab === HrmsAttendanceTabs::MONTHLY) {
+        if ($tab === HrmsAttendanceTabs::MONTHLY || $tab === HrmsAttendanceTabs::EMPLOYEE_WISE) {
             $this->applyMonthlyFilters($query, $filters);
         } else {
             $this->applyDailyFilters($query, $filters);
@@ -108,6 +134,8 @@ final class HrmsAttendanceExportService
         if ($statusFilter !== '') {
             $query->where('attendanceTypeId', (int) $statusFilter);
         }
+
+        $this->applyDesignationWingFilters($query, $filters);
 
         $search = trim((string) ($filters['tableSearch'] ?? ''));
         if ($search !== '') {
@@ -146,8 +174,21 @@ final class HrmsAttendanceExportService
     /**
      * @return list<string>
      */
-    public function documentHeaders(): array
+    public function documentHeaders(array $filters = []): array
     {
+        $tab = (string) ($filters['tab'] ?? HrmsAttendanceTabs::DAILY);
+        if ($tab === HrmsAttendanceTabs::EMPLOYEE_WISE) {
+            return [
+                __('Employee'),
+                __('Designation'),
+                __('Wing'),
+                __('Total Days'),
+                __('Present'),
+                __('Absent'),
+                __('%'),
+            ];
+        }
+
         return [
             __('Name'),
             __('Designation'),
@@ -167,6 +208,11 @@ final class HrmsAttendanceExportService
      */
     public function documentPayload(array $filters, int $limit = 5000): array
     {
+        $tab = (string) ($filters['tab'] ?? HrmsAttendanceTabs::DAILY);
+        if ($tab === HrmsAttendanceTabs::EMPLOYEE_WISE) {
+            return $this->employeeWiseDocumentPayload($filters, $limit);
+        }
+
         $rows = [];
         $this->query($filters)
             ->orderBy('id')
@@ -188,7 +234,7 @@ final class HrmsAttendanceExportService
             });
 
         return [
-            'headers' => $this->documentHeaders(),
+            'headers' => $this->documentHeaders($filters),
             'rows' => $rows,
         ];
     }
@@ -200,9 +246,11 @@ final class HrmsAttendanceExportService
     {
         $tab = (string) ($filters['tab'] ?? HrmsAttendanceTabs::DAILY);
 
-        return $tab === HrmsAttendanceTabs::MONTHLY
-            ? __('Monthly Attendance')
-            : __('Daily Attendance');
+        return match ($tab) {
+            HrmsAttendanceTabs::MONTHLY => __('Monthly Attendance'),
+            HrmsAttendanceTabs::EMPLOYEE_WISE => __('Employee Wise Attendance'),
+            default => __('Daily Attendance'),
+        };
     }
 
     /**
@@ -216,22 +264,196 @@ final class HrmsAttendanceExportService
     }
 
     /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function writeEmployeeWiseXlsx(string $absolutePath, array $filters): int
+    {
+        $writer = HrmsStreamingXlsxWriter::create($absolutePath);
+        $count = 0;
+
+        try {
+            $writer->addRow([
+                'Employee',
+                'Designation',
+                'Wing',
+                'Total Days',
+                'Present',
+                'Absent',
+                '%',
+            ]);
+
+            $this->employeeWiseQuery($filters)
+                ->orderBy('id')
+                ->chunkById(250, function (Collection $employees) use ($writer, &$count): void {
+                    $employees->load([
+                        'designation:id,name',
+                        'orgWing:id,name',
+                    ]);
+
+                    foreach ($employees as $employee) {
+                        if (! $employee instanceof HrmsEmployee) {
+                            continue;
+                        }
+                        $writer->addRow($this->mapEmployeeWiseRow($employee));
+                        $count++;
+                    }
+
+                    unset($employees);
+                    gc_collect_cycles();
+                });
+        } catch (\Throwable $e) {
+            $writer->close();
+            @unlink($absolutePath);
+            throw $e;
+        }
+
+        $writer->close();
+
+        return $count;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{headers: list<string>, rows: list<list<string>>}
+     */
+    private function employeeWiseDocumentPayload(array $filters, int $limit): array
+    {
+        $rows = [];
+        $this->employeeWiseQuery($filters)
+            ->orderBy('fullName')
+            ->limit($limit)
+            ->with([
+                'designation:id,name',
+                'orgWing:id,name',
+            ])
+            ->get()
+            ->each(function (HrmsEmployee $employee) use (&$rows): void {
+                $rows[] = $this->mapEmployeeWiseRow($employee);
+            });
+
+        return [
+            'headers' => $this->documentHeaders($filters),
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Builder<HrmsEmployee>
+     */
+    private function employeeWiseQuery(array $filters): Builder
+    {
+        $dateFrom = null;
+        $dateTo = null;
+        if ($this->hasMonthlyPeriodSelected($filters)) {
+            $period = $this->resolvedMonthlyPeriod($filters);
+            $dateFrom = $period['from'];
+            $dateTo = $period['to'];
+        }
+
+        $query = app(HrmsAttendanceReportService::class)
+            ->employeeSummaryQuery($dateFrom, $dateTo);
+
+        $employeeFilter = trim((string) ($filters['employeeFilter'] ?? ''));
+        if ($employeeFilter !== '') {
+            $query->where('id', (int) $employeeFilter);
+        }
+
+        $this->applyEmployeeDesignationWingFilters($query, $filters);
+
+        $statusFilter = trim((string) ($filters['statusFilter'] ?? ''));
+        if ($statusFilter !== '') {
+            $statusId = (int) $statusFilter;
+            $query->whereHas('attendances', function (Builder $attendanceQuery) use ($statusId, $dateFrom, $dateTo): void {
+                $attendanceQuery->where('attendanceTypeId', $statusId);
+                if (filled($dateFrom)) {
+                    $attendanceQuery->whereDate('attendanceDate', '>=', $dateFrom);
+                }
+                if (filled($dateTo)) {
+                    $attendanceQuery->whereDate('attendanceDate', '<=', $dateTo);
+                }
+            });
+        }
+
+        $search = trim((string) ($filters['tableSearch'] ?? ''));
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function (Builder $q) use ($like): void {
+                $q->where('fullName', 'LIKE', $like)
+                    ->orWhere('employeeCode', 'LIKE', $like)
+                    ->orWhere('email', 'LIKE', $like)
+                    ->orWhereHas('designation', function (Builder $designationQuery) use ($like): void {
+                        $designationQuery->where('name', 'LIKE', $like);
+                    })
+                    ->orWhereHas('orgWing', function (Builder $wingQuery) use ($like): void {
+                        $wingQuery->where('name', 'LIKE', $like);
+                    });
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function mapEmployeeWiseRow(HrmsEmployee $employee): array
+    {
+        $totalDays = (int) ($employee->totalDaysCount ?? 0);
+        $presentDays = (int) ($employee->presentDaysCount ?? 0);
+        $absentDays = (int) ($employee->absentDaysCount ?? 0);
+        $percent = $totalDays > 0
+            ? round(($presentDays / $totalDays) * 100, 1)
+            : 0.0;
+
+        return [
+            (string) ($employee->fullName ?? $employee->full_name ?? ''),
+            (string) ($employee->designation?->name ?? ''),
+            (string) ($employee->orgWing?->name ?? ''),
+            (string) $totalDays,
+            (string) $presentDays,
+            (string) $absentDays,
+            (string) $percent,
+        ];
+    }
+
+    /**
      * @param  Builder<HrmsAttendance>  $query
      * @param  array<string, mixed>  $filters
      */
     private function applyDailyFilters(Builder $query, array $filters): void
     {
         $today = now()->format('Y-m-d');
-        $day = $this->resolveYmd((string) ($filters['reportDay'] ?? ''));
-        if ($day === null) {
+        $from = $this->resolveYmd((string) ($filters['dateFrom'] ?? ''));
+        $to = $this->resolveYmd((string) ($filters['dateTo'] ?? ''));
+
+        if ($from === null && $to === null) {
+            $day = $this->resolveYmd((string) ($filters['reportDay'] ?? ''));
+            if ($day === null) {
+                return;
+            }
+
+            if ($day > $today) {
+                $day = $today;
+            }
+
+            $query->whereDate('attendanceDate', $day);
+
             return;
         }
 
-        if ($day > $today) {
-            $day = $today;
+        if ($from !== null) {
+            if ($from > $today) {
+                $from = $today;
+            }
+            $query->whereDate('attendanceDate', '>=', $from);
         }
-
-        $query->whereDate('attendanceDate', $day);
+        if ($to !== null) {
+            if ($to > $today) {
+                $to = $today;
+            }
+            $query->whereDate('attendanceDate', '<=', $to);
+        }
     }
 
     /**
@@ -299,6 +521,70 @@ final class HrmsAttendanceExportService
         }
 
         return ['from' => $from, 'to' => $to];
+    }
+
+    /**
+     * @param  Builder<HrmsAttendance>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyDesignationWingFilters(Builder $query, array $filters): void
+    {
+        $designationFilter = trim((string) ($filters['designationFilter'] ?? ''));
+        if ($designationFilter !== '') {
+            $designationIds = $this->matchingDesignationIds($designationFilter);
+            if ($designationIds !== []) {
+                $query->whereHas('employee', function (Builder $employeeQuery) use ($designationIds): void {
+                    $employeeQuery->whereIn('designationId', $designationIds);
+                });
+            }
+        }
+
+        $wingFilter = trim((string) ($filters['wingFilter'] ?? ''));
+        if ($wingFilter !== '') {
+            $wingId = (int) $wingFilter;
+            $query->whereHas('employee', function (Builder $employeeQuery) use ($wingId): void {
+                $employeeQuery->where('orgWingId', $wingId);
+            });
+        }
+    }
+
+    /**
+     * @param  Builder<HrmsEmployee>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyEmployeeDesignationWingFilters(Builder $query, array $filters): void
+    {
+        $designationFilter = trim((string) ($filters['designationFilter'] ?? ''));
+        if ($designationFilter !== '') {
+            $designationIds = $this->matchingDesignationIds($designationFilter);
+            if ($designationIds !== []) {
+                $query->whereIn('designationId', $designationIds);
+            }
+        }
+
+        $wingFilter = trim((string) ($filters['wingFilter'] ?? ''));
+        if ($wingFilter !== '') {
+            $query->where('orgWingId', (int) $wingFilter);
+        }
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function matchingDesignationIds(string $filter): array
+    {
+        $selected = HrmsDesignation::query()->find((int) $filter);
+        if (! $selected) {
+            return [(int) $filter];
+        }
+
+        $matchingIds = HrmsDesignation::query()
+            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim((string) $selected->name))])
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        return $matchingIds !== [] ? $matchingIds : [(int) $selected->id];
     }
 
     private function resolveYmd(string $date): ?string
