@@ -228,7 +228,7 @@ class ListHrmsPositionProjects extends ListRecords
 
         if (! HrmsPositionProjectResource::canEnable($project)) {
             $this->alertType = 'error';
-            $this->alertMessage = 'You do not have permission to enable this PSDP project.';
+            $this->alertMessage = 'You do not have permission to mark this PSDP project as active.';
 
             return;
         }
@@ -239,8 +239,8 @@ class ListHrmsPositionProjects extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? $name.' was enabled.'
-            : 'PSDP project was enabled.';
+            ? $name.' has been marked active.'
+            : 'PSDP project has been marked active.';
         $this->page = 1;
     }
 
@@ -259,7 +259,7 @@ class ListHrmsPositionProjects extends ListRecords
             'emptyMessage' => 'No PSDP projects found.',
             'projectResourceClass' => HrmsPositionProjectResource::class,
             'disableModalTitle' => 'Inactive',
-            'enableModalTitle' => 'Enable PSDP project',
+            'enableModalTitle' => 'Active',
         ];
     }
 }

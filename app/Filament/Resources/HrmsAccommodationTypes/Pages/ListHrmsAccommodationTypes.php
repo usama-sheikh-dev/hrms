@@ -223,7 +223,7 @@ class ListHrmsAccommodationTypes extends ListRecords
 
         if (! HrmsAccommodationTypeResource::canEnable($type)) {
             $this->alertType = 'error';
-            $this->alertMessage = 'You do not have permission to enable this Accommodation type.';
+            $this->alertMessage = 'You do not have permission to mark this Accommodation type as active.';
 
             return;
         }
@@ -234,8 +234,8 @@ class ListHrmsAccommodationTypes extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? $name.' was enabled.'
-            : 'Accommodation type was enabled.';
+            ? $name.' has been marked active.'
+            : 'Accommodation type has been marked active.';
         $this->page = 1;
     }
 

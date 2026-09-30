@@ -228,7 +228,7 @@ class ListHrmsShortTermProjects extends ListRecords
 
         if (! HrmsShortTermProjectResource::canEnable($project)) {
             $this->alertType = 'error';
-            $this->alertMessage = 'You do not have permission to enable this Short Term project.';
+            $this->alertMessage = 'You do not have permission to mark this Short Term project as active.';
 
             return;
         }
@@ -239,8 +239,8 @@ class ListHrmsShortTermProjects extends ListRecords
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
-            ? $name.' was enabled.'
-            : 'Short Term project was enabled.';
+            ? $name.' has been marked active.'
+            : 'Short Term project has been marked active.';
         $this->page = 1;
     }
 
@@ -259,7 +259,7 @@ class ListHrmsShortTermProjects extends ListRecords
             'emptyMessage' => 'No Short Term projects found.',
             'projectResourceClass' => HrmsShortTermProjectResource::class,
             'disableModalTitle' => 'Inactive',
-            'enableModalTitle' => 'Enable Short Term project',
+            'enableModalTitle' => 'Active',
         ];
     }
 }

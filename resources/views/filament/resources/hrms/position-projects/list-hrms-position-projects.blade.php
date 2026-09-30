@@ -4,7 +4,7 @@
     $projectResource = $projectResourceClass
         ?? \App\Filament\Resources\HrmsPositionProjects\HrmsPositionProjectResource::class;
     $disableModalTitle = $disableModalTitle ?? 'Inactive';
-    $enableModalTitle = $enableModalTitle ?? 'Enable project';
+    $enableModalTitle = $enableModalTitle ?? 'Active';
     $hasActiveFilters = filled($this->listSearch)
         || filled($this->sortColumn)
         || ($this->statusFilter ?? 'all') !== 'all';
@@ -251,14 +251,14 @@
                                                                             window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                                 id: rid,
                                                                                 title: @js($enableModalTitle),
-                                                                                message: 'This will make the project available again in selection lists.',
-                                                                                acceptText: 'Enable',
+                                                                                message: 'Are you sure you want to mark this project as active? It will be available again in selection lists.',
+                                                                                acceptText: 'Active',
                                                                                 cancelText: 'Cancel',
                                                                                 variant: 'primary',
                                                                             }}));
                                                                         "
                                                                     >
-                                                                        <i class="ri-checkbox-circle-line me-2"></i>{{ __('Enable') }}
+                                                                        <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
                                                                     </button>
                                                                 </li>
                                                             @endif

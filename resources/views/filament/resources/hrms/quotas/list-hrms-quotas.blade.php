@@ -234,15 +234,15 @@
                                                                             window.addEventListener('confirmation-modal:result', handler);
                                                                             window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                                 id: rid,
-                                                                                title: 'Enable Quota',
-                                                                                message: 'Are you sure you want to enable this quota? It will be available again in selection lists.',
-                                                                                acceptText: 'Enable',
+                                                                                title: 'Active',
+                                                                                message: 'Are you sure you want to mark this quota as active? It will be available again in selection lists.',
+                                                                                acceptText: 'Active',
                                                                                 cancelText: 'Cancel',
                                                                                 variant: 'primary',
                                                                             }}));
                                                                         "
                                                                     >
-                                                                        <i class="ri-checkbox-circle-line me-2"></i>Enable
+                                                                        <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
                                                                     </button>
                                                                 </li>
                                                             @endif

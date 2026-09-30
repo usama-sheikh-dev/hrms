@@ -249,15 +249,15 @@
                                                                             window.addEventListener('confirmation-modal:result', handler);
                                                                             window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
                                                                                 id: rid,
-                                                                                title: 'Enable Accommodation type',
-                                                                                message: 'Are you sure you want to enable this accommodation type? It will be available again in selection lists.',
-                                                                                acceptText: 'Enable',
+                                                                                title: 'Active',
+                                                                                message: 'Are you sure you want to mark this accommodation type as active? It will be available again in selection lists.',
+                                                                                acceptText: 'Active',
                                                                                 cancelText: 'Cancel',
                                                                                 variant: 'primary',
                                                                             }}));
                                                                         "
                                                                     >
-                                                                        <i class="ri-checkbox-circle-line me-2"></i>Enable
+                                                                        <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
                                                                     </button>
                                                                 </li>
                                                             @endif
