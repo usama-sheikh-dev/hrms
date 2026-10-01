@@ -26,6 +26,8 @@ final class HrmsRouting
 
     public const RESOURCE_DESIGNATIONS = 'designations';
 
+    public const RESOURCE_PAY_SCALES = 'pay-scales';
+
     public const RESOURCE_PROJECTS = 'projects';
 
     public const RESOURCE_QUOTAS = 'quotas';
@@ -169,6 +171,7 @@ final class HrmsRouting
                 self::RESOURCE_EMPLOYEES,
                 self::RESOURCE_DEPUTATION_EMPLOYEES,
                 self::RESOURCE_DESIGNATIONS,
+                self::RESOURCE_PAY_SCALES,
                 self::RESOURCE_PROJECTS,
                 self::RESOURCE_QUOTAS,
                 self::RESOURCE_ACCOMMODATION_TYPES,

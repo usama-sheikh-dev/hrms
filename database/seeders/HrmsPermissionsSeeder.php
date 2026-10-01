@@ -67,6 +67,18 @@ class HrmsPermissionsSeeder extends Seeder
                 'isActive' => 1,
             ],
             [
+                'permissionId' => 8025,
+                'systemId' => $systemId,
+                'permissionName' => 'Pay Scales',
+                'permissionCode' => 'HRMS_PAY_SCALES',
+                'resourceType' => 'module',
+                'resourcePath' => '/admin/pay-scales',
+                'parentPermissionId' => null,
+                'description' => 'Manage pay scale grades by employment type',
+                'displayOrder' => 4,
+                'isActive' => 1,
+            ],
+            [
                 'permissionId' => 8005,
                 'systemId' => $systemId,
                 'permissionName' => 'Projects',

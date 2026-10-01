@@ -38,6 +38,7 @@ use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection1Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgSubSection2Resource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
+use App\Filament\Resources\HrmsPayScales\HrmsPayScaleResource;
 use App\Filament\Resources\HrmsProjects\HrmsProjectResource;
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
@@ -98,6 +99,7 @@ class AdminPanelProvider extends PanelProvider
                 HrmsOrgSubSection1Resource::class,
                 HrmsOrgSubSection2Resource::class,
                 HrmsDesignationResource::class,
+                HrmsPayScaleResource::class,
                 HrmsProjectResource::class,
                 HrmsQuotaResource::class,
                 HrmsAccommodationTypeResource::class,

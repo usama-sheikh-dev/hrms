@@ -51,6 +51,24 @@ class HrmsPayScale extends Model
     }
 
     /**
+     * Pay scales are not removed from the database; delete marks them inactive.
+     */
+    public function delete()
+    {
+        if (! $this->exists) {
+            return null;
+        }
+
+        if ($this->status === 'inactive') {
+            return true;
+        }
+
+        $this->status = 'inactive';
+
+        return $this->save();
+    }
+
+    /**
      * Dropdown options for an employment type: id => name.
      *
      * @return array<int|string, string>

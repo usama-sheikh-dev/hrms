@@ -16,6 +16,13 @@ final class HrmsSettingsNav
     {
         return [
             [
+                'key' => 'pay_scales',
+                'label' => 'Pay Scales',
+                'slug' => HrmsRouting::RESOURCE_PAY_SCALES,
+                'permission' => 'HRMS_PAY_SCALES',
+                'icon' => 'pay_scales',
+            ],
+            [
                 'key' => 'projects',
                 'label' => 'Projects',
                 'slug' => HrmsRouting::RESOURCE_PROJECTS,
