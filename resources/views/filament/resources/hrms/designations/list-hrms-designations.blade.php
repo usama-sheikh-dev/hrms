@@ -133,6 +133,9 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
+                                            @if ($showProjectColumn)
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Project') }}</th>
+                                            @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Name') }}</span>
@@ -145,9 +148,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            @if ($showProjectColumn)
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Project') }}</th>
-                                            @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Pay Scale Grade') }}</th>
                                             @if ($showTimeScaleColumn)
                                                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Time Scale') }}</th>
@@ -197,14 +197,14 @@
                                                     onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href = @js($viewUrl); }"
                                                 @endif
                                             >
-                                                <td class="text-start">
-                                                    <div>{{ $designation->name }}</div>
-                                                </td>
                                                 @if ($showProjectColumn)
                                                     <td class="text-start">
                                                         <div>{{ $designation->project?->name ?: '—' }}</div>
                                                     </td>
                                                 @endif
+                                                <td class="text-start">
+                                                    <div>{{ $designation->name }}</div>
+                                                </td>
                                                 <td>{{ $designation->payScaleLabel() ?: '—' }}</td>
                                                 @if ($showTimeScaleColumn)
                                                     <td>

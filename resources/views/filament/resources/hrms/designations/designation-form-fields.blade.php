@@ -26,17 +26,6 @@
     </div>
     <div class="box-body">
         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
-            <x-reusable-text-field
-                wireModel="data.name"
-                label="Designation name"
-                :required="true"
-                :htmlRequired="false"
-                errorKey="data.name"
-                placeholder="e.g. Assistant Director"
-                :maxlength="255"
-                :colSpan="$twoCol"
-            />
-
             @php
                 $typeCode = filled($returnTypeId)
                     ? \App\Models\HrmsEmployeeType::query()->whereKey($returnTypeId)->value('code')
@@ -59,6 +48,17 @@
                     :initialValue="$this->data['projectId'] ?? null"
                 />
             @endif
+
+            <x-reusable-text-field
+                wireModel="data.name"
+                label="Designation name"
+                :required="true"
+                :htmlRequired="false"
+                errorKey="data.name"
+                placeholder="e.g. Assistant Director"
+                :maxlength="255"
+                :colSpan="$twoCol"
+            />
 
             <x-hrms.form-select-field
                 wireModel="data.payScaleId"
