@@ -6,7 +6,6 @@ use App\Filament\Resources\HrmsDesignations\Pages\CreateHrmsDesignation;
 use App\Filament\Resources\HrmsDesignations\Pages\EditHrmsDesignation;
 use App\Filament\Resources\HrmsDesignations\Pages\IndexHrmsDesignations;
 use App\Filament\Resources\HrmsDesignations\Pages\ListHrmsDesignations;
-use App\Filament\Resources\HrmsDesignations\Pages\ViewHrmsDesignation;
 use App\Filament\Resources\HrmsDesignations\Schemas\HrmsDesignationForm;
 use App\Filament\Resources\HrmsDesignations\Tables\HrmsDesignationsTable;
 use App\Models\HrmsDesignation;
@@ -58,7 +57,6 @@ class HrmsDesignationResource extends Resource
             'list' => ListHrmsDesignations::route('/list'),
             'create' => CreateHrmsDesignation::route('/create'),
             'edit' => EditHrmsDesignation::route('/{record}/edit'),
-            'view' => ViewHrmsDesignation::route('/{record}'),
         ];
     }
 
@@ -156,7 +154,7 @@ class HrmsDesignationResource extends Resource
         return $createUrl.'?type='.rawurlencode($code);
     }
 
-    /** Query string to keep employment-type context on view/edit links. */
+    /** Query string to keep employment-type context on edit links. */
     public static function typeQueryString(int|string|null $employeeTypeIdOrCode = null): string
     {
         $code = static::resolveEmployeeTypeCode($employeeTypeIdOrCode);

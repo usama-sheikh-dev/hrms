@@ -171,7 +171,6 @@
                                                 $typeQuery = $this->isEmployeeTypeLocked()
                                                     ? \App\Filament\Resources\HrmsDesignations\HrmsDesignationResource::typeQueryString($this->employeeTypeFilter)
                                                     : '';
-                                                $viewUrl = $resource::getUrl('view', ['record' => $designation]).$typeQuery;
                                                 $editUrl = $resource::canEdit($designation)
                                                     ? $resource::getUrl('edit', ['record' => $designation]).$typeQuery
                                                     : null;
@@ -180,16 +179,7 @@
                                             @endphp
                                             <tr
                                                 wire:key="hrms-designation-row-{{ $designation->id }}"
-                                                @class([
-                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
-                                                    'cursor-pointer' => filled($viewUrl),
-                                                ])
-                                                @if (filled($viewUrl))
-                                                    role="link"
-                                                    tabindex="0"
-                                                    onclick="window.location.href = @js($viewUrl)"
-                                                    onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href = @js($viewUrl); }"
-                                                @endif
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/50"
                                             >
                                                 @if ($showProjectColumn)
                                                     <td class="text-start">
@@ -207,7 +197,7 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
+                                                <td>
                                                     <div
                                                         class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="hrms-designation-dd-{{ $designation->id }}"
@@ -226,11 +216,6 @@
                                                             class="hs-dropdown-menu ti-dropdown-menu hidden"
                                                             aria-labelledby="dropdownDesig{{ $designation->id }}"
                                                         >
-                                                            <li>
-                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
-                                                                    <i class="ri-eye-line me-2"></i>{{ __('View') }}
-                                                                </a>
-                                                            </li>
                                                             @if ($editUrl)
                                                                 <li>
                                                                     <a href="{{ $editUrl }}" class="ti-dropdown-item">
