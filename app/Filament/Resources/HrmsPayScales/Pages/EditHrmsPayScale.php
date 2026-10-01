@@ -10,6 +10,8 @@ use App\Filament\Resources\HrmsPayScales\HrmsPayScaleResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -30,6 +32,9 @@ class EditHrmsPayScale extends EditRecord
     protected string $view = 'filament.resources.hrms.pay-scales.edit-hrms-pay-scale';
 
     public ?string $returnEmployeeTypeId = null;
+
+    /** Capture name before save so Deputation twin can be matched after rename. */
+    protected ?string $payScaleNameBeforeSave = null;
 
     protected function getHeaderActions(): array
     {
@@ -52,6 +57,7 @@ class EditHrmsPayScale extends EditRecord
                     $record->status = 'active';
                     $record->save();
                     $this->data['status'] = 'active';
+                    HrmsRegularDeputationMirror::syncPayScaleStatus($record);
 
                     HrmsPayScaleResource::flashActivateSuccess($record);
                     $this->redirect($this->getRedirectUrl());
@@ -62,7 +68,10 @@ class EditHrmsPayScale extends EditRecord
                 ->modalSubmitActionLabel('Inactive')
                 ->successNotification(null)
                 ->after(function (): void {
-                    HrmsPayScaleResource::flashDeleteSuccess($this->getRecord());
+                    /** @var HrmsPayScale $record */
+                    $record = $this->getRecord();
+                    HrmsRegularDeputationMirror::syncPayScaleStatus($record);
+                    HrmsPayScaleResource::flashDeleteSuccess($record);
                 })
                 ->visible(fn (): bool => static::getResource()::canDelete($this->getRecord()))
                 ->button()
@@ -86,6 +95,10 @@ class EditHrmsPayScale extends EditRecord
         $requestedType = request()->query('type')
             ?? request()->query('employeeTypeFilter');
         $resolvedTypeId = HrmsPayScaleResource::resolveEmployeeTypeId($requestedType);
+        $resolvedTypeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($resolvedTypeId)
+            ?? HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId(
+                filled($payScale->employeeTypeId) ? (int) $payScale->employeeTypeId : null
+            );
         $this->returnEmployeeTypeId = $resolvedTypeId !== null ? (string) $resolvedTypeId : null;
 
         $this->data['name'] = (string) $payScale->name;
@@ -98,6 +111,23 @@ class EditHrmsPayScale extends EditRecord
 
         if ($this->returnEmployeeTypeId === null && filled($this->data['employeeTypeId'] ?? null)) {
             $this->returnEmployeeTypeId = (string) $this->data['employeeTypeId'];
+        }
+
+        // Deputation rows are managed via Regular — redirect to Regular twin when possible.
+        if (HrmsEmployeeTypeCatalog::isDeputationTypeId($payScale->employeeTypeId)) {
+            $regularTypeId = HrmsEmployeeTypeCatalog::regularTypeId();
+            $regularTwinId = $regularTypeId !== null
+                ? HrmsPayScale::idForEmployeeTypeAndName($regularTypeId, (string) $payScale->name)
+                : null;
+            if ($regularTwinId !== null) {
+                $this->redirect(
+                    HrmsPayScaleResource::getUrl('edit', ['record' => $regularTwinId])
+                        .HrmsPayScaleResource::typeQueryString($regularTypeId),
+                    navigate: true,
+                );
+            } else {
+                $this->redirect(HrmsPayScaleResource::getUrl('index'), navigate: true);
+            }
         }
     }
 
@@ -133,6 +163,7 @@ class EditHrmsPayScale extends EditRecord
 
         /** @var HrmsPayScale $record */
         $record = $this->record;
+        $this->payScaleNameBeforeSave = (string) ($record->name ?? '');
 
         $typeId = filled($this->returnEmployeeTypeId)
             ? (int) $this->returnEmployeeTypeId
@@ -202,11 +233,16 @@ class EditHrmsPayScale extends EditRecord
 
     protected function afterSave(): void
     {
-        HrmsPageAlert::success(__('Pay scale updated successfully.'));
-
         /** @var HrmsPayScale $record */
         $record = $this->record;
         $name = (string) $record->name;
+
+        HrmsRegularDeputationMirror::syncPayScale(
+            $record,
+            $this->payScaleNameBeforeSave !== $name ? $this->payScaleNameBeforeSave : null,
+        );
+
+        HrmsPageAlert::success(__('Pay scale updated successfully.'));
 
         // Keep designation snapshot in sync with the catalog label.
         HrmsDesignation::query()
@@ -266,7 +302,7 @@ class EditHrmsPayScale extends EditRecord
                 ? (int) $this->record->employeeTypeId
                 : (filled($this->data['employeeTypeId'] ?? null) ? (int) $this->data['employeeTypeId'] : null));
         $typeLabel = $typeId
-            ? HrmsEmployeeType::query()->whereKey($typeId)->value('name')
+            ? HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId)
             : null;
 
         return [

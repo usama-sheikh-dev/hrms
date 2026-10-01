@@ -7,7 +7,7 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
-use App\Models\HrmsEmployeeType;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Filament\Resources\Pages\Page;
 
 class IndexHrmsDesignations extends Page
@@ -44,7 +44,6 @@ class IndexHrmsDesignations extends Page
         $variants = ['analytics', 'attendance', 'late', 'absent', 'checkout', 'leave'];
         $icons = [
             'regular' => 'ti ti-briefcase',
-            'deputation' => 'ti ti-building-community',
             'short_term_expert' => 'ti ti-clock-hour-4',
             'resource_person' => 'ti ti-user-star',
             'contract' => 'ti ti-file-certificate',
@@ -53,9 +52,8 @@ class IndexHrmsDesignations extends Page
         $cards = [];
         $index = 0;
 
-        foreach (HrmsEmployeeType::employmentDetailSelectOptions() as $typeId => $typeName) {
-            $type = HrmsEmployeeType::query()->find((int) $typeId);
-            $code = (string) ($type?->code ?? '');
+        foreach (HrmsEmployeeTypeCatalog::settingsCatalogTypeOptions() as $typeId => $typeName) {
+            $code = (string) (HrmsEmployeeTypeCatalog::codeForTypeId((int) $typeId) ?? '');
             $count = $this->designationCountForType((int) $typeId);
 
             $cards[] = [
@@ -79,8 +77,6 @@ class IndexHrmsDesignations extends Page
     {
         // Catalog membership for employment-type hubs is the pivot
         // (hrms_designation_employee_types), not employeeTypeId alone.
-        // Regular/Deputation sanctioned list is 25 posts on the pivot;
-        // employeeTypeId also appears on many NAVTTC master title rows.
         return (int) HrmsDesignation::query()
             ->whereHas(
                 'employeeTypes',

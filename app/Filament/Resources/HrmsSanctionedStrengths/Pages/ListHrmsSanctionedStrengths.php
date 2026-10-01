@@ -10,6 +10,8 @@ use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResourc
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsProject;
 use App\Models\HrmsSanctionedStrength;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Url;
@@ -66,8 +68,23 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $requestedType = request()->query('type')
             ?? request()->query('employeeTypeFilter');
         if (filled($requestedType) && (string) $requestedType !== 'all') {
-            $code = HrmsSanctionedStrengthResource::resolveEmployeeTypeCode($requestedType);
+            $typeId = HrmsSanctionedStrengthResource::resolveEmployeeTypeId($requestedType);
+            $typeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($typeId);
+            $code = $typeId !== null
+                ? HrmsSanctionedStrengthResource::resolveEmployeeTypeCode($typeId)
+                : null;
             $this->employeeTypeFilter = $code ?? 'all';
+        }
+
+        if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
+            HrmsSanctionedStrengthResource::resolveEmployeeTypeId($requestedType)
+        )) {
+            $this->redirect(
+                HrmsSanctionedStrengthResource::listUrlForEmployeeType(HrmsEmployeeTypeCatalog::regularTypeId()),
+                navigate: true,
+            );
+
+            return;
         }
 
         if (! $this->isEmployeeTypeLocked()) {
@@ -291,6 +308,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
 
         $name = $record->designation?->name;
         $record->delete();
+        HrmsRegularDeputationMirror::syncSanctionedStrengthStatus($record);
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
@@ -322,6 +340,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $name = $record->designation?->name;
         $record->status = 'active';
         $record->save();
+        HrmsRegularDeputationMirror::syncSanctionedStrengthStatus($record);
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
@@ -339,9 +358,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $typeLabel = null;
         $lockedTypeId = $this->lockedEmployeeTypeId();
         if ($lockedTypeId !== null) {
-            $typeLabel = HrmsEmployeeType::query()
-                ->whereKey($lockedTypeId)
-                ->value('name');
+            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($lockedTypeId);
         }
 
         return [

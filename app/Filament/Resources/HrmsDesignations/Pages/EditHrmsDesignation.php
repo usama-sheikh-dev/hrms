@@ -8,6 +8,7 @@ use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
 use Filament\Actions\DeleteAction;
@@ -30,6 +31,9 @@ class EditHrmsDesignation extends EditRecord
 
     public ?string $returnEmployeeTypeId = null;
 
+    /** Capture name before save so Deputation twin can be matched after rename. */
+    protected ?string $designationNameBeforeSave = null;
+
     protected function getHeaderActions(): array
     {
         $btnOutline = 'ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light inline-flex items-center justify-center';
@@ -51,6 +55,7 @@ class EditHrmsDesignation extends EditRecord
                     $record->status = 'active';
                     $record->save();
                     $this->data['status'] = 'active';
+                    HrmsRegularDeputationMirror::syncDesignationStatus($record);
 
                     HrmsDesignationResource::flashActivateSuccess($record);
                     $this->redirect($this->getRedirectUrl());
@@ -61,7 +66,10 @@ class EditHrmsDesignation extends EditRecord
                 ->modalSubmitActionLabel('Inactive')
                 ->successNotification(null)
                 ->after(function (): void {
-                    HrmsDesignationResource::flashDeleteSuccess($this->getRecord());
+                    /** @var HrmsDesignation $record */
+                    $record = $this->getRecord();
+                    HrmsRegularDeputationMirror::syncDesignationStatus($record);
+                    HrmsDesignationResource::flashDeleteSuccess($record);
                 })
                 ->visible(fn (): bool => static::getResource()::canDelete($this->getRecord()))
                 ->button()
@@ -85,6 +93,10 @@ class EditHrmsDesignation extends EditRecord
         $requestedType = request()->query('type')
             ?? request()->query('employeeTypeFilter');
         $resolvedTypeId = HrmsDesignationResource::resolveEmployeeTypeId($requestedType);
+        $resolvedTypeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($resolvedTypeId)
+            ?? HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId(
+                HrmsDesignationResource::employeeTypeIdForDesignation($designation)
+            );
         $this->returnEmployeeTypeId = $resolvedTypeId !== null ? (string) $resolvedTypeId : null;
 
         $this->data['name'] = (string) $designation->name;
@@ -135,6 +147,42 @@ class EditHrmsDesignation extends EditRecord
             $this->data['allowsTimeScale'] = false;
             $this->data['timeScaleBps'] = null;
             $this->data['timeScaleDate'] = null;
+        }
+
+        // Deputation rows are managed via Regular — redirect to Regular twin when possible.
+        if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
+            HrmsDesignationResource::employeeTypeIdForDesignation($designation)
+        )) {
+            $regularTypeId = HrmsEmployeeTypeCatalog::regularTypeId();
+            $regularTwin = null;
+            if ($regularTypeId !== null) {
+                $regularTwin = HrmsDesignation::query()
+                    ->where(function ($q) use ($regularTypeId): void {
+                        $q->where('employeeTypeId', $regularTypeId)
+                            ->orWhereHas(
+                                'employeeTypes',
+                                fn ($rel) => $rel->where('hrms_employee_types.id', $regularTypeId),
+                            );
+                    })
+                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim((string) $designation->name))])
+                    ->when(
+                        filled($designation->projectId),
+                        fn ($q) => $q->where('projectId', (int) $designation->projectId),
+                        fn ($q) => $q->whereNull('projectId'),
+                    )
+                    ->orderBy('id')
+                    ->first();
+            }
+
+            if ($regularTwin !== null) {
+                $this->redirect(
+                    HrmsDesignationResource::getUrl('edit', ['record' => $regularTwin])
+                        .HrmsDesignationResource::typeQueryString($regularTypeId),
+                    navigate: true,
+                );
+            } else {
+                $this->redirect(HrmsDesignationResource::getUrl('index'), navigate: true);
+            }
         }
     }
 
@@ -210,6 +258,10 @@ class EditHrmsDesignation extends EditRecord
     {
         // Custom Blade binds to $this->data; Filament getState() has no field components.
         $data = array_merge($this->data ?? [], $data);
+
+        /** @var HrmsDesignation $record */
+        $record = $this->record;
+        $this->designationNameBeforeSave = (string) ($record->name ?? '');
 
         $data['name'] = trim((string) ($data['name'] ?? ''));
         $typeId = filled($this->returnEmployeeTypeId)
@@ -345,8 +397,6 @@ class EditHrmsDesignation extends EditRecord
 
     protected function afterSave(): void
     {
-        HrmsPageAlert::success(__('Designation updated successfully.'));
-
         /** @var HrmsDesignation $record */
         $record = $this->record;
         $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
@@ -354,6 +404,14 @@ class EditHrmsDesignation extends EditRecord
         if ($typeId > 0) {
             $record->employeeTypes()->sync([$typeId]);
         }
+
+        $name = trim((string) $record->name);
+        HrmsRegularDeputationMirror::syncDesignation(
+            $record,
+            $this->designationNameBeforeSave !== $name ? $this->designationNameBeforeSave : null,
+        );
+
+        HrmsPageAlert::success(__('Designation updated successfully.'));
     }
 
     protected function getRedirectUrl(): ?string
@@ -403,7 +461,7 @@ class EditHrmsDesignation extends EditRecord
             : (HrmsDesignationResource::employeeTypeIdForDesignation($this->record)
                 ?? (filled($this->data['employeeTypeId'] ?? null) ? (int) $this->data['employeeTypeId'] : null));
         $typeLabel = $typeId
-            ? \App\Models\HrmsEmployeeType::query()->whereKey($typeId)->value('name')
+            ? HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId)
             : null;
 
         return [

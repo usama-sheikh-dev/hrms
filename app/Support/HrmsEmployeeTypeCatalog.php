@@ -108,6 +108,126 @@ final class HrmsEmployeeTypeCatalog
     }
 
     /**
+     * Settings catalogs (Pay Scales / Designations / Sanctioned Strengths):
+     * Deputation is paired with Regular — no separate hub card.
+     */
+    public const SETTINGS_REGULAR_DEPUTATION_LABEL = 'Regular/Deputation';
+
+    public static function typeIdForCode(string $code): ?int
+    {
+        $code = trim($code);
+        if ($code === '') {
+            return null;
+        }
+
+        static $cache = [];
+        if (array_key_exists($code, $cache)) {
+            return $cache[$code];
+        }
+
+        $id = \App\Models\HrmsEmployeeType::query()
+            ->where('code', $code)
+            ->value('id');
+
+        return $cache[$code] = ($id !== null ? (int) $id : null);
+    }
+
+    public static function codeForTypeId(int|string|null $employeeTypeId): ?string
+    {
+        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+        if ($typeId <= 0) {
+            return null;
+        }
+
+        static $cache = [];
+        if (array_key_exists($typeId, $cache)) {
+            return $cache[$typeId];
+        }
+
+        $code = \App\Models\HrmsEmployeeType::query()->whereKey($typeId)->value('code');
+
+        return $cache[$typeId] = (is_string($code) && $code !== '' ? $code : null);
+    }
+
+    public static function isRegularTypeId(int|string|null $employeeTypeId): bool
+    {
+        return self::codeForTypeId($employeeTypeId) === self::CODE_REGULAR;
+    }
+
+    public static function isDeputationTypeId(int|string|null $employeeTypeId): bool
+    {
+        return self::codeForTypeId($employeeTypeId) === self::CODE_DEPUTATION;
+    }
+
+    public static function regularTypeId(): ?int
+    {
+        return self::typeIdForCode(self::CODE_REGULAR);
+    }
+
+    public static function deputationTypeId(): ?int
+    {
+        return self::typeIdForCode(self::CODE_DEPUTATION);
+    }
+
+    /**
+     * If the type is Deputation, return Regular id (settings catalog entry point).
+     */
+    public static function coerceSettingsCatalogTypeId(int|string|null $employeeTypeId): ?int
+    {
+        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+        if ($typeId <= 0) {
+            return null;
+        }
+
+        if (self::isDeputationTypeId($typeId)) {
+            return self::regularTypeId();
+        }
+
+        return $typeId;
+    }
+
+    /**
+     * Hub / breadcrumb label for settings catalogs (hides Deputation as its own type).
+     */
+    public static function settingsCatalogLabelForTypeId(int|string|null $employeeTypeId): ?string
+    {
+        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+        if ($typeId <= 0) {
+            return null;
+        }
+
+        $code = self::codeForTypeId($typeId);
+        if ($code === self::CODE_REGULAR || $code === self::CODE_DEPUTATION) {
+            return self::SETTINGS_REGULAR_DEPUTATION_LABEL;
+        }
+
+        $name = \App\Models\HrmsEmployeeType::query()->whereKey($typeId)->value('name');
+
+        return filled($name) ? (string) $name : null;
+    }
+
+    /**
+     * Employment types for settings hub cards: Deputation omitted; Regular labeled Regular/Deputation.
+     *
+     * @return array<int, string> id => label
+     */
+    public static function settingsCatalogTypeOptions(): array
+    {
+        $options = [];
+        foreach (\App\Models\HrmsEmployeeType::employmentDetailSelectOptions() as $typeId => $typeName) {
+            $code = self::codeForTypeId((int) $typeId);
+            if ($code === self::CODE_DEPUTATION) {
+                continue;
+            }
+            $options[(int) $typeId] = $code === self::CODE_REGULAR
+                ? self::SETTINGS_REGULAR_DEPUTATION_LABEL
+                : (string) $typeName;
+        }
+
+        return $options;
+    }
+
+    /**
      * Resolve whether a designation employment-type id supports Time Scale.
      */
     public static function employeeTypeIdSupportsDesignationTimeScale(int|string|null $employeeTypeId): bool

@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsProject;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Support\HrmsEmployeeTypeCatalog;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -69,8 +70,23 @@ class ListHrmsDesignations extends ListRecords
         $requestedType = request()->query('type')
             ?? request()->query('employeeTypeFilter');
         if (filled($requestedType) && (string) $requestedType !== 'all') {
-            $code = HrmsDesignationResource::resolveEmployeeTypeCode($requestedType);
+            $typeId = HrmsDesignationResource::resolveEmployeeTypeId($requestedType);
+            $typeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($typeId);
+            $code = $typeId !== null
+                ? HrmsDesignationResource::resolveEmployeeTypeCode($typeId)
+                : null;
             $this->employeeTypeFilter = $code ?? 'all';
+        }
+
+        if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
+            HrmsDesignationResource::resolveEmployeeTypeId($requestedType)
+        )) {
+            $this->redirect(
+                HrmsDesignationResource::listUrlForEmployeeType(HrmsEmployeeTypeCatalog::regularTypeId()),
+                navigate: true,
+            );
+
+            return;
         }
 
         // Hub cards are the entry point — unfiltered /list is not a destination.
@@ -360,6 +376,7 @@ class ListHrmsDesignations extends ListRecords
         $name = $designation->name;
 
         $designation->delete();
+        HrmsRegularDeputationMirror::syncDesignationStatus($designation);
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
@@ -391,6 +408,7 @@ class ListHrmsDesignations extends ListRecords
         $name = $designation->name;
         $designation->status = 'active';
         $designation->save();
+        HrmsRegularDeputationMirror::syncDesignationStatus($designation);
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
@@ -408,9 +426,7 @@ class ListHrmsDesignations extends ListRecords
         $typeLabel = null;
         $lockedTypeId = $this->lockedEmployeeTypeId();
         if ($lockedTypeId !== null) {
-            $typeLabel = HrmsEmployeeType::query()
-                ->whereKey($lockedTypeId)
-                ->value('name');
+            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($lockedTypeId);
         }
 
         return [

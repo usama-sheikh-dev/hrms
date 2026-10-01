@@ -8,6 +8,8 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsPayScales\HrmsPayScaleResource;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -44,6 +46,7 @@ class CreateHrmsPayScale extends CreateRecord
             ?? request()->query('employeeTypeFilter')
             ?? request()->query('employeeTypeId');
         $resolvedTypeId = HrmsPayScaleResource::resolveEmployeeTypeId($requestedType);
+        $resolvedTypeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($resolvedTypeId);
         $prefilledTypeId = $resolvedTypeId !== null ? (string) $resolvedTypeId : null;
 
         $this->returnEmployeeTypeId = $prefilledTypeId;
@@ -154,6 +157,9 @@ class CreateHrmsPayScale extends CreateRecord
 
     protected function afterCreate(): void
     {
+        /** @var HrmsPayScale $record */
+        $record = $this->record;
+        HrmsRegularDeputationMirror::syncPayScale($record);
         HrmsPageAlert::success(__('Pay scale created successfully.'));
     }
 
@@ -202,7 +208,7 @@ class CreateHrmsPayScale extends CreateRecord
                 ? (int) $this->data['employeeTypeId']
                 : null);
         $typeLabel = $typeId
-            ? HrmsEmployeeType::query()->whereKey($typeId)->value('name')
+            ? HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId)
             : null;
 
         return [

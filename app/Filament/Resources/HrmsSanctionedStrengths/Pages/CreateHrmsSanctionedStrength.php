@@ -9,6 +9,7 @@ use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResourc
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsSanctionedStrength;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Services\Hrms\HrmsSanctionedStrengthPostSync;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
@@ -47,6 +48,7 @@ class CreateHrmsSanctionedStrength extends CreateRecord
             ?? request()->query('employeeTypeFilter')
             ?? request()->query('employeeTypeId');
         $resolvedTypeId = HrmsSanctionedStrengthResource::resolveEmployeeTypeId($requestedType);
+        $resolvedTypeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($resolvedTypeId);
         $prefilledTypeId = $resolvedTypeId !== null ? (string) $resolvedTypeId : null;
 
         $this->returnEmployeeTypeId = $prefilledTypeId;
@@ -197,6 +199,7 @@ class CreateHrmsSanctionedStrength extends CreateRecord
         /** @var HrmsSanctionedStrength $record */
         $record = $this->record;
         HrmsSanctionedStrengthPostSync::sync($record);
+        HrmsRegularDeputationMirror::syncSanctionedStrength($record);
         HrmsPageAlert::success(__('Sanctioned strength created successfully.'));
     }
 
@@ -245,7 +248,7 @@ class CreateHrmsSanctionedStrength extends CreateRecord
                 ? (int) $this->data['employeeTypeId']
                 : null);
         $typeLabel = $typeId
-            ? HrmsEmployeeType::query()->whereKey($typeId)->value('name')
+            ? HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId)
             : null;
 
         return [

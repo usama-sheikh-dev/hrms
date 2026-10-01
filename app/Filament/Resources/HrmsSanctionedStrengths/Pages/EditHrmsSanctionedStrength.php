@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResourc
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsSanctionedStrength;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Services\Hrms\HrmsSanctionedStrengthPostSync;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
@@ -54,6 +55,7 @@ class EditHrmsSanctionedStrength extends EditRecord
                     $record->status = 'active';
                     $record->save();
                     $this->data['status'] = 'active';
+                    HrmsRegularDeputationMirror::syncSanctionedStrengthStatus($record);
 
                     HrmsSanctionedStrengthResource::flashActivateSuccess($record);
                     $this->redirect($this->getRedirectUrl());
@@ -64,7 +66,10 @@ class EditHrmsSanctionedStrength extends EditRecord
                 ->modalSubmitActionLabel('Inactive')
                 ->successNotification(null)
                 ->after(function (): void {
-                    HrmsSanctionedStrengthResource::flashDeleteSuccess($this->getRecord());
+                    /** @var HrmsSanctionedStrength $record */
+                    $record = $this->getRecord();
+                    HrmsRegularDeputationMirror::syncSanctionedStrengthStatus($record);
+                    HrmsSanctionedStrengthResource::flashDeleteSuccess($record);
                 })
                 ->visible(fn (): bool => static::getResource()::canDelete($this->getRecord()))
                 ->button()
@@ -88,6 +93,10 @@ class EditHrmsSanctionedStrength extends EditRecord
         $requestedType = request()->query('type')
             ?? request()->query('employeeTypeFilter');
         $resolvedTypeId = HrmsSanctionedStrengthResource::resolveEmployeeTypeId($requestedType);
+        $resolvedTypeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($resolvedTypeId)
+            ?? HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId(
+                filled($strength->employeeTypeId) ? (int) $strength->employeeTypeId : null
+            );
         $this->returnEmployeeTypeId = $resolvedTypeId !== null
             ? (string) $resolvedTypeId
             : (filled($strength->employeeTypeId) ? (string) $strength->employeeTypeId : null);
@@ -103,6 +112,10 @@ class EditHrmsSanctionedStrength extends EditRecord
         $this->data['status'] = in_array($strength->status ?? '', ['active', 'inactive'], true)
             ? $strength->status
             : 'active';
+
+        if (HrmsEmployeeTypeCatalog::isDeputationTypeId($strength->employeeTypeId)) {
+            $this->redirect(HrmsSanctionedStrengthResource::getUrl('index'), navigate: true);
+        }
     }
 
     public function updatedDataProjectId(): void
@@ -250,6 +263,7 @@ class EditHrmsSanctionedStrength extends EditRecord
         /** @var HrmsSanctionedStrength $record */
         $record = $this->record;
         HrmsSanctionedStrengthPostSync::sync($record);
+        HrmsRegularDeputationMirror::syncSanctionedStrength($record);
         HrmsPageAlert::success(__('Sanctioned strength updated successfully.'));
     }
 
@@ -301,7 +315,7 @@ class EditHrmsSanctionedStrength extends EditRecord
                 ? (int) $this->record->employeeTypeId
                 : (filled($this->data['employeeTypeId'] ?? null) ? (int) $this->data['employeeTypeId'] : null));
         $typeLabel = $typeId
-            ? HrmsEmployeeType::query()->whereKey($typeId)->value('name')
+            ? HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId)
             : null;
 
         return [

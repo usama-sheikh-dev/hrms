@@ -7,6 +7,7 @@ use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
 use Carbon\Carbon;
@@ -44,6 +45,7 @@ class CreateHrmsDesignation extends CreateRecord
             ?? request()->query('employeeTypeFilter')
             ?? request()->query('employeeTypeId');
         $resolvedTypeId = HrmsDesignationResource::resolveEmployeeTypeId($requestedType);
+        $resolvedTypeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($resolvedTypeId);
         $prefilledTypeId = $resolvedTypeId !== null ? (string) $resolvedTypeId : null;
 
         $this->returnEmployeeTypeId = $prefilledTypeId;
@@ -299,8 +301,6 @@ class CreateHrmsDesignation extends CreateRecord
 
     protected function afterCreate(): void
     {
-        HrmsPageAlert::success(__('Designation created successfully.'));
-
         /** @var HrmsDesignation $record */
         $record = $this->record;
         $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
@@ -308,6 +308,9 @@ class CreateHrmsDesignation extends CreateRecord
         if ($typeId > 0) {
             $record->employeeTypes()->sync([$typeId]);
         }
+
+        HrmsRegularDeputationMirror::syncDesignation($record);
+        HrmsPageAlert::success(__('Designation created successfully.'));
     }
 
     protected function getRedirectUrl(): string
@@ -355,7 +358,7 @@ class CreateHrmsDesignation extends CreateRecord
                 ? (int) $this->data['employeeTypeId']
                 : null);
         $typeLabel = $typeId
-            ? \App\Models\HrmsEmployeeType::query()->whereKey($typeId)->value('name')
+            ? HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId)
             : null;
 
         return [

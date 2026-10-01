@@ -9,6 +9,8 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsPayScales\HrmsPayScaleResource;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Url;
@@ -63,8 +65,23 @@ class ListHrmsPayScales extends ListRecords
         $requestedType = request()->query('type')
             ?? request()->query('employeeTypeFilter');
         if (filled($requestedType) && (string) $requestedType !== 'all') {
-            $code = HrmsPayScaleResource::resolveEmployeeTypeCode($requestedType);
+            $typeId = HrmsPayScaleResource::resolveEmployeeTypeId($requestedType);
+            $typeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($typeId);
+            $code = $typeId !== null
+                ? HrmsPayScaleResource::resolveEmployeeTypeCode($typeId)
+                : null;
             $this->employeeTypeFilter = $code ?? 'all';
+        }
+
+        if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
+            HrmsPayScaleResource::resolveEmployeeTypeId($requestedType)
+        )) {
+            $this->redirect(
+                HrmsPayScaleResource::listUrlForEmployeeType(HrmsEmployeeTypeCatalog::regularTypeId()),
+                navigate: true,
+            );
+
+            return;
         }
 
         if (! $this->isEmployeeTypeLocked()) {
@@ -236,6 +253,7 @@ class ListHrmsPayScales extends ListRecords
         $name = $payScale->name;
 
         $payScale->delete();
+        HrmsRegularDeputationMirror::syncPayScaleStatus($payScale);
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
@@ -267,6 +285,7 @@ class ListHrmsPayScales extends ListRecords
         $name = $payScale->name;
         $payScale->status = 'active';
         $payScale->save();
+        HrmsRegularDeputationMirror::syncPayScaleStatus($payScale);
 
         $this->alertType = 'success';
         $this->alertMessage = filled($name)
@@ -284,9 +303,7 @@ class ListHrmsPayScales extends ListRecords
         $typeLabel = null;
         $lockedTypeId = $this->lockedEmployeeTypeId();
         if ($lockedTypeId !== null) {
-            $typeLabel = HrmsEmployeeType::query()
-                ->whereKey($lockedTypeId)
-                ->value('name');
+            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($lockedTypeId);
         }
 
         return [

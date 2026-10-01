@@ -6,8 +6,8 @@ namespace App\Filament\Resources\HrmsPayScales\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsPayScales\HrmsPayScaleResource;
-use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Filament\Resources\Pages\Page;
 
 class IndexHrmsPayScales extends Page
@@ -44,7 +44,6 @@ class IndexHrmsPayScales extends Page
         $variants = ['analytics', 'attendance', 'late', 'absent', 'checkout', 'leave'];
         $icons = [
             'regular' => 'ti ti-briefcase',
-            'deputation' => 'ti ti-building-community',
             'short_term_expert' => 'ti ti-clock-hour-4',
             'resource_person' => 'ti ti-user-star',
             'contract' => 'ti ti-file-certificate',
@@ -53,9 +52,8 @@ class IndexHrmsPayScales extends Page
         $cards = [];
         $index = 0;
 
-        foreach (HrmsEmployeeType::employmentDetailSelectOptions() as $typeId => $typeName) {
-            $type = HrmsEmployeeType::query()->find((int) $typeId);
-            $code = (string) ($type?->code ?? '');
+        foreach (HrmsEmployeeTypeCatalog::settingsCatalogTypeOptions() as $typeId => $typeName) {
+            $code = (string) (HrmsEmployeeTypeCatalog::codeForTypeId((int) $typeId) ?? '');
             $count = $this->payScaleCountForType((int) $typeId);
 
             $cards[] = [
