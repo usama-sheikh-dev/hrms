@@ -79,6 +79,18 @@ class HrmsPermissionsSeeder extends Seeder
                 'isActive' => 1,
             ],
             [
+                'permissionId' => 8026,
+                'systemId' => $systemId,
+                'permissionName' => 'Sanctioned Strengths',
+                'permissionCode' => 'HRMS_SANCTIONED_STRENGTHS',
+                'resourceType' => 'module',
+                'resourcePath' => '/admin/sanctioned-strengths',
+                'parentPermissionId' => null,
+                'description' => 'Manage sanctioned strength catalog by employment type',
+                'displayOrder' => 5,
+                'isActive' => 1,
+            ],
+            [
                 'permissionId' => 8005,
                 'systemId' => $systemId,
                 'permissionName' => 'Projects',

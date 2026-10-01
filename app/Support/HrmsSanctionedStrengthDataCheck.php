@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\HrmsEmployeeType;
 use App\Models\HrmsSanctionedStrength;
 use App\Models\HrmsSanctionedStrengthFootnote;
 use App\Models\HrmsSanctionedStrengthOfficeQuota;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -41,24 +43,45 @@ final class HrmsSanctionedStrengthDataCheck
     /**
      * Catalog from DB in the shape previously provided by the PHP snapshot.
      *
+     * @param  int|null  $employeeTypeId  When null and $allTypes is false, defaults to Regular (dashboard).
+     * @param  bool  $allTypes  When true, return every employment-type catalog (no type filter).
      * @return array<string, mixed>
      */
-    public static function staticDataset(): array
+    public static function staticDataset(?int $employeeTypeId = null, bool $allTypes = false): array
     {
         if (! Schema::hasTable('hrms_sanctioned_strengths')) {
             return self::emptyDataset();
         }
 
-        $rows = HrmsSanctionedStrength::query()
+        $resolvedTypeId = $employeeTypeId;
+        if (! $allTypes && $resolvedTypeId === null && Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
+            $resolvedTypeId = self::regularEmployeeTypeId();
+        }
+
+        $query = HrmsSanctionedStrength::query()
             ->active()
-            ->with('designation:id,name')
+            ->with([
+                'designation:id,name,payScaleId,payScaleGrade',
+                'designation.payScale:id,name',
+                'employeeType:id,code,name',
+                'project:id,name',
+            ])
             ->orderBy('sortOrder')
-            ->orderBy('id')
-            ->get();
+            ->orderBy('id');
+
+        if (! $allTypes && $resolvedTypeId !== null && Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
+            $query->where('employeeTypeId', $resolvedTypeId);
+        }
+
+        $rows = $query->get();
 
         if ($rows->isEmpty()) {
-            return self::emptyDataset();
+            return self::emptyDataset($allTypes ? null : $resolvedTypeId);
         }
+
+        $primaryTypeCode = (string) ($rows->first()?->employeeType?->code ?? '');
+        $isSingleRegularCadre = ! $allTypes
+            && ($primaryTypeCode === '' || $primaryTypeCode === HrmsEmployeeTypeCatalog::CODE_REGULAR);
 
         $asOf = self::catalogAsOf();
         $dataRows = [];
@@ -68,12 +91,15 @@ final class HrmsSanctionedStrengthDataCheck
         foreach ($rows as $row) {
             $sortOrder = (int) $row->sortOrder;
             $postName = trim((string) ($row->designation?->name ?? ''));
+            $payScaleLabel = $row->designation?->payScaleLabel();
+            $rowTypeCode = (string) ($row->employeeType?->code ?? '');
+            $isRegularRow = $rowTypeCode === '' || $rowTypeCode === HrmsEmployeeTypeCatalog::CODE_REGULAR;
             $payload = [
                 'rowType' => 'data',
                 // Display / sheet order # (formerly DB serial); kept for UI + donor/cadre helpers.
                 'serial' => $sortOrder,
                 'postName' => $postName,
-                'bps' => $row->bpsLabel !== null && $row->bpsLabel !== '' ? (string) $row->bpsLabel : null,
+                'bps' => filled($payScaleLabel) ? (string) $payScaleLabel : null,
                 'sanctioned' => (int) $row->sanctioned,
                 'regular' => 0,
                 'deputation' => 0,
@@ -82,10 +108,18 @@ final class HrmsSanctionedStrengthDataCheck
                 'contingentDpl' => (int) $row->contingentSlots > 0 ? (int) $row->contingentSlots : null,
                 'remarks' => $row->remarks,
                 'actualRegularStrength' => null,
-                'cadreGroup' => self::defaultCadreGroup($sortOrder),
-                'donor' => self::defaultDonor($sortOrder),
+                'cadreGroup' => ($isSingleRegularCadre && $isRegularRow)
+                    ? self::defaultCadreGroup($sortOrder)
+                    : 'support',
+                'donor' => ($isSingleRegularCadre && $isRegularRow)
+                    ? self::defaultDonor($sortOrder)
+                    : 'Unassigned',
                 'sanctionedStrengthId' => (int) $row->id,
                 'designationId' => (int) $row->designationId,
+                'employeeTypeId' => $row->employeeTypeId !== null ? (int) $row->employeeTypeId : null,
+                'employeeTypeCode' => $rowTypeCode !== '' ? $rowTypeCode : null,
+                'projectId' => $row->projectId !== null ? (int) $row->projectId : null,
+                'projectName' => $row->project?->name,
             ];
 
             $dataRows[] = $payload;
@@ -97,28 +131,50 @@ final class HrmsSanctionedStrengthDataCheck
         }
 
         $catalogRows = [];
-        foreach ($dataRows as $payload) {
-            if ($payload['cadreGroup'] === 'management') {
-                $catalogRows[] = $payload;
+        if ($isSingleRegularCadre) {
+            foreach ($dataRows as $payload) {
+                if ($payload['cadreGroup'] === 'management') {
+                    $catalogRows[] = $payload;
+                }
             }
-        }
-        $catalogRows[] = self::totalShell('Total', $management);
-        foreach ($dataRows as $payload) {
-            if ($payload['cadreGroup'] !== 'management') {
-                $catalogRows[] = $payload;
+            $catalogRows[] = self::totalShell('Total', $management);
+            foreach ($dataRows as $payload) {
+                if ($payload['cadreGroup'] !== 'management') {
+                    $catalogRows[] = $payload;
+                }
             }
+            $catalogRows[] = self::totalShell('Total', $support);
+            $catalogRows[] = self::totalShell('Grand Total', array_merge($management, $support), 'grand_total');
+        } else {
+            $catalogRows = $dataRows;
+            $catalogRows[] = self::totalShell('Grand Total', $dataRows, 'grand_total');
         }
-        $catalogRows[] = self::totalShell('Total', $support);
-        $catalogRows[] = self::totalShell('Grand Total', array_merge($management, $support), 'grand_total');
 
         return [
             'title' => 'Approved posts & vacancy summary',
             'source' => 'hrms_sanctioned_strengths',
             'asOf' => $asOf,
+            'employeeTypeId' => $allTypes ? null : $resolvedTypeId,
+            'employeeTypeCode' => $allTypes
+                ? null
+                : ($primaryTypeCode !== '' ? $primaryTypeCode : null),
             'rows' => $catalogRows,
-            'footnotes' => self::footnotes(),
-            'naibQasidByOffice' => self::naibQasidRows(),
+            'footnotes' => $isSingleRegularCadre ? self::footnotes() : [],
+            'naibQasidByOffice' => $isSingleRegularCadre ? self::naibQasidRows() : [],
         ];
+    }
+
+    public static function regularEmployeeTypeId(): ?int
+    {
+        if (! Schema::hasTable('hrms_employee_types')) {
+            return null;
+        }
+
+        $id = HrmsEmployeeType::query()
+            ->where('code', HrmsEmployeeTypeCatalog::CODE_REGULAR)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     /**
@@ -222,11 +278,18 @@ final class HrmsSanctionedStrengthDataCheck
             return null;
         }
 
-        $id = HrmsSanctionedStrength::query()
+        $query = HrmsSanctionedStrength::query()
             ->active()
-            ->where('sortOrder', $sortOrder)
-            ->orderBy('id')
-            ->value('id');
+            ->where('sortOrder', $sortOrder);
+
+        if (Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
+            $regularId = self::regularEmployeeTypeId();
+            if ($regularId !== null) {
+                $query->where('employeeTypeId', $regularId);
+            }
+        }
+
+        $id = $query->orderBy('id')->value('id');
 
         return $id !== null ? (int) $id : null;
     }
@@ -280,12 +343,14 @@ final class HrmsSanctionedStrengthDataCheck
     /**
      * @return array<string, mixed>
      */
-    private static function emptyDataset(): array
+    private static function emptyDataset(?int $employeeTypeId = null): array
     {
         return [
             'title' => 'Approved posts & vacancy summary',
             'source' => 'hrms_sanctioned_strengths',
             'asOf' => self::catalogAsOf(),
+            'employeeTypeId' => $employeeTypeId,
+            'employeeTypeCode' => null,
             'rows' => [],
             'footnotes' => [],
             'naibQasidByOffice' => [],

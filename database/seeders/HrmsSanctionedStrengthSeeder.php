@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\HrmsSanctionedStrength;
 use App\Models\HrmsSanctionedStrengthOfficeQuota;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPayScaleGrades;
 use App\Support\HrmsSanctionedStrengthDataCheck;
 use Illuminate\Database\Seeder;
@@ -30,7 +31,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
 
         $catalog = HrmsSanctionedStrength::query()
             ->active()
-            ->with('designation:id,name')
+            ->with(['designation:id,name', 'employeeType:id,code'])
             ->orderBy('sortOrder')
             ->orderBy('id')
             ->get();
@@ -139,7 +140,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             array_fill(0, $contingent, 'contingent'),
         );
 
-        $prefix = 'SS-'.str_pad((string) max(0, (int) $row->sortOrder), 3, '0', STR_PAD_LEFT).'-';
+        $prefix = $this->postCodePrefix($row);
         $posts = [];
 
         for ($i = 0; $i < $sanctioned; $i++) {
@@ -222,22 +223,13 @@ class HrmsSanctionedStrengthSeeder extends Seeder
 
     private function payScaleGradeForRow(HrmsSanctionedStrength $row): ?string
     {
-        $bps = trim((string) ($row->bpsLabel ?? ''));
-        if ($bps !== '') {
-            if (preg_match('/(\d+)\s*\/\s*(\d+)/', $bps, $m) === 1) {
-                return HrmsPayScaleGrades::normalize('BPS-'.$m[1]);
-            }
-
-            if (preg_match('/(\d+)/', $bps, $m) === 1) {
-                return HrmsPayScaleGrades::normalize('BPS-'.$m[1]);
-            }
-
-            return HrmsPayScaleGrades::normalize($bps);
-        }
-
         $designation = DB::table('hrms_designations')
             ->where('id', (int) $row->designationId)
             ->first(['payScaleGrade', 'payScaleId']);
+
+        if ($designation === null) {
+            return null;
+        }
 
         $grade = trim((string) ($designation->payScaleGrade ?? ''));
         if ($grade !== '') {
@@ -253,5 +245,25 @@ class HrmsSanctionedStrengthSeeder extends Seeder
         }
 
         return null;
+    }
+
+    private function postCodePrefix(HrmsSanctionedStrength $row): string
+    {
+        $sort = str_pad((string) max(0, (int) $row->sortOrder), 3, '0', STR_PAD_LEFT);
+        $code = (string) ($row->employeeType?->code ?? '');
+
+        if ($code === '' || $code === HrmsEmployeeTypeCatalog::CODE_REGULAR) {
+            return 'SS-'.$sort.'-';
+        }
+
+        $abbrev = match ($code) {
+            HrmsEmployeeTypeCatalog::CODE_DEPUTATION => 'DEP',
+            HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => 'STE',
+            HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON => 'RP',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT => 'CON',
+            default => strtoupper(mb_substr(preg_replace('/[^a-z0-9]+/i', '', $code) ?: 'T', 0, 3)),
+        };
+
+        return 'SS-'.$abbrev.'-'.$sort.'-';
     }
 }

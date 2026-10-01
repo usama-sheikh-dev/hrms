@@ -16,11 +16,12 @@ final class HrmsSettingsNav
     {
         return [
             [
-                'key' => 'pay_scales',
-                'label' => 'Pay Scales',
-                'slug' => HrmsRouting::RESOURCE_PAY_SCALES,
-                'permission' => 'HRMS_PAY_SCALES',
-                'icon' => 'pay_scales',
+                'key' => 'quotas',
+                'label' => 'Quotas',
+                'slug' => HrmsRouting::RESOURCE_QUOTAS,
+                'permission' => 'HRMS_QUOTAS',
+                'icon' => 'quotas',
+                'kind' => 'resource',
             ],
             [
                 'key' => 'projects',
@@ -30,6 +31,13 @@ final class HrmsSettingsNav
                 'icon' => 'projects',
             ],
             [
+                'key' => 'pay_scales',
+                'label' => 'Pay Scales',
+                'slug' => HrmsRouting::RESOURCE_PAY_SCALES,
+                'permission' => 'HRMS_PAY_SCALES',
+                'icon' => 'pay_scales',
+            ],
+            [
                 'key' => 'designations',
                 'label' => 'Designations',
                 'slug' => HrmsRouting::RESOURCE_DESIGNATIONS,
@@ -37,19 +45,18 @@ final class HrmsSettingsNav
                 'icon' => 'designations',
             ],
             [
+                'key' => 'sanctioned_strengths',
+                'label' => 'Sanctioned Strengths',
+                'slug' => HrmsRouting::RESOURCE_SANCTIONED_STRENGTHS,
+                'permission' => 'HRMS_SANCTIONED_STRENGTHS',
+                'icon' => 'sanctioned_strength',
+            ],
+            [
                 'key' => 'accommodation_types',
                 'label' => 'Accommodation Types',
                 'slug' => HrmsRouting::RESOURCE_ACCOMMODATION_TYPES,
                 'permission' => 'HRMS_ACCOMMODATION_TYPES',
                 'icon' => 'accommodation_types',
-            ],
-            [
-                'key' => 'quotas',
-                'label' => 'Quotas',
-                'slug' => HrmsRouting::RESOURCE_QUOTAS,
-                'permission' => 'HRMS_QUOTAS',
-                'icon' => 'quotas',
-                'kind' => 'resource',
             ],
             [
                 'key' => 'medical_budget_settings',

@@ -59,16 +59,34 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
         $imported = 0;
 
         DB::transaction(function () use ($snapshot, $now, &$imported): void {
-            $existingSortOrders = HrmsSanctionedStrength::query()
+            $regularTypeId = HrmsEmployeeType::query()
+                ->where('code', HrmsEmployeeTypeCatalog::CODE_REGULAR)
+                ->value('id');
+            $regularTypeId = $regularTypeId ? (int) $regularTypeId : null;
+
+            // Legacy NAVTTC sheet rows belong to the Regular employment type.
+            if ($regularTypeId !== null && Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
+                HrmsSanctionedStrength::query()
+                    ->whereNull('employeeTypeId')
+                    ->update(['employeeTypeId' => $regularTypeId]);
+            }
+
+            $existingQuery = HrmsSanctionedStrength::query();
+            if ($regularTypeId !== null && Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
+                $existingQuery->where('employeeTypeId', $regularTypeId);
+            }
+            $existingSortOrders = $existingQuery
                 ->pluck('sortOrder')
                 ->map(fn ($v): int => (int) $v)
                 ->all();
             $existingSortLookup = array_fill_keys($existingSortOrders, true);
 
-            $naibStrengthId = HrmsSanctionedStrength::query()
-                ->whereHas('designation', fn ($q) => $q->whereRaw('LOWER(TRIM(name)) = ?', ['naib qasid']))
-                ->orderBy('id')
-                ->value('id');
+            $naibQuery = HrmsSanctionedStrength::query()
+                ->whereHas('designation', fn ($q) => $q->whereRaw('LOWER(TRIM(name)) = ?', ['naib qasid']));
+            if ($regularTypeId !== null && Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
+                $naibQuery->where('employeeTypeId', $regularTypeId);
+            }
+            $naibStrengthId = $naibQuery->orderBy('id')->value('id');
             $naibStrengthId = $naibStrengthId ? (int) $naibStrengthId : null;
 
             foreach ($snapshot['rows'] ?? [] as $row) {
@@ -92,12 +110,10 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
                     continue;
                 }
 
-                $bpsLabel = trim((string) ($row['bps'] ?? ''));
                 $designationId = $this->resolveRegularDesignationId($postName);
 
-                $strength = HrmsSanctionedStrength::query()->create([
+                $payload = [
                     'designationId' => $designationId,
-                    'bpsLabel' => $bpsLabel !== '' ? mb_substr($bpsLabel, 0, 20) : null,
                     'sanctioned' => max(0, (int) ($row['sanctioned'] ?? 0)),
                     'contingentSlots' => max(0, (int) ($row['contingentDpl'] ?? 0)),
                     'remarks' => $row['remarks'] ?? null,
@@ -105,7 +121,13 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
                     'status' => 'active',
                     'createdAt' => $now,
                     'updatedAt' => $now,
-                ]);
+                ];
+                if ($regularTypeId !== null && Schema::hasColumn('hrms_sanctioned_strengths', 'employeeTypeId')) {
+                    $payload['employeeTypeId'] = $regularTypeId;
+                    $payload['projectId'] = null;
+                }
+
+                $strength = HrmsSanctionedStrength::query()->create($payload);
 
                 $existingSortLookup[$sortOrder] = true;
                 $imported++;

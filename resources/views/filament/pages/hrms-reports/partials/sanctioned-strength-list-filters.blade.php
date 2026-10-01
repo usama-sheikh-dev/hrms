@@ -1,6 +1,7 @@
 {{-- Sanctioned Strength filters — registration report pattern; fixed rows 4 / 3 / search --}}
 @props([
     'boxTitle',
+    'employeeTypeOptions' => [],
     'officeTypeOptions' => [],
     'regionalOfficeOptions' => [],
     'subOfficeOptions' => [],
@@ -8,6 +9,7 @@
     'bpsOptions' => [],
     'quotaOptions' => [],
     'occupancyOptions' => [],
+    'showQuotaFilter' => true,
     'showRegionalOffice' => false,
     'showSubOffice' => false,
     'showReset' => false,
@@ -19,9 +21,22 @@
 <div class="box-header hrms-ss-report-filters flex flex-col gap-4 items-center w-full">
     <h5 class="box-title mb-0 w-full text-start">{{ $boxTitle }}</h5>
 
-    {{-- Row 1: 4 filters --}}
+    {{-- Row 1: employment type + office filters --}}
     <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
         <div class="hrms-ss-report-filters__dropdowns hrms-ss-report-filters__dropdowns--row4">
+            <div class="hrms-ss-report-filters__dd">
+                <x-reusable-dropdown
+                    :options="$employeeTypeOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="strengthTypeFilter"
+                    placeholder="Select employment type"
+                    searchPlaceholder="Search employment types..."
+                    :reactive="true"
+                    colSpan=""
+                />
+            </div>
+
             <div class="hrms-ss-report-filters__dd">
                 <x-reusable-dropdown
                     :options="$officeTypeOptions"
@@ -62,8 +77,17 @@
                     colSpan=""
                 />
             </div>
+        </div>
+    </div>
 
-            <div class="hrms-ss-report-filters__dd">
+    {{-- Row 2: post / BPS / occupancy (+ quota when enabled) --}}
+    <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
+        <div @class([
+            'hrms-ss-report-filters__dropdowns',
+            'hrms-ss-report-filters__dropdowns--row4' => $showQuotaFilter,
+            'hrms-ss-report-filters__dropdowns--row3' => ! $showQuotaFilter,
+        ])>
+            <div class="hrms-ss-report-filters__dd" wire:key="ss-filter-post-{{ $this->strengthTypeFilter ?: 'all' }}">
                 <x-reusable-dropdown
                     :options="$postOptions"
                     valueField="id"
@@ -75,37 +99,34 @@
                     colSpan=""
                 />
             </div>
-        </div>
-    </div>
 
-    {{-- Row 2: 3 filters --}}
-    <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
-        <div class="hrms-ss-report-filters__dropdowns hrms-ss-report-filters__dropdowns--row3">
-            <div class="hrms-ss-report-filters__dd">
+            <div class="hrms-ss-report-filters__dd" wire:key="ss-filter-payscale-{{ $this->strengthTypeFilter ?: 'all' }}">
                 <x-reusable-dropdown
                     :options="$bpsOptions"
                     valueField="id"
                     displayField="name"
                     wireModel="bpsFilter"
-                    placeholder="All BPS"
-                    searchPlaceholder="Search BPS..."
+                    placeholder="All Pay Scales"
+                    searchPlaceholder="Search pay scales..."
                     :reactive="true"
                     colSpan=""
                 />
             </div>
 
-            <div class="hrms-ss-report-filters__dd">
-                <x-reusable-dropdown
-                    :options="$quotaOptions"
-                    valueField="id"
-                    displayField="name"
-                    wireModel="quotaFilter"
-                    placeholder="All Quotas"
-                    searchPlaceholder="Search quotas..."
-                    :reactive="true"
-                    colSpan=""
-                />
-            </div>
+            @if ($showQuotaFilter)
+                <div class="hrms-ss-report-filters__dd">
+                    <x-reusable-dropdown
+                        :options="$quotaOptions"
+                        valueField="id"
+                        displayField="name"
+                        wireModel="quotaFilter"
+                        placeholder="All Quotas"
+                        searchPlaceholder="Search quotas..."
+                        :reactive="true"
+                        colSpan=""
+                    />
+                </div>
+            @endif
 
             <div class="hrms-ss-report-filters__dd">
                 <x-reusable-dropdown
@@ -131,7 +152,7 @@
                         type="search"
                         wire:model.live.debounce.300ms="searchInput"
                         class="form-control pr-12 w-full"
-                        placeholder="{{ __('Search post, BPS…') }}"
+                        placeholder="{{ __('Search post, pay scale…') }}"
                         style="padding: 0.6rem 0.75rem !important;"
                     >
                 </div>

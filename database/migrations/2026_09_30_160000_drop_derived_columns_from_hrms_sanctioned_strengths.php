@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * Drop derived / redundant catalog columns from hrms_sanctioned_strengths.
  *
  * donor + cadreGroup are computed from serial at runtime.
- * payScaleId is resolved via designation / bpsLabel.
+ * payScaleId is resolved via designation.
  * asOf is the catalog snapshot date (HrmsSanctionedStrengthDataCheck::CATALOG_AS_OF).
  */
 return new class extends Migration

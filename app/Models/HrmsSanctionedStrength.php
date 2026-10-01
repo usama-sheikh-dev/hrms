@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,8 +20,9 @@ class HrmsSanctionedStrength extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
+        'employeeTypeId',
+        'projectId',
         'designationId',
-        'bpsLabel',
         'sanctioned',
         'contingentSlots',
         'remarks',
@@ -31,6 +33,8 @@ class HrmsSanctionedStrength extends Model
     protected function casts(): array
     {
         return [
+            'employeeTypeId' => 'integer',
+            'projectId' => 'integer',
             'designationId' => 'integer',
             'sanctioned' => 'integer',
             'contingentSlots' => 'integer',
@@ -38,6 +42,16 @@ class HrmsSanctionedStrength extends Model
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
+    }
+
+    public function employeeType(): BelongsTo
+    {
+        return $this->belongsTo(HrmsEmployeeType::class, 'employeeTypeId');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(HrmsProject::class, 'projectId');
     }
 
     public function designation(): BelongsTo
@@ -57,8 +71,27 @@ class HrmsSanctionedStrength extends Model
         return $this->hasMany(HrmsPost::class, 'sanctionedStrengthId');
     }
 
-    public function scopeActive($query)
+    public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', 'active');
+    }
+
+    public function scopeForEmployeeType(Builder $query, int $employeeTypeId): Builder
+    {
+        return $query->where('employeeTypeId', $employeeTypeId);
+    }
+
+    /**
+     * Soft-deactivate (settings catalog pattern).
+     */
+    public function delete(): ?bool
+    {
+        if ($this->status === 'inactive') {
+            return null;
+        }
+
+        $this->status = 'inactive';
+
+        return $this->save();
     }
 }

@@ -7,7 +7,7 @@
         'vacant' => 0,
         'fillRate' => 0.0,
     ];
-    $filterWireTarget = 'searchInput,postFilter,bpsFilter,quotaFilter,occupancyFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $filterWireTarget = 'searchInput,strengthTypeFilter,postFilter,bpsFilter,occupancyFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
     $hasActiveFilters = $this->hasActiveListFilters();
     $showRegionalOffice = $this->showRegionalOfficeFilter();
     $showSubOffice = $this->showSubOfficeFilter();
@@ -17,13 +17,10 @@
 
     $cols = [
         ['key' => 'postName', 'label' => __('Name'), 'align' => 'start'],
-        ['key' => 'bps', 'label' => __('BPS'), 'align' => 'center'],
+        ['key' => 'bps', 'label' => __('Pay Scale'), 'align' => 'center'],
         ['key' => 'sanctioned', 'label' => __('Sanctioned'), 'align' => 'center'],
-        ['key' => 'regular', 'label' => __('Regular'), 'align' => 'center'],
-        ['key' => 'deputation', 'label' => __('Deputation'), 'align' => 'center'],
         ['key' => 'filled', 'label' => __('Filled'), 'align' => 'center'],
         ['key' => 'vacant', 'label' => __('Vacant'), 'align' => 'center'],
-        ['key' => 'actualRegularStrength', 'label' => __('Actual Regular'), 'align' => 'center'],
     ];
 @endphp
 
@@ -35,6 +32,7 @@
                     <nav>
                         <ol class="breadcrumb mb-0">
                             <li class="breadcrumb-item"><a href="{{ $dashboardUrl }}">{{ __('Dashboard') }}</a></li>
+                            <li class="breadcrumb-item"><a href="{{ \App\Support\HrmsReportCatalog::indexUrl() }}">{{ __('Reports') }}</a></li>
                             <li class="breadcrumb-item active" aria-current="page">{{ $breadcrumbLabel }}</li>
                         </ol>
                     </nav>
@@ -46,6 +44,7 @@
                     <div class="box">
                         @include('filament.pages.hrms-reports.partials.sanctioned-strength-list-filters', [
                             'boxTitle' => $boxTitle,
+                            'employeeTypeOptions' => $this->employeeTypeOptions(),
                             'officeTypeOptions' => $this->officeTypeOptions(),
                             'regionalOfficeOptions' => $showRegionalOffice ? $this->orgRegionalOfficeOptions() : [],
                             'subOfficeOptions' => $showSubOffice ? $this->orgSubOfficeOptions() : [],
@@ -53,6 +52,7 @@
                             'bpsOptions' => $this->bpsOptions(),
                             'quotaOptions' => $this->quotaOptions(),
                             'occupancyOptions' => $this->occupancyOptions(),
+                            'showQuotaFilter' => false,
                             'showRegionalOffice' => $showRegionalOffice,
                             'showSubOffice' => $showSubOffice,
                             'showReset' => $hasActiveFilters,
@@ -169,8 +169,6 @@
                                                     @endif
                                                 </td>
                                                 <td class="text-center tabular-nums">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
-                                                <td class="text-center tabular-nums">{{ $formatNum($row['regular'] ?? null) }}</td>
-                                                <td class="text-center tabular-nums">{{ $formatNum($row['deputation'] ?? null) }}</td>
                                                 <td class="text-center">
                                                     @if($filledNum !== null)
                                                         <span class="badge bg-success/10 text-success">{{ number_format($filledNum) }}</span>
@@ -185,11 +183,10 @@
                                                         —
                                                     @endif
                                                 </td>
-                                                <td class="text-center tabular-nums">{{ $formatNum($row['actualRegularStrength'] ?? null) }}</td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="8" class="text-center py-4">
+                                                <td colspan="5" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No posts match the selected filters.') }}</p>
                                                 </td>
                                             </tr>

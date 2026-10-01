@@ -8,9 +8,14 @@ use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsReportPage;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
+use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployeeType;
+use App\Models\HrmsPayScale;
+use App\Models\HrmsSanctionedStrength as HrmsSanctionedStrengthCatalog;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
 use App\Support\Hrms;
 use App\Support\HrmsEmployeeReportFilterCatalog;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsRouting;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -18,6 +23,7 @@ use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HrmsSanctionedStrength extends Page
@@ -41,6 +47,10 @@ class HrmsSanctionedStrength extends Page
     public string $postFilter = '';
 
     public string $bpsFilter = '';
+
+    /** Catalog employment-type code; empty until the user selects a type. */
+    #[Url(as: 'type', except: '')]
+    public string $strengthTypeFilter = '';
 
     /** all | regular | deputation */
     public string $quotaFilter = 'all';
@@ -73,9 +83,45 @@ class HrmsSanctionedStrength extends Page
 
     public function mount(): void
     {
+        $this->tableRecordsPerPage = 10;
+
         if ($this->occupancyFilter === 'partial') {
             $this->occupancyFilter = 'all';
         }
+
+        if ($this->strengthTypeFilter !== '' && $this->strengthTypeFilter !== 'all') {
+            $exists = HrmsEmployeeType::query()
+                ->where('code', $this->strengthTypeFilter)
+                ->exists();
+            if (! $exists) {
+                $this->strengthTypeFilter = '';
+            }
+        } else {
+            $this->strengthTypeFilter = '';
+        }
+    }
+
+    public function resolvedEmployeeTypeId(): ?int
+    {
+        if ($this->strengthTypeFilter === '') {
+            return null;
+        }
+
+        $id = HrmsEmployeeType::query()
+            ->where('code', $this->strengthTypeFilter)
+            ->value('id');
+
+        return filled($id) ? (int) $id : null;
+    }
+
+    public function hasSelectedStrengthType(): bool
+    {
+        return $this->resolvedEmployeeTypeId() !== null;
+    }
+
+    public function isRegularCadreView(): bool
+    {
+        return $this->strengthTypeFilter === HrmsEmployeeTypeCatalog::CODE_REGULAR;
     }
 
     /**
@@ -88,6 +134,14 @@ class HrmsSanctionedStrength extends Page
             'boxTitle' => __('Sanctioned Strength'),
             'dashboardUrl' => Dashboard::getUrl(),
         ];
+    }
+
+    public function updatedStrengthTypeFilter(): void
+    {
+        $this->postFilter = '';
+        $this->bpsFilter = '';
+        $this->quotaFilter = 'all';
+        $this->page = 1;
     }
 
     public function updatedSearchInput(): void
@@ -144,6 +198,7 @@ class HrmsSanctionedStrength extends Page
         $this->searchInput = '';
         $this->postFilter = '';
         $this->bpsFilter = '';
+        $this->strengthTypeFilter = '';
         $this->quotaFilter = 'all';
         $this->occupancyFilter = 'all';
         $this->officeTypeFilter = '';
@@ -160,6 +215,7 @@ class HrmsSanctionedStrength extends Page
         return trim($this->searchInput) !== ''
             || trim($this->postFilter) !== ''
             || trim($this->bpsFilter) !== ''
+            || $this->strengthTypeFilter !== ''
             || ($this->quotaFilter !== '' && $this->quotaFilter !== 'all')
             || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
             || trim($this->officeTypeFilter) !== ''
@@ -179,11 +235,17 @@ class HrmsSanctionedStrength extends Page
      */
     public function getDetailDatasetProperty(): array
     {
+        $allTypes = ! $this->hasSelectedStrengthType();
+
         return HrmsSanctionedStrengthService::detailDataset([
+            'employeeTypeId' => $this->resolvedEmployeeTypeId(),
+            'allTypes' => $allTypes,
             'search' => $this->searchInput,
             'postName' => $this->postFilter !== '' ? $this->postFilter : null,
             'bps' => $this->bpsFilter !== '' ? $this->bpsFilter : null,
-            'quota' => in_array($this->quotaFilter, ['regular', 'deputation'], true) ? $this->quotaFilter : null,
+            'quota' => $this->isRegularCadreView() && in_array($this->quotaFilter, ['regular', 'deputation'], true)
+                ? $this->quotaFilter
+                : null,
             'occupancy' => in_array($this->occupancyFilter, ['filled', 'vacant'], true)
                 ? $this->occupancyFilter
                 : null,
@@ -204,8 +266,55 @@ class HrmsSanctionedStrength extends Page
     public function postOptions(): array
     {
         $options = [['id' => '', 'name' => __('All posts')]];
-        foreach (HrmsSanctionedStrengthService::filterFacetOptions()['posts'] as $option) {
-            $options[] = $option;
+        $typeId = $this->resolvedEmployeeTypeId();
+
+        $names = [];
+        $catalogQuery = HrmsSanctionedStrengthCatalog::query()
+            ->active()
+            ->with('designation:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
+
+        if ($typeId !== null) {
+            $catalogQuery->where('employeeTypeId', $typeId);
+        }
+
+        foreach ($catalogQuery->get() as $row) {
+            $name = trim((string) ($row->designation?->name ?? ''));
+            if ($name !== '') {
+                $names[$name] = $name;
+            }
+        }
+
+        // If catalog has no posts for this scope, fall back to designations for the type.
+        if ($names === [] && $typeId !== null) {
+            foreach (HrmsDesignation::selectOptionsForEmployeeType($typeId) as $name) {
+                $name = trim((string) $name);
+                if ($name !== '') {
+                    $names[$name] = $name;
+                }
+            }
+        }
+
+        if ($names === [] && $typeId === null) {
+            foreach (
+                HrmsDesignation::query()
+                    ->active()
+                    ->withNonEmptyName()
+                    ->orderBy('name')
+                    ->pluck('name') as $name
+            ) {
+                $name = trim((string) $name);
+                if ($name !== '') {
+                    $names[$name] = $name;
+                }
+            }
+        }
+
+        uksort($names, static fn (string $a, string $b): int => strnatcasecmp($a, $b));
+
+        foreach ($names as $name) {
+            $options[] = ['id' => $name, 'name' => $name];
         }
 
         return $options;
@@ -216,9 +325,95 @@ class HrmsSanctionedStrength extends Page
      */
     public function bpsOptions(): array
     {
-        $options = [['id' => '', 'name' => __('All BPS')]];
-        foreach (HrmsSanctionedStrengthService::filterFacetOptions()['bps'] as $option) {
-            $options[] = $option;
+        $options = [['id' => '', 'name' => __('All Pay Scales')]];
+        $typeId = $this->resolvedEmployeeTypeId();
+
+        $scales = [];
+        $catalogQuery = HrmsSanctionedStrengthCatalog::query()
+            ->active()
+            ->with([
+                'designation:id,name,payScaleId,payScaleGrade',
+                'designation.payScale:id,name',
+            ])
+            ->orderBy('sortOrder')
+            ->orderBy('id');
+
+        if ($typeId !== null) {
+            $catalogQuery->where('employeeTypeId', $typeId);
+        }
+
+        foreach ($catalogQuery->get() as $row) {
+            $label = $row->designation?->payScaleLabel();
+            if (filled($label)) {
+                $scales[(string) $label] = (string) $label;
+            }
+        }
+
+        // If catalog has no pay scales for this scope, fall back to type pay-scale master / designations.
+        if ($scales === [] && $typeId !== null) {
+            foreach (HrmsPayScale::selectOptionsForEmployeeType($typeId) as $name) {
+                $name = trim((string) $name);
+                if ($name !== '') {
+                    $scales[$name] = $name;
+                }
+            }
+
+            foreach (
+                HrmsDesignation::query()
+                    ->active()
+                    ->with(['payScale:id,name'])
+                    ->whereHas(
+                        'employeeTypes',
+                        fn ($q) => $q->where('hrms_employee_types.id', $typeId),
+                    )
+                    ->get(['id', 'payScaleId', 'payScaleGrade']) as $designation
+            ) {
+                $label = $designation->payScaleLabel();
+                if (filled($label)) {
+                    $scales[(string) $label] = (string) $label;
+                }
+            }
+        }
+
+        if ($scales === [] && $typeId === null) {
+            foreach (
+                HrmsPayScale::query()
+                    ->active()
+                    ->orderBy('sortOrder')
+                    ->orderBy('name')
+                    ->pluck('name') as $name
+            ) {
+                $name = trim((string) $name);
+                if ($name !== '') {
+                    $scales[$name] = $name;
+                }
+            }
+        }
+
+        uksort($scales, static fn (string $a, string $b): int => strnatcasecmp($a, $b));
+
+        foreach ($scales as $label) {
+            $options[] = ['id' => $label, 'name' => $label];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function employeeTypeOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('Select employment type')]];
+        foreach (HrmsEmployeeType::employmentDetailSelectOptions() as $typeId => $typeName) {
+            $code = HrmsEmployeeType::query()->whereKey((int) $typeId)->value('code');
+            if (! filled($code)) {
+                continue;
+            }
+            $options[] = [
+                'id' => (string) $code,
+                'name' => (string) $typeName,
+            ];
         }
 
         return $options;
@@ -345,13 +540,10 @@ class HrmsSanctionedStrength extends Page
     {
         $headers = [
             __('Name'),
-            __('BPS'),
+            __('Pay Scale'),
             __('Sanctioned'),
-            __('Regular'),
-            __('Deputation'),
             __('Filled'),
             __('Vacant'),
-            __('Actual Regular'),
         ];
 
         $rows = [];
@@ -360,11 +552,8 @@ class HrmsSanctionedStrength extends Page
                 (string) ($row['postName'] ?? ''),
                 (string) ($row['bps'] ?? ''),
                 $row['sanctioned'] ?? '',
-                $row['regular'] ?? '',
-                $row['deputation'] ?? '',
                 $row['filled'] ?? '',
                 $row['vacant'] ?? '',
-                $row['actualRegularStrength'] ?? '',
             ];
         }
 

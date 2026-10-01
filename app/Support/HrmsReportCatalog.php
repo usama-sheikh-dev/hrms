@@ -6,6 +6,8 @@ namespace App\Support;
 
 final class HrmsReportCatalog
 {
+    public const SLUG_SANCTIONED_STRENGTH = 'sanctioned-strength';
+
     public const SLUG_ATTENDANCE = 'reports/attendance';
 
     public const SLUG_EMPLOYEE_ANALYTICS = 'reports/employee-analytics';
@@ -21,6 +23,14 @@ final class HrmsReportCatalog
     public static function cards(): array
     {
         return [
+            [
+                'slug' => self::SLUG_SANCTIONED_STRENGTH,
+                'title' => 'Sanctioned Strength',
+                'description' => 'View sanctioned vs filled posts by employment type, office, post, and pay scale; export the filtered list.',
+                'icon' => 'ti ti-building-community',
+                'variant' => 'sanctioned',
+                'pageClass' => \App\Filament\Pages\HrmsSanctionedStrength::class,
+            ],
             [
                 'slug' => self::SLUG_EMPLOYEE_ANALYTICS,
                 'title' => 'Employee Reports',
