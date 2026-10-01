@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * One-time import of the Master Data snapshot into hrms_sanctioned_strengths*.
- * Runtime code reads only from these tables after this seeder runs.
+ * Import Master Data snapshot into hrms_sanctioned_strengths*.
+ * Inserts only missing cadre / office-quota / footnote rows (by sortOrder / label / body).
  */
 class HrmsSanctionedStrengthCatalogSeeder extends Seeder
 {
@@ -30,36 +30,65 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
             return;
         }
 
-        if (HrmsSanctionedStrength::query()->exists()) {
-            $this->refreshOfficeQuotaPlacements();
-            $this->command?->info('HrmsSanctionedStrengthCatalogSeeder: catalog already present — refreshed office placements.');
+        $imported = $this->importMissingCatalogRows();
+        $this->refreshOfficeQuotaPlacements();
 
-            return;
+        if ($imported > 0) {
+            $this->command?->info("HrmsSanctionedStrengthCatalogSeeder: added {$imported} missing cadre row(s).");
+        } else {
+            $this->command?->info('HrmsSanctionedStrengthCatalogSeeder: catalog rows already present — refreshed office placements.');
         }
+    }
 
+    /**
+     * Insert snapshot rows that are not already present.
+     * Cadre match key: sortOrder (sheet serial).
+     */
+    private function importMissingCatalogRows(): int
+    {
         $path = database_path('seeders/data/navttc_sanctioned_strength_data_check.php');
         if (! is_file($path)) {
             $this->command?->warn('HrmsSanctionedStrengthCatalogSeeder: snapshot file missing.');
 
-            return;
+            return 0;
         }
 
         /** @var array<string, mixed> $snapshot */
         $snapshot = require $path;
         $now = now();
+        $imported = 0;
 
-        DB::transaction(function () use ($snapshot, $now): void {
-            $naibStrengthId = null;
+        DB::transaction(function () use ($snapshot, $now, &$imported): void {
+            $existingSortOrders = HrmsSanctionedStrength::query()
+                ->pluck('sortOrder')
+                ->map(fn ($v): int => (int) $v)
+                ->all();
+            $existingSortLookup = array_fill_keys($existingSortOrders, true);
+
+            $naibStrengthId = HrmsSanctionedStrength::query()
+                ->whereHas('designation', fn ($q) => $q->whereRaw('LOWER(TRIM(name)) = ?', ['naib qasid']))
+                ->orderBy('id')
+                ->value('id');
+            $naibStrengthId = $naibStrengthId ? (int) $naibStrengthId : null;
 
             foreach ($snapshot['rows'] ?? [] as $row) {
                 if (($row['rowType'] ?? '') !== 'data') {
                     continue;
                 }
 
-                // Snapshot "serial" is sheet order only — stored as sortOrder (no serial column).
                 $sortOrder = (int) ($row['serial'] ?? 0);
                 $postName = trim((string) ($row['postName'] ?? ''));
                 if ($sortOrder <= 0 || $postName === '') {
+                    continue;
+                }
+
+                if (isset($existingSortLookup[$sortOrder])) {
+                    if ($naibStrengthId === null && mb_strtolower($postName) === 'naib qasid') {
+                        $naibStrengthId = (int) HrmsSanctionedStrength::query()
+                            ->where('sortOrder', $sortOrder)
+                            ->value('id');
+                    }
+
                     continue;
                 }
 
@@ -78,16 +107,33 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
                     'updatedAt' => $now,
                 ]);
 
+                $existingSortLookup[$sortOrder] = true;
+                $imported++;
+
                 if (mb_strtolower($postName) === 'naib qasid') {
                     $naibStrengthId = (int) $strength->getKey();
                 }
             }
 
-            if ($naibStrengthId !== null) {
-                $sort = 0;
+            if ($naibStrengthId !== null && Schema::hasTable('hrms_sanctioned_strength_office_quotas')) {
+                $existingLabels = HrmsSanctionedStrengthOfficeQuota::query()
+                    ->where('sanctionedStrengthId', $naibStrengthId)
+                    ->pluck('officeLabel')
+                    ->map(fn ($v): string => mb_strtolower(trim((string) $v)))
+                    ->all();
+                $labelLookup = array_fill_keys($existingLabels, true);
+                $sort = (int) HrmsSanctionedStrengthOfficeQuota::query()
+                    ->where('sanctionedStrengthId', $naibStrengthId)
+                    ->max('sortOrder');
+
                 foreach ($snapshot['naibQasidByOffice'] ?? [] as $officeRow) {
                     $office = trim((string) ($officeRow['office'] ?? ''));
                     if ($office === '' || $office === 'Total') {
+                        continue;
+                    }
+
+                    $labelKey = mb_strtolower($office);
+                    if (isset($labelLookup[$labelKey])) {
                         continue;
                     }
 
@@ -106,18 +152,29 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
                         'createdAt' => $now,
                         'updatedAt' => $now,
                     ]);
+                    $labelLookup[$labelKey] = true;
                 }
             }
 
-            if (Schema::hasTable('hrms_sanctioned_strength_footnotes')
-                && ! HrmsSanctionedStrengthFootnote::query()->exists()
-            ) {
-                $fnSort = 0;
+            if (Schema::hasTable('hrms_sanctioned_strength_footnotes')) {
+                $existingFootnotes = HrmsSanctionedStrengthFootnote::query()
+                    ->pluck('body')
+                    ->map(fn ($v): string => mb_strtolower(trim((string) $v)))
+                    ->all();
+                $footnoteLookup = array_fill_keys($existingFootnotes, true);
+                $fnSort = (int) HrmsSanctionedStrengthFootnote::query()->max('sortOrder');
+
                 foreach ($snapshot['footnotes'] ?? [] as $body) {
                     $text = trim((string) $body);
                     if ($text === '') {
                         continue;
                     }
+
+                    $key = mb_strtolower($text);
+                    if (isset($footnoteLookup[$key])) {
+                        continue;
+                    }
+
                     $fnSort++;
                     HrmsSanctionedStrengthFootnote::query()->create([
                         'body' => $text,
@@ -126,16 +183,16 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
                         'createdAt' => $now,
                         'updatedAt' => $now,
                     ]);
+                    $footnoteLookup[$key] = true;
                 }
             }
         });
 
-        $count = HrmsSanctionedStrength::query()->count();
-        $this->command?->info("HrmsSanctionedStrengthCatalogSeeder: imported {$count} cadre rows.");
+        return $imported;
     }
 
     /**
-     * Re-resolve organogram FKs on office quotas (and linked SS-NQ posts) when catalog already exists.
+     * Re-resolve organogram FKs on office quotas (and linked SS-NQ posts).
      */
     private function refreshOfficeQuotaPlacements(): void
     {
@@ -270,8 +327,6 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
             }
         }
 
-        // Workbook labels like "RO, Lahore" when named ROs are not seeded yet:
-        // still attach Regional Office type (and first RO row if any) instead of HQ.
         if (preg_match('/\bro\b/', $label) === 1 || str_starts_with($label, 'ro')) {
             $fallbackRoId = DB::table('hrms_org_regional_offices')->orderBy('id')->value('id');
 

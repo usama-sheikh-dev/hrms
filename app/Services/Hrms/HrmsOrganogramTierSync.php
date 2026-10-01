@@ -227,6 +227,23 @@ final class HrmsOrganogramTierSync
         });
     }
 
+    /**
+     * Upsert missing organogram tier nodes from the seed tree without wiping existing tiers.
+     *
+     * @param  array<string, mixed>  $tree
+     * @return int Number of newly created tier rows
+     */
+    public function seedMissingFromTree(array $tree): int
+    {
+        $created = 0;
+
+        DB::transaction(function () use ($tree, &$created): void {
+            $this->seedNode($tree, null, null, 0, $created);
+        });
+
+        return $created;
+    }
+
     public function rebuildUnifiedOrgUnits(): void
     {
         DB::transaction(function (): void {
@@ -375,7 +392,7 @@ final class HrmsOrganogramTierSync
     /**
      * @param  array<string, mixed>  $node
      */
-    private function seedNode(array $node, ?int $parentTierId, ?string $parentScope, int $sort = 0): void
+    private function seedNode(array $node, ?int $parentTierId, ?string $parentScope, int $sort = 0, ?int &$createdCount = null): void
     {
         $level = (string) ($node['level'] ?? '');
         $officeScope = $node['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
@@ -389,57 +406,65 @@ final class HrmsOrganogramTierSync
             'status' => 'active',
         ];
 
-        match ($level) {
-            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->create([
-                'name' => $node['name'],
-                'sortOrder' => $sort,
-                'isFixed' => HrmsOrganogram::isFixedLevel($level),
-                'status' => 'active',
-            ]),
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->create([
-                'name' => $node['name'],
-                'sortOrder' => $sort,
-                'isFixed' => false,
-                'status' => 'active',
-            ]),
-            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->create([
-                'regionalOfficeId' => $parentTierId,
-                'name' => $node['name'],
-                'sortOrder' => $sort,
-                'isFixed' => false,
-                'status' => 'active',
-            ]),
-            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
-                'name' => $node['name'],
-                'sortOrder' => $sort,
-                'isFixed' => HrmsOrganogram::isFixedLevel($level),
-                'status' => 'active',
-                ...$this->wingParentPayload($officeScope, $parentTierId),
-                'officeScope' => $officeScope,
-            ])),
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
-                ...$payload,
-                'wingId' => $parentTierId,
-                'officeScope' => $officeScope,
-            ])),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
-                ...$payload,
-                'sectionId' => $parentTierId,
-                'officeScope' => $officeScope,
-            ])),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
-                ...$payload,
-                'section1Id' => $parentTierId,
-                'officeScope' => $officeScope,
-            ])),
-            default => null,
-        };
+        $existingId = $this->tierIdForNode($level, (string) ($node['id'] ?? ''), (string) ($node['name'] ?? ''), $parentTierId);
+
+        if ($existingId === null) {
+            match ($level) {
+                HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->create([
+                    'name' => $node['name'],
+                    'sortOrder' => $sort,
+                    'isFixed' => HrmsOrganogram::isFixedLevel($level),
+                    'status' => 'active',
+                ]),
+                HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->create([
+                    'name' => $node['name'],
+                    'sortOrder' => $sort,
+                    'isFixed' => false,
+                    'status' => 'active',
+                ]),
+                HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->create([
+                    'regionalOfficeId' => $parentTierId,
+                    'name' => $node['name'],
+                    'sortOrder' => $sort,
+                    'isFixed' => false,
+                    'status' => 'active',
+                ]),
+                HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
+                    'name' => $node['name'],
+                    'sortOrder' => $sort,
+                    'isFixed' => HrmsOrganogram::isFixedLevel($level),
+                    'status' => 'active',
+                    ...$this->wingParentPayload($officeScope, $parentTierId),
+                    'officeScope' => $officeScope,
+                ])),
+                HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
+                    ...$payload,
+                    'wingId' => $parentTierId,
+                    'officeScope' => $officeScope,
+                ])),
+                HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
+                    ...$payload,
+                    'sectionId' => $parentTierId,
+                    'officeScope' => $officeScope,
+                ])),
+                HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
+                    ...$payload,
+                    'section1Id' => $parentTierId,
+                    'officeScope' => $officeScope,
+                ])),
+                default => null,
+            };
+
+            if ($createdCount !== null && $level !== '') {
+                $createdCount++;
+            }
+        }
 
         $tierId = $this->tierIdForNode($level, (string) ($node['id'] ?? ''), (string) ($node['name'] ?? ''), $parentTierId);
 
         foreach ($node['children'] ?? [] as $i => $child) {
             $childScope = $child['officeScope'] ?? ($level === HrmsOrganogram::LEVEL_WING ? $officeScope : $parentScope);
-            $this->seedNode($child, $tierId ? (int) $tierId : null, is_string($childScope) ? $childScope : null, $i);
+            $this->seedNode($child, $tierId ? (int) $tierId : null, is_string($childScope) ? $childScope : null, $i, $createdCount);
         }
     }
 

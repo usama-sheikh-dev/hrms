@@ -25,14 +25,8 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             return;
         }
 
-        // Ensure catalog exists before creating posts.
+        // Ensure catalog exists (adds only missing cadre rows) before creating posts.
         $this->call(HrmsSanctionedStrengthCatalogSeeder::class);
-
-        if (DB::table('hrms_posts')->where('postCode', 'like', 'SS-%')->exists()) {
-            $this->command?->info('HrmsSanctionedStrengthSeeder: sanctioned posts already present — skipped.');
-
-            return;
-        }
 
         $catalog = HrmsSanctionedStrength::query()
             ->active()
@@ -47,19 +41,45 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             return;
         }
 
+        $existingCodes = DB::table('hrms_posts')
+            ->where('postCode', 'like', 'SS-%')
+            ->pluck('postCode')
+            ->mapWithKeys(fn ($code): array => [(string) $code => true])
+            ->all();
+
         $now = now();
         $asOf = HrmsSanctionedStrengthDataCheck::catalogAsOf();
         $batch = [];
+        $inserted = 0;
+        $skipped = 0;
         $hasSsFk = Schema::hasColumn('hrms_posts', 'sanctionedStrengthId');
+
+        $flush = function () use (&$batch, &$inserted): void {
+            if ($batch === []) {
+                return;
+            }
+            DB::table('hrms_posts')->insert($batch);
+            $inserted += count($batch);
+            $batch = [];
+        };
 
         foreach ($catalog as $row) {
             $payScaleGrade = $this->payScaleGradeForRow($row);
 
             foreach ($this->buildPostRows($row, $payScaleGrade, $asOf, $now, $hasSsFk) as $postRow) {
+                $code = (string) ($postRow['postCode'] ?? '');
+                if ($code !== '' && isset($existingCodes[$code])) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if ($code !== '') {
+                    $existingCodes[$code] = true;
+                }
                 $batch[] = $postRow;
                 if (count($batch) >= 100) {
-                    DB::table('hrms_posts')->insert($batch);
-                    $batch = [];
+                    $flush();
                 }
             }
         }
@@ -74,20 +94,30 @@ class HrmsSanctionedStrengthSeeder extends Seeder
                 ->get();
 
             foreach ($this->buildNaibQasidOfficeRows($naib, $quotas, $asOf, $now, $hasSsFk) as $postRow) {
+                $code = (string) ($postRow['postCode'] ?? '');
+                if ($code !== '' && isset($existingCodes[$code])) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if ($code !== '') {
+                    $existingCodes[$code] = true;
+                }
                 $batch[] = $postRow;
                 if (count($batch) >= 100) {
-                    DB::table('hrms_posts')->insert($batch);
-                    $batch = [];
+                    $flush();
                 }
             }
         }
 
-        if ($batch !== []) {
-            DB::table('hrms_posts')->insert($batch);
-        }
+        $flush();
 
-        $count = DB::table('hrms_posts')->where('postCode', 'like', 'SS-%')->count();
-        $this->command?->info('HrmsSanctionedStrengthSeeder: populated '.$count.' sanctioned posts.');
+        $this->command?->info(sprintf(
+            'HrmsSanctionedStrengthSeeder: inserted %d sanctioned post(s), skipped %d existing.',
+            $inserted,
+            $skipped,
+        ));
     }
 
     /**
