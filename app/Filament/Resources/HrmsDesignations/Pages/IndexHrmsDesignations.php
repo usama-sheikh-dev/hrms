@@ -47,8 +47,7 @@ class IndexHrmsDesignations extends Page
             'deputation' => 'ti ti-building-community',
             'short_term_expert' => 'ti ti-clock-hour-4',
             'resource_person' => 'ti ti-user-star',
-            'contract_psdp' => 'ti ti-file-certificate',
-            'contract_spps' => 'ti ti-file-text',
+            'contract' => 'ti ti-file-certificate',
         ];
 
         $cards = [];

@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsDesignations\Pages\ViewHrmsDesignation;
 use App\Filament\Resources\HrmsDesignations\Schemas\HrmsDesignationForm;
 use App\Filament\Resources\HrmsDesignations\Tables\HrmsDesignationsTable;
 use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployeeType;
 use App\Support\Hrms;
 use App\Support\HrmsPageAlert;
 use BackedEnum;
@@ -63,17 +64,18 @@ class HrmsDesignationResource extends Resource
 
     /**
      * List URL scoped to an employment-type hub card (Regular, Deputation, …).
+     * Uses a stable type code in the query string (?type=contract).
      * Without a type, returns the designations hub (not the bare /list page).
      */
-    public static function listUrlForEmployeeType(int|string|null $employeeTypeId = null): string
+    public static function listUrlForEmployeeType(int|string|null $employeeTypeIdOrCode = null): string
     {
-        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+        $code = static::resolveEmployeeTypeCode($employeeTypeIdOrCode);
 
-        if ($typeId <= 0) {
+        if (! filled($code)) {
             return static::getUrl('index');
         }
 
-        return static::getUrl('list').'?employeeTypeFilter='.(string) $typeId;
+        return static::getUrl('list').'?type='.rawurlencode($code);
     }
 
     /**
@@ -98,16 +100,68 @@ class HrmsDesignationResource extends Resource
         return filled($pivotId) ? (int) $pivotId : null;
     }
 
-    public static function createUrlForEmployeeType(int|string|null $employeeTypeId = null): string
+    /**
+     * Accept a numeric type id or a stable code (e.g. contract) and return the code.
+     */
+    public static function resolveEmployeeTypeCode(int|string|null $employeeTypeIdOrCode): ?string
+    {
+        if (! filled($employeeTypeIdOrCode) || (string) $employeeTypeIdOrCode === 'all') {
+            return null;
+        }
+
+        $value = trim((string) $employeeTypeIdOrCode);
+
+        if (ctype_digit($value)) {
+            $code = HrmsEmployeeType::query()->whereKey((int) $value)->value('code');
+
+            return filled($code) ? (string) $code : null;
+        }
+
+        $exists = HrmsEmployeeType::query()->where('code', $value)->exists();
+
+        return $exists ? $value : null;
+    }
+
+    /**
+     * Accept a numeric type id or a stable code and return the type id.
+     */
+    public static function resolveEmployeeTypeId(int|string|null $employeeTypeIdOrCode): ?int
+    {
+        if (! filled($employeeTypeIdOrCode) || (string) $employeeTypeIdOrCode === 'all') {
+            return null;
+        }
+
+        $value = trim((string) $employeeTypeIdOrCode);
+
+        if (ctype_digit($value)) {
+            $id = (int) $value;
+
+            return HrmsEmployeeType::query()->whereKey($id)->exists() ? $id : null;
+        }
+
+        $id = HrmsEmployeeType::query()->where('code', $value)->value('id');
+
+        return filled($id) ? (int) $id : null;
+    }
+
+    public static function createUrlForEmployeeType(int|string|null $employeeTypeIdOrCode = null): string
     {
         $createUrl = static::getUrl('create');
-        $typeId = filled($employeeTypeId) ? (int) $employeeTypeId : 0;
+        $code = static::resolveEmployeeTypeCode($employeeTypeIdOrCode);
 
-        if ($typeId <= 0) {
+        if (! filled($code)) {
             return $createUrl;
         }
 
-        return $createUrl.'?employeeTypeFilter='.(string) $typeId;
+        return $createUrl.'?type='.rawurlencode($code);
+    }
+
+    /** Query string to keep employment-type context on view/edit links. */
+    public static function typeQueryString(int|string|null $employeeTypeIdOrCode = null): string
+    {
+        $code = static::resolveEmployeeTypeCode($employeeTypeIdOrCode);
+
+        return filled($code) ? '?type='.rawurlencode($code) : '';
     }
 
     public static function canViewAny(): bool

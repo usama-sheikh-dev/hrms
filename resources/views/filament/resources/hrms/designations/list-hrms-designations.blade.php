@@ -8,6 +8,7 @@
     $hasActiveFilters = filled($this->listSearch)
         || filled($this->sortColumn)
         || ($this->statusFilter ?? 'all') !== 'all'
+        || ($this->projectFilter ?? 'all') !== 'all'
         || ((! $this->isEmployeeTypeLocked()) && ($this->employeeTypeFilter ?? 'all') !== 'all');
 
     $statusOptions = [
@@ -16,9 +17,11 @@
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
     $employeeTypeOptions = $this->employeeTypeFilterOptions();
+    $projectFilterOptions = $this->isContractEmployeeTypeLocked() ? $this->projectFilterOptions() : [];
+    $showProjectColumn = $this->isContractEmployeeTypeLocked();
     $showTimeScaleColumn = ! $this->isEmployeeTypeLocked()
-        || HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale($this->employeeTypeFilter);
-    $emptyColspan = $showTimeScaleColumn ? 5 : 4;
+        || HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale($this->lockedEmployeeTypeId());
+    $emptyColspan = ($showTimeScaleColumn ? 5 : 4) + ($showProjectColumn ? 1 : 0);
 @endphp
 
 <div>
@@ -70,6 +73,21 @@
                                             :initialValue="$this->employeeTypeFilter"
                                             placeholder="All employment types"
                                             searchPlaceholder="Search employment type..."
+                                            :reactive="true"
+                                            colSpan=""
+                                        />
+                                    </div>
+                                @endif
+                                @if ($this->isContractEmployeeTypeLocked())
+                                    <div class="w-[260px] min-w-[220px] max-w-[300px] relative">
+                                        <x-reusable-dropdown
+                                            :options="$projectFilterOptions"
+                                            valueField="id"
+                                            displayField="name"
+                                            wireModel="projectFilter"
+                                            :initialValue="$this->projectFilter"
+                                            placeholder="All projects"
+                                            searchPlaceholder="Search project..."
                                             :reactive="true"
                                             colSpan=""
                                         />
@@ -127,6 +145,9 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            @if ($showProjectColumn)
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Project') }}</th>
+                                            @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Pay Scale Grade') }}</th>
                                             @if ($showTimeScaleColumn)
                                                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Time Scale') }}</th>
@@ -149,12 +170,12 @@
                                     <tbody
                                         wire:key="hrms-designations-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation"
+                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,projectFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation"
                                     >
                                         @forelse ($designationsPaginator as $designation)
                                             @php
                                                 $typeQuery = $this->isEmployeeTypeLocked()
-                                                    ? '?employeeTypeFilter='.(string) $this->employeeTypeFilter
+                                                    ? \App\Filament\Resources\HrmsDesignations\HrmsDesignationResource::typeQueryString($this->employeeTypeFilter)
                                                     : '';
                                                 $viewUrl = $resource::getUrl('view', ['record' => $designation]).$typeQuery;
                                                 $editUrl = $resource::canEdit($designation)
@@ -179,6 +200,11 @@
                                                 <td class="text-start">
                                                     <div>{{ $designation->name }}</div>
                                                 </td>
+                                                @if ($showProjectColumn)
+                                                    <td class="text-start">
+                                                        <div>{{ $designation->project?->name ?: '—' }}</div>
+                                                    </td>
+                                                @endif
                                                 <td>{{ $designation->payScaleLabel() ?: '—' }}</td>
                                                 @if ($showTimeScaleColumn)
                                                     <td>
@@ -315,7 +341,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,projectFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

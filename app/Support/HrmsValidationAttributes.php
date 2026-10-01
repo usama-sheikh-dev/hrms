@@ -122,7 +122,6 @@ final class HrmsValidationAttributes
             'data.deputationExtendedFrom' => __('Extended with effect from'),
             'data.deputationExpiryDate' => __('Date of Expiry of deputation period'),
             'data.initialContractPeriodMonths' => __('Initial contract period'),
-            'data.contractScheme' => __('Contract scheme'),
         ];
     }
 
@@ -293,7 +292,6 @@ final class HrmsValidationAttributes
             'employmentTypeChangeForm.employeeTypeId' => __('Type of Employment'),
             'employmentTypeChangeForm.joiningDate' => __('Joining Date'),
             'employmentTypeChangeForm.designationId' => __('Designation'),
-            'employmentTypeChangeForm.contractScheme' => __('Contract scheme'),
             'employmentTypeChangeForm.initialContractPeriodMonths' => __('Initial contract period'),
             'employmentTypeChangeForm.projectId' => __('Project'),
             'employmentTypeChangeForm.payScaleGrade' => __('Pay Scale Grade'),

@@ -2,23 +2,17 @@
     use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 
     $typeId = $this->employmentTypeChangeForm['employeeTypeId'] ?? null;
-    $scheme = $this->employmentTypeChangeForm['contractScheme'] ?? null;
     $isRegular = HrmsEmployeeForm::isRegularEmploymentType($typeId);
     $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
     $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
     $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
     $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-    $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $scheme);
-    $showProject = $isPsdp || $isShortTerm;
+    $showProject = $isContract;
     $canSelectDesignation = $this->employmentTypeChangeCanSelectDesignation();
     $designationLabel = $isDeputation
         ? __('Deputation against the post of')
         : __('Designation');
 
-    $contractSchemeOptions = [
-        'psdp' => __('Project Pay Scales (Under PSDP)'),
-        'spps' => __('Special Professional Pay Scales'),
-    ];
     $yesNoOptions = ['yes' => __('Yes'), 'no' => __('No')];
     $deputationYearOptions = collect(range(1, 5))->mapWithKeys(fn (int $y) => [
         $y => $y.' '.($y === 1 ? __('year') : __('years')),
@@ -54,17 +48,6 @@
         :colSpan="$twoCol"
         :options="$this->employmentTypeChangeTypeOptions()"
     />
-
-    @if($isContract)
-        <x-hrms.form-select-field
-            wireModel="employmentTypeChangeForm.contractScheme"
-            :label="__('Contract Type')"
-            :required="true"
-            errorKey="employmentTypeChangeForm.contractScheme"
-            :colSpan="$twoCol"
-            :options="$contractSchemeOptions"
-        />
-    @endif
 
     @if($showProject)
         <x-hrms.form-select-field

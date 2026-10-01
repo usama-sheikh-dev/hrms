@@ -47,19 +47,9 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['deputationFileNo'] = null;
         }
 
-        if (! HrmsEmployeeForm::isContractEmploymentType($typeId)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
-            $data['contractScheme'] = null;
-            $data['projectId'] = null;
-        } elseif (HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
-            $data['contractScheme'] = null;
-        } elseif (HrmsEmployeeForm::isContractSpps($typeId, $data['contractScheme'] ?? null)) {
-            $data['contractScheme'] = 'spps';
-            $data['projectId'] = null;
-        } elseif (HrmsEmployeeForm::isContractPsdp($typeId, $data['contractScheme'] ?? null)) {
-            $data['contractScheme'] = 'psdp';
-        } else {
-            $data['contractScheme'] = null;
+        // Contract is project-scoped; Short Term / others clear project. Scheme is unused.
+        $data['contractScheme'] = null;
+        if (! HrmsEmployeeForm::isContractEmploymentType($typeId)) {
             $data['projectId'] = null;
         }
 
@@ -221,12 +211,9 @@ final class HrmsEmployeeEmploymentTypeChange
 
     public static function canSelectDesignation(mixed $employeeTypeId, mixed $contractScheme, mixed $projectId): bool
     {
-        if (HrmsEmployeeForm::isResourcePersonEmploymentType($employeeTypeId)) {
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($employeeTypeId)
+            || HrmsEmployeeForm::isShortTermEmploymentType($employeeTypeId)) {
             return filled($employeeTypeId);
-        }
-
-        if (HrmsEmployeeForm::isShortTermEmploymentType($employeeTypeId)) {
-            return filled($projectId);
         }
 
         if (
@@ -237,12 +224,7 @@ final class HrmsEmployeeEmploymentTypeChange
         }
 
         if (HrmsEmployeeForm::isContractEmploymentType($employeeTypeId)) {
-            if (HrmsEmployeeForm::isContractSpps($employeeTypeId, $contractScheme)) {
-                return true;
-            }
-
-            return HrmsEmployeeForm::isContractPsdp($employeeTypeId, $contractScheme)
-                && filled($projectId);
+            return filled($projectId);
         }
 
         return false;

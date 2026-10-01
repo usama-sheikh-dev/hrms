@@ -5,7 +5,9 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
@@ -38,16 +40,17 @@ class CreateHrmsDesignation extends CreateRecord
     {
         parent::mount();
 
-        $requestedType = request()->query('employeeTypeFilter')
+        $requestedType = request()->query('type')
+            ?? request()->query('employeeTypeFilter')
             ?? request()->query('employeeTypeId');
-        $prefilledTypeId = filled($requestedType) && (string) $requestedType !== 'all'
-            ? (string) ((int) $requestedType)
-            : null;
+        $resolvedTypeId = HrmsDesignationResource::resolveEmployeeTypeId($requestedType);
+        $prefilledTypeId = $resolvedTypeId !== null ? (string) $resolvedTypeId : null;
 
         $this->returnEmployeeTypeId = $prefilledTypeId;
         $this->data['employeeTypeId'] = $prefilledTypeId;
         $this->data['name'] = $this->data['name'] ?? '';
         $this->data['payScaleId'] = $this->data['payScaleId'] ?? null;
+        $this->data['projectId'] = $this->data['projectId'] ?? null;
         $this->data['allowsTimeScale'] = false;
         $this->data['timeScaleBps'] = null;
         $this->data['timeScaleDate'] = null;
@@ -69,9 +72,21 @@ class CreateHrmsDesignation extends CreateRecord
 
     public function supportsTimeScale(): bool
     {
-        return \App\Support\HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale(
+        return HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale(
             $this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? null)
         );
+    }
+
+    public function requiresProject(): bool
+    {
+        $typeId = (int) ($this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? 0));
+        if ($typeId <= 0) {
+            return false;
+        }
+
+        $code = HrmsEmployeeType::query()->whereKey($typeId)->value('code');
+
+        return HrmsEmployeeTypeCatalog::isContractCode(is_string($code) ? $code : null);
     }
 
     public function form(Schema $schema): Schema
@@ -160,6 +175,17 @@ class CreateHrmsDesignation extends CreateRecord
         $this->data['employeeTypeId'] = $typeId ? (string) $typeId : null;
         $this->data['payScaleId'] = $payScaleId ? (string) $payScaleId : null;
 
+        if ($this->requiresProject()) {
+            $projectId = filled($this->data['projectId'] ?? $data['projectId'] ?? null)
+                ? (int) ($this->data['projectId'] ?? $data['projectId'])
+                : null;
+            $data['projectId'] = $projectId;
+            $this->data['projectId'] = $projectId ? (string) $projectId : null;
+        } else {
+            $data['projectId'] = null;
+            $this->data['projectId'] = null;
+        }
+
         return $data;
     }
 
@@ -185,6 +211,11 @@ class CreateHrmsDesignation extends CreateRecord
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
+            'data.projectId' => [
+                $this->requiresProject() ? 'required' : 'nullable',
+                'integer',
+                'exists:hrms_projects,id',
+            ],
             'data.payScaleId' => [
                 'required',
                 'integer',
@@ -253,6 +284,10 @@ class CreateHrmsDesignation extends CreateRecord
             'payScaleId' => 'Pay Scale Grade',
             'status' => 'Status',
         ];
+
+        if ($this->requiresProject()) {
+            $fields = ['projectId' => 'Project'] + $fields;
+        }
 
         if ($this->supportsTimeScale()) {
             $fields['timeScaleBps'] = 'Time Scale BPS';

@@ -948,7 +948,7 @@ final class HrmsEmployeeReportFilterCatalog
                 $codes = array_merge($codes, match ($key) {
                     'regular' => ['regular', 'promotion'],
                     'deputation' => ['deputation'],
-                    'contract' => ['contract_psdp', 'contract_spps', 'short_term_expert'],
+                    'contract' => ['contract', 'contract_psdp', 'contract_spps'],
                     'charge' => ['resource_person'],
                     default => [],
                 });
@@ -1103,7 +1103,7 @@ final class HrmsEmployeeReportFilterCatalog
     }
 
     /**
-     * True when the employment-type filter resolves to Resource Person and/or Contract (SPPS).
+     * True when the employment-type filter resolves to Resource Person and/or Short Term.
      *
      * @param  list<string>  $employmentTypeCodes
      */
@@ -1111,7 +1111,11 @@ final class HrmsEmployeeReportFilterCatalog
     {
         $codes = self::employeeTypeCodesForFilter($employmentTypeCodes);
 
-        return count(array_intersect($codes, ['resource_person', 'contract_spps'])) > 0;
+        return count(array_intersect($codes, [
+            'resource_person',
+            'short_term_expert',
+            'contract_spps',
+        ])) > 0;
     }
 
         /**
@@ -1164,7 +1168,6 @@ final class HrmsEmployeeReportFilterCatalog
 
             // 2. Employment Detail (create/edit)
             $g('Employment Detail', 'employeeTypeId', 'Type of Employment'),
-            $g('Employment Detail', 'contractScheme', 'Contract Type'),
             $g('Employment Detail', 'projectId', 'Project Name'),
             $g('Employment Detail', 'quotaId', 'Quota'),
             $g('Employment Detail', 'designationId', 'Designation'),
@@ -1346,13 +1349,13 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Inactive', 'inactiveDate', 'Inactive Date'),
             $g('Inactive', 'isActive', 'Is Active'),
 
-            // 17. Resource Person / SPPS downloadable report
-            $g('Resource Person / SPPS', 'srNo', 'Sr. #'),
-            $g('Resource Person / SPPS', 'rpName', 'Name'),
-            $g('Resource Person / SPPS', 'rpDesignation', 'Designation'),
-            $g('Resource Person / SPPS', 'dateOfExpiry', 'Date of Expiry'),
-            $g('Resource Person / SPPS', 'rpPlaceOfPosting', 'Place of posting'),
-            $g('Resource Person / SPPS', 'rpSection', 'Section'),
+            // 17. Resource Person / Short Term downloadable report
+            $g('Resource Person / Short Term', 'srNo', 'Sr. #'),
+            $g('Resource Person / Short Term', 'rpName', 'Name'),
+            $g('Resource Person / Short Term', 'rpDesignation', 'Designation'),
+            $g('Resource Person / Short Term', 'dateOfExpiry', 'Date of Expiry'),
+            $g('Resource Person / Short Term', 'rpPlaceOfPosting', 'Place of posting'),
+            $g('Resource Person / Short Term', 'rpSection', 'Section'),
         ];
     }
 

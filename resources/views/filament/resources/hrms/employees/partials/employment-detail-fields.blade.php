@@ -11,7 +11,6 @@
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
 
     $typeId = $this->data['employeeTypeId'] ?? null;
-    $scheme = $this->data['contractScheme'] ?? null;
     $firstTimePosting = $this->data['firstTimePostingInNavttc'] ?? null;
     $designationId = $this->data['designationId'] ?? null;
 
@@ -20,14 +19,11 @@
     $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
     $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
     $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-    $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $scheme);
-    $isSpps = HrmsEmployeeForm::isContractSpps($typeId, $scheme);
-    $showProject = $isPsdp || $isShortTerm;
+    $showProject = $isContract;
     $showEmploymentFields = $isRegular || $isContract || $isResource || $isShortTerm;
 
     $canSelectDesignation = match (true) {
-        $isResource => filled($typeId),
-        $isShortTerm => filled($this->data['projectId'] ?? null),
+        $isResource, $isShortTerm => filled($typeId),
         $isRegular => filled($typeId),
         $isContract => HrmsEmployeeForm::canSelectContractDesignation(fn (string $key) => $this->data[$key] ?? null),
         default => false,
@@ -39,21 +35,21 @@
     $designationPlaceholder = filled($designationId)
         ? __('Select designation')
         : (
-            $isShortTerm && ! filled($this->data['projectId'] ?? null)
+            $isContract && ! filled($this->data['projectId'] ?? null)
                 ? __('Select project first')
-                : ($isContract && $isPsdp && ! filled($this->data['projectId'] ?? null)
-                    ? __('Select project first')
-                    : (! filled($typeId) ? __('Select type of employment first') : __('Select designation')))
+                : (! filled($typeId) ? __('Select type of employment first') : __('Select designation'))
         );
 
     $employmentTypeOptions = HrmsAdPortalAccess::employmentTypeSelectOptions();
     $quotaOptions = HrmsQuota::selectOptions();
     $projectOptions = HrmsProject::selectOptionsForEmployeeType($typeId);
-    $designationOptions = HrmsDesignation::selectOptionsForEmployeeType(
-        $typeId,
-        $this->data['projectId'] ?? null,
-        $isSpps || $isResource,
-    );
+    $designationOptions = match (true) {
+        $isShortTerm, $isResource => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, true),
+        $isContract => filled($this->data['projectId'] ?? null)
+            ? HrmsDesignation::selectOptionsForEmployeeType($typeId, $this->data['projectId'], false)
+            : [],
+        default => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false),
+    };
     $deputationDesignationOptions = HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false);
     $yesNoOptions = HrmsDeputation::firstTimeOptions();
     $deputationYearOptions = HrmsDeputation::yearOptions(5);
@@ -383,7 +379,7 @@
     @if($isContract)
         <x-hrms.form-select-field
             wireModel="data.initialContractPeriodMonths"
-            :label="$isSpps ? __('Contract period') : __('Initial Contract period (in months)')"
+            :label="__('Initial Contract period (in months)')"
             :required="true"
             errorKey="data.initialContractPeriodMonths"
             :colSpan="$twoCol"
@@ -395,7 +391,7 @@
 
         <x-reusable-text-field
             wireModel="data.contractInitialExpiryDate"
-            :label="$isSpps ? __('Date of Contract Expiry') : __('Date of initial Contract Expiry')"
+            :label="__('Date of initial Contract Expiry')"
             errorKey="data.contractInitialExpiryDate"
             placeholder="dd-mm-yyyy"
             :readonly="true"

@@ -124,19 +124,16 @@
     $isRegularEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_REGULAR
         || $employmentTypeCode === 'promotion';
     $isDeputationEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_DEPUTATION;
-    $isContractPsdp = \App\Support\HrmsEmployeeTypeCatalog::isContractPsdpCode($employmentTypeCode)
-        || ($employmentTypeCode === 'contract' && ($employee->contractScheme ?? null) === 'psdp');
-    $isContractSpps = \App\Support\HrmsEmployeeTypeCatalog::isContractSppsCode($employmentTypeCode)
-        || ($employee->contractScheme ?? null) === 'spps';
+    $isContractEmployment = \App\Support\HrmsEmployeeTypeCatalog::isContractCode($employmentTypeCode);
     $isResourceEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON;
     $isShortTermEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_SHORT_TERM;
-    $showProjectOnEmployment = $isContractPsdp || $isShortTermEmployment || filled($employee->projectId);
+    $showProjectOnEmployment = $isContractEmployment || filled($employee->projectId);
     $designationEmploymentLabel = $isDeputationEmployment
         ? __('Deputation against the post of')
         : __('Designation');
     $payScaleEmploymentLabel = $isDeputationEmployment
         ? __('Pay Scale in NAVTTC')
-        : (($isContractSpps || $isContractPsdp) ? __('Pay scale') : __('BPS / Pay scale'));
+        : ($isContractEmployment ? __('Pay scale') : __('BPS / Pay scale'));
 
     $latestDeputation = $employee->relationLoaded('deputations')
         ? $employee->deputations->sortByDesc('id')->first()
@@ -212,12 +209,12 @@
                 'badgeClasses' => $employmentEndsBadgeClasses,
             ],
         ]);
-    } elseif ($isContractPsdp || $isContractSpps) {
+    } elseif ($isContractEmployment) {
         $employmentFields = array_merge($employmentFields, [
             [
                 'label' => __('Project Name'),
                 'value' => $employee->project?->name,
-                'visible' => $isContractPsdp || filled($employee->projectId),
+                'visible' => true,
             ],
             ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
             [
@@ -229,7 +226,7 @@
                 'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade,
             ],
             [
-                'label' => $isContractSpps ? __('Date of Contract Expiry') : __('Date of initial Contract Expiry'),
+                'label' => __('Date of initial Contract Expiry'),
                 'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
             ],
             [
@@ -244,11 +241,6 @@
         ]);
     } elseif ($isResourceEmployment || $isShortTermEmployment) {
         $employmentFields = array_merge($employmentFields, [
-            [
-                'label' => __('Project Name'),
-                'value' => $employee->project?->name,
-                'visible' => $isShortTermEmployment || filled($employee->projectId),
-            ],
             [
                 'label' => $designationEmploymentLabel,
                 'value' => $positionLabel,

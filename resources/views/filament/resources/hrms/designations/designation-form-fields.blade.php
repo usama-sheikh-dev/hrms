@@ -37,6 +37,29 @@
                 :colSpan="$twoCol"
             />
 
+            @php
+                $typeCode = filled($returnTypeId)
+                    ? \App\Models\HrmsEmployeeType::query()->whereKey($returnTypeId)->value('code')
+                    : null;
+                $isContractType = \App\Support\HrmsEmployeeTypeCatalog::isContractCode(is_string($typeCode) ? $typeCode : null);
+                $projectOptions = $isContractType
+                    ? \App\Models\HrmsProject::query()->active()->orderBy('name')->pluck('name', 'id')->all()
+                    : [];
+            @endphp
+
+            @if ($isContractType)
+                <x-hrms.form-select-field
+                    wireModel="data.projectId"
+                    label="Project"
+                    :required="true"
+                    errorKey="data.projectId"
+                    placeholder="Select Project"
+                    :colSpan="$twoCol"
+                    :options="$projectOptions"
+                    :initialValue="$this->data['projectId'] ?? null"
+                />
+            @endif
+
             <x-hrms.form-select-field
                 wireModel="data.payScaleId"
                 label="Pay Scale Grade"

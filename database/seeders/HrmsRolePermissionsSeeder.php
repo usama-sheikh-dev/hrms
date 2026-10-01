@@ -11,8 +11,8 @@ class HrmsRolePermissionsSeeder extends Seeder
     /**
      * Maps finalized HRMS portal roles to sys_permissions with CRUD flags.
      *
-     * AD-I: Regular / Deputation / Resource Person / Contract (SPPS) employees + Knowledge Hub + Reports + own Dashboard
-     * AD-II: Short Term / Contract (PSDP) employees + House Requisition + Medical Reimbursement
+     * AD-I: Regular / Deputation / Resource Person / Short Term employees + Knowledge Hub + Reports + own Dashboard
+     * AD-II: Contract employees + House Requisition + Medical Reimbursement
      *        + Leave Management + Attendance (type-scoped; no leave approve) + Knowledge Hub + Reports + own Dashboard
      * Employee (ESS): own Dashboard + Leave (request/view) + Attendance (view) + Knowledge Hub (read) + Profile / Payslip
      * Settings master data: HRMS_ADMIN only

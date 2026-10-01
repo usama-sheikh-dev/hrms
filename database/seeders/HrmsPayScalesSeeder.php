@@ -106,9 +106,8 @@ class HrmsPayScalesSeeder extends Seeder
         return [
             HrmsEmployeeTypeCatalog::CODE_REGULAR => $bps,
             HrmsEmployeeTypeCatalog::CODE_DEPUTATION => $bps,
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP => $pps,
-            HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => $pps,
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS => $spps,
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT => $pps,
+            HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => $spps,
             HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON => ['Lump-Sum Pay'],
         ];
     }

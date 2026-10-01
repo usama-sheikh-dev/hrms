@@ -36,7 +36,7 @@ class HrmsEmployeeTypesSeeder extends Seeder
             );
         }
 
-        $this->migrateLegacyContractType();
+        $this->mergeLegacyContractTypesIntoContract();
         $this->migrateLegacyPpsAndSppsTypes();
         $this->deactivateNonCanonicalTypes();
         $this->purgeRemovedEmployeeTypes(
@@ -45,76 +45,84 @@ class HrmsEmployeeTypesSeeder extends Seeder
     }
 
     /**
-     * Split legacy single "contract" type into Contract (PSDP) / Contract (SPPS).
+     * Merge Contract (PSDP) / Contract (SPPS) into the single Contract type.
      */
-    private function migrateLegacyContractType(): void
+    private function mergeLegacyContractTypesIntoContract(): void
     {
-        $legacyId = HrmsEmployeeType::query()->where('code', 'contract')->value('id');
-        $psdpId = HrmsEmployeeType::query()->where('code', HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP)->value('id');
-        $sppsId = HrmsEmployeeType::query()->where('code', HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS)->value('id');
-
-        if (! $legacyId || ! $psdpId || ! $sppsId) {
+        $contractId = HrmsEmployeeType::query()->where('code', HrmsEmployeeTypeCatalog::CODE_CONTRACT)->value('id');
+        if (! $contractId) {
             return;
         }
 
+        $contractId = (int) $contractId;
         $hasScheme = Schema::hasColumn('hrms_employees', 'contractScheme');
 
-        if ($hasScheme) {
-            HrmsEmployee::query()
-                ->where('employeeTypeId', $legacyId)
-                ->where('contractScheme', 'spps')
-                ->update([
-                    'employeeTypeId' => $sppsId,
-                    'contractScheme' => 'spps',
-                ]);
+        foreach ([HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP, HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS] as $legacyCode) {
+            $fromId = HrmsEmployeeType::query()->where('code', $legacyCode)->value('id');
+            if (! $fromId) {
+                continue;
+            }
+
+            $fromId = (int) $fromId;
+            if ($fromId === $contractId) {
+                continue;
+            }
+
+            $employeeUpdate = ['employeeTypeId' => $contractId];
+            if ($hasScheme) {
+                // Scheme no longer drives employment type; clear for consistency.
+                $employeeUpdate['contractScheme'] = null;
+            }
 
             HrmsEmployee::query()
-                ->where('employeeTypeId', $legacyId)
-                ->update([
-                    'employeeTypeId' => $psdpId,
-                    'contractScheme' => 'psdp',
-                ]);
-        } else {
-            HrmsEmployee::query()
-                ->where('employeeTypeId', $legacyId)
-                ->update(['employeeTypeId' => $psdpId]);
+                ->where('employeeTypeId', $fromId)
+                ->update($employeeUpdate);
+
+            $this->retargetDesignationEmployeeTypes($fromId, $contractId);
+
+            // Retarget pay scales belonging to the legacy type onto Contract where needed.
+            if (Schema::hasTable('hrms_pay_scales') && Schema::hasColumn('hrms_pay_scales', 'employeeTypeId')) {
+                DB::table('hrms_pay_scales')
+                    ->where('employeeTypeId', $fromId)
+                    ->update(['employeeTypeId' => $contractId]);
+            }
+
+            HrmsEmployeeType::query()->whereKey($fromId)->delete();
         }
-
-        $this->retargetDesignationEmployeeTypes((int) $legacyId, (int) $psdpId);
-        HrmsEmployeeType::query()->whereKey($legacyId)->delete();
     }
 
     /**
-     * Map old PPS duration rows → Contract (PSDP); standalone SPPS → Contract (SPPS).
+     * Map old PPS duration rows → Contract; standalone SPPS → Short Term
+     * (SPPS designation catalog now belongs to Short Term).
      */
     private function migrateLegacyPpsAndSppsTypes(): void
     {
-        $psdpId = HrmsEmployeeType::query()->where('code', HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP)->value('id');
-        $sppsId = HrmsEmployeeType::query()->where('code', HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS)->value('id');
+        $contractId = HrmsEmployeeType::query()->where('code', HrmsEmployeeTypeCatalog::CODE_CONTRACT)->value('id');
+        $shortTermId = HrmsEmployeeType::query()->where('code', HrmsEmployeeTypeCatalog::CODE_SHORT_TERM)->value('id');
 
-        if ($psdpId) {
+        if ($contractId) {
             foreach (['pps', 'pps_6_months', 'pps_1_year', 'pps_5_years'] as $code) {
                 $fromId = HrmsEmployeeType::query()->where('code', $code)->value('id');
                 if (! $fromId) {
                     continue;
                 }
                 HrmsEmployee::query()->where('employeeTypeId', $fromId)->update([
-                    'employeeTypeId' => $psdpId,
-                    ...(Schema::hasColumn('hrms_employees', 'contractScheme') ? ['contractScheme' => 'psdp'] : []),
+                    'employeeTypeId' => $contractId,
+                    ...(Schema::hasColumn('hrms_employees', 'contractScheme') ? ['contractScheme' => null] : []),
                 ]);
-                $this->retargetDesignationEmployeeTypes((int) $fromId, (int) $psdpId);
+                $this->retargetDesignationEmployeeTypes((int) $fromId, (int) $contractId);
                 HrmsEmployeeType::query()->whereKey($fromId)->delete();
             }
         }
 
-        if ($sppsId) {
+        if ($shortTermId) {
             $fromId = HrmsEmployeeType::query()->where('code', 'spps')->value('id');
             if ($fromId) {
                 HrmsEmployee::query()->where('employeeTypeId', $fromId)->update([
-                    'employeeTypeId' => $sppsId,
-                    ...(Schema::hasColumn('hrms_employees', 'contractScheme') ? ['contractScheme' => 'spps'] : []),
+                    'employeeTypeId' => $shortTermId,
+                    ...(Schema::hasColumn('hrms_employees', 'contractScheme') ? ['contractScheme' => null] : []),
                 ]);
-                $this->retargetDesignationEmployeeTypes((int) $fromId, (int) $sppsId);
+                $this->retargetDesignationEmployeeTypes((int) $fromId, (int) $shortTermId);
                 HrmsEmployeeType::query()->whereKey($fromId)->delete();
             }
         }
@@ -181,20 +189,26 @@ class HrmsEmployeeTypesSeeder extends Seeder
     private function purgeRemovedEmployeeTypes(?int $fallbackTypeId): void
     {
         foreach (HrmsEmployeeType::REMOVED_CODES as $code) {
-            if (in_array($code, ['contract', 'pps', 'pps_6_months', 'pps_1_year', 'pps_5_years', 'spps'], true)) {
-                // Already migrated/deleted above when present.
-            }
-
             $typeId = HrmsEmployeeType::query()->where('code', $code)->value('id');
 
             if (! $typeId) {
                 continue;
             }
 
-            if ($fallbackTypeId) {
+            // Prefer Contract as fallback for legacy contract_* rows.
+            $targetId = $fallbackTypeId;
+            if (in_array($code, ['contract_psdp', 'contract_spps'], true)) {
+                $contractId = HrmsEmployeeType::query()->where('code', HrmsEmployeeTypeCatalog::CODE_CONTRACT)->value('id');
+                if ($contractId) {
+                    $targetId = (int) $contractId;
+                }
+            }
+
+            if ($targetId) {
                 HrmsEmployee::query()
                     ->where('employeeTypeId', $typeId)
-                    ->update(['employeeTypeId' => $fallbackTypeId]);
+                    ->update(['employeeTypeId' => $targetId]);
+                $this->retargetDesignationEmployeeTypes((int) $typeId, (int) $targetId);
             }
 
             HrmsEmployeeType::query()->whereKey($typeId)->delete();

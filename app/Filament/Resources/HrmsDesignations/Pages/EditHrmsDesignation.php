@@ -6,9 +6,11 @@ use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
+use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
-use Filament\Actions\DeleteAction;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
+use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -80,14 +82,17 @@ class EditHrmsDesignation extends EditRecord
         /** @var HrmsDesignation $designation */
         $designation = $this->record->load('employeeTypes');
 
-        $requestedType = request()->query('employeeTypeFilter');
-        $this->returnEmployeeTypeId = filled($requestedType) && (string) $requestedType !== 'all'
-            ? (string) ((int) $requestedType)
-            : null;
+        $requestedType = request()->query('type')
+            ?? request()->query('employeeTypeFilter');
+        $resolvedTypeId = HrmsDesignationResource::resolveEmployeeTypeId($requestedType);
+        $this->returnEmployeeTypeId = $resolvedTypeId !== null ? (string) $resolvedTypeId : null;
 
         $this->data['name'] = (string) $designation->name;
         $this->data['payScaleId'] = filled($designation->payScaleId)
             ? (string) $designation->payScaleId
+            : null;
+        $this->data['projectId'] = filled($designation->projectId)
+            ? (string) $designation->projectId
             : null;
         $this->data['employeeTypeId'] = filled($this->returnEmployeeTypeId)
             ? (string) $this->returnEmployeeTypeId
@@ -102,6 +107,10 @@ class EditHrmsDesignation extends EditRecord
 
         if ($this->returnEmployeeTypeId === null && filled($this->data['employeeTypeId'] ?? null)) {
             $this->returnEmployeeTypeId = (string) $this->data['employeeTypeId'];
+        }
+
+        if (! $this->requiresProject()) {
+            $this->data['projectId'] = null;
         }
 
         if (! filled($this->data['payScaleId']) && filled($designation->payScaleGrade)) {
@@ -131,9 +140,21 @@ class EditHrmsDesignation extends EditRecord
 
     public function supportsTimeScale(): bool
     {
-        return \App\Support\HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale(
+        return HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale(
             $this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? null)
         );
+    }
+
+    public function requiresProject(): bool
+    {
+        $typeId = (int) ($this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? 0));
+        if ($typeId <= 0) {
+            return false;
+        }
+
+        $code = HrmsEmployeeType::query()->whereKey($typeId)->value('code');
+
+        return HrmsEmployeeTypeCatalog::isContractCode(is_string($code) ? $code : null);
     }
 
     public function form(Schema $schema): Schema
@@ -223,6 +244,17 @@ class EditHrmsDesignation extends EditRecord
         $this->data['employeeTypeId'] = $typeId ? (string) $typeId : null;
         $this->data['payScaleId'] = $payScaleId ? (string) $payScaleId : null;
 
+        if ($this->requiresProject()) {
+            $projectId = filled($this->data['projectId'] ?? $data['projectId'] ?? null)
+                ? (int) ($this->data['projectId'] ?? $data['projectId'])
+                : null;
+            $data['projectId'] = $projectId;
+            $this->data['projectId'] = $projectId ? (string) $projectId : null;
+        } else {
+            $data['projectId'] = null;
+            $this->data['projectId'] = null;
+        }
+
         return $data;
     }
 
@@ -248,6 +280,11 @@ class EditHrmsDesignation extends EditRecord
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
+            'data.projectId' => [
+                $this->requiresProject() ? 'required' : 'nullable',
+                'integer',
+                'exists:hrms_projects,id',
+            ],
             'data.payScaleId' => [
                 'required',
                 'integer',
@@ -293,6 +330,10 @@ class EditHrmsDesignation extends EditRecord
             'payScaleId' => 'Pay Scale Grade',
             'status' => 'Status',
         ];
+
+        if ($this->requiresProject()) {
+            $fields = ['projectId' => 'Project'] + $fields;
+        }
 
         if ($this->supportsTimeScale()) {
             $fields['timeScaleBps'] = 'Time Scale BPS';

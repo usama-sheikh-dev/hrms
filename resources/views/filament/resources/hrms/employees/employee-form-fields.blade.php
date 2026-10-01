@@ -10,7 +10,6 @@
     $fullCol = 'col-span-12';
 
     $typeId = $this->data['employeeTypeId'] ?? null;
-    $scheme = $this->data['contractScheme'] ?? null;
     $provinceId = $this->data['domicileProvinceId'] ?? null;
     $maritalStatus = $this->data['maritalStatus'] ?? null;
     $spouseInService = $this->data['spouseInService'] ?? null;
@@ -23,14 +22,11 @@
     $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
     $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
     $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-    $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $scheme);
-    $isSpps = HrmsEmployeeForm::isContractSpps($typeId, $scheme);
-    $showProject = $isPsdp || $isShortTerm;
+    $showProject = $isContract;
     $showEmploymentFields = $isRegular || $isDeputation || $isContract || $isResource || $isShortTerm;
 
     $canSelectDesignation = match (true) {
-        $isResource => filled($typeId),
-        $isShortTerm => filled($this->data['projectId'] ?? null),
+        $isResource, $isShortTerm => filled($typeId),
         $isRegular, $isDeputation => filled($typeId),
         $isContract => HrmsEmployeeForm::canSelectContractDesignation(fn (string $key) => $this->data[$key] ?? null),
         default => false,
@@ -47,11 +43,9 @@
     $designationPlaceholder = filled($designationId)
         ? __('Select designation')
         : (
-            $isShortTerm && ! filled($this->data['projectId'] ?? null)
+            $isContract && ! filled($this->data['projectId'] ?? null)
                 ? __('Select project first')
-                : ($isContract && $isPsdp && ! filled($this->data['projectId'] ?? null)
-                    ? __('Select project first')
-                    : (! filled($typeId) ? __('Select type of employment first') : __('Select designation')))
+                : (! filled($typeId) ? __('Select type of employment first') : __('Select designation'))
         );
 
     $employmentTypeOptions = HrmsAdPortalAccess::employmentTypeSelectOptions();
@@ -59,11 +53,13 @@
     $districtOptions = HrmsEmployeeForm::domicileDistrictOptions($provinceId);
     $quotaOptions = HrmsQuota::selectOptions();
     $projectOptions = HrmsProject::selectOptionsForEmployeeType($typeId);
-    $designationOptions = HrmsDesignation::selectOptionsForEmployeeType(
-        $typeId,
-        $this->data['projectId'] ?? null,
-        $isSpps || $isResource,
-    );
+    $designationOptions = match (true) {
+        $isShortTerm, $isResource => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, true),
+        $isContract => filled($this->data['projectId'] ?? null)
+            ? HrmsDesignation::selectOptionsForEmployeeType($typeId, $this->data['projectId'], false)
+            : [],
+        default => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false),
+    };
 
     $maritalOptions = HrmsEmployeeForm::maritalStatusOptions();
     $yesNoOptions = HrmsEmployeeForm::yesNoOptions();

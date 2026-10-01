@@ -75,11 +75,7 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         if (HrmsEmployeeForm::isContractEmploymentType($this->data['employeeTypeId'] ?? null)) {
-            if (HrmsEmployeeForm::isContractSpps($this->data['employeeTypeId'] ?? null)) {
-                $this->data['contractScheme'] = $this->data['contractScheme'] ?? 'spps';
-            } else {
-                $this->data['contractScheme'] = $this->data['contractScheme'] ?? 'psdp';
-            }
+            $this->data['contractScheme'] = null;
             $this->data['initialContractPeriodMonths'] = $this->data['initialContractPeriodMonths'] ?? 12;
         }
 
@@ -207,11 +203,7 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         if (HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
-            if (HrmsEmployeeForm::isContractSpps($get('employeeTypeId'))) {
-                $set('contractScheme', 'spps');
-            } else {
-                $set('contractScheme', 'psdp');
-            }
+            $set('contractScheme', null);
             $set('initialContractPeriodMonths', 12);
             HrmsEmployeeForm::syncContractDates($set, $get);
         }
@@ -379,16 +371,9 @@ class CreateHrmsEmployee extends CreateRecord
             $data['deputationFileNo'] = null;
         }
 
-        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data['contractScheme'] = null;
-            $data['projectId'] = null;
-        } elseif (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data['contractScheme'] = null;
-        } elseif (($data['contractScheme'] ?? null) === 'spps') {
-            $data['projectId'] = null;
-        } elseif (($data['contractScheme'] ?? null) !== 'psdp') {
-            $data['contractScheme'] = null;
+        // Contract is project-scoped; Short Term / others clear project. Scheme is unused.
+        $data['contractScheme'] = null;
+        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['projectId'] = null;
         }
 
@@ -502,7 +487,6 @@ class CreateHrmsEmployee extends CreateRecord
         $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
         $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
         $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-        $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $this->data['contractScheme'] ?? null);
 
         $rules = [
             'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
@@ -543,7 +527,7 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.dateOfRetirement'] = ['required', 'string'];
         }
 
-        if ($isPsdp || $isShortTerm) {
+        if ($isContract) {
             $rules['data.projectId'] = ['required'];
         }
 
@@ -610,7 +594,6 @@ class CreateHrmsEmployee extends CreateRecord
         $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
         $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
         $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-        $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $this->data['contractScheme'] ?? null);
 
         $fields = [
             'fullName' => 'Full Name',
@@ -636,7 +619,7 @@ class CreateHrmsEmployee extends CreateRecord
             $fields['dualNationalityCountry'] = 'Name of the Country';
         }
 
-        if ($isPsdp || $isShortTerm) {
+        if ($isContract) {
             $fields['projectId'] = 'Project Name';
         }
 

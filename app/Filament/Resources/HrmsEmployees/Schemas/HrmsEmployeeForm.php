@@ -440,16 +440,11 @@ class HrmsEmployeeForm
     }
 
     /**
-     * Default Short Term project when none is selected yet (first active).
+     * @deprecated Short Term no longer uses projects. Kept for legacy call sites.
      */
     public static function shortTermProjectId(): ?string
     {
-        $id = HrmsProject::query()
-            ->active()
-            ->orderBy('name')
-            ->value('id');
-
-        return $id ? (string) $id : null;
+        return null;
     }
 
     public static function syncFixedTermDates(callable $set, callable $get): void
@@ -478,6 +473,9 @@ class HrmsEmployeeForm
         }
     }
 
+    /**
+     * @deprecated Use isContractEmploymentType(). Legacy rows may still use contract_psdp / scheme.
+     */
     public static function isContractPsdp(mixed $employeeTypeId, mixed $contractScheme = null): bool
     {
         if (! filled($employeeTypeId)) {
@@ -492,10 +490,14 @@ class HrmsEmployeeForm
             return true;
         }
 
-        // Legacy single "contract" row + scheme.
-        return $code === 'contract' && ($contractScheme ?? null) === 'psdp';
+        // Legacy single "contract" row + scheme (pre five-type model).
+        return $code === HrmsEmployeeTypeCatalog::CODE_CONTRACT
+            && ($contractScheme ?? null) === 'psdp';
     }
 
+    /**
+     * @deprecated SPPS designations belong to Short Term. Legacy rows may still use contract_spps / scheme.
+     */
     public static function isContractSpps(mixed $employeeTypeId, mixed $contractScheme = null): bool
     {
         if (! filled($employeeTypeId)) {
@@ -510,20 +512,13 @@ class HrmsEmployeeForm
             return true;
         }
 
-        return $code === 'contract' && ($contractScheme ?? null) === 'spps';
+        return $code === HrmsEmployeeTypeCatalog::CODE_CONTRACT
+            && ($contractScheme ?? null) === 'spps';
     }
 
     public static function canSelectContractDesignation(callable $get): bool
     {
-        if (! self::isContractEmploymentType($get('employeeTypeId'))) {
-            return false;
-        }
-
-        if (self::isContractSpps($get('employeeTypeId'), $get('contractScheme'))) {
-            return true;
-        }
-
-        return self::isContractPsdp($get('employeeTypeId'), $get('contractScheme'))
+        return self::isContractEmploymentType($get('employeeTypeId'))
             && filled($get('projectId'));
     }
 
@@ -533,22 +528,16 @@ class HrmsEmployeeForm
             return 'Select type of employment first';
         }
 
-        if (self::isShortTermEmploymentType($get('employeeTypeId'))) {
-            return filled($get('projectId'))
-                ? 'Select designation'
-                : 'Select project first';
+        if (self::isShortTermEmploymentType($get('employeeTypeId'))
+            || self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
+            return 'Select designation';
         }
 
         if (! self::isContractEmploymentType($get('employeeTypeId'))) {
             return 'Select designation';
         }
 
-        if (! filled($get('contractScheme'))) {
-            return 'Select contract type first';
-        }
-
-        if (self::isContractPsdp($get('employeeTypeId'), $get('contractScheme'))
-            && ! filled($get('projectId'))) {
+        if (! filled($get('projectId'))) {
             return 'Select project first';
         }
 

@@ -23,10 +23,10 @@ class ViewHrmsDesignation extends ViewRecord
     {
         parent::mount($record);
 
-        $requestedType = request()->query('employeeTypeFilter');
-        $this->returnEmployeeTypeId = filled($requestedType) && (string) $requestedType !== 'all'
-            ? (string) ((int) $requestedType)
-            : null;
+        $requestedType = request()->query('type')
+            ?? request()->query('employeeTypeFilter');
+        $resolvedTypeId = HrmsDesignationResource::resolveEmployeeTypeId($requestedType);
+        $this->returnEmployeeTypeId = $resolvedTypeId !== null ? (string) $resolvedTypeId : null;
 
         if ($this->returnEmployeeTypeId === null) {
             $typeId = HrmsDesignationResource::employeeTypeIdForDesignation($this->record);
@@ -62,9 +62,7 @@ class ViewHrmsDesignation extends ViewRecord
             'sectionLabel' => $resource::getNavigationLabel() ?? 'Designations',
             'listUrl' => HrmsDesignationResource::listUrlForEmployeeType($typeId),
             'editUrl' => $resource::canEdit($designation)
-                ? $resource::getUrl('edit', ['record' => $designation]).(
-                    $typeId ? '?employeeTypeFilter='.(string) $typeId : ''
-                )
+                ? $resource::getUrl('edit', ['record' => $designation]).HrmsDesignationResource::typeQueryString($typeId)
                 : null,
             'employmentTypes' => $employmentTypeNames !== '' ? $employmentTypeNames : '—',
             'showTimeScale' => \App\Support\HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale($typeId),

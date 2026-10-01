@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Auth;
 /**
  * AD-I / AD-II portal access: employment-type ownership + manager hierarchy scoping.
  *
- * AD-I: Regular, Deputation, Resource Person, Contract (SPPS)
- * AD-II: Short Term, Contract (PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
+ * AD-I: Regular, Deputation, Resource Person, Short Term (ex-SPPS catalog)
+ * AD-II: Contract (project-scoped; ex-PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
  *        (via Employee → More actions, not sidebar); Leave Management + Attendance + dashboard
  *        workforce cards (all employment types; no leave approve)
  * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard layout
@@ -32,13 +32,14 @@ final class HrmsAdPortalAccess
         HrmsEmployeeTypeCatalog::CODE_REGULAR,
         HrmsEmployeeTypeCatalog::CODE_DEPUTATION,
         HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON,
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
+        HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS, // legacy until migrated
     ];
 
     /** @var list<string> */
     public const AD_II_EMPLOYMENT_TYPE_CODES = [
-        HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP, // legacy until migrated
     ];
 
     public static function user(?User $user = null): ?User

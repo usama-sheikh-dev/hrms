@@ -7,8 +7,11 @@ namespace App\Support;
 /**
  * Official NAVTTC Employee types and tenure rules (HR policy).
  *
- * Employment Detail dropdown uses these six types only:
- * Regular, Deputation, Short Term, Resource Person, Contract (PSDP), Contract (SPPS).
+ * Employment Detail dropdown uses these five types only:
+ * Regular, Deputation, Short Term, Resource Person, Contract.
+ *
+ * Contract designations/employees are scoped by project (hrms_projects).
+ * Short Term uses SPPS-style designation catalog (no project).
  */
 final class HrmsEmployeeTypeCatalog
 {
@@ -28,8 +31,13 @@ final class HrmsEmployeeTypeCatalog
 
     public const CODE_RESOURCE_PERSON = 'resource_person';
 
+    /** Single Contract employment type (project-scoped designations). */
+    public const CODE_CONTRACT = 'contract';
+
+    /** @deprecated Use CODE_CONTRACT — kept for migration / legacy rows. */
     public const CODE_CONTRACT_PSDP = 'contract_psdp';
 
+    /** @deprecated Use CODE_CONTRACT — kept for migration / legacy rows. */
     public const CODE_CONTRACT_SPPS = 'contract_spps';
 
     /** @var list<string> */
@@ -38,13 +46,17 @@ final class HrmsEmployeeTypeCatalog
         self::CODE_DEPUTATION,
         self::CODE_SHORT_TERM,
         self::CODE_RESOURCE_PERSON,
-        self::CODE_CONTRACT_PSDP,
-        self::CODE_CONTRACT_SPPS,
+        self::CODE_CONTRACT,
     ];
 
-    /** @var list<string> Legacy codes replaced by the six-type model. */
+    /**
+     * Legacy codes replaced by the five-type model.
+     *
+     * @var list<string>
+     */
     public const LEGACY_CODES = [
-        'contract',
+        self::CODE_CONTRACT_PSDP,
+        self::CODE_CONTRACT_SPPS,
         'promotion',
         'pps',
         'pps_6_months',
@@ -63,14 +75,25 @@ final class HrmsEmployeeTypeCatalog
 
     public static function isContractCode(?string $code): bool
     {
-        return in_array($code, [self::CODE_CONTRACT_PSDP, self::CODE_CONTRACT_SPPS, 'contract'], true);
+        return in_array($code, [
+            self::CODE_CONTRACT,
+            self::CODE_CONTRACT_PSDP,
+            self::CODE_CONTRACT_SPPS,
+        ], true);
     }
 
+    /**
+     * @deprecated PSDP is no longer a separate employment type; prefer isContractCode().
+     * Only matches the legacy `contract_psdp` code (not the unified `contract` type).
+     */
     public static function isContractPsdpCode(?string $code): bool
     {
         return $code === self::CODE_CONTRACT_PSDP;
     }
 
+    /**
+     * @deprecated SPPS posts belong to Short Term; prefer isShortTerm via type code.
+     */
     public static function isContractSppsCode(?string $code): bool
     {
         return $code === self::CODE_CONTRACT_SPPS || $code === 'spps';
@@ -103,9 +126,9 @@ final class HrmsEmployeeTypeCatalog
     {
         return match ($code) {
             self::CODE_REGULAR, 'promotion' => self::CATEGORY_REGULAR,
+            self::CODE_CONTRACT,
             self::CODE_CONTRACT_PSDP,
             self::CODE_CONTRACT_SPPS,
-            'contract',
             'pps_6_months',
             'pps_1_year',
             'pps_5_years',
@@ -186,6 +209,12 @@ final class HrmsEmployeeTypeCatalog
             }
 
             return (string) $def['code'];
+        }
+
+        // Legacy labels that map to Contract.
+        if (preg_match('/^contract\s*\(/i', $normalized) || strcasecmp($normalized, 'Contract (PSDP)') === 0
+            || strcasecmp($normalized, 'Contract (SPPS)') === 0) {
+            return self::CODE_CONTRACT;
         }
 
         return HrmsEmployeeTypeCodes::fromName($normalized !== '' ? $normalized : $name);
@@ -285,7 +314,7 @@ final class HrmsEmployeeTypeCatalog
                 'calculationBasis' => $joining,
                 'durationDays' => 89,
                 'durationLabel' => '89 days (extendable)',
-                'employeeTypeNotes' => 'Short Term — 89 days from joining date (extendable).',
+                'employeeTypeNotes' => 'Short Term — 89 days from joining date (extendable). SPPS-style designations.',
                 'isExtendable' => true,
             ],
             [
@@ -299,23 +328,13 @@ final class HrmsEmployeeTypeCatalog
                 'isExtendable' => false,
             ],
             [
-                'code' => self::CODE_CONTRACT_PSDP,
-                'name' => 'Contract (PSDP)',
+                'code' => self::CODE_CONTRACT,
+                'name' => 'Contract',
                 'sortOrder' => 5,
                 'calculationBasis' => $joining,
                 'durationYears' => 1,
                 'durationLabel' => 'Project term (extendable)',
-                'employeeTypeNotes' => 'Contract under PSDP / Project Pay Scales — term from joining date (extendable).',
-                'isExtendable' => true,
-            ],
-            [
-                'code' => self::CODE_CONTRACT_SPPS,
-                'name' => 'Contract (SPPS)',
-                'sortOrder' => 6,
-                'calculationBasis' => $joining,
-                'durationYears' => 1,
-                'durationLabel' => '1 year (extendable)',
-                'employeeTypeNotes' => 'Contract under Special Professional Pay Scale (SPPS) — 1 year from joining date (extendable).',
+                'employeeTypeNotes' => 'Contract — designations are scoped by project (PPS). Term from joining date (extendable).',
                 'isExtendable' => true,
             ],
         ];

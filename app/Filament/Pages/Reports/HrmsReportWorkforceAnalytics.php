@@ -170,7 +170,7 @@ class HrmsReportWorkforceAnalytics extends Page
                 $this->selectedExportColumns,
                 $rpKeys,
             )));
-            $this->openExportSection = __('Resource Person / SPPS');
+            $this->openExportSection = __('Resource Person / Short Term');
         }
     }
 

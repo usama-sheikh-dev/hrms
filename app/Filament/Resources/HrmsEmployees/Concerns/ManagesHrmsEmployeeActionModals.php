@@ -1065,7 +1065,10 @@ trait ManagesHrmsEmployeeActionModals
 
         return HrmsEmployeeType::query()
             ->whereKey((int) $typeId)
-            ->whereIn('code', ['contract_psdp', 'short_term_expert'])
+            ->whereIn('code', [
+                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT,
+                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
+            ])
             ->exists();
     }
 
@@ -2402,7 +2405,7 @@ trait ManagesHrmsEmployeeActionModals
             'currentTypeName' => (string) ($employee->employeeType?->name ?? '—'),
             'dateOfBirth' => $employee->dateOfBirth?->toDateString(),
             'employeeTypeId' => $employee->employeeTypeId ? (string) $employee->employeeTypeId : '',
-            'contractScheme' => (string) ($employee->contractScheme ?? ''),
+            'contractScheme' => '',
             'projectId' => $employee->projectId ? (string) $employee->projectId : '',
             'designationId' => $employee->designationId ? (string) $employee->designationId : '',
             'payScaleGrade' => (string) ($employee->resolvedPayScaleGrade() ?? ''),
@@ -2490,7 +2493,7 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         if (HrmsEmployeeForm::isContractEmploymentType($typeId)) {
-            $this->employmentTypeChangeForm['contractScheme'] = 'psdp';
+            $this->employmentTypeChangeForm['contractScheme'] = '';
             $this->employmentTypeChangeForm['initialContractPeriodMonths'] = '12';
         }
 
@@ -2600,14 +2603,22 @@ trait ManagesHrmsEmployeeActionModals
     public function employmentTypeChangeDesignationOptions(): array
     {
         $typeId = $this->employmentTypeChangeForm['employeeTypeId'] ?? null;
-        $scheme = $this->employmentTypeChangeForm['contractScheme'] ?? null;
+        $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
+        $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
+        $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
+        $projectId = $this->employmentTypeChangeForm['projectId'] ?? null;
 
-        return HrmsDesignation::selectOptionsForEmployeeType(
-            $typeId,
-            $this->employmentTypeChangeForm['projectId'] ?? null,
-            HrmsEmployeeForm::isContractSpps($typeId, $scheme)
-                || HrmsEmployeeForm::isResourcePersonEmploymentType($typeId),
-        );
+        if ($isShortTerm || $isResource) {
+            return HrmsDesignation::selectOptionsForEmployeeType($typeId, null, true);
+        }
+
+        if ($isContract) {
+            return filled($projectId)
+                ? HrmsDesignation::selectOptionsForEmployeeType($typeId, $projectId, false)
+                : [];
+        }
+
+        return HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false);
     }
 
     /**
@@ -2669,16 +2680,12 @@ trait ManagesHrmsEmployeeActionModals
         ];
 
         if (HrmsEmployeeForm::isContractEmploymentType($typeId)) {
-            $rules['employmentTypeChangeForm.contractScheme'] = ['required', 'in:psdp,spps'];
             $rules['employmentTypeChangeForm.initialContractPeriodMonths'] = ['required', 'integer', 'min:1', 'max:60'];
-            if (HrmsEmployeeForm::isContractPsdp($typeId, $this->employmentTypeChangeForm['contractScheme'] ?? null)) {
-                $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
-            }
+            $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
             $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
         }
 
         if (HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
-            $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
             $rules['employmentTypeChangeForm.resourcePersonTermDays'] = ['required', 'integer', 'min:1', 'max:365'];
             $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
         }
@@ -2712,7 +2719,7 @@ trait ManagesHrmsEmployeeActionModals
             'employeeTypeId' => filled($this->employmentTypeChangeForm['employeeTypeId'] ?? null)
                 ? (int) $this->employmentTypeChangeForm['employeeTypeId']
                 : null,
-            'contractScheme' => $this->employmentTypeChangeForm['contractScheme'] ?: null,
+            'contractScheme' => null,
             'projectId' => filled($this->employmentTypeChangeForm['projectId'] ?? null)
                 ? (int) $this->employmentTypeChangeForm['projectId']
                 : null,
@@ -2772,7 +2779,7 @@ trait ManagesHrmsEmployeeActionModals
             'initialContractPeriodMonths' => $this->employmentTypeChangeForm['initialContractPeriodMonths'] ?? null,
             'initialDeputationPeriodYears' => $this->employmentTypeChangeForm['initialDeputationPeriodYears'] ?? null,
             'resourcePersonTermDays' => $this->employmentTypeChangeForm['resourcePersonTermDays'] ?? null,
-            'contractScheme' => $this->employmentTypeChangeForm['contractScheme'] ?? null,
+            'contractScheme' => null,
             'contractInitialExpiryDate' => null,
             'deputationCompletionDate' => $recomputeDeputationCompletion
                 ? null

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -47,7 +48,7 @@ class HrmsProject extends Model
     }
 
     /**
-     * Active projects for Contract (PSDP) / Short Term employment types.
+     * Active projects for the Contract employment type.
      *
      * @return array<string, string> id => name
      */
@@ -64,7 +65,7 @@ class HrmsProject extends Model
                 ->whereKey($typeId)
                 ->value('code');
 
-            if (! in_array($typeCode, ['short_term_expert', 'contract_psdp', 'contract'], true)) {
+            if (! HrmsEmployeeTypeCatalog::isContractCode(is_string($typeCode) ? $typeCode : null)) {
                 return [];
             }
 

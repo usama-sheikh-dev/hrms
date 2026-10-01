@@ -9,6 +9,8 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsProject;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Url;
@@ -32,8 +34,11 @@ class ListHrmsDesignations extends ListRecords
 
     public string $statusFilter = 'all';
 
-    #[Url(as: 'employeeTypeFilter', except: 'all')]
+    #[Url(as: 'type', except: 'all')]
     public string $employeeTypeFilter = 'all';
+
+    #[Url(as: 'projectFilter', except: 'all')]
+    public string $projectFilter = 'all';
 
     public string $alertType = '';
 
@@ -60,9 +65,12 @@ class ListHrmsDesignations extends ListRecords
         $this->activeTab = null;
         $this->isTableReordering = false;
 
-        $requestedType = request()->query('employeeTypeFilter');
+        // Prefer ?type=contract; still accept legacy ?employeeTypeFilter=11.
+        $requestedType = request()->query('type')
+            ?? request()->query('employeeTypeFilter');
         if (filled($requestedType) && (string) $requestedType !== 'all') {
-            $this->employeeTypeFilter = (string) $requestedType;
+            $code = HrmsDesignationResource::resolveEmployeeTypeCode($requestedType);
+            $this->employeeTypeFilter = $code ?? 'all';
         }
 
         // Hub cards are the entry point — unfiltered /list is not a destination.
@@ -92,7 +100,44 @@ class ListHrmsDesignations extends ListRecords
 
     public function isEmployeeTypeLocked(): bool
     {
-        return filled($this->employeeTypeFilter) && $this->employeeTypeFilter !== 'all';
+        return filled($this->employeeTypeFilter)
+            && $this->employeeTypeFilter !== 'all'
+            && HrmsDesignationResource::resolveEmployeeTypeId($this->employeeTypeFilter) !== null;
+    }
+
+    public function lockedEmployeeTypeId(): ?int
+    {
+        return HrmsDesignationResource::resolveEmployeeTypeId($this->employeeTypeFilter);
+    }
+
+    public function isContractEmployeeTypeLocked(): bool
+    {
+        if (! $this->isEmployeeTypeLocked()) {
+            return false;
+        }
+
+        $code = HrmsDesignationResource::resolveEmployeeTypeCode($this->employeeTypeFilter);
+
+        return HrmsEmployeeTypeCatalog::isContractCode($code);
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function projectFilterOptions(): array
+    {
+        $options = [
+            ['id' => 'all', 'name' => __('All projects')],
+        ];
+
+        foreach (HrmsProject::query()->active()->orderBy('name')->get(['id', 'name']) as $project) {
+            $options[] = [
+                'id' => (string) $project->id,
+                'name' => (string) $project->name,
+            ];
+        }
+
+        return $options;
     }
 
     public function closeAlert(): void
@@ -111,8 +156,13 @@ class ListHrmsDesignations extends ListRecords
         ];
 
         foreach (HrmsEmployeeType::employmentDetailSelectOptions() as $id => $name) {
+            $code = HrmsDesignationResource::resolveEmployeeTypeCode($id);
+            if (! filled($code)) {
+                continue;
+            }
+
             $options[] = [
-                'id' => (string) $id,
+                'id' => $code,
                 'name' => (string) $name,
             ];
         }
@@ -126,6 +176,7 @@ class ListHrmsDesignations extends ListRecords
             ->with([
                 'employeeType',
                 'payScale',
+                'project',
                 'employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name'),
             ])
             // Hide untyped clone rows when another same-name designation already has employment types.
@@ -158,12 +209,20 @@ class ListHrmsDesignations extends ListRecords
         }
 
         if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
-            $employeeTypeId = (int) $this->employeeTypeFilter;
-            // Same as Create-Employee dropdowns: employment type → pivot catalog only.
-            $query->whereHas(
-                'employeeTypes',
-                fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
-            );
+            $employeeTypeId = $this->lockedEmployeeTypeId();
+            if ($employeeTypeId !== null) {
+                // Same as Create-Employee dropdowns: employment type → pivot catalog only.
+                $query->whereHas(
+                    'employeeTypes',
+                    fn ($rel) => $rel->where('hrms_employee_types.id', $employeeTypeId),
+                );
+            }
+        }
+
+        if ($this->isContractEmployeeTypeLocked()) {
+            if ($this->projectFilter !== '' && $this->projectFilter !== 'all') {
+                $query->where('hrms_designations.projectId', (int) $this->projectFilter);
+            }
         }
 
         if ($this->listSearch !== '') {
@@ -250,6 +309,11 @@ class ListHrmsDesignations extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedProjectFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedEmployeeTypeFilter(): void
     {
         $this->page = 1;
@@ -269,6 +333,7 @@ class ListHrmsDesignations extends ListRecords
         $this->sortColumn = null;
         $this->sortDirection = null;
         $this->statusFilter = 'all';
+        $this->projectFilter = 'all';
         $this->employeeTypeFilter = $lockedType;
         $this->page = 1;
         $this->dispatchFiltersReset();
@@ -341,9 +406,10 @@ class ListHrmsDesignations extends ListRecords
     {
         $resource = static::getResource();
         $typeLabel = null;
-        if ($this->employeeTypeFilter !== '' && $this->employeeTypeFilter !== 'all') {
+        $lockedTypeId = $this->lockedEmployeeTypeId();
+        if ($lockedTypeId !== null) {
             $typeLabel = HrmsEmployeeType::query()
-                ->whereKey((int) $this->employeeTypeFilter)
+                ->whereKey($lockedTypeId)
                 ->value('name');
         }
 

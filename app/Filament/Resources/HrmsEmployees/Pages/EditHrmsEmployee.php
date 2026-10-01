@@ -294,11 +294,7 @@ class EditHrmsEmployee extends EditRecord
         }
 
         if (HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
-            if (HrmsEmployeeForm::isContractSpps($get('employeeTypeId'))) {
-                $set('contractScheme', 'spps');
-            } else {
-                $set('contractScheme', 'psdp');
-            }
+            $set('contractScheme', null);
             $set('initialContractPeriodMonths', 12);
             HrmsEmployeeForm::syncContractDates($set, $get);
         }
@@ -586,7 +582,6 @@ class EditHrmsEmployee extends EditRecord
             $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
             $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
             $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-            $isPsdp = HrmsEmployeeForm::isContractPsdp($typeId, $this->data['contractScheme'] ?? null);
 
             $rules = [
                 'data.employeeTypeId' => ['required'],
@@ -607,7 +602,7 @@ class EditHrmsEmployee extends EditRecord
                 $rules['data.dateOfRetirement'] = ['required', 'string'];
             }
 
-            if ($isPsdp || $isShortTerm) {
+            if ($isContract) {
                 $rules['data.projectId'] = ['required'];
             }
 
@@ -1104,10 +1099,7 @@ class EditHrmsEmployee extends EditRecord
             }
         }
 
-        if (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)
-            && ! filled($data['projectId'] ?? null)) {
-            $data['projectId'] = HrmsEmployeeForm::shortTermProjectId();
-        }
+        // Short Term uses SPPS designations without a project.
 
         // Hydrate form-only term inputs from joining + current end date.
         if (
@@ -1221,14 +1213,9 @@ class EditHrmsEmployee extends EditRecord
             $data['deputationFileNo'] = null;
         }
 
-        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)
-            && ! HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data['contractScheme'] = null;
-            $data['projectId'] = null;
-        } elseif (HrmsEmployeeForm::isShortTermEmploymentType($data['employeeTypeId'] ?? null)) {
-            $data['contractScheme'] = null;
-            // Keep selected Short Term project.
-        } elseif (($data['contractScheme'] ?? null) === 'spps') {
+        // Contract is project-scoped; Short Term / others clear project. Scheme is unused.
+        $data['contractScheme'] = null;
+        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)) {
             $data['projectId'] = null;
         }
 
