@@ -7,10 +7,8 @@ namespace App\Filament\Resources\HrmsDesignations\Schemas;
 use App\Filament\Resources\Concerns\HrmsFormLayout;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
-use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -43,18 +41,6 @@ class HrmsDesignationForm
                             ->searchable()
                             ->required()
                             ->placeholder('Select Pay Scale Grade'),
-                        ViewField::make('allowsTimeScale')
-                            ->hiddenLabel()
-                            ->view('filament.resources.hrms.designations.partials.time-scale-checkbox')
-                            ->default(false)
-                            ->dehydrated(true),
-                        ViewField::make('timeScaleDetails')
-                            ->hiddenLabel()
-                            ->view('filament.resources.hrms.designations.partials.time-scale-details')
-                            ->dehydrated(false)
-                            ->columnSpanFull(),
-                        Hidden::make('timeScaleBps')->dehydrated(true)->default(null),
-                        Hidden::make('timeScaleDate')->dehydrated(true)->default(null),
                     ])
                     ->columns($cols),
             ]);

@@ -40,7 +40,6 @@ class HrmsResourcePersonDesignationSeeder extends Seeder
                 'projectId' => null,
                 'payScaleId' => HrmsPayScale::idForEmployeeTypeAndName($typeId, 'Lump-Sum Pay'),
                 'payScaleGrade' => 'Lump-Sum Pay',
-                'allowsTimeScale' => false,
                 'status' => 'active',
                 'employeeTypeId' => $typeId,
             ];

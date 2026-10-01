@@ -598,8 +598,7 @@ trait ManagesHrmsEmployeeActionModals
         $roleLevelCode = $this->resolvePostingRoleLevelCode($designation)
             ?: ($employee->roleLevelCode ?: null);
 
-        $timeScaleEnabled = (bool) ($this->postingForm['timeScaleEnabled'] ?? false)
-            && ($designation?->allowsTimeScale ?? false);
+        $timeScaleEnabled = (bool) ($this->postingForm['timeScaleEnabled'] ?? false);
 
         $officeScope = (string) ($form['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
         $orgHeadId = HrmsOrganogram::headUnitId();
@@ -1084,14 +1083,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function postingSelectedDesignationAllowsTimeScale(): bool
     {
-        $designationId = $this->postingForm['designationId'] ?? null;
-        if (! filled($designationId)) {
-            return false;
-        }
-
-        return (bool) HrmsDesignation::query()
-            ->whereKey((int) $designationId)
-            ->value('allowsTimeScale');
+        return filled($this->postingForm['designationId'] ?? null);
     }
 
     protected function resetPostingTimeScaleFields(): void

@@ -65,7 +65,6 @@ class ViewHrmsDesignation extends ViewRecord
                 ? $resource::getUrl('edit', ['record' => $designation]).HrmsDesignationResource::typeQueryString($typeId)
                 : null,
             'employmentTypes' => $employmentTypeNames !== '' ? $employmentTypeNames : '—',
-            'showTimeScale' => \App\Support\HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale($typeId),
         ];
     }
 }

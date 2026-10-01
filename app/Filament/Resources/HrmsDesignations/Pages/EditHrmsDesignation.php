@@ -135,20 +135,6 @@ class EditHrmsDesignation extends EditRecord
                 : null;
         }
 
-        if ($this->supportsTimeScale()) {
-            $this->data['allowsTimeScale'] = (bool) $designation->allowsTimeScale;
-            $this->data['timeScaleBps'] = $this->data['allowsTimeScale'] && $designation->timeScaleBps !== null
-                ? (string) $designation->timeScaleBps
-                : null;
-            $this->data['timeScaleDate'] = $this->data['allowsTimeScale']
-                ? $designation->timeScaleDate?->format('d-m-Y')
-                : null;
-        } else {
-            $this->data['allowsTimeScale'] = false;
-            $this->data['timeScaleBps'] = null;
-            $this->data['timeScaleDate'] = null;
-        }
-
         // Deputation rows are managed via Regular — redirect to Regular twin when possible.
         if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
             HrmsDesignationResource::employeeTypeIdForDesignation($designation)
@@ -186,13 +172,6 @@ class EditHrmsDesignation extends EditRecord
         }
     }
 
-    public function supportsTimeScale(): bool
-    {
-        return HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale(
-            $this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? null)
-        );
-    }
-
     public function requiresProject(): bool
     {
         $typeId = (int) ($this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? 0));
@@ -227,29 +206,6 @@ class EditHrmsDesignation extends EditRecord
         return array_merge(parent::getPageClasses(), ['hrms-designation-form']);
     }
 
-    public function updatedDataAllowsTimeScale(mixed $value): void
-    {
-        if (! $this->supportsTimeScale()) {
-            $this->data['allowsTimeScale'] = false;
-            $this->data['timeScaleBps'] = null;
-            $this->data['timeScaleDate'] = null;
-
-            return;
-        }
-
-        $enabled = filter_var($value, FILTER_VALIDATE_BOOLEAN);
-        $this->data['allowsTimeScale'] = $enabled;
-
-        if (! $enabled) {
-            $this->data['timeScaleBps'] = null;
-            $this->data['timeScaleDate'] = null;
-
-            return;
-        }
-
-        $this->dispatch('hrms-flatpickr-refresh');
-    }
-
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -274,19 +230,6 @@ class EditHrmsDesignation extends EditRecord
         $data['payScaleGrade'] = $payScaleId
             ? (HrmsPayScale::query()->whereKey($payScaleId)->value('name') ?: null)
             : null;
-        $allowsTimeScale = $this->supportsTimeScale()
-            && filter_var($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $data['allowsTimeScale'] = $allowsTimeScale;
-        if ($allowsTimeScale) {
-            $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
-            $data['timeScaleBps'] = filled($bps) ? (int) $bps : null;
-            $data['timeScaleDate'] = CreateHrmsDesignation::normalizeTimeScaleDate(
-                $this->data['timeScaleDate'] ?? $data['timeScaleDate'] ?? null
-            );
-        } else {
-            $data['timeScaleBps'] = null;
-            $data['timeScaleDate'] = null;
-        }
 
         $data['status'] = in_array(($this->data['status'] ?? $data['status'] ?? ''), ['active', 'inactive'], true)
             ? (string) ($this->data['status'] ?? $data['status'])
@@ -318,17 +261,6 @@ class EditHrmsDesignation extends EditRecord
 
         $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
 
-        $allowsTimeScale = $this->supportsTimeScale()
-            && filter_var($this->data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $this->data['allowsTimeScale'] = $allowsTimeScale;
-
-        if ($allowsTimeScale) {
-            $this->data['timeScaleDate'] = CreateHrmsDesignation::normalizeTimeScaleDate($this->data['timeScaleDate'] ?? null);
-        } else {
-            $this->data['timeScaleBps'] = null;
-            $this->data['timeScaleDate'] = null;
-        }
-
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
@@ -356,17 +288,6 @@ class EditHrmsDesignation extends EditRecord
                 },
             ],
             'data.status' => ['required', 'in:active,inactive'],
-            'data.allowsTimeScale' => ['nullable', 'boolean'],
-            'data.timeScaleBps' => [
-                $allowsTimeScale ? 'required' : 'nullable',
-                'integer',
-                'min:1',
-                'max:22',
-            ],
-            'data.timeScaleDate' => [
-                $allowsTimeScale ? 'required' : 'nullable',
-                'date',
-            ],
         ]);
     }
 
@@ -385,11 +306,6 @@ class EditHrmsDesignation extends EditRecord
 
         if ($this->requiresProject()) {
             $fields = ['projectId' => 'Project'] + $fields;
-        }
-
-        if ($this->supportsTimeScale()) {
-            $fields['timeScaleBps'] = 'Time Scale BPS';
-            $fields['timeScaleDate'] = 'Date of Time Scale';
         }
 
         return $fields;
@@ -472,7 +388,6 @@ class EditHrmsDesignation extends EditRecord
             'pageLabel' => __('Edit'),
             'listUrl' => HrmsDesignationResource::listUrlForEmployeeType($typeId),
             'boxTitle' => $singular,
-            'showTimeScale' => $this->supportsTimeScale(),
         ];
     }
 }

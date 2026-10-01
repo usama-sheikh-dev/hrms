@@ -134,9 +134,6 @@ final class HrmsRegularDeputationMirror
             'name' => $name,
             'payScaleId' => $deputationPayScaleId,
             'payScaleGrade' => $payScaleName !== '' ? $payScaleName : null,
-            'allowsTimeScale' => (bool) ($source->allowsTimeScale ?? false),
-            'timeScaleBps' => filled($source->timeScaleBps) ? (int) $source->timeScaleBps : null,
-            'timeScaleDate' => $source->timeScaleDate,
             'status' => in_array($source->status, ['active', 'inactive'], true)
                 ? (string) $source->status
                 : 'active',

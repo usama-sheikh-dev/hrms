@@ -42,7 +42,7 @@ trait SeedsHrmsDesignationCatalog
     /**
      * Find-or-create a designation scoped by optional project + name.
      *
-     * @param  array{name: string, payScale: string, employeeTypeId: int, projectId?: int|null, allowsTimeScale?: bool}  $row
+     * @param  array{name: string, payScale: string, employeeTypeId: int, projectId?: int|null}  $row
      */
     protected function upsertCatalogDesignation(array $row): int
     {
@@ -69,7 +69,6 @@ trait SeedsHrmsDesignationCatalog
             'projectId' => $projectId,
             'payScaleId' => $payScaleId,
             'payScaleGrade' => $payScaleGrade,
-            'allowsTimeScale' => (bool) ($row['allowsTimeScale'] ?? false),
             'status' => 'active',
             'employeeTypeId' => $employeeTypeId,
         ];

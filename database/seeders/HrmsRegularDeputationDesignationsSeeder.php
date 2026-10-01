@@ -31,7 +31,7 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
             return;
         }
 
-        /** @var list<array{sortOrder: int, name: string, bps: int, allowsTimeScale: bool}> $rows */
+        /** @var list<array{sortOrder: int, name: string, bps: int}> $rows */
         $rows = require $path;
 
         $typeIds = HrmsEmployeeType::query()
@@ -62,7 +62,6 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
                 }
 
                 $payScaleGrade = 'BPS-'.(int) $row['bps'];
-                $allowsTimeScale = (bool) ($row['allowsTimeScale'] ?? true);
                 $nameKey = mb_strtolower($name);
 
                 foreach (self::TYPE_CODES as $typeCode) {
@@ -75,7 +74,6 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
                         'name' => $name,
                         'payScaleId' => $payScaleId,
                         'payScaleGrade' => $payScaleGrade,
-                        'allowsTimeScale' => $allowsTimeScale,
                         'status' => 'active',
                         'employeeTypeId' => $typeId,
                     ];

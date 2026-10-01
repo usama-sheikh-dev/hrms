@@ -23,9 +23,6 @@ class HrmsDesignation extends Model
         'name',
         'payScaleId',
         'payScaleGrade',
-        'allowsTimeScale',
-        'timeScaleBps',
-        'timeScaleDate',
         'status',
     ];
 
@@ -35,9 +32,6 @@ class HrmsDesignation extends Model
             'employeeTypeId' => 'integer',
             'projectId' => 'integer',
             'payScaleId' => 'integer',
-            'allowsTimeScale' => 'boolean',
-            'timeScaleBps' => 'integer',
-            'timeScaleDate' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];

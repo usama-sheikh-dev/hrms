@@ -93,52 +93,12 @@
             return { isFormValid: true, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
         }
 
-        const formApi = window.createHrmsTouchForm({
+        return window.createHrmsTouchForm({
             formId: formId,
             requiredFields: requiredFields,
             datasetGuard: 'hrmsDesignationFormBound',
             commitHookKey: '__hrmsDesignationFormCommitHook',
             formIdsForCommit: ['hrms-designation-create-form', 'hrms-designation-edit-form'],
-            isFieldRequired: function (key, data, formEl) {
-                if (key !== 'timeScaleBps' && key !== 'timeScaleDate') {
-                    return true;
-                }
-
-                let allowsTimeScale = !!(data.allowsTimeScale === true
-                    || data.allowsTimeScale === 1
-                    || data.allowsTimeScale === '1'
-                    || data.allowsTimeScale === 'true'
-                    || data.allowsTimeScale === 'on');
-
-                if (formEl) {
-                    const checkbox = Array.from(formEl.querySelectorAll('input[type="checkbox"]')).find((el) => {
-                        const wireModel = el.getAttribute('wire:model.live')
-                            || el.getAttribute('wire:model')
-                            || '';
-                        return wireModel === 'data.allowsTimeScale';
-                    });
-                    if (checkbox) {
-                        allowsTimeScale = checkbox.checked;
-                    }
-                }
-
-                return allowsTimeScale;
-            },
         });
-
-        // Preserve Alpine `this` (do not .bind raw api) so $wire/$nextTick/$watch work.
-        const baseInit = formApi.init;
-        formApi.init = function () {
-            baseInit.call(this);
-            if (typeof this.$watch === 'function') {
-                this.$watch('$wire.data.allowsTimeScale', () => {
-                    this.validateAllDebounced();
-                    setTimeout(() => this.validateAll(this.submitAttempted), 50);
-                    setTimeout(() => this.validateAll(this.submitAttempted), 300);
-                });
-            }
-        };
-
-        return formApi;
     };
 </script>

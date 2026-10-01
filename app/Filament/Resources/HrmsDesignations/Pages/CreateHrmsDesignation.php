@@ -10,7 +10,6 @@ use App\Models\HrmsPayScale;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
-use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -53,9 +52,6 @@ class CreateHrmsDesignation extends CreateRecord
         $this->data['name'] = $this->data['name'] ?? '';
         $this->data['payScaleId'] = $this->data['payScaleId'] ?? null;
         $this->data['projectId'] = $this->data['projectId'] ?? null;
-        $this->data['allowsTimeScale'] = false;
-        $this->data['timeScaleBps'] = null;
-        $this->data['timeScaleDate'] = null;
         $this->data['status'] = null;
 
         // Create must come from an employment-type list (card → list → create).
@@ -64,19 +60,6 @@ class CreateHrmsDesignation extends CreateRecord
 
             return;
         }
-
-        if (! $this->supportsTimeScale()) {
-            $this->data['allowsTimeScale'] = false;
-            $this->data['timeScaleBps'] = null;
-            $this->data['timeScaleDate'] = null;
-        }
-    }
-
-    public function supportsTimeScale(): bool
-    {
-        return HrmsEmployeeTypeCatalog::employeeTypeIdSupportsDesignationTimeScale(
-            $this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? null)
-        );
     }
 
     public function requiresProject(): bool
@@ -113,29 +96,6 @@ class CreateHrmsDesignation extends CreateRecord
         return array_merge(parent::getPageClasses(), ['hrms-designation-form']);
     }
 
-    public function updatedDataAllowsTimeScale(mixed $value): void
-    {
-        if (! $this->supportsTimeScale()) {
-            $this->data['allowsTimeScale'] = false;
-            $this->data['timeScaleBps'] = null;
-            $this->data['timeScaleDate'] = null;
-
-            return;
-        }
-
-        $enabled = filter_var($value, FILTER_VALIDATE_BOOLEAN);
-        $this->data['allowsTimeScale'] = $enabled;
-
-        if (! $enabled) {
-            $this->data['timeScaleBps'] = null;
-            $this->data['timeScaleDate'] = null;
-
-            return;
-        }
-
-        $this->dispatch('hrms-flatpickr-refresh');
-    }
-
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -156,19 +116,6 @@ class CreateHrmsDesignation extends CreateRecord
         $data['payScaleGrade'] = $payScaleId
             ? (HrmsPayScale::query()->whereKey($payScaleId)->value('name') ?: null)
             : null;
-        $allowsTimeScale = $this->supportsTimeScale()
-            && filter_var($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $data['allowsTimeScale'] = $allowsTimeScale;
-        if ($allowsTimeScale) {
-            $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
-            $data['timeScaleBps'] = filled($bps) ? (int) $bps : null;
-            $data['timeScaleDate'] = self::normalizeTimeScaleDate(
-                $this->data['timeScaleDate'] ?? $data['timeScaleDate'] ?? null
-            );
-        } else {
-            $data['timeScaleBps'] = null;
-            $data['timeScaleDate'] = null;
-        }
         $data['status'] = in_array(($this->data['status'] ?? $data['status'] ?? ''), ['active', 'inactive'], true)
             ? (string) ($this->data['status'] ?? $data['status'])
             : 'active';
@@ -199,17 +146,6 @@ class CreateHrmsDesignation extends CreateRecord
 
         $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
 
-        $allowsTimeScale = $this->supportsTimeScale()
-            && filter_var($this->data['allowsTimeScale'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $this->data['allowsTimeScale'] = $allowsTimeScale;
-
-        if ($allowsTimeScale) {
-            $this->data['timeScaleDate'] = self::normalizeTimeScaleDate($this->data['timeScaleDate'] ?? null);
-        } else {
-            $this->data['timeScaleBps'] = null;
-            $this->data['timeScaleDate'] = null;
-        }
-
         $this->validate([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
@@ -237,41 +173,7 @@ class CreateHrmsDesignation extends CreateRecord
                 },
             ],
             'data.status' => ['required', 'in:active,inactive'],
-            'data.allowsTimeScale' => ['nullable', 'boolean'],
-            'data.timeScaleBps' => [
-                $allowsTimeScale ? 'required' : 'nullable',
-                'integer',
-                'min:1',
-                'max:22',
-            ],
-            'data.timeScaleDate' => [
-                $allowsTimeScale ? 'required' : 'nullable',
-                'date',
-            ],
         ]);
-    }
-
-    public static function normalizeTimeScaleDate(mixed $value): ?string
-    {
-        if (! filled($value)) {
-            return null;
-        }
-
-        $value = trim((string) $value);
-
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-            return $value;
-        }
-
-        try {
-            return Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
-        } catch (\Throwable) {
-            try {
-                return Carbon::parse($value)->format('Y-m-d');
-            } catch (\Throwable) {
-                return $value;
-            }
-        }
     }
 
     /**
@@ -289,11 +191,6 @@ class CreateHrmsDesignation extends CreateRecord
 
         if ($this->requiresProject()) {
             $fields = ['projectId' => 'Project'] + $fields;
-        }
-
-        if ($this->supportsTimeScale()) {
-            $fields['timeScaleBps'] = 'Time Scale BPS';
-            $fields['timeScaleDate'] = 'Date of Time Scale';
         }
 
         return $fields;
@@ -369,7 +266,6 @@ class CreateHrmsDesignation extends CreateRecord
             'pageLabel' => 'Create '.$singular,
             'listUrl' => HrmsDesignationResource::listUrlForEmployeeType($typeId),
             'boxTitle' => $singular,
-            'showTimeScale' => $this->supportsTimeScale(),
         ];
     }
 }
