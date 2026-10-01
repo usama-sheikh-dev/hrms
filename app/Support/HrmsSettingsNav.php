@@ -16,20 +16,6 @@ final class HrmsSettingsNav
     {
         return [
             [
-                'key' => 'psdp_projects',
-                'label' => 'PSDP Project List',
-                'slug' => HrmsRouting::RESOURCE_PSDP_PROJECTS,
-                'permission' => 'HRMS_PSDP_PROJECTS',
-                'icon' => 'psdp_projects',
-            ],
-            [
-                'key' => 'short_term_projects',
-                'label' => 'Short Term Project List',
-                'slug' => HrmsRouting::RESOURCE_SHORT_TERM_PROJECTS,
-                'permission' => 'HRMS_SHORT_TERM_PROJECTS',
-                'icon' => 'short_term_projects',
-            ],
-            [
                 'key' => 'designations',
                 'label' => 'Designations',
                 'slug' => HrmsRouting::RESOURCE_DESIGNATIONS,

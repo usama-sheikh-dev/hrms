@@ -43,8 +43,6 @@ use App\Filament\Resources\HrmsDeputations\HrmsDeputationResource;
 use App\Filament\Resources\HrmsJobs\HrmsJobResource;
 use App\Filament\Resources\HrmsKnowledgeHub\HrmsKnowledgeHubResource;
 use App\Filament\Resources\HrmsLeaveRequests\HrmsLeaveRequestResource;
-use App\Filament\Resources\HrmsPositionProjects\HrmsPositionProjectResource;
-use App\Filament\Resources\HrmsShortTermProjects\HrmsShortTermProjectResource;
 use App\Filament\Resources\HrmsQuotas\HrmsQuotaResource;
 use App\Filament\Resources\HrmsAccommodationTypes\HrmsAccommodationTypeResource;
 use App\Filament\Resources\Profiles\Pages\Profile;
@@ -99,8 +97,6 @@ class AdminPanelProvider extends PanelProvider
                 HrmsOrgSubSection1Resource::class,
                 HrmsOrgSubSection2Resource::class,
                 HrmsDesignationResource::class,
-                HrmsPositionProjectResource::class,
-                HrmsShortTermProjectResource::class,
                 HrmsQuotaResource::class,
                 HrmsAccommodationTypeResource::class,
                 HrmsEmployeeResource::class,
