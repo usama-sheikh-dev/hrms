@@ -16,6 +16,13 @@ final class HrmsSettingsNav
     {
         return [
             [
+                'key' => 'projects',
+                'label' => 'Projects',
+                'slug' => HrmsRouting::RESOURCE_PROJECTS,
+                'permission' => 'HRMS_PROJECTS',
+                'icon' => 'projects',
+            ],
+            [
                 'key' => 'designations',
                 'label' => 'Designations',
                 'slug' => HrmsRouting::RESOURCE_DESIGNATIONS,

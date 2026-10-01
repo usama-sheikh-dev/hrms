@@ -446,7 +446,6 @@ class HrmsEmployeeForm
     {
         $id = HrmsProject::query()
             ->active()
-            ->where('category', HrmsProject::CATEGORY_SHORT_TERM)
             ->orderBy('name')
             ->value('id');
 

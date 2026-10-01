@@ -32,6 +32,7 @@ class DatabaseSeeder extends Seeder
             HrmsAccommodationTypesSeeder::class,
             HrmsChargeTypesSeeder::class,
             HrmsAttendanceTypesSeeder::class,
+            HrmsProjectsSeeder::class,
             HrmsRegularDeputationDesignationsSeeder::class,
             HrmsContractPsdpDesignationsSeeder::class,
             HrmsContractSppsDesignationsSeeder::class,

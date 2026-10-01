@@ -18,14 +18,8 @@ class HrmsProject extends Model
 
     const UPDATED_AT = 'updatedAt';
 
-    public const CATEGORY_PSDP = 'psdp';
-
-    public const CATEGORY_SHORT_TERM = 'short_term';
-
     protected $fillable = [
-        'code',
         'name',
-        'category',
         'status',
     ];
 
@@ -52,23 +46,8 @@ class HrmsProject extends Model
         return $query->where('status', 'active');
     }
 
-    public function scopePsdp(Builder $query): Builder
-    {
-        return $query->where('category', self::CATEGORY_PSDP);
-    }
-
-    public function scopeShortTerm(Builder $query): Builder
-    {
-        return $query->where('category', self::CATEGORY_SHORT_TERM);
-    }
-
-    public function scopeForCategory(Builder $query, string $category): Builder
-    {
-        return $query->where('category', $category);
-    }
-
     /**
-     * Active projects for an employment type (by category from settings).
+     * Active projects for Contract (PSDP) / Short Term employment types.
      *
      * @return array<string, string> id => name
      */
@@ -85,19 +64,12 @@ class HrmsProject extends Model
                 ->whereKey($typeId)
                 ->value('code');
 
-            $category = match ($typeCode) {
-                'short_term_expert' => self::CATEGORY_SHORT_TERM,
-                'contract_psdp', 'contract' => self::CATEGORY_PSDP,
-                default => null,
-            };
-
-            if ($category === null) {
+            if (! in_array($typeCode, ['short_term_expert', 'contract_psdp', 'contract'], true)) {
                 return [];
             }
 
             return static::query()
                 ->active()
-                ->where('category', $category)
                 ->orderBy('name', 'asc')
                 ->get(['id', 'name'])
                 ->mapWithKeys(fn (self $project): array => [

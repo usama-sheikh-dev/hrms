@@ -1,7 +1,7 @@
 <?php
 
 /**
- * PSDP projects and designations, each linked to one employment type:
+ * Projects and designations, each linked to one employment type:
  * - SDP → Contract (Project Pay Scales Under PSDP)
  * - PMYSDP → Short Term
  *
@@ -9,7 +9,7 @@
  *
  * @return list<array{
  *     employeeTypeCode: string,
- *     project: array{code: string, name: string},
+ *     project: array{name: string},
  *     designations: list<array{sortOrder: int, name: string, payScale: string}>
  * }>
  */
@@ -17,7 +17,6 @@ return [
     [
         'employeeTypeCode' => 'contract_psdp',
         'project' => [
-            'code' => 'SDP',
             'name' => 'Skills Development Program (SDP)',
         ],
         'designations' => [
@@ -39,7 +38,6 @@ return [
     [
         'employeeTypeCode' => 'short_term_expert',
         'project' => [
-            'code' => 'PMYSDP',
             'name' => 'Prime Minister’s Youth Skill Development Program (PMYSDP)',
         ],
         'designations' => [

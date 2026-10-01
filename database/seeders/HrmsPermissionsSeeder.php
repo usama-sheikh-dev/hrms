@@ -67,6 +67,18 @@ class HrmsPermissionsSeeder extends Seeder
                 'isActive' => 1,
             ],
             [
+                'permissionId' => 8005,
+                'systemId' => $systemId,
+                'permissionName' => 'Projects',
+                'permissionCode' => 'HRMS_PROJECTS',
+                'resourceType' => 'module',
+                'resourcePath' => '/admin/projects',
+                'parentPermissionId' => null,
+                'description' => 'Manage projects',
+                'displayOrder' => 16,
+                'isActive' => 1,
+            ],
+            [
                 'permissionId' => 8007,
                 'systemId' => $systemId,
                 'permissionName' => 'Quotas',

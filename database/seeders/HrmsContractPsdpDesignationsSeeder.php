@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Seeds PSDP projects + designations:
- * - SDP → Contract (Project Pay Scales Under PSDP)
- * - PMYSDP → Short Term
+ * Seeds designations for Contract (PSDP) / Short Term projects.
+ * Expects projects to exist (run HrmsProjectsSeeder first); creates by name if missing.
  *
- * Idempotent after hrms:standardize-codes (PROJ-####): resolves projects by
- * semantic code OR name+category so re-seed does not create duplicates.
+ * Data: SDP → contract_psdp, PMYSDP → short_term_expert
+ *
+ * Idempotent: resolves projects/designations by name so re-seed does not create duplicates.
  */
 class HrmsContractPsdpDesignationsSeeder extends Seeder
 {
@@ -56,18 +56,14 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
         DB::transaction(function () use ($projects, $typeIds, &$designationIdsByType): void {
             foreach ($projects as $bundle) {
                 $typeCode = (string) ($bundle['employeeTypeCode'] ?? '');
+                $projectLabel = (string) ($bundle['project']['name'] ?? $bundle['project']['code'] ?? 'unknown');
                 if (! isset($typeIds[$typeCode])) {
-                    $this->command?->warn("Employee type [{$typeCode}] missing for project {$bundle['project']['code']}.");
+                    $this->command?->warn("Employee type [{$typeCode}] missing for project {$projectLabel}.");
 
                     continue;
                 }
 
-                $project = $this->resolveOrCreateProject(
-                    $bundle['project'] ?? [],
-                    $typeCode === 'short_term_expert'
-                        ? HrmsProject::CATEGORY_SHORT_TERM
-                        : HrmsProject::CATEGORY_PSDP,
-                );
+                $project = $this->resolveOrCreateProject($bundle['project'] ?? []);
 
                 $typeId = (int) $typeIds[$typeCode];
                 $activeNames = [];
@@ -136,22 +132,15 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
     /**
      * @param  array{code?: string, name?: string}  $projectMeta
      */
-    private function resolveOrCreateProject(array $projectMeta, string $category): HrmsProject
+    private function resolveOrCreateProject(array $projectMeta): HrmsProject
     {
-        $semanticCode = trim((string) ($projectMeta['code'] ?? ''));
         $name = trim((string) ($projectMeta['name'] ?? ''));
         $nameKey = mb_strtolower($name);
 
         $project = null;
 
-        if ($semanticCode !== '') {
-            $project = HrmsProject::query()->where('code', $semanticCode)->orderBy('id')->first();
-        }
-
-        // After hrms:standardize-codes, codes become PROJ-#### — match by name + category.
-        if (! $project && $nameKey !== '') {
+        if ($nameKey !== '') {
             $project = HrmsProject::query()
-                ->where('category', $category)
                 ->whereRaw('LOWER(TRIM(name)) = ?', [$nameKey])
                 ->orderBy('id')
                 ->first();
@@ -160,18 +149,14 @@ class HrmsContractPsdpDesignationsSeeder extends Seeder
         if ($project) {
             $project->fill([
                 'name' => $name !== '' ? $name : $project->name,
-                'category' => $category,
                 'status' => 'active',
-                // Keep existing PROJ-#### (or other) code; do not overwrite with semantic SDP/PMYSDP.
             ])->save();
 
             return $project;
         }
 
         return HrmsProject::query()->create([
-            'code' => $semanticCode !== '' ? $semanticCode : null,
             'name' => $name,
-            'category' => $category,
             'status' => 'active',
         ]);
     }
