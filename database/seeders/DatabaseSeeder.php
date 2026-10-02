@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             HrmsOfficesSeeder::class,
             HrmsEmployeeTypesSeeder::class,
             HrmsPayScalesSeeder::class,
+            HrmsOrgTypesSeeder::class,
             HrmsQuotasSeeder::class,
             HrmsInactiveReasonsSeeder::class,
             HrmsQualificationsSeeder::class,

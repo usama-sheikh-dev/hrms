@@ -4,6 +4,7 @@ namespace App\Filament\Resources\HrmsDesignations\Pages;
 
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsDesignations\Concerns\InteractsWithHrmsDesignationOrgType;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
@@ -21,6 +22,7 @@ use Filament\Support\Enums\Alignment;
 
 class EditHrmsDesignation extends EditRecord
 {
+    use InteractsWithHrmsDesignationOrgType;
     use InteractsWithHrmsFilamentTheme;
 
     protected static string $resource = HrmsDesignationResource::class;
@@ -103,6 +105,9 @@ class EditHrmsDesignation extends EditRecord
         $this->data['payScaleId'] = filled($designation->payScaleId)
             ? (string) $designation->payScaleId
             : null;
+        $this->data['orgTypeId'] = filled($designation->orgTypeId)
+            ? (string) $designation->orgTypeId
+            : null;
         $this->data['projectId'] = filled($designation->projectId)
             ? (string) $designation->projectId
             : null;
@@ -123,6 +128,10 @@ class EditHrmsDesignation extends EditRecord
 
         if (! $this->requiresProject()) {
             $this->data['projectId'] = null;
+        }
+
+        if (! $this->requiresOrgType()) {
+            $this->data['orgTypeId'] = null;
         }
 
         // Deputation rows are managed via Regular — redirect to Regular twin when possible.
@@ -237,7 +246,7 @@ class EditHrmsDesignation extends EditRecord
             $this->data['projectId'] = null;
         }
 
-        return $data;
+        return $this->applyOrgTypeToFormData($data);
     }
 
     protected function beforeValidate(): void
@@ -248,7 +257,7 @@ class EditHrmsDesignation extends EditRecord
 
         $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
 
-        $this->validate([
+        $this->validate(array_merge([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'data.projectId' => [
@@ -275,7 +284,7 @@ class EditHrmsDesignation extends EditRecord
                 },
             ],
             'data.status' => ['required', 'in:active,inactive'],
-        ]);
+        ], $this->orgTypeValidationRules()));
     }
 
     /**
@@ -285,15 +294,20 @@ class EditHrmsDesignation extends EditRecord
      */
     public function getRequiredFormFieldsForMissing(): array
     {
-        $fields = [
-            'name' => 'Designation name',
-            'payScaleId' => 'Pay Scale Grade',
-            'status' => 'Status',
-        ];
+        $fields = [];
 
         if ($this->requiresProject()) {
-            $fields = ['projectId' => 'Project'] + $fields;
+            $fields['projectId'] = 'Project';
         }
+
+        $fields['name'] = 'Designation name';
+        $fields['payScaleId'] = 'Pay Scale Grade';
+
+        if ($this->requiresOrgType()) {
+            $fields['orgTypeId'] = 'Org Type';
+        }
+
+        $fields['status'] = 'Status';
 
         return $fields;
     }

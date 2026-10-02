@@ -20,7 +20,10 @@
             'name' => 'Designation name',
             'status' => 'Status',
         ];
-    $formWireKey = $pageMode;
+    $requiresOrgType = method_exists($this, 'requiresOrgType') && $this->requiresOrgType();
+    $formWireKey = $pageMode
+        .'-ps-'.($this->data['payScaleId'] ?? 'none')
+        .'-org-'.($requiresOrgType ? '1' : '0');
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-designation-form'], $this->getPageClasses()))>

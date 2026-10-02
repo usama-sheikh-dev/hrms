@@ -20,7 +20,10 @@
     $projectFilterOptions = $this->isContractEmployeeTypeLocked() ? $this->projectFilterOptions() : [];
     $payScaleFilterOptions = $this->payScaleFilterOptions();
     $showProjectColumn = $this->isContractEmployeeTypeLocked();
-    $emptyColspan = 4 + ($showProjectColumn ? 1 : 0);
+    $showOrgTypeColumn = method_exists($this, 'isRegularEmployeeTypeLocked')
+        ? $this->isRegularEmployeeTypeLocked()
+        : false;
+    $emptyColspan = 4 + ($showProjectColumn ? 1 : 0) + ($showOrgTypeColumn ? 1 : 0);
     $filterWireTarget = 'listSearch,tableRecordsPerPage,statusFilter,projectFilter,payScaleFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation';
 @endphp
 
@@ -162,6 +165,9 @@
                                                 </div>
                                             </th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Pay Scale Grade') }}</th>
+                                            @if ($showOrgTypeColumn)
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Org Type') }}</th>
+                                            @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Status') }}</span>
@@ -206,6 +212,9 @@
                                                     <div>{{ $designation->name }}</div>
                                                 </td>
                                                 <td>{{ $designation->payScaleLabel() ?: '—' }}</td>
+                                                @if ($showOrgTypeColumn)
+                                                    <td class="text-start">{{ $designation->orgType?->name ?: '—' }}</td>
+                                                @endif
                                                 <td>
                                                     @if ($designation->status === 'active')
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>

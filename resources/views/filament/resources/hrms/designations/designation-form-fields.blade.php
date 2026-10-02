@@ -14,6 +14,10 @@
     $submitText = $isCreate ? 'Save' : 'Update';
     $submitLoadingText = $isCreate ? 'Saving...' : 'Updating...';
     $payScaleOptions = HrmsPayScale::selectOptionsForEmployeeType($returnTypeId);
+    $requiresOrgType = method_exists($this, 'requiresOrgType') && $this->requiresOrgType();
+    $orgTypeOptions = $requiresOrgType && method_exists($this, 'orgTypeSelectOptions')
+        ? $this->orgTypeSelectOptions()
+        : [];
 @endphp
 
 <div class="box">
@@ -65,7 +69,21 @@
                 :colSpan="$twoCol"
                 :options="$payScaleOptions"
                 :initialValue="$this->data['payScaleId'] ?? null"
+                :reactive="true"
             />
+
+            @if ($requiresOrgType)
+                <x-hrms.form-select-field
+                    wireModel="data.orgTypeId"
+                    label="Org Type"
+                    :required="true"
+                    errorKey="data.orgTypeId"
+                    placeholder="Select Org Type"
+                    :colSpan="$twoCol"
+                    :options="$orgTypeOptions"
+                    :initialValue="$this->data['orgTypeId'] ?? null"
+                />
+            @endif
 
             <x-hrms.form-select-field
                 wireModel="data.status"

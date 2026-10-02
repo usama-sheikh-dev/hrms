@@ -130,6 +130,7 @@ final class HrmsRegularDeputationMirror
             'projectId' => filled($source->projectId) ? (int) $source->projectId : null,
             'name' => $name,
             'payScaleId' => $deputationPayScaleId,
+            'orgTypeId' => filled($source->orgTypeId) ? (int) $source->orgTypeId : null,
             'status' => in_array($source->status, ['active', 'inactive'], true)
                 ? (string) $source->status
                 : 'active',

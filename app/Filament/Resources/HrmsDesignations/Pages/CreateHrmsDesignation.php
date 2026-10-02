@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\HrmsDesignations\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsDesignations\Concerns\InteractsWithHrmsDesignationOrgType;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
@@ -19,6 +20,7 @@ use Filament\Support\Enums\Alignment;
 
 class CreateHrmsDesignation extends CreateRecord
 {
+    use InteractsWithHrmsDesignationOrgType;
     use InteractsWithHrmsFilamentTheme;
 
     protected static string $resource = HrmsDesignationResource::class;
@@ -51,6 +53,7 @@ class CreateHrmsDesignation extends CreateRecord
         $this->data['employeeTypeId'] = $prefilledTypeId;
         $this->data['name'] = $this->data['name'] ?? '';
         $this->data['payScaleId'] = $this->data['payScaleId'] ?? null;
+        $this->data['orgTypeId'] = $this->data['orgTypeId'] ?? null;
         $this->data['projectId'] = $this->data['projectId'] ?? null;
         $this->data['status'] = null;
 
@@ -132,7 +135,7 @@ class CreateHrmsDesignation extends CreateRecord
             $this->data['projectId'] = null;
         }
 
-        return $data;
+        return $this->applyOrgTypeToFormData($data);
     }
 
     protected function beforeValidate(): void
@@ -143,7 +146,7 @@ class CreateHrmsDesignation extends CreateRecord
 
         $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
 
-        $this->validate([
+        $this->validate(array_merge([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'data.projectId' => [
@@ -170,7 +173,7 @@ class CreateHrmsDesignation extends CreateRecord
                 },
             ],
             'data.status' => ['required', 'in:active,inactive'],
-        ]);
+        ], $this->orgTypeValidationRules()));
     }
 
     /**
@@ -180,15 +183,20 @@ class CreateHrmsDesignation extends CreateRecord
      */
     public function getRequiredFormFieldsForMissing(): array
     {
-        $fields = [
-            'name' => 'Designation name',
-            'payScaleId' => 'Pay Scale Grade',
-            'status' => 'Status',
-        ];
+        $fields = [];
 
         if ($this->requiresProject()) {
-            $fields = ['projectId' => 'Project'] + $fields;
+            $fields['projectId'] = 'Project';
         }
+
+        $fields['name'] = 'Designation name';
+        $fields['payScaleId'] = 'Pay Scale Grade';
+
+        if ($this->requiresOrgType()) {
+            $fields['orgTypeId'] = 'Org Type';
+        }
+
+        $fields['status'] = 'Status';
 
         return $fields;
     }

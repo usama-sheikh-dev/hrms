@@ -141,6 +141,15 @@ class ListHrmsDesignations extends ListRecords
         return HrmsEmployeeTypeCatalog::isContractCode($code);
     }
 
+    public function isRegularEmployeeTypeLocked(): bool
+    {
+        if (! $this->isEmployeeTypeLocked()) {
+            return false;
+        }
+
+        return HrmsEmployeeTypeCatalog::isRegularTypeId($this->lockedEmployeeTypeId());
+    }
+
     /**
      * @return list<array{id: string, name: string}>
      */
@@ -229,6 +238,7 @@ class ListHrmsDesignations extends ListRecords
             ->with([
                 'employeeType',
                 'payScale',
+                'orgType',
                 'project',
                 'employeeTypes' => fn ($q) => $q->orderBy('sortOrder')->orderBy('name'),
             ])

@@ -22,6 +22,7 @@ class HrmsDesignation extends Model
         'projectId',
         'name',
         'payScaleId',
+        'orgTypeId',
         'status',
     ];
 
@@ -31,6 +32,7 @@ class HrmsDesignation extends Model
             'employeeTypeId' => 'integer',
             'projectId' => 'integer',
             'payScaleId' => 'integer',
+            'orgTypeId' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];
@@ -39,6 +41,11 @@ class HrmsDesignation extends Model
     public function payScale(): BelongsTo
     {
         return $this->belongsTo(HrmsPayScale::class, 'payScaleId');
+    }
+
+    public function orgType(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgType::class, 'orgTypeId');
     }
 
     /**
