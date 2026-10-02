@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Office type catalog (Head / Regional / Sub / Admin Pool).
+ * Office type catalog (Head / Regional / Sub).
  *
  * Organogram create UI merges Regional + Sub into one option in code.
  * Posts/employees use centreId as FK to this table's id; organogram units
@@ -91,11 +91,6 @@ class HrmsOffice extends Model
             ?? self::regional();
     }
 
-    public static function adminPool(): ?self
-    {
-        return self::query()->ofType(HrmsOfficeScope::ADMIN_POOL)->first();
-    }
-
     public static function idForType(string $type): ?int
     {
         $id = match ($type) {
@@ -103,7 +98,6 @@ class HrmsOffice extends Model
             HrmsOfficeScope::REGIONAL_OFFICE => self::regional()?->id,
             HrmsOfficeScope::SUB_OFFICE => self::sub()?->id,
             HrmsOfficeScope::REGIONAL_AND_SUB => self::regional()?->id ?? self::regionalAndSub()?->id,
-            HrmsOfficeScope::ADMIN_POOL => self::adminPool()?->id,
             default => self::query()->ofType($type)->value('id'),
         };
 
@@ -111,7 +105,7 @@ class HrmsOffice extends Model
     }
 
     /**
-     * Active office types for general dropdowns (posting, filters, etc.) — all 4 catalog rows.
+     * Active office types for general dropdowns (posting, filters, etc.).
      *
      * @return array<int, array{id: string, name: string}>
      */
@@ -155,8 +149,8 @@ class HrmsOffice extends Model
     }
 
     /**
-     * Wings / Directors / DD / AD Office type dropdown: Head + merged Regional & Sub + Admin Pool.
-     * Catalog stores 4 rows; merge is UI-only (regional_and_sub is not a DB type).
+     * Wings / Directors / DD / AD Office type dropdown: Head + merged Regional & Sub.
+     * Catalog stores 3 rows; merge is UI-only (regional_and_sub is not a DB type).
      *
      * @return array<int, array{id: string, name: string}>
      */
@@ -198,13 +192,6 @@ class HrmsOffice extends Model
             ];
         }
 
-        if ($byType->has(HrmsOfficeScope::ADMIN_POOL)) {
-            $options[] = [
-                'id' => HrmsOfficeScope::ADMIN_POOL,
-                'name' => (string) $byType->get(HrmsOfficeScope::ADMIN_POOL)->name,
-            ];
-        }
-
         return $options;
     }
 
@@ -234,10 +221,5 @@ class HrmsOffice extends Model
     {
         return $this->type === HrmsOfficeScope::SUB_OFFICE
             || $this->type === HrmsOfficeScope::REGIONAL_AND_SUB;
-    }
-
-    public function isAdminPool(): bool
-    {
-        return $this->type === HrmsOfficeScope::ADMIN_POOL;
     }
 }

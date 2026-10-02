@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Office-type catalog: Head / Regional / Sub / Admin Pool (4 concrete rows).
+ * Office-type catalog: Head / Regional / Sub (3 concrete rows).
  * Organogram UI merges Regional + Sub in code; relations use hrms_offices.id.
  */
 class HrmsOfficesSeeder extends Seeder
@@ -34,11 +34,6 @@ class HrmsOfficesSeeder extends Seeder
             'type' => HrmsOfficeScope::SUB_OFFICE,
             'name' => 'Sub Office',
             'sortOrder' => 3,
-        ],
-        [
-            'type' => HrmsOfficeScope::ADMIN_POOL,
-            'name' => 'Admin Pool',
-            'sortOrder' => 4,
         ],
     ];
 

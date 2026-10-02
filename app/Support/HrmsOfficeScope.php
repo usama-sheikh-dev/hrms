@@ -32,7 +32,6 @@ final class HrmsOfficeScope
             ['id' => self::HEAD_OFFICE, 'name' => __('Head Office')],
             ['id' => self::REGIONAL_OFFICE, 'name' => __('Regional Office')],
             ['id' => self::SUB_OFFICE, 'name' => __('Sub Office')],
-            ['id' => self::ADMIN_POOL, 'name' => __('Admin Pool')],
         ];
     }
 
@@ -46,7 +45,6 @@ final class HrmsOfficeScope
         return [
             ['id' => self::HEAD_OFFICE, 'name' => __('Head Office')],
             ['id' => self::REGIONAL_AND_SUB, 'name' => __('Regional & Sub Office')],
-            ['id' => self::ADMIN_POOL, 'name' => __('Admin Pool')],
         ];
     }
 
@@ -72,7 +70,6 @@ final class HrmsOfficeScope
         return $ids !== [] ? array_values($ids) : [
             self::HEAD_OFFICE,
             self::REGIONAL_AND_SUB,
-            self::ADMIN_POOL,
         ];
     }
 
@@ -89,7 +86,8 @@ final class HrmsOfficeScope
         $uiScope = (string) ($uiScope ?? self::HEAD_OFFICE);
 
         if ($uiScope === self::HEAD_OFFICE || $uiScope === self::ADMIN_POOL) {
-            return $uiScope;
+            // Legacy Admin Pool forms map to Head Office hierarchy.
+            return self::HEAD_OFFICE;
         }
 
         if ($uiScope === self::REGIONAL_AND_SUB || in_array($uiScope, [self::REGIONAL_OFFICE, self::SUB_OFFICE], true)) {
@@ -230,7 +228,7 @@ final class HrmsOfficeScope
         }
 
         if ($storedScope === self::ADMIN_POOL) {
-            return self::ADMIN_POOL;
+            return self::HEAD_OFFICE;
         }
 
         return self::HEAD_OFFICE;
@@ -419,7 +417,13 @@ final class HrmsOfficeScope
             return null;
         }
 
-        return HrmsOffice::idForType((string) $scope);
+        $scope = (string) $scope;
+        // Legacy Admin Pool maps to Head Office after catalog removal.
+        if ($scope === self::ADMIN_POOL) {
+            $scope = self::HEAD_OFFICE;
+        }
+
+        return HrmsOffice::idForType($scope);
     }
 
     /**

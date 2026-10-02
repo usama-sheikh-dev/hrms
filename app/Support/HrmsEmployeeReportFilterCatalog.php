@@ -393,20 +393,6 @@ final class HrmsEmployeeReportFilterCatalog
             return;
         }
 
-        if ($officeType === HrmsOfficeScope::ADMIN_POOL) {
-            $adminOfficeId = HrmsOfficeScope::officeIdForScope(HrmsOfficeScope::ADMIN_POOL);
-            $query->whereHas('currentPosting', function (Builder $posting) use ($adminOfficeId): void {
-                $posting->where('isCurrent', true);
-                if ($adminOfficeId) {
-                    $posting->where('centreId', $adminOfficeId);
-                } else {
-                    $posting->whereRaw('0 = 1');
-                }
-            });
-
-            return;
-        }
-
         if ($officeType === HrmsOfficeScope::REGIONAL_OFFICE) {
             $query->whereNotNull('orgRegionalOfficeId')
                 ->whereNull('orgSubOfficeId');
@@ -420,16 +406,9 @@ final class HrmsEmployeeReportFilterCatalog
             return;
         }
 
-        // Head office: HQ placement, excluding employees currently posted to Admin Pool.
-        $adminOfficeId = HrmsOfficeScope::officeIdForScope(HrmsOfficeScope::ADMIN_POOL);
+        // Head office: HQ placement (no regional / sub office).
         $query->whereNull('orgRegionalOfficeId')
-            ->whereNull('orgSubOfficeId')
-            ->whereDoesntHave('currentPosting', function (Builder $posting) use ($adminOfficeId): void {
-                $posting->where('isCurrent', true);
-                if ($adminOfficeId) {
-                    $posting->where('centreId', $adminOfficeId);
-                }
-            });
+            ->whereNull('orgSubOfficeId');
     }
 
     /**

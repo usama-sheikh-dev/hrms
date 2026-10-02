@@ -450,9 +450,6 @@ class HrmsSanctionedStrength extends Page
     {
         $options = [['id' => '', 'name' => __('All office types')]];
         foreach (HrmsOfficeScope::postingDropdownOptions() as $option) {
-            if (($option['id'] ?? '') === HrmsOfficeScope::ADMIN_POOL) {
-                continue;
-            }
             $options[] = [
                 'id' => (string) ($option['id'] ?? ''),
                 'name' => (string) ($option['name'] ?? ''),

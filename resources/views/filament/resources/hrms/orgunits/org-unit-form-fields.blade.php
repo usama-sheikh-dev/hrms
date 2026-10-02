@@ -113,10 +113,8 @@
                     ->where('parentId', $branchParentId)
                     ->pluck('name', 'id');
             }
-        } elseif ($wingUiScope === HrmsOfficeScope::ADMIN_POOL) {
-            HrmsOfficeScope::constrainQueryToType($sectionWingQuery, HrmsOfficeScope::ADMIN_POOL);
-            $sectionWingOptions = $sectionWingQuery->pluck('name', 'id');
         } else {
+            // Head Office (and legacy Admin Pool UI) share HQ wings.
             HrmsOfficeScope::constrainQueryToType($sectionWingQuery, HrmsOfficeScope::HEAD_OFFICE);
             $sectionWingOptions = $sectionWingQuery->pluck('name', 'id');
         }

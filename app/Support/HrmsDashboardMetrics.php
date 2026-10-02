@@ -857,8 +857,7 @@ final class HrmsDashboardMetrics
      *         head: list<int|null>,
      *         head_office: list<int|null>,
      *         regional_office: list<int|null>,
-     *         sub_office: list<int|null>,
-     *         admin_pool: list<int|null>
+     *         sub_office: list<int|null>
      *     }
      * }
      */
@@ -876,7 +875,6 @@ final class HrmsDashboardMetrics
             HrmsOfficeScope::HEAD_OFFICE,
             HrmsOfficeScope::REGIONAL_OFFICE,
             HrmsOfficeScope::SUB_OFFICE,
-            HrmsOfficeScope::ADMIN_POOL,
         ];
 
         // DGs (= Wings), Directors, DD, AD — counts from organogram units by officeScope.
