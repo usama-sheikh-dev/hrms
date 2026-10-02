@@ -143,7 +143,6 @@ final class HrmsOrganogramTierSync
         $level = (string) ($node['level'] ?? '');
 
         $payload = [
-            'code' => $node['code'] ?? '',
             'name' => $node['name'],
             'sortOrder' => $sort,
             'isFixed' => HrmsOrganogram::isFixedLevel($level),
@@ -257,9 +256,6 @@ final class HrmsOrganogramTierSync
                     $isPrimary
                         ? HrmsOrganogram::DEFAULT_HEAD_EXTERNAL_ID
                         : $this->syntheticExternalId(HrmsOrganogram::LEVEL_HEAD, (int) $head->id),
-                    $isPrimary
-                        ? 'HEAD-ED'
-                        : $this->syntheticCode(HrmsOrganogram::LEVEL_HEAD, (int) $head->id),
                     $head->name,
                     null,
                     null,
@@ -275,7 +271,6 @@ final class HrmsOrganogramTierSync
                         $roOrgId = $this->createUnifiedUnit(
                             HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
                             $this->syntheticExternalId(HrmsOrganogram::LEVEL_REGIONAL_OFFICE, (int) $ro->id),
-                            $this->syntheticCode(HrmsOrganogram::LEVEL_REGIONAL_OFFICE, (int) $ro->id),
                             $ro->name,
                             $headOrgId,
                             null,
@@ -289,7 +284,6 @@ final class HrmsOrganogramTierSync
                             $soOrgId = $this->createUnifiedUnit(
                                 HrmsOrganogram::LEVEL_SUB_OFFICE,
                                 $this->syntheticExternalId(HrmsOrganogram::LEVEL_SUB_OFFICE, (int) $so->id),
-                                $this->syntheticCode(HrmsOrganogram::LEVEL_SUB_OFFICE, (int) $so->id),
                                 $so->name,
                                 $roOrgId,
                                 null,
@@ -322,7 +316,6 @@ final class HrmsOrganogramTierSync
         $wingOrgId = $this->createUnifiedUnit(
             HrmsOrganogram::LEVEL_WING,
             $this->wingMirrorExternalId($wing),
-            $this->wingMirrorCode($wing),
             $wing->name,
             $parentOrgId,
             $wing->officeScope,
@@ -336,7 +329,6 @@ final class HrmsOrganogramTierSync
             $secOrgId = $this->createUnifiedUnit(
                 HrmsOrganogram::LEVEL_SECTION,
                 $section->externalId,
-                $section->code,
                 $section->name,
                 $wingOrgId,
                 $section->officeScope ?? $wing->officeScope,
@@ -350,7 +342,6 @@ final class HrmsOrganogramTierSync
                 $ss1OrgId = $this->createUnifiedUnit(
                     HrmsOrganogram::LEVEL_SUB_SECTION_1,
                     $ss1->externalId,
-                    $ss1->code,
                     $ss1->name,
                     $secOrgId,
                     $ss1->officeScope ?? $section->officeScope ?? $wing->officeScope,
@@ -364,7 +355,6 @@ final class HrmsOrganogramTierSync
                     $ss2OrgId = $this->createUnifiedUnit(
                         HrmsOrganogram::LEVEL_SUB_SECTION_2,
                         $ss2->externalId,
-                        $ss2->code,
                         $ss2->name,
                         $ss1OrgId,
                         $ss2->officeScope ?? $ss1->officeScope ?? $section->officeScope ?? $wing->officeScope,
@@ -399,7 +389,6 @@ final class HrmsOrganogramTierSync
 
         $payload = [
             'externalId' => $node['id'],
-            'code' => $node['code'] ?? '',
             'name' => $node['name'],
             'sortOrder' => $sort,
             'isFixed' => HrmsOrganogram::isFixedLevel($level),
@@ -476,7 +465,6 @@ final class HrmsOrganogramTierSync
 
         $payload = [
             'externalId' => $unit->externalId,
-            'code' => $unit->code,
             'name' => $unit->name,
             'sortOrder' => $unit->sortOrder,
             'isFixed' => (bool) $unit->isFixed,
@@ -743,18 +731,6 @@ final class HrmsOrganogramTierSync
         return $this->syntheticExternalId(HrmsOrganogram::LEVEL_WING, (int) $wing->id);
     }
 
-    private function wingMirrorCode(HrmsOrgWing $wing): string
-    {
-        foreach (\App\Support\NavttcHqHierarchy::canonicalWingCodes() as $meta) {
-            $legacyName = $this->legacyWingName($meta['id']);
-            if ($legacyName !== null && $legacyName === $wing->name) {
-                return $meta['code'];
-            }
-        }
-
-        return $this->syntheticCode(HrmsOrganogram::LEVEL_WING, (int) $wing->id);
-    }
-
     private function isPrimaryHead(HrmsOrgHead $head): bool
     {
         $firstId = HrmsOrgHead::query()->orderBy('sortOrder')->orderBy('id')->value('id');
@@ -770,17 +746,6 @@ final class HrmsOrganogramTierSync
             HrmsOrganogram::LEVEL_SUB_OFFICE => 'org-so-'.$id,
             HrmsOrganogram::LEVEL_WING => 'org-wing-'.$id,
             default => 'org-node-'.$id,
-        };
-    }
-
-    private function syntheticCode(string $level, int $id): string
-    {
-        return match ($level) {
-            HrmsOrganogram::LEVEL_HEAD => 'HEAD-'.$id,
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'RO-'.$id,
-            HrmsOrganogram::LEVEL_SUB_OFFICE => 'SO-'.$id,
-            HrmsOrganogram::LEVEL_WING => 'WING-'.$id,
-            default => 'ORG-'.$id,
         };
     }
 
@@ -875,7 +840,6 @@ final class HrmsOrganogramTierSync
     private function createUnifiedUnit(
         string $level,
         string $externalId,
-        string $code,
         string $name,
         ?int $parentId,
         ?string $officeScope,
@@ -887,7 +851,6 @@ final class HrmsOrganogramTierSync
             ['externalId' => $externalId],
             HrmsOfficeScope::syncOfficeIdOnPayload([
                 'level' => $level,
-                'code' => $code,
                 'name' => $name,
                 'parentId' => $parentId,
                 'officeScope' => $officeScope,

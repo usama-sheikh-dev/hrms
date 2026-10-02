@@ -24,7 +24,6 @@ class HrmsOrgDirector extends Model
     protected $fillable = [
         'externalId',
         'wingId',
-        'code',
         'name',
         'officeId',
         'sortOrder',

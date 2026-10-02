@@ -44,12 +44,9 @@ class HrmsPurgeTestOrgSectionsSeeder extends Seeder
         $sectionIds = DB::table($directorsTable)
             ->where(function ($q): void {
                 $q->where('externalId', 'like', '%test%')
-                    ->orWhere('code', 'like', '%TEST%')
-                    ->orWhere('code', 'like', '%test%')
                     ->orWhere('name', 'like', '%test%')
                     ->orWhere('name', 'like', '%TEST%')
-                    ->orWhere('externalId', 'org-sec-sec-test112233')
-                    ->orWhere('code', 'SEC-TEST112233');
+                    ->orWhere('externalId', 'org-sec-sec-test112233');
             })
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
@@ -139,12 +136,9 @@ class HrmsPurgeTestOrgSectionsSeeder extends Seeder
         $unitIds = DB::table('hrms_org_units')
             ->where(function ($q): void {
                 $q->where('externalId', 'like', '%test%')
-                    ->orWhere('code', 'like', '%TEST%')
-                    ->orWhere('code', 'like', '%test%')
                     ->orWhere('name', 'like', '%test%')
                     ->orWhere('name', 'like', '%TEST%')
-                    ->orWhere('externalId', 'org-sec-sec-test112233')
-                    ->orWhere('code', 'SEC-TEST112233');
+                    ->orWhere('externalId', 'org-sec-sec-test112233');
             })
             ->pluck('id')
             ->map(fn ($id) => (int) $id)

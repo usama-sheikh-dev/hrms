@@ -202,7 +202,6 @@
                     <x-hrms.detail-field :label="__('Name')">
                         <span class="break-words">{{ $unit->name ?: '—' }}</span>
                     </x-hrms.detail-field>
-                    <x-hrms.detail-field :label="__('Code')" :value="$unit->code" />
                     <x-hrms.detail-field :label="__('Level')" :value="$levelLabel" />
                     @if(filled($unit->officeScope))
                         <x-hrms.detail-field :label="__('Office type')">
@@ -234,9 +233,6 @@
                             <li class="py-2.5 first:pt-0 last:pb-0">
                                 <a href="{{ HrmsOrganogram::viewUrlForUnit($child) }}" class="hrms-org-child-list__link block min-w-0 text-inherit no-underline hover:text-primary group">
                                     <div class="hrms-org-child-list__name group-hover:text-primary break-words">{{ $child->name }}</div>
-                                    @if(filled($child->code))
-                                        <div class="hrms-detail-value-meta mt-0.5">{{ $child->code }}</div>
-                                    @endif
                                 </a>
                             </li>
                         @endforeach

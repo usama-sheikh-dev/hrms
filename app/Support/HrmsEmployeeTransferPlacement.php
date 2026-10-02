@@ -391,7 +391,7 @@ final class HrmsEmployeeTransferPlacement
             return null;
         }
 
-        return filled($unit->code ?? null) ? $unit->name.' · '.$unit->code : (string) $unit->name;
+        return (string) $unit->name;
     }
 
     private static function resolveUnitLabel(
@@ -417,7 +417,7 @@ final class HrmsEmployeeTransferPlacement
                 : $transfer->{$relation}()->first();
 
             if ($unit) {
-                return filled($unit->code ?? null) ? $unit->name.' · '.$unit->code : $unit->name;
+                return (string) $unit->name;
             }
         }
 

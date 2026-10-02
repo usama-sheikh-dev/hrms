@@ -33,7 +33,6 @@ class HrmsOrgUnit extends Model
         'level',
         'officeId',
         'name',
-        'code',
         'parentId',
         'sortOrder',
         'isFixed',

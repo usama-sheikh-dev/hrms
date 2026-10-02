@@ -180,7 +180,6 @@ class EditHrmsOrgUnit extends EditRecord
             'status' => 'Status',
         ];
 
-        // Code is read-only / system-owned — omit from Missing: checklist.
         if (HrmsOrganogram::usesOfficeScope($level)) {
             $fields['officeScope'] = 'Office type';
         }
@@ -267,10 +266,6 @@ class EditHrmsOrgUnit extends EditRecord
 
         $data['name'] = $this->data['name'] ?? $data['name'] ?? '';
 
-        if (! HrmsOrganogram::isCanonicalWing($record)) {
-            $data['code'] = $this->data['code'] ?? $data['code'] ?? '';
-        }
-
         if ($record->level === HrmsOrganogram::LEVEL_WING) {
             $uiScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
             $parentId = filled($this->data['parentId'] ?? null)
@@ -343,17 +338,6 @@ class EditHrmsOrgUnit extends EditRecord
             'data.name' => ['required', 'string', 'max:150'],
             'data.status' => ['required', Rule::in(['active', 'inactive'])],
         ];
-
-        if (! HrmsOrganogram::isCanonicalWing($record)) {
-            $rules['data.code'] = [
-                'required',
-                'string',
-                'max:40',
-                Rule::unique('hrms_org_units', 'code')
-                    ->where('level', $record->level)
-                    ->ignore($record->id),
-            ];
-        }
 
         if ($record->level === HrmsOrganogram::LEVEL_WING) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingCreateScopeValues())];

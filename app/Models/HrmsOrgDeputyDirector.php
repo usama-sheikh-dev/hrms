@@ -25,7 +25,6 @@ class HrmsOrgDeputyDirector extends Model
     protected $fillable = [
         'externalId',
         'sectionId',
-        'code',
         'name',
         'officeId',
         'sortOrder',

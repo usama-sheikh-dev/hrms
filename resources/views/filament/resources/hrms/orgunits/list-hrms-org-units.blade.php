@@ -95,7 +95,7 @@
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="Search by name or code..."
+                                        placeholder="Search by name..."
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
@@ -204,21 +204,11 @@
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $unit->name }}</div>
-                                                    @if (filled($unit->code))
-                                                        <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
-                                                            {{ $unit->code }}
-                                                        </div>
-                                                    @endif
                                                 </td>
                                                 @if (filled($parentColumnLabel ?? null))
                                                     <td>
                                                         @if ($unit->parent)
                                                             <div>{{ $unit->parent->name }}</div>
-                                                            @if (filled($unit->parent->code))
-                                                                <div class="text-xs text-defaulttextcolor/70 dark:text-defaulttextcolor/60 mt-0.5">
-                                                                    {{ $unit->parent->code }}
-                                                                </div>
-                                                            @endif
                                                         @else
                                                             —
                                                         @endif

@@ -71,8 +71,6 @@
             ->pluck('name', 'id');
     }
 
-    $codeLocked = true;
-
     $statusOptions = [
         ['id' => 'active', 'name' => 'Active'],
         ['id' => 'inactive', 'name' => 'Inactive'],
@@ -491,18 +489,6 @@
         placeholder="Name"
         :maxlength="150"
         modelModifier="blur"
-        colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
-    />
-
-    <x-reusable-text-field
-        wireModel="data.code"
-        label="Code"
-        :required="true"
-        errorKey="data.code"
-        placeholder="{{ $codeLocked ? '' : 'Code' }}"
-        :maxlength="40"
-        :readonly="$codeLocked"
-        :htmlRequired="! $codeLocked"
         colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
     />
 

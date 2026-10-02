@@ -138,8 +138,7 @@ class ListHrmsOrgUnits extends ListRecords
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search, $table): void {
-                $q->where($table.'.name', 'LIKE', $search)
-                    ->orWhere($table.'.code', 'LIKE', $search);
+                $q->where($table.'.name', 'LIKE', $search);
             });
         }
 
@@ -179,13 +178,13 @@ class ListHrmsOrgUnits extends ListRecords
             return;
         }
 
-        $sortable = ['id', 'name', 'code', 'status', 'createdAt'];
+        $sortable = ['id', 'name', 'status', 'createdAt'];
         \App\Support\HrmsCodedListSorting::apply(
             $query,
             $sortColumn,
             $dir,
             $sortable,
-            ['code'],
+            [],
             $table,
         );
     }
@@ -196,7 +195,7 @@ class ListHrmsOrgUnits extends ListRecords
             $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sortColumn = $column;
-            $this->sortDirection = in_array($column, ['createdAt', 'code', 'id'], true) ? 'desc' : 'asc';
+            $this->sortDirection = in_array($column, ['createdAt', 'id'], true) ? 'desc' : 'asc';
         }
         $this->page = 1;
     }

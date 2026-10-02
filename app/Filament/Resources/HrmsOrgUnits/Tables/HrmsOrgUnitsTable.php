@@ -82,7 +82,6 @@ class HrmsOrgUnitsTable
     {
         $cols = [
             TextColumn::make('name')->searchable()->sortable(),
-            TextColumn::make('code')->searchable()->sortable(),
         ];
 
         if (HrmsOrganogram::usesOfficeScope($level)) {

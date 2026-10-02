@@ -246,13 +246,6 @@ final class HrmsOrganogram
             $unit = HrmsOrgUnit::query()->find((int) $key);
         } else {
             $unit = HrmsOrgUnit::query()->where('externalId', $key)->first();
-
-            if (! $unit) {
-                $unit = HrmsOrgUnit::query()
-                    ->where('code', $key)
-                    ->orWhere('code', strtoupper($key))
-                    ->first();
-            }
         }
 
         if (! $unit || $unit->level !== $expectedLevel) {
@@ -598,45 +591,22 @@ final class HrmsOrganogram
             ->exists();
     }
 
-    public static function suggestWingCode(string $name, ?string $excludeId = null): string
+    public static function suggestWingExternalId(string $seed): string
     {
-        return self::suggestCodeFromName($name, 'WING', $excludeId);
-    }
-
-    public static function suggestCodeFromName(string $name, string $prefix, ?int $excludeId = null): string
-    {
-        $slug = strtoupper((string) \Illuminate\Support\Str::slug($name, '-'));
-        $slug = $slug !== '' ? $slug : 'UNIT';
-        $base = $prefix.'-'.$slug;
-        $base = substr($base, 0, 40);
-
-        $code = $base;
-        $suffix = 2;
-        while (HrmsOrgUnit::query()
-            ->when($excludeId, fn ($q) => $q->where('id', '!=', $excludeId))
-            ->where('code', $code)
-            ->exists()) {
-            $tail = '-'.$suffix;
-            $code = substr($base, 0, 40 - strlen($tail)).$tail;
-            $suffix++;
-        }
-
-        return $code;
-    }
-
-    public static function suggestWingExternalId(string $code): string
-    {
-        $slug = strtolower((string) \Illuminate\Support\Str::slug($code, '-'));
+        $slug = strtolower((string) \Illuminate\Support\Str::slug($seed, '-'));
 
         return 'org-wing-'.($slug !== '' ? $slug : \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(6)));
     }
 
-    public static function uniqueWingExternalId(string $code): string
+    public static function uniqueWingExternalId(string $seed): string
     {
-        return self::uniqueExternalIdForLevel(self::LEVEL_WING, $code);
+        return self::uniqueExternalIdForLevel(self::LEVEL_WING, $seed);
     }
 
-    public static function uniqueExternalIdForLevel(string $level, string $code): string
+    /**
+     * Build a unique externalId from a display name (or any slug seed).
+     */
+    public static function uniqueExternalIdForLevel(string $level, string $seed): string
     {
         $prefix = match ($level) {
             self::LEVEL_REGIONAL_OFFICE => 'org-ro-',
@@ -648,7 +618,7 @@ final class HrmsOrganogram
             default => 'org-node-',
         };
 
-        $slug = strtolower((string) \Illuminate\Support\Str::slug($code, '-'));
+        $slug = strtolower((string) \Illuminate\Support\Str::slug($seed, '-'));
         $base = $prefix.($slug !== '' ? $slug : \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(6)));
         $externalId = $base;
         $suffix = 2;

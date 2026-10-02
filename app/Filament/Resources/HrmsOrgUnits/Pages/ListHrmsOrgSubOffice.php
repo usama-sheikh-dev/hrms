@@ -43,8 +43,7 @@ class ListHrmsOrgSubOffice extends ListHrmsOrgUnits
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search, $table): void {
-                $q->where($table.'.name', 'LIKE', $search)
-                    ->orWhere($table.'.code', 'LIKE', $search);
+                $q->where($table.'.name', 'LIKE', $search);
             });
         }
 

@@ -234,9 +234,6 @@ final class HrmsEmployeeViewData
                 $unit = $relationByLevel[$level] ?? null;
                 if ($unit && filled($unit->name ?? null)) {
                     $name = (string) $unit->name;
-                    if (filled($unit->code ?? null)) {
-                        $name .= ' · '.$unit->code;
-                    }
                 }
             }
 
