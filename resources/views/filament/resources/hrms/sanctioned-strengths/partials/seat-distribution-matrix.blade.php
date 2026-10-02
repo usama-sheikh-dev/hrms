@@ -16,9 +16,43 @@
     $leafCount = count($leaves);
 @endphp
 
+{{-- Scoped borders: theme .table-bordered divide-x skips first-cell left + thead row separators. --}}
+<style>
+    table.hrms-ss-alloc-matrix {
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        border: 0 !important;
+    }
+    table.hrms-ss-alloc-matrix th,
+    table.hrms-ss-alloc-matrix td {
+        border-style: solid !important;
+        border-color: rgb(229 231 235) !important;
+        border-width: 0 1px 1px 0 !important;
+        vertical-align: middle;
+    }
+    table.hrms-ss-alloc-matrix > thead > tr > *:first-child,
+    table.hrms-ss-alloc-matrix > tbody > tr > *:first-child {
+        border-left-width: 1px !important;
+    }
+    table.hrms-ss-alloc-matrix > thead > tr:first-child > * {
+        border-top-width: 1px !important;
+    }
+    table.hrms-ss-alloc-matrix > thead > tr > :not([hidden]) ~ :not([hidden]),
+    table.hrms-ss-alloc-matrix > tbody > tr > :not([hidden]) ~ :not([hidden]) {
+        border-left-width: 0 !important;
+        border-left-style: none !important;
+    }
+    html.dark table.hrms-ss-alloc-matrix th,
+    html.dark table.hrms-ss-alloc-matrix td,
+    html.fi.dark table.hrms-ss-alloc-matrix th,
+    html.fi.dark table.hrms-ss-alloc-matrix td {
+        border-color: rgb(255 255 255 / 0.1) !important;
+    }
+</style>
+
 <div class="table-bordered overflow-auto relative min-h-[120px]">
     <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-ss-alloc-matrix">
-        <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
+        <thead class="bg-light dark:bg-bodybg">
             <tr>
                 <th class="text-start align-middle whitespace-nowrap" rowspan="2">{{ __('Post') }}</th>
                 <th class="text-start align-middle whitespace-nowrap" rowspan="2">{{ __('BPS') }}</th>

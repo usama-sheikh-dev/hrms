@@ -5671,6 +5671,53 @@
         min-width: 100% !important;
     }
 
+    /*
+     | Seat-distribution matrix (2-row grouped headers).
+     | Theme .table-bordered uses divide-x (no left border on first cell of a row,
+     | no horizontal separators in thead). border-collapse also drops edges on
+     | rowspan/colspan headers — use separate + right/bottom grid instead.
+     */
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix {
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        width: 100% !important;
+        min-width: max(100%, 40rem) !important;
+        border: 0 !important;
+    }
+
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix th,
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix td {
+        border-style: solid !important;
+        border-color: rgb(229 231 235) !important; /* gray-200 */
+        border-width: 0 1px 1px 0 !important; /* right + bottom */
+        vertical-align: middle;
+    }
+
+    /* Left edge of each row (incl. first RO/SO sub-header after rowspan Post/BPS) */
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr > *:first-child,
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > tbody > tr > *:first-child {
+        border-left-width: 1px !important;
+    }
+
+    /* Top edge of first header row (group labels + rowspan Post/BPS/HQs/Total) */
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr:first-child > * {
+        border-top-width: 1px !important;
+    }
+
+    /* Kill theme divide-x leftovers so they cannot zero a side */
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr > :not([hidden]) ~ :not([hidden]),
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > tbody > tr > :not([hidden]) ~ :not([hidden]) {
+        border-left-width: 0 !important;
+        border-left-style: none !important;
+    }
+
+    html.dark .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix th,
+    html.dark .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix td,
+    html.fi.dark .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix th,
+    html.fi.dark .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix td {
+        border-color: rgb(255 255 255 / 0.1) !important;
+    }
+
     /* Leave list: keep columns readable; scroll horizontally instead of overlapping */
     .main-content .box-body .table-bordered.hrms-leave-table-wrap,
     .main-content .box-body .hrms-leave-table-wrap {
