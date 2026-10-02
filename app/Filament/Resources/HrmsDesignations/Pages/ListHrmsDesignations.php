@@ -9,6 +9,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsPayScale;
 use App\Models\HrmsProject;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Support\HrmsEmployeeTypeCatalog;
@@ -40,6 +41,9 @@ class ListHrmsDesignations extends ListRecords
 
     #[Url(as: 'projectFilter', except: 'all')]
     public string $projectFilter = 'all';
+
+    #[Url(as: 'payScaleFilter', except: 'all')]
+    public string $payScaleFilter = 'all';
 
     public string $alertType = '';
 
@@ -156,6 +160,39 @@ class ListHrmsDesignations extends ListRecords
         return $options;
     }
 
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function payScaleFilterOptions(): array
+    {
+        $options = [
+            ['id' => 'all', 'name' => __('All Pay Scales')],
+        ];
+
+        $typeId = $this->lockedEmployeeTypeId();
+
+        $query = HrmsPayScale::query()
+            ->active()
+            ->orderBy('sortOrder')
+            ->orderBy('name');
+
+        if ($typeId !== null) {
+            $query->where(function ($q) use ($typeId): void {
+                $q->where('employeeTypeId', $typeId)
+                    ->orWhereNull('employeeTypeId');
+            });
+        }
+
+        foreach ($query->get(['id', 'name']) as $scale) {
+            $options[] = [
+                'id' => (string) $scale->id,
+                'name' => (string) $scale->name,
+            ];
+        }
+
+        return $options;
+    }
+
     public function closeAlert(): void
     {
         $this->alertMessage = '';
@@ -241,15 +278,16 @@ class ListHrmsDesignations extends ListRecords
             }
         }
 
+        if ($this->payScaleFilter !== '' && $this->payScaleFilter !== 'all') {
+            $query->where('hrms_designations.payScaleId', (int) $this->payScaleFilter);
+        }
+
         if ($this->listSearch !== '') {
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
                 $q->where('hrms_designations.name', 'LIKE', $search)
                     ->orWhereHas('payScale', function ($pq) use ($search): void {
                         $pq->where('hrms_pay_scales.name', 'LIKE', $search);
-                    })
-                    ->orWhereHas('orgWing', function ($wq) use ($search): void {
-                        $wq->where('name', 'LIKE', $search);
                     })
                     ->orWhereHas('employeeType', function ($eq) use ($search): void {
                         $eq->where('hrms_employee_types.name', 'LIKE', $search);
@@ -329,6 +367,11 @@ class ListHrmsDesignations extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedPayScaleFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedEmployeeTypeFilter(): void
     {
         $this->page = 1;
@@ -349,6 +392,7 @@ class ListHrmsDesignations extends ListRecords
         $this->sortDirection = null;
         $this->statusFilter = 'all';
         $this->projectFilter = 'all';
+        $this->payScaleFilter = 'all';
         $this->employeeTypeFilter = $lockedType;
         $this->page = 1;
         $this->dispatchFiltersReset();

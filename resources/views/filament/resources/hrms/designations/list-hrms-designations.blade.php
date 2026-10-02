@@ -8,6 +8,7 @@
         || filled($this->sortColumn)
         || ($this->statusFilter ?? 'all') !== 'all'
         || ($this->projectFilter ?? 'all') !== 'all'
+        || ($this->payScaleFilter ?? 'all') !== 'all'
         || ((! $this->isEmployeeTypeLocked()) && ($this->employeeTypeFilter ?? 'all') !== 'all');
 
     $statusOptions = [
@@ -17,8 +18,10 @@
     ];
     $employeeTypeOptions = $this->employeeTypeFilterOptions();
     $projectFilterOptions = $this->isContractEmployeeTypeLocked() ? $this->projectFilterOptions() : [];
+    $payScaleFilterOptions = $this->payScaleFilterOptions();
     $showProjectColumn = $this->isContractEmployeeTypeLocked();
     $emptyColspan = 4 + ($showProjectColumn ? 1 : 0);
+    $filterWireTarget = 'listSearch,tableRecordsPerPage,statusFilter,projectFilter,payScaleFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation';
 @endphp
 
 <div>
@@ -90,6 +93,19 @@
                                         />
                                     </div>
                                 @endif
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative" wire:key="desig-filter-payscale-{{ $this->employeeTypeFilter }}">
+                                    <x-reusable-dropdown
+                                        :options="$payScaleFilterOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="payScaleFilter"
+                                        :initialValue="$this->payScaleFilter"
+                                        placeholder="All Pay Scales"
+                                        searchPlaceholder="Search pay scale..."
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
                                 <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                     <x-reusable-dropdown
                                         :options="$statusOptions"
@@ -164,7 +180,7 @@
                                     <tbody
                                         wire:key="hrms-designations-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,projectFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation"
+                                        wire:target="{{ $filterWireTarget }}"
                                     >
                                         @forelse ($designationsPaginator as $designation)
                                             @php
@@ -311,7 +327,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,projectFilter,employeeTypeFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteDesignation,activateDesignation"
+                                    wire:target="{{ $filterWireTarget }}"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
