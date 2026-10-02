@@ -7,7 +7,6 @@ namespace App\Support;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsSanctionedStrength;
 use App\Models\HrmsSanctionedStrengthFootnote;
-use App\Models\HrmsSanctionedStrengthOfficeQuota;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
 use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Support\Facades\Schema;
@@ -186,62 +185,14 @@ final class HrmsSanctionedStrengthDataCheck
     }
 
     /**
+     * Legacy Naib Qasid by-office breakdown removed with office_quotas.
+     * Seat distribution now lives in hrms_sanctioned_strength_allocations (form-managed).
+     *
      * @return list<array<string, mixed>>
      */
     public static function naibQasidRows(): array
     {
-        if (! Schema::hasTable('hrms_sanctioned_strength_office_quotas')) {
-            return [];
-        }
-
-        $quotas = HrmsSanctionedStrengthOfficeQuota::query()
-            ->with(['orgHead:id,name', 'orgRegionalOffice:id,name', 'orgSubOffice:id,name'])
-            ->orderBy('sortOrder')
-            ->orderBy('id')
-            ->get();
-
-        if ($quotas->isEmpty()) {
-            return [];
-        }
-
-        $rows = [];
-        $totalSan = 0;
-
-        foreach ($quotas as $quota) {
-            $sanctioned = (int) $quota->sanctioned;
-            $totalSan += $sanctioned;
-            $office = trim((string) ($quota->officeLabel ?? ''));
-            if ($office === '') {
-                $office = match (true) {
-                    $quota->orgSubOfficeId !== null => (string) ($quota->orgSubOffice?->name ?? 'Sub Office'),
-                    $quota->orgRegionalOfficeId !== null => (string) ($quota->orgRegionalOffice?->name ?? 'Regional Office'),
-                    $quota->orgHeadId !== null => (string) ($quota->orgHead?->name ?? 'Head Office'),
-                    default => 'Unknown',
-                };
-            }
-
-            $rows[] = [
-                'office' => $office,
-                'sanctioned' => $sanctioned,
-                'filled' => 0,
-                'vacant' => $sanctioned,
-                'sanctionedStrengthId' => (int) $quota->sanctionedStrengthId,
-                'centreId' => $quota->centreId !== null ? (int) $quota->centreId : null,
-                'orgHeadId' => $quota->orgHeadId !== null ? (int) $quota->orgHeadId : null,
-                'orgRegionalOfficeId' => $quota->orgRegionalOfficeId !== null ? (int) $quota->orgRegionalOfficeId : null,
-                'orgSubOfficeId' => $quota->orgSubOfficeId !== null ? (int) $quota->orgSubOfficeId : null,
-            ];
-        }
-
-        $rows[] = [
-            'office' => 'Total',
-            'sanctioned' => $totalSan,
-            'filled' => 0,
-            'vacant' => $totalSan,
-            'rowType' => 'total',
-        ];
-
-        return $rows;
+        return [];
     }
 
     /**

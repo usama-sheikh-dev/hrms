@@ -83,21 +83,219 @@
 </div>
 
 <script>
-    window.hrmsSanctionedStrengthForm = window.hrmsSanctionedStrengthForm || function hrmsSanctionedStrengthForm(formId, requiredFields) {
+    window.hrmsSanctionedStrengthForm = function hrmsSanctionedStrengthForm(formId, requiredFields) {
         formId = formId || 'hrms-ss-form';
         requiredFields = requiredFields || {};
 
         if (typeof window.createHrmsTouchForm !== 'function') {
             console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsSanctionedStrengthForm');
-            return { isFormValid: true, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
+            return { isFormValid: false, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
         }
 
-        return window.createHrmsTouchForm({
+        function isEmptyValue(value) {
+            return (
+                value === null ||
+                typeof value === 'undefined' ||
+                value === false ||
+                value === '' ||
+                (typeof value === 'string' && value.trim() === '')
+            );
+        }
+
+        function readAllocationRows(wire) {
+            if (!wire) {
+                return {};
+            }
+
+            var raw = null;
+            try {
+                if (typeof wire.get === 'function') {
+                    raw = wire.get('allocationRows');
+                }
+            } catch (_e) {
+                raw = null;
+            }
+
+            if (raw == null) {
+                try {
+                    raw = wire.allocationRows;
+                } catch (_e2) {
+                    raw = {};
+                }
+            }
+
+            if (!raw || typeof raw !== 'object') {
+                return {};
+            }
+
+            try {
+                return JSON.parse(JSON.stringify(raw));
+            } catch (_e3) {
+                return raw;
+            }
+        }
+
+        function readSanctioned(wire) {
+            if (!wire) {
+                return 0;
+            }
+            try {
+                if (typeof wire.get === 'function') {
+                    var data = wire.get('data') || {};
+                    return Math.max(0, parseInt(data.sanctioned, 10) || 0);
+                }
+            } catch (_e) {
+                /* fall through */
+            }
+            try {
+                return Math.max(0, parseInt((wire.data && wire.data.sanctioned) || 0, 10) || 0);
+            } catch (_e2) {
+                return 0;
+            }
+        }
+
+        function allocationChecks(wire) {
+            var checks = [];
+            var rows = readAllocationRows(wire);
+            var uids = Object.keys(rows || {});
+            var sanctioned = readSanctioned(wire);
+            var allocated = 0;
+
+            if (uids.length === 0) {
+                checks.push({
+                    key: 'allocationTotal',
+                    label: 'Seat distribution',
+                    value: '',
+                });
+                return checks;
+            }
+
+            uids.forEach(function (uid, index) {
+                var row = rows[uid] || {};
+                var n = index + 1;
+                var scope = row.officeScope ?? '';
+                var seatsRaw = row.seats ?? '';
+                var branch = row.branchParentId ?? '';
+                var seatsNum = parseInt(seatsRaw, 10);
+                var seatsOk = seatsRaw !== '' && seatsRaw !== null && !isNaN(seatsNum) && seatsNum >= 1;
+
+                if (seatsOk) {
+                    allocated += seatsNum;
+                }
+
+                checks.push({
+                    key: 'allocationRows.' + uid + '.officeScope',
+                    label: 'Office type (Allocation #' + n + ')',
+                    value: scope,
+                });
+
+                if (String(scope) === 'regional_and_sub') {
+                    checks.push({
+                        key: 'allocationRows.' + uid + '.branchParentId',
+                        label: 'Regional / Sub Office (Allocation #' + n + ')',
+                        value: branch,
+                    });
+                }
+
+                checks.push({
+                    key: 'allocationRows.' + uid + '.seats',
+                    label: 'Seat allocation (Allocation #' + n + ')',
+                    value: seatsOk ? String(seatsNum) : '',
+                });
+            });
+
+            if (allocated > sanctioned) {
+                checks.push({
+                    key: 'allocationTotal',
+                    label: 'Seat distribution total',
+                    value: '',
+                });
+            }
+
+            return checks;
+        }
+
+        function isAllocationLabel(label) {
+            return label === 'Seat distribution'
+                || label === 'Seat distribution total'
+                || String(label).indexOf('Allocation #') !== -1;
+        }
+
+        function isAllocationErrorKey(key) {
+            return key === 'allocationTotal' || String(key).indexOf('allocationRows.') === 0;
+        }
+
+        var formApi = window.createHrmsTouchForm({
             formId: formId,
             requiredFields: requiredFields,
             datasetGuard: 'hrmsSanctionedStrengthFormBound',
             commitHookKey: '__hrmsSanctionedStrengthFormCommitHook',
             formIdsForCommit: ['hrms-ss-create-form', 'hrms-ss-edit-form'],
         });
+
+        // Stay disabled until required SS + allocation fields are complete.
+        formApi.isFormValid = false;
+
+        var baseValidateAll = formApi.validateAll.bind(formApi);
+        formApi.validateAll = function (markAllTouched) {
+            baseValidateAll(markAllTouched);
+
+            var next = Object.assign({}, this.errors || {});
+            Object.keys(next).forEach(function (key) {
+                if (isAllocationErrorKey(key)) {
+                    delete next[key];
+                }
+            });
+
+            var missing = (this.missingFieldLabels || []).filter(function (label) {
+                return !isAllocationLabel(label);
+            });
+
+            var extras = allocationChecks(this.$wire || null);
+            extras.forEach(function (item) {
+                if (!item || !item.key || !item.label) {
+                    return;
+                }
+                if (markAllTouched && this.touchedFields && typeof this.touchedFields.add === 'function') {
+                    this.touchedFields.add(item.key);
+                }
+                if (isEmptyValue(item.value)) {
+                    next[item.key] = item.label + ' is required.';
+                    if (missing.indexOf(item.label) === -1) {
+                        missing.push(item.label);
+                    }
+                }
+            }.bind(this));
+
+            this.errors = next;
+            this.missingFieldLabels = missing;
+            this.isFormValid = Object.keys(next).length === 0;
+
+            return this.isFormValid;
+        };
+
+        var baseInit = formApi.init.bind(formApi);
+        formApi.init = function () {
+            baseInit();
+
+            // Re-check after Livewire hydrates nested allocationRows.
+            var self = this;
+            var revalidate = function () {
+                self.validateAll(!!self.submitAttempted);
+            };
+
+            this.$nextTick(function () {
+                revalidate();
+                setTimeout(revalidate, 100);
+                setTimeout(revalidate, 400);
+            });
+
+            if (this.$wire && typeof this.$wire.$watch === 'function') {
+                this.$wire.$watch('allocationRows', revalidate);
+                this.$wire.$watch('data', revalidate);
+            }
+        };
+
+        return formApi;
     };
 </script>

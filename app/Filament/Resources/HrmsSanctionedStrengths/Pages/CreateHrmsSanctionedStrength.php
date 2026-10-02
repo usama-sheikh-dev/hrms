@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsSanctionedStrengths\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsSanctionedStrengths\Concerns\ManagesHrmsSanctionedStrengthAllocations;
 use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
@@ -24,6 +25,7 @@ use Illuminate\Validation\ValidationException;
 class CreateHrmsSanctionedStrength extends CreateRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsSanctionedStrengthAllocations;
 
     protected static string $resource = HrmsSanctionedStrengthResource::class;
 
@@ -58,6 +60,7 @@ class CreateHrmsSanctionedStrength extends CreateRecord
         $this->data['sanctioned'] = $this->data['sanctioned'] ?? '';
         $this->data['remarks'] = $this->data['remarks'] ?? '';
         $this->data['status'] = null;
+        $this->bootAllocationRowsForCreate();
 
         if (! filled($this->returnEmployeeTypeId)) {
             $this->redirect(HrmsSanctionedStrengthResource::getUrl('index'), navigate: true);
@@ -164,6 +167,7 @@ class CreateHrmsSanctionedStrength extends CreateRecord
             ]);
         }
 
+        $this->validateAllocationRows();
     }
 
     /**
@@ -188,6 +192,7 @@ class CreateHrmsSanctionedStrength extends CreateRecord
     {
         /** @var HrmsSanctionedStrength $record */
         $record = $this->record;
+        $this->persistAllocationRows($record);
         HrmsSanctionedStrengthPostSync::sync($record);
         HrmsRegularDeputationMirror::syncSanctionedStrength($record);
         HrmsPageAlert::success(__('Sanctioned strength created successfully.'));

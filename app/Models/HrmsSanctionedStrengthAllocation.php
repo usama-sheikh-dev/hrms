@@ -7,9 +7,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class HrmsSanctionedStrengthOfficeQuota extends Model
+class HrmsSanctionedStrengthAllocation extends Model
 {
-    protected $table = 'hrms_sanctioned_strength_office_quotas';
+    protected $table = 'hrms_sanctioned_strength_allocations';
 
     public static $snakeAttributes = false;
 
@@ -19,12 +19,11 @@ class HrmsSanctionedStrengthOfficeQuota extends Model
 
     protected $fillable = [
         'sanctionedStrengthId',
-        'officeLabel',
-        'centreId',
+        'officeScope',
         'orgHeadId',
         'orgRegionalOfficeId',
         'orgSubOfficeId',
-        'sanctioned',
+        'seats',
         'sortOrder',
     ];
 
@@ -32,11 +31,10 @@ class HrmsSanctionedStrengthOfficeQuota extends Model
     {
         return [
             'sanctionedStrengthId' => 'integer',
-            'centreId' => 'integer',
             'orgHeadId' => 'integer',
             'orgRegionalOfficeId' => 'integer',
             'orgSubOfficeId' => 'integer',
-            'sanctioned' => 'integer',
+            'seats' => 'integer',
             'sortOrder' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
@@ -46,11 +44,6 @@ class HrmsSanctionedStrengthOfficeQuota extends Model
     public function sanctionedStrength(): BelongsTo
     {
         return $this->belongsTo(HrmsSanctionedStrength::class, 'sanctionedStrengthId');
-    }
-
-    public function centre(): BelongsTo
-    {
-        return $this->belongsTo(HrmsOffice::class, 'centreId');
     }
 
     public function orgHead(): BelongsTo

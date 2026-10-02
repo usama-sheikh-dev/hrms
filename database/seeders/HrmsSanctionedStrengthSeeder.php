@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\HrmsSanctionedStrength;
-use App\Models\HrmsSanctionedStrengthOfficeQuota;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPayScaleGrades;
 use App\Support\HrmsSanctionedStrengthDataCheck;
@@ -85,33 +84,6 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             }
         }
 
-        $naib = $catalog->first(
-            static fn (HrmsSanctionedStrength $r): bool => mb_strtolower(trim((string) ($r->designation?->name ?? ''))) === 'naib qasid'
-        );
-        if ($naib) {
-            $quotas = HrmsSanctionedStrengthOfficeQuota::query()
-                ->where('sanctionedStrengthId', $naib->id)
-                ->orderBy('sortOrder')
-                ->get();
-
-            foreach ($this->buildNaibQasidOfficeRows($naib, $quotas, $asOf, $now, $hasSsFk) as $postRow) {
-                $code = (string) ($postRow['postCode'] ?? '');
-                if ($code !== '' && isset($existingCodes[$code])) {
-                    $skipped++;
-
-                    continue;
-                }
-
-                if ($code !== '') {
-                    $existingCodes[$code] = true;
-                }
-                $batch[] = $postRow;
-                if (count($batch) >= 100) {
-                    $flush();
-                }
-            }
-        }
-
         $flush();
 
         $this->command?->info(sprintf(
@@ -165,57 +137,6 @@ class HrmsSanctionedStrengthSeeder extends Seeder
             }
 
             $posts[] = $post;
-        }
-
-        return $posts;
-    }
-
-    /**
-     * @param  \Illuminate\Support\Collection<int, HrmsSanctionedStrengthOfficeQuota>  $officeRows
-     * @return list<array<string, mixed>>
-     */
-    private function buildNaibQasidOfficeRows(
-        HrmsSanctionedStrength $naib,
-        $officeRows,
-        string $asOf,
-        $now,
-        bool $hasSsFk,
-    ): array {
-        $posts = [];
-        $designationId = (int) $naib->designationId;
-
-        foreach ($officeRows as $row) {
-            $sanctioned = max(0, (int) $row->sanctioned);
-            if ($sanctioned <= 0) {
-                continue;
-            }
-
-            $office = trim((string) ($row->officeLabel ?? 'OFFICE'));
-            $slug = strtoupper(preg_replace('/[^A-Z0-9]+/i', '-', $office) ?: 'OFFICE');
-
-            for ($i = 0; $i < $sanctioned; $i++) {
-                $post = [
-                    'postCode' => 'SS-NQ-'.$slug.'-'.str_pad((string) ($i + 1), 3, '0', STR_PAD_LEFT),
-                    'designationId' => $designationId,
-                    'payScaleGrade' => $this->payScaleGradeForRow($naib),
-                    'centreId' => $row->centreId,
-                    'orgHeadId' => $row->orgHeadId,
-                    'orgRegionalOfficeId' => $row->orgRegionalOfficeId,
-                    'orgSubOfficeId' => $row->orgSubOfficeId,
-                    'sectionId' => null,
-                    'status' => 'vacant',
-                    'quotaType' => 'regular',
-                    'sanctionedDate' => $asOf,
-                    'createdAt' => $now,
-                    'updatedAt' => $now,
-                ];
-
-                if ($hasSsFk) {
-                    $post['sanctionedStrengthId'] = (int) $naib->id;
-                }
-
-                $posts[] = $post;
-            }
         }
 
         return $posts;

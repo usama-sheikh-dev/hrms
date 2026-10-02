@@ -57,9 +57,9 @@ class HrmsSanctionedStrength extends Model
         return $this->belongsTo(HrmsDesignation::class, 'designationId');
     }
 
-    public function officeQuotas(): HasMany
+    public function allocations(): HasMany
     {
-        return $this->hasMany(HrmsSanctionedStrengthOfficeQuota::class, 'sanctionedStrengthId')
+        return $this->hasMany(HrmsSanctionedStrengthAllocation::class, 'sanctionedStrengthId')
             ->orderBy('sortOrder')
             ->orderBy('id');
     }

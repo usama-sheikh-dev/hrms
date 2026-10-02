@@ -54,6 +54,7 @@
      * @param {string[]} [options.formIdsForCommit]
      * @param {(key:string, data:object, formEl:HTMLElement|null)=>boolean} [options.isFieldRequired]
      * @param {(key:string, label:string, data:object)=>string} [options.messageFor]
+     * @param {(ctx:{data:object, formEl:HTMLElement|null, wire:object|null})=>Array<{key:string,label:string,value:any}>} [options.extraRequiredChecks]
      * @param {string} [options.wireDataKey='data'] Livewire property holding fields (data|form)
      * @param {string} [options.wirePrefix] defaults to `${wireDataKey}.`
      */
@@ -74,6 +75,8 @@
             typeof options.messageFor === 'function'
                 ? options.messageFor
                 : (_key, label) => `${label} is required.`;
+        const extraRequiredChecks =
+            typeof options.extraRequiredChecks === 'function' ? options.extraRequiredChecks : null;
 
         return {
             isFormValid: true,
@@ -133,6 +136,28 @@
                     }
                 });
 
+                if (extraRequiredChecks) {
+                    const extras = extraRequiredChecks({
+                        data,
+                        formEl,
+                        wire: this.$wire || null,
+                    }) || [];
+                    extras.forEach((item) => {
+                        if (!item || !item.key || !item.label) {
+                            return;
+                        }
+                        if (markAllTouched) {
+                            this.touchedFields.add(item.key);
+                        }
+                        if (isEmptyValue(item.value)) {
+                            next[item.key] = messageFor(item.key, item.label, data);
+                            if (missing.indexOf(item.label) === -1) {
+                                missing.push(item.label);
+                            }
+                        }
+                    });
+                }
+
                 this.errors = next;
                 this.missingFieldLabels = missing;
                 this.isFormValid = Object.keys(next).length === 0;
@@ -173,7 +198,13 @@
                         continue;
                     }
                     const wm = attr.value;
-                    if (wm && (wm.startsWith(wirePrefix) || wm.startsWith('data.') || wm.startsWith('form.'))) {
+                    if (
+                        wm &&
+                        (wm.startsWith(wirePrefix) ||
+                            wm.startsWith('data.') ||
+                            wm.startsWith('form.') ||
+                            wm.startsWith('allocationRows.'))
+                    ) {
                         this.touchedFields.add(wm);
                         return;
                     }

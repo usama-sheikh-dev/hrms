@@ -6,6 +6,7 @@ namespace App\Filament\Resources\HrmsSanctionedStrengths\Pages;
 
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsSanctionedStrengths\Concerns\ManagesHrmsSanctionedStrengthAllocations;
 use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
@@ -25,6 +26,7 @@ use Illuminate\Validation\ValidationException;
 class EditHrmsSanctionedStrength extends EditRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use ManagesHrmsSanctionedStrengthAllocations;
 
     protected static string $resource = HrmsSanctionedStrengthResource::class;
 
@@ -111,6 +113,7 @@ class EditHrmsSanctionedStrength extends EditRecord
         $this->data['status'] = in_array($strength->status ?? '', ['active', 'inactive'], true)
             ? $strength->status
             : 'active';
+        $this->bootAllocationRowsFromRecord($strength);
 
         if (HrmsEmployeeTypeCatalog::isDeputationTypeId($strength->employeeTypeId)) {
             $this->redirect(HrmsSanctionedStrengthResource::getUrl('index'), navigate: true);
@@ -228,6 +231,7 @@ class EditHrmsSanctionedStrength extends EditRecord
             ]);
         }
 
+        $this->validateAllocationRows();
     }
 
     /**
@@ -252,6 +256,7 @@ class EditHrmsSanctionedStrength extends EditRecord
     {
         /** @var HrmsSanctionedStrength $record */
         $record = $this->record;
+        $this->persistAllocationRows($record);
         HrmsSanctionedStrengthPostSync::sync($record);
         HrmsRegularDeputationMirror::syncSanctionedStrength($record);
         HrmsPageAlert::success(__('Sanctioned strength updated successfully.'));

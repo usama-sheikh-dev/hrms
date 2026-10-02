@@ -50,14 +50,6 @@ return new class extends Migration
                     ->update(['centreId' => $headId]);
             }
 
-            if (Schema::hasTable('hrms_sanctioned_strength_office_quotas')
-                && Schema::hasColumn('hrms_sanctioned_strength_office_quotas', 'centreId')
-            ) {
-                DB::table('hrms_sanctioned_strength_office_quotas')
-                    ->whereIn('centreId', $adminIds)
-                    ->update(['centreId' => $headId]);
-            }
-
             foreach ([
                 'hrms_org_units',
                 'hrms_org_wings',
