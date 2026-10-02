@@ -1,4 +1,4 @@
-{{-- Sanctioned strengths list — pay-scales / designations pattern --}}
+{{-- Sanctioned strengths list — report-style filters + occupancy summary --}}
 @php
     use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
 
@@ -9,21 +9,52 @@
     $occupancyMap = $this->occupancyMapForRecords($paginator->getCollection());
     $occupancyColCount = $isRegularType ? 4 : 2;
     $baseColspan = ($isContractType ? 6 : 5) + $occupancyColCount;
-    $hasActiveFilters = filled($this->listSearch)
-        || filled($this->sortColumn)
-        || ($this->statusFilter ?? 'all') !== 'all'
-        || filled($this->payScaleFilter ?? '')
-        || ($isContractType && filled($this->projectFilter ?? ''));
-
-    $statusOptions = [
-        ['id' => 'all', 'name' => 'All Status'],
-        ['id' => 'active', 'name' => 'Active'],
-        ['id' => 'inactive', 'name' => 'Inactive'],
+    $hasActiveFilters = (bool) ($hasActiveFilters ?? false);
+    $summary = $listSummary ?? [
+        'sanctioned' => 0,
+        'filled' => 0,
+        'vacant' => 0,
+        'fillRate' => 0.0,
     ];
-    $payScaleFilterOptions = $payScaleFilterOptions ?? [];
+    $filterWireTarget = 'searchInput,postFilter,bpsFilter,occupancyFilter,projectFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteSanctionedStrength,activateSanctionedStrength,exportPdf,exportExcel';
+
+    $ssSummaryCards = [
+        [
+            'key' => 'sanctioned',
+            'label' => __('Sanctioned'),
+            'value' => number_format((int) ($summary['sanctioned'] ?? 0)),
+            'icon' => 'ri-building-4-line',
+            'tone' => 'slate',
+            'hint' => __('Approved posts'),
+        ],
+        [
+            'key' => 'filled',
+            'label' => __('Filled'),
+            'value' => number_format((int) ($summary['filled'] ?? 0)),
+            'icon' => 'ri-user-follow-line',
+            'tone' => 'success',
+            'hint' => __('Posts occupied'),
+        ],
+        [
+            'key' => 'vacant',
+            'label' => __('Vacant'),
+            'value' => number_format((int) ($summary['vacant'] ?? 0)),
+            'icon' => 'ri-user-unfollow-line',
+            'tone' => 'warning',
+            'hint' => __('Posts available'),
+        ],
+        [
+            'key' => 'fillRate',
+            'label' => __('Fill rate'),
+            'value' => number_format((float) ($summary['fillRate'] ?? 0), 1).'%',
+            'icon' => 'ri-pie-chart-2-line',
+            'tone' => 'primary',
+            'hint' => __('Filled ÷ sanctioned'),
+        ],
+    ];
 @endphp
 
-<div>
+<div class="hrms-ui-ref">
     <div class="main-content app-content">
         <div class="container-fluid">
             <div class="flex items-center justify-between page-header-breadcrumb flex-wrap gap-2 mb-2">
@@ -65,73 +96,47 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
-                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
-                                @if ($isContractType)
-                                    <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                        <x-reusable-dropdown
-                                            :options="$projectFilterOptions ?? []"
-                                            valueField="id"
-                                            displayField="name"
-                                            wireModel="projectFilter"
-                                            :initialValue="$this->projectFilter"
-                                            placeholder="All projects"
-                                            searchPlaceholder="Search project..."
-                                            :reactive="true"
-                                            colSpan=""
-                                        />
-                                    </div>
-                                @endif
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                    <x-reusable-dropdown
-                                        :options="$payScaleFilterOptions"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="payScaleFilter"
-                                        :initialValue="$this->payScaleFilter"
-                                        placeholder="All Pay Scales"
-                                        searchPlaceholder="Search pay scale..."
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                    <x-reusable-dropdown
-                                        :options="$statusOptions"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="statusFilter"
-                                        :initialValue="$this->statusFilter"
-                                        placeholder="All Status"
-                                        searchPlaceholder="Search status..."
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                <div class="relative w-full max-w-[300px] sm:w-[300px]">
-                                    <input
-                                        type="search"
-                                        wire:model.live.debounce.300ms="listSearch"
-                                        class="form-control pr-12 w-full"
-                                        placeholder="Search designation, pay scale..."
-                                        style="padding: 0.6rem 0.75rem !important;"
-                                    >
-                                </div>
-                                @if ($hasActiveFilters)
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
-                                        title="Reset all filters"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>Reset Filters
-                                    </button>
-                                @endif
-                            </div>
-                        </div>
+                        @include('filament.pages.hrms-reports.partials.sanctioned-strength-list-filters', [
+                            'boxTitle' => $boxTitle,
+                            'employeeTypeOptions' => [],
+                            'officeTypeOptions' => [],
+                            'regionalOfficeOptions' => [],
+                            'subOfficeOptions' => [],
+                            'postOptions' => $this->postOptions(),
+                            'bpsOptions' => $this->bpsOptions(),
+                            'quotaOptions' => [],
+                            'occupancyOptions' => $this->occupancyOptions(),
+                            'showQuotaFilter' => false,
+                            'showEmployeeTypeFilter' => false,
+                            'showOfficeHierarchyRow' => false,
+                            'showRegionalOffice' => false,
+                            'showSubOffice' => false,
+                            'showReset' => $hasActiveFilters,
+                            'isExporting' => (bool) ($this->isExporting ?? false),
+                        ])
 
                         <div class="box-body" id="hrms-sanctioned-strengths-list-box-body">
+                            <div
+                                class="hrms-ss-summary-cards mb-5"
+                                role="group"
+                                aria-label="{{ __('Sanctioned strength summary') }}"
+                                wire:loading.class="opacity-60"
+                                wire:target="{{ $filterWireTarget }}"
+                            >
+                                @foreach ($ssSummaryCards as $card)
+                                    <div class="hrms-ss-summary-card hrms-ss-summary-card--{{ $card['tone'] }}">
+                                        <div class="hrms-ss-summary-card__icon" aria-hidden="true">
+                                            <i class="{{ $card['icon'] }}"></i>
+                                        </div>
+                                        <div class="hrms-ss-summary-card__body">
+                                            <span class="hrms-ss-summary-card__label">{{ $card['label'] }}</span>
+                                            <span class="hrms-ss-summary-card__value">{{ $card['value'] }}</span>
+                                            <span class="hrms-ss-summary-card__hint">{{ $card['hint'] }}</span>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
@@ -163,8 +168,8 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start cursor-pointer select-none" wire:click="sortTableColumn('sanctioned')">
-                                                <div class="flex items-center gap-2">
+                                            <th class="text-center cursor-pointer select-none" wire:click="sortTableColumn('sanctioned')">
+                                                <div class="flex items-center gap-2 justify-center">
                                                     <span>{{ __('Sanctioned') }}</span>
                                                     @if ($this->getSortDirection('sanctioned') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
@@ -199,7 +204,7 @@
                                     <tbody
                                         wire:key="hrms-ss-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,payScaleFilter,projectFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteSanctionedStrength,activateSanctionedStrength"
+                                        wire:target="{{ $filterWireTarget }}"
                                     >
                                         @forelse ($paginator as $row)
                                             @php
@@ -377,7 +382,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,payScaleFilter,projectFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteSanctionedStrength,activateSanctionedStrength"
+                                    wire:target="{{ $filterWireTarget }}"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

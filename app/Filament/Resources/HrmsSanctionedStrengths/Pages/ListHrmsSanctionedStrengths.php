@@ -7,15 +7,19 @@ namespace App\Filament\Resources\HrmsSanctionedStrengths\Pages;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
+use App\Models\HrmsDesignation;
 use App\Models\HrmsPayScale;
 use App\Models\HrmsProject;
 use App\Models\HrmsSanctionedStrength;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Services\Hrms\HrmsSanctionedStrengthService;
 use App\Support\HrmsEmployeeTypeCatalog;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ListHrmsSanctionedStrengths extends ListRecords
 {
@@ -27,6 +31,18 @@ class ListHrmsSanctionedStrengths extends ListRecords
     protected string $view = 'filament.resources.hrms.sanctioned-strengths.list-hrms-sanctioned-strengths';
 
     public string $listSearch = '';
+
+    public string $searchInput = '';
+
+    public string $postFilter = '';
+
+    public string $bpsFilter = '';
+
+    /** all | filled | vacant */
+    public string $occupancyFilter = 'all';
+
+    /** Synced from locked type for report-filter partial wire:keys (not URL-bound). */
+    public string $strengthTypeFilter = '';
 
     public ?string $sortColumn = null;
 
@@ -46,6 +62,8 @@ class ListHrmsSanctionedStrengths extends ListRecords
     public string $alertType = '';
 
     public string $alertMessage = '';
+
+    public bool $isExporting = false;
 
     protected function getHeaderActions(): array
     {
@@ -78,6 +96,10 @@ class ListHrmsSanctionedStrengths extends ListRecords
                 : null;
             $this->employeeTypeFilter = $code ?? 'all';
         }
+
+        $this->strengthTypeFilter = ($this->employeeTypeFilter !== 'all')
+            ? $this->employeeTypeFilter
+            : '';
 
         if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
             HrmsSanctionedStrengthResource::resolveEmployeeTypeId($requestedType)
@@ -200,6 +222,167 @@ class ListHrmsSanctionedStrengths extends ListRecords
         return $options;
     }
 
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function postOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All posts')]];
+        $typeId = $this->lockedEmployeeTypeId();
+        $names = [];
+
+        $catalogQuery = HrmsSanctionedStrength::query()
+            ->active()
+            ->with('designation:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
+
+        if ($typeId !== null) {
+            $catalogQuery->where('employeeTypeId', $typeId);
+        }
+
+        foreach ($catalogQuery->get() as $row) {
+            $name = trim((string) ($row->designation?->name ?? ''));
+            if ($name !== '') {
+                $names[$name] = $name;
+            }
+        }
+
+        if ($names === [] && $typeId !== null) {
+            foreach (HrmsDesignation::selectOptionsForEmployeeType($typeId) as $name) {
+                $name = trim((string) $name);
+                if ($name !== '') {
+                    $names[$name] = $name;
+                }
+            }
+        }
+
+        uksort($names, static fn (string $a, string $b): int => strnatcasecmp($a, $b));
+        foreach ($names as $name) {
+            $options[] = ['id' => $name, 'name' => $name];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function bpsOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All Pay Scales')]];
+        $typeId = $this->lockedEmployeeTypeId();
+        $scales = [];
+
+        $catalogQuery = HrmsSanctionedStrength::query()
+            ->active()
+            ->with([
+                'designation:id,name,payScaleId',
+                'designation.payScale:id,name',
+            ])
+            ->orderBy('sortOrder')
+            ->orderBy('id');
+
+        if ($typeId !== null) {
+            $catalogQuery->where('employeeTypeId', $typeId);
+        }
+
+        foreach ($catalogQuery->get() as $row) {
+            $label = $row->designation?->payScaleLabel();
+            if (filled($label)) {
+                $scales[(string) $label] = (string) $label;
+            }
+        }
+
+        if ($scales === [] && $typeId !== null) {
+            foreach (HrmsPayScale::selectOptionsForEmployeeType($typeId) as $name) {
+                $name = trim((string) $name);
+                if ($name !== '') {
+                    $scales[$name] = $name;
+                }
+            }
+        }
+
+        uksort($scales, static fn (string $a, string $b): int => strnatcasecmp($a, $b));
+        foreach ($scales as $label) {
+            $options[] = ['id' => $label, 'name' => $label];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function occupancyOptions(): array
+    {
+        return [
+            ['id' => 'all', 'name' => __('All occupancy')],
+            ['id' => 'filled', 'name' => __('Filled')],
+            ['id' => 'vacant', 'name' => __('Vacant')],
+        ];
+    }
+
+    public function hasActiveReportFilters(): bool
+    {
+        return trim($this->searchInput) !== ''
+            || trim($this->postFilter) !== ''
+            || trim($this->bpsFilter) !== ''
+            || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
+            || ($this->isContractEmployeeTypeLocked() && filled($this->projectFilter))
+            || filled($this->sortColumn);
+    }
+
+    /**
+     * @return array{sanctioned: int, filled: int, vacant: int, fillRate: float}
+     */
+    public function listOccupancySummary(): array
+    {
+        $records = $this->filteredSanctionedStrengthsQuery()->get();
+        $map = $this->occupancyMapForRecords($records);
+        $records = $this->applyOccupancyFilterToCollection($records, $map);
+
+        $sanctioned = 0;
+        $filled = 0;
+        $vacant = 0;
+        foreach ($records as $row) {
+            $occ = $map[(int) $row->id] ?? null;
+            $sanctioned += (int) ($row->sanctioned ?? 0);
+            $filled += (int) ($occ['filled'] ?? 0);
+            $vacant += (int) ($occ['vacant'] ?? 0);
+        }
+
+        return [
+            'sanctioned' => $sanctioned,
+            'filled' => $filled,
+            'vacant' => $vacant,
+            'fillRate' => $sanctioned > 0 ? round(($filled / $sanctioned) * 100, 1) : 0.0,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, HrmsSanctionedStrength>  $records
+     * @param  array<int, array{regular: int, deputation: int, filled: int, vacant: int}>  $map
+     * @return Collection<int, HrmsSanctionedStrength>
+     */
+    protected function applyOccupancyFilterToCollection(Collection $records, array $map): Collection
+    {
+        if (! in_array($this->occupancyFilter, ['filled', 'vacant'], true)) {
+            return $records;
+        }
+
+        return $records
+            ->filter(function (HrmsSanctionedStrength $row) use ($map): bool {
+                $occ = $map[(int) $row->id] ?? ['filled' => 0, 'vacant' => 0];
+                if ($this->occupancyFilter === 'filled') {
+                    return (int) ($occ['filled'] ?? 0) > 0;
+                }
+
+                return (int) ($occ['vacant'] ?? 0) > 0;
+            })
+            ->values();
+    }
+
     public function getTableRecords(): LengthAwarePaginator
     {
         $query = $this->filteredSanctionedStrengthsQuery();
@@ -223,6 +406,23 @@ class ListHrmsSanctionedStrengths extends ListRecords
         } else {
             $query->orderBy('hrms_sanctioned_strengths.sortOrder')
                 ->orderByDesc('hrms_sanctioned_strengths.id');
+        }
+
+        if (in_array($this->occupancyFilter, ['filled', 'vacant'], true)) {
+            $all = $query->get();
+            $map = $this->occupancyMapForRecords($all);
+            $filtered = $this->applyOccupancyFilterToCollection($all, $map);
+            $perPage = max(1, (int) $this->tableRecordsPerPage);
+            $page = max(1, (int) $this->page);
+            $slice = $filtered->slice(($page - 1) * $perPage, $perPage)->values();
+
+            return new LengthAwarePaginator(
+                $slice,
+                $filtered->count(),
+                $perPage,
+                $page,
+                ['path' => request()->url(), 'query' => request()->query()],
+            );
         }
 
         return $query->paginate(
@@ -252,27 +452,38 @@ class ListHrmsSanctionedStrengths extends ListRecords
             $query->where('hrms_sanctioned_strengths.projectId', (int) $this->projectFilter);
         }
 
-        if (filled($this->payScaleFilter)) {
-            $payScaleId = (int) $this->payScaleFilter;
-            $query->whereHas('designation', function ($q) use ($payScaleId): void {
-                $q->where('payScaleId', $payScaleId);
+        if ($this->postFilter !== '') {
+            $postName = $this->postFilter;
+            $query->whereHas('designation', function ($q) use ($postName): void {
+                $q->where('name', $postName);
             });
         }
 
+        if ($this->bpsFilter !== '') {
+            $bps = $this->bpsFilter;
+            // Match either pay-scale name or designation payScaleLabel().
+            $query->whereHas('designation', function ($q) use ($bps): void {
+                $q->where(function ($inner) use ($bps): void {
+                    $inner->whereHas('payScale', fn ($pq) => $pq->where('name', $bps))
+                        ->orWhereHas('payScale', fn ($pq) => $pq->where('name', 'LIKE', $bps.'%'));
+                });
+            });
+        }
         if ($this->statusFilter === 'active') {
             $query->where('hrms_sanctioned_strengths.status', 'active');
         } elseif ($this->statusFilter === 'inactive') {
             $query->where('hrms_sanctioned_strengths.status', 'inactive');
         }
 
-        if ($this->listSearch !== '') {
-            $search = '%'.$this->listSearch.'%';
-            $query->where(function ($q) use ($search): void {
-                $q->whereHas('designation', function ($dq) use ($search): void {
-                    $dq->where('name', 'LIKE', $search)
-                        ->orWhereHas('payScale', fn ($pq) => $pq->where('name', 'LIKE', $search));
+        $search = trim($this->searchInput !== '' ? $this->searchInput : $this->listSearch);
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function ($q) use ($like): void {
+                $q->whereHas('designation', function ($dq) use ($like): void {
+                    $dq->where('name', 'LIKE', $like)
+                        ->orWhereHas('payScale', fn ($pq) => $pq->where('name', 'LIKE', $like));
                 })
-                    ->orWhere('hrms_sanctioned_strengths.remarks', 'LIKE', $search);
+                    ->orWhere('hrms_sanctioned_strengths.remarks', 'LIKE', $like);
             });
         }
 
@@ -321,6 +532,26 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedSearchInput(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedPostFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedBpsFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatedOccupancyFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedStatusFilter(): void
     {
         $this->page = 1;
@@ -346,6 +577,10 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $lockedType = $this->isEmployeeTypeLocked() ? $this->employeeTypeFilter : 'all';
 
         $this->listSearch = '';
+        $this->searchInput = '';
+        $this->postFilter = '';
+        $this->bpsFilter = '';
+        $this->occupancyFilter = 'all';
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
@@ -353,8 +588,116 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $this->projectFilter = '';
         $this->payScaleFilter = '';
         $this->employeeTypeFilter = $lockedType;
+        $this->strengthTypeFilter = $lockedType !== 'all' ? $lockedType : '';
         $this->page = 1;
         $this->dispatchFiltersReset();
+    }
+
+    /**
+     * @return array{0: list<string>, 1: list<list<string|int>>}
+     */
+    protected function catalogExportPayload(): array
+    {
+        $records = $this->filteredSanctionedStrengthsQuery()
+            ->orderBy('sortOrder')
+            ->orderBy('id')
+            ->get();
+        $map = $this->occupancyMapForRecords($records);
+        $records = $this->applyOccupancyFilterToCollection($records, $map);
+        $isRegular = $this->isRegularEmployeeTypeLocked();
+
+        $headers = [__('Post'), __('Pay Scale'), __('Sanctioned')];
+        if ($isRegular) {
+            $headers[] = __('Regular');
+            $headers[] = __('Deputation');
+        }
+        $headers[] = __('Filled');
+        $headers[] = __('Vacant');
+        $headers[] = __('Status');
+
+        $rows = [];
+        foreach ($records as $row) {
+            $occ = $map[(int) $row->id] ?? [
+                'regular' => 0,
+                'deputation' => 0,
+                'filled' => 0,
+                'vacant' => max(0, (int) $row->sanctioned),
+            ];
+            $line = [
+                (string) ($row->designation?->name ?? ''),
+                (string) ($row->designation?->payScaleLabel() ?: ''),
+                (int) $row->sanctioned,
+            ];
+            if ($isRegular) {
+                $line[] = (int) ($occ['regular'] ?? 0);
+                $line[] = (int) ($occ['deputation'] ?? 0);
+            }
+            $line[] = (int) ($occ['filled'] ?? 0);
+            $line[] = (int) ($occ['vacant'] ?? 0);
+            $line[] = (string) $row->status;
+            $rows[] = $line;
+        }
+
+        return [$headers, $rows];
+    }
+
+    public function exportExcel(): StreamedResponse
+    {
+        abort_unless(HrmsSanctionedStrengthResource::canViewAny(), 403);
+
+        [$headers, $rows] = $this->catalogExportPayload();
+        $this->isExporting = true;
+
+        return response()->streamDownload(function () use ($headers, $rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fputcsv($out, $headers);
+            foreach ($rows as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+            $this->isExporting = false;
+        }, 'sanctioned-strengths-'.now()->format('Y-m-d_His').'.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function exportPdf(): StreamedResponse
+    {
+        abort_unless(HrmsSanctionedStrengthResource::canViewAny(), 403);
+
+        $this->isExporting = true;
+        [$headers, $rows] = $this->catalogExportPayload();
+
+        $typeLabel = null;
+        $lockedTypeId = $this->lockedEmployeeTypeId();
+        if ($lockedTypeId !== null) {
+            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($lockedTypeId);
+        }
+        $title = filled($typeLabel)
+            ? __('Sanctioned Strengths').' — '.$typeLabel
+            : __('Sanctioned Strengths');
+
+        $pdf = Pdf::loadView(
+            'filament.pages.hrms-reports.partials.employee-analytics-export-document',
+            [
+                'mode' => 'pdf',
+                'title' => $title,
+                'generatedAt' => now()->format('d-m-Y H:i:s'),
+                'headers' => $headers,
+                'rows' => $rows,
+                'emptyMessage' => __('No sanctioned strengths found.'),
+            ],
+        )->setPaper('a4', 'landscape');
+
+        return response()->streamDownload(function () use ($pdf): void {
+            echo $pdf->output();
+            $this->isExporting = false;
+        }, 'sanctioned-strengths-'.now()->format('Y-m-d_His').'.pdf', [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     public function deleteSanctionedStrength(int $id): void
@@ -434,7 +777,9 @@ class ListHrmsSanctionedStrengths extends ListRecords
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Sanctioned Strengths',
             'hubUrl' => $resource::getUrl('index'),
             'filteredTypeLabel' => filled($typeLabel) ? (string) $typeLabel : null,
-            'boxTitle' => $resource::getPluralModelLabel() ?? 'Sanctioned Strengths',
+            'boxTitle' => filled($typeLabel)
+                ? (string) $typeLabel
+                : ($resource::getPluralModelLabel() ?? 'Sanctioned Strengths'),
             'createLabel' => 'Create '.($resource::getModelLabel() ?? 'Sanctioned Strength'),
             'createUrl' => $resource::canCreate()
                 ? HrmsSanctionedStrengthResource::createUrlForEmployeeType(
@@ -443,10 +788,8 @@ class ListHrmsSanctionedStrengths extends ListRecords
                 : null,
             'isContractType' => $this->isContractEmployeeTypeLocked(),
             'isRegularType' => $this->isRegularEmployeeTypeLocked(),
-            'projectFilterOptions' => $this->isContractEmployeeTypeLocked()
-                ? $this->projectFilterOptions()
-                : [],
-            'payScaleFilterOptions' => $this->payScaleFilterOptions(),
+            'hasActiveFilters' => $this->hasActiveReportFilters(),
+            'listSummary' => $this->listOccupancySummary(),
         ];
     }
 }

@@ -11,6 +11,7 @@
     'occupancyOptions' => [],
     'showQuotaFilter' => true,
     'showEmployeeTypeFilter' => true,
+    'showOfficeHierarchyRow' => true,
     'enableOfficeHierarchyFilters' => false,
     'showRegionalOffice' => false,
     'showSubOffice' => false,
@@ -22,6 +23,7 @@
 
 @php
     $showEmployeeTypeFilter = (bool) $showEmployeeTypeFilter;
+    $showOfficeHierarchyRow = (bool) $showOfficeHierarchyRow;
     $enableOfficeHierarchyFilters = (bool) $enableOfficeHierarchyFilters;
     $regionalEnabled = $enableOfficeHierarchyFilters || (bool) $showRegionalOffice;
     $subEnabled = $enableOfficeHierarchyFilters || (bool) $showSubOffice;
@@ -33,66 +35,68 @@
 <div class="box-header hrms-ss-report-filters flex flex-col gap-4 items-center w-full">
     <h5 class="box-title mb-0 w-full text-start">{{ $boxTitle }}</h5>
 
-    {{-- Row 1: employment type (optional) + office filters --}}
-    <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
-        <div @class(['hrms-ss-report-filters__dropdowns', $officeRowClass])>
-            @if ($showEmployeeTypeFilter)
+    @if ($showOfficeHierarchyRow)
+        {{-- Row 1: employment type (optional) + office filters --}}
+        <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
+            <div @class(['hrms-ss-report-filters__dropdowns', $officeRowClass])>
+                @if ($showEmployeeTypeFilter)
+                    <div class="hrms-ss-report-filters__dd">
+                        <x-reusable-dropdown
+                            :options="$employeeTypeOptions"
+                            valueField="id"
+                            displayField="name"
+                            wireModel="strengthTypeFilter"
+                            placeholder="Select employment type"
+                            searchPlaceholder="Search employment types..."
+                            :reactive="true"
+                            colSpan=""
+                        />
+                    </div>
+                @endif
+
                 <div class="hrms-ss-report-filters__dd">
                     <x-reusable-dropdown
-                        :options="$employeeTypeOptions"
+                        :options="$officeTypeOptions"
                         valueField="id"
                         displayField="name"
-                        wireModel="strengthTypeFilter"
-                        placeholder="Select employment type"
-                        searchPlaceholder="Search employment types..."
+                        wireModel="officeTypeFilter"
+                        placeholder="All Office Types"
+                        searchPlaceholder="Search office types..."
                         :reactive="true"
                         colSpan=""
                     />
                 </div>
-            @endif
 
-            <div class="hrms-ss-report-filters__dd">
-                <x-reusable-dropdown
-                    :options="$officeTypeOptions"
-                    valueField="id"
-                    displayField="name"
-                    wireModel="officeTypeFilter"
-                    placeholder="All Office Types"
-                    searchPlaceholder="Search office types..."
-                    :reactive="true"
-                    colSpan=""
-                />
-            </div>
+                <div class="hrms-ss-report-filters__dd" wire:key="ss-filter-regional-{{ $regionalWireKey }}">
+                    <x-reusable-dropdown
+                        :options="$regionalEnabled ? $regionalOfficeOptions : []"
+                        valueField="id"
+                        displayField="name"
+                        wireModel="orgRegionalOfficeFilter"
+                        placeholder="All Regional Offices"
+                        searchPlaceholder="Search regional offices..."
+                        :disabled="! $regionalEnabled"
+                        :reactive="true"
+                        colSpan=""
+                    />
+                </div>
 
-            <div class="hrms-ss-report-filters__dd" wire:key="ss-filter-regional-{{ $regionalWireKey }}">
-                <x-reusable-dropdown
-                    :options="$regionalEnabled ? $regionalOfficeOptions : []"
-                    valueField="id"
-                    displayField="name"
-                    wireModel="orgRegionalOfficeFilter"
-                    placeholder="All Regional Offices"
-                    searchPlaceholder="Search regional offices..."
-                    :disabled="! $regionalEnabled"
-                    :reactive="true"
-                    colSpan=""
-                />
-            </div>
-
-            <div class="hrms-ss-report-filters__dd" wire:key="ss-filter-sub-{{ $subWireKey }}">
-                <x-reusable-dropdown
-                    :options="$subEnabled ? $subOfficeOptions : []"
-                    valueField="id"
-                    displayField="name"
-                    wireModel="orgSubOfficeFilter"
-                    placeholder="All Sub Offices"
-                    searchPlaceholder="Search sub offices..."
-                    :disabled="! $subEnabled"
-                    :reactive="true"
-                    colSpan=""
-                />
+                <div class="hrms-ss-report-filters__dd" wire:key="ss-filter-sub-{{ $subWireKey }}">
+                    <x-reusable-dropdown
+                        :options="$subEnabled ? $subOfficeOptions : []"
+                        valueField="id"
+                        displayField="name"
+                        wireModel="orgSubOfficeFilter"
+                        placeholder="All Sub Offices"
+                        searchPlaceholder="Search sub offices..."
+                        :disabled="! $subEnabled"
+                        :reactive="true"
+                        colSpan=""
+                    />
+                </div>
             </div>
         </div>
-    </div>
+    @endif
 
     {{-- Row 2: post / BPS / occupancy (+ quota when enabled) --}}
     <div class="hrms-ss-report-filters__dropdowns-wrap w-full">
