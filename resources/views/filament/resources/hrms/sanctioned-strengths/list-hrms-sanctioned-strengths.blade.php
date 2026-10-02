@@ -181,11 +181,55 @@
                                                 </div>
                                             </th>
                                             @if ($isRegularType)
-                                                <th class="text-center">{{ __('Regular') }}</th>
-                                                <th class="text-center">{{ __('Deputation') }}</th>
+                                                <th class="text-center cursor-pointer select-none" wire:click="sortTableColumn('regular')">
+                                                    <div class="flex items-center gap-2 justify-center">
+                                                        <span>{{ __('Regular') }}</span>
+                                                        @if ($this->getSortDirection('regular') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('regular') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                                <th class="text-center cursor-pointer select-none" wire:click="sortTableColumn('deputation')">
+                                                    <div class="flex items-center gap-2 justify-center">
+                                                        <span>{{ __('Deputation') }}</span>
+                                                        @if ($this->getSortDirection('deputation') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('deputation') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
                                             @endif
-                                            <th class="text-center">{{ __('Filled') }}</th>
-                                            <th class="text-center">{{ __('Vacant') }}</th>
+                                            <th class="text-center cursor-pointer select-none" wire:click="sortTableColumn('filled')">
+                                                <div class="flex items-center gap-2 justify-center">
+                                                    <span>{{ __('Filled') }}</span>
+                                                    @if ($this->getSortDirection('filled') === 'asc')
+                                                        <i class="ri-arrow-up-s-line text-primary"></i>
+                                                    @elseif ($this->getSortDirection('filled') === 'desc')
+                                                        <i class="ri-arrow-down-s-line text-primary"></i>
+                                                    @else
+                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                    @endif
+                                                </div>
+                                            </th>
+                                            <th class="text-center cursor-pointer select-none" wire:click="sortTableColumn('vacant')">
+                                                <div class="flex items-center gap-2 justify-center">
+                                                    <span>{{ __('Vacant') }}</span>
+                                                    @if ($this->getSortDirection('vacant') === 'asc')
+                                                        <i class="ri-arrow-up-s-line text-primary"></i>
+                                                    @elseif ($this->getSortDirection('vacant') === 'desc')
+                                                        <i class="ri-arrow-down-s-line text-primary"></i>
+                                                    @else
+                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                    @endif
+                                                </div>
+                                            </th>
                                             <th class="text-start cursor-pointer select-none" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Status') }}</span>
@@ -231,7 +275,19 @@
                                                 $filledCount = (int) ($occ['filled'] ?? 0);
                                                 $vacantCount = (int) ($occ['vacant'] ?? 0);
                                             @endphp
-                                            <tr wire:key="hrms-ss-row-{{ $row->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                            <tr
+                                                wire:key="hrms-ss-row-{{ $row->id }}"
+                                                @class([
+                                                    'hover:bg-gray-50 dark:hover:bg-gray-800/50',
+                                                    'cursor-pointer' => filled($viewUrl),
+                                                ])
+                                                @if (filled($viewUrl))
+                                                    role="link"
+                                                    tabindex="0"
+                                                    onclick="window.location.href = @js($viewUrl)"
+                                                    onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href = @js($viewUrl); }"
+                                                @endif
+                                            >
                                                 <td class="text-start">
                                                     <div>{{ $row->designation?->name ?? '—' }}</div>
                                                 </td>
@@ -261,7 +317,7 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td>
+                                                <td @if (filled($viewUrl)) onclick="event.stopPropagation()" @endif>
                                                     <div
                                                         class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                                                         wire:key="hrms-ss-dd-{{ $row->id }}"

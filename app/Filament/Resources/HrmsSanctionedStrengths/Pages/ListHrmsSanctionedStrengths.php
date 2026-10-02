@@ -388,6 +388,9 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $query = $this->filteredSanctionedStrengthsQuery();
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+        $occupancySortColumns = ['regular', 'deputation', 'filled', 'vacant'];
+        $needsOccupancyCollection = in_array($this->occupancyFilter, ['filled', 'vacant'], true)
+            || in_array($this->sortColumn, $occupancySortColumns, true);
 
         if ($this->sortColumn === 'postName') {
             $query->leftJoin('hrms_designations as d', 'd.id', '=', 'hrms_sanctioned_strengths.designationId')
@@ -403,15 +406,32 @@ class ListHrmsSanctionedStrengths extends ListRecords
         } elseif ($this->sortColumn && in_array($this->sortColumn, ['sanctioned', 'sortOrder', 'status'], true)) {
             $query->orderBy('hrms_sanctioned_strengths.'.$this->sortColumn, $dir)
                 ->orderByDesc('hrms_sanctioned_strengths.id');
+        } elseif (! $needsOccupancyCollection) {
+            $query->orderBy('hrms_sanctioned_strengths.sortOrder')
+                ->orderByDesc('hrms_sanctioned_strengths.id');
         } else {
+            // Keep a stable base order before occupancy sort/filter in memory.
             $query->orderBy('hrms_sanctioned_strengths.sortOrder')
                 ->orderByDesc('hrms_sanctioned_strengths.id');
         }
 
-        if (in_array($this->occupancyFilter, ['filled', 'vacant'], true)) {
+        if ($needsOccupancyCollection) {
             $all = $query->get();
             $map = $this->occupancyMapForRecords($all);
             $filtered = $this->applyOccupancyFilterToCollection($all, $map);
+
+            if (in_array($this->sortColumn, $occupancySortColumns, true)) {
+                $column = (string) $this->sortColumn;
+                $descending = $dir === 'desc';
+                $filtered = $filtered
+                    ->sortBy(
+                        static fn (HrmsSanctionedStrength $row): int => (int) (($map[(int) $row->id][$column] ?? 0)),
+                        SORT_NUMERIC,
+                        $descending,
+                    )
+                    ->values();
+            }
+
             $perPage = max(1, (int) $this->tableRecordsPerPage);
             $page = max(1, (int) $this->page);
             $slice = $filtered->slice(($page - 1) * $perPage, $perPage)->values();
