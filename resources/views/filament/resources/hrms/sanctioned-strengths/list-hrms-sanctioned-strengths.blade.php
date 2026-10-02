@@ -175,6 +175,9 @@
                                                 $typeQuery = $this->isEmployeeTypeLocked()
                                                     ? HrmsSanctionedStrengthResource::typeQueryString($this->employeeTypeFilter)
                                                     : '';
+                                                $viewUrl = $resource::canView($row)
+                                                    ? $resource::getUrl('view', ['record' => $row]).$typeQuery
+                                                    : null;
                                                 $editUrl = $resource::canEdit($row)
                                                     ? $resource::getUrl('edit', ['record' => $row]).$typeQuery
                                                     : null;
@@ -217,6 +220,13 @@
                                                             class="hs-dropdown-menu ti-dropdown-menu hidden"
                                                             aria-labelledby="dropdownSs{{ $row->id }}"
                                                         >
+                                                            @if ($viewUrl)
+                                                                <li>
+                                                                    <a href="{{ $viewUrl }}" class="ti-dropdown-item">
+                                                                        <i class="ri-eye-line me-2"></i>{{ __('View') }}
+                                                                    </a>
+                                                                </li>
+                                                            @endif
                                                             @if ($editUrl)
                                                                 <li>
                                                                     <a href="{{ $editUrl }}" class="ti-dropdown-item">

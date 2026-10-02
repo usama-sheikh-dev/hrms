@@ -8,6 +8,7 @@ use App\Filament\Resources\HrmsSanctionedStrengths\Pages\CreateHrmsSanctionedStr
 use App\Filament\Resources\HrmsSanctionedStrengths\Pages\EditHrmsSanctionedStrength;
 use App\Filament\Resources\HrmsSanctionedStrengths\Pages\IndexHrmsSanctionedStrengths;
 use App\Filament\Resources\HrmsSanctionedStrengths\Pages\ListHrmsSanctionedStrengths;
+use App\Filament\Resources\HrmsSanctionedStrengths\Pages\ViewHrmsSanctionedStrength;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsSanctionedStrength;
 use App\Support\Hrms;
@@ -58,6 +59,7 @@ class HrmsSanctionedStrengthResource extends Resource
             'index' => IndexHrmsSanctionedStrengths::route('/'),
             'list' => ListHrmsSanctionedStrengths::route('/list'),
             'create' => CreateHrmsSanctionedStrength::route('/create'),
+            'view' => ViewHrmsSanctionedStrength::route('/{record}'),
             'edit' => EditHrmsSanctionedStrength::route('/{record}/edit'),
         ];
     }

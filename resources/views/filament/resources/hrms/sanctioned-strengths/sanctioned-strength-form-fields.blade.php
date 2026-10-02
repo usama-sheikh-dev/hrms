@@ -1,6 +1,5 @@
 @php
     use App\Support\HrmsOfficeScope;
-    use App\Support\HrmsOrganogram;
 
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $fullCol = 'col-span-12';
@@ -18,7 +17,6 @@
     $projectOptions = $projectOptions ?? (method_exists($this, 'projectOptions') ? $this->projectOptions() : []);
     $designationOptions = $designationOptions ?? (method_exists($this, 'designationOptions') ? $this->designationOptions() : []);
     $officeScopeOptions = HrmsOfficeScope::wingCreateDropdownOptions();
-    $headName = HrmsOrganogram::headUnitName();
     $allocationRows = $this->allocationRows ?? [];
     $sanctionedTotal = max(0, (int) ($this->data['sanctioned'] ?? 0));
     $allocatedTotal = method_exists($this, 'allocatedSeatsTotal') ? $this->allocatedSeatsTotal() : 0;
@@ -159,7 +157,6 @@
                     @php
                         $rowScope = (string) ($row['officeScope'] ?? '');
                         $needsBranch = HrmsOfficeScope::isRegionalAndSubUi($rowScope);
-                        $showsHead = filled($rowScope) && HrmsOfficeScope::isHeadOfficeLike($rowScope);
                         $canRemoveRow = count($allocationRows) > 1;
                         $wingBranchOptions = $needsBranch
                             ? HrmsOfficeScope::wingBranchOptionsForUiScope($rowScope)
@@ -237,7 +234,8 @@
                                 </div>
                             </div>
 
-                            @if ($showsHead || $needsBranch)
+                            {{-- Regional / Sub Office only — do not show Head for Head Office in Sanctioned Strengths --}}
+                            @if ($needsBranch)
                                 <div
                                     class="{{ $twoCol }}"
                                     wire:key="hrms-ss-alloc-branch-{{ $uid }}-{{ $rowScope }}"
@@ -246,31 +244,26 @@
                                         wire:loading.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
                                         wire:target="allocationRows.{{ $uid }}.officeScope"
                                     >
-                                        @if ($showsHead)
-                                            <label class="ti-form-label mb-1">{{ __('Head') }}</label>
-                                            <input type="text" class="form-control bg-slate-50" value="{{ $headName }}" readonly disabled>
-                                        @elseif ($needsBranch)
-                                            <x-hrms.form-select-field
-                                                wireModel="allocationRows.{{ $uid }}.branchParentId"
-                                                :label="$wingParentLabel"
-                                                :required="true"
-                                                errorKey="allocationRows.{{ $uid }}.branchParentId"
-                                                :options="$wingBranchOptions"
-                                                :reactive="true"
-                                                placeholder="{{ __('Select :label', ['label' => $wingParentLabel]) }}"
-                                                :initialValue="$row['branchParentId'] ?? null"
-                                                colSpan=""
-                                            />
-                                            @if ($wingBranchOptions === [])
-                                                <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
-                                                    <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
-                                                    @if ($rowScope === HrmsOfficeScope::SUB_OFFICE)
-                                                        {{ __('No Sub Offices found. Add them under Settings → Organizational Structure first.') }}
-                                                    @else
-                                                        {{ __('No Regional Offices found. Add them under Settings → Organizational Structure first.') }}
-                                                    @endif
-                                                </p>
-                                            @endif
+                                        <x-hrms.form-select-field
+                                            wireModel="allocationRows.{{ $uid }}.branchParentId"
+                                            :label="$wingParentLabel"
+                                            :required="true"
+                                            errorKey="allocationRows.{{ $uid }}.branchParentId"
+                                            :options="$wingBranchOptions"
+                                            :reactive="true"
+                                            placeholder="{{ __('Select :label', ['label' => $wingParentLabel]) }}"
+                                            :initialValue="$row['branchParentId'] ?? null"
+                                            colSpan=""
+                                        />
+                                        @if ($wingBranchOptions === [])
+                                            <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
+                                                <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
+                                                @if ($rowScope === HrmsOfficeScope::SUB_OFFICE)
+                                                    {{ __('No Sub Offices found. Add them under Settings → Organizational Structure first.') }}
+                                                @else
+                                                    {{ __('No Regional Offices found. Add them under Settings → Organizational Structure first.') }}
+                                                @endif
+                                            </p>
                                         @endif
                                     </div>
                                 </div>
