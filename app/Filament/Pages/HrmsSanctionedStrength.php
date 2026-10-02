@@ -332,7 +332,7 @@ class HrmsSanctionedStrength extends Page
         $catalogQuery = HrmsSanctionedStrengthCatalog::query()
             ->active()
             ->with([
-                'designation:id,name,payScaleId,payScaleGrade',
+                'designation:id,name,payScaleId',
                 'designation.payScale:id,name',
             ])
             ->orderBy('sortOrder')
@@ -366,7 +366,7 @@ class HrmsSanctionedStrength extends Page
                         'employeeTypes',
                         fn ($q) => $q->where('hrms_employee_types.id', $typeId),
                     )
-                    ->get(['id', 'payScaleId', 'payScaleGrade']) as $designation
+                    ->get(['id', 'payScaleId']) as $designation
             ) {
                 $label = $designation->payScaleLabel();
                 if (filled($label)) {

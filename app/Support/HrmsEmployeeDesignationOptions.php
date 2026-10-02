@@ -420,14 +420,15 @@ final class HrmsEmployeeDesignationOptions
 
         return HrmsDesignation::query()
             ->active()
+            ->with(['payScale:id,name'])
             ->orderBy('name', 'asc')
-            ->get()
+            ->get(['id', 'name', 'payScaleId'])
             ->filter(function (HrmsDesignation $des) use ($role, $roleCode): bool {
                 if (! HrmsNavttcRoleLevels::designationTitleMatchesRole($des->name, $roleCode)) {
                     return false;
                 }
 
-                $bps = HrmsNavttcRoleLevels::parseBpsFromLevel($des->payScaleGrade);
+                $bps = HrmsNavttcRoleLevels::parseBpsFromLevel($des->payScaleLabel());
                 if ($bps === null) {
                     return true;
                 }

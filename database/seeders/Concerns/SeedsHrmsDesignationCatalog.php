@@ -68,7 +68,6 @@ trait SeedsHrmsDesignationCatalog
             'name' => $name,
             'projectId' => $projectId,
             'payScaleId' => $payScaleId,
-            'payScaleGrade' => $payScaleGrade,
             'status' => 'active',
             'employeeTypeId' => $employeeTypeId,
         ];

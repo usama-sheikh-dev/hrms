@@ -182,18 +182,17 @@ final class HrmsEmployeeEmploymentTypeChange
         }
 
         $designation = HrmsDesignation::query()
+            ->with('payScale:id,name')
             ->whereKey((int) $designationId)
-            ->first(['id', 'payScaleGrade']);
+            ->first(['id', 'payScaleId']);
 
         if (! $designation) {
             return null;
         }
 
-        if (filled($designation->payScaleGrade)) {
-            return (string) $designation->payScaleGrade;
-        }
+        $label = $designation->payScaleLabel();
 
-        return null;
+        return filled($label) ? (string) $label : null;
     }
 
     /**

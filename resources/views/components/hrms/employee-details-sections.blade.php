@@ -77,7 +77,7 @@
         ],
     ];
     $positionLabel = $employee->designation
-        ? trim($employee->designation->name.(filled($employee->designation->payScaleGrade) ? ' — '.$employee->designation->payScaleGrade : ''))
+        ? trim($employee->designation->name.(filled($employee->designation->payScaleLabel()) ? ' — '.$employee->designation->payScaleLabel() : ''))
         : $employee->position?->name;
     $isActive = $employee->isActive && $employee->status === 'active';
     $statusClasses = $isActive

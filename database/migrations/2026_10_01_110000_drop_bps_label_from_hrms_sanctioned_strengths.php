@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Pay scale is resolved from the designation (payScaleId / payScaleGrade), not stored on SS rows.
+ * Pay scale is resolved from the designation payScaleId (via hrms_pay_scales).
  */
 return new class extends Migration
 {

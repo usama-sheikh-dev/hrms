@@ -1162,14 +1162,16 @@ trait ManagesHrmsEmployeeActionModals
         $candidates = [];
 
         if ($designationId) {
-            $designation = HrmsDesignation::query()->find($designationId);
-            if (filled($designation?->payScaleGrade)) {
-                $candidates[] = (string) $designation->payScaleGrade;
+            $designation = HrmsDesignation::query()
+                ->with('payScale:id,name')
+                ->find($designationId);
+            if (filled($designation?->payScaleLabel())) {
+                $candidates[] = (string) $designation->payScaleLabel();
             }
         }
 
-        if (filled($employee?->designation?->payScaleGrade)) {
-            $candidates[] = (string) $employee->designation->payScaleGrade;
+        if (filled($employee?->designation?->payScaleLabel())) {
+            $candidates[] = (string) $employee->designation->payScaleLabel();
         }
 
         if (filled($employee?->resolvedPayScaleGrade())) {
@@ -3446,7 +3448,7 @@ trait ManagesHrmsEmployeeActionModals
             'employeeName' => (string) $employee->full_name,
             'designation' => (string) ($employee->designation?->name ?: ''),
             'payScale' => (string) ($employee->resolvedPayScaleGrade()
-                ?: $employee->designation?->payScaleGrade
+                ?: $employee->designation?->payScaleLabel()
                 ?: ''),
             'employmentType' => $employmentType,
             'remainingPeriod' => (string) ($terms['duration'] ?? ''),
@@ -3543,7 +3545,7 @@ trait ManagesHrmsEmployeeActionModals
         $designationId = (string) ($designationId ?: '');
 
         $currentPayScale = HrmsPayScaleGrades::normalize(
-            (string) ($employee->payScaleGrade ?: $employee->designation?->payScaleGrade ?: '')
+            (string) ($employee->payScaleGrade ?: $employee->designation?->payScaleLabel() ?: '')
         ) ?? '';
 
         $payScaleInNavttc = HrmsPayScaleGrades::normalize(
@@ -3753,7 +3755,11 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        $grade = HrmsDesignation::query()->whereKey($designationId)->value('payScaleGrade');
+        $designation = HrmsDesignation::query()
+            ->with('payScale:id,name')
+            ->whereKey($designationId)
+            ->first(['id', 'payScaleId']);
+        $grade = $designation?->payScaleLabel();
         $this->deputationForm['payScaleInNavttc'] = HrmsPayScaleGrades::normalize(
             filled($grade) ? (string) $grade : null
         ) ?? '';

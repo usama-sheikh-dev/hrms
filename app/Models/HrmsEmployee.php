@@ -191,7 +191,7 @@ class HrmsEmployee extends Model
             return (string) $this->payScaleGrade;
         }
 
-        $fromDesignation = $this->designation?->payScaleGrade;
+        $fromDesignation = $this->designation?->payScaleLabel();
 
         return filled($fromDesignation) ? (string) $fromDesignation : null;
     }
@@ -305,11 +305,13 @@ class HrmsEmployee extends Model
         static::saving(function (self $employee): void {
             if (filled($employee->designationId)) {
                 $designation = HrmsDesignation::query()
+                    ->with('payScale:id,name')
                     ->whereKey((int) $employee->designationId)
-                    ->first(['payScaleGrade']);
+                    ->first(['id', 'payScaleId']);
 
-                if ($designation && filled($designation->payScaleGrade)) {
-                    $employee->payScaleGrade = $designation->payScaleGrade;
+                $label = $designation?->payScaleLabel();
+                if (filled($label)) {
+                    $employee->payScaleGrade = (string) $label;
                 }
             }
         });

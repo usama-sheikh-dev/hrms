@@ -172,16 +172,16 @@ final class HrmsEmployeeReportFilterCatalog
 
         $query = HrmsDesignation::query()
             ->active()
-            ->whereNotNull('payScaleGrade')
-            ->where('payScaleGrade', '!=', '');
+            ->whereNotNull('payScaleId')
+            ->with(['payScale:id,name']);
 
         $ids = self::intIds($designationIds);
         if ($ids !== []) {
             $query->whereIn('id', $ids);
         }
 
-        foreach ($query->pluck('payScaleGrade') as $grade) {
-            $normalized = HrmsPayScaleGrades::normalize((string) $grade);
+        foreach ($query->get(['id', 'payScaleId']) as $designation) {
+            $normalized = HrmsPayScaleGrades::normalize((string) ($designation->payScaleLabel() ?? ''));
             if (! filled($normalized)) {
                 continue;
             }
@@ -744,7 +744,7 @@ final class HrmsEmployeeReportFilterCatalog
             return $fromEmployee;
         }
 
-        $fromDesignation = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->designation?->payScaleGrade);
+        $fromDesignation = HrmsNavttcRoleLevels::parseBpsFromLevel($employee->designation?->payScaleLabel());
         if ($fromDesignation !== null) {
             return $fromDesignation;
         }
@@ -802,11 +802,7 @@ final class HrmsEmployeeReportFilterCatalog
                                     $noDesignationBps
                                         ->whereNull('designationId')
                                         ->orWhereHas('designation', function (Builder $designationQuery): void {
-                                            $designationQuery->where(function (Builder $gradeQuery): void {
-                                                $gradeQuery
-                                                    ->whereNull('payScaleGrade')
-                                                    ->orWhere('payScaleGrade', '');
-                                            });
+                                            $designationQuery->whereNull('payScaleId');
                                         });
                                 });
                         });
@@ -1068,10 +1064,12 @@ final class HrmsEmployeeReportFilterCatalog
 
         return HrmsDesignation::query()
             ->active()
-            ->get(['id', 'payScaleGrade'])
+            ->with(['payScale:id,name'])
+            ->get(['id', 'payScaleId'])
             ->filter(function (HrmsDesignation $designation) use ($bands): bool {
+                $label = $designation->payScaleLabel();
                 foreach ($bands as $band) {
-                    if (self::payScaleGradeMatchesFilter($designation->payScaleGrade, (string) $band)) {
+                    if (self::payScaleGradeMatchesFilter($label, (string) $band)) {
                         return true;
                     }
                 }

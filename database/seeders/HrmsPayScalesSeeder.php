@@ -134,17 +134,18 @@ class HrmsPayScalesSeeder extends Seeder
                             ->value('employeeTypeId') ?? 0);
                     }
 
-                    $grade = trim((string) ($designation->payScaleGrade ?? ''));
+                    if ((int) ($designation->payScaleId ?? 0) > 0) {
+                        continue;
+                    }
+
                     if ($typeId <= 0) {
                         continue;
                     }
 
-                    // Resource Person with empty grade → Lump-Sum Pay default.
-                    if ($grade === '' && in_array($typeId, array_values($typeIds), true)) {
-                        $code = array_search($typeId, $typeIds, true);
-                        if ($code === HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON) {
-                            $grade = 'Lump-Sum Pay';
-                        }
+                    $grade = '';
+                    $code = array_search($typeId, $typeIds, true);
+                    if ($code === HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON) {
+                        $grade = 'Lump-Sum Pay';
                     }
 
                     if ($grade === '') {
@@ -156,10 +157,8 @@ class HrmsPayScalesSeeder extends Seeder
                         continue;
                     }
 
-                    $name = HrmsPayScale::query()->whereKey($payScaleId)->value('name');
                     $designation->forceFill([
                         'payScaleId' => $payScaleId,
-                        'payScaleGrade' => $name ?: HrmsPayScaleGrades::normalize($grade),
                     ])->saveQuietly();
                 }
             });

@@ -7,7 +7,6 @@ namespace App\Filament\Resources\HrmsPayScales\Pages;
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsPayScales\HrmsPayScaleResource;
-use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsPayScale;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
@@ -243,15 +242,6 @@ class EditHrmsPayScale extends EditRecord
         );
 
         HrmsPageAlert::success(__('Pay scale updated successfully.'));
-
-        // Keep designation snapshot in sync with the catalog label.
-        HrmsDesignation::query()
-            ->where('payScaleId', $record->id)
-            ->where(function ($q) use ($name): void {
-                $q->whereNull('payScaleGrade')
-                    ->orWhere('payScaleGrade', '!=', $name);
-            })
-            ->update(['payScaleGrade' => $name]);
     }
 
     protected function getRedirectUrl(): ?string

@@ -7,7 +7,10 @@ namespace App\Console\Commands;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
+use App\Models\HrmsPayScale;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsPayScaleGrades;
 use Illuminate\Console\Command;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
@@ -203,15 +206,24 @@ class ImportHrmsDesignationsFromXls extends Command
                 ->orderBy('id')
                 ->first();
 
+            $level = HrmsPayScaleGrades::normalize(trim((string) ($row['level'] ?? '')))
+                ?? trim((string) ($row['level'] ?? ''));
+            $typeId = HrmsEmployeeTypeCatalog::regularTypeId();
+            $payScaleId = ($typeId !== null && $level !== '')
+                ? HrmsPayScale::idForEmployeeTypeAndName($typeId, $level)
+                : null;
+
             if ($existing) {
-                $existing->payScaleGrade = $row['level'];
+                if ($payScaleId) {
+                    $existing->payScaleId = $payScaleId;
+                }
                 $existing->status = 'active';
                 $existing->save();
                 $updated++;
             } else {
                 HrmsDesignation::query()->create([
                     'name' => $row['designation'],
-                    'payScaleGrade' => $row['level'],
+                    'payScaleId' => $payScaleId,
                     'status' => 'active',
                 ]);
                 $created++;

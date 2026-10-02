@@ -566,8 +566,9 @@ class HrmsEmployeeForm
         }
 
         $designation = HrmsDesignation::query()
+            ->with('payScale:id,name')
             ->whereKey((int) $designationId)
-            ->first(['id', 'payScaleGrade']);
+            ->first(['id', 'payScaleId']);
 
         if (! $designation) {
             $set('payScaleGrade', null);
@@ -575,11 +576,9 @@ class HrmsEmployeeForm
             return;
         }
 
-        $grade = filled($designation->payScaleGrade)
-            ? (string) $designation->payScaleGrade
-            : null;
+        $grade = $designation->payScaleLabel();
 
-        $set('payScaleGrade', $grade);
+        $set('payScaleGrade', filled($grade) ? (string) $grade : null);
     }
 
     public static function syncContractDates(callable $set, callable $get): void

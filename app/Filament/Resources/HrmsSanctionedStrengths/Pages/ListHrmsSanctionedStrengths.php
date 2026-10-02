@@ -154,7 +154,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
     {
         $query = HrmsSanctionedStrength::query()
             ->with([
-                'designation:id,name,payScaleId,payScaleGrade',
+                'designation:id,name,payScaleId',
                 'designation.payScale:id,name',
                 'project:id,name',
                 'employeeType:id,code,name',
@@ -180,7 +180,6 @@ class ListHrmsSanctionedStrengths extends ListRecords
             $query->where(function ($q) use ($search): void {
                 $q->whereHas('designation', function ($dq) use ($search): void {
                     $dq->where('name', 'LIKE', $search)
-                        ->orWhere('payScaleGrade', 'LIKE', $search)
                         ->orWhereHas('payScale', fn ($pq) => $pq->where('name', 'LIKE', $search));
                 })
                     ->orWhere('hrms_sanctioned_strengths.remarks', 'LIKE', $search);
@@ -197,7 +196,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
         } elseif ($this->sortColumn === 'payScale') {
             $query->leftJoin('hrms_designations as d', 'd.id', '=', 'hrms_sanctioned_strengths.designationId')
                 ->leftJoin('hrms_pay_scales as ps', 'ps.id', '=', 'd.payScaleId')
-                ->orderByRaw('COALESCE(ps.name, d.payScaleGrade) '.$dir)
+                ->orderBy('ps.name', $dir)
                 ->orderByDesc('hrms_sanctioned_strengths.id')
                 ->select('hrms_sanctioned_strengths.*');
         } elseif ($this->sortColumn && in_array($this->sortColumn, ['sanctioned', 'sortOrder', 'status'], true)) {

@@ -73,7 +73,6 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
                     $payload = [
                         'name' => $name,
                         'payScaleId' => $payScaleId,
-                        'payScaleGrade' => $payScaleGrade,
                         'status' => 'active',
                         'employeeTypeId' => $typeId,
                     ];

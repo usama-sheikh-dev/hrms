@@ -245,7 +245,6 @@ class ListHrmsDesignations extends ListRecords
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search): void {
                 $q->where('hrms_designations.name', 'LIKE', $search)
-                    ->orWhere('hrms_designations.payScaleGrade', 'LIKE', $search)
                     ->orWhereHas('payScale', function ($pq) use ($search): void {
                         $pq->where('hrms_pay_scales.name', 'LIKE', $search);
                     })
@@ -263,7 +262,7 @@ class ListHrmsDesignations extends ListRecords
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
 
-        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'payScaleGrade', 'status'], true)) {
+        if ($this->sortColumn && in_array($this->sortColumn, ['name', 'status'], true)) {
             $query->orderBy('hrms_designations.'.$this->sortColumn, $dir)
                 ->orderByDesc('hrms_designations.id');
         } else {

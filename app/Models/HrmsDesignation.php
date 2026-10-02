@@ -22,7 +22,6 @@ class HrmsDesignation extends Model
         'projectId',
         'name',
         'payScaleId',
-        'payScaleGrade',
         'status',
     ];
 
@@ -43,7 +42,7 @@ class HrmsDesignation extends Model
     }
 
     /**
-     * Display label for pay scale (relation name, else legacy string column).
+     * Display label from the linked pay-scale catalog row.
      */
     public function payScaleLabel(): ?string
     {
@@ -51,13 +50,7 @@ class HrmsDesignation extends Model
             ? $this->payScale?->name
             : ($this->payScaleId ? $this->payScale()->value('name') : null);
 
-        if (filled($fromRelation)) {
-            return (string) $fromRelation;
-        }
-
-        $legacy = trim((string) ($this->attributes['payScaleGrade'] ?? ''));
-
-        return $legacy !== '' ? $legacy : null;
+        return filled($fromRelation) ? (string) $fromRelation : null;
     }
 
     public function employeeType(): BelongsTo
@@ -198,13 +191,13 @@ class HrmsDesignation extends Model
                     fn ($query) => $query->where('projectId', $resolvedProjectId),
                 )
                 ->orderBy('id')
-                ->orderBy('payScaleGrade')
                 ->orderBy('name')
-                ->get(['id', 'name', 'payScaleGrade'])
+                ->with(['payScale:id,name'])
+                ->get(['id', 'name', 'payScaleId'])
                 ->filter(fn (self $designation): bool => trim((string) $designation->name) !== '')
                 ->unique(fn (self $designation): string => mb_strtolower(trim((string) $designation->name)))
                 ->sortBy([
-                    fn (self $designation): string => (string) ($designation->payScaleGrade ?? ''),
+                    fn (self $designation): string => (string) ($designation->payScaleLabel() ?? ''),
                     fn (self $designation): string => mb_strtolower((string) $designation->name),
                 ])
                 ->values()

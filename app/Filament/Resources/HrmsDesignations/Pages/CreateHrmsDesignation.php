@@ -113,9 +113,6 @@ class CreateHrmsDesignation extends CreateRecord
             ? (int) ($this->data['payScaleId'] ?? $data['payScaleId'])
             : null;
         $data['payScaleId'] = $payScaleId;
-        $data['payScaleGrade'] = $payScaleId
-            ? (HrmsPayScale::query()->whereKey($payScaleId)->value('name') ?: null)
-            : null;
         $data['status'] = in_array(($this->data['status'] ?? $data['status'] ?? ''), ['active', 'inactive'], true)
             ? (string) ($this->data['status'] ?? $data['status'])
             : 'active';

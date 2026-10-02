@@ -321,7 +321,7 @@ final class HrmsPostingChargeTypes
     {
         $currentGrade = filled($employee->payScaleGrade)
             ? HrmsPayScaleGrades::normalize((string) $employee->payScaleGrade)
-            : HrmsPayScaleGrades::normalize((string) ($employee->designation?->payScaleGrade ?? ''));
+            : HrmsPayScaleGrades::normalize((string) ($employee->designation?->payScaleLabel() ?? ''));
 
         $currentBps = self::bpsNumber($currentGrade);
         if ($currentBps === null) {
@@ -331,18 +331,19 @@ final class HrmsPostingChargeTypes
         $candidates = HrmsDesignation::query()
             ->active()
             ->whereNull('projectId')
-            ->whereNotNull('payScaleGrade')
+            ->whereNotNull('payScaleId')
+            ->with(['payScale:id,name'])
             ->when(
                 filled($employee->designationId),
                 fn ($q) => $q->where('id', '!=', (int) $employee->designationId),
             )
             ->orderBy('name')
             ->orderBy('id')
-            ->get(['id', 'name', 'payScaleGrade']);
+            ->get(['id', 'name', 'payScaleId']);
 
         $nextBps = null;
         foreach ($candidates as $designation) {
-            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) $designation->payScaleGrade));
+            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) ($designation->payScaleLabel() ?? '')));
             if ($bps === null || $bps <= $currentBps) {
                 continue;
             }
@@ -357,7 +358,7 @@ final class HrmsPostingChargeTypes
 
         $matches = [];
         foreach ($candidates as $designation) {
-            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) $designation->payScaleGrade));
+            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) ($designation->payScaleLabel() ?? '')));
             if ($bps === $nextBps) {
                 $matches[] = $designation;
             }

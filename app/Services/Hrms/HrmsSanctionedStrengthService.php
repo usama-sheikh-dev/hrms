@@ -222,14 +222,14 @@ final class HrmsSanctionedStrengthService
         $designation = \App\Models\HrmsDesignation::query()
             ->with('payScale:id,name')
             ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($postName)])
-            ->first(['id', 'payScaleId', 'payScaleGrade']);
+            ->first(['id', 'payScaleId']);
 
         if ($designation === null) {
             $designation = \App\Models\HrmsDesignation::query()
                 ->with('payScale:id,name')
                 ->where('name', 'like', $postName.'%')
                 ->orderBy('id')
-                ->first(['id', 'payScaleId', 'payScaleGrade']);
+                ->first(['id', 'payScaleId']);
         }
 
         $label = $designation?->payScaleLabel();

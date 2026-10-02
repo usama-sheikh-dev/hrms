@@ -106,10 +106,7 @@ final class HrmsRegularDeputationMirror
                 ? self::findDesignationTwin($deputationTypeId, $name, $source->projectId)
                 : null);
 
-        $payScaleName = trim((string) ($source->payScaleGrade ?? ''));
-        if ($payScaleName === '' && filled($source->payScaleId)) {
-            $payScaleName = trim((string) (HrmsPayScale::query()->whereKey((int) $source->payScaleId)->value('name') ?? ''));
-        }
+        $payScaleName = trim((string) ($source->payScaleLabel() ?? ''));
 
         $deputationPayScaleId = $payScaleName !== ''
             ? HrmsPayScale::idForEmployeeTypeAndName($deputationTypeId, $payScaleName)
@@ -133,7 +130,6 @@ final class HrmsRegularDeputationMirror
             'projectId' => filled($source->projectId) ? (int) $source->projectId : null,
             'name' => $name,
             'payScaleId' => $deputationPayScaleId,
-            'payScaleGrade' => $payScaleName !== '' ? $payScaleName : null,
             'status' => in_array($source->status, ['active', 'inactive'], true)
                 ? (string) $source->status
                 : 'active',

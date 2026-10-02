@@ -119,7 +119,7 @@ final class HrmsEmployeeDeputationWriter
         }
 
         $payScale = HrmsPayScaleGrades::normalize(
-            (string) ($employee->payScaleGrade ?: $employee->designation?->payScaleGrade ?: '')
+            (string) ($employee->payScaleGrade ?: $employee->designation?->payScaleLabel() ?: '')
         ) ?? '';
         $designationName = trim((string) ($employee->designation?->name ?? ''));
         $currentDesignationLabel = $designationName !== ''

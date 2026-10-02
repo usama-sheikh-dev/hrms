@@ -225,15 +225,10 @@ class HrmsSanctionedStrengthSeeder extends Seeder
     {
         $designation = DB::table('hrms_designations')
             ->where('id', (int) $row->designationId)
-            ->first(['payScaleGrade', 'payScaleId']);
+            ->first(['payScaleId']);
 
         if ($designation === null) {
             return null;
-        }
-
-        $grade = trim((string) ($designation->payScaleGrade ?? ''));
-        if ($grade !== '') {
-            return HrmsPayScaleGrades::normalize($grade) ?? $grade;
         }
 
         $payScaleId = (int) ($designation->payScaleId ?? 0);

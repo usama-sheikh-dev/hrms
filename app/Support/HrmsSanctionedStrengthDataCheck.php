@@ -61,7 +61,7 @@ final class HrmsSanctionedStrengthDataCheck
         $query = HrmsSanctionedStrength::query()
             ->active()
             ->with([
-                'designation:id,name,payScaleId,payScaleGrade',
+                'designation:id,name,payScaleId',
                 'designation.payScale:id,name',
                 'employeeType:id,code,name',
                 'project:id,name',

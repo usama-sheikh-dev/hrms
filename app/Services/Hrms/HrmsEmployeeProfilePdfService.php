@@ -97,7 +97,7 @@ final class HrmsEmployeeProfilePdfService
         $sections = HrmsEmployeeProfilePdfSections::sanitize($sections);
 
         $designationLabel = $employee->designation
-            ? trim($employee->designation->name.(filled($employee->designation->payScaleGrade) ? ' — '.$employee->designation->payScaleGrade : ''))
+            ? trim($employee->designation->name.(filled($employee->designation->payScaleLabel()) ? ' — '.$employee->designation->payScaleLabel() : ''))
             : self::EMPTY;
 
         $isActive = $employee->isCurrentlyActive();

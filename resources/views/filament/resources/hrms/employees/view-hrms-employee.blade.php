@@ -15,7 +15,7 @@
     $isActive = $employee->isActive && $employee->status === 'active';
     $statusLabel = $isActive ? __('Active') : __('Inactive');
     $positionLabel = $employee->designation
-        ? trim($employee->designation->name.(filled($employee->designation->payScaleGrade) ? ' — '.$employee->designation->payScaleGrade : ''))
+        ? trim($employee->designation->name.(filled($employee->designation->payScaleLabel()) ? ' — '.$employee->designation->payScaleLabel() : ''))
         : ($employee->position?->name);
     $profileUrl = filled($employee->profilePhoto)
         ? asset('storage/'.$employee->profilePhoto)

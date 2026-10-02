@@ -125,16 +125,6 @@ class EditHrmsDesignation extends EditRecord
             $this->data['projectId'] = null;
         }
 
-        if (! filled($this->data['payScaleId']) && filled($designation->payScaleGrade)) {
-            $this->data['payScaleId'] = HrmsPayScale::idForEmployeeTypeAndName(
-                $this->data['employeeTypeId'] ?? null,
-                (string) $designation->payScaleGrade,
-            );
-            $this->data['payScaleId'] = $this->data['payScaleId']
-                ? (string) $this->data['payScaleId']
-                : null;
-        }
-
         // Deputation rows are managed via Regular — redirect to Regular twin when possible.
         if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
             HrmsDesignationResource::employeeTypeIdForDesignation($designation)
@@ -227,9 +217,6 @@ class EditHrmsDesignation extends EditRecord
             ? (int) ($this->data['payScaleId'] ?? $data['payScaleId'])
             : null;
         $data['payScaleId'] = $payScaleId;
-        $data['payScaleGrade'] = $payScaleId
-            ? (HrmsPayScale::query()->whereKey($payScaleId)->value('name') ?: null)
-            : null;
 
         $data['status'] = in_array(($this->data['status'] ?? $data['status'] ?? ''), ['active', 'inactive'], true)
             ? (string) ($this->data['status'] ?? $data['status'])
