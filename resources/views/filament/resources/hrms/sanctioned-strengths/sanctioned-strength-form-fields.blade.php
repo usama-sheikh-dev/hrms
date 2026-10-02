@@ -153,6 +153,13 @@
             @enderror
 
             <div class="space-y-4">
+                @php
+                    $cascadeOfficeScopes = [
+                        HrmsOfficeScope::REGIONAL_AND_SUB,
+                        HrmsOfficeScope::REGIONAL_OFFICE,
+                        HrmsOfficeScope::SUB_OFFICE,
+                    ];
+                @endphp
                 @foreach ($allocationRows as $uid => $row)
                     @php
                         $rowScope = (string) ($row['officeScope'] ?? '');
@@ -206,7 +213,25 @@
 
                         <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full">
                             {{-- Same Office type control as Wings create (/admin/wings/create) --}}
-                            <div class="{{ $twoCol }}" wire:key="hrms-ss-alloc-scope-{{ $uid }}">
+                            <div
+                                class="{{ $twoCol }}"
+                                wire:key="hrms-ss-alloc-scope-{{ $uid }}-{{ $rowScope !== '' ? $rowScope : 'none' }}"
+                                x-data="{
+                                    cascadeScopes: @js($cascadeOfficeScopes),
+                                    showCascadeLoader: false,
+                                    markCascadeFromEvent(event) {
+                                        const li = event.target && event.target.closest
+                                            ? event.target.closest('li[data-value]')
+                                            : null;
+                                        if (! li) {
+                                            return;
+                                        }
+                                        const value = li.getAttribute('data-value');
+                                        this.showCascadeLoader = this.cascadeScopes.includes(String(value ?? ''));
+                                    },
+                                }"
+                                x-on:mousedown.capture="markCascadeFromEvent($event)"
+                            >
                                 <x-hrms.form-select-field
                                     wireModel="allocationRows.{{ $uid }}.officeScope"
                                     :label="__('Office type')"
@@ -224,10 +249,13 @@
                                         {{ __('Please select an office type first.') }}
                                     </p>
                                 @endif
+                                {{-- Alpine loader: Office type uses $wire.set (no input events). Show only for Regional / Sub. --}}
                                 <div
-                                    wire:loading.flex
-                                    wire:target="allocationRows.{{ $uid }}.officeScope"
-                                    class="items-center gap-2 mt-2 text-sm text-primary"
+                                    x-show="showCascadeLoader"
+                                    x-cloak
+                                    class="items-center gap-2 mt-2 text-sm text-primary flex"
+                                    role="status"
+                                    aria-live="polite"
                                 >
                                     <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
                                     <span>{{ __('Loading…') }}</span>

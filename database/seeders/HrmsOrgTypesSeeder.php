@@ -17,10 +17,10 @@ class HrmsOrgTypesSeeder extends Seeder
      */
     public const TYPES = [
         'Head',
-        'Wings',
-        'Directors',
-        'Deputy Directors',
-        'Assistant Directors',
+        'Director General (Wing)',
+        'Director',
+        'Deputy Director',
+        'Assistant Director',
     ];
 
     public function run(): void

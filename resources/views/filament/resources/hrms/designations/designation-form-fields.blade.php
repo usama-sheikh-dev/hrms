@@ -1,6 +1,8 @@
 {{-- Designation form — employee create field pattern --}}
 @php
     use App\Models\HrmsPayScale;
+    use App\Support\HrmsEmployeeTypeCatalog;
+    use App\Support\HrmsNavttcRoleLevels;
 
     $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $isCreate = ! (isset($this->record) && $this->record && $this->record->exists);
@@ -14,10 +16,26 @@
     $submitText = $isCreate ? 'Save' : 'Update';
     $submitLoadingText = $isCreate ? 'Saving...' : 'Updating...';
     $payScaleOptions = HrmsPayScale::selectOptionsForEmployeeType($returnTypeId);
+    $isRegularType = $returnTypeId !== null && HrmsEmployeeTypeCatalog::isRegularTypeId($returnTypeId);
     $requiresOrgType = method_exists($this, 'requiresOrgType') && $this->requiresOrgType();
     $orgTypeOptions = $requiresOrgType && method_exists($this, 'orgTypeSelectOptions')
         ? $this->orgTypeSelectOptions()
         : [];
+
+    // Pay-scale ids whose selection reveals Org Type (Regular + BPS ≥ 17).
+    $orgTypeCascadePayScaleIds = [];
+    if ($isRegularType) {
+        foreach ($payScaleOptions as $payScaleId => $payScaleName) {
+            $bps = HrmsNavttcRoleLevels::parseBpsFromLevel((string) $payScaleName);
+            if ($bps !== null && $bps >= 17) {
+                $orgTypeCascadePayScaleIds[] = (string) $payScaleId;
+            }
+        }
+    }
+
+    $selectedPayScaleKey = filled($this->data['payScaleId'] ?? null)
+        ? (string) $this->data['payScaleId']
+        : 'none';
 @endphp
 
 <div class="box">
@@ -30,7 +48,7 @@
                 $typeCode = filled($returnTypeId)
                     ? \App\Models\HrmsEmployeeType::query()->whereKey($returnTypeId)->value('code')
                     : null;
-                $isContractType = \App\Support\HrmsEmployeeTypeCatalog::isContractCode(is_string($typeCode) ? $typeCode : null);
+                $isContractType = HrmsEmployeeTypeCatalog::isContractCode(is_string($typeCode) ? $typeCode : null);
                 $projectOptions = $isContractType
                     ? \App\Models\HrmsProject::query()->active()->orderBy('name')->pluck('name', 'id')->all()
                     : [];
@@ -60,29 +78,74 @@
                 :colSpan="$twoCol"
             />
 
-            <x-hrms.form-select-field
-                wireModel="data.payScaleId"
-                label="Pay Scale Grade"
-                :required="true"
-                errorKey="data.payScaleId"
-                placeholder="Select Pay Scale Grade"
-                :colSpan="$twoCol"
-                :options="$payScaleOptions"
-                :initialValue="$this->data['payScaleId'] ?? null"
-                :reactive="true"
-            />
+            <div
+                class="{{ $twoCol }}"
+                wire:key="hrms-desig-payscale-{{ $selectedPayScaleKey }}-org-{{ $requiresOrgType ? '1' : '0' }}"
+                @if ($isRegularType)
+                    x-data="{
+                        cascadePayScaleIds: @js($orgTypeCascadePayScaleIds),
+                        showCascadeLoader: false,
+                        markCascadeFromEvent(event) {
+                            const li = event.target && event.target.closest
+                                ? event.target.closest('li[data-value]')
+                                : null;
+                            if (! li) {
+                                return;
+                            }
+                            const value = li.getAttribute('data-value');
+                            this.showCascadeLoader = this.cascadePayScaleIds.includes(String(value ?? ''));
+                        },
+                    }"
+                    x-on:mousedown.capture="markCascadeFromEvent($event)"
+                @endif
+            >
+                <x-hrms.form-select-field
+                    wireModel="data.payScaleId"
+                    label="Pay Scale Grade"
+                    :required="true"
+                    errorKey="data.payScaleId"
+                    placeholder="Select Pay Scale Grade"
+                    :colSpan="''"
+                    :options="$payScaleOptions"
+                    :initialValue="$this->data['payScaleId'] ?? null"
+                    :reactive="true"
+                />
+                @if ($isRegularType)
+                    {{-- Loader only when BPS ≥ 17 will reveal Org Type --}}
+                    <div
+                        x-show="showCascadeLoader"
+                        x-cloak
+                        class="items-center gap-2 mt-2 text-sm text-primary flex"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                        <span>{{ __('Loading…') }}</span>
+                    </div>
+                @endif
+            </div>
 
             @if ($requiresOrgType)
-                <x-hrms.form-select-field
-                    wireModel="data.orgTypeId"
-                    label="Org Type"
-                    :required="true"
-                    errorKey="data.orgTypeId"
-                    placeholder="Select Org Type"
-                    :colSpan="$twoCol"
-                    :options="$orgTypeOptions"
-                    :initialValue="$this->data['orgTypeId'] ?? null"
-                />
+                <div
+                    class="{{ $twoCol }}"
+                    wire:key="hrms-desig-org-type-{{ $selectedPayScaleKey }}"
+                >
+                    <div
+                        wire:loading.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                        wire:target="data.payScaleId"
+                    >
+                        <x-hrms.form-select-field
+                            wireModel="data.orgTypeId"
+                            label="Org Type"
+                            :required="true"
+                            errorKey="data.orgTypeId"
+                            placeholder="Select Org Type"
+                            :colSpan="''"
+                            :options="$orgTypeOptions"
+                            :initialValue="$this->data['orgTypeId'] ?? null"
+                        />
+                    </div>
+                </div>
             @endif
 
             <x-hrms.form-select-field
