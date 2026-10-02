@@ -153,6 +153,33 @@
 @endphp
 
 <div class="grid grid-cols-12 gap-x-6 gap-y-4 w-full">
+    @if($level === HrmsOrganogram::LEVEL_HEAD)
+        @php
+            $headDesignationOptions = method_exists($this, 'headDesignationSelectOptions')
+                ? $this->headDesignationSelectOptions()
+                : [];
+        @endphp
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-head-designation">
+            <x-hrms.form-select-field
+                wireModel="data.designationId"
+                :label="__('Designation')"
+                :required="true"
+                errorKey="data.designationId"
+                :options="$headDesignationOptions"
+                :reactive="true"
+                placeholder="{{ __('Select designation') }}"
+                :initialValue="$this->data['designationId'] ?? null"
+                colSpan=""
+            />
+            @if ($headDesignationOptions === [])
+                <p class="mt-1 text-xs text-danger flex items-center gap-1 mb-0" role="alert">
+                    <i class="ri-error-warning-line text-base shrink-0" aria-hidden="true"></i>
+                    {{ __('No seats available. Increase Sanctioned Strength for a Head designation first.') }}
+                </p>
+            @endif
+        </div>
+    @endif
+
     @if($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE)
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
             <label class="ti-form-label mb-1">{{ __('Head') }}</label>

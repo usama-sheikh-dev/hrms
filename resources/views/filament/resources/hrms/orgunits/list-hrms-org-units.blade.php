@@ -48,6 +48,15 @@
                             <i class="ri-add-line me-1"></i>{{ $createLabel }}
                         </a>
                     </div>
+                @elseif (! empty($headSeatsAtCapacity))
+                    <div class="btn-list">
+                        <span
+                            class="ti-btn ti-btn-primary btn-wave opacity-60 pointer-events-none inline-flex items-center"
+                            title="{{ __('Seats full') }}"
+                        >
+                            <i class="ri-add-line me-1"></i>{{ $createLabel }}
+                        </span>
+                    </div>
                 @endif
             </div>
 

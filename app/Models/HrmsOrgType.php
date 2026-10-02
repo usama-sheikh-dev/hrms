@@ -14,6 +14,8 @@ class HrmsOrgType extends Model
 
     public static $snakeAttributes = false;
 
+    public const NAME_HEAD = 'Head';
+
     const CREATED_AT = 'createdAt';
 
     const UPDATED_AT = 'updatedAt';

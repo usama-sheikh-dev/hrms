@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResourc
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Models\HrmsOrgUnit;
+use App\Support\HrmsHeadSeatCapacity;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
 use Filament\Resources\Pages\ListRecords;
@@ -338,6 +339,12 @@ class ListHrmsOrgUnits extends ListRecords
         $canCreate = HrmsOrganogram::canCreateAtLevel($this->orgLevel)
             && HrmsOrgUnitResource::canCreate();
 
+        if ($canCreate
+            && $this->orgLevel === HrmsOrganogram::LEVEL_HEAD
+            && ! HrmsHeadSeatCapacity::hasAnyCreatableSeat()) {
+            $canCreate = false;
+        }
+
         $parentLevel = HrmsOrganogram::parentLevelFor($this->orgLevel);
         $usesOfficeScope = HrmsOrganogram::usesOfficeScope($this->orgLevel);
 
@@ -358,6 +365,10 @@ class ListHrmsOrgUnits extends ListRecords
                 ->prepend(['id' => 'all', 'name' => __('All Office Types')])
                 ->all(),
             'tableColspan' => $this->tableColumnCount(),
+            'headSeatsAtCapacity' => $this->orgLevel === HrmsOrganogram::LEVEL_HEAD
+                && HrmsOrgUnitResource::canCreate()
+                && HrmsOrganogram::canCreateAtLevel($this->orgLevel)
+                && ! HrmsHeadSeatCapacity::hasAnyCreatableSeat(),
         ];
     }
 

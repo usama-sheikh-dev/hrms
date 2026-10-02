@@ -469,7 +469,13 @@ final class HrmsOrganogram
 
     public static function canCreateAtLevel(string $level): bool
     {
-        return $level !== self::LEVEL_HEAD && ! self::isSeedOnlyListLevel($level);
+        if (self::isSeedOnlyListLevel($level)) {
+            return false;
+        }
+
+        // Head create is further gated by Regular Sanctioned Strength seats
+        // (see HrmsHeadSeatCapacity / list createUrl).
+        return true;
     }
 
     /**
