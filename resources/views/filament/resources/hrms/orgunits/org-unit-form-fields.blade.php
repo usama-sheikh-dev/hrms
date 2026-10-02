@@ -37,7 +37,7 @@
     $isSectionLevel = $level === HrmsOrganogram::LEVEL_SECTION;
     $isDeputyDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_1;
     $isAssistantDirectorLevel = $level === HrmsOrganogram::LEVEL_SUB_SECTION_2;
-    // Wings + Directors + Deputy Directors + Assistant Directors share Head / Regional & Sub / Admin Pool UX.
+    // Wings + Directors + Deputy Directors + Assistant Directors share Head / Regional / Sub Office UX.
     $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel || $isDeputyDirectorLevel || $isAssistantDirectorLevel;
 
     $cascadeWingId = $this->data['cascadeWingId'] ?? null;
@@ -82,24 +82,37 @@
         ? HrmsOfficeScope::wingCreateDropdownOptions()
         : HrmsOfficeScope::organogramDropdownOptions();
 
-    // Wing-style forms store UI value regional_and_sub (or legacy regional/sub until remounted).
+    // Wing-style forms use Head / Regional Office / Sub Office (separate).
     $wingUiScope = '';
     if ($usesWingStyleOfficeType && filled($officeScope)) {
-        $wingUiScope = HrmsOfficeScope::wingUiScopeFromStored($officeScope);
-        if (HrmsOfficeScope::isRegionalAndSubUi($officeScope)) {
-            $wingUiScope = HrmsOfficeScope::REGIONAL_AND_SUB;
+        // Create form posts the UI value directly; edit may still hold a stored scope.
+        $wingUiScope = in_array($officeScope, [
+            HrmsOfficeScope::HEAD_OFFICE,
+            HrmsOfficeScope::REGIONAL_OFFICE,
+            HrmsOfficeScope::SUB_OFFICE,
+            HrmsOfficeScope::REGIONAL_AND_SUB,
+            HrmsOfficeScope::ADMIN_POOL,
+        ], true)
+            ? (string) $officeScope
+            : HrmsOfficeScope::wingUiScopeFromStored($officeScope);
+
+        if ($wingUiScope === HrmsOfficeScope::ADMIN_POOL) {
+            $wingUiScope = HrmsOfficeScope::HEAD_OFFICE;
+        }
+        if ($wingUiScope === HrmsOfficeScope::REGIONAL_AND_SUB) {
+            $wingUiScope = HrmsOfficeScope::REGIONAL_OFFICE;
         }
     }
 
     $wingNeedsParentPicker = $usesWingStyleOfficeType && HrmsOfficeScope::isRegionalAndSubUi($wingUiScope);
     $wingShowsHead = $usesWingStyleOfficeType && filled($wingUiScope) && HrmsOfficeScope::isHeadOfficeLike($wingUiScope);
-    $wingParentLabel = __('Regional / Sub Office');
+    $wingParentLabel = HrmsOfficeScope::wingBranchParentLabelForUiScope($wingUiScope);
     $wingBranchOptions = $wingNeedsParentPicker
-        ? HrmsOfficeScope::wingRegionalSubBranchOptions()
+        ? HrmsOfficeScope::wingBranchOptionsForUiScope($wingUiScope)
         : [];
     $isWingStyleCreate = $usesWingStyleOfficeType && ! $record;
 
-    // Directors / DD / AD: Wing options depend on office type (+ RO/SO branch when Regional & Sub).
+    // Directors / DD / AD: Wing options depend on office type (+ RO/SO branch when Regional or Sub).
     $sectionWingOptions = collect();
     if (($isSectionLevel || $isDeputyDirectorLevel || $isAssistantDirectorLevel) && filled($wingUiScope)) {
         $sectionWingQuery = HrmsOrgUnit::query()
@@ -201,7 +214,7 @@
                         :errorKey="($isSectionLevel || $isDeputyDirectorLevel || $isAssistantDirectorLevel) ? 'data.branchParentId' : 'data.parentId'"
                         :options="$wingBranchOptions"
                         :reactive="true"
-                        placeholder="{{ __('Select Regional / Sub Office') }}"
+                        placeholder="{{ __('Select :label', ['label' => $wingParentLabel]) }}"
                         colSpan=""
                     />
                     @if ($isSectionLevel || $isDeputyDirectorLevel || $isAssistantDirectorLevel)
@@ -217,7 +230,11 @@
                     @if ($wingBranchOptions === [])
                         <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
                             <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
-                            {{ __('No Regional or Sub Offices found. Add them under Settings → Organizational Structure first.') }}
+                            @if ($wingUiScope === HrmsOfficeScope::SUB_OFFICE)
+                                {{ __('No Sub Offices found. Add them under Settings → Organizational Structure first.') }}
+                            @else
+                                {{ __('No Regional Offices found. Add them under Settings → Organizational Structure first.') }}
+                            @endif
                         </p>
                     @endif
                 @endif

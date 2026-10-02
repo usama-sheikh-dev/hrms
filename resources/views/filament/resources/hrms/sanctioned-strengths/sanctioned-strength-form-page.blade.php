@@ -189,10 +189,15 @@
                     value: scope,
                 });
 
-                if (String(scope) === 'regional_and_sub') {
+                if (String(scope) === 'regional_office' || String(scope) === 'sub_office' || String(scope) === 'regional_and_sub') {
+                    var branchLabel = String(scope) === 'regional_office'
+                        ? 'Regional Office'
+                        : String(scope) === 'sub_office'
+                            ? 'Sub Office'
+                            : 'Regional / Sub Office';
                     checks.push({
                         key: 'allocationRows.' + uid + '.branchParentId',
-                        label: 'Regional / Sub Office (Allocation #' + n + ')',
+                        label: branchLabel + ' (Allocation #' + n + ')',
                         value: branch,
                     });
                 }

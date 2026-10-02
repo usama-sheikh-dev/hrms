@@ -149,8 +149,8 @@ class HrmsOffice extends Model
     }
 
     /**
-     * Wings / Directors / DD / AD Office type dropdown: Head + merged Regional & Sub.
-     * Catalog stores 3 rows; merge is UI-only (regional_and_sub is not a DB type).
+     * Wings / Directors / DD / AD Office type dropdown: Head + Regional + Sub (separate).
+     * Catalog stores 3 concrete type rows; legacy regional_and_sub expands to both.
      *
      * @return array<int, array{id: string, name: string}>
      */
@@ -183,12 +183,21 @@ class HrmsOffice extends Model
         $hasSub = $byType->has(HrmsOfficeScope::SUB_OFFICE);
         $hasMergedLegacy = $byType->has(HrmsOfficeScope::REGIONAL_AND_SUB);
 
-        if ($hasRegional || $hasSub || $hasMergedLegacy) {
+        if ($hasRegional || $hasMergedLegacy) {
             $options[] = [
-                'id' => HrmsOfficeScope::REGIONAL_AND_SUB,
-                'name' => $hasMergedLegacy
-                    ? (string) $byType->get(HrmsOfficeScope::REGIONAL_AND_SUB)->name
-                    : __('Regional & Sub Office'),
+                'id' => HrmsOfficeScope::REGIONAL_OFFICE,
+                'name' => $hasRegional
+                    ? (string) $byType->get(HrmsOfficeScope::REGIONAL_OFFICE)->name
+                    : __('Regional Office'),
+            ];
+        }
+
+        if ($hasSub || $hasMergedLegacy) {
+            $options[] = [
+                'id' => HrmsOfficeScope::SUB_OFFICE,
+                'name' => $hasSub
+                    ? (string) $byType->get(HrmsOfficeScope::SUB_OFFICE)->name
+                    : __('Sub Office'),
             ];
         }
 

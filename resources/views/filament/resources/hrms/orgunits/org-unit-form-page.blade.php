@@ -21,7 +21,7 @@
             'status' => 'Status',
         ];
 
-    // Wings / Directors / DD / AD: Alpine adds Regional/Sub parent only when Office type = Regional & Sub Office.
+    // Wings / Directors / DD / AD: Alpine adds Regional/Sub parent when Office type is Regional or Sub.
     $isWingLevel = ($this->orgLevel ?? null) === HrmsOrganogram::LEVEL_WING;
     $resolvedLevel = $this->orgLevel ?? (method_exists($this, 'getRecord') ? $this->getRecord()?->level : null);
     $isSectionLevel = $resolvedLevel === HrmsOrganogram::LEVEL_SECTION;
@@ -44,7 +44,11 @@
         'isDeputyDirectorLevel' => $isDeputyDirectorLevel,
         'isAssistantDirectorLevel' => $isAssistantDirectorLevel,
         'isWingStyleOfficeType' => $usesWingStyleOfficeType,
+        'regionalOfficeValue' => HrmsOfficeScope::REGIONAL_OFFICE,
+        'subOfficeValue' => HrmsOfficeScope::SUB_OFFICE,
         'regionalAndSubValue' => HrmsOfficeScope::REGIONAL_AND_SUB,
+        'regionalOfficeLabel' => __('Regional Office'),
+        'subOfficeLabel' => __('Sub Office'),
         'regionalParentLabel' => __('Regional / Sub Office'),
         'wingParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing',
         'directorParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director',
@@ -161,28 +165,38 @@
 
                 if (meta.isWingStyleOfficeType || meta.isWingLevel) {
                     const scope = String(data.officeScope ?? '');
-                    const isRegionalAndSub = scope === String(meta.regionalAndSubValue || 'regional_and_sub');
+                    const regionalValue = String(meta.regionalOfficeValue || 'regional_office');
+                    const subValue = String(meta.subOfficeValue || 'sub_office');
+                    const legacyRegionalAndSub = String(meta.regionalAndSubValue || 'regional_and_sub');
+                    const needsBranch = scope === regionalValue
+                        || scope === subValue
+                        || scope === legacyRegionalAndSub;
+                    const branchLabel = scope === regionalValue
+                        ? (meta.regionalOfficeLabel || 'Regional Office')
+                        : scope === subValue
+                            ? (meta.subOfficeLabel || 'Sub Office')
+                            : (meta.regionalParentLabel || 'Regional / Sub Office');
 
                     if (meta.isSectionLevel) {
-                        if (isRegionalAndSub) {
-                            fields.branchParentId = meta.regionalParentLabel || 'Regional / Sub Office';
+                        if (needsBranch) {
+                            fields.branchParentId = branchLabel;
                         }
                         fields.parentId = meta.wingParentLabel || 'Wing';
                     } else if (meta.isDeputyDirectorLevel) {
-                        if (isRegionalAndSub) {
-                            fields.branchParentId = meta.regionalParentLabel || 'Regional / Sub Office';
+                        if (needsBranch) {
+                            fields.branchParentId = branchLabel;
                         }
                         fields.cascadeWingId = meta.wingParentLabel || 'Wing';
                         fields.parentId = meta.directorParentLabel || 'Director';
                     } else if (meta.isAssistantDirectorLevel) {
-                        if (isRegionalAndSub) {
-                            fields.branchParentId = meta.regionalParentLabel || 'Regional / Sub Office';
+                        if (needsBranch) {
+                            fields.branchParentId = branchLabel;
                         }
                         fields.cascadeWingId = meta.wingParentLabel || 'Wing';
                         fields.cascadeSectionId = meta.directorParentLabel || 'Director';
                         fields.parentId = meta.deputyDirectorParentLabel || 'Deputy Director';
-                    } else if (isRegionalAndSub) {
-                        fields.parentId = meta.regionalParentLabel || 'Regional / Sub Office';
+                    } else if (needsBranch) {
+                        fields.parentId = branchLabel;
                     }
                 }
 

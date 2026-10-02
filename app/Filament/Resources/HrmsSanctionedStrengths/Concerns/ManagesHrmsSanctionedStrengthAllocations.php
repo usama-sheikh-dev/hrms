@@ -11,6 +11,7 @@ use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsOrganogramTierBridge;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 trait ManagesHrmsSanctionedStrengthAllocations
@@ -62,10 +63,8 @@ trait ManagesHrmsSanctionedStrengthAllocations
             return;
         }
 
-        $scope = (string) ($this->allocationRows[$uid]['officeScope'] ?? '');
-        if (! HrmsOfficeScope::isRegionalAndSubUi($scope)) {
-            $this->allocationRows[$uid]['branchParentId'] = null;
-        }
+        // Always reset the branch when Office type changes (RO ↔ SO have different option sets).
+        $this->allocationRows[$uid]['branchParentId'] = null;
     }
 
     public function allocatedSeatsTotal(): int
@@ -170,8 +169,15 @@ trait ManagesHrmsSanctionedStrengthAllocations
 
             $scope = (string) ($row['officeScope'] ?? '');
             if (HrmsOfficeScope::isRegionalAndSubUi($scope)) {
-                $rules[$prefix.'.branchParentId'] = ['required', 'integer', 'exists:hrms_org_units,id'];
-                $messages[$prefix.'.branchParentId.required'] = __('Please select a Regional / Sub Office.');
+                $expectedLevel = HrmsOfficeScope::expectedBranchParentLevel($scope);
+                $exists = Rule::exists('hrms_org_units', 'id');
+                if ($expectedLevel) {
+                    $exists = $exists->where('level', $expectedLevel);
+                }
+                $rules[$prefix.'.branchParentId'] = ['required', 'integer', $exists];
+                $messages[$prefix.'.branchParentId.required'] = __('Please select a :label.', [
+                    'label' => HrmsOfficeScope::wingBranchParentLabelForUiScope($scope),
+                ]);
             } else {
                 $rules[$prefix.'.branchParentId'] = ['nullable'];
             }
@@ -201,7 +207,9 @@ trait ManagesHrmsSanctionedStrengthAllocations
                 $branchId = (string) ($row['branchParentId'] ?? '');
                 if ($branchId !== '' && isset($seenBranches[$branchId])) {
                     throw ValidationException::withMessages([
-                        'allocationRows.'.$uid.'.branchParentId' => __('This Regional / Sub Office is already allocated in another row.'),
+                        'allocationRows.'.$uid.'.branchParentId' => __('This :label is already allocated in another row.', [
+                            'label' => HrmsOfficeScope::wingBranchParentLabelForUiScope($scope),
+                        ]),
                     ]);
                 }
                 if ($branchId !== '') {

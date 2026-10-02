@@ -18,7 +18,6 @@
     $projectOptions = $projectOptions ?? (method_exists($this, 'projectOptions') ? $this->projectOptions() : []);
     $designationOptions = $designationOptions ?? (method_exists($this, 'designationOptions') ? $this->designationOptions() : []);
     $officeScopeOptions = HrmsOfficeScope::wingCreateDropdownOptions();
-    $wingBranchOptions = HrmsOfficeScope::wingRegionalSubBranchOptions();
     $headName = HrmsOrganogram::headUnitName();
     $allocationRows = $this->allocationRows ?? [];
     $sanctionedTotal = max(0, (int) ($this->data['sanctioned'] ?? 0));
@@ -162,6 +161,10 @@
                         $needsBranch = HrmsOfficeScope::isRegionalAndSubUi($rowScope);
                         $showsHead = filled($rowScope) && HrmsOfficeScope::isHeadOfficeLike($rowScope);
                         $canRemoveRow = count($allocationRows) > 1;
+                        $wingBranchOptions = $needsBranch
+                            ? HrmsOfficeScope::wingBranchOptionsForUiScope($rowScope)
+                            : [];
+                        $wingParentLabel = HrmsOfficeScope::wingBranchParentLabelForUiScope($rowScope);
                     @endphp
                     <div
                         class="rounded-lg border border-defaultborder dark:border-white/10 p-4"
@@ -249,19 +252,23 @@
                                         @elseif ($needsBranch)
                                             <x-hrms.form-select-field
                                                 wireModel="allocationRows.{{ $uid }}.branchParentId"
-                                                :label="__('Regional / Sub Office')"
+                                                :label="$wingParentLabel"
                                                 :required="true"
                                                 errorKey="allocationRows.{{ $uid }}.branchParentId"
                                                 :options="$wingBranchOptions"
                                                 :reactive="true"
-                                                placeholder="{{ __('Select Regional / Sub Office') }}"
+                                                placeholder="{{ __('Select :label', ['label' => $wingParentLabel]) }}"
                                                 :initialValue="$row['branchParentId'] ?? null"
                                                 colSpan=""
                                             />
                                             @if ($wingBranchOptions === [])
                                                 <p class="mt-1 text-xs text-muted flex items-center gap-1 mb-0" role="status">
                                                     <i class="ri-information-line text-base shrink-0" aria-hidden="true"></i>
-                                                    {{ __('No Regional or Sub Offices found. Add them under Settings → Organizational Structure first.') }}
+                                                    @if ($rowScope === HrmsOfficeScope::SUB_OFFICE)
+                                                        {{ __('No Sub Offices found. Add them under Settings → Organizational Structure first.') }}
+                                                    @else
+                                                        {{ __('No Regional Offices found. Add them under Settings → Organizational Structure first.') }}
+                                                    @endif
                                                 </p>
                                             @endif
                                         @endif

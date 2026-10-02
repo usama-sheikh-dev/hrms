@@ -44,7 +44,8 @@ final class HrmsOfficeScope
     {
         return [
             ['id' => self::HEAD_OFFICE, 'name' => __('Head Office')],
-            ['id' => self::REGIONAL_AND_SUB, 'name' => __('Regional & Sub Office')],
+            ['id' => self::REGIONAL_OFFICE, 'name' => __('Regional Office')],
+            ['id' => self::SUB_OFFICE, 'name' => __('Sub Office')],
         ];
     }
 
@@ -69,13 +70,22 @@ final class HrmsOfficeScope
 
         return $ids !== [] ? array_values($ids) : [
             self::HEAD_OFFICE,
-            self::REGIONAL_AND_SUB,
+            self::REGIONAL_OFFICE,
+            self::SUB_OFFICE,
         ];
     }
 
+    /**
+     * Whether a wing-style Office type needs a Regional / Sub Office parent picker.
+     * Accepts separate regional_office / sub_office UI values and legacy regional_and_sub.
+     */
     public static function isRegionalAndSubUi(?string $scope): bool
     {
-        return $scope === self::REGIONAL_AND_SUB;
+        return in_array((string) ($scope ?? ''), [
+            self::REGIONAL_AND_SUB,
+            self::REGIONAL_OFFICE,
+            self::SUB_OFFICE,
+        ], true);
     }
 
     /**
@@ -90,7 +100,13 @@ final class HrmsOfficeScope
             return self::HEAD_OFFICE;
         }
 
-        if ($uiScope === self::REGIONAL_AND_SUB || in_array($uiScope, [self::REGIONAL_OFFICE, self::SUB_OFFICE], true)) {
+        // Explicit UI selections: trust the chosen office type (options are filtered).
+        if ($uiScope === self::REGIONAL_OFFICE || $uiScope === self::SUB_OFFICE) {
+            return $uiScope;
+        }
+
+        // Legacy combined Regional & Sub UI: infer from selected parent.
+        if ($uiScope === self::REGIONAL_AND_SUB) {
             if ($parentOrgUnitId) {
                 $parentLevel = \App\Models\HrmsOrgUnit::query()->whereKey($parentOrgUnitId)->value('level');
                 if ($parentLevel === HrmsOrganogram::LEVEL_SUB_OFFICE) {
@@ -108,7 +124,127 @@ final class HrmsOfficeScope
     }
 
     /**
-     * Combined Regional / Sub Office picker for wings.
+     * Branch parent options for the selected wing-style Office type.
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function wingBranchOptionsForUiScope(?string $uiScope): array
+    {
+        return match ((string) ($uiScope ?? '')) {
+            self::REGIONAL_OFFICE => self::wingRegionalBranchOptions(),
+            self::SUB_OFFICE => self::wingSubOfficeBranchOptions(),
+            // Legacy combined UI value (no longer offered in dropdowns).
+            self::REGIONAL_AND_SUB => self::wingRegionalSubBranchOptions(),
+            default => [],
+        };
+    }
+
+    /**
+     * Label for the wing-style Regional / Sub parent picker.
+     */
+    public static function wingBranchParentLabelForUiScope(?string $uiScope): string
+    {
+        return match ((string) ($uiScope ?? '')) {
+            self::REGIONAL_OFFICE => __('Regional Office'),
+            self::SUB_OFFICE => __('Sub Office'),
+            default => __('Regional / Sub Office'),
+        };
+    }
+
+    /**
+     * Expected hrms_org_units.level for the wing-style branch parent, when scoped.
+     */
+    public static function expectedBranchParentLevel(?string $uiScope): ?string
+    {
+        return match ((string) ($uiScope ?? '')) {
+            self::REGIONAL_OFFICE => HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
+            self::SUB_OFFICE => HrmsOrganogram::LEVEL_SUB_OFFICE,
+            default => null,
+        };
+    }
+
+    /**
+     * Regional Office-only picker for wings.
+     * Format: "RO (Lahore)"
+     * Option ids are hrms_org_units.id values.
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function wingRegionalBranchOptions(): array
+    {
+        $options = [];
+
+        $regionals = \App\Models\HrmsOrgRegionalOffice::query()
+            ->active()
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get();
+
+        foreach ($regionals as $ro) {
+            $roOrgId = self::resolveOrgUnitIdForTier(
+                HrmsOrganogram::LEVEL_REGIONAL_OFFICE,
+                (int) $ro->id,
+                (string) $ro->name,
+            );
+
+            if (! $roOrgId) {
+                continue;
+            }
+
+            $options[] = [
+                'id' => (string) $roOrgId,
+                'name' => self::formatWingBranchOfficeLabel((string) $ro->name, 'RO'),
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Sub Office picker for wings.
+     * Format: "RO (Lahore) — SO (Multan)"
+     * Option ids are hrms_org_units.id values (sub-office org units).
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public static function wingSubOfficeBranchOptions(): array
+    {
+        $options = [];
+
+        $regionals = \App\Models\HrmsOrgRegionalOffice::query()
+            ->active()
+            ->with(['subOffices' => fn ($q) => $q->active()->orderBy('sortOrder')->orderBy('name')])
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get();
+
+        foreach ($regionals as $ro) {
+            $roLabel = self::formatWingBranchOfficeLabel((string) $ro->name, 'RO');
+
+            foreach ($ro->subOffices as $so) {
+                $soOrgId = self::resolveOrgUnitIdForTier(
+                    HrmsOrganogram::LEVEL_SUB_OFFICE,
+                    (int) $so->id,
+                    (string) $so->name,
+                );
+
+                if (! $soOrgId) {
+                    continue;
+                }
+
+                $soLabel = self::formatWingBranchOfficeLabel((string) $so->name, 'SO');
+                $options[] = [
+                    'id' => (string) $soOrgId,
+                    'name' => $roLabel.' — '.$soLabel,
+                ];
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * Combined Regional / Sub Office picker (legacy).
      * Format when SO exists: "RO (Lahore) — SO (Multan)"
      * Format when RO has no SO: "RO (Lahore)"
      * Option ids are hrms_org_units.id values.
@@ -219,12 +355,17 @@ final class HrmsOfficeScope
     }
 
     /**
-     * UI office-type value for an existing wing row.
+     * UI office-type value for an existing wing / allocation row.
+     * Stored regional_office / sub_office map 1:1 to the separate Office type options.
      */
     public static function wingUiScopeFromStored(?string $storedScope): string
     {
         if (in_array($storedScope, [self::REGIONAL_OFFICE, self::SUB_OFFICE], true)) {
-            return self::REGIONAL_AND_SUB;
+            return (string) $storedScope;
+        }
+
+        if ($storedScope === self::REGIONAL_AND_SUB) {
+            return self::REGIONAL_OFFICE;
         }
 
         if ($storedScope === self::ADMIN_POOL) {
