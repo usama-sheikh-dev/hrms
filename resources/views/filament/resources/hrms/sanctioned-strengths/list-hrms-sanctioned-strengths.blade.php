@@ -7,7 +7,8 @@
     $isContractType = (bool) ($isContractType ?? false);
     $hasActiveFilters = filled($this->listSearch)
         || filled($this->sortColumn)
-        || ($this->statusFilter ?? 'active') !== 'active'
+        || ($this->statusFilter ?? 'all') !== 'all'
+        || filled($this->payScaleFilter ?? '')
         || ($isContractType && filled($this->projectFilter ?? ''));
 
     $statusOptions = [
@@ -15,6 +16,7 @@
         ['id' => 'active', 'name' => 'Active'],
         ['id' => 'inactive', 'name' => 'Inactive'],
     ];
+    $payScaleFilterOptions = $payScaleFilterOptions ?? [];
 @endphp
 
 <div>
@@ -71,6 +73,19 @@
                                         />
                                     </div>
                                 @endif
+                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$payScaleFilterOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="payScaleFilter"
+                                        :initialValue="$this->payScaleFilter"
+                                        placeholder="All Pay Scales"
+                                        searchPlaceholder="Search pay scale..."
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
                                 <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
                                     <x-reusable-dropdown
                                         :options="$statusOptions"
@@ -168,7 +183,7 @@
                                     <tbody
                                         wire:key="hrms-ss-table-body"
                                         wire:loading.class="opacity-50"
-                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,projectFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteSanctionedStrength,activateSanctionedStrength"
+                                        wire:target="listSearch,tableRecordsPerPage,statusFilter,payScaleFilter,projectFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteSanctionedStrength,activateSanctionedStrength"
                                     >
                                         @forelse ($paginator as $row)
                                             @php
@@ -322,7 +337,7 @@
 
                                 <div
                                     wire:loading.flex
-                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,projectFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteSanctionedStrength,activateSanctionedStrength"
+                                    wire:target="listSearch,tableRecordsPerPage,statusFilter,payScaleFilter,projectFilter,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteSanctionedStrength,activateSanctionedStrength"
                                     class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
                                 >
                                     <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">

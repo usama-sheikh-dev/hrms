@@ -7,7 +7,7 @@ namespace App\Filament\Resources\HrmsSanctionedStrengths\Pages;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
-use App\Models\HrmsEmployeeType;
+use App\Models\HrmsPayScale;
 use App\Models\HrmsProject;
 use App\Models\HrmsSanctionedStrength;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
@@ -33,9 +33,11 @@ class ListHrmsSanctionedStrengths extends ListRecords
 
     public int $page = 1;
 
-    public string $statusFilter = 'active';
+    public string $statusFilter = 'all';
 
     public string $projectFilter = '';
+
+    public string $payScaleFilter = '';
 
     #[Url(as: 'type', except: 'all')]
     public string $employeeTypeFilter = 'all';
@@ -150,6 +152,36 @@ class ListHrmsSanctionedStrengths extends ListRecords
         return $options;
     }
 
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    public function payScaleFilterOptions(): array
+    {
+        $options = [['id' => '', 'name' => __('All Pay Scales')]];
+        $typeId = $this->lockedEmployeeTypeId();
+
+        $query = HrmsPayScale::query()
+            ->active()
+            ->orderBy('sortOrder')
+            ->orderBy('name');
+
+        if ($typeId !== null) {
+            $query->where(function ($q) use ($typeId): void {
+                $q->where('employeeTypeId', $typeId)
+                    ->orWhereNull('employeeTypeId');
+            });
+        }
+
+        foreach ($query->get(['id', 'name']) as $scale) {
+            $options[] = [
+                'id' => (string) $scale->id,
+                'name' => (string) $scale->name,
+            ];
+        }
+
+        return $options;
+    }
+
     public function getTableRecords(): LengthAwarePaginator
     {
         $query = HrmsSanctionedStrength::query()
@@ -167,6 +199,13 @@ class ListHrmsSanctionedStrengths extends ListRecords
 
         if ($this->isContractEmployeeTypeLocked() && filled($this->projectFilter)) {
             $query->where('hrms_sanctioned_strengths.projectId', (int) $this->projectFilter);
+        }
+
+        if (filled($this->payScaleFilter)) {
+            $payScaleId = (int) $this->payScaleFilter;
+            $query->whereHas('designation', function ($q) use ($payScaleId): void {
+                $q->where('payScaleId', $payScaleId);
+            });
         }
 
         if ($this->statusFilter === 'active') {
@@ -267,6 +306,11 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $this->page = 1;
     }
 
+    public function updatedPayScaleFilter(): void
+    {
+        $this->page = 1;
+    }
+
     public function updatedTableRecordsPerPage(): void
     {
         $this->page = 1;
@@ -280,8 +324,9 @@ class ListHrmsSanctionedStrengths extends ListRecords
         $this->tableSearch = '';
         $this->sortColumn = null;
         $this->sortDirection = null;
-        $this->statusFilter = 'active';
+        $this->statusFilter = 'all';
         $this->projectFilter = '';
+        $this->payScaleFilter = '';
         $this->employeeTypeFilter = $lockedType;
         $this->page = 1;
         $this->dispatchFiltersReset();
@@ -375,6 +420,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
             'projectFilterOptions' => $this->isContractEmployeeTypeLocked()
                 ? $this->projectFilterOptions()
                 : [],
+            'payScaleFilterOptions' => $this->payScaleFilterOptions(),
         ];
     }
 }

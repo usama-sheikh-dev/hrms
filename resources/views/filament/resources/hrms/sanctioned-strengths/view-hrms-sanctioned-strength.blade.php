@@ -104,16 +104,32 @@
                         </div>
                         <div class="box-body">
                             @if ($allocations->isEmpty())
-                                <p class="text-sm text-muted mb-0">{{ __('No seat allocations recorded.') }}</p>
-                            @else
-                                <div class="table-responsive">
-                                    <table class="table whitespace-nowrap table-bordered mb-0">
-                                        <thead>
+                                <div class="table-bordered overflow-auto relative min-h-[120px]">
+                                    <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
+                                        <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                             <tr>
-                                                <th class="text-start" scope="col">#</th>
-                                                <th class="text-start" scope="col">{{ __('Office type') }}</th>
-                                                <th class="text-start" scope="col">{{ __('Location') }}</th>
-                                                <th class="text-start" scope="col">{{ __('Seat allocation') }}</th>
+                                                <th class="text-start">{{ __('Office type') }}</th>
+                                                <th class="text-start">{{ __('Location') }}</th>
+                                                <th class="text-start">{{ __('Seat allocation') }}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td colspan="3" class="text-center text-muted py-8">
+                                                    {{ __('No seat allocations recorded.') }}
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @else
+                                <div class="table-bordered overflow-auto relative min-h-[120px]">
+                                    <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
+                                        <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
+                                            <tr>
+                                                <th class="text-start">{{ __('Office type') }}</th>
+                                                <th class="text-start">{{ __('Location') }}</th>
+                                                <th class="text-start">{{ __('Seat allocation') }}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -137,8 +153,7 @@
                                                         $location = $allocation->orgRegionalOffice->name.' — '.$location;
                                                     }
                                                 @endphp
-                                                <tr>
-                                                    <td class="text-start">{{ $loop->iteration }}</td>
+                                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                                     <td class="text-start">
                                                         <span class="{{ HrmsOfficeScope::badgeClasses($scope) }}">
                                                             {{ HrmsOfficeScope::label($scope) }}
