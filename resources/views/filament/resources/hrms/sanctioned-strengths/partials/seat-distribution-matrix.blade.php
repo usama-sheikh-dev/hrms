@@ -2,6 +2,7 @@
 @props([
     'matrix' => [],
     'emptyMessage' => null,
+    'showTotals' => true,
 ])
 
 @php
@@ -14,6 +15,7 @@
     $grandTotal = (int) ($matrix['grandTotal'] ?? 0);
     $emptyMessage = $emptyMessage ?? __('No seat allocations recorded.');
     $leafCount = count($leaves);
+    $showTotals = (bool) $showTotals;
 @endphp
 
 {{-- Scoped borders: theme .table-bordered divide-x skips first-cell left + thead row separators. --}}
@@ -48,6 +50,14 @@
     html.fi.dark table.hrms-ss-alloc-matrix td {
         border-color: rgb(255 255 255 / 0.1) !important;
     }
+
+    /* Theme .ti-custom-table th is text-start — keep Post left; center all other headers */
+    table.hrms-ss-alloc-matrix > thead > tr > th {
+        text-align: center !important;
+    }
+    table.hrms-ss-alloc-matrix > thead > tr:first-child > th:first-child {
+        text-align: start !important;
+    }
 </style>
 
 <div class="table-bordered overflow-auto relative min-h-[120px]">
@@ -55,7 +65,7 @@
         <thead class="bg-light dark:bg-bodybg">
             <tr>
                 <th class="text-start align-middle whitespace-nowrap" rowspan="2">{{ __('Post') }}</th>
-                <th class="text-start align-middle whitespace-nowrap" rowspan="2">{{ __('BPS') }}</th>
+                <th class="text-center align-middle whitespace-nowrap" rowspan="2">{{ __('BPS') }}</th>
                 @foreach ($groups as $group)
                     @if (($group['children'] ?? []) === [])
                         <th
@@ -105,7 +115,7 @@
                 </tr>
             @endforelse
 
-            @if ($rows !== [])
+            @if ($showTotals && $rows !== [])
                 <tr class="bg-light/60 dark:bg-bodybg/40 font-semibold">
                     <td class="text-start" colspan="2">{{ __('Total') }}</td>
                     @foreach ($leaves as $leaf)

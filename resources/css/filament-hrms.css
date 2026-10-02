@@ -5718,6 +5718,14 @@
         border-color: rgb(255 255 255 / 0.1) !important;
     }
 
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr > th {
+        text-align: center !important;
+    }
+
+    .main-content .box-body .table-bordered > table.hrms-ss-alloc-matrix > thead > tr:first-child > th:first-child {
+        text-align: start !important;
+    }
+
     /* Leave list: keep columns readable; scroll horizontally instead of overlapping */
     .main-content .box-body .table-bordered.hrms-leave-table-wrap,
     .main-content .box-body .hrms-leave-table-wrap {

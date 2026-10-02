@@ -102,6 +102,7 @@
                         <div class="box-body">
                             @include('filament.resources.hrms.sanctioned-strengths.partials.seat-distribution-matrix', [
                                 'matrix' => $seatDistributionMatrix ?? [],
+                                'showTotals' => false,
                             ])
                         </div>
                     </div>
