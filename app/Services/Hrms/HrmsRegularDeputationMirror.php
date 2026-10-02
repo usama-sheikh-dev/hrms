@@ -234,7 +234,6 @@ final class HrmsRegularDeputationMirror
             'projectId' => $projectId,
             'designationId' => (int) $deputationDesignation->id,
             'sanctioned' => max(0, (int) $source->sanctioned),
-            'contingentSlots' => max(0, (int) $source->contingentSlots),
             'remarks' => $source->remarks,
             'sortOrder' => (int) ($source->sortOrder ?? 0),
             'status' => in_array($source->status, ['active', 'inactive'], true)

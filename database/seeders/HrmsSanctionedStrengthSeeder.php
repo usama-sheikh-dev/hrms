@@ -132,7 +132,7 @@ class HrmsSanctionedStrengthSeeder extends Seeder
         bool $hasSsFk,
     ): array {
         $sanctioned = max(0, (int) $row->sanctioned);
-        $contingent = min($sanctioned, max(0, (int) $row->contingentSlots));
+        $contingent = min($sanctioned, $this->contingentCountFromSnapshot((int) $row->sortOrder));
         $remaining = max(0, $sanctioned - $contingent);
 
         $quotaSequence = array_merge(
@@ -219,6 +219,31 @@ class HrmsSanctionedStrengthSeeder extends Seeder
         }
 
         return $posts;
+    }
+
+    private function contingentCountFromSnapshot(int $sortOrder): int
+    {
+        static $bySortOrder = null;
+        if ($bySortOrder === null) {
+            $bySortOrder = [];
+            $path = database_path('seeders/data/navttc_sanctioned_strength_data_check.php');
+            if (is_file($path)) {
+                /** @var array<string, mixed> $snapshot */
+                $snapshot = require $path;
+                foreach ($snapshot['rows'] ?? [] as $snapshotRow) {
+                    if (($snapshotRow['rowType'] ?? '') !== 'data') {
+                        continue;
+                    }
+                    $serial = (int) ($snapshotRow['serial'] ?? 0);
+                    if ($serial <= 0) {
+                        continue;
+                    }
+                    $bySortOrder[$serial] = max(0, (int) ($snapshotRow['contingentDpl'] ?? 0));
+                }
+            }
+        }
+
+        return $bySortOrder[$sortOrder] ?? 0;
     }
 
     private function payScaleGradeForRow(HrmsSanctionedStrength $row): ?string

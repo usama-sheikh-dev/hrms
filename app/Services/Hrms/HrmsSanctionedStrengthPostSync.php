@@ -33,7 +33,6 @@ final class HrmsSanctionedStrengthPostSync
         $row->loadMissing(['designation:id,name', 'employeeType:id,code']);
 
         $target = max(0, (int) $row->sanctioned);
-        $contingent = min($target, max(0, (int) $row->contingentSlots));
         $asOf = HrmsSanctionedStrengthDataCheck::catalogAsOf();
         $payScaleGrade = self::payScaleGradeForRow($row);
         $now = now();
@@ -108,13 +107,7 @@ final class HrmsSanctionedStrengthPostSync
                 ->get();
         }
 
-        // Refresh contingent flags: last N slots are contingent.
-        $remaining = max(0, $existing->count() - $contingent);
-        foreach ($existing->values() as $index => $post) {
-            $desired = $index >= $remaining ? 'contingent' : null;
-            if ((string) ($post->quotaType ?? '') !== (string) ($desired ?? '')) {
-                $post->quotaType = $desired;
-            }
+        foreach ($existing->values() as $post) {
             if ((int) $post->designationId !== (int) $row->designationId) {
                 $post->designationId = (int) $row->designationId;
             }

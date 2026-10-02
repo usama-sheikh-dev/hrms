@@ -105,7 +105,7 @@ final class HrmsSanctionedStrengthDataCheck
                 'deputation' => 0,
                 'filled' => 0,
                 'vacant' => (int) $row->sanctioned,
-                'contingentDpl' => (int) $row->contingentSlots > 0 ? (int) $row->contingentSlots : null,
+                'contingentDpl' => null,
                 'remarks' => $row->remarks,
                 'actualRegularStrength' => null,
                 'cadreGroup' => ($isSingleRegularCadre && $isRegularRow)

@@ -56,7 +56,6 @@ class CreateHrmsSanctionedStrength extends CreateRecord
         $this->data['projectId'] = $this->data['projectId'] ?? null;
         $this->data['designationId'] = $this->data['designationId'] ?? null;
         $this->data['sanctioned'] = $this->data['sanctioned'] ?? '';
-        $this->data['contingentSlots'] = $this->data['contingentSlots'] ?? '0';
         $this->data['remarks'] = $this->data['remarks'] ?? '';
         $this->data['status'] = null;
 
@@ -115,7 +114,6 @@ class CreateHrmsSanctionedStrength extends CreateRecord
             : null;
         $data['designationId'] = filled($data['designationId'] ?? null) ? (int) $data['designationId'] : null;
         $data['sanctioned'] = max(0, (int) ($data['sanctioned'] ?? 0));
-        $data['contingentSlots'] = max(0, min((int) ($data['contingentSlots'] ?? 0), $data['sanctioned']));
         $data['remarks'] = filled($data['remarks'] ?? null) ? (string) $data['remarks'] : null;
         $data['sortOrder'] = $typeId > 0
             ? HrmsSanctionedStrengthPostSync::nextSortOrderForType($typeId)
@@ -146,7 +144,6 @@ class CreateHrmsSanctionedStrength extends CreateRecord
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'data.designationId' => ['required', 'integer', 'exists:hrms_designations,id'],
             'data.sanctioned' => ['required', 'integer', 'min:0', 'max:99999'],
-            'data.contingentSlots' => ['nullable', 'integer', 'min:0', 'max:99999'],
             'data.remarks' => ['nullable', 'string', 'max:2000'],
             'data.status' => ['required', 'in:active,inactive'],
         ];
@@ -167,13 +164,6 @@ class CreateHrmsSanctionedStrength extends CreateRecord
             ]);
         }
 
-        $contingent = (int) ($this->data['contingentSlots'] ?? 0);
-        $sanctioned = (int) ($this->data['sanctioned'] ?? 0);
-        if ($contingent > $sanctioned) {
-            throw ValidationException::withMessages([
-                'data.contingentSlots' => __('Contingent slots cannot exceed sanctioned count.'),
-            ]);
-        }
     }
 
     /**

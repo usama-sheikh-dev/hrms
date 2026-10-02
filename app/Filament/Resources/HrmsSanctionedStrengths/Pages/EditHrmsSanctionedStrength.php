@@ -107,7 +107,6 @@ class EditHrmsSanctionedStrength extends EditRecord
         $this->data['projectId'] = filled($strength->projectId) ? (string) $strength->projectId : null;
         $this->data['designationId'] = filled($strength->designationId) ? (string) $strength->designationId : null;
         $this->data['sanctioned'] = (string) (int) $strength->sanctioned;
-        $this->data['contingentSlots'] = (string) (int) $strength->contingentSlots;
         $this->data['remarks'] = (string) ($strength->remarks ?? '');
         $this->data['status'] = in_array($strength->status ?? '', ['active', 'inactive'], true)
             ? $strength->status
@@ -180,7 +179,6 @@ class EditHrmsSanctionedStrength extends EditRecord
             ? (int) $data['designationId']
             : (int) $record->designationId;
         $data['sanctioned'] = max(0, (int) ($data['sanctioned'] ?? 0));
-        $data['contingentSlots'] = max(0, min((int) ($data['contingentSlots'] ?? 0), $data['sanctioned']));
         $data['remarks'] = filled($data['remarks'] ?? null) ? (string) $data['remarks'] : null;
         $data['sortOrder'] = (int) ($record->sortOrder ?? 0);
         $data['status'] = in_array(($this->data['status'] ?? $data['status'] ?? ''), ['active', 'inactive'], true)
@@ -210,7 +208,6 @@ class EditHrmsSanctionedStrength extends EditRecord
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'data.designationId' => ['required', 'integer', 'exists:hrms_designations,id'],
             'data.sanctioned' => ['required', 'integer', 'min:0', 'max:99999'],
-            'data.contingentSlots' => ['nullable', 'integer', 'min:0', 'max:99999'],
             'data.remarks' => ['nullable', 'string', 'max:2000'],
             'data.status' => ['required', 'in:active,inactive'],
         ];
@@ -231,13 +228,6 @@ class EditHrmsSanctionedStrength extends EditRecord
             ]);
         }
 
-        $contingent = (int) ($this->data['contingentSlots'] ?? 0);
-        $sanctioned = (int) ($this->data['sanctioned'] ?? 0);
-        if ($contingent > $sanctioned) {
-            throw ValidationException::withMessages([
-                'data.contingentSlots' => __('Contingent slots cannot exceed sanctioned count.'),
-            ]);
-        }
     }
 
     /**

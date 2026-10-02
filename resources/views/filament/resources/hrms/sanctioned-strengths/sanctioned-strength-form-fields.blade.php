@@ -63,17 +63,6 @@
                 :colSpan="$twoCol"
             />
 
-            <x-reusable-text-field
-                wireModel="data.contingentSlots"
-                label="Contingent slots"
-                :required="false"
-                :htmlRequired="false"
-                errorKey="data.contingentSlots"
-                placeholder="0"
-                :maxlength="5"
-                :colSpan="$twoCol"
-            />
-
             <x-hrms.form-select-field
                 wireModel="data.status"
                 label="Status"

@@ -115,7 +115,6 @@ class HrmsSanctionedStrengthCatalogSeeder extends Seeder
                 $payload = [
                     'designationId' => $designationId,
                     'sanctioned' => max(0, (int) ($row['sanctioned'] ?? 0)),
-                    'contingentSlots' => max(0, (int) ($row['contingentDpl'] ?? 0)),
                     'remarks' => $row['remarks'] ?? null,
                     'sortOrder' => $sortOrder,
                     'status' => 'active',
