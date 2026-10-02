@@ -1,16 +1,50 @@
-{{-- Dedicated Seat distribution matrix page (same matrix as former list section). --}}
+{{-- Seat distribution: report filters + summary cards + allocation matrix --}}
 @php
     use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
 
-    $isContractType = (bool) ($isContractType ?? false);
-    $hasActiveFilters = (bool) ($hasActiveFilters ?? false);
-
-    $statusOptions = [
-        ['id' => 'all', 'name' => 'All Status'],
-        ['id' => 'active', 'name' => 'Active'],
-        ['id' => 'inactive', 'name' => 'Inactive'],
+    $summary = $summary ?? [
+        'sanctioned' => 0,
+        'filled' => 0,
+        'vacant' => 0,
+        'fillRate' => 0.0,
     ];
-    $payScaleFilterOptions = $payScaleFilterOptions ?? [];
+    $hasActiveFilters = (bool) ($hasActiveFilters ?? false);
+    $filterWireTarget = 'searchInput,postFilter,bpsFilter,occupancyFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,resetFilters,exportPdf,exportExcel';
+
+    $ssSummaryCards = [
+        [
+            'key' => 'sanctioned',
+            'label' => __('Sanctioned'),
+            'value' => number_format((int) ($summary['sanctioned'] ?? 0)),
+            'icon' => 'ri-building-4-line',
+            'tone' => 'slate',
+            'hint' => __('Approved posts'),
+        ],
+        [
+            'key' => 'filled',
+            'label' => __('Filled'),
+            'value' => number_format((int) ($summary['filled'] ?? 0)),
+            'icon' => 'ri-user-follow-line',
+            'tone' => 'success',
+            'hint' => __('Posts occupied'),
+        ],
+        [
+            'key' => 'vacant',
+            'label' => __('Vacant'),
+            'value' => number_format((int) ($summary['vacant'] ?? 0)),
+            'icon' => 'ri-user-unfollow-line',
+            'tone' => 'warning',
+            'hint' => __('Posts available'),
+        ],
+        [
+            'key' => 'fillRate',
+            'label' => __('Fill rate'),
+            'value' => number_format((float) ($summary['fillRate'] ?? 0), 1).'%',
+            'icon' => 'ri-pie-chart-2-line',
+            'tone' => 'primary',
+            'hint' => __('Filled ÷ sanctioned'),
+        ],
+    ];
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-sanctioned-strength-seat-distribution'], method_exists($this, 'getPageClasses') ? $this->getPageClasses() : []))>
@@ -46,66 +80,69 @@
             <div class="grid grid-cols-12 gap-6 -mt-0">
                 <div class="col-span-12">
                     <div class="box">
-                        <div class="box-header flex items-center justify-between flex-wrap gap-3">
-                            <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
-                            <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
-                                @if ($isContractType)
-                                    <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                        <x-reusable-dropdown
-                                            :options="$projectFilterOptions ?? []"
-                                            valueField="id"
-                                            displayField="name"
-                                            wireModel="projectFilter"
-                                            :initialValue="$this->projectFilter"
-                                            placeholder="All projects"
-                                            searchPlaceholder="Search project..."
-                                            :reactive="true"
-                                            colSpan=""
-                                        />
+                        @include('filament.pages.hrms-reports.partials.sanctioned-strength-list-filters', [
+                            'boxTitle' => $boxTitle,
+                            'employeeTypeOptions' => [],
+                            'officeTypeOptions' => $this->officeTypeOptions(),
+                            'regionalOfficeOptions' => $this->orgRegionalOfficeOptions(),
+                            'subOfficeOptions' => $this->orgSubOfficeOptions(),
+                            'postOptions' => $this->postOptions(),
+                            'bpsOptions' => $this->bpsOptions(),
+                            'quotaOptions' => $this->quotaOptions(),
+                            'occupancyOptions' => $this->occupancyOptions(),
+                            'showQuotaFilter' => false,
+                            'showEmployeeTypeFilter' => false,
+                            'enableOfficeHierarchyFilters' => true,
+                            'showRegionalOffice' => true,
+                            'showSubOffice' => true,
+                            'showReset' => $hasActiveFilters,
+                            'regionalWireKey' => 'on',
+                            'subWireKey' => 'on-'.($this->orgRegionalOfficeFilter ?: 'all'),
+                            'isExporting' => (bool) ($this->isExporting ?? false),
+                        ])
+
+                        <div class="box-body" id="hrms-sanctioned-strength-seat-distribution-box-body">
+                            <div
+                                class="hrms-ss-summary-cards mb-5"
+                                role="group"
+                                aria-label="{{ __('Sanctioned strength summary') }}"
+                                wire:loading.class="opacity-60"
+                                wire:target="{{ $filterWireTarget }}"
+                            >
+                                @foreach ($ssSummaryCards as $card)
+                                    <div class="hrms-ss-summary-card hrms-ss-summary-card--{{ $card['tone'] }}">
+                                        <div class="hrms-ss-summary-card__icon" aria-hidden="true">
+                                            <i class="{{ $card['icon'] }}"></i>
+                                        </div>
+                                        <div class="hrms-ss-summary-card__body">
+                                            <span class="hrms-ss-summary-card__label">{{ $card['label'] }}</span>
+                                            <span class="hrms-ss-summary-card__value">{{ $card['value'] }}</span>
+                                            <span class="hrms-ss-summary-card__hint">{{ $card['hint'] }}</span>
+                                        </div>
                                     </div>
-                                @endif
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                    <x-reusable-dropdown
-                                        :options="$payScaleFilterOptions"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="payScaleFilter"
-                                        :initialValue="$this->payScaleFilter"
-                                        placeholder="All Pay Scales"
-                                        searchPlaceholder="Search pay scale..."
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                <div class="w-[220px] min-w-[200px] max-w-[260px] relative">
-                                    <x-reusable-dropdown
-                                        :options="$statusOptions"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="statusFilter"
-                                        :initialValue="$this->statusFilter"
-                                        placeholder="All Status"
-                                        searchPlaceholder="Search status..."
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                @if ($hasActiveFilters)
-                                    <button
-                                        type="button"
-                                        wire:click="resetFilters"
-                                        class="ti-btn ti-btn-sm ti-btn-secondary btn-wave"
-                                        title="Reset all filters"
-                                    >
-                                        <i class="ri-refresh-line me-1"></i>Reset Filters
-                                    </button>
-                                @endif
+                                @endforeach
                             </div>
-                        </div>
-                        <div class="box-body">
-                            @include('filament.resources.hrms.sanctioned-strengths.partials.seat-distribution-matrix', [
-                                'matrix' => $seatDistributionMatrix ?? [],
-                            ])
+
+                            <div
+                                class="relative"
+                                wire:loading.class="opacity-60"
+                                wire:target="{{ $filterWireTarget }}"
+                            >
+                                @include('filament.resources.hrms.sanctioned-strengths.partials.seat-distribution-matrix', [
+                                    'matrix' => $seatDistributionMatrix ?? [],
+                                ])
+
+                                <div
+                                    wire:loading.flex
+                                    wire:target="{{ $filterWireTarget }}"
+                                    class="absolute inset-0 items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-30"
+                                >
+                                    <div class="flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-4 py-2 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+                                        <i class="ri-loader-4-line animate-spin text-[1.05rem]"></i>
+                                        <span class="text-sm font-semibold">{{ __('Loading…') }}</span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

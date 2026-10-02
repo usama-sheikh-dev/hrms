@@ -4,34 +4,29 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsSanctionedStrengths\Pages;
 
+use App\Filament\Pages\Concerns\InteractsWithHrmsSanctionedStrengthListFilters;
+use App\Filament\Pages\Reports\Concerns\InteractsWithHrmsReportPage;
 use App\Filament\Resources\Concerns\DispatchesFilterReset;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
-use App\Models\HrmsPayScale;
-use App\Models\HrmsProject;
+use App\Models\HrmsEmployeeType;
 use App\Models\HrmsSanctionedStrength;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsSanctionedStrengthAllocationMatrix;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Resources\Pages\Page;
-use Livewire\Attributes\Url;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SeatDistributionHrmsSanctionedStrengths extends Page
 {
     use DispatchesFilterReset;
     use InteractsWithHrmsFilamentTheme;
+    use InteractsWithHrmsReportPage;
+    use InteractsWithHrmsSanctionedStrengthListFilters;
 
     protected static string $resource = HrmsSanctionedStrengthResource::class;
 
     protected string $view = 'filament.resources.hrms.sanctioned-strengths.seat-distribution-hrms-sanctioned-strengths';
-
-    public string $statusFilter = 'all';
-
-    public string $projectFilter = '';
-
-    public string $payScaleFilter = '';
-
-    #[Url(as: 'type', except: 'all')]
-    public string $employeeTypeFilter = 'all';
 
     public function getTitle(): string|\Illuminate\Contracts\Support\Htmlable
     {
@@ -50,155 +45,178 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
 
     public function mount(): void
     {
+        if ($this->occupancyFilter === 'partial') {
+            $this->occupancyFilter = 'all';
+        }
+
         $requestedType = request()->query('type')
-            ?? request()->query('employeeTypeFilter');
+            ?? request()->query('employeeTypeFilter')
+            ?? $this->strengthTypeFilter;
+
         if (filled($requestedType) && (string) $requestedType !== 'all') {
             $typeId = HrmsSanctionedStrengthResource::resolveEmployeeTypeId($requestedType);
             $typeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($typeId);
+
+            if (HrmsEmployeeTypeCatalog::isDeputationTypeId($typeId)) {
+                $this->redirect(
+                    HrmsSanctionedStrengthResource::seatDistributionUrlForEmployeeType(
+                        HrmsEmployeeTypeCatalog::regularTypeId()
+                    ),
+                    navigate: true,
+                );
+
+                return;
+            }
+
             $code = $typeId !== null
                 ? HrmsSanctionedStrengthResource::resolveEmployeeTypeCode($typeId)
                 : null;
-            $this->employeeTypeFilter = $code ?? 'all';
+
+            if (filled($code) && HrmsEmployeeType::query()->where('code', $code)->exists()) {
+                $this->strengthTypeFilter = (string) $code;
+            } else {
+                $this->strengthTypeFilter = '';
+            }
+        } else {
+            $this->strengthTypeFilter = '';
         }
-
-        if (HrmsEmployeeTypeCatalog::isDeputationTypeId(
-            HrmsSanctionedStrengthResource::resolveEmployeeTypeId($requestedType)
-        )) {
-            $this->redirect(
-                HrmsSanctionedStrengthResource::seatDistributionUrlForEmployeeType(
-                    HrmsEmployeeTypeCatalog::regularTypeId()
-                ),
-                navigate: true,
-            );
-
-            return;
-        }
-
-        if (! $this->isEmployeeTypeLocked()) {
-            $this->redirect(HrmsSanctionedStrengthResource::getUrl('index'), navigate: true);
-        }
-    }
-
-    public function isEmployeeTypeLocked(): bool
-    {
-        return filled($this->employeeTypeFilter)
-            && $this->employeeTypeFilter !== 'all'
-            && HrmsSanctionedStrengthResource::resolveEmployeeTypeId($this->employeeTypeFilter) !== null;
-    }
-
-    public function lockedEmployeeTypeId(): ?int
-    {
-        return HrmsSanctionedStrengthResource::resolveEmployeeTypeId($this->employeeTypeFilter);
-    }
-
-    public function isContractEmployeeTypeLocked(): bool
-    {
-        return HrmsSanctionedStrengthResource::isContractType($this->employeeTypeFilter);
-    }
-
-    /**
-     * @return list<array{id: string, name: string}>
-     */
-    public function projectFilterOptions(): array
-    {
-        $options = [['id' => '', 'name' => __('All projects')]];
-        foreach (HrmsProject::query()->active()->orderBy('name')->get(['id', 'name']) as $project) {
-            $options[] = [
-                'id' => (string) $project->id,
-                'name' => (string) $project->name,
-            ];
-        }
-
-        return $options;
-    }
-
-    /**
-     * @return list<array{id: string, name: string}>
-     */
-    public function payScaleFilterOptions(): array
-    {
-        $options = [['id' => '', 'name' => __('All Pay Scales')]];
-        $typeId = $this->lockedEmployeeTypeId();
-
-        $query = HrmsPayScale::query()
-            ->active()
-            ->orderBy('sortOrder')
-            ->orderBy('name');
-
-        if ($typeId !== null) {
-            $query->where(function ($q) use ($typeId): void {
-                $q->where('employeeTypeId', $typeId)
-                    ->orWhereNull('employeeTypeId');
-            });
-        }
-
-        foreach ($query->get(['id', 'name']) as $scale) {
-            $options[] = [
-                'id' => (string) $scale->id,
-                'name' => (string) $scale->name,
-            ];
-        }
-
-        return $options;
-    }
-
-    /**
-     * @return \Illuminate\Database\Eloquent\Collection<int, HrmsSanctionedStrength>
-     */
-    public function matrixStrengthRecords()
-    {
-        return $this->filteredSanctionedStrengthsQuery()
-            ->with([
-                'designation:id,name,payScaleId',
-                'designation.payScale:id,name',
-                'allocations',
-            ])
-            ->orderBy('hrms_sanctioned_strengths.sortOrder')
-            ->orderBy('hrms_sanctioned_strengths.id')
-            ->get();
-    }
-
-    protected function filteredSanctionedStrengthsQuery()
-    {
-        $query = HrmsSanctionedStrength::query()
-            ->with([
-                'designation:id,name,payScaleId',
-                'designation.payScale:id,name',
-                'project:id,name',
-                'employeeType:id,code,name',
-            ]);
-
-        $employeeTypeId = $this->lockedEmployeeTypeId();
-        if ($employeeTypeId !== null) {
-            $query->where('hrms_sanctioned_strengths.employeeTypeId', $employeeTypeId);
-        }
-
-        if ($this->isContractEmployeeTypeLocked() && filled($this->projectFilter)) {
-            $query->where('hrms_sanctioned_strengths.projectId', (int) $this->projectFilter);
-        }
-
-        if (filled($this->payScaleFilter)) {
-            $payScaleId = (int) $this->payScaleFilter;
-            $query->whereHas('designation', function ($q) use ($payScaleId): void {
-                $q->where('payScaleId', $payScaleId);
-            });
-        }
-
-        if ($this->statusFilter === 'active') {
-            $query->where('hrms_sanctioned_strengths.status', 'active');
-        } elseif ($this->statusFilter === 'inactive') {
-            $query->where('hrms_sanctioned_strengths.status', 'inactive');
-        }
-
-        return $query;
     }
 
     public function resetFilters(): void
     {
-        $this->statusFilter = 'all';
-        $this->projectFilter = '';
-        $this->payScaleFilter = '';
-        $this->dispatchFiltersReset();
+        $lockedType = $this->strengthTypeFilter;
+
+        $this->resetSanctionedStrengthListFilters();
+
+        // Employment type is locked from the list URL (filter UI is hidden).
+        $this->strengthTypeFilter = $lockedType;
+    }
+
+    public function hasActiveListFilters(): bool
+    {
+        return trim($this->searchInput) !== ''
+            || trim($this->postFilter) !== ''
+            || trim($this->bpsFilter) !== ''
+            || ($this->quotaFilter !== '' && $this->quotaFilter !== 'all')
+            || ($this->occupancyFilter !== '' && $this->occupancyFilter !== 'all')
+            || trim($this->officeTypeFilter) !== ''
+            || trim($this->orgRegionalOfficeFilter) !== ''
+            || trim($this->orgSubOfficeFilter) !== '';
+    }
+
+    /**
+     * @return array{groups: list<array<string, mixed>>, leaves: list<array{key: string, label: string}>, rows: list<array<string, mixed>>, columnTotals: array<string, int>, grandTotal: int}
+     */
+    public function currentSeatDistributionMatrix(): array
+    {
+        return HrmsSanctionedStrengthAllocationMatrix::build(
+            $this->matrixStrengthRecords()
+        );
+    }
+
+    public function exportExcel(): StreamedResponse
+    {
+        $this->authorizeSanctionedStrengthExport();
+
+        $matrix = $this->currentSeatDistributionMatrix();
+        $headers = HrmsSanctionedStrengthAllocationMatrix::flatExportHeaders($matrix);
+        $rows = HrmsSanctionedStrengthAllocationMatrix::flatExportRows($matrix);
+
+        return $this->downloadCsv(
+            'seat-distribution-'.now()->format('Y-m-d_His').'.csv',
+            $headers,
+            $rows,
+        );
+    }
+
+    public function exportPdf(): StreamedResponse
+    {
+        $this->authorizeSanctionedStrengthExport();
+
+        $this->isExporting = true;
+
+        $matrix = $this->currentSeatDistributionMatrix();
+        $typeLabel = null;
+        $typeId = $this->resolvedEmployeeTypeId();
+        if ($typeId !== null) {
+            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId);
+        }
+
+        $title = filled($typeLabel)
+            ? __('Seat distribution').' — '.$typeLabel
+            : __('Seat distribution');
+
+        $pdf = Pdf::loadView(
+            'filament.resources.hrms.sanctioned-strengths.partials.seat-distribution-export-document',
+            [
+                'title' => $title,
+                'generatedAt' => now()->format('d-m-Y H:i:s'),
+                'matrix' => $matrix,
+                'emptyMessage' => __('No seat allocations recorded.'),
+            ],
+        )->setPaper('a4', 'landscape');
+
+        $filename = 'seat-distribution-'.now()->format('Y-m-d_His').'.pdf';
+
+        return response()->streamDownload(function () use ($pdf): void {
+            echo $pdf->output();
+            $this->isExporting = false;
+        }, $filename, [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    /**
+     * Catalog rows for the seat-distribution matrix (respects type / post / BPS / search).
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, HrmsSanctionedStrength>
+     */
+    public function matrixStrengthRecords()
+    {
+        $query = HrmsSanctionedStrength::query()
+            ->active()
+            ->with([
+                'designation:id,name,payScaleId',
+                'designation.payScale:id,name',
+                'allocations',
+            ]);
+
+        $typeId = $this->resolvedEmployeeTypeId();
+        if ($typeId !== null) {
+            $query->where('employeeTypeId', $typeId);
+        }
+
+        if ($this->postFilter !== '') {
+            $postName = $this->postFilter;
+            $query->whereHas('designation', function ($q) use ($postName): void {
+                $q->where('name', $postName);
+            });
+        }
+
+        if (trim($this->searchInput) !== '') {
+            $search = '%'.trim($this->searchInput).'%';
+            $query->where(function ($q) use ($search): void {
+                $q->whereHas('designation', function ($dq) use ($search): void {
+                    $dq->where('name', 'LIKE', $search)
+                        ->orWhereHas('payScale', fn ($pq) => $pq->where('name', 'LIKE', $search));
+                });
+            });
+        }
+
+        $records = $query
+            ->orderBy('sortOrder')
+            ->orderBy('id')
+            ->get();
+
+        // Align with report BPS filter (payScaleLabel).
+        if ($this->bpsFilter !== '') {
+            $bps = $this->bpsFilter;
+            $records = $records
+                ->filter(static fn (HrmsSanctionedStrength $row): bool => (string) ($row->designation?->payScaleLabel() ?? '') === $bps)
+                ->values();
+        }
+
+        return $records;
     }
 
     /**
@@ -208,32 +226,27 @@ class SeatDistributionHrmsSanctionedStrengths extends Page
     {
         $resource = static::getResource();
         $typeLabel = null;
-        $lockedTypeId = $this->lockedEmployeeTypeId();
-        if ($lockedTypeId !== null) {
-            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($lockedTypeId);
+        $typeId = $this->resolvedEmployeeTypeId();
+        if ($typeId !== null) {
+            $typeLabel = HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId);
         }
-
-        $hasActiveFilters = ($this->statusFilter ?? 'all') !== 'all'
-            || filled($this->payScaleFilter ?? '')
-            || ($this->isContractEmployeeTypeLocked() && filled($this->projectFilter ?? ''));
 
         return [
             'breadcrumbLabel' => $resource::getNavigationLabel() ?? 'Sanctioned Strengths',
             'hubUrl' => $resource::getUrl('index'),
             'listUrl' => HrmsSanctionedStrengthResource::listUrlForEmployeeType(
-                $this->isEmployeeTypeLocked() ? $this->employeeTypeFilter : null
+                filled($this->strengthTypeFilter) ? $this->strengthTypeFilter : null
             ),
             'filteredTypeLabel' => filled($typeLabel) ? (string) $typeLabel : null,
             'boxTitle' => __('Seat distribution'),
-            'isContractType' => $this->isContractEmployeeTypeLocked(),
-            'projectFilterOptions' => $this->isContractEmployeeTypeLocked()
-                ? $this->projectFilterOptions()
-                : [],
-            'payScaleFilterOptions' => $this->payScaleFilterOptions(),
-            'hasActiveFilters' => $hasActiveFilters,
-            'seatDistributionMatrix' => HrmsSanctionedStrengthAllocationMatrix::build(
-                $this->matrixStrengthRecords()
-            ),
+            'hasActiveFilters' => $this->hasActiveListFilters(),
+            'seatDistributionMatrix' => $this->currentSeatDistributionMatrix(),
+            'summary' => $this->detailDataset['summary'] ?? [
+                'sanctioned' => 0,
+                'filled' => 0,
+                'vacant' => 0,
+                'fillRate' => 0.0,
+            ],
         ];
     }
 }

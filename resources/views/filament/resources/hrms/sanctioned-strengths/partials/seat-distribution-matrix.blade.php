@@ -58,6 +58,11 @@
     table.hrms-ss-alloc-matrix > thead > tr:first-child > th:first-child {
         text-align: start !important;
     }
+
+    /* Pay Scale column values centered (theme td defaults to start) */
+    table.hrms-ss-alloc-matrix > tbody > tr > td:nth-child(2) {
+        text-align: center !important;
+    }
 </style>
 
 <div class="table-bordered overflow-auto relative min-h-[120px]">
@@ -65,7 +70,7 @@
         <thead class="bg-light dark:bg-bodybg">
             <tr>
                 <th class="text-start align-middle whitespace-nowrap" rowspan="2">{{ __('Post') }}</th>
-                <th class="text-center align-middle whitespace-nowrap" rowspan="2">{{ __('BPS') }}</th>
+                <th class="text-center align-middle whitespace-nowrap" rowspan="2">{{ __('Pay Scale') }}</th>
                 @foreach ($groups as $group)
                     @if (($group['children'] ?? []) === [])
                         <th
@@ -97,7 +102,7 @@
             @forelse ($rows as $row)
                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                     <td class="text-start whitespace-nowrap">{{ $row['postName'] ?? '—' }}</td>
-                    <td class="text-start whitespace-nowrap">{{ $row['bps'] ?? '—' }}</td>
+                    <td class="text-center whitespace-nowrap">{{ $row['bps'] ?? '—' }}</td>
                     @foreach ($leaves as $leaf)
                         @php
                             $key = $leaf['key'];

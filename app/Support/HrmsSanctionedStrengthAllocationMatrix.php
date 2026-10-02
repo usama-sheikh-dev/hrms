@@ -177,6 +177,92 @@ final class HrmsSanctionedStrengthAllocationMatrix
         return (string) $value;
     }
 
+    /**
+     * Flat headers for CSV/Excel: Post | BPS | leaf offices… | Total.
+     *
+     * @param  array{groups?: list<array<string, mixed>>, leaves?: list<array{key: string, label: string}>}  $matrix
+     * @return list<string>
+     */
+    public static function flatExportHeaders(array $matrix): array
+    {
+        $headers = [__('Post'), __('Pay Scale')];
+        foreach ($matrix['leaves'] ?? [] as $leaf) {
+            $headers[] = self::flatExportLeafLabel($matrix, (string) ($leaf['key'] ?? ''), (string) ($leaf['label'] ?? ''));
+        }
+        $headers[] = __('Total');
+
+        return $headers;
+    }
+
+    /**
+     * Flat data rows for CSV/Excel (includes column Total footer).
+     *
+     * @param  array{
+     *     leaves?: list<array{key: string, label: string}>,
+     *     rows?: list<array{postName: string, bps: string, cells: array<string, int|null>, total: int}>,
+     *     columnTotals?: array<string, int>,
+     *     grandTotal?: int
+     * }  $matrix
+     * @return list<list<string>>
+     */
+    public static function flatExportRows(array $matrix): array
+    {
+        $leaves = $matrix['leaves'] ?? [];
+        $exportRows = [];
+
+        foreach ($matrix['rows'] ?? [] as $row) {
+            $line = [
+                (string) ($row['postName'] ?? '—'),
+                (string) ($row['bps'] ?? '—'),
+            ];
+            foreach ($leaves as $leaf) {
+                $key = (string) ($leaf['key'] ?? '');
+                $value = $row['cells'][$key] ?? null;
+                $line[] = self::formatCell($value !== null ? (int) $value : null);
+            }
+            $line[] = self::formatCell((int) ($row['total'] ?? 0) ?: null);
+            $exportRows[] = $line;
+        }
+
+        if (($matrix['rows'] ?? []) !== []) {
+            $totalLine = [__('Total'), ''];
+            foreach ($leaves as $leaf) {
+                $sum = (int) (($matrix['columnTotals'] ?? [])[$leaf['key']] ?? 0);
+                $totalLine[] = self::formatCell($sum > 0 ? $sum : null);
+            }
+            $grand = (int) ($matrix['grandTotal'] ?? 0);
+            $totalLine[] = self::formatCell($grand > 0 ? $grand : null);
+            $exportRows[] = $totalLine;
+        }
+
+        return $exportRows;
+    }
+
+    /**
+     * @param  array{groups?: list<array<string, mixed>>}  $matrix
+     */
+    private static function flatExportLeafLabel(array $matrix, string $key, string $label): string
+    {
+        if ($key === 'hq' || $key === '') {
+            return $label !== '' ? $label : __('HQs');
+        }
+
+        foreach ($matrix['groups'] ?? [] as $group) {
+            foreach ($group['children'] ?? [] as $child) {
+                if (($child['key'] ?? '') === $key) {
+                    $groupLabel = trim((string) ($group['label'] ?? ''));
+                    $childLabel = trim((string) ($child['label'] ?? $label));
+
+                    return $groupLabel !== ''
+                        ? $groupLabel.' — '.$childLabel
+                        : $childLabel;
+                }
+            }
+        }
+
+        return $label !== '' ? $label : $key;
+    }
+
     private static function allocationColumnKey(
         string $officeScope,
         ?int $orgRegionalOfficeId,

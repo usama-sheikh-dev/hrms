@@ -305,17 +305,30 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSubOfficeOptions(array $regionalOfficeIds = []): array
     {
-        $query = HrmsOrgSubOffice::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgSubOffice::query()
+            ->active()
+            ->with(['regionalOffice:id,name'])
+            ->orderBy('sortOrder')
+            ->orderBy('name');
         $ids = self::intIds($regionalOfficeIds);
         if ($ids !== []) {
             $query->whereIn('regionalOfficeId', $ids);
         }
 
-        return $query->get(['id', 'name'])
-            ->map(fn (HrmsOrgSubOffice $row): array => [
-                'id' => (string) $row->id,
-                'name' => (string) $row->name,
-            ])
+        return $query->get(['id', 'name', 'regionalOfficeId'])
+            ->map(function (HrmsOrgSubOffice $row): array {
+                $soName = (string) $row->name;
+                $roName = (string) ($row->regionalOffice?->name ?? '');
+
+                $label = $roName !== ''
+                    ? HrmsOfficeScope::formatRegionalSubOfficeOptionLabel($roName, $soName)
+                    : HrmsOfficeScope::formatOfficeBranchLabel($soName, 'SO');
+
+                return [
+                    'id' => (string) $row->id,
+                    'name' => $label,
+                ];
+            })
             ->values()
             ->all();
     }

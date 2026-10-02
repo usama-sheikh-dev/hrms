@@ -310,6 +310,24 @@ final class HrmsOfficeScope
     /**
      * Ensure labels look like "RO (Lahore)" / "SO (Multan)".
      */
+    public static function formatOfficeBranchLabel(string $name, string $prefix): string
+    {
+        return self::formatWingBranchOfficeLabel($name, $prefix);
+    }
+
+    /**
+     * Combined RO + SO picker label: "RO (Karachi) — SO (Larkana)".
+     */
+    public static function formatRegionalSubOfficeOptionLabel(string $regionalName, string $subOfficeName): string
+    {
+        return self::formatWingBranchOfficeLabel($regionalName, 'RO')
+            .' — '
+            .self::formatWingBranchOfficeLabel($subOfficeName, 'SO');
+    }
+
+    /**
+     * Ensure labels look like "RO (Lahore)" / "SO (Multan)".
+     */
     private static function formatWingBranchOfficeLabel(string $name, string $prefix): string
     {
         $name = trim($name);
