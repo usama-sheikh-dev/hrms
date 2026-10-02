@@ -152,14 +152,7 @@ final class HrmsOrganogramTierSync
         $officeScope = $node['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
         match ($level) {
-            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->updateOrCreate(
-                ['name' => $node['name']],
-                [
-                    'sortOrder' => $sort,
-                    'isFixed' => HrmsOrganogram::isFixedLevel($level),
-                    'status' => 'active',
-                ],
-            ),
+            HrmsOrganogram::LEVEL_HEAD => $this->upsertHeadFromSeedNode($node, $sort),
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->updateOrCreate(
                 ['name' => $node['name']],
                 [
@@ -249,14 +242,14 @@ final class HrmsOrganogramTierSync
             DB::table('hrms_org_unit_tier_map')->delete();
             HrmsOrgUnit::query()->delete();
 
-            foreach (HrmsOrgHead::query()->orderBy('sortOrder')->orderBy('id')->get() as $head) {
+            foreach (HrmsOrgHead::query()->with('department:id,name')->orderBy('sortOrder')->orderBy('id')->get() as $head) {
                 $isPrimary = $this->isPrimaryHead($head);
                 $headOrgId = $this->createUnifiedUnit(
                     HrmsOrganogram::LEVEL_HEAD,
                     $isPrimary
                         ? HrmsOrganogram::DEFAULT_HEAD_EXTERNAL_ID
                         : $this->syntheticExternalId(HrmsOrganogram::LEVEL_HEAD, (int) $head->id),
-                    $head->name,
+                    (string) ($head->name ?? 'Head'),
                     null,
                     null,
                     $head->sortOrder,
@@ -399,12 +392,7 @@ final class HrmsOrganogramTierSync
 
         if ($existingId === null) {
             match ($level) {
-                HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->create([
-                    'name' => $node['name'],
-                    'sortOrder' => $sort,
-                    'isFixed' => HrmsOrganogram::isFixedLevel($level),
-                    'status' => 'active',
-                ]),
+                HrmsOrganogram::LEVEL_HEAD => $this->upsertHeadFromSeedNode($node, $sort),
                 HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->create([
                     'name' => $node['name'],
                     'sortOrder' => $sort,
@@ -514,12 +502,19 @@ final class HrmsOrganogramTierSync
     private function upsertHeadFromOrgUnit(HrmsOrgUnit $unit): int
     {
         $existingTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
+        $departmentId = \App\Models\HrmsOrgDepartment::query()
+            ->where('name', $unit->name)
+            ->value('id');
+
         $attributes = [
-            'name' => $unit->name,
             'sortOrder' => (int) $unit->sortOrder,
             'isFixed' => (bool) $unit->isFixed,
             'status' => $unit->status,
         ];
+
+        if ($departmentId) {
+            $attributes['departmentId'] = (int) $departmentId;
+        }
 
         if ($existingTierId) {
             HrmsOrgHead::query()->whereKey($existingTierId)->update($attributes);
@@ -528,6 +523,42 @@ final class HrmsOrganogramTierSync
         }
 
         return (int) HrmsOrgHead::query()->create($attributes)->id;
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     */
+    private function upsertHeadFromSeedNode(array $node, int $sort): void
+    {
+        $label = trim((string) ($node['name'] ?? ''));
+        $departmentId = filled($label)
+            ? \App\Models\HrmsOrgDepartment::query()->where('name', $label)->value('id')
+            : null;
+
+        // Seed trees may still use legacy labels (e.g. Executive Director) — map to ED when present.
+        if (! $departmentId && filled($label) && str_contains(mb_strtolower($label), 'executive director')) {
+            $departmentId = \App\Models\HrmsOrgDepartment::query()->where('name', 'ED')->value('id');
+        }
+
+        $attributes = [
+            'sortOrder' => $sort,
+            'isFixed' => HrmsOrganogram::isFixedLevel(HrmsOrganogram::LEVEL_HEAD),
+            'status' => 'active',
+            'departmentId' => $departmentId ? (int) $departmentId : null,
+        ];
+
+        if ($departmentId) {
+            HrmsOrgHead::query()->updateOrCreate(
+                ['departmentId' => (int) $departmentId],
+                $attributes,
+            );
+
+            return;
+        }
+
+        if (! HrmsOrgHead::query()->exists()) {
+            HrmsOrgHead::query()->create($attributes);
+        }
     }
 
     private function upsertWingFromOrgUnit(HrmsOrgUnit $unit, ?int $parentTierId, string $scope): int
@@ -640,9 +671,12 @@ final class HrmsOrganogramTierSync
     {
         if ($level === HrmsOrganogram::LEVEL_HEAD) {
             if ($name !== '') {
-                $byName = HrmsOrgHead::query()->where('name', $name)->value('id');
-                if ($byName !== null) {
-                    return (int) $byName;
+                $departmentId = \App\Models\HrmsOrgDepartment::query()->where('name', $name)->value('id');
+                if ($departmentId) {
+                    $byDepartment = HrmsOrgHead::query()->where('departmentId', $departmentId)->value('id');
+                    if ($byDepartment !== null) {
+                        return (int) $byDepartment;
+                    }
                 }
             }
 

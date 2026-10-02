@@ -9,6 +9,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
+use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgUnit;
 use App\Support\HrmsHeadSeatCapacity;
 use App\Support\HrmsOfficeScope;
@@ -17,6 +18,7 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 class ListHrmsOrgUnits extends ListRecords
 {
     use DispatchesFilterReset;
@@ -140,16 +142,98 @@ class ListHrmsOrgUnits extends ListRecords
             $search = '%'.$this->listSearch.'%';
             $query->where(function ($q) use ($search, $table): void {
                 $q->where($table.'.name', 'LIKE', $search);
+
+                if ($this->orgLevel === HrmsOrganogram::LEVEL_HEAD) {
+                    $q->orWhereExists(function ($sub) use ($search, $table): void {
+                        $sub->selectRaw('1')
+                            ->from('hrms_org_unit_tier_map as m')
+                            ->join('hrms_org_heads as h', 'h.id', '=', 'm.tierId')
+                            ->leftJoin('hrms_designations as d', 'd.id', '=', 'h.designationId')
+                            ->leftJoin('hrms_org_departements as dep', 'dep.id', '=', 'h.departmentId')
+                            ->whereColumn('m.orgUnitId', $table.'.id')
+                            ->where('m.level', HrmsOrganogram::LEVEL_HEAD)
+                            ->where(function ($names) use ($search): void {
+                                $names->where('d.name', 'LIKE', $search)
+                                    ->orWhere('dep.name', 'LIKE', $search);
+                            });
+                    });
+                }
             });
         }
 
         $this->applyListSorting($query, $table);
 
-        return $query->paginate(
+        $paginator = $query->paginate(
             $this->tableRecordsPerPage,
             ['*'],
             'page',
             $this->page
+        );
+
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_HEAD) {
+            $this->hydrateHeadListingRows($paginator);
+        }
+
+        return $paginator;
+    }
+
+    /**
+     * Attach designation / department labels for Head list rows.
+     */
+    protected function hydrateHeadListingRows(LengthAwarePaginator $paginator): void
+    {
+        $orgUnitIds = $paginator->getCollection()
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->values()
+            ->all();
+
+        if ($orgUnitIds === []) {
+            return;
+        }
+
+        $tierByOrgUnit = DB::table('hrms_org_unit_tier_map')
+            ->where('level', HrmsOrganogram::LEVEL_HEAD)
+            ->whereIn('orgUnitId', $orgUnitIds)
+            ->pluck('tierId', 'orgUnitId');
+
+        $tierIds = $tierByOrgUnit
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        $heads = $tierIds === []
+            ? collect()
+            : HrmsOrgHead::query()
+                ->with([
+                    'designation:id,name',
+                    'department:id,name',
+                ])
+                ->whereIn('id', $tierIds)
+                ->get()
+                ->keyBy('id');
+
+        $paginator->setCollection(
+            $paginator->getCollection()->map(function (HrmsOrgUnit $unit) use ($tierByOrgUnit, $heads): HrmsOrgUnit {
+                $tierId = (int) ($tierByOrgUnit[$unit->id] ?? 0);
+                $head = $tierId > 0 ? $heads->get($tierId) : null;
+
+                $unit->setAttribute(
+                    'listDesignationName',
+                    filled($head?->designation?->name) ? (string) $head->designation->name : null,
+                );
+                $unit->setAttribute(
+                    'listDepartmentName',
+                    filled($head?->department?->name)
+                        ? (string) $head->department->name
+                        : (filled($head?->name) ? (string) $head->name : null),
+                );
+
+                return $unit;
+            })
         );
     }
 
@@ -174,6 +258,36 @@ class ListHrmsOrgUnits extends ListRecords
                 '(select o.sortOrder from hrms_offices as o where o.id = '.$table.'.officeId) '.$dir
             )->orderByRaw(
                 '(select o.name from hrms_offices as o where o.id = '.$table.'.officeId) '.$dir
+            )->orderBy($table.'.id', $dir);
+
+            return;
+        }
+
+        if ($sortColumn === 'designation' && $this->orgLevel === HrmsOrganogram::LEVEL_HEAD) {
+            $query->orderByRaw(
+                '(select d.name
+                  from hrms_org_unit_tier_map as m
+                  inner join hrms_org_heads as h on h.id = m.tierId
+                  left join hrms_designations as d on d.id = h.designationId
+                  where m.orgUnitId = '.$table.'.id
+                    and m.level = ?
+                  limit 1) '.$dir,
+                [HrmsOrganogram::LEVEL_HEAD]
+            )->orderBy($table.'.id', $dir);
+
+            return;
+        }
+
+        if ($sortColumn === 'department' && $this->orgLevel === HrmsOrganogram::LEVEL_HEAD) {
+            $query->orderByRaw(
+                '(select dep.name
+                  from hrms_org_unit_tier_map as m
+                  inner join hrms_org_heads as h on h.id = m.tierId
+                  left join hrms_org_departements as dep on dep.id = h.departmentId
+                  where m.orgUnitId = '.$table.'.id
+                    and m.level = ?
+                  limit 1) '.$dir,
+                [HrmsOrganogram::LEVEL_HEAD]
             )->orderBy($table.'.id', $dir);
 
             return;
@@ -361,6 +475,7 @@ class ListHrmsOrgUnits extends ListRecords
                 : null,
             'parentColumnLabel' => $this->parentColumnLabelForLevel($parentLevel),
             'showOfficeTypeColumn' => $usesOfficeScope,
+            'showHeadListingColumns' => $this->orgLevel === HrmsOrganogram::LEVEL_HEAD,
             'officeScopeFilterOptions' => collect(HrmsOfficeScope::organogramDropdownOptions())
                 ->prepend(['id' => 'all', 'name' => __('All Office Types')])
                 ->all(),
@@ -383,6 +498,11 @@ class ListHrmsOrgUnits extends ListRecords
 
     public function tableColumnCount(): int
     {
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_HEAD) {
+            // Designation + Department + Status + Actions
+            return 4;
+        }
+
         $columns = 3;
 
         if (filled($this->parentColumnLabelForLevel(HrmsOrganogram::parentLevelFor($this->orgLevel)))) {

@@ -88,6 +88,7 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->data['cascadeWingId'] = $this->data['cascadeWingId'] ?? null;
         $this->data['cascadeSectionId'] = $this->data['cascadeSectionId'] ?? null;
         $this->data['designationId'] = $this->data['designationId'] ?? null;
+        $this->data['departmentId'] = $this->data['departmentId'] ?? null;
 
         // Wings / Directors / DD / AD create: leave Office type / Status empty so placeholders show ("Select…").
         if (in_array($this->orgLevel, [
@@ -164,7 +165,7 @@ class CreateHrmsOrgUnit extends CreateRecord
         if ($level === HrmsOrganogram::LEVEL_HEAD) {
             $fields = [
                 'designationId' => 'Designation',
-                'name' => $singular.' name',
+                'departmentId' => 'Department',
                 'status' => 'Status',
             ];
 
@@ -306,6 +307,8 @@ class CreateHrmsOrgUnit extends CreateRecord
 
     protected function beforeValidate(): void
     {
+        $this->applyHeadDepartmentNameFromForm();
+
         $rules = [
             'data.name' => ['required', 'string', 'max:150'],
             'data.status' => ['required', Rule::in(['active', 'inactive'])],

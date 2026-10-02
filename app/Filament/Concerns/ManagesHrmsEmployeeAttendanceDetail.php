@@ -166,7 +166,8 @@ trait ManagesHrmsEmployeeAttendanceDetail
             'employee.orgSection:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',
-            'employee.orgHead:id,name',
+            'employee.orgHead:id,departmentId',
+            'employee.orgHead.department:id,name',
         ])->where('employeeId', $this->employeeId);
 
         if ($this->hasMonthlyPeriodSelected()) {

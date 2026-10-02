@@ -187,7 +187,7 @@ class EditHrmsOrgUnit extends EditRecord
         if ($level === HrmsOrganogram::LEVEL_HEAD) {
             return [
                 'designationId' => 'Designation',
-                'name' => $singular.' name',
+                'departmentId' => 'Department',
                 'status' => 'Status',
             ];
         }
@@ -346,6 +346,8 @@ class EditHrmsOrgUnit extends EditRecord
     {
         /** @var HrmsOrgUnit $record */
         $record = $this->getRecord();
+
+        $this->applyHeadDepartmentNameFromForm();
 
         $rules = [
             'data.name' => ['required', 'string', 'max:150'],

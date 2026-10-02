@@ -104,7 +104,7 @@ final class HrmsEmployeeOrgPlacement
         $scope = HrmsOfficeScope::organogramScope($officeScope);
 
         return match ($level) {
-            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->active()->orderBy('name')->pluck('name', 'id')->all(),
+            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::selectOptions(),
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()
                 ->active()
                 ->orderBy('sortOrder')
@@ -331,7 +331,7 @@ final class HrmsEmployeeOrgPlacement
     ): string {
         if (HrmsOrganogram::usesTierTables()) {
             $parts = array_filter([
-                $headId ? HrmsOrgHead::query()->whereKey($headId)->value('name') : null,
+                $headId ? HrmsOrgHead::query()->with('department:id,name')->whereKey($headId)->first()?->name : null,
                 $regionalOfficeId ? HrmsOrgRegionalOffice::query()->whereKey($regionalOfficeId)->value('name') : null,
                 $subOfficeId ? HrmsOrgSubOffice::query()->whereKey($subOfficeId)->value('name') : null,
                 $wingId ? HrmsOrgWing::query()->whereKey($wingId)->value('name') : null,

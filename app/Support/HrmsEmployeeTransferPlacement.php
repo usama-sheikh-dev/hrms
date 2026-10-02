@@ -377,7 +377,7 @@ final class HrmsEmployeeTransferPlacement
     private static function unitNameForLevel(string $level, int $id): ?string
     {
         $unit = match ($level) {
-            HrmsOrganogram::LEVEL_HEAD => \App\Models\HrmsOrgHead::query()->find($id),
+            HrmsOrganogram::LEVEL_HEAD => \App\Models\HrmsOrgHead::query()->with('department:id,name')->find($id),
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => \App\Models\HrmsOrgRegionalOffice::query()->find($id),
             HrmsOrganogram::LEVEL_SUB_OFFICE => \App\Models\HrmsOrgSubOffice::query()->find($id),
             HrmsOrganogram::LEVEL_WING => \App\Models\HrmsOrgWing::query()->find($id),

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HrmsOrgUnits\Concerns;
 
-use App\Models\HrmsDesignation;
+use App\Models\HrmsOrgDepartment;
 use App\Models\HrmsOrgHead;
 use App\Support\HrmsHeadSeatCapacity;
 use App\Support\HrmsOrganogram;
@@ -26,21 +26,27 @@ trait InteractsWithHrmsOrgHeadDesignation
         );
     }
 
+    public function headDepartmentSelectOptions(): array
+    {
+        if (! $this->isHeadOrganogramLevel()) {
+            return [];
+        }
+
+        return HrmsOrgDepartment::selectOptions();
+    }
+
     public function updatedDataDesignationId(mixed $value): void
+    {
+        // Designation no longer drives Head display name — Department does.
+    }
+
+    public function updatedDataDepartmentId(mixed $value): void
     {
         if (! $this->isHeadOrganogramLevel()) {
             return;
         }
 
-        $designationId = filled($value) ? (int) $value : 0;
-        if ($designationId <= 0) {
-            return;
-        }
-
-        $name = HrmsDesignation::query()->whereKey($designationId)->value('name');
-        if (filled($name)) {
-            $this->data['name'] = (string) $name;
-        }
+        $this->applyHeadDepartmentNameFromForm();
     }
 
     protected function isHeadOrganogramLevel(): bool
@@ -96,12 +102,30 @@ trait InteractsWithHrmsOrgHeadDesignation
         $tierId = $this->currentHeadTierId();
         if (! $tierId) {
             $this->data['designationId'] = $this->data['designationId'] ?? null;
+            $this->data['departmentId'] = $this->data['departmentId'] ?? null;
 
             return;
         }
 
-        $designationId = HrmsOrgHead::query()->whereKey($tierId)->value('designationId');
-        $this->data['designationId'] = filled($designationId) ? (string) $designationId : null;
+        $head = HrmsOrgHead::query()->whereKey($tierId)->first(['designationId', 'departmentId']);
+        $this->data['designationId'] = filled($head?->designationId) ? (string) $head->designationId : null;
+        $this->data['departmentId'] = filled($head?->departmentId) ? (string) $head->departmentId : null;
+    }
+
+    protected function applyHeadDepartmentNameFromForm(): void
+    {
+        $departmentId = filled($this->data['departmentId'] ?? null)
+            ? (int) $this->data['departmentId']
+            : 0;
+
+        if ($departmentId <= 0) {
+            return;
+        }
+
+        $name = HrmsOrgDepartment::query()->whereKey($departmentId)->value('name');
+        if (filled($name)) {
+            $this->data['name'] = (string) $name;
+        }
     }
 
     /**
@@ -118,6 +142,11 @@ trait InteractsWithHrmsOrgHeadDesignation
                 'required',
                 'integer',
                 Rule::exists('hrms_designations', 'id'),
+            ],
+            'data.departmentId' => [
+                'required',
+                'integer',
+                Rule::exists('hrms_org_departements', 'id'),
             ],
         ];
     }
@@ -171,9 +200,13 @@ trait InteractsWithHrmsOrgHeadDesignation
         $designationId = filled($this->data['designationId'] ?? null)
             ? (int) $this->data['designationId']
             : null;
+        $departmentId = filled($this->data['departmentId'] ?? null)
+            ? (int) $this->data['departmentId']
+            : null;
 
         HrmsOrgHead::query()->whereKey($tierId)->update([
             'designationId' => $designationId,
+            'departmentId' => $departmentId,
         ]);
     }
 }

@@ -270,12 +270,13 @@ final class HrmsEmployeeReportFilterCatalog
     {
         return HrmsOrgHead::query()
             ->active()
+            ->with('department:id,name')
             ->orderBy('sortOrder')
-            ->orderBy('name')
-            ->get(['id', 'name'])
+            ->orderBy('id')
+            ->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgHead $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();

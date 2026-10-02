@@ -79,6 +79,18 @@ class HrmsPermissionsSeeder extends Seeder
                 'isActive' => 1,
             ],
             [
+                'permissionId' => 8027,
+                'systemId' => $systemId,
+                'permissionName' => 'Departments',
+                'permissionCode' => 'HRMS_ORG_DEPARTMENTS',
+                'resourceType' => 'module',
+                'resourcePath' => '/admin/org-departments',
+                'parentPermissionId' => null,
+                'description' => 'Manage organization department names',
+                'displayOrder' => 4,
+                'isActive' => 1,
+            ],
+            [
                 'permissionId' => 8026,
                 'systemId' => $systemId,
                 'permissionName' => 'Sanctioned Strengths',

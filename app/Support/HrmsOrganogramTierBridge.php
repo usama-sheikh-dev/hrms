@@ -182,7 +182,7 @@ final class HrmsOrganogramTierBridge
     public static function tierNameForLevel(string $level, int $tierId): ?string
     {
         return match ($level) {
-            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->whereKey($tierId)->value('name'),
+            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->whereKey($tierId)->value('name'),
             HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->whereKey($tierId)->value('name'),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->whereKey($tierId)->value('name'),

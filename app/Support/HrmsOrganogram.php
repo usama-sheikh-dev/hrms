@@ -656,10 +656,13 @@ final class HrmsOrganogram
     public static function headUnitName(): string
     {
         if (\Illuminate\Support\Facades\Schema::hasTable('hrms_org_heads')) {
-            return (string) (HrmsOrgHead::query()
+            $head = HrmsOrgHead::query()
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
                 ->orderBy('id')
-                ->value('name') ?? '—');
+                ->first();
+
+            return (string) ($head?->name ?? '—');
         }
 
         return (string) (HrmsOrgUnit::query()

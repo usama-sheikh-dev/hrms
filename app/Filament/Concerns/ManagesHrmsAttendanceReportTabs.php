@@ -246,7 +246,8 @@ trait ManagesHrmsAttendanceReportTabs
             'employee.orgSection:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',
-            'employee.orgHead:id,name',
+            'employee.orgHead:id,departmentId',
+            'employee.orgHead.department:id,name',
             'employee.currentPosting',
         ]));
 
@@ -268,7 +269,8 @@ trait ManagesHrmsAttendanceReportTabs
             'employee.orgSection:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',
-            'employee.orgHead:id,name',
+            'employee.orgHead:id,departmentId',
+            'employee.orgHead.department:id,name',
             'employee.currentPosting',
         ]));
 

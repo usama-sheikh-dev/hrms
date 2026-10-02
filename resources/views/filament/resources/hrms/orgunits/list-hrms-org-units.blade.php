@@ -104,7 +104,7 @@
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="Search by name..."
+                                        placeholder="{{ ! empty($showHeadListingColumns) ? __('Search designation or department...') : __('Search by name...') }}"
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
@@ -126,45 +126,72 @@
                                 <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Name') }}</span>
-                                                    @if ($this->getSortDirection('name') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('name') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
-                                            @if (filled($parentColumnLabel ?? null))
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('parentName')">
+                                            @if (! empty($showHeadListingColumns))
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('designation')">
                                                     <div class="flex items-center gap-2">
-                                                        <span>{{ $parentColumnLabel }}</span>
-                                                        @if ($this->getSortDirection('parentName') === 'asc')
+                                                        <span>{{ __('Designation') }}</span>
+                                                        @if ($this->getSortDirection('designation') === 'asc')
                                                             <i class="ri-arrow-up-s-line text-primary"></i>
-                                                        @elseif ($this->getSortDirection('parentName') === 'desc')
+                                                        @elseif ($this->getSortDirection('designation') === 'desc')
                                                             <i class="ri-arrow-down-s-line text-primary"></i>
                                                         @else
                                                             <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                         @endif
                                                     </div>
                                                 </th>
-                                            @endif
-                                            @if (! empty($showOfficeTypeColumn))
-                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('officeType')">
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('department')">
                                                     <div class="flex items-center gap-2">
-                                                        <span>{{ __('Office type') }}</span>
-                                                        @if ($this->getSortDirection('officeType') === 'asc')
+                                                        <span>{{ __('Department') }}</span>
+                                                        @if ($this->getSortDirection('department') === 'asc')
                                                             <i class="ri-arrow-up-s-line text-primary"></i>
-                                                        @elseif ($this->getSortDirection('officeType') === 'desc')
+                                                        @elseif ($this->getSortDirection('department') === 'desc')
                                                             <i class="ri-arrow-down-s-line text-primary"></i>
                                                         @else
                                                             <i class="ri-arrow-up-down-line text-gray-400"></i>
                                                         @endif
                                                     </div>
                                                 </th>
+                                            @else
+                                                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
+                                                    <div class="flex items-center gap-2">
+                                                        <span>{{ __('Name') }}</span>
+                                                        @if ($this->getSortDirection('name') === 'asc')
+                                                            <i class="ri-arrow-up-s-line text-primary"></i>
+                                                        @elseif ($this->getSortDirection('name') === 'desc')
+                                                            <i class="ri-arrow-down-s-line text-primary"></i>
+                                                        @else
+                                                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                        @endif
+                                                    </div>
+                                                </th>
+                                                @if (filled($parentColumnLabel ?? null))
+                                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('parentName')">
+                                                        <div class="flex items-center gap-2">
+                                                            <span>{{ $parentColumnLabel }}</span>
+                                                            @if ($this->getSortDirection('parentName') === 'asc')
+                                                                <i class="ri-arrow-up-s-line text-primary"></i>
+                                                            @elseif ($this->getSortDirection('parentName') === 'desc')
+                                                                <i class="ri-arrow-down-s-line text-primary"></i>
+                                                            @else
+                                                                <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                            @endif
+                                                        </div>
+                                                    </th>
+                                                @endif
+                                                @if (! empty($showOfficeTypeColumn))
+                                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('officeType')">
+                                                        <div class="flex items-center gap-2">
+                                                            <span>{{ __('Office type') }}</span>
+                                                            @if ($this->getSortDirection('officeType') === 'asc')
+                                                                <i class="ri-arrow-up-s-line text-primary"></i>
+                                                            @elseif ($this->getSortDirection('officeType') === 'desc')
+                                                                <i class="ri-arrow-down-s-line text-primary"></i>
+                                                            @else
+                                                                <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                            @endif
+                                                        </div>
+                                                    </th>
+                                                @endif
                                             @endif
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
@@ -212,9 +239,18 @@
                                                 @endif
                                             >
                                                 <td class="text-start">
-                                                    <div>{{ $unit->name }}</div>
+                                                    @if (! empty($showHeadListingColumns))
+                                                        <div>{{ $unit->listDesignationName ?: '—' }}</div>
+                                                    @else
+                                                        <div>{{ $unit->name }}</div>
+                                                    @endif
                                                 </td>
-                                                @if (filled($parentColumnLabel ?? null))
+                                                @if (! empty($showHeadListingColumns))
+                                                    <td class="text-start">
+                                                        <div>{{ $unit->listDepartmentName ?: '—' }}</div>
+                                                    </td>
+                                                @endif
+                                                @if (empty($showHeadListingColumns) && filled($parentColumnLabel ?? null))
                                                     <td>
                                                         @if ($unit->parent)
                                                             <div>{{ $unit->parent->name }}</div>
@@ -223,7 +259,7 @@
                                                         @endif
                                                     </td>
                                                 @endif
-                                                @if (! empty($showOfficeTypeColumn))
+                                                @if (empty($showHeadListingColumns) && ! empty($showOfficeTypeColumn))
                                                     <td>
                                                         <span class="{{ \App\Support\HrmsOfficeScope::badgeClasses($unit->officeScope) }}">
                                                             {{ \App\Support\HrmsOfficeScope::label($unit->officeScope) }}

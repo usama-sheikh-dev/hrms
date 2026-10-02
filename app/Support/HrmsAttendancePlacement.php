@@ -24,7 +24,8 @@ final class HrmsAttendancePlacement
             'orgSection:id,name',
             'orgRegionalOffice:id,name',
             'orgSubOffice:id,name',
-            'orgHead:id,name',
+            'orgHead:id,departmentId',
+            'orgHead.department:id,name',
             'designation:id,name',
             'currentPosting',
         ]);

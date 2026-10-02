@@ -38,6 +38,13 @@ final class HrmsSettingsNav
                 'icon' => 'pay_scales',
             ],
             [
+                'key' => 'org_departments',
+                'label' => 'Departments',
+                'slug' => HrmsRouting::RESOURCE_ORG_DEPARTMENTS,
+                'permission' => 'HRMS_ORG_DEPARTMENTS',
+                'icon' => 'org_departments',
+            ],
+            [
                 'key' => 'designations',
                 'label' => 'Designations',
                 'slug' => HrmsRouting::RESOURCE_DESIGNATIONS,

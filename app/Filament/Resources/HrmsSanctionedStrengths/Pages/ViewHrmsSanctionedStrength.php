@@ -37,7 +37,8 @@ class ViewHrmsSanctionedStrength extends ViewRecord
             'designation.payScale:id,name',
             'employeeType:id,code,name',
             'project:id,name',
-            'allocations.orgHead:id,name',
+            'allocations.orgHead:id,departmentId',
+            'allocations.orgHead.department:id,name',
             'allocations.orgRegionalOffice:id,name',
             'allocations.orgSubOffice:id,name',
         ]);

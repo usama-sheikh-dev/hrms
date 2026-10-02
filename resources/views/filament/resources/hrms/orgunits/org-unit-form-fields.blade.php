@@ -178,6 +178,25 @@
                 </p>
             @endif
         </div>
+
+        @php
+            $headDepartmentOptions = method_exists($this, 'headDepartmentSelectOptions')
+                ? $this->headDepartmentSelectOptions()
+                : [];
+        @endphp
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-head-department">
+            <x-hrms.form-select-field
+                wireModel="data.departmentId"
+                :label="__('Department')"
+                :required="true"
+                errorKey="data.departmentId"
+                :options="$headDepartmentOptions"
+                :reactive="true"
+                placeholder="{{ __('Select department') }}"
+                :initialValue="$this->data['departmentId'] ?? null"
+                colSpan=""
+            />
+        </div>
     @endif
 
     @if($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE)
@@ -508,16 +527,18 @@
         </div>
     @endif
 
-    <x-reusable-text-field
-        wireModel="data.name"
-        label="{{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[$level] ?? 'Unit' }} name"
-        :required="true"
-        errorKey="data.name"
-        placeholder="Name"
-        :maxlength="150"
-        modelModifier="blur"
-        colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
-    />
+    @unless($level === HrmsOrganogram::LEVEL_HEAD)
+        <x-reusable-text-field
+            wireModel="data.name"
+            label="{{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[$level] ?? 'Unit' }} name"
+            :required="true"
+            errorKey="data.name"
+            placeholder="Name"
+            :maxlength="150"
+            modelModifier="blur"
+            colSpan="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12"
+        />
+    @endunless
 
     <x-reusable-dropdown
         wireModel="data.status"
