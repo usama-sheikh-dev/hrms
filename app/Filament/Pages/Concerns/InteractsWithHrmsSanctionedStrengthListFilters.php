@@ -487,7 +487,7 @@ trait InteractsWithHrmsSanctionedStrengthListFilters
     protected function exportTablePayload(): array
     {
         $headers = [
-            __('Name'),
+            __('Post'),
             __('Pay Scale'),
             __('Sanctioned'),
             __('Filled'),

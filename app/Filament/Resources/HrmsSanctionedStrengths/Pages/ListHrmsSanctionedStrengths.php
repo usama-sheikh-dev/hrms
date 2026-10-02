@@ -11,6 +11,7 @@ use App\Models\HrmsPayScale;
 use App\Models\HrmsProject;
 use App\Models\HrmsSanctionedStrength;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
+use App\Services\Hrms\HrmsSanctionedStrengthService;
 use App\Support\HrmsEmployeeTypeCatalog;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -128,6 +129,23 @@ class ListHrmsSanctionedStrengths extends ListRecords
     public function isContractEmployeeTypeLocked(): bool
     {
         return HrmsSanctionedStrengthResource::isContractType($this->employeeTypeFilter);
+    }
+
+    public function isRegularEmployeeTypeLocked(): bool
+    {
+        return $this->employeeTypeFilter === HrmsEmployeeTypeCatalog::CODE_REGULAR;
+    }
+
+    /**
+     * Occupancy map for the current table page (keyed by sanctioned strength id).
+     *
+     * @return array<int, array{regular: int, deputation: int, filled: int, vacant: int}>
+     */
+    public function occupancyMapForRecords(iterable $records): array
+    {
+        $code = $this->isEmployeeTypeLocked() ? $this->employeeTypeFilter : '';
+
+        return HrmsSanctionedStrengthService::occupancyByCatalogStrengthId($records, $code);
     }
 
     public function closeAlert(): void
@@ -424,6 +442,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
                 )
                 : null,
             'isContractType' => $this->isContractEmployeeTypeLocked(),
+            'isRegularType' => $this->isRegularEmployeeTypeLocked(),
             'projectFilterOptions' => $this->isContractEmployeeTypeLocked()
                 ? $this->projectFilterOptions()
                 : [],

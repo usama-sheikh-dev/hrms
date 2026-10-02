@@ -6,6 +6,7 @@ namespace App\Services\Hrms;
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsPost;
+use App\Models\HrmsSanctionedStrength;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsSanctionedStrengthDataCheck;
@@ -181,6 +182,51 @@ final class HrmsSanctionedStrengthService
         $counts = self::liveEmployeeTypeCountsForPost($postName, []);
 
         return $counts['regular'] + $counts['deputation'];
+    }
+
+    /**
+     * Live occupancy for catalog list rows (same rules as the Sanctioned Strength report).
+     *
+     * Regular catalog type: regular + deputation headcount → filled / vacant.
+     * Other types: headcount for that employment type only → filled / vacant.
+     *
+     * @param  iterable<HrmsSanctionedStrength>  $strengths
+     * @return array<int, array{regular: int, deputation: int, filled: int, vacant: int}>
+     */
+    public static function occupancyByCatalogStrengthId(iterable $strengths, string $catalogTypeCode = ''): array
+    {
+        $out = [];
+
+        foreach ($strengths as $strength) {
+            if (! $strength instanceof HrmsSanctionedStrength) {
+                continue;
+            }
+
+            $strengthId = (int) $strength->id;
+            $postName = trim((string) ($strength->designation?->name ?? ''));
+            $designationId = (int) ($strength->designationId ?? 0);
+            $sanctioned = max(0, (int) ($strength->sanctioned ?? 0));
+            $typeCode = $catalogTypeCode !== ''
+                ? $catalogTypeCode
+                : (string) ($strength->employeeType?->code ?? '');
+
+            $designationIds = $designationId > 0 ? [$designationId] : [];
+            $occupancy = self::liveOccupancyForPost(
+                $postName,
+                $designationIds,
+                $sanctioned,
+                $typeCode,
+            );
+
+            $out[$strengthId] = [
+                'regular' => (int) ($occupancy['regular'] ?? 0),
+                'deputation' => (int) ($occupancy['deputation'] ?? 0),
+                'filled' => (int) ($occupancy['filled'] ?? 0),
+                'vacant' => (int) ($occupancy['vacant'] ?? 0),
+            ];
+        }
+
+        return $out;
     }
 
     /**

@@ -16,8 +16,8 @@
         : (is_numeric($v) ? number_format((int) $v) : (string) $v);
 
     $cols = [
-        ['key' => 'postName', 'label' => __('Name'), 'align' => 'start'],
-        ['key' => 'bps', 'label' => __('Pay Scale'), 'align' => 'center'],
+        ['key' => 'postName', 'label' => __('Post'), 'align' => 'start'],
+        ['key' => 'bps', 'label' => __('Pay Scale'), 'align' => 'start'],
         ['key' => 'sanctioned', 'label' => __('Sanctioned'), 'align' => 'center'],
         ['key' => 'filled', 'label' => __('Filled'), 'align' => 'center'],
         ['key' => 'vacant', 'label' => __('Vacant'), 'align' => 'center'],
@@ -161,12 +161,8 @@
                                                 <td class="text-start font-medium">
                                                     <div>{{ $row['postName'] ?? '—' }}</div>
                                                 </td>
-                                                <td class="text-center">
-                                                    @if(filled($row['bps'] ?? null))
-                                                        <span class="badge bg-secondary/10 text-secondary">{{ $row['bps'] }}</span>
-                                                    @else
-                                                        —
-                                                    @endif
+                                                <td class="text-start">
+                                                    {{ filled($row['bps'] ?? null) ? $row['bps'] : '—' }}
                                                 </td>
                                                 <td class="text-center tabular-nums">{{ $formatNum($row['sanctioned'] ?? null) }}</td>
                                                 <td class="text-center">

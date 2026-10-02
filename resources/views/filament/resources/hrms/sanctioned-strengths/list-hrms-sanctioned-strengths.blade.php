@@ -5,6 +5,10 @@
     $paginator = $this->getTableRecords();
     $resource = HrmsSanctionedStrengthResource::class;
     $isContractType = (bool) ($isContractType ?? false);
+    $isRegularType = (bool) ($isRegularType ?? false);
+    $occupancyMap = $this->occupancyMapForRecords($paginator->getCollection());
+    $occupancyColCount = $isRegularType ? 4 : 2;
+    $baseColspan = ($isContractType ? 6 : 5) + $occupancyColCount;
     $hasActiveFilters = filled($this->listSearch)
         || filled($this->sortColumn)
         || ($this->statusFilter ?? 'all') !== 'all'
@@ -171,6 +175,12 @@
                                                     @endif
                                                 </div>
                                             </th>
+                                            @if ($isRegularType)
+                                                <th class="text-center">{{ __('Regular') }}</th>
+                                                <th class="text-center">{{ __('Deputation') }}</th>
+                                            @endif
+                                            <th class="text-center">{{ __('Filled') }}</th>
+                                            <th class="text-center">{{ __('Vacant') }}</th>
                                             <th class="text-start cursor-pointer select-none" wire:click="sortTableColumn('status')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Status') }}</span>
@@ -204,7 +214,17 @@
                                                     : null;
                                                 $canDelete = $resource::canDelete($row);
                                                 $canEnable = $resource::canEnable($row);
-                                                $colspan = $isContractType ? 6 : 5;
+                                                $colspan = $baseColspan;
+                                                $occ = $occupancyMap[(int) $row->id] ?? [
+                                                    'regular' => 0,
+                                                    'deputation' => 0,
+                                                    'filled' => 0,
+                                                    'vacant' => max(0, (int) $row->sanctioned),
+                                                ];
+                                                $regularCount = (int) ($occ['regular'] ?? 0);
+                                                $deputationCount = (int) ($occ['deputation'] ?? 0);
+                                                $filledCount = (int) ($occ['filled'] ?? 0);
+                                                $vacantCount = (int) ($occ['vacant'] ?? 0);
                                             @endphp
                                             <tr wire:key="hrms-ss-row-{{ $row->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                                 <td class="text-start">
@@ -214,7 +234,21 @@
                                                     <td class="text-start">{{ $row->project?->name ?? '—' }}</td>
                                                 @endif
                                                 <td class="text-start">{{ $row->designation?->payScaleLabel() ?: '—' }}</td>
-                                                <td class="text-start">{{ number_format((int) $row->sanctioned) }}</td>
+                                                <td class="text-center tabular-nums">{{ number_format((int) $row->sanctioned) }}</td>
+                                                @if ($isRegularType)
+                                                    <td class="text-center tabular-nums">{{ number_format($regularCount) }}</td>
+                                                    <td class="text-center tabular-nums">{{ number_format($deputationCount) }}</td>
+                                                @endif
+                                                <td class="text-center">
+                                                    <span class="badge bg-success/10 text-success">{{ number_format($filledCount) }}</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span @class([
+                                                        'badge',
+                                                        'bg-warning/10 text-warning' => $vacantCount > 0,
+                                                        'bg-secondary/10 text-secondary' => $vacantCount <= 0,
+                                                    ])>{{ number_format($vacantCount) }}</span>
+                                                </td>
                                                 <td>
                                                     @if ($row->status === 'active')
                                                         <span class="badge bg-success/10 text-success">{{ __('Active') }}</span>
@@ -333,7 +367,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="{{ $isContractType ? 6 : 5 }}" class="text-center py-4">
+                                                <td colspan="{{ $baseColspan }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No sanctioned strengths found.') }}</p>
                                                 </td>
                                             </tr>
