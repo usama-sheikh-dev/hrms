@@ -8,6 +8,7 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsSanctionedStrengths\HrmsSanctionedStrengthResource;
 use App\Models\HrmsSanctionedStrength;
 use App\Support\HrmsEmployeeTypeCatalog;
+use App\Support\HrmsSanctionedStrengthAllocationMatrix;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewHrmsSanctionedStrength extends ViewRecord
@@ -88,11 +89,13 @@ class ViewHrmsSanctionedStrength extends ViewRecord
             : null;
 
         $allocatedTotal = (int) $strength->allocations->sum('seats');
+        $seatDistributionMatrix = HrmsSanctionedStrengthAllocationMatrix::build(collect([$strength]));
 
         return [
             'strength' => $strength,
             'allocations' => $strength->allocations,
             'allocatedTotal' => $allocatedTotal,
+            'seatDistributionMatrix' => $seatDistributionMatrix,
             'breadcrumbLabel' => __('View'),
             'sectionLabel' => $resource::getPluralModelLabel() ?? 'Sanctioned Strengths',
             'hubUrl' => $resource::getUrl('index'),

@@ -1,8 +1,5 @@
 @php
-    use App\Support\HrmsOfficeScope;
-
     /** @var \App\Models\HrmsSanctionedStrength $strength */
-    $allocations = $allocations ?? collect();
     $allocatedTotal = (int) ($allocatedTotal ?? 0);
     $sanctionedTotal = (int) ($strength->sanctioned ?? 0);
     $remainingSeats = max(0, $sanctionedTotal - $allocatedTotal);
@@ -103,70 +100,9 @@
                             </div>
                         </div>
                         <div class="box-body">
-                            @if ($allocations->isEmpty())
-                                <div class="table-bordered overflow-auto relative min-h-[120px]">
-                                    <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
-                                        <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
-                                            <tr>
-                                                <th class="text-start">{{ __('Office type') }}</th>
-                                                <th class="text-start">{{ __('Location') }}</th>
-                                                <th class="text-start">{{ __('Seat allocation') }}</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td colspan="3" class="text-center text-muted py-8">
-                                                    {{ __('No seat allocations recorded.') }}
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            @else
-                                <div class="table-bordered overflow-auto relative min-h-[120px]">
-                                    <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
-                                        <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
-                                            <tr>
-                                                <th class="text-start">{{ __('Office type') }}</th>
-                                                <th class="text-start">{{ __('Location') }}</th>
-                                                <th class="text-start">{{ __('Seat allocation') }}</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach ($allocations as $allocation)
-                                                @php
-                                                    $scope = (string) ($allocation->officeScope ?? '');
-                                                    $location = match (true) {
-                                                        filled($allocation->orgSubOfficeId) => (string) ($allocation->orgSubOffice?->name
-                                                            ?? __('Sub Office')),
-                                                        filled($allocation->orgRegionalOfficeId) => (string) ($allocation->orgRegionalOffice?->name
-                                                            ?? __('Regional Office')),
-                                                        filled($allocation->orgHeadId) => (string) ($allocation->orgHead?->name
-                                                            ?? __('Head Office')),
-                                                        HrmsOfficeScope::isHeadOfficeLike($scope) => __('Head Office'),
-                                                        default => '—',
-                                                    };
-                                                    if (
-                                                        filled($allocation->orgSubOfficeId)
-                                                        && filled($allocation->orgRegionalOffice?->name)
-                                                    ) {
-                                                        $location = $allocation->orgRegionalOffice->name.' — '.$location;
-                                                    }
-                                                @endphp
-                                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                                    <td class="text-start">
-                                                        <span class="{{ HrmsOfficeScope::badgeClasses($scope) }}">
-                                                            {{ HrmsOfficeScope::label($scope) }}
-                                                        </span>
-                                                    </td>
-                                                    <td class="text-start">{{ $location }}</td>
-                                                    <td class="text-start">{{ number_format((int) $allocation->seats) }}</td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            @endif
+                            @include('filament.resources.hrms.sanctioned-strengths.partials.seat-distribution-matrix', [
+                                'matrix' => $seatDistributionMatrix ?? [],
+                            ])
                         </div>
                     </div>
                 </div>

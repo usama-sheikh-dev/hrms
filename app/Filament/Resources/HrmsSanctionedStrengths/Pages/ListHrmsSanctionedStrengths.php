@@ -12,6 +12,7 @@ use App\Models\HrmsProject;
 use App\Models\HrmsSanctionedStrength;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Support\HrmsEmployeeTypeCatalog;
+use App\Support\HrmsSanctionedStrengthAllocationMatrix;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Url;
@@ -184,6 +185,57 @@ class ListHrmsSanctionedStrengths extends ListRecords
 
     public function getTableRecords(): LengthAwarePaginator
     {
+        $query = $this->filteredSanctionedStrengthsQuery();
+
+        $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+
+        if ($this->sortColumn === 'postName') {
+            $query->leftJoin('hrms_designations as d', 'd.id', '=', 'hrms_sanctioned_strengths.designationId')
+                ->orderBy('d.name', $dir)
+                ->orderByDesc('hrms_sanctioned_strengths.id')
+                ->select('hrms_sanctioned_strengths.*');
+        } elseif ($this->sortColumn === 'payScale') {
+            $query->leftJoin('hrms_designations as d', 'd.id', '=', 'hrms_sanctioned_strengths.designationId')
+                ->leftJoin('hrms_pay_scales as ps', 'ps.id', '=', 'd.payScaleId')
+                ->orderBy('ps.name', $dir)
+                ->orderByDesc('hrms_sanctioned_strengths.id')
+                ->select('hrms_sanctioned_strengths.*');
+        } elseif ($this->sortColumn && in_array($this->sortColumn, ['sanctioned', 'sortOrder', 'status'], true)) {
+            $query->orderBy('hrms_sanctioned_strengths.'.$this->sortColumn, $dir)
+                ->orderByDesc('hrms_sanctioned_strengths.id');
+        } else {
+            $query->orderBy('hrms_sanctioned_strengths.sortOrder')
+                ->orderByDesc('hrms_sanctioned_strengths.id');
+        }
+
+        return $query->paginate(
+            $this->tableRecordsPerPage,
+            ['*'],
+            'page',
+            $this->page
+        );
+    }
+
+    /**
+     * Filtered catalog rows for the seat-distribution matrix (no pagination).
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, HrmsSanctionedStrength>
+     */
+    public function matrixStrengthRecords()
+    {
+        return $this->filteredSanctionedStrengthsQuery()
+            ->with([
+                'designation:id,name,payScaleId',
+                'designation.payScale:id,name',
+                'allocations',
+            ])
+            ->orderBy('hrms_sanctioned_strengths.sortOrder')
+            ->orderBy('hrms_sanctioned_strengths.id')
+            ->get();
+    }
+
+    protected function filteredSanctionedStrengthsQuery()
+    {
         $query = HrmsSanctionedStrength::query()
             ->with([
                 'designation:id,name,payScaleId',
@@ -225,33 +277,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
             });
         }
 
-        $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
-
-        if ($this->sortColumn === 'postName') {
-            $query->leftJoin('hrms_designations as d', 'd.id', '=', 'hrms_sanctioned_strengths.designationId')
-                ->orderBy('d.name', $dir)
-                ->orderByDesc('hrms_sanctioned_strengths.id')
-                ->select('hrms_sanctioned_strengths.*');
-        } elseif ($this->sortColumn === 'payScale') {
-            $query->leftJoin('hrms_designations as d', 'd.id', '=', 'hrms_sanctioned_strengths.designationId')
-                ->leftJoin('hrms_pay_scales as ps', 'ps.id', '=', 'd.payScaleId')
-                ->orderBy('ps.name', $dir)
-                ->orderByDesc('hrms_sanctioned_strengths.id')
-                ->select('hrms_sanctioned_strengths.*');
-        } elseif ($this->sortColumn && in_array($this->sortColumn, ['sanctioned', 'sortOrder', 'status'], true)) {
-            $query->orderBy('hrms_sanctioned_strengths.'.$this->sortColumn, $dir)
-                ->orderByDesc('hrms_sanctioned_strengths.id');
-        } else {
-            $query->orderBy('hrms_sanctioned_strengths.sortOrder')
-                ->orderByDesc('hrms_sanctioned_strengths.id');
-        }
-
-        return $query->paginate(
-            $this->tableRecordsPerPage,
-            ['*'],
-            'page',
-            $this->page
-        );
+        return $query;
     }
 
     public function sortTableColumn(string $column): void
@@ -421,6 +447,9 @@ class ListHrmsSanctionedStrengths extends ListRecords
                 ? $this->projectFilterOptions()
                 : [],
             'payScaleFilterOptions' => $this->payScaleFilterOptions(),
+            'seatDistributionMatrix' => HrmsSanctionedStrengthAllocationMatrix::build(
+                $this->matrixStrengthRecords()
+            ),
         ];
     }
 }

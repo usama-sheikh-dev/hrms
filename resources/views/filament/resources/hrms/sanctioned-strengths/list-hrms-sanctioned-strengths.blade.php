@@ -353,6 +353,17 @@
                             />
                         </div>
                     </div>
+
+                    <div class="box mt-6">
+                        <div class="box-header">
+                            <h5 class="box-title mb-0">{{ __('Seat distribution') }}</h5>
+                        </div>
+                        <div class="box-body">
+                            @include('filament.resources.hrms.sanctioned-strengths.partials.seat-distribution-matrix', [
+                                'matrix' => $seatDistributionMatrix ?? [],
+                            ])
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
