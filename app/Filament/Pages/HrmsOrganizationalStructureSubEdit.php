@@ -29,7 +29,7 @@ class HrmsOrganizationalStructureSubEdit extends Page
 
     protected string $view = 'filament.pages.organizational-structure-form';
 
-    public ?HrmsOrgSubOffice $record = null;
+    public ?int $officeId = null;
 
     /** @var array{name: string, status: string, sortOrder: int|string, regionalOfficeId: int|string|null} */
     public array $form = [
@@ -58,12 +58,13 @@ class HrmsOrganizationalStructureSubEdit extends Page
 
     public function mount(int|string $record): void
     {
-        $this->record = HrmsOrgSubOffice::query()->findOrFail($record);
+        $office = HrmsOrgSubOffice::query()->findOrFail((int) $record);
+        $this->officeId = (int) $office->id;
         $this->form = [
-            'name' => (string) $this->record->name,
-            'status' => (string) $this->record->status,
-            'sortOrder' => (int) $this->record->sortOrder,
-            'regionalOfficeId' => (string) $this->record->regionalOfficeId,
+            'name' => (string) $office->name,
+            'status' => (string) $office->status,
+            'sortOrder' => (int) $office->sortOrder,
+            'regionalOfficeId' => (string) $office->regionalOfficeId,
         ];
     }
 
@@ -91,19 +92,25 @@ class HrmsOrganizationalStructureSubEdit extends Page
             'boxTitle' => __('Sub Office'),
             'kind' => 'sub',
             'isCreate' => false,
-            'regionalOfficeOptions' => $this->regionalOfficeOptions(),
+            'regionalOfficeOptions' => $this->regionalOfficeOptions(
+                filled($this->form['regionalOfficeId'] ?? null)
+                    ? (int) $this->form['regionalOfficeId']
+                    : null
+            ),
         ];
     }
 
     public function save(): void
     {
-        if (! $this->record) {
+        if (! $this->officeId) {
             return;
         }
 
-        $this->validate($this->subValidationRules((int) $this->record->id));
+        $office = HrmsOrgSubOffice::query()->findOrFail($this->officeId);
 
-        $this->record->update([
+        $this->validate($this->subValidationRules((int) $office->id));
+
+        $office->update([
             'regionalOfficeId' => (int) $this->form['regionalOfficeId'],
             'name' => trim((string) $this->form['name']),
             'status' => $this->form['status'] ?? 'active',

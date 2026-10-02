@@ -36,13 +36,19 @@
                         </ol>
                     </nav>
                 </div>
-                @if (filled($createUrl ?? null))
-                    <div class="btn-list">
+                <div class="btn-list flex gap-2">
+                    <a
+                        href="{{ HrmsSanctionedStrengthResource::seatDistributionUrlForEmployeeType($this->employeeTypeFilter ?? null) }}"
+                        class="ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light"
+                    >
+                        <i class="ri-table-line me-1"></i>{{ __('View Seat distribution') }}
+                    </a>
+                    @if (filled($createUrl ?? null))
                         <a href="{{ $createUrl }}" class="ti-btn ti-btn-primary !border-0 btn-wave">
                             <i class="ri-add-line me-1"></i>{{ $createLabel }}
                         </a>
-                    </div>
-                @endif
+                    @endif
+                </div>
             </div>
 
             <x-alert
@@ -351,17 +357,6 @@
                                 :paginator="$paginator"
                                 recordsPerPageModel="tableRecordsPerPage"
                             />
-                        </div>
-                    </div>
-
-                    <div class="box mt-6">
-                        <div class="box-header">
-                            <h5 class="box-title mb-0">{{ __('Seat distribution') }}</h5>
-                        </div>
-                        <div class="box-body">
-                            @include('filament.resources.hrms.sanctioned-strengths.partials.seat-distribution-matrix', [
-                                'matrix' => $seatDistributionMatrix ?? [],
-                            ])
                         </div>
                     </div>
                 </div>

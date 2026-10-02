@@ -12,7 +12,6 @@ use App\Models\HrmsProject;
 use App\Models\HrmsSanctionedStrength;
 use App\Services\Hrms\HrmsRegularDeputationMirror;
 use App\Support\HrmsEmployeeTypeCatalog;
-use App\Support\HrmsSanctionedStrengthAllocationMatrix;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Url;
@@ -214,24 +213,6 @@ class ListHrmsSanctionedStrengths extends ListRecords
             'page',
             $this->page
         );
-    }
-
-    /**
-     * Filtered catalog rows for the seat-distribution matrix (no pagination).
-     *
-     * @return \Illuminate\Database\Eloquent\Collection<int, HrmsSanctionedStrength>
-     */
-    public function matrixStrengthRecords()
-    {
-        return $this->filteredSanctionedStrengthsQuery()
-            ->with([
-                'designation:id,name,payScaleId',
-                'designation.payScale:id,name',
-                'allocations',
-            ])
-            ->orderBy('hrms_sanctioned_strengths.sortOrder')
-            ->orderBy('hrms_sanctioned_strengths.id')
-            ->get();
     }
 
     protected function filteredSanctionedStrengthsQuery()
@@ -447,9 +428,6 @@ class ListHrmsSanctionedStrengths extends ListRecords
                 ? $this->projectFilterOptions()
                 : [],
             'payScaleFilterOptions' => $this->payScaleFilterOptions(),
-            'seatDistributionMatrix' => HrmsSanctionedStrengthAllocationMatrix::build(
-                $this->matrixStrengthRecords()
-            ),
         ];
     }
 }

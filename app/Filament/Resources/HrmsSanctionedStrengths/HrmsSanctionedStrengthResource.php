@@ -8,6 +8,7 @@ use App\Filament\Resources\HrmsSanctionedStrengths\Pages\CreateHrmsSanctionedStr
 use App\Filament\Resources\HrmsSanctionedStrengths\Pages\EditHrmsSanctionedStrength;
 use App\Filament\Resources\HrmsSanctionedStrengths\Pages\IndexHrmsSanctionedStrengths;
 use App\Filament\Resources\HrmsSanctionedStrengths\Pages\ListHrmsSanctionedStrengths;
+use App\Filament\Resources\HrmsSanctionedStrengths\Pages\SeatDistributionHrmsSanctionedStrengths;
 use App\Filament\Resources\HrmsSanctionedStrengths\Pages\ViewHrmsSanctionedStrength;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsSanctionedStrength;
@@ -58,6 +59,7 @@ class HrmsSanctionedStrengthResource extends Resource
         return [
             'index' => IndexHrmsSanctionedStrengths::route('/'),
             'list' => ListHrmsSanctionedStrengths::route('/list'),
+            'seat-distribution' => SeatDistributionHrmsSanctionedStrengths::route('/seat-distribution'),
             'create' => CreateHrmsSanctionedStrength::route('/create'),
             'view' => ViewHrmsSanctionedStrength::route('/{record}'),
             'edit' => EditHrmsSanctionedStrength::route('/{record}/edit'),
@@ -73,6 +75,17 @@ class HrmsSanctionedStrengthResource extends Resource
         }
 
         return static::getUrl('list').'?type='.rawurlencode($code);
+    }
+
+    public static function seatDistributionUrlForEmployeeType(int|string|null $employeeTypeIdOrCode = null): string
+    {
+        $code = static::resolveEmployeeTypeCode($employeeTypeIdOrCode);
+
+        if (! filled($code)) {
+            return static::getUrl('index');
+        }
+
+        return static::getUrl('seat-distribution').'?type='.rawurlencode($code);
     }
 
     public static function resolveEmployeeTypeCode(int|string|null $employeeTypeIdOrCode): ?string

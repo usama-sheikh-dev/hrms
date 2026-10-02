@@ -82,12 +82,21 @@ trait ManagesOrganizationalStructureForms
     /**
      * @return list<array{id: string, name: string}>
      */
-    protected function regionalOfficeOptions(): array
+    protected function regionalOfficeOptions(?int $includeId = null): array
     {
-        return HrmsOrgRegionalOffice::query()
-            ->active()
+        $query = HrmsOrgRegionalOffice::query()
             ->orderBy('sortOrder')
-            ->orderBy('name')
+            ->orderBy('name');
+
+        if ($includeId) {
+            $query->where(function ($q) use ($includeId): void {
+                $q->where('status', 'active')->orWhere('id', $includeId);
+            });
+        } else {
+            $query->active();
+        }
+
+        return $query
             ->get(['id', 'name'])
             ->map(fn (HrmsOrgRegionalOffice $row): array => [
                 'id' => (string) $row->id,

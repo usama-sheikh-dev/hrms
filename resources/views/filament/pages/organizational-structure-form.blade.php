@@ -77,6 +77,7 @@
                                             searchPlaceholder="{{ __('Search...') }}"
                                             :required="true"
                                             :reactive="true"
+                                            :initialValue="$this->form['regionalOfficeId'] ?? null"
                                             colSpan=""
                                         />
                                         @error('form.regionalOfficeId')
@@ -103,6 +104,7 @@
                                     placeholder="{{ __('Select status') }}"
                                     searchPlaceholder="{{ __('Search...') }}"
                                     :colSpan="$twoCol"
+                                    :initialValue="$this->form['status'] ?? null"
                                     :options="[
                                         ['id' => 'active', 'name' => __('Active')],
                                         ['id' => 'inactive', 'name' => __('Inactive')],
@@ -158,6 +160,7 @@
         return window.createHrmsTouchForm({
             formId: formId,
             requiredFields: requiredFields,
+            wireDataKey: 'form',
             datasetGuard: 'hrmsOrgStructureFormBound',
             commitHookKey: '__hrmsOrgStructureFormCommitHook',
             formIdsForCommit: ["hrms-org-structure-regional-create-form","hrms-org-structure-regional-edit-form","hrms-org-structure-sub-create-form","hrms-org-structure-sub-edit-form"],

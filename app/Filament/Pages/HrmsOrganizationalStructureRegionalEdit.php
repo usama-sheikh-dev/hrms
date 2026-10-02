@@ -29,7 +29,7 @@ class HrmsOrganizationalStructureRegionalEdit extends Page
 
     protected string $view = 'filament.pages.organizational-structure-form';
 
-    public ?HrmsOrgRegionalOffice $record = null;
+    public ?int $officeId = null;
 
     /** @var array{name: string, status: string, sortOrder: int|string, regionalOfficeId: int|string|null} */
     public array $form = [
@@ -58,11 +58,12 @@ class HrmsOrganizationalStructureRegionalEdit extends Page
 
     public function mount(int|string $record): void
     {
-        $this->record = HrmsOrgRegionalOffice::query()->findOrFail($record);
+        $office = HrmsOrgRegionalOffice::query()->findOrFail((int) $record);
+        $this->officeId = (int) $office->id;
         $this->form = [
-            'name' => (string) $this->record->name,
-            'status' => (string) $this->record->status,
-            'sortOrder' => (int) $this->record->sortOrder,
+            'name' => (string) $office->name,
+            'status' => (string) $office->status,
+            'sortOrder' => (int) $office->sortOrder,
             'regionalOfficeId' => null,
         ];
     }
@@ -96,13 +97,15 @@ class HrmsOrganizationalStructureRegionalEdit extends Page
 
     public function save(): void
     {
-        if (! $this->record) {
+        if (! $this->officeId) {
             return;
         }
 
-        $this->validate($this->regionalValidationRules((int) $this->record->id));
+        $office = HrmsOrgRegionalOffice::query()->findOrFail($this->officeId);
 
-        $this->record->update([
+        $this->validate($this->regionalValidationRules((int) $office->id));
+
+        $office->update([
             'name' => trim((string) $this->form['name']),
             'status' => $this->form['status'] ?? 'active',
             'sortOrder' => (int) ($this->form['sortOrder'] ?? 0),
