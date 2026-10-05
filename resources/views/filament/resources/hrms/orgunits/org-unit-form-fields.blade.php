@@ -2,6 +2,7 @@
     use App\Models\HrmsOrgUnit;
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
+    use App\Support\HrmsOrganogramTierBridge;
 
     $level = $this->orgLevel
         ?? (method_exists($this, 'getRecord') ? $this->getRecord()?->level : null)
@@ -111,44 +112,56 @@
     $isWingStyleCreate = $usesWingStyleOfficeType && ! $record;
 
     // Directors / DD / AD: Wing options depend on office type (+ RO/SO branch when Regional or Sub).
+    // Labels: Designation (Department) via tier map — not bare org_units.name.
     $sectionWingOptions = collect();
     if (($isSectionLevel || $isDeputyDirectorLevel || $isAssistantDirectorLevel) && filled($wingUiScope)) {
         $sectionWingQuery = HrmsOrgUnit::query()
             ->active()
             ->where('level', HrmsOrganogram::LEVEL_WING)
-            ->orderBy('name');
+            ->orderBy('sortOrder')
+            ->orderBy('id');
 
         if (HrmsOfficeScope::isRegionalAndSubUi($wingUiScope)) {
             if ($branchParentId) {
-                $sectionWingOptions = $sectionWingQuery
-                    ->where('parentId', $branchParentId)
-                    ->pluck('name', 'id');
+                $sectionWingOptions = HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
+                    $sectionWingQuery->where('parentId', $branchParentId),
+                    HrmsOrganogram::LEVEL_WING,
+                );
             }
         } else {
             // Head Office (and legacy Admin Pool UI) share HQ wings.
             HrmsOfficeScope::constrainQueryToType($sectionWingQuery, HrmsOfficeScope::HEAD_OFFICE);
-            $sectionWingOptions = $sectionWingQuery->pluck('name', 'id');
+            $sectionWingOptions = HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
+                $sectionWingQuery,
+                HrmsOrganogram::LEVEL_WING,
+            );
         }
     }
 
     // Deputy / Assistant Directors: Director options under the selected Wing.
     if (($isDeputyDirectorLevel || $isAssistantDirectorLevel) && filled($cascadeWingId)) {
-        $directorOptions = HrmsOrgUnit::query()
-            ->active()
-            ->where('level', HrmsOrganogram::LEVEL_SECTION)
-            ->where('parentId', $cascadeWingId)
-            ->orderBy('name')
-            ->pluck('name', 'id');
+        $directorOptions = HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
+            HrmsOrgUnit::query()
+                ->active()
+                ->where('level', HrmsOrganogram::LEVEL_SECTION)
+                ->where('parentId', $cascadeWingId)
+                ->orderBy('sortOrder')
+                ->orderBy('id'),
+            HrmsOrganogram::LEVEL_SECTION,
+        );
     }
 
     // Assistant Directors: Deputy Director options under the selected Director.
     if ($isAssistantDirectorLevel && filled($cascadeSectionId)) {
-        $deputyDirectorOptions = HrmsOrgUnit::query()
-            ->active()
-            ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
-            ->where('parentId', $cascadeSectionId)
-            ->orderBy('name')
-            ->pluck('name', 'id');
+        $deputyDirectorOptions = HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
+            HrmsOrgUnit::query()
+                ->active()
+                ->where('level', HrmsOrganogram::LEVEL_SUB_SECTION_1)
+                ->where('parentId', $cascadeSectionId)
+                ->orderBy('sortOrder')
+                ->orderBy('id'),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1,
+        );
     }
 @endphp
 

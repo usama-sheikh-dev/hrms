@@ -196,4 +196,86 @@ final class HrmsOrganogramTierBridge
             default => null,
         };
     }
+
+    /**
+     * Org-unit select options labeled "Designation (Department)" for cascade pickers
+     * (Wing / Director / DD on Director·DD·AD create forms).
+     *
+     * Keys remain hrms_org_units.id; labels come from the mapped tier row.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Models\HrmsOrgUnit>|\Illuminate\Support\Collection<int, HrmsOrgUnit>  $unitsOrQuery
+     * @return \Illuminate\Support\Collection<int|string, string>
+     */
+    public static function orgUnitSelectOptionsWithDesignationDepartment(
+        \Illuminate\Database\Eloquent\Builder|\Illuminate\Support\Collection $unitsOrQuery,
+        string $level,
+    ): \Illuminate\Support\Collection {
+        $units = $unitsOrQuery instanceof \Illuminate\Database\Eloquent\Builder
+            ? $unitsOrQuery->get(['id', 'name', 'sortOrder'])
+            : $unitsOrQuery;
+
+        if ($units->isEmpty()) {
+            return collect();
+        }
+
+        $orgUnitIds = $units
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->values()
+            ->all();
+
+        $tierByOrgUnit = DB::table('hrms_org_unit_tier_map')
+            ->where('level', $level)
+            ->whereIn('orgUnitId', $orgUnitIds)
+            ->pluck('tierId', 'orgUnitId');
+
+        $tierIds = $tierByOrgUnit
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        $tierQuery = match ($level) {
+            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query(),
+            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query(),
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query(),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query(),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query(),
+            default => null,
+        };
+
+        $tiers = ($tierIds === [] || $tierQuery === null)
+            ? collect()
+            : $tierQuery
+                ->with([
+                    'designation:id,name',
+                    'department:id,name',
+                ])
+                ->whereIn('id', $tierIds)
+                ->get()
+                ->keyBy('id');
+
+        return $units->mapWithKeys(function (HrmsOrgUnit $unit) use ($tierByOrgUnit, $tiers): array {
+            $tierId = (int) ($tierByOrgUnit[$unit->id] ?? 0);
+            $tier = $tierId > 0 ? $tiers->get($tierId) : null;
+
+            $designation = filled($tier?->designation?->name)
+                ? (string) $tier->designation->name
+                : null;
+            $department = filled($tier?->department?->name)
+                ? (string) $tier->department->name
+                : (filled($unit->name) ? (string) $unit->name : null);
+
+            $label = match (true) {
+                filled($designation) && filled($department) => $designation.' ('.$department.')',
+                filled($designation) => $designation,
+                filled($department) => $department,
+                default => '—',
+            };
+
+            return [$unit->id => $label];
+        });
+    }
 }
