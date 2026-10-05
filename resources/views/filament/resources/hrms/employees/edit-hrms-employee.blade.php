@@ -110,6 +110,7 @@
     </div>
 
     <x-hrms.flatpickr-date-init />
+    @include('filament.resources.hrms.employees.partials.family-members-editor-script')
 
     {{-- Overlay modals only when one is active — skip heavy partial on every accordion hydrate. --}}
     @if(method_exists($this, 'openEmployeeModuleAction') && filled($this->activeEmployeeActionModal ?? null))

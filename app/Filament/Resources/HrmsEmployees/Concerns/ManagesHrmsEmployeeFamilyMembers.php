@@ -16,6 +16,10 @@ trait ManagesHrmsEmployeeFamilyMembers
      */
     public array $familyMemberRows = [];
 
+    /**
+     * Kept for backwards compatibility. Family Tree UI now adds/removes rows in Alpine
+     * (instant) and syncs via $wire.entangle('familyMemberRows') on Save.
+     */
     public function addFamilyMember(): void
     {
         $key = 'fm_'.Str::lower(Str::random(8));
@@ -26,8 +30,6 @@ trait ManagesHrmsEmployeeFamilyMembers
             'gender' => '',
             'relationship' => '',
         ];
-
-        $this->dispatch('hrms-flatpickr-refresh');
     }
 
     public function removeFamilyMember(string $key): void

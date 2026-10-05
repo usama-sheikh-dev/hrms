@@ -105,9 +105,10 @@
         :class="{
             'absolute': !floatingMenu,
             'mt-2 mb-0': !floatingMenu && !showAbove,
-            'mb-2 mt-0': !floatingMenu && showAbove
+            'mb-2 mt-0': !floatingMenu && showAbove,
+            'pointer-events-none': !isOpen
         }"
-        :style="menuPanelStyle + (showAbove && !floatingMenu ? '; bottom: 100%; top: auto;' : (!floatingMenu ? '; top: 100%; bottom: auto;' : ''))"
+        :style="menuPanelStyle + (showAbove && !floatingMenu ? '; bottom: 100%; top: auto;' : (!floatingMenu ? '; top: 100%; bottom: auto;' : '')) + (!isOpen ? '; pointer-events: none;' : '')"
         x-show="isOpen"
         x-cloak
         x-transition:enter="transition ease-out duration-100"

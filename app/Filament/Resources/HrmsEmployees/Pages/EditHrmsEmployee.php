@@ -76,10 +76,21 @@ class EditHrmsEmployee extends EditRecord
      */
     public ?string $focusedEmployeeModule = null;
 
+    /**
+     * Cached header/breadcrumb payload for Edit view (avoid recomputing on every Livewire remorph).
+     *
+     * @var array<string, mixed>|null
+     */
+    protected ?array $cachedEditViewHeader = null;
+
     public function mount(int|string $record): void
     {
         parent::mount($record);
-        $this->getRecord()->loadMissing(HrmsEmployeeViewData::relations());
+        // Header + personal/employment fill only — heavy collections load when their panel opens.
+        $this->getRecord()->loadMissing([
+            ...HrmsEmployeeViewData::headerRelations(),
+            'familyMembers',
+        ]);
 
         $this->employeeModulesInline = true;
         $employeeId = (int) $this->getRecord()->getKey();
@@ -534,6 +545,12 @@ class EditHrmsEmployee extends EditRecord
             $this->notifyEditToast('success', __('Personal information saved successfully.'));
             $this->dispatch('hrms-scroll-to-top');
             $this->dispatch('hrms-flatpickr-refresh');
+            // Family Tree UI is Alpine + wire:ignore — push fresh rows after save.
+            $this->js(
+                'window.dispatchEvent(new CustomEvent("hrms-family-members-hydrate", { detail: { rows: '
+                .json_encode($this->familyMemberRows, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)
+                .' } }))'
+            );
         } catch (\Throwable $exception) {
             if ($transactionStarted) {
                 $this->rollBackDatabaseTransaction();
@@ -1472,26 +1489,32 @@ class EditHrmsEmployee extends EditRecord
      */
     protected function getViewData(): array
     {
-        $resource = static::getResource();
-        $plural = $resource::getPluralModelLabel() ?? 'Employee';
         /** @var \App\Models\HrmsEmployee $employee */
         $employee = $this->getRecord();
-        $employee->loadMissing(HrmsEmployeeViewData::headerRelations());
 
-        return [
-            'sectionLabel' => $plural,
-            'pageLabel' => __('Edit'),
-            'listUrl' => $resource::getUrl('index'),
-            'viewUrl' => $resource::canView($employee)
-                ? $resource::getUrl('view', ['record' => $employee])
-                : null,
-            'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Employee'),
+        if ($this->cachedEditViewHeader === null) {
+            $resource = static::getResource();
+            $plural = $resource::getPluralModelLabel() ?? 'Employee';
+            $employee->loadMissing(HrmsEmployeeViewData::headerRelations());
+
+            $this->cachedEditViewHeader = [
+                'sectionLabel' => $plural,
+                'pageLabel' => __('Edit'),
+                'listUrl' => $resource::getUrl('index'),
+                'viewUrl' => $resource::canView($employee)
+                    ? $resource::getUrl('view', ['record' => $employee])
+                    : null,
+                'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Employee'),
+                'headingName' => HrmsEmployeeViewData::headingName($employee),
+                'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
+                'placementPath' => HrmsEmployeeViewData::placementPath($employee),
+                'wingLabel' => HrmsEmployeeViewData::wingLabel($employee),
+                'upperHierarchyPath' => HrmsEmployeeViewData::upperHierarchyPath($employee),
+            ];
+        }
+
+        return array_merge($this->cachedEditViewHeader, [
             'employee' => $employee,
-            'headingName' => HrmsEmployeeViewData::headingName($employee),
-            'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
-            'placementPath' => HrmsEmployeeViewData::placementPath($employee),
-            'wingLabel' => HrmsEmployeeViewData::wingLabel($employee),
-            'upperHierarchyPath' => HrmsEmployeeViewData::upperHierarchyPath($employee),
-        ];
+        ]);
     }
 }

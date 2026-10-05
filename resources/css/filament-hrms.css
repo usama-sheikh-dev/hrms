@@ -6596,6 +6596,42 @@
         z-index: 21;
     }
 
+    /*
+     | Family Tree action buttons — keep hover feedback even when accordion /
+     | dropdown stacking or Livewire remorphs interfere with theme utilities.
+     */
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn {
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease !important;
+        cursor: pointer !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn:focus-visible:not(:disabled) {
+        filter: none !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-soft-danger:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-soft-danger:focus-visible:not(:disabled) {
+        background-color: rgb(var(--danger)) !important;
+        color: #fff !important;
+        border-color: rgb(var(--danger)) !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-outline-primary:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-outline-primary:focus-visible:not(:disabled) {
+        background-color: rgb(var(--primary)) !important;
+        color: #fff !important;
+        border-color: rgb(var(--primary)) !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn:disabled {
+        opacity: 0.65 !important;
+        cursor: wait !important;
+    }
+
+    /* Closed select menus must never intercept hover/clicks over Remove / Add More */
+    .hrms-employee-create-form-wrap .hrms-family-members-field [id^="dropdownMenu-"][style*="display: none"],
+    .hrms-employee-create-form-wrap .hrms-family-members-field [id^="dropdownMenu-"][hidden],
+    .hrms-employee-create-form-wrap .hrms-family-members-field [id^="dropdownMenu-"].hidden {
+        pointer-events: none !important;
+    }
+
     .hrms-employee-panels .hrms-emp-panel--open .hrms-emp-panel__body {
         pointer-events: auto !important;
     }

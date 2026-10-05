@@ -71,9 +71,9 @@
                                     <i class="me-1" :class="acceptIcon || ((variant === 'danger') ? 'ri-delete-bin-line' : 'ri-check-line')"></i>
                                     <span x-text="acceptText || 'Confirm'"></span>
                                 </span>
-                                <span x-show="processing" class="inline-flex items-center gap-1.5">
-                                    <i class="ri-loader-4-line animate-spin"></i>
-                                    Processing...
+                                <span x-show="processing" x-cloak class="inline-flex items-center gap-1.5">
+                                    <i class="ri-loader-4-line animate-spin" aria-hidden="true"></i>
+                                    <span x-text="(variant === 'danger') ? 'Removing...' : 'Processing...'"></span>
                                 </span>
                             </button>
                         </div>

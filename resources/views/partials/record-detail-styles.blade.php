@@ -1,5 +1,27 @@
 {{-- Shared detail-page styles (aligned with Registration / Affiliation institute view). --}}
 <style>
+    /* Family Tree Add/Remove — hover must win without waiting on a Vite rebuild of filament-hrms.css */
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn {
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease !important;
+        cursor: pointer !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-soft-danger:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-soft-danger:focus-visible:not(:disabled) {
+        background-color: rgb(var(--danger)) !important;
+        color: #fff !important;
+        border-color: rgb(var(--danger)) !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-outline-primary:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-outline-primary:focus-visible:not(:disabled) {
+        background-color: rgb(var(--primary)) !important;
+        color: #fff !important;
+        border-color: rgb(var(--primary)) !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn:disabled {
+        opacity: 0.65 !important;
+        cursor: wait !important;
+    }
+
     .ir-record-page {
         --ir-primary: rgb(var(--primary-rgb));
         --ir-primary-soft: rgb(var(--primary-rgb) / 0.12);
