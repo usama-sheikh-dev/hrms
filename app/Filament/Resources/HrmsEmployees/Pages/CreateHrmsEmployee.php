@@ -32,6 +32,8 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 
 class CreateHrmsEmployee extends CreateRecord
@@ -42,6 +44,10 @@ class CreateHrmsEmployee extends CreateRecord
     use ManagesHrmsEmployeeOrgPlacementForm;
     use WithFileUploads;
 
+    public const CREATE_TAB_PERSONAL = 'personal';
+
+    public const CREATE_TAB_EMPLOYMENT = 'employment';
+
     protected static string $resource = HrmsEmployeeResource::class;
 
     protected static bool $canCreateAnother = false;
@@ -49,6 +55,10 @@ class CreateHrmsEmployee extends CreateRecord
     public static string|Alignment $formActionsAlignment = Alignment::End;
 
     protected string $view = 'filament.resources.hrms.employees.create-hrms-employee';
+
+    /** Create wizard tab — always present as ?tab=personal|employment. */
+    #[Url(as: 'tab', history: true, keep: true)]
+    public string $createTab = self::CREATE_TAB_PERSONAL;
 
     public function getLayout(): string
     {
@@ -58,6 +68,10 @@ class CreateHrmsEmployee extends CreateRecord
     public function mount(): void
     {
         parent::mount();
+
+        $this->createTab = $this->normalizeCreateTab(
+            $this->createTab ?: request()->query('tab')
+        );
 
         $options = HrmsAdPortalAccess::employmentTypeSelectOptions();
         $preferred = HrmsEmployeeType::defaultEmploymentDetailTypeId();
@@ -89,6 +103,120 @@ class CreateHrmsEmployee extends CreateRecord
         ) {
             $this->data['resourcePersonTermDays'] = $this->data['resourcePersonTermDays'] ?? 89;
         }
+
+        if (! filled(request()->query('tab'))) {
+            $this->redirect(static::getUrl(['tab' => $this->createTab]), navigate: true);
+        }
+    }
+
+    /**
+     * Switch create wizard tab (Visit / Organization tab pattern).
+     */
+    public function setActiveCreateTab(string $tab): void
+    {
+        $normalized = $this->normalizeCreateTab($tab);
+        if ($this->createTab === $normalized) {
+            return;
+        }
+
+        $this->createTab = $normalized;
+    }
+
+    /**
+     * Personal → Employment (validates personal required fields first).
+     */
+    public function goToEmploymentTab(): void
+    {
+        $this->validate($this->personalTabValidationRules());
+        $this->createTab = self::CREATE_TAB_EMPLOYMENT;
+    }
+
+    public function goToPersonalTab(): void
+    {
+        $this->createTab = self::CREATE_TAB_PERSONAL;
+    }
+
+    protected function normalizeCreateTab(mixed $tab): string
+    {
+        $slug = is_string($tab) ? trim($tab) : '';
+
+        return in_array($slug, [self::CREATE_TAB_PERSONAL, self::CREATE_TAB_EMPLOYMENT], true)
+            ? $slug
+            : self::CREATE_TAB_PERSONAL;
+    }
+
+    /**
+     * @return array<string, list<string|\Illuminate\Contracts\Validation\ValidationRule>>
+     */
+    protected function personalTabValidationRules(): array
+    {
+        $rules = [
+            'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
+            'data.empNumber' => ['required', 'string', 'max:50', Rule::unique('hrms_employees', 'empNumber')],
+            'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
+            'data.email' => ['required', 'email', 'max:150', Rule::unique('hrms_employees', 'email')],
+            'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
+            'data.emergencyContactNumber' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
+            'data.cnic' => HrmsEmployeePersonalInfoRules::cnicRules(),
+            'data.dateOfBirth' => ['required', 'string'],
+            'data.domicileProvinceId' => ['required'],
+            'data.gender' => ['required', Rule::in(['male', 'female', 'other'])],
+            'data.bloodGroup' => ['required'],
+            'data.address' => ['required', 'string', 'max:'.HrmsEmployeePersonalInfoRules::ADDRESS_MAX],
+        ];
+
+        if (($this->data['maritalStatus'] ?? null) === 'married' && ($this->data['spouseInService'] ?? null) === 'yes') {
+            $rules['data.spouseDepartment'] = ['required', 'string', 'max:250'];
+        }
+
+        if (($this->data['dualNationality'] ?? null) === 'yes') {
+            $rules['data.dualNationalityCountry'] = ['required', 'string', 'max:100'];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @param  list<string>  $errorKeys
+     */
+    protected function createTabForValidationErrors(array $errorKeys): string
+    {
+        $personalPrefixes = [
+            'data.fullName',
+            'data.empNumber',
+            'data.fatherName',
+            'data.maritalStatus',
+            'data.spouse',
+            'data.email',
+            'data.officialEmail',
+            'data.phone',
+            'data.officePhone',
+            'data.emergency',
+            'data.dualNationality',
+            'data.cnic',
+            'data.passportNo',
+            'data.dateOfBirth',
+            'data.domicile',
+            'data.placeOfBirth',
+            'data.gender',
+            'data.bloodGroup',
+            'data.profilePhoto',
+            'data.address',
+            'data.permanentAddress',
+            'data.bank',
+            'data.account',
+            'familyMembers',
+        ];
+
+        foreach ($errorKeys as $key) {
+            foreach ($personalPrefixes as $prefix) {
+                if (str_starts_with((string) $key, $prefix)) {
+                    return self::CREATE_TAB_PERSONAL;
+                }
+            }
+        }
+
+        return self::CREATE_TAB_EMPLOYMENT;
     }
 
     public function form(Schema $schema): Schema
@@ -488,29 +616,9 @@ class CreateHrmsEmployee extends CreateRecord
         $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
         $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
 
-        $rules = [
-            'data.fullName' => HrmsEmployeePersonalInfoRules::fullNameRules(),
-            'data.empNumber' => ['required', 'string', 'max:50', Rule::unique('hrms_employees', 'empNumber')],
-            'data.maritalStatus' => ['required', Rule::in(['single', 'married'])],
-            'data.email' => ['required', 'email', 'max:150', Rule::unique('hrms_employees', 'email')],
-            'data.phone' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
-            'data.emergencyContactNumber' => HrmsEmployeePersonalInfoRules::pakistaniMobileRules(),
-            'data.cnic' => HrmsEmployeePersonalInfoRules::cnicRules(),
-            'data.dateOfBirth' => ['required', 'string'],
-            'data.domicileProvinceId' => ['required'],
-            'data.gender' => ['required', Rule::in(['male', 'female', 'other'])],
-            'data.bloodGroup' => ['required'],
-            'data.address' => ['required', 'string', 'max:'.HrmsEmployeePersonalInfoRules::ADDRESS_MAX],
+        $rules = array_merge($this->personalTabValidationRules(), [
             'data.employeeTypeId' => ['required'],
-        ];
-
-        if (($this->data['maritalStatus'] ?? null) === 'married' && ($this->data['spouseInService'] ?? null) === 'yes') {
-            $rules['data.spouseDepartment'] = ['required', 'string', 'max:250'];
-        }
-
-        if (($this->data['dualNationality'] ?? null) === 'yes') {
-            $rules['data.dualNationalityCountry'] = ['required', 'string', 'max:100'];
-        }
+        ]);
 
         if ($isRegular || $isDeputation || $isContract || $isResource || $isShortTerm) {
             $rules['data.designationId'] = ['required'];
@@ -552,10 +660,14 @@ class CreateHrmsEmployee extends CreateRecord
             $rules['data.initialContractPeriodMonths'] = ['required'];
         }
 
-        $this->validate($rules);
-
-        // Require complete org placement and reject full seats (shared with Edit employment save).
-        $this->assertOrgPlacementValidForSave();
+        try {
+            $this->validate($rules);
+            // Require complete org placement and reject full seats (shared with Edit employment save).
+            $this->assertOrgPlacementValidForSave();
+        } catch (ValidationException $exception) {
+            $this->createTab = $this->createTabForValidationErrors(array_keys($exception->errors()));
+            throw $exception;
+        }
     }
 
     protected function getRedirectUrl(): string
@@ -582,6 +694,32 @@ class CreateHrmsEmployee extends CreateRecord
     }
 
     /**
+     * Required personal-tab fields for Alpine Next button + "Missing:" line.
+     *
+     * @return array<string, string> field key => label
+     */
+    public function getRequiredPersonalFormFieldsForMissing(): array
+    {
+        return [
+            'fullName' => 'Full Name',
+            'empNumber' => 'File Number',
+            'maritalStatus' => 'Marital status',
+            'email' => 'Email Address (Personal)',
+            'phone' => 'Mobile Number',
+            'emergencyContactNumber' => 'Emergency contact number',
+            'cnic' => 'CNIC No.',
+            'dateOfBirth' => 'Date of Birth',
+            'domicileProvinceId' => 'Domicile (Province)',
+            'gender' => 'Gender',
+            'bloodGroup' => 'Blood group',
+            'address' => 'Residential/Postal Address',
+            // Conditional — filtered client-side via isFieldRequired when not applicable.
+            'spouseDepartment' => 'Name of department with city',
+            'dualNationalityCountry' => 'Name of the Country',
+        ];
+    }
+
+    /**
      * Required fields for Alpine "Missing:" line (org-unit / deputy-directors create pattern).
      *
      * @return array<string, string> field key => label
@@ -595,29 +733,9 @@ class CreateHrmsEmployee extends CreateRecord
         $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
         $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
 
-        $fields = [
-            'fullName' => 'Full Name',
-            'empNumber' => 'File Number',
-            'maritalStatus' => 'Marital status',
-            'email' => 'Email Address (Personal)',
-            'phone' => 'Mobile Number',
-            'emergencyContactNumber' => 'Emergency contact number',
-            'cnic' => 'CNIC No.',
-            'dateOfBirth' => 'Date of Birth',
-            'domicileProvinceId' => 'Domicile (Province)',
-            'gender' => 'Gender',
-            'bloodGroup' => 'Blood group',
-            'address' => 'Residential/Postal Address',
+        $fields = array_merge($this->getRequiredPersonalFormFieldsForMissing(), [
             'employeeTypeId' => 'Type of Employment',
-        ];
-
-        if (($this->data['maritalStatus'] ?? null) === 'married' && ($this->data['spouseInService'] ?? null) === 'yes') {
-            $fields['spouseDepartment'] = 'Name of department with city';
-        }
-
-        if (($this->data['dualNationality'] ?? null) === 'yes') {
-            $fields['dualNationalityCountry'] = 'Name of the Country';
-        }
+        ]);
 
         if ($isContract) {
             $fields['projectId'] = 'Project Name';

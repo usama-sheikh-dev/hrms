@@ -47,6 +47,7 @@
      * @param {object} options
      * @param {string} options.formId
      * @param {Record<string,string>} [options.requiredFields] short keys => labels
+     * @param {Record<string,string>} [options.personalRequiredFields] subset for tab Next / personal Missing
      * @param {string} [options.wirePrefix='data.']
      * @param {string} [options.errClass='hrms-form-ctl-err']
      * @param {string} [options.datasetGuard]
@@ -61,6 +62,7 @@
     window.createHrmsTouchForm = function createHrmsTouchForm(options) {
         const formId = options.formId || 'hrms-form';
         const requiredFields = options.requiredFields || {};
+        const personalRequiredFields = options.personalRequiredFields || null;
         const wireDataKey = options.wireDataKey || 'data';
         const wirePrefix = options.wirePrefix || `${wireDataKey}.`;
         const errClass = options.errClass || 'hrms-form-ctl-err';
@@ -80,7 +82,9 @@
 
         return {
             isFormValid: true,
+            isPersonalFormValid: true,
             missingFieldLabels: [],
+            missingPersonalFieldLabels: [],
             errors: {},
             touchedFields: new Set(),
             submitAttempted: false,
@@ -90,6 +94,10 @@
                 return this.missingFieldLabels || [];
             },
 
+            getMissingPersonalFieldLabels() {
+                return this.missingPersonalFieldLabels || [];
+            },
+
             collectSnapshot() {
                 if (!this.$wire || !this.$wire[wireDataKey]) {
                     return {};
@@ -97,12 +105,13 @@
                 return { ...this.$wire[wireDataKey] };
             },
 
-            resolveRequiredFields(data, formEl) {
-                if (typeof options.resolveRequiredFields === 'function') {
+            resolveRequiredFields(data, formEl, sourceFields) {
+                const base = sourceFields || requiredFields;
+                if (typeof options.resolveRequiredFields === 'function' && sourceFields === undefined) {
                     return options.resolveRequiredFields(data, formEl, { ...requiredFields }) || {};
                 }
 
-                const fields = { ...requiredFields };
+                const fields = { ...base };
                 Object.keys(fields).forEach((key) => {
                     if (!isFieldRequired(key, data, formEl)) {
                         delete fields[key];
@@ -117,6 +126,10 @@
                 const fields = this.resolveRequiredFields(data, formEl);
                 const next = {};
                 const missing = [];
+                const personalMissing = [];
+                const personalKeySet = personalRequiredFields
+                    ? new Set(Object.keys(this.resolveRequiredFields(data, formEl, personalRequiredFields)))
+                    : null;
 
                 if (markAllTouched) {
                     Object.keys(fields).forEach((key) => {
@@ -132,6 +145,9 @@
                         next[fullKey] = messageFor(key, label, data);
                         if (missing.indexOf(label) === -1) {
                             missing.push(label);
+                        }
+                        if (personalKeySet && personalKeySet.has(key) && personalMissing.indexOf(label) === -1) {
+                            personalMissing.push(label);
                         }
                     }
                 });
@@ -158,9 +174,24 @@
                     });
                 }
 
+                // Personal-only required map (Next tab) — include conditionals even if not in full map yet.
+                if (personalRequiredFields) {
+                    const personalFields = this.resolveRequiredFields(data, formEl, personalRequiredFields);
+                    Object.keys(personalFields).forEach((key) => {
+                        const label = personalFields[key];
+                        if (isEmptyValue(data[key]) && personalMissing.indexOf(label) === -1) {
+                            personalMissing.push(label);
+                        }
+                    });
+                }
+
                 this.errors = next;
                 this.missingFieldLabels = missing;
+                this.missingPersonalFieldLabels = personalRequiredFields ? personalMissing : missing;
                 this.isFormValid = Object.keys(next).length === 0;
+                this.isPersonalFormValid = personalRequiredFields
+                    ? personalMissing.length === 0
+                    : this.isFormValid;
 
                 return this.isFormValid;
             },
