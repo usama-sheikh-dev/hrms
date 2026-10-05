@@ -1,13 +1,20 @@
 @props([
     'editUrl' => null,
+    'viewUrl' => null,
     'listUrl' => null,
     'editLabel' => 'Edit',
+    'viewLabel' => 'View',
 ])
 
-{{-- Match registration_sys view header: primary Edit + outline Back --}}
+{{-- Match registration_sys / HRMS view header actions --}}
+@if(filled($viewUrl))
+    <a href="{{ $viewUrl }}" class="ti-btn ti-btn-primary btn-wave">
+        <i class="ri-eye-line me-1"></i>{{ __($viewLabel) }}
+    </a>
+@endif
 @if(filled($editUrl))
     <a href="{{ $editUrl }}" class="ti-btn ti-btn-primary btn-wave">
-        <i class="ri-pencil-line me-1"></i>{{ $editLabel }}
+        <i class="ri-pencil-line me-1"></i>{{ __($editLabel) }}
     </a>
 @endif
 @if(filled($listUrl))

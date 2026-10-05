@@ -224,4 +224,52 @@
             padding: 20px;
         }
     }
+
+    /*
+     | Compact breadcrumb band on View/Edit employee (beats theme mb-7 + container pad).
+     | Inline so it applies without a Vite rebuild.
+     */
+    .hrms-record-view-page .main-content.app-content,
+    .hrms-employee-view-page .main-content.app-content,
+    .hrms-employee-form.hrms-record-view-page .main-content.app-content {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
+    .hrms-record-view-page .main-content .container-fluid.ir-record-page,
+    .hrms-employee-view-page .main-content .container-fluid.ir-record-page,
+    .hrms-employee-form.hrms-record-view-page .main-content .container-fluid.ir-record-page,
+    .hrms-record-view-page .hrms-employee-record-top,
+    .hrms-employee-view-page .hrms-employee-record-top,
+    .hrms-employee-form.hrms-record-view-page .hrms-employee-record-top,
+    .fi-resource-edit-record-page .hrms-employee-record-top,
+    .fi-resource-view-record-page .hrms-employee-record-top {
+        /* Same top inset on View + Edit under fixed app header */
+        padding-top: 1.5rem !important;
+        margin-top: 0 !important;
+    }
+    .hrms-record-view-page .page-header-breadcrumb,
+    .hrms-employee-view-page .page-header-breadcrumb,
+    .hrms-employee-form.hrms-record-view-page .page-header-breadcrumb,
+    .fi-resource-edit-record-page .page-header-breadcrumb,
+    .fi-resource-view-record-page .page-header-breadcrumb {
+        margin-top: 0 !important;
+        margin-bottom: 0.75rem !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        min-height: 0 !important;
+    }
+    .hrms-record-view-page .page-header-breadcrumb .btn-list .ti-btn,
+    .hrms-employee-view-page .page-header-breadcrumb .btn-list .ti-btn,
+    .hrms-employee-form.hrms-record-view-page .page-header-breadcrumb .btn-list .ti-btn {
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    /* Inline failsafe: kill .page flex whitespace strut above Livewire root (no Vite rebuild needed). */
+    html.nvqf-filament-theme-blend .page {
+        line-height: 0 !important;
+    }
+    html.nvqf-filament-theme-blend .page > * {
+        line-height: normal !important;
+    }
 </style>

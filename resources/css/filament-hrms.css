@@ -1184,11 +1184,37 @@
     .fi-hrms-shell .page-header-breadcrumb,
     .main-content .page-header-breadcrumb {
         margin-top: 0 !important;
+        /* Theme _breadcrumb.scss applies mb-7 — too tall above record headers */
+        margin-bottom: 0.5rem !important;
         align-items: center !important;
         /* Theme defaultfont + defaultsize ? Filament body fonts must not win here */
         font-family: Poppins, sans-serif !important;
         font-size: 0.8125rem !important;
         line-height: 1.5 !important;
+    }
+
+    /* Employee view/edit: same top inset under fixed app header */
+    .hrms-record-view-page .main-content .container-fluid,
+    .hrms-record-view-page .hrms-employee-record-top,
+    .fi-resource-edit-record-page .hrms-employee-record-top,
+    .fi-resource-view-record-page .hrms-employee-record-top {
+        padding-top: 1.5rem !important;
+    }
+    .hrms-record-view-page .page-header-breadcrumb,
+    .fi-resource-edit-record-page .page-header-breadcrumb,
+    .fi-resource-view-record-page .page-header-breadcrumb {
+        margin-bottom: 0.75rem !important;
+    }
+
+    /*
+     | .page is display:flex — leftover whitespace/text nodes from Livewire slots become
+     | anonymous flex items (~1 line / 19.5px). Collapse that strut; restore on real children.
+     */
+    html.nvqf-filament-theme-blend .page {
+        line-height: 0 !important;
+    }
+    html.nvqf-filament-theme-blend .page > * {
+        line-height: normal !important;
     }
 
     html.fi .page-header-breadcrumb .breadcrumb,

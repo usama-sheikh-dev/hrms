@@ -504,7 +504,7 @@
                 mode="fields"
                 :provided="$personalStats['provided']"
                 :total="$personalStats['total']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('personal')"
             >
                 @if($viewSectionReady('personal'))
@@ -525,7 +525,7 @@
                 :provided="$moduleCounts['family_tree']"
                 :total="$moduleCounts['family_tree']"
                 :record-count="$moduleCounts['family_tree']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('family_tree')"
             >
                 @if($viewSectionReady('family_tree'))
@@ -558,7 +558,7 @@
                 mode="fields"
                 :provided="$employmentStats['provided']"
                 :total="$employmentStats['total']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('employment')"
             >
                 @if($viewSectionReady('employment'))
@@ -578,7 +578,7 @@
                 mode="fields"
                 :provided="$hierarchyStats['provided']"
                 :total="$hierarchyStats['total']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('hierarchy')"
             >
                 @if($viewSectionReady('hierarchy'))
@@ -599,7 +599,7 @@
                 :provided="$moduleCounts['posting']"
                 :total="$moduleCounts['posting']"
                 :record-count="$moduleCounts['posting']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('posting')"
             >
                 @if($viewSectionReady('posting'))
@@ -630,7 +630,7 @@
                 :provided="$moduleCounts['service_records']"
                 :total="$moduleCounts['service_records']"
                 :record-count="$moduleCounts['service_records']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('service_records')"
             >
                 @if($viewSectionReady('service_records'))
@@ -664,7 +664,7 @@
                 :provided="$moduleCounts['extension']"
                 :total="$moduleCounts['extension']"
                 :record-count="$moduleCounts['extension']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('extension')"
             >
                 @if($viewSectionReady('extension'))
@@ -698,7 +698,7 @@
                 :provided="$moduleCounts['transfer']"
                 :total="$moduleCounts['transfer']"
                 :record-count="$moduleCounts['transfer']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('transfer')"
             >
                 @if($viewSectionReady('transfer'))
@@ -732,7 +732,7 @@
                 :provided="$moduleCounts['death_case']"
                 :total="$moduleCounts['death_case']"
                 :record-count="$moduleCounts['death_case']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('death_case')"
             >
                 @if($viewSectionReady('death_case'))
@@ -766,7 +766,7 @@
                 :provided="$moduleCounts['disciplinary']"
                 :total="$moduleCounts['disciplinary']"
                 :record-count="$moduleCounts['disciplinary']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('disciplinary')"
             >
                 @if($viewSectionReady('disciplinary'))
@@ -800,7 +800,7 @@
                 :provided="$moduleCounts['deputation']"
                 :total="$moduleCounts['deputation']"
                 :record-count="$moduleCounts['deputation']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('deputation')"
             >
                 @if($viewSectionReady('deputation'))
@@ -834,7 +834,7 @@
                 :provided="$moduleCounts['education']"
                 :total="$moduleCounts['education']"
                 :record-count="$moduleCounts['education']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('education')"
             >
                 @if($viewSectionReady('education'))
@@ -867,7 +867,7 @@
                 :provided="$moduleCounts['training']"
                 :total="$moduleCounts['training']"
                 :record-count="$moduleCounts['training']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('training')"
             >
                 @if($viewSectionReady('training'))
@@ -900,7 +900,7 @@
                 :provided="$moduleCounts['documents']"
                 :total="$moduleCounts['documents']"
                 :record-count="$moduleCounts['documents']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('documents')"
             >
                 @if($viewSectionReady('documents'))
@@ -933,7 +933,7 @@
                 :provided="$moduleCounts['house_requisition']"
                 :total="$moduleCounts['house_requisition']"
                 :record-count="$moduleCounts['house_requisition']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('house_requisition')"
             >
                 @if($viewSectionReady('house_requisition'))
@@ -967,7 +967,7 @@
                 :provided="$moduleCounts['medical_reimbursement']"
                 :total="$moduleCounts['medical_reimbursement']"
                 :record-count="$moduleCounts['medical_reimbursement']"
-                :lazy="$lazyViewSections"
+                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
                 :ready="$viewSectionReady('medical_reimbursement')"
             >
                 @if($viewSectionReady('medical_reimbursement'))

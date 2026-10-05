@@ -1474,12 +1474,24 @@ class EditHrmsEmployee extends EditRecord
     {
         $resource = static::getResource();
         $plural = $resource::getPluralModelLabel() ?? 'Employee';
+        /** @var \App\Models\HrmsEmployee $employee */
+        $employee = $this->getRecord();
+        $employee->loadMissing(HrmsEmployeeViewData::headerRelations());
 
         return [
             'sectionLabel' => $plural,
             'pageLabel' => __('Edit'),
             'listUrl' => $resource::getUrl('index'),
+            'viewUrl' => $resource::canView($employee)
+                ? $resource::getUrl('view', ['record' => $employee])
+                : null,
             'boxTitle' => 'Edit '.($resource::getModelLabel() ?? 'Employee'),
+            'employee' => $employee,
+            'headingName' => HrmsEmployeeViewData::headingName($employee),
+            'placementSteps' => HrmsEmployeeViewData::placementSteps($employee),
+            'placementPath' => HrmsEmployeeViewData::placementPath($employee),
+            'wingLabel' => HrmsEmployeeViewData::wingLabel($employee),
+            'upperHierarchyPath' => HrmsEmployeeViewData::upperHierarchyPath($employee),
         ];
     }
 }

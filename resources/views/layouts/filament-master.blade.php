@@ -691,13 +691,8 @@
 
             <!-- END SIDEBAR -->
 
-            {{-- MAIN-CONTENT: same as registration_sys — $slot sits directly under .page (no #hrms-app-shell) --}}
-            @hasSection('content')
-                @yield('content')
-            @else
-                {{ $slot ?? '' }}
-            @endif
-            <!-- MAIN-CONTENT -->
+            {{-- MAIN-CONTENT: keep slot flush (no leading/trailing text nodes) — .page is flex and whitespace becomes a ~19.5px strut --}}
+            @hasSection('content')@yield('content')@else{{ $slot ?? '' }}@endif
 
             <!-- FOOTER -->
             @include('layouts.components.footer')
