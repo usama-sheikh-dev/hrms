@@ -5,14 +5,16 @@
  * Same titles for both employment types; the seeder creates a separate
  * hrms_designations row per type (Regular id vs Deputation id).
  *
- * @return list<array{sortOrder: int, name: string, bps: int}>
+ * Optional orgType maps BPS-17+ organogram posts used by Organization tiers.
+ *
+ * @return list<array{sortOrder: int, name: string, bps: int, orgType?: string}>
  */
 return [
-    ['sortOrder' => 1, 'name' => 'Executive Director', 'bps' => 21],
-    ['sortOrder' => 2, 'name' => 'Director General', 'bps' => 20],
-    ['sortOrder' => 3, 'name' => 'Director', 'bps' => 19],
-    ['sortOrder' => 4, 'name' => 'Deputy Director', 'bps' => 18],
-    ['sortOrder' => 5, 'name' => 'Assistant Director', 'bps' => 17],
+    ['sortOrder' => 1, 'name' => 'Executive Director', 'bps' => 21, 'orgType' => 'Head'],
+    ['sortOrder' => 2, 'name' => 'Director General', 'bps' => 20, 'orgType' => 'Director General (Wing)'],
+    ['sortOrder' => 3, 'name' => 'Director', 'bps' => 19, 'orgType' => 'Director'],
+    ['sortOrder' => 4, 'name' => 'Deputy Director', 'bps' => 18, 'orgType' => 'Deputy Director'],
+    ['sortOrder' => 5, 'name' => 'Assistant Director', 'bps' => 17, 'orgType' => 'Assistant Director'],
     ['sortOrder' => 6, 'name' => 'Assistant Accounts Officer (Accounts)', 'bps' => 17],
     ['sortOrder' => 7, 'name' => 'Assistant Accounts Officer (Finance)', 'bps' => 17],
     ['sortOrder' => 8, 'name' => 'Private Secretary', 'bps' => 17],

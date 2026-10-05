@@ -637,9 +637,11 @@ final class NavttcHqHierarchy
     {
         $wingCodes = self::canonicalWingCodes();
 
+        // Organization module: tier display name = department (ED / DG / Dir / DD / AD).
+        // Stable `id` keys remain on the org_units mirror only (not on tier tables).
         $head = [
-            'id' => 'org-head', // in-memory / org_units mirror key only — not stored on hrms_org_heads
-            'name' => 'Executive Director',
+            'id' => 'org-head',
+            'name' => 'ED',
             'level' => 'head',
             'children' => [],
         ];
@@ -653,7 +655,7 @@ final class NavttcHqHierarchy
             $wingChild = [
                 'id' => $meta['id'],
                 'code' => $meta['code'],
-                'name' => self::wingDisplayName($wingName),
+                'name' => 'DG',
                 'level' => 'wing',
                 'children' => [],
             ];
@@ -663,7 +665,7 @@ final class NavttcHqHierarchy
                 $sectionChild = [
                     'id' => $meta['id'].'-'.self::slug($directorName),
                     'code' => self::orgCode('RO', $sectionPath),
-                    'name' => $directorName,
+                    'name' => 'Dir',
                     'level' => 'section',
                     'children' => [],
                 ];
@@ -673,7 +675,7 @@ final class NavttcHqHierarchy
                     $ddChild = [
                         'id' => $sectionChild['id'].'-'.self::slug($ddName),
                         'code' => self::orgCode('DD', $ddPath),
-                        'name' => $ddName,
+                        'name' => 'DD',
                         'level' => 'sub_section_1',
                         'children' => [],
                     ];
@@ -682,7 +684,7 @@ final class NavttcHqHierarchy
                         $ddChild['children'][] = [
                             'id' => $ddChild['id'].'-'.self::slug($adName),
                             'code' => self::orgCode('AD', $ddPath.'|'.$adName),
-                            'name' => $adName,
+                            'name' => 'AD',
                             'level' => 'sub_section_2',
                         ];
                     }

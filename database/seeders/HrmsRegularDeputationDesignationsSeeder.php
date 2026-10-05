@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsOrgType;
 use App\Models\HrmsPayScale;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
             return;
         }
 
-        /** @var list<array{sortOrder: int, name: string, bps: int}> $rows */
+        /** @var list<array{sortOrder: int, name: string, bps: int, orgType?: string}> $rows */
         $rows = require $path;
 
         $typeIds = HrmsEmployeeType::query()
@@ -46,13 +47,17 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
             return;
         }
 
+        $orgTypeIdsByName = Schema::hasTable('hrms_org_types')
+            ? HrmsOrgType::query()->pluck('id', 'name')->map(fn ($id): int => (int) $id)->all()
+            : [];
+
         /** @var array<string, list<int>> $designationIdsByType */
         $designationIdsByType = [
             'regular' => [],
             'deputation' => [],
         ];
 
-        DB::transaction(function () use ($rows, $typeIds, &$designationIdsByType): void {
+        DB::transaction(function () use ($rows, $typeIds, $orgTypeIdsByName, &$designationIdsByType): void {
             $typeIdList = array_values($typeIds);
 
             foreach ($rows as $row) {
@@ -63,6 +68,10 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
 
                 $payScaleGrade = 'BPS-'.(int) $row['bps'];
                 $nameKey = mb_strtolower($name);
+                $orgTypeName = trim((string) ($row['orgType'] ?? ''));
+                $orgTypeId = ($orgTypeName !== '' && isset($orgTypeIdsByName[$orgTypeName]))
+                    ? $orgTypeIdsByName[$orgTypeName]
+                    : null;
 
                 foreach (self::TYPE_CODES as $typeCode) {
                     $typeId = (int) $typeIds[$typeCode];
@@ -76,6 +85,11 @@ class HrmsRegularDeputationDesignationsSeeder extends Seeder
                         'status' => 'active',
                         'employeeTypeId' => $typeId,
                     ];
+
+                    // Org type is required for Organization-module seat designations (Regular).
+                    if ($orgTypeId && $typeCode === 'regular') {
+                        $payload['orgTypeId'] = $orgTypeId;
+                    }
 
                     if ($designation) {
                         $designation->fill($payload)->save();

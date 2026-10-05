@@ -1,7 +1,11 @@
 <?php
 
 /**
- * Official NAVTTC HQs organogram hierarchy — single source of truth.
+ * Official NAVTTC HQ organogram structure — single source of truth for tree shape.
+ *
+ * Keys are legacy post titles used for stable seed ids and NAVTTC form fallbacks.
+ * The Organization module stores designationId + departmentId on tiers; display name
+ * is the department (ED / DG / Dir / DD / AD) via {@see \App\Support\NavttcHqHierarchy::buildOrgTreeSeed()}.
  *
  * @return array<string, array{directors: array<string, array{dds: array<string, list<string>>}>}>
  */

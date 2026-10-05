@@ -20,6 +20,13 @@ use Illuminate\Support\Facades\DB;
 final class HrmsOrganogramTierSync
 {
     /**
+     * In-run seed key → tier id map (org_units mirrors are rebuilt after seeding).
+     *
+     * @var array<string, int>
+     */
+    private array $seedTierByKey = [];
+
+    /**
      * Upsert tier tree from seed data without deleting existing tier rows (safe for live DB).
      *
      * @param  array<string, mixed>  $tree
@@ -27,8 +34,10 @@ final class HrmsOrganogramTierSync
     public function upsertTree(array $tree): void
     {
         DB::transaction(function () use ($tree): void {
+            $this->seedTierByKey = [];
             $this->upsertNode($tree, null, null);
             $this->rebuildUnifiedOrgUnits();
+            $this->seedTierByKey = [];
         });
     }
 
@@ -141,27 +150,19 @@ final class HrmsOrganogramTierSync
     private function upsertNode(array $node, ?int $parentTierId, ?string $parentScope, int $sort = 0): void
     {
         $level = (string) ($node['level'] ?? '');
-
-        $payload = [
-            'name' => $node['name'],
-            'sortOrder' => $sort,
-            'isFixed' => HrmsOrganogram::isFixedLevel($level),
-            'status' => 'active',
-        ];
-
         $officeScope = $node['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
 
-        match ($level) {
+        $tierId = match ($level) {
             HrmsOrganogram::LEVEL_HEAD => $this->upsertHeadFromSeedNode($node, $sort),
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->updateOrCreate(
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => (int) HrmsOrgRegionalOffice::query()->updateOrCreate(
                 ['name' => $node['name']],
                 [
                     'sortOrder' => $sort,
                     'isFixed' => false,
                     'status' => 'active',
                 ],
-            ),
-            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->updateOrCreate(
+            )->id,
+            HrmsOrganogram::LEVEL_SUB_OFFICE => (int) HrmsOrgSubOffice::query()->updateOrCreate(
                 [
                     'regionalOfficeId' => $parentTierId,
                     'name' => $node['name'],
@@ -171,7 +172,7 @@ final class HrmsOrganogramTierSync
                     'isFixed' => false,
                     'status' => 'active',
                 ],
-            ),
+            )->id,
             HrmsOrganogram::LEVEL_WING => $this->upsertWingFromSeedNode(
                 $node,
                 $parentTierId,
@@ -196,10 +197,12 @@ final class HrmsOrganogramTierSync
                 is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
                 $sort,
             ),
-            default => null,
+            default => $this->tierIdForNode($level, (string) ($node['id'] ?? ''), (string) ($node['name'] ?? ''), $parentTierId),
         };
 
-        $tierId = $this->tierIdForNode($level, (string) ($node['id'] ?? ''), (string) ($node['name'] ?? ''), $parentTierId);
+        if ($tierId) {
+            $this->rememberSeedTier($level, (string) ($node['id'] ?? ''), (int) $tierId);
+        }
 
         foreach ($node['children'] ?? [] as $i => $child) {
             $childScope = $child['officeScope'] ?? ($level === HrmsOrganogram::LEVEL_WING ? $officeScope : $parentScope);
@@ -215,9 +218,11 @@ final class HrmsOrganogramTierSync
     public function seedTree(array $tree): void
     {
         DB::transaction(function () use ($tree): void {
+            $this->seedTierByKey = [];
             $this->clearTiers();
             $this->seedNode($tree, null, null);
             $this->rebuildUnifiedOrgUnits();
+            $this->seedTierByKey = [];
         });
     }
 
@@ -232,7 +237,9 @@ final class HrmsOrganogramTierSync
         $created = 0;
 
         DB::transaction(function () use ($tree, &$created): void {
+            $this->seedTierByKey = [];
             $this->seedNode($tree, null, null, 0, $created);
+            $this->seedTierByKey = [];
         });
 
         return $created;
@@ -382,66 +389,59 @@ final class HrmsOrganogramTierSync
     {
         $level = (string) ($node['level'] ?? '');
         $officeScope = $node['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+        $seedKey = (string) ($node['id'] ?? '');
 
-        $payload = [
-            'externalId' => $node['id'],
-            'name' => $node['name'],
-            'sortOrder' => $sort,
-            'isFixed' => HrmsOrganogram::isFixedLevel($level),
-            'status' => 'active',
-        ];
+        $existingId = $this->tierIdForNode($level, $seedKey, (string) ($node['name'] ?? ''), $parentTierId);
 
-        $existingId = $this->tierIdForNode($level, (string) ($node['id'] ?? ''), (string) ($node['name'] ?? ''), $parentTierId);
+        $tierId = match ($level) {
+            HrmsOrganogram::LEVEL_HEAD => $this->upsertHeadFromSeedNode($node, $sort),
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => $existingId ?: (int) HrmsOrgRegionalOffice::query()->create([
+                'name' => $node['name'],
+                'sortOrder' => $sort,
+                'isFixed' => false,
+                'status' => 'active',
+            ])->id,
+            HrmsOrganogram::LEVEL_SUB_OFFICE => $existingId ?: (int) HrmsOrgSubOffice::query()->create([
+                'regionalOfficeId' => $parentTierId,
+                'name' => $node['name'],
+                'sortOrder' => $sort,
+                'isFixed' => false,
+                'status' => 'active',
+            ])->id,
+            HrmsOrganogram::LEVEL_WING => $this->upsertWingFromSeedNode(
+                $node,
+                $parentTierId,
+                is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
+                $sort,
+            ),
+            HrmsOrganogram::LEVEL_SECTION => $this->upsertDirectorFromSeedNode(
+                $node,
+                $parentTierId,
+                is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
+                $sort,
+            ),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => $this->upsertDeputyDirectorFromSeedNode(
+                $node,
+                $parentTierId,
+                is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
+                $sort,
+            ),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => $this->upsertAssistantDirectorFromSeedNode(
+                $node,
+                $parentTierId,
+                is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
+                $sort,
+            ),
+            default => $existingId,
+        };
 
-        if ($existingId === null) {
-            match ($level) {
-                HrmsOrganogram::LEVEL_HEAD => $this->upsertHeadFromSeedNode($node, $sort),
-                HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->create([
-                    'name' => $node['name'],
-                    'sortOrder' => $sort,
-                    'isFixed' => false,
-                    'status' => 'active',
-                ]),
-                HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->create([
-                    'regionalOfficeId' => $parentTierId,
-                    'name' => $node['name'],
-                    'sortOrder' => $sort,
-                    'isFixed' => false,
-                    'status' => 'active',
-                ]),
-                HrmsOrganogram::LEVEL_WING => $this->upsertWingFromSeedNode(
-                    $node,
-                    $parentTierId,
-                    is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
-                    $sort,
-                ),
-                HrmsOrganogram::LEVEL_SECTION => $this->upsertDirectorFromSeedNode(
-                    $node,
-                    $parentTierId,
-                    is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
-                    $sort,
-                ),
-                HrmsOrganogram::LEVEL_SUB_SECTION_1 => $this->upsertDeputyDirectorFromSeedNode(
-                    $node,
-                    $parentTierId,
-                    is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
-                    $sort,
-                ),
-                HrmsOrganogram::LEVEL_SUB_SECTION_2 => $this->upsertAssistantDirectorFromSeedNode(
-                    $node,
-                    $parentTierId,
-                    is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
-                    $sort,
-                ),
-                default => null,
-            };
-
-            if ($createdCount !== null && $level !== '') {
-                $createdCount++;
-            }
+        if ($tierId) {
+            $this->rememberSeedTier($level, $seedKey, (int) $tierId);
         }
 
-        $tierId = $this->tierIdForNode($level, (string) ($node['id'] ?? ''), (string) ($node['name'] ?? ''), $parentTierId);
+        if ($createdCount !== null && $existingId === null && $tierId && $level !== '') {
+            $createdCount++;
+        }
 
         foreach ($node['children'] ?? [] as $i => $child) {
             $childScope = $child['officeScope'] ?? ($level === HrmsOrganogram::LEVEL_WING ? $officeScope : $parentScope);
@@ -500,6 +500,7 @@ final class HrmsOrganogramTierSync
         $departmentId = \App\Models\HrmsOrgDepartment::query()
             ->where('name', $unit->name)
             ->value('id');
+        $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_HEAD);
 
         $attributes = [
             'sortOrder' => (int) $unit->sortOrder,
@@ -509,6 +510,9 @@ final class HrmsOrganogramTierSync
 
         if ($departmentId) {
             $attributes['departmentId'] = (int) $departmentId;
+        }
+        if ($designationId) {
+            $attributes['designationId'] = $designationId;
         }
 
         if ($existingTierId) {
@@ -523,7 +527,7 @@ final class HrmsOrganogramTierSync
     /**
      * @param  array<string, mixed>  $node
      */
-    private function upsertHeadFromSeedNode(array $node, int $sort): void
+    private function upsertHeadFromSeedNode(array $node, int $sort): int
     {
         $label = trim((string) ($node['name'] ?? ''));
         $departmentId = filled($label)
@@ -535,25 +539,37 @@ final class HrmsOrganogramTierSync
             $departmentId = \App\Models\HrmsOrgDepartment::query()->where('name', 'ED')->value('id');
         }
 
+        if (! $departmentId) {
+            $departmentId = \App\Models\HrmsOrgDepartment::query()->where('name', 'ED')->value('id');
+        }
+
+        $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_HEAD);
+
         $attributes = [
             'sortOrder' => $sort,
             'isFixed' => HrmsOrganogram::isFixedLevel(HrmsOrganogram::LEVEL_HEAD),
             'status' => 'active',
             'departmentId' => $departmentId ? (int) $departmentId : null,
+            'designationId' => $designationId,
         ];
 
         if ($departmentId) {
-            HrmsOrgHead::query()->updateOrCreate(
+            $head = HrmsOrgHead::query()->updateOrCreate(
                 ['departmentId' => (int) $departmentId],
                 $attributes,
             );
 
-            return;
+            return (int) $head->id;
         }
 
-        if (! HrmsOrgHead::query()->exists()) {
-            HrmsOrgHead::query()->create($attributes);
+        $existing = HrmsOrgHead::query()->orderBy('sortOrder')->orderBy('id')->first();
+        if ($existing) {
+            $existing->update($attributes);
+
+            return (int) $existing->id;
         }
+
+        return (int) HrmsOrgHead::query()->create($attributes)->id;
     }
 
     private function upsertWingFromOrgUnit(HrmsOrgUnit $unit, ?int $parentTierId, string $scope): int
@@ -588,20 +604,22 @@ final class HrmsOrganogramTierSync
     /**
      * @param  array<string, mixed>  $node
      */
-    private function upsertWingFromSeedNode(array $node, ?int $parentTierId, string $officeScope, int $sort): void
+    private function upsertWingFromSeedNode(array $node, ?int $parentTierId, string $officeScope, int $sort): int
     {
         $label = trim((string) ($node['name'] ?? ''));
         $externalId = (string) ($node['id'] ?? '');
-        $departmentId = $this->resolveWingDepartmentIdFromLabel($label);
+        $departmentId = $this->resolveWingDepartmentIdFromLabel($label)
+            ?? \App\Models\HrmsOrgDepartment::query()->where('name', 'DG')->value('id');
         $designationId = $this->resolveWingDesignationId();
 
         $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
             'sortOrder' => $sort,
-            'isFixed' => in_array($label, HrmsOrganogram::CANONICAL_WING_NAMES, true)
+            'isFixed' => in_array($externalId, HrmsOrganogram::CANONICAL_WING_EXTERNAL_IDS, true)
+                || in_array($label, HrmsOrganogram::CANONICAL_WING_NAMES, true)
                 || HrmsOrganogram::isFixedLevel(HrmsOrganogram::LEVEL_WING),
             'status' => 'active',
             'officeScope' => $officeScope,
-            'departmentId' => $departmentId,
+            'departmentId' => $departmentId ? (int) $departmentId : null,
             'designationId' => $designationId,
             ...$this->wingParentPayload($officeScope, $parentTierId),
         ]);
@@ -613,10 +631,10 @@ final class HrmsOrganogramTierSync
         if ($existingId) {
             HrmsOrgWing::query()->whereKey($existingId)->update($attributes);
 
-            return;
+            return (int) $existingId;
         }
 
-        HrmsOrgWing::query()->create($attributes);
+        return (int) HrmsOrgWing::query()->create($attributes)->id;
     }
 
     private function resolveWingDepartmentIdFromLabel(string $label): ?int
@@ -701,7 +719,7 @@ final class HrmsOrganogramTierSync
     /**
      * @param  array<string, mixed>  $node
      */
-    private function upsertDirectorFromSeedNode(array $node, ?int $parentTierId, string $officeScope, int $sort): void
+    private function upsertDirectorFromSeedNode(array $node, ?int $parentTierId, string $officeScope, int $sort): int
     {
         $seedExternalId = (string) ($node['id'] ?? '');
         $departmentId = $this->resolveDirectorDepartmentIdFromLabel(trim((string) ($node['name'] ?? '')));
@@ -724,10 +742,10 @@ final class HrmsOrganogramTierSync
         if ($existingId) {
             HrmsOrgDirector::query()->whereKey($existingId)->update($attributes);
 
-            return;
+            return (int) $existingId;
         }
 
-        HrmsOrgDirector::query()->create($attributes);
+        return (int) HrmsOrgDirector::query()->create($attributes)->id;
     }
 
     private function resolveDirectorDepartmentIdFromLabel(string $label): ?int
@@ -789,10 +807,15 @@ final class HrmsOrganogramTierSync
     /**
      * @param  array<string, mixed>  $node
      */
-    private function upsertDeputyDirectorFromSeedNode(array $node, ?int $parentTierId, string $officeScope, int $sort): void
+    private function upsertDeputyDirectorFromSeedNode(array $node, ?int $parentTierId, string $officeScope, int $sort): int
     {
         $seedExternalId = (string) ($node['id'] ?? '');
-        $departmentId = \App\Models\HrmsOrgDepartment::query()->where('name', 'DD')->value('id');
+        $label = trim((string) ($node['name'] ?? ''));
+        $departmentId = filled($label)
+            ? \App\Models\HrmsOrgDepartment::query()->where('name', $label)->value('id')
+            : null;
+        $departmentId = $departmentId
+            ?: \App\Models\HrmsOrgDepartment::query()->where('name', 'DD')->value('id');
         $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_DEPUTY_DIRECTOR);
 
         $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
@@ -812,10 +835,10 @@ final class HrmsOrganogramTierSync
         if ($existingId) {
             HrmsOrgDeputyDirector::query()->whereKey($existingId)->update($attributes);
 
-            return;
+            return (int) $existingId;
         }
 
-        HrmsOrgDeputyDirector::query()->create($attributes);
+        return (int) HrmsOrgDeputyDirector::query()->create($attributes)->id;
     }
 
     private function upsertAssistantDirectorFromOrgUnit(HrmsOrgUnit $unit, ?int $parentTierId, string $scope): int
@@ -858,10 +881,15 @@ final class HrmsOrganogramTierSync
     /**
      * @param  array<string, mixed>  $node
      */
-    private function upsertAssistantDirectorFromSeedNode(array $node, ?int $parentTierId, string $officeScope, int $sort): void
+    private function upsertAssistantDirectorFromSeedNode(array $node, ?int $parentTierId, string $officeScope, int $sort): int
     {
         $seedExternalId = (string) ($node['id'] ?? '');
-        $departmentId = \App\Models\HrmsOrgDepartment::query()->where('name', 'AD')->value('id');
+        $label = trim((string) ($node['name'] ?? ''));
+        $departmentId = filled($label)
+            ? \App\Models\HrmsOrgDepartment::query()->where('name', $label)->value('id')
+            : null;
+        $departmentId = $departmentId
+            ?: \App\Models\HrmsOrgDepartment::query()->where('name', 'AD')->value('id');
         $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_ASSISTANT_DIRECTOR);
 
         $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
@@ -881,10 +909,10 @@ final class HrmsOrganogramTierSync
         if ($existingId) {
             HrmsOrgAssistantDirector::query()->whereKey($existingId)->update($attributes);
 
-            return;
+            return (int) $existingId;
         }
 
-        HrmsOrgAssistantDirector::query()->create($attributes);
+        return (int) HrmsOrgAssistantDirector::query()->create($attributes)->id;
     }
 
     private function resolveRegularDesignationIdForOrgType(string $orgTypeName): ?int
@@ -942,6 +970,11 @@ final class HrmsOrganogramTierSync
 
     private function tierIdForExternalId(string $level, string $externalId): ?int
     {
+        $remembered = $this->seedTierByKey[$level.'|'.$externalId] ?? null;
+        if ($remembered) {
+            return (int) $remembered;
+        }
+
         $id = match ($level) {
             HrmsOrganogram::LEVEL_HEAD => $this->resolveHeadTierId($externalId),
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => $this->parseSyntheticTierId('org-ro-', $externalId)
@@ -956,6 +989,15 @@ final class HrmsOrganogramTierSync
         };
 
         return $id !== null ? (int) $id : null;
+    }
+
+    private function rememberSeedTier(string $level, string $seedKey, int $tierId): void
+    {
+        if ($level === '' || $seedKey === '' || $tierId <= 0) {
+            return;
+        }
+
+        $this->seedTierByKey[$level.'|'.$seedKey] = $tierId;
     }
 
     private function resolveHeadTierId(string $externalId): ?int
@@ -1021,25 +1063,31 @@ final class HrmsOrganogramTierSync
 
     private function resolveWingTierId(string $externalId): ?int
     {
+        $remembered = $this->seedTierByKey[HrmsOrganogram::LEVEL_WING.'|'.$externalId] ?? null;
+        if ($remembered) {
+            return (int) $remembered;
+        }
+
         $synthetic = $this->parseSyntheticTierId('org-wing-', $externalId);
         if ($synthetic && HrmsOrgWing::query()->whereKey($synthetic)->exists()) {
             return $synthetic;
         }
 
-        $legacyName = $this->legacyWingName($externalId);
-        if ($legacyName !== null) {
-            $orgUnitId = HrmsOrgUnit::query()
-                ->where('level', HrmsOrganogram::LEVEL_WING)
-                ->where(function ($q) use ($legacyName, $externalId): void {
-                    $q->where('name', $legacyName)
-                        ->orWhere('externalId', $externalId);
-                })
-                ->value('id');
-            if ($orgUnitId) {
-                $mapped = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
-                if ($mapped) {
-                    return (int) $mapped;
+        // Stable seed / mirror keys live on org_units (tier no longer stores externalId).
+        $orgUnitId = HrmsOrgUnit::query()
+            ->where('level', HrmsOrganogram::LEVEL_WING)
+            ->where(function ($q) use ($externalId): void {
+                $q->where('externalId', $externalId);
+                $legacyName = $this->legacyWingName($externalId);
+                if ($legacyName !== null) {
+                    $q->orWhere('name', $legacyName);
                 }
+            })
+            ->value('id');
+        if ($orgUnitId) {
+            $mapped = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
+            if ($mapped) {
+                return (int) $mapped;
             }
         }
 
@@ -1093,6 +1141,11 @@ final class HrmsOrganogramTierSync
 
     private function resolveDirectorTierId(string $externalId): ?int
     {
+        $remembered = $this->seedTierByKey[HrmsOrganogram::LEVEL_SECTION.'|'.$externalId] ?? null;
+        if ($remembered) {
+            return (int) $remembered;
+        }
+
         $synthetic = $this->parseSyntheticTierId('org-dir-', $externalId);
         if ($synthetic && HrmsOrgDirector::query()->whereKey($synthetic)->exists()) {
             return $synthetic;
@@ -1131,6 +1184,11 @@ final class HrmsOrganogramTierSync
 
     private function resolveDeputyDirectorTierId(string $externalId): ?int
     {
+        $remembered = $this->seedTierByKey[HrmsOrganogram::LEVEL_SUB_SECTION_1.'|'.$externalId] ?? null;
+        if ($remembered) {
+            return (int) $remembered;
+        }
+
         $synthetic = $this->parseSyntheticTierId('org-dd-', $externalId);
         if ($synthetic && HrmsOrgDeputyDirector::query()->whereKey($synthetic)->exists()) {
             return $synthetic;
@@ -1169,6 +1227,11 @@ final class HrmsOrganogramTierSync
 
     private function resolveAssistantDirectorTierId(string $externalId): ?int
     {
+        $remembered = $this->seedTierByKey[HrmsOrganogram::LEVEL_SUB_SECTION_2.'|'.$externalId] ?? null;
+        if ($remembered) {
+            return (int) $remembered;
+        }
+
         $synthetic = $this->parseSyntheticTierId('org-ad-', $externalId);
         if ($synthetic && HrmsOrgAssistantDirector::query()->whereKey($synthetic)->exists()) {
             return $synthetic;

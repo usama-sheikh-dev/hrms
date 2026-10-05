@@ -16,11 +16,10 @@ class DatabaseSeeder extends Seeder
         $this->callSeeders([
             // --- Platform / RBAC foundation ---
             HrmsPermissionsSeeder::class, // stable permissionId 8001+
-            HrmsOrgUnitsSeeder::class,
             HrmsPortalRbacCleanupSeeder::class, // includes HrmsRolesSeeder + HrmsRolePermissionsSeeder
             HrmsPortalUsersSeeder::class, // portal logins + sys_user_roles (2× Admin + Director/AD-I/AD-II/Employee)
 
-            // --- Reference catalogs ---
+            // --- Reference catalogs (required before organogram tiers) ---
             HrmsOfficesSeeder::class,
             HrmsEmployeeTypesSeeder::class,
             HrmsPayScalesSeeder::class,
@@ -35,10 +34,14 @@ class DatabaseSeeder extends Seeder
             HrmsChargeTypesSeeder::class,
             HrmsAttendanceTypesSeeder::class,
             HrmsProjectsSeeder::class,
-            HrmsRegularDeputationDesignationsSeeder::class,
+            HrmsRegularDeputationDesignationsSeeder::class, // orgTypeId for Head/DG/Dir/DD/AD
             HrmsShortTermDesignationsSeeder::class,
             HrmsContractProjectDesignationsSeeder::class,
             HrmsResourcePersonDesignationSeeder::class,
+
+            // --- Organogram tiers (designationId + departmentId; display = department) ---
+            HrmsOrgUnitsSeeder::class,
+
             HrmsLeaveTypesSeeder::class,
             HrmsSanctionedStrengthCatalogSeeder::class,
             HrmsSanctionedStrengthSeeder::class,
