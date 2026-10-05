@@ -67,9 +67,48 @@
                 :autoDismiss="true"
             />
 
-            <div class="grid grid-cols-12 gap-6 -mt-0">
+            @if(! empty($organizationTabs) && ! empty($organizationTabLevels))
+                {{-- Compact tab nav (Visit Details pattern in registration_sys) --}}
+                <div class="grid grid-cols-12 gap-2 mb-1">
+                    <div class="col-span-12">
+                        <div class="box mb-3">
+                            <div class="box-body py-2">
+                                <nav
+                                    aria-label="{{ __('Organization levels') }}"
+                                    class="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-6 rtl:space-x-reverse"
+                                    role="tablist"
+                                    id="hrms-organization-tabs"
+                                >
+                                    @foreach($organizationTabLevels as $orgTab)
+                                        @php
+                                            $isActiveTab = ($activeOrganizationTabSlug ?? null) === ($orgTab['slug'] ?? null)
+                                                || ($orgLevel ?? null) === ($orgTab['level'] ?? null);
+                                        @endphp
+                                        <button
+                                            type="button"
+                                            wire:click="setActiveOrgLevel(@js($orgTab['slug']))"
+                                            wire:loading.attr="disabled"
+                                            wire:target="setActiveOrgLevel"
+                                            class="py-2 px-1 inline-flex items-center gap-1 text-sm whitespace-nowrap border-b-[3px] transition-colors {{ $isActiveTab ? 'border-primary text-primary font-semibold' : 'border-transparent text-defaulttextcolor dark:text-[#8c9097] dark:text-white/50 hover:text-primary' }}"
+                                            role="tab"
+                                            aria-selected="{{ $isActiveTab ? 'true' : 'false' }}"
+                                        >
+                                            @if(filled($orgTab['icon'] ?? null))
+                                                <i class="{{ $orgTab['icon'] }} me-1" aria-hidden="true"></i>
+                                            @endif
+                                            {{ $orgTab['label'] }}
+                                        </button>
+                                    @endforeach
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            <div class="grid grid-cols-12 gap-x-6 {{ ! empty($organizationTabs) ? 'mt-0 -mt-2' : 'gap-6 -mt-0' }}">
                 <div class="col-span-12">
-                    <div class="box">
+                    <div class="box {{ ! empty($organizationTabs) ? 'relative' : '' }}">
                         <div class="box-header flex items-center justify-between flex-wrap gap-3">
                             <h5 class="box-title mb-0 shrink-0">{{ $boxTitle }}</h5>
                             <div class="flex items-center gap-3 flex-wrap flex-1 min-w-0 justify-end">
@@ -454,6 +493,26 @@
                                 recordsPerPageModel="tableRecordsPerPage"
                             />
                         </div>
+
+                        @if(! empty($organizationTabs))
+                            {{-- Tab switch: covers box-header + table + pagination (Visit Details pattern) --}}
+                            <div
+                                wire:loading.flex
+                                wire:target="setActiveOrgLevel"
+                                class="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md z-[1105] pointer-events-auto rounded-sm"
+                                aria-live="polite"
+                                aria-busy="true"
+                            >
+                                <div class="flex flex-col items-center gap-2 rounded-md bg-white dark:bg-bodybg px-5 py-3 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
+                                    <span
+                                        class="inline-block size-10 shrink-0 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin motion-reduce:animate-none motion-reduce:border-t-primary/40"
+                                        role="status"
+                                        aria-label="{{ __('Loading organization list') }}"
+                                    ></span>
+                                    <span class="text-sm font-semibold">{{ __('Loading list…') }}</span>
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>

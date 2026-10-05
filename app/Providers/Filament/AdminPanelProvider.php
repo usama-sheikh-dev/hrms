@@ -30,6 +30,7 @@ use App\Filament\Pages\MyHrmsKnowledgeHub;
 use App\Filament\Resources\ChangePassword\Pages\ChangePassword;
 use App\Filament\Resources\Dashboard\Pages\Dashboard;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
+use App\Filament\Resources\HrmsOrgUnits\HrmsOrganizationResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgHeadResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgRegionalOfficeResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgDirectorResource;
@@ -93,6 +94,7 @@ class AdminPanelProvider extends PanelProvider
             ->maxContentWidth(Width::Full)
             ->homeUrl('/admin/dashboard')
             ->resources([
+                HrmsOrganizationResource::class,
                 HrmsOrgHeadResource::class,
                 HrmsOrgRegionalOfficeResource::class,
                 HrmsOrgSubOfficeResource::class,

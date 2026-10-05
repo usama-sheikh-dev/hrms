@@ -101,26 +101,14 @@
 
                     @if($showOrgNav)
                         @php
-                            $orgMenuOpen = \App\Support\HrmsOrganogram::sidebarOrganizationMenuIsOpen();
+                            $orgNavActive = \App\Support\HrmsOrganogram::sidebarOrganizationIsActive();
+                            $orgNavUrl = \App\Support\HrmsOrganogram::organizationIndexUrl();
                         @endphp
-                        <li class="slide has-sub {{ $orgMenuOpen ? 'open active' : '' }}">
-                            <a href="javascript:void(0);" class="side-menu__item {{ $orgMenuOpen ? 'active' : '' }}" aria-expanded="{{ $orgMenuOpen ? 'true' : 'false' }}">
+                        <li class="slide {{ $orgNavActive ? 'active' : '' }}">
+                            <a href="{{ $orgNavUrl }}" class="side-menu__item {{ $orgNavActive ? 'active' : '' }}">
                                 <x-hrms.sidebar-icon name="organization" />
                                 <span class="side-menu__label">{{ __('Organization') }}</span>
-                                <i class="fe fe-chevron-right side-menu__angle" aria-hidden="true"></i>
                             </a>
-                            <ul class="slide-menu child1" @if($orgMenuOpen) style="display: block;" @endif>
-                                @foreach(\App\Support\HrmsOrganogram::sidebarLevels() as $orgLevel)
-                                    @php
-                                        $orgActive = \App\Support\HrmsOrganogram::routeIsActiveLevel($orgLevel);
-                                        $orgUrl = \App\Support\HrmsOrganogram::sidebarUrlForLevel($orgLevel);
-                                        $orgLabel = __(\App\Support\HrmsOrganogram::LEVEL_LABELS[$orgLevel] ?? $orgLevel);
-                                    @endphp
-                                    <li class="slide {{ $orgActive ? 'active' : '' }}">
-                                        <a href="{{ $orgUrl }}" class="side-menu__item {{ $orgActive ? 'active' : '' }}" aria-label="{{ $orgLabel }}">{{ $orgLabel }}</a>
-                                    </li>
-                                @endforeach
-                            </ul>
                         </li>
                     @endif
 

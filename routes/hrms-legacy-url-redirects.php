@@ -124,7 +124,7 @@ Route::get('/admin/hrms-org-units/{path}', $redirectLegacyOrganogramPath)->where
 
 
 
-Route::permanentRedirect('/admin/org-units', '/admin/'.HrmsOrganogram::urlSlugForLevel(HrmsOrganogram::LEVEL_WING));
+Route::permanentRedirect('/admin/org-units', '/admin/organization?tab=wings');
 
 
 

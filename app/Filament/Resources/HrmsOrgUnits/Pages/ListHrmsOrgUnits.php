@@ -61,7 +61,22 @@ class ListHrmsOrgUnits extends ListRecords
         $resourceClass = static::getResource();
         $this->orgLevel = $resourceClass::organogramLevel();
 
-        if (HrmsOrganogram::isNestedLevel($this->orgLevel)) {
+        // Legacy per-level list URLs → single Organization hub with tabs.
+        if (! $this->usesOrganizationTabs()
+            && in_array($this->orgLevel, HrmsOrganogram::sidebarLevels(), true)
+            && class_exists(\App\Filament\Resources\HrmsOrgUnits\HrmsOrganizationResource::class)
+        ) {
+            $this->redirect(
+                \App\Filament\Resources\HrmsOrgUnits\HrmsOrganizationResource::getUrl('index', [
+                    'tab' => HrmsOrganogram::urlSlugForLevel($this->orgLevel),
+                ]),
+                navigate: true,
+            );
+
+            return;
+        }
+
+        if (HrmsOrganogram::isNestedLevel($this->orgLevel) && ! $this->usesOrganizationTabs()) {
             HrmsOrganogram::assertNestedParentScope($this->orgLevel);
         }
 
@@ -71,7 +86,10 @@ class ListHrmsOrgUnits extends ListRecords
         $this->tableSort = null;
         $this->tableFilters = null;
         $this->tableGrouping = null;
-        $this->activeTab = null;
+        // Do not clear activeTab on the Organization hub — Filament binds it to ?tab=.
+        if (! $this->usesOrganizationTabs()) {
+            $this->activeTab = null;
+        }
         $this->isTableReordering = false;
 
         if (session()->has('alertType') && session()->has('alertMessage')) {
@@ -92,8 +110,69 @@ class ListHrmsOrgUnits extends ListRecords
         }
     }
 
+    protected function usesOrganizationTabs(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Map a Visit-style tab slug (head, wings, directors, …) onto orgLevel.
+     */
+    protected function applyTabToOrgLevel(mixed $tab): void
+    {
+        $slug = is_string($tab) ? trim($tab) : '';
+        if ($slug === '') {
+            $this->orgLevel = HrmsOrganogram::LEVEL_HEAD;
+
+            return;
+        }
+
+        $level = HrmsOrganogram::levelFromUrlSlug($slug);
+        if ($level === null || ! in_array($level, HrmsOrganogram::sidebarLevels(), true)) {
+            $this->orgLevel = HrmsOrganogram::LEVEL_HEAD;
+
+            return;
+        }
+
+        $this->orgLevel = $level;
+    }
+
+    /**
+     * Switch Organization hub tab (Visit Details setActiveStep pattern).
+     */
+    public function setActiveOrgLevel(string $tabSlug): void
+    {
+        if (! $this->usesOrganizationTabs()) {
+            return;
+        }
+
+        $level = HrmsOrganogram::levelFromUrlSlug($tabSlug);
+        if ($level === null || ! in_array($level, HrmsOrganogram::sidebarLevels(), true)) {
+            return;
+        }
+
+        if ($this->orgLevel === $level) {
+            return;
+        }
+
+        $this->orgLevel = $level;
+        $this->activeTab = HrmsOrganogram::urlSlugForLevel($level);
+
+        $this->listSearch = '';
+        $this->statusFilter = 'all';
+        $this->officeScopeFilter = 'all';
+        $this->sortColumn = 'id';
+        $this->sortDirection = 'desc';
+        $this->page = 1;
+        $this->dispatchFiltersReset();
+    }
+
     public function getTitle(): string|Htmlable
     {
+        if ($this->usesOrganizationTabs()) {
+            return __('Organization');
+        }
+
         return HrmsOrganogram::LEVEL_LABELS[$this->orgLevel] ?? 'Organogram';
     }
 
@@ -507,15 +586,35 @@ class ListHrmsOrgUnits extends ListRecords
         $usesOfficeScope = HrmsOrganogram::usesOfficeScope($this->orgLevel);
         $showDesignationDepartmentListing = $this->usesDesignationDepartmentListing();
 
+        $organizationTabs = $this->usesOrganizationTabs();
+        $organizationTabLevels = [];
+        if ($organizationTabs) {
+            $tabIcons = [
+                HrmsOrganogram::LEVEL_HEAD => 'ri-user-star-line',
+                HrmsOrganogram::LEVEL_WING => 'ri-building-4-line',
+                HrmsOrganogram::LEVEL_SECTION => 'ri-user-settings-line',
+                HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'ri-user-shared-2-line',
+                HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'ri-user-add-line',
+            ];
+            foreach (HrmsOrganogram::sidebarLevels() as $level) {
+                $organizationTabLevels[] = [
+                    'level' => $level,
+                    'slug' => HrmsOrganogram::urlSlugForLevel($level),
+                    'label' => HrmsOrganogram::LEVEL_LABELS[$level] ?? $level,
+                    'icon' => $tabIcons[$level] ?? 'ri-organization-chart',
+                ];
+            }
+        }
+
         return [
             'orgLevel' => $this->orgLevel,
-            'breadcrumbLabel' => $levelLabel,
+            'breadcrumbLabel' => $organizationTabs ? __('Organization') : $levelLabel,
             'boxTitle' => HrmsOrganogram::listBoxTitle($levelLabel),
             'createLabel' => 'Create '.HrmsOrganogram::createButtonLabel($this->orgLevel),
             'createUrl' => $canCreate
                 ? HrmsOrganogram::resourceClassForLevel($this->orgLevel)::getUrl(
                     'create',
-                    HrmsOrganogram::routeParametersFromRequest()
+                    $organizationTabs ? [] : HrmsOrganogram::routeParametersFromRequest()
                 )
                 : null,
             'parentColumnLabel' => $this->parentColumnLabelForLevel($parentLevel),
@@ -525,6 +624,9 @@ class ListHrmsOrgUnits extends ListRecords
                 ->prepend(['id' => 'all', 'name' => __('All Office Types')])
                 ->all(),
             'tableColspan' => $this->tableColumnCount(),
+            'organizationTabs' => $organizationTabs,
+            'organizationTabLevels' => $organizationTabLevels,
+            'activeOrganizationTabSlug' => HrmsOrganogram::urlSlugForLevel($this->orgLevel),
             'headSeatsAtCapacity' => (
                 ($this->orgLevel === HrmsOrganogram::LEVEL_HEAD && ! HrmsHeadSeatCapacity::hasAnyCreatableSeat())
                 || ($this->orgLevel === HrmsOrganogram::LEVEL_WING && ! HrmsWingSeatCapacity::hasAnyCreatableSeat())

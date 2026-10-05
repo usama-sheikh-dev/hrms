@@ -304,9 +304,32 @@ final class HrmsOrganogram
 
     public static function listUrlForLevel(string $level, array $parents = []): string
     {
+        // HQ Organization hub tabs (Head / Wings / Directors / DD / AD).
+        if (in_array($level, self::sidebarLevels(), true)) {
+            return self::organizationIndexUrl($level);
+        }
+
         $params = self::routeParametersForLevel($level, $parents);
 
         return self::resourceClassForLevel($level)::getUrl('index', $params);
+    }
+
+    /** Single Organization hub index — always includes ?tab={slug}. */
+    public static function organizationIndexUrl(?string $levelOrTabSlug = null): string
+    {
+        $level = self::LEVEL_HEAD;
+        if (filled($levelOrTabSlug)) {
+            $resolved = self::levelFromUrlSlug($levelOrTabSlug) ?? (
+                in_array($levelOrTabSlug, self::sidebarLevels(), true) ? $levelOrTabSlug : null
+            );
+            if ($resolved !== null && in_array($resolved, self::sidebarLevels(), true)) {
+                $level = $resolved;
+            }
+        }
+
+        return \App\Filament\Resources\HrmsOrgUnits\HrmsOrganizationResource::getUrl('index', [
+            'tab' => self::urlSlugForLevel($level),
+        ]);
     }
 
     /** Sidebar entry for organogram levels. */
@@ -317,15 +340,34 @@ final class HrmsOrganogram
 
     public static function routeIsActiveLevel(string $level): bool
     {
+        if (request()->routeIs('filament.admin.resources.organization.*')) {
+            $tab = request()->query('tab');
+            $activeLevel = filled($tab)
+                ? self::levelFromUrlSlug((string) $tab)
+                : self::LEVEL_HEAD;
+
+            return $activeLevel === $level;
+        }
+
         return self::levelFromRequestRoute() === $level;
     }
 
-    /** Whether any organogram sidebar child route is active (expand Organization menu). */
-    public static function sidebarOrganizationMenuIsOpen(): bool
+    /** Whether the Organization sidebar item should appear active. */
+    public static function sidebarOrganizationIsActive(): bool
     {
+        if (request()->routeIs('filament.admin.resources.organization.*')) {
+            return true;
+        }
+
         $active = self::levelFromRequestRoute();
 
         return $active !== null && in_array($active, self::sidebarLevels(), true);
+    }
+
+    /** @deprecated Use {@see sidebarOrganizationIsActive()} — submenu collapsed into tabs. */
+    public static function sidebarOrganizationMenuIsOpen(): bool
+    {
+        return self::sidebarOrganizationIsActive();
     }
 
     public static function assertRecordMatchesNestedRoute(HrmsOrgUnit $unit): void
