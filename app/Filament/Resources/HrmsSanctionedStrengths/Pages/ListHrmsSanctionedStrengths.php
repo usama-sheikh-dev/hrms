@@ -227,7 +227,7 @@ class ListHrmsSanctionedStrengths extends ListRecords
      */
     public function postOptions(): array
     {
-        $options = [['id' => '', 'name' => __('All posts')]];
+        $options = [['id' => '', 'name' => __('All Designations')]];
         $typeId = $this->lockedEmployeeTypeId();
         $names = [];
 

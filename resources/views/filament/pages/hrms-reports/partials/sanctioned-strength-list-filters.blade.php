@@ -111,8 +111,8 @@
                     valueField="id"
                     displayField="name"
                     wireModel="postFilter"
-                    placeholder="All Posts"
-                    searchPlaceholder="Search posts..."
+                    placeholder="All Designations"
+                    searchPlaceholder="Search designations..."
                     :reactive="true"
                     colSpan=""
                 />
