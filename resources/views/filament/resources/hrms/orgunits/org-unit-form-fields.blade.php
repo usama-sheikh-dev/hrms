@@ -199,6 +199,49 @@
         </div>
     @endif
 
+    @if($level === HrmsOrganogram::LEVEL_WING)
+        @php
+            $wingDesignationOptions = method_exists($this, 'wingDesignationSelectOptions')
+                ? $this->wingDesignationSelectOptions()
+                : [];
+            $wingDepartmentOptions = method_exists($this, 'wingDepartmentSelectOptions')
+                ? $this->wingDepartmentSelectOptions()
+                : [];
+        @endphp
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-wing-designation">
+            <x-hrms.form-select-field
+                wireModel="data.designationId"
+                :label="__('Designation')"
+                :required="true"
+                errorKey="data.designationId"
+                :options="$wingDesignationOptions"
+                :reactive="true"
+                placeholder="{{ __('Select designation') }}"
+                :initialValue="$this->data['designationId'] ?? null"
+                colSpan=""
+            />
+            @if ($wingDesignationOptions === [])
+                <p class="mt-1 text-xs text-danger flex items-center gap-1 mb-0" role="alert">
+                    <i class="ri-error-warning-line text-base shrink-0" aria-hidden="true"></i>
+                    {{ __('No seats available. Increase Sanctioned Strength for a Director General (Wing) designation first.') }}
+                </p>
+            @endif
+        </div>
+        <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12" wire:key="org-unit-wing-department">
+            <x-hrms.form-select-field
+                wireModel="data.departmentId"
+                :label="__('Department')"
+                :required="true"
+                errorKey="data.departmentId"
+                :options="$wingDepartmentOptions"
+                :reactive="true"
+                placeholder="{{ __('Select department') }}"
+                :initialValue="$this->data['departmentId'] ?? null"
+                colSpan=""
+            />
+        </div>
+    @endif
+
     @if($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE)
         <div class="xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
             <label class="ti-form-label mb-1">{{ __('Head') }}</label>
@@ -527,7 +570,7 @@
         </div>
     @endif
 
-    @unless($level === HrmsOrganogram::LEVEL_HEAD)
+    @unless(in_array($level, [HrmsOrganogram::LEVEL_HEAD, HrmsOrganogram::LEVEL_WING], true))
         <x-reusable-text-field
             wireModel="data.name"
             label="{{ HrmsOrganogram::LEVEL_SINGULAR_LABELS[$level] ?? 'Unit' }} name"

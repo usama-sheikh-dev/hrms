@@ -103,7 +103,8 @@ trait NormalizesAttendancePayload
 
         $employee = HrmsEmployee::query()
             ->with([
-                'orgWing:id,name',
+                'orgWing:id,departmentId',
+                'orgWing.department:id,name',
                 'orgSection:id,name',
                 'orgRegionalOffice:id,name',
                 'orgSubOffice:id,name',

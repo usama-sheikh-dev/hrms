@@ -23,7 +23,7 @@ class HrmsEmployeesTable
             ->columnManager(false)
             ->modifyQueryUsing(fn ($query) => $query
                 ->with([
-                    'orgWing',
+                    'orgWing.department:id,name',
                     'position',
                     'designation',
                     'employeeType',
@@ -80,7 +80,10 @@ class HrmsEmployeesTable
                         });
                     }),
                 TextColumn::make('orgWing.name')
-                    ->label('Wing'),
+                    ->label('Wing')
+                    ->getStateUsing(fn (HrmsEmployee $record): string => (string) (
+                        $record->orgWing?->name ?: '—'
+                    )),
                 TextColumn::make('position.name')
                     ->label('Designation')
                     ->getStateUsing(fn (HrmsEmployee $record): string => $record->position?->name
@@ -112,8 +115,8 @@ class HrmsEmployeesTable
             ])
             ->filters([
                 SelectFilter::make('orgWingId')
-                    ->relationship('orgWing', 'name')
-                    ->label('Wing'),
+                    ->label('Wing')
+                    ->options(fn (): array => \App\Models\HrmsOrgWing::selectOptions()),
             ])
             ->recordActions([
                 EditAction::make(),

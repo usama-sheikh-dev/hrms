@@ -311,7 +311,8 @@ final class HrmsAttendanceService
             $wing = trim((string) ($attributes['wing'] ?? ''));
             if ($employee && ($employeeTitle === '' || $wing === '')) {
                 $employee->loadMissing([
-                    'orgWing:id,name',
+                    'orgWing:id,departmentId',
+                    'orgWing.department:id,name',
                     'orgSection:id,name',
                     'orgRegionalOffice:id,name',
                     'orgSubOffice:id,name',

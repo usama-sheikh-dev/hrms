@@ -180,7 +180,13 @@ class ListHrmsEmployees extends ListRecords
 
         if ($this->sortColumn === 'wing') {
             $query->leftJoin('hrms_org_wings as emp_list_wing', 'emp_list_wing.id', '=', 'hrms_employees.orgWingId')
-                ->orderBy('emp_list_wing.name', $dir)
+                ->leftJoin(
+                    'hrms_org_departements as emp_list_wing_dept',
+                    'emp_list_wing_dept.id',
+                    '=',
+                    'emp_list_wing.departmentId',
+                )
+                ->orderBy('emp_list_wing_dept.name', $dir)
                 ->select('hrms_employees.*');
         } elseif ($this->sortColumn === 'designation') {
             $query->leftJoin('hrms_designations as emp_list_desig', 'emp_list_desig.id', '=', 'hrms_employees.designationId')

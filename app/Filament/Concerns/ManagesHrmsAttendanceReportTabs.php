@@ -185,7 +185,8 @@ trait ManagesHrmsAttendanceReportTabs
             ->employeeSummaryQuery($dateFrom, $dateTo)
             ->with([
                 'designation:id,name',
-                'orgWing:id,name',
+                'orgWing:id,departmentId',
+                'orgWing.department:id,name',
             ]);
 
         $this->applyEmployeeSummaryFilters($query, (string) ($dateFrom ?? ''), (string) ($dateTo ?? ''));
@@ -242,7 +243,8 @@ trait ManagesHrmsAttendanceReportTabs
             'attendanceType:id,name,code',
             'employee:id,fullName,employeeCode,designationId,orgWingId,orgSectionId,orgRegionalOfficeId,orgSubOfficeId,orgHeadId',
             'employee.designation:id,name',
-            'employee.orgWing:id,name',
+            'employee.orgWing:id,departmentId',
+            'employee.orgWing.department:id,name',
             'employee.orgSection:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',
@@ -265,7 +267,8 @@ trait ManagesHrmsAttendanceReportTabs
             'attendanceType:id,name,code',
             'employee:id,fullName,employeeCode,designationId,orgWingId,orgSectionId,orgRegionalOfficeId,orgSubOfficeId,orgHeadId',
             'employee.designation:id,name',
-            'employee.orgWing:id,name',
+            'employee.orgWing:id,departmentId',
+            'employee.orgWing.department:id,name',
             'employee.orgSection:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',

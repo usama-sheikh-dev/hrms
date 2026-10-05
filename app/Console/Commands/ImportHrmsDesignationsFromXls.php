@@ -10,7 +10,9 @@ use App\Models\HrmsOrgWing;
 use App\Models\HrmsPayScale;
 use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsOrganogramTierBridge;
 use App\Support\HrmsPayScaleGrades;
+use App\Support\NavttcHqHierarchy;
 use Illuminate\Console\Command;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
@@ -267,23 +269,38 @@ class ImportHrmsDesignationsFromXls extends Command
      */
     private function resolveWingsByCode(): array
     {
-        $map = [
-            'PD' => ['Director General (P&D)'],
-            'AF' => ['Admin & Finance', 'Director General (A&F)'],
-            'AC' => ['Accreditation & Certification', 'Director General (A&C)'],
-            'SC' => ['Director General (S&C)'],
+        $externalByKey = [
+            'PD' => 'org-wing-pd',
+            'AF' => 'org-wing-af',
+            'AC' => 'org-wing-ac',
+            'SC' => 'org-wing-sc',
         ];
 
         $out = [];
-        foreach ($map as $key => $names) {
-            $wingId = HrmsOrgWing::query()
-                ->whereIn('name', $names)
-                ->orderBy('sortOrder')
-                ->orderBy('id')
+        foreach ($externalByKey as $key => $externalId) {
+            $orgUnitId = HrmsOrgUnit::query()
+                ->where('level', HrmsOrganogram::LEVEL_WING)
+                ->where('externalId', $externalId)
                 ->value('id');
+            $tierId = $orgUnitId
+                ? HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId)
+                : null;
 
-            if ($wingId) {
-                $out[$key] = (int) $wingId;
+            if (! $tierId) {
+                $legacyKey = match ($key) {
+                    'PD' => 'Director General (P&D)',
+                    'AF' => 'Director General (A&F)',
+                    'AC' => 'Director General (A&C)',
+                    'SC' => 'Director General (S&C)',
+                    default => null,
+                };
+                $tierId = $legacyKey
+                    ? NavttcHqHierarchy::resolveWingModel($legacyKey)?->id
+                    : null;
+            }
+
+            if ($tierId) {
+                $out[$key] = (int) $tierId;
             }
         }
 

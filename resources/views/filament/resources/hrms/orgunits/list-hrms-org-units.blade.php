@@ -151,6 +151,20 @@
                                                         @endif
                                                     </div>
                                                 </th>
+                                                @if (! empty($showOfficeTypeColumn))
+                                                    <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('officeType')">
+                                                        <div class="flex items-center gap-2">
+                                                            <span>{{ __('Office type') }}</span>
+                                                            @if ($this->getSortDirection('officeType') === 'asc')
+                                                                <i class="ri-arrow-up-s-line text-primary"></i>
+                                                            @elseif ($this->getSortDirection('officeType') === 'desc')
+                                                                <i class="ri-arrow-down-s-line text-primary"></i>
+                                                            @else
+                                                                <i class="ri-arrow-up-down-line text-gray-400"></i>
+                                                            @endif
+                                                        </div>
+                                                    </th>
+                                                @endif
                                             @else
                                                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('name')">
                                                     <div class="flex items-center gap-2">
@@ -259,7 +273,7 @@
                                                         @endif
                                                     </td>
                                                 @endif
-                                                @if (empty($showHeadListingColumns) && ! empty($showOfficeTypeColumn))
+                                                @if (! empty($showOfficeTypeColumn) && (empty($showHeadListingColumns) || $orgLevel === \App\Support\HrmsOrganogram::LEVEL_WING))
                                                     <td>
                                                         <span class="{{ \App\Support\HrmsOfficeScope::badgeClasses($unit->officeScope) }}">
                                                             {{ \App\Support\HrmsOfficeScope::label($unit->officeScope) }}

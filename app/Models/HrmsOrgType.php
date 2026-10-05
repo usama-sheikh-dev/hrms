@@ -16,6 +16,8 @@ class HrmsOrgType extends Model
 
     public const NAME_HEAD = 'Head';
 
+    public const NAME_DIRECTOR_GENERAL_WING = 'Director General (Wing)';
+
     const CREATED_AT = 'createdAt';
 
     const UPDATED_AT = 'updatedAt';

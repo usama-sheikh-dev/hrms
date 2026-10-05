@@ -42,11 +42,17 @@ trait InteractsWithHrmsOrgHeadDesignation
 
     public function updatedDataDepartmentId(mixed $value): void
     {
-        if (! $this->isHeadOrganogramLevel()) {
+        if ($this->isHeadOrganogramLevel()) {
+            $this->applyHeadDepartmentNameFromForm();
+
             return;
         }
 
-        $this->applyHeadDepartmentNameFromForm();
+        if (method_exists($this, 'isWingOrganogramLevel')
+            && method_exists($this, 'applyWingDepartmentNameFromForm')
+            && $this->isWingOrganogramLevel()) {
+            $this->applyWingDepartmentNameFromForm();
+        }
     }
 
     protected function isHeadOrganogramLevel(): bool

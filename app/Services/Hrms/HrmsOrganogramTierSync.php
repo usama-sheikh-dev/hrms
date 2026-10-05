@@ -172,15 +172,11 @@ final class HrmsOrganogramTierSync
                     'status' => 'active',
                 ],
             ),
-            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->updateOrCreate(
-                $this->wingIdentityKeys($officeScope, $parentTierId, (string) $node['name']),
-                HrmsOfficeScope::syncOfficeIdOnPayload([
-                    'sortOrder' => $sort,
-                    'isFixed' => HrmsOrganogram::isFixedLevel($level),
-                    'status' => 'active',
-                    'officeScope' => $officeScope,
-                    ...$this->wingParentPayload($officeScope, $parentTierId),
-                ]),
+            HrmsOrganogram::LEVEL_WING => $this->upsertWingFromSeedNode(
+                $node,
+                $parentTierId,
+                is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
+                $sort,
             ),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->updateOrCreate(
                 ['externalId' => $node['id']],
@@ -306,10 +302,11 @@ final class HrmsOrganogramTierSync
 
     private function syncWingBranch(HrmsOrgWing $wing, int $parentOrgId): void
     {
+        $wing->loadMissing('department:id,name');
         $wingOrgId = $this->createUnifiedUnit(
             HrmsOrganogram::LEVEL_WING,
             $this->wingMirrorExternalId($wing),
-            $wing->name,
+            (string) ($wing->name ?? 'Wing'),
             $parentOrgId,
             $wing->officeScope,
             $wing->sortOrder,
@@ -406,14 +403,12 @@ final class HrmsOrganogramTierSync
                     'isFixed' => false,
                     'status' => 'active',
                 ]),
-                HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
-                    'name' => $node['name'],
-                    'sortOrder' => $sort,
-                    'isFixed' => HrmsOrganogram::isFixedLevel($level),
-                    'status' => 'active',
-                    ...$this->wingParentPayload($officeScope, $parentTierId),
-                    'officeScope' => $officeScope,
-                ])),
+                HrmsOrganogram::LEVEL_WING => $this->upsertWingFromSeedNode(
+                    $node,
+                    $parentTierId,
+                    is_string($officeScope) ? $officeScope : HrmsOfficeScope::HEAD_OFFICE,
+                    $sort,
+                ),
                 HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->create(HrmsOfficeScope::syncOfficeIdOnPayload([
                     ...$payload,
                     'wingId' => $parentTierId,
@@ -565,8 +560,11 @@ final class HrmsOrganogramTierSync
     {
         $existingTierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
         $parents = $this->wingParentPayload($scope, $parentTierId);
+        $departmentId = \App\Models\HrmsOrgDepartment::query()
+            ->where('name', $unit->name)
+            ->value('id');
+
         $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
-            'name' => $unit->name,
             'sortOrder' => (int) $unit->sortOrder,
             'isFixed' => (bool) $unit->isFixed,
             'status' => $unit->status,
@@ -574,28 +572,89 @@ final class HrmsOrganogramTierSync
             ...$parents,
         ]);
 
+        if ($departmentId) {
+            $attributes['departmentId'] = (int) $departmentId;
+        }
+
         if ($existingTierId) {
             HrmsOrgWing::query()->whereKey($existingTierId)->update($attributes);
 
             return (int) $existingTierId;
         }
 
-        return (int) HrmsOrgWing::query()->updateOrCreate(
-            $this->wingIdentityKeys($scope, $parentTierId, (string) $unit->name),
-            $attributes,
-        )->id;
+        return (int) HrmsOrgWing::query()->create($attributes)->id;
     }
 
     /**
-     * @return array{name: string, officeId: ?int, headId: ?int, regionalOfficeId: ?int, subOfficeId: ?int}
+     * @param  array<string, mixed>  $node
      */
-    private function wingIdentityKeys(string $officeScope, ?int $parentTierId, string $name): array
+    private function upsertWingFromSeedNode(array $node, ?int $parentTierId, string $officeScope, int $sort): void
     {
-        return [
-            'name' => $name,
-            'officeId' => HrmsOfficeScope::officeIdForScope($officeScope),
+        $label = trim((string) ($node['name'] ?? ''));
+        $externalId = (string) ($node['id'] ?? '');
+        $departmentId = $this->resolveWingDepartmentIdFromLabel($label);
+        $designationId = $this->resolveWingDesignationId();
+
+        $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
+            'sortOrder' => $sort,
+            'isFixed' => in_array($label, HrmsOrganogram::CANONICAL_WING_NAMES, true)
+                || HrmsOrganogram::isFixedLevel(HrmsOrganogram::LEVEL_WING),
+            'status' => 'active',
+            'officeScope' => $officeScope,
+            'departmentId' => $departmentId,
+            'designationId' => $designationId,
             ...$this->wingParentPayload($officeScope, $parentTierId),
-        ];
+        ]);
+
+        $existingId = $externalId !== ''
+            ? $this->resolveWingTierId($externalId)
+            : null;
+
+        if ($existingId) {
+            HrmsOrgWing::query()->whereKey($existingId)->update($attributes);
+
+            return;
+        }
+
+        HrmsOrgWing::query()->create($attributes);
+    }
+
+    private function resolveWingDepartmentIdFromLabel(string $label): ?int
+    {
+        if ($label === '') {
+            return null;
+        }
+
+        $exact = \App\Models\HrmsOrgDepartment::query()->where('name', $label)->value('id');
+        if ($exact) {
+            return (int) $exact;
+        }
+
+        // Seed / legacy wing titles map to DG department.
+        $dgId = \App\Models\HrmsOrgDepartment::query()->where('name', 'DG')->value('id');
+
+        return $dgId ? (int) $dgId : null;
+    }
+
+    private function resolveWingDesignationId(): ?int
+    {
+        $orgTypeId = \App\Models\HrmsOrgType::query()
+            ->where('name', \App\Models\HrmsOrgType::NAME_DIRECTOR_GENERAL_WING)
+            ->value('id');
+        $regularTypeId = \App\Support\HrmsEmployeeTypeCatalog::regularTypeId();
+
+        if (! $orgTypeId || ! $regularTypeId) {
+            return null;
+        }
+
+        $id = \App\Models\HrmsDesignation::query()
+            ->active()
+            ->where('orgTypeId', $orgTypeId)
+            ->where('employeeTypeId', $regularTypeId)
+            ->orderBy('id')
+            ->value('id');
+
+        return $id ? (int) $id : null;
     }
 
     /**
@@ -684,25 +743,6 @@ final class HrmsOrganogramTierSync
         }
 
         if ($level === HrmsOrganogram::LEVEL_WING) {
-            if ($name !== '') {
-                $byName = HrmsOrgWing::query()
-                    ->where('name', $name)
-                    ->when(
-                        $parentTierId,
-                        function ($q) use ($parentTierId): void {
-                            $q->where(function ($inner) use ($parentTierId): void {
-                                $inner->where('headId', $parentTierId)
-                                    ->orWhere('regionalOfficeId', $parentTierId)
-                                    ->orWhere('subOfficeId', $parentTierId);
-                            });
-                        }
-                    )
-                    ->value('id');
-                if ($byName !== null) {
-                    return (int) $byName;
-                }
-            }
-
             return $this->resolveWingTierId($externalId);
         }
 
@@ -733,9 +773,18 @@ final class HrmsOrganogramTierSync
 
         $legacyName = $this->legacyWingName($externalId);
         if ($legacyName !== null) {
-            $id = HrmsOrgWing::query()->where('name', $legacyName)->value('id');
-            if ($id !== null) {
-                return (int) $id;
+            $orgUnitId = HrmsOrgUnit::query()
+                ->where('level', HrmsOrganogram::LEVEL_WING)
+                ->where(function ($q) use ($legacyName, $externalId): void {
+                    $q->where('name', $legacyName)
+                        ->orWhere('externalId', $externalId);
+                })
+                ->value('id');
+            if ($orgUnitId) {
+                $mapped = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
+                if ($mapped) {
+                    return (int) $mapped;
+                }
             }
         }
 
@@ -755,10 +804,32 @@ final class HrmsOrganogramTierSync
 
     private function wingMirrorExternalId(HrmsOrgWing $wing): string
     {
-        foreach (\App\Support\NavttcHqHierarchy::canonicalWingCodes() as $meta) {
-            $legacyName = $this->legacyWingName($meta['id']);
-            if ($legacyName !== null && $legacyName === $wing->name) {
-                return $meta['id'];
+        // Prefer an existing mirror key when the wing is still mapped (pre-rebuild).
+        $existingOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
+            HrmsOrganogram::LEVEL_WING,
+            (int) $wing->id,
+        );
+        if ($existingOrgUnitId) {
+            $externalId = HrmsOrgUnit::query()->whereKey($existingOrgUnitId)->value('externalId');
+            if (filled($externalId)) {
+                return (string) $externalId;
+            }
+        }
+
+        // Fixed/canonical wings keep stable externalIds by seeded wing id order.
+        if ($wing->isFixed) {
+            $fixedIds = HrmsOrgWing::query()
+                ->where('isFixed', true)
+                ->orderBy('sortOrder')
+                ->orderBy('id')
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+            $canonicalIds = array_values(HrmsOrganogram::CANONICAL_WING_EXTERNAL_IDS);
+            $index = array_search((int) $wing->id, $fixedIds, true);
+            if ($index !== false && isset($canonicalIds[$index])) {
+                return (string) $canonicalIds[$index];
             }
         }
 

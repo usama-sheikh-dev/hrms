@@ -512,7 +512,16 @@ final class HrmsOrganogram
         }
 
         // Legacy org_units mirror keys (pre-wing id-only catalog).
-        return in_array((string) $unit->externalId, self::CANONICAL_WING_EXTERNAL_IDS, true);
+        if (in_array((string) $unit->externalId, self::CANONICAL_WING_EXTERNAL_IDS, true)) {
+            return true;
+        }
+
+        $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $unit->id);
+        if (! $tierId) {
+            return false;
+        }
+
+        return (bool) \App\Models\HrmsOrgWing::query()->whereKey($tierId)->value('isFixed');
     }
 
     public static function canDeleteUnit(HrmsOrgUnit $unit): bool

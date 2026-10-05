@@ -130,9 +130,10 @@ final class HrmsOrganogramTierBridge
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()
                 ->active()
                 ->where('headId', $parentTierId)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->get()
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'headId', 'status'])
                 ->filter(fn (HrmsOrgWing $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
                     $unit,
                     $filterRoleCode,
@@ -185,7 +186,7 @@ final class HrmsOrganogramTierBridge
             HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->whereKey($tierId)->value('name'),
             HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->whereKey($tierId)->value('name'),
-            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->whereKey($tierId)->value('name'),
+            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->whereKey($tierId)->value('name'),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->whereKey($tierId)->value('name'),
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->whereKey($tierId)->value('name'),

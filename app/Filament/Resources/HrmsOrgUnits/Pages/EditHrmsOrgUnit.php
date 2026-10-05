@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsOrgUnits\Pages;
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgHeadDesignation;
+use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgWingDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
@@ -29,6 +30,7 @@ class EditHrmsOrgUnit extends EditRecord
 {
     use InteractsWithHrmsFilamentTheme;
     use InteractsWithHrmsOrgHeadDesignation;
+    use InteractsWithHrmsOrgWingDesignation;
     use ResolvesHrmsOrgUnitLevelResource;
 
     protected static string $resource = HrmsOrgWingResource::class;
@@ -116,6 +118,7 @@ class EditHrmsOrgUnit extends EditRecord
         }
 
         $this->hydrateHeadDesignationFormData();
+        $this->hydrateWingDesignationFormData();
     }
 
     public function updatedDataOfficeScope(?string $value): void
@@ -192,15 +195,24 @@ class EditHrmsOrgUnit extends EditRecord
             ];
         }
 
-        if (HrmsOrganogram::usesOfficeScope($level)) {
-            $fields['officeScope'] = 'Office type';
+        if ($level === HrmsOrganogram::LEVEL_WING) {
+            $fields = [
+                'designationId' => 'Designation',
+                'departmentId' => 'Department',
+                'officeScope' => 'Office type',
+                'status' => 'Status',
+            ];
+            if (HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
+                $fields['parentId'] = HrmsOfficeScope::wingBranchParentLabelForUiScope(
+                    (string) ($this->data['officeScope'] ?? '')
+                );
+            }
+
+            return $fields;
         }
 
-        if ($level === HrmsOrganogram::LEVEL_WING
-            && HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
-            $fields['parentId'] = HrmsOfficeScope::wingBranchParentLabelForUiScope(
-                (string) ($this->data['officeScope'] ?? '')
-            );
+        if (HrmsOrganogram::usesOfficeScope($level)) {
+            $fields['officeScope'] = 'Office type';
         }
 
         if ($level === HrmsOrganogram::LEVEL_SECTION) {
@@ -337,6 +349,7 @@ class EditHrmsOrgUnit extends EditRecord
         $record = $this->getRecord();
         app(HrmsOrganogramTierSync::class)->syncOrgUnit($record->fresh());
         $this->syncHeadDesignationIdToTier();
+        $this->syncWingDesignationIdToTier();
 
         $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$record->level] ?? 'Unit';
         HrmsPageAlert::success(__($label.' updated successfully.'));
@@ -348,13 +361,18 @@ class EditHrmsOrgUnit extends EditRecord
         $record = $this->getRecord();
 
         $this->applyHeadDepartmentNameFromForm();
+        $this->applyWingDepartmentNameFromForm();
 
         $rules = [
             'data.name' => ['required', 'string', 'max:150'],
             'data.status' => ['required', Rule::in(['active', 'inactive'])],
         ];
 
-        $rules = array_merge($rules, $this->headDesignationValidationRules());
+        $rules = array_merge(
+            $rules,
+            $this->headDesignationValidationRules(),
+            $this->wingDesignationValidationRules(),
+        );
 
         if ($record->level === HrmsOrganogram::LEVEL_WING) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingCreateScopeValues())];
@@ -408,6 +426,7 @@ class EditHrmsOrgUnit extends EditRecord
 
         $this->validate($rules);
         $this->assertHeadDesignationWithinSanctionedStrength();
+        $this->assertWingDesignationWithinSanctionedStrength();
 
         if (($this->data['status'] ?? '') === 'inactive' && $record->hasActiveChildren()) {
             $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$record->level] ?? 'Unit';

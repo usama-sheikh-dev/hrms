@@ -6,6 +6,7 @@ namespace App\Filament\Resources\HrmsOrgUnits\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgHeadDesignation;
+use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgWingDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
@@ -16,6 +17,7 @@ use App\Support\HrmsHeadSeatCapacity;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsPageAlert;
+use App\Support\HrmsWingSeatCapacity;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -28,6 +30,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 {
     use InteractsWithHrmsFilamentTheme;
     use InteractsWithHrmsOrgHeadDesignation;
+    use InteractsWithHrmsOrgWingDesignation;
     use ResolvesHrmsOrgUnitLevelResource;
 
     protected static string $resource = HrmsOrgWingResource::class;
@@ -65,6 +68,16 @@ class CreateHrmsOrgUnit extends CreateRecord
                 'No Head seats available. Add Sanctioned Strength for a Regular designation with org type Head first.'
             ));
             $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_HEAD));
+
+            return;
+        }
+
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_WING
+            && ! HrmsWingSeatCapacity::hasAnyCreatableSeat()) {
+            HrmsPageAlert::error(__(
+                'No Wing seats available. Add Sanctioned Strength for a Regular designation with org type Director General (Wing) first.'
+            ));
+            $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_WING));
 
             return;
         }
@@ -163,24 +176,31 @@ class CreateHrmsOrgUnit extends CreateRecord
         ];
 
         if ($level === HrmsOrganogram::LEVEL_HEAD) {
-            $fields = [
+            return [
                 'designationId' => 'Designation',
                 'departmentId' => 'Department',
                 'status' => 'Status',
             ];
+        }
+
+        if ($level === HrmsOrganogram::LEVEL_WING) {
+            $fields = [
+                'designationId' => 'Designation',
+                'departmentId' => 'Department',
+                'officeScope' => 'Office type',
+                'status' => 'Status',
+            ];
+            if (HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
+                $fields['parentId'] = HrmsOfficeScope::wingBranchParentLabelForUiScope(
+                    (string) ($this->data['officeScope'] ?? '')
+                );
+            }
 
             return $fields;
         }
 
         if (HrmsOrganogram::usesOfficeScope($level)) {
             $fields['officeScope'] = 'Office type';
-        }
-
-        if ($level === HrmsOrganogram::LEVEL_WING
-            && HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
-            $fields['parentId'] = HrmsOfficeScope::wingBranchParentLabelForUiScope(
-                (string) ($this->data['officeScope'] ?? '')
-            );
         }
 
         if ($level === HrmsOrganogram::LEVEL_SECTION) {
@@ -300,6 +320,7 @@ class CreateHrmsOrgUnit extends CreateRecord
         $record = $this->getRecord();
         app(HrmsOrganogramTierSync::class)->syncOrgUnit($record);
         $this->syncHeadDesignationIdToTier();
+        $this->syncWingDesignationIdToTier();
 
         $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$this->orgLevel] ?? 'Unit';
         HrmsPageAlert::success(__($label.' created successfully.'));
@@ -308,13 +329,18 @@ class CreateHrmsOrgUnit extends CreateRecord
     protected function beforeValidate(): void
     {
         $this->applyHeadDepartmentNameFromForm();
+        $this->applyWingDepartmentNameFromForm();
 
         $rules = [
             'data.name' => ['required', 'string', 'max:150'],
             'data.status' => ['required', Rule::in(['active', 'inactive'])],
         ];
 
-        $rules = array_merge($rules, $this->headDesignationValidationRules());
+        $rules = array_merge(
+            $rules,
+            $this->headDesignationValidationRules(),
+            $this->wingDesignationValidationRules(),
+        );
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
             $rules['data.officeScope'] = ['required', Rule::in(HrmsOfficeScope::wingCreateScopeValues())];
@@ -368,6 +394,7 @@ class CreateHrmsOrgUnit extends CreateRecord
 
         $this->validate($rules);
         $this->assertHeadDesignationWithinSanctionedStrength();
+        $this->assertWingDesignationWithinSanctionedStrength();
     }
 
     protected function getRedirectUrl(): string

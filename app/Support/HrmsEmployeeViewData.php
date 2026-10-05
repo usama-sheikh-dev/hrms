@@ -269,9 +269,11 @@ final class HrmsEmployeeViewData
         }
 
         $employee->loadMissing([
-            'orgWing:id,name',
+            'orgWing:id,departmentId',
+            'orgWing.department:id,name',
             'designation:id,orgWingId',
-            'designation.orgWing:id,name',
+            'designation.orgWing:id,departmentId',
+            'designation.orgWing.department:id,name',
             'currentPosting',
         ]);
 

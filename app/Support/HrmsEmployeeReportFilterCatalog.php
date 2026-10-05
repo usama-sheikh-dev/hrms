@@ -349,8 +349,9 @@ final class HrmsEmployeeReportFilterCatalog
         $scope = HrmsOfficeScope::organogramScope($officeType);
         $query = HrmsOrgWing::query()
             ->active()
+            ->with('department:id,name')
             ->orderBy('sortOrder')
-            ->orderBy('name');
+            ->orderBy('id');
         HrmsOfficeScope::constrainQueryToType($query, $scope);
 
         $regionals = self::intIds($regionalOfficeIds);
@@ -388,10 +389,10 @@ final class HrmsEmployeeReportFilterCatalog
             });
         }
 
-        return $query->get(['id', 'name'])
+        return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgWing $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();
@@ -438,7 +439,11 @@ final class HrmsEmployeeReportFilterCatalog
         array $regionalOfficeIds = [],
         array $subOfficeIds = [],
     ): array {
-        $query = HrmsOrgWing::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgWing::query()
+            ->active()
+            ->with('department:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
 
         $heads = self::intIds($headIds);
         $regionals = self::intIds($regionalOfficeIds);
@@ -458,10 +463,10 @@ final class HrmsEmployeeReportFilterCatalog
             });
         }
 
-        return $query->get(['id', 'name'])
+        return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgWing $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();

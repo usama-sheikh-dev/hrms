@@ -44,7 +44,8 @@ trait ManagesHrmsEmployeeAttendanceDetail
         $this->attendanceEmployee = HrmsEmployee::query()
             ->with([
                 'designation:id,name',
-                'orgWing:id,name',
+                'orgWing:id,departmentId',
+                'orgWing.department:id,name',
             ])
             ->findOrFail($this->employeeId);
 
@@ -67,7 +68,8 @@ trait ManagesHrmsEmployeeAttendanceDetail
         $this->attendanceEmployee = HrmsEmployee::query()
             ->with([
                 'designation:id,name',
-                'orgWing:id,name',
+                'orgWing:id,departmentId',
+                'orgWing.department:id,name',
             ])
             ->findOrFail($this->employeeId);
 
@@ -162,7 +164,8 @@ trait ManagesHrmsEmployeeAttendanceDetail
         $query = HrmsAttendance::query()->with([
             'attendanceType',
             'employee.designation:id,name',
-            'employee.orgWing:id,name',
+            'employee.orgWing:id,departmentId',
+            'employee.orgWing.department:id,name',
             'employee.orgSection:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',

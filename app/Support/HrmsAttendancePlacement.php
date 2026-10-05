@@ -20,7 +20,8 @@ final class HrmsAttendancePlacement
         }
 
         $employee->loadMissing([
-            'orgWing:id,name',
+            'orgWing:id,departmentId',
+            'orgWing.department:id,name',
             'orgSection:id,name',
             'orgRegionalOffice:id,name',
             'orgSubOffice:id,name',
@@ -37,7 +38,13 @@ final class HrmsAttendancePlacement
 
         $postingWingId = (int) ($employee->currentPosting?->orgWingId ?? 0);
         if ($postingWingId > 0) {
-            $postingWing = trim((string) (HrmsOrgWing::query()->whereKey($postingWingId)->value('name') ?? ''));
+            $postingWing = trim((string) (
+                HrmsOrgWing::query()
+                    ->with('department:id,name')
+                    ->whereKey($postingWingId)
+                    ->first()
+                    ?->name ?? ''
+            ));
             if ($postingWing !== '') {
                 return $postingWing;
             }

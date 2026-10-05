@@ -79,8 +79,10 @@ final class HrmsAttendanceExportService
                     $rows->load([
                         'attendanceType:id,name',
                         'employee.designation:id,name,orgWingId',
-                        'employee.designation.orgWing:id,name',
-                        'employee.orgWing:id,name',
+                        'employee.designation.orgWing:id,departmentId',
+                        'employee.designation.orgWing.department:id,name',
+                        'employee.orgWing:id,departmentId',
+                        'employee.orgWing.department:id,name',
                         'employee.orgSection:id,name',
                         'employee.orgRegionalOffice:id,name',
                         'employee.orgSubOffice:id,name',
@@ -221,8 +223,10 @@ final class HrmsAttendanceExportService
             ->with([
                 'attendanceType:id,name',
                 'employee.designation:id,name,orgWingId',
-                'employee.designation.orgWing:id,name',
-                'employee.orgWing:id,name',
+                'employee.designation.orgWing:id,departmentId',
+                'employee.designation.orgWing.department:id,name',
+                'employee.orgWing:id,departmentId',
+                'employee.orgWing.department:id,name',
                 'employee.orgSection:id,name',
                 'employee.orgRegionalOffice:id,name',
                 'employee.orgSubOffice:id,name',
@@ -289,7 +293,8 @@ final class HrmsAttendanceExportService
                 ->chunkById(250, function (Collection $employees) use ($writer, &$count): void {
                     $employees->load([
                         'designation:id,name',
-                        'orgWing:id,name',
+                        'orgWing:id,departmentId',
+                        'orgWing.department:id,name',
                     ]);
 
                     foreach ($employees as $employee) {
@@ -326,7 +331,8 @@ final class HrmsAttendanceExportService
             ->limit($limit)
             ->with([
                 'designation:id,name',
-                'orgWing:id,name',
+                'orgWing:id,departmentId',
+                'orgWing.department:id,name',
             ])
             ->get()
             ->each(function (HrmsEmployee $employee) use (&$rows): void {
@@ -387,7 +393,7 @@ final class HrmsAttendanceExportService
                     ->orWhereHas('designation', function (Builder $designationQuery) use ($like): void {
                         $designationQuery->where('name', 'LIKE', $like);
                     })
-                    ->orWhereHas('orgWing', function (Builder $wingQuery) use ($like): void {
+                    ->orWhereHas('orgWing.department', function (Builder $wingQuery) use ($like): void {
                         $wingQuery->where('name', 'LIKE', $like);
                     });
             });

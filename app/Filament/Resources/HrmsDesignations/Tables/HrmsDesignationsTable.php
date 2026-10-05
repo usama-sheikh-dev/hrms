@@ -19,13 +19,13 @@ class HrmsDesignationsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['orgWing', 'payScale']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['orgWing.department:id,name', 'payScale']))
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
                 TextColumn::make('orgWing.name')
                     ->label('Wing')
-                    ->searchable(),
+                    ->getStateUsing(fn ($record): string => (string) ($record->orgWing?->name ?: '—')),
                 TextColumn::make('payScale.name')
                     ->label('Pay Scale Grade')
                     ->searchable(),

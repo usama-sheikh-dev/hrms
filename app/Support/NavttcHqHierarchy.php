@@ -8,6 +8,7 @@ use App\Models\HrmsDesignation;
 use App\Models\HrmsOrgDirector;
 use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgAssistantDirector;
+use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
 use App\Support\HrmsOfficeScope;
 
@@ -82,9 +83,13 @@ final class NavttcHqHierarchy
             return HrmsOrgWing::query()
                 ->where('status', 'active')
                 ->officeScope(HrmsOfficeScope::HEAD_OFFICE)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->pluck('name', 'name')
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder'])
+                ->mapWithKeys(fn (HrmsOrgWing $wing): array => [
+                    (string) $wing->id => (string) ($wing->name ?: '—'),
+                ])
                 ->all();
         }
 
@@ -125,13 +130,40 @@ final class NavttcHqHierarchy
             return null;
         }
 
-        $displayName = self::wingDisplayName($hierarchyKey);
+        // Options are keyed by tier id after department-backed display names.
+        if (ctype_digit($hierarchyKey)) {
+            return HrmsOrgWing::query()->find((int) $hierarchyKey);
+        }
 
+        $externalId = null;
+        foreach (self::canonicalWingCodes() as $wingName => $meta) {
+            if ($hierarchyKey === $wingName
+                || $hierarchyKey === ($meta['id'] ?? null)
+                || $hierarchyKey === self::wingDisplayName($wingName)) {
+                $externalId = (string) ($meta['id'] ?? '');
+                break;
+            }
+        }
+
+        if ($externalId === null && str_starts_with($hierarchyKey, 'org-wing-')) {
+            $externalId = $hierarchyKey;
+        }
+
+        if (filled($externalId)) {
+            $orgUnitId = HrmsOrgUnit::query()
+                ->where('level', HrmsOrganogram::LEVEL_WING)
+                ->where('externalId', $externalId)
+                ->value('id');
+            if ($orgUnitId) {
+                $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
+                if ($tierId) {
+                    return HrmsOrgWing::query()->find($tierId);
+                }
+            }
+        }
+
+        // Fallback: first HQ wing (department-backed display names are no longer unique).
         return HrmsOrgWing::query()
-            ->where(function ($q) use ($hierarchyKey, $displayName): void {
-                $q->where('name', $hierarchyKey)
-                    ->orWhere('name', $displayName);
-            })
             ->officeScope(HrmsOfficeScope::HEAD_OFFICE)
             ->orderBy('sortOrder')
             ->orderBy('id')

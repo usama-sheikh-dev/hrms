@@ -167,8 +167,9 @@ final class HrmsEmployeeOrgPlacement
 
         $query = HrmsOrgWing::query()
             ->active()
+            ->with('department:id,name')
             ->orderBy('sortOrder')
-            ->orderBy('name');
+            ->orderBy('id');
 
         $query = match ($scope) {
             HrmsOfficeScope::REGIONAL_OFFICE => $query->where(function ($q) use ($parentId): void {
@@ -207,7 +208,7 @@ final class HrmsEmployeeOrgPlacement
 
     public static function formatWingLabel(HrmsOrgWing $wing): string
     {
-        return $wing->name;
+        return (string) ($wing->name ?: '—');
     }
 
     public static function formatOptionLabel(HrmsOrgUnit $unit): string
@@ -334,7 +335,7 @@ final class HrmsEmployeeOrgPlacement
                 $headId ? HrmsOrgHead::query()->with('department:id,name')->whereKey($headId)->first()?->name : null,
                 $regionalOfficeId ? HrmsOrgRegionalOffice::query()->whereKey($regionalOfficeId)->value('name') : null,
                 $subOfficeId ? HrmsOrgSubOffice::query()->whereKey($subOfficeId)->value('name') : null,
-                $wingId ? HrmsOrgWing::query()->whereKey($wingId)->value('name') : null,
+                $wingId ? HrmsOrgWing::query()->with('department:id,name')->whereKey($wingId)->first()?->name : null,
                 $sectionId ? HrmsOrgDirector::query()->whereKey($sectionId)->value('name') : null,
                 $ss1Id ? HrmsOrgDeputyDirector::query()->whereKey($ss1Id)->value('name') : null,
                 $ss2Id ? HrmsOrgAssistantDirector::query()->whereKey($ss2Id)->value('name') : null,

@@ -307,9 +307,16 @@ class PurgeHrmsDemoDataCommand extends Command
             return 0;
         }
 
+        if (! Schema::hasColumn('hrms_org_wings', 'name')
+            && ! Schema::hasColumn('hrms_org_wings', 'code')) {
+            return 0;
+        }
+
         return (int) DB::table('hrms_org_wings')
             ->where(function ($q): void {
-                $q->whereIn('name', self::JUNK_WING_NAMES);
+                if (Schema::hasColumn('hrms_org_wings', 'name')) {
+                    $q->whereIn('name', self::JUNK_WING_NAMES);
+                }
                 if (Schema::hasColumn('hrms_org_wings', 'code')) {
                     $q->orWhereIn('code', self::JUNK_WING_CODES);
                 }
@@ -551,9 +558,16 @@ class PurgeHrmsDemoDataCommand extends Command
             return;
         }
 
+        if (! Schema::hasColumn('hrms_org_wings', 'name')
+            && ! Schema::hasColumn('hrms_org_wings', 'code')) {
+            return;
+        }
+
         $wingIds = DB::table('hrms_org_wings')
             ->where(function ($q): void {
-                $q->whereIn('name', self::JUNK_WING_NAMES);
+                if (Schema::hasColumn('hrms_org_wings', 'name')) {
+                    $q->whereIn('name', self::JUNK_WING_NAMES);
+                }
                 if (Schema::hasColumn('hrms_org_wings', 'code')) {
                     $q->orWhereIn('code', self::JUNK_WING_CODES);
                 }
