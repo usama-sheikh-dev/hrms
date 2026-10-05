@@ -251,10 +251,10 @@ final class HrmsSeatCapacityService
             return [null, null];
         }
 
-        $section = HrmsOrgDirector::query()
-            ->where('name', $director)
-            ->where('wingId', $wingModel->id)
-            ->first();
+        $section = NavttcHqHierarchy::resolveDirectorModel(
+            is_string($director) ? $director : null,
+            $wingModel,
+        );
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR) {
             return $section ? [HrmsOrganogram::LEVEL_SECTION, (int) $section->id] : [null, null];

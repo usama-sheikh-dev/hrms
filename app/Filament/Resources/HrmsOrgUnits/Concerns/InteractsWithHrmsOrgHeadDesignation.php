@@ -52,6 +52,14 @@ trait InteractsWithHrmsOrgHeadDesignation
             && method_exists($this, 'applyWingDepartmentNameFromForm')
             && $this->isWingOrganogramLevel()) {
             $this->applyWingDepartmentNameFromForm();
+
+            return;
+        }
+
+        if (method_exists($this, 'isDirectorOrganogramLevel')
+            && method_exists($this, 'applyDirectorDepartmentNameFromForm')
+            && $this->isDirectorOrganogramLevel()) {
+            $this->applyDirectorDepartmentNameFromForm();
         }
     }
 

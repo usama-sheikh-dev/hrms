@@ -10,7 +10,6 @@ use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
-use App\Support\HrmsOfficeScope;
 
 final class NavttcHqHierarchy
 {
@@ -191,9 +190,13 @@ final class NavttcHqHierarchy
             return HrmsOrgDirector::query()
                 ->where('status', 'active')
                 ->where('wingId', $wingModel->id)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->pluck('name', 'name')
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'wingId'])
+                ->mapWithKeys(fn (HrmsOrgDirector $director): array => [
+                    (string) $director->id => (string) ($director->name ?: '—'),
+                ])
                 ->all();
         }
 
@@ -208,6 +211,68 @@ final class NavttcHqHierarchy
         }
 
         return $options;
+    }
+
+    public static function resolveDirectorModel(?string $hierarchyKey, ?HrmsOrgWing $wing = null): ?HrmsOrgDirector
+    {
+        if (! filled($hierarchyKey)) {
+            return null;
+        }
+
+        if (ctype_digit($hierarchyKey)) {
+            $query = HrmsOrgDirector::query()->whereKey((int) $hierarchyKey);
+            if ($wing) {
+                $query->where('wingId', $wing->id);
+            }
+
+            return $query->first();
+        }
+
+        // Synthetic mirror key: org-dir-{hrms_org_directors.id}
+        if (str_starts_with($hierarchyKey, 'org-dir-')) {
+            $suffix = substr($hierarchyKey, strlen('org-dir-'));
+            if ($suffix !== '' && ctype_digit($suffix)) {
+                $query = HrmsOrgDirector::query()->whereKey((int) $suffix);
+                if ($wing) {
+                    $query->where('wingId', $wing->id);
+                }
+
+                $bySynthetic = $query->first();
+                if ($bySynthetic) {
+                    return $bySynthetic;
+                }
+            }
+        }
+
+        // Legacy seed labels: map via org_units.externalId (tier no longer stores externalId).
+        $orgUnitId = HrmsOrgUnit::query()
+            ->where('level', HrmsOrganogram::LEVEL_SECTION)
+            ->where(function ($q) use ($hierarchyKey): void {
+                $q->where('externalId', $hierarchyKey)
+                    ->orWhere('name', $hierarchyKey);
+            })
+            ->when(
+                $wing,
+                function ($q) use ($wing): void {
+                    $wingOrgUnitId = HrmsOrganogramTierBridge::orgUnitIdForTier(
+                        HrmsOrganogram::LEVEL_WING,
+                        (int) $wing->id,
+                    );
+                    if ($wingOrgUnitId) {
+                        $q->where('parentId', $wingOrgUnitId);
+                    }
+                },
+            )
+            ->value('id');
+
+        if ($orgUnitId) {
+            $tierId = HrmsOrganogramTierBridge::tierIdForOrgUnitId((int) $orgUnitId);
+            if ($tierId) {
+                return HrmsOrgDirector::query()->find($tierId);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -228,11 +293,7 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            $section = HrmsOrgDirector::query()
-                ->where('name', $director)
-                ->where('wingId', $wingModel->id)
-                ->where('status', 'active')
-                ->first();
+            $section = self::resolveDirectorModel($director, $wingModel);
 
             if (! $section) {
                 return [];
@@ -279,11 +340,7 @@ final class NavttcHqHierarchy
                 return [];
             }
 
-            $section = HrmsOrgDirector::query()
-                ->where('name', $director)
-                ->where('wingId', $wingModel->id)
-                ->where('status', 'active')
-                ->first();
+            $section = self::resolveDirectorModel($director, $wingModel);
 
             if (! $section) {
                 return [];
@@ -533,10 +590,7 @@ final class NavttcHqHierarchy
             ]);
 
             foreach ($wingNode['directors'] as $directorName => $directorNode) {
-                $section = HrmsOrgDirector::query()
-                    ->where('name', $directorName)
-                    ->where('wingId', $wing->id)
-                    ->first();
+                $section = self::resolveDirectorModel($directorName, $wing);
 
                 self::upsertDesignation($directorName, HrmsNavttcRoleLevels::ROLE_DIRECTOR, [
                     'orgHeadId' => $headId,

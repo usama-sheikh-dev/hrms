@@ -273,7 +273,7 @@
                                                         @endif
                                                     </td>
                                                 @endif
-                                                @if (! empty($showOfficeTypeColumn) && (empty($showHeadListingColumns) || $orgLevel === \App\Support\HrmsOrganogram::LEVEL_WING))
+                                                @if (! empty($showOfficeTypeColumn) && (empty($showHeadListingColumns) || in_array($orgLevel, [\App\Support\HrmsOrganogram::LEVEL_WING, \App\Support\HrmsOrganogram::LEVEL_SECTION], true)))
                                                     <td>
                                                         <span class="{{ \App\Support\HrmsOfficeScope::badgeClasses($unit->officeScope) }}">
                                                             {{ \App\Support\HrmsOfficeScope::label($unit->officeScope) }}

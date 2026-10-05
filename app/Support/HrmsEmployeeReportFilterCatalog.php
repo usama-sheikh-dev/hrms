@@ -478,57 +478,34 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSectionOptions(array $wingIds = []): array
     {
-        $query = HrmsOrgDirector::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgDirector::query()
+            ->active()
+            ->with('department:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
         $ids = self::intIds($wingIds);
         if ($ids !== []) {
             $query->whereIn('wingId', $ids);
         }
 
-        return $query->get(['id', 'name'])
-            ->unique(static fn (HrmsOrgDirector $row): string => self::normalizeLabel((string) $row->name))
-            ->values()
+        return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgDirector $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
+            ->values()
             ->all();
     }
 
     /**
-     * Expand selected section IDs to every active section sharing those names
-     * (e.g. four "Director" rows under different wings → all four IDs).
+     * Selected section IDs (no name-based expansion — department display names are not unique).
      *
      * @param  list<string|int>  $sectionIds
      * @return list<int>
      */
     public static function expandOrgSectionIds(array $sectionIds): array
     {
-        $ids = self::intIds($sectionIds);
-        if ($ids === []) {
-            return [];
-        }
-
-        $names = HrmsOrgDirector::query()
-            ->whereIn('id', $ids)
-            ->pluck('name')
-            ->map(static fn ($name): string => trim((string) $name))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-
-        if ($names === []) {
-            return $ids;
-        }
-
-        return HrmsOrgDirector::query()
-            ->active()
-            ->whereIn('name', $names)
-            ->pluck('id')
-            ->map(static fn ($id): int => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+        return self::intIds($sectionIds);
     }
 
     /**

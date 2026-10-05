@@ -381,7 +381,7 @@ final class HrmsEmployeeTransferPlacement
             HrmsOrganogram::LEVEL_REGIONAL_OFFICE => \App\Models\HrmsOrgRegionalOffice::query()->find($id),
             HrmsOrganogram::LEVEL_SUB_OFFICE => \App\Models\HrmsOrgSubOffice::query()->find($id),
             HrmsOrganogram::LEVEL_WING => \App\Models\HrmsOrgWing::query()->with('department:id,name')->find($id),
-            HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgDirector::query()->find($id),
+            HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgDirector::query()->with('department:id,name')->find($id),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgDeputyDirector::query()->find($id),
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => \App\Models\HrmsOrgAssistantDirector::query()->find($id),
             default => null,

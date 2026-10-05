@@ -123,10 +123,10 @@ final class HrmsEmployeeOrgPlacement
                 ->active()
                 ->where('wingId', $parentId)
                 ->when(filled($officeScope), fn ($q) => HrmsOfficeScope::constrainQueryToType($q, $scope))
-                ->with('wing')
+                ->with(['wing', 'department:id,name'])
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->get()
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'wingId', 'status', 'officeId'])
                 ->filter(fn (HrmsOrgDirector $u): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier($u, $filterRole))
                 ->mapWithKeys(fn (HrmsOrgDirector $u): array => [$u->id => $u->name])
                 ->all(),
@@ -336,7 +336,7 @@ final class HrmsEmployeeOrgPlacement
                 $regionalOfficeId ? HrmsOrgRegionalOffice::query()->whereKey($regionalOfficeId)->value('name') : null,
                 $subOfficeId ? HrmsOrgSubOffice::query()->whereKey($subOfficeId)->value('name') : null,
                 $wingId ? HrmsOrgWing::query()->with('department:id,name')->whereKey($wingId)->first()?->name : null,
-                $sectionId ? HrmsOrgDirector::query()->whereKey($sectionId)->value('name') : null,
+                $sectionId ? HrmsOrgDirector::query()->with('department:id,name')->whereKey($sectionId)->first()?->name : null,
                 $ss1Id ? HrmsOrgDeputyDirector::query()->whereKey($ss1Id)->value('name') : null,
                 $ss2Id ? HrmsOrgAssistantDirector::query()->whereKey($ss2Id)->value('name') : null,
             ]);

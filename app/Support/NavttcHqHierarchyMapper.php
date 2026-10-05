@@ -91,10 +91,10 @@ final class NavttcHqHierarchyMapper
             return $data;
         }
 
-        $section = HrmsOrgDirector::query()
-            ->where('name', $director)
-            ->when($wingModel, fn ($q) => $q->where('wingId', $wingModel->id))
-            ->first();
+        $section = NavttcHqHierarchy::resolveDirectorModel(
+            is_string($director) ? $director : null,
+            $wingModel,
+        );
 
         if ($section) {
             $data['orgSectionId'] = $section->id;

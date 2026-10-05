@@ -197,16 +197,14 @@ final class HrmsEmployeeNavttcHierarchyForm
             return $baseOptions;
         }
 
+        $section = NavttcHqHierarchy::resolveDirectorModel(
+            is_string($director) ? $director : null,
+            filled($wing) ? NavttcHqHierarchy::resolveWingModel(is_string($wing) ? $wing : null) : null,
+        );
+
         $ddModel = HrmsOrgDeputyDirector::query()
             ->where('name', $dd)
-            ->when(filled($director), function ($q) use ($director, $wing) {
-                $q->whereHas('section', function ($sq) use ($director, $wing) {
-                    $sq->where('name', $director);
-                    if (filled($wing)) {
-                        $sq->whereHas('wing', fn ($wq) => $wq->where('name', $wing));
-                    }
-                });
-            })
+            ->when($section, fn ($q) => $q->where('sectionId', $section->id))
             ->first();
 
         if (! $ddModel) {
@@ -239,16 +237,14 @@ final class HrmsEmployeeNavttcHierarchyForm
             return false;
         }
 
+        $section = NavttcHqHierarchy::resolveDirectorModel(
+            is_string($director) ? $director : null,
+            filled($wing) ? NavttcHqHierarchy::resolveWingModel(is_string($wing) ? $wing : null) : null,
+        );
+
         $ddModel = HrmsOrgDeputyDirector::query()
             ->where('name', $dd)
-            ->when(filled($director), function ($q) use ($director, $wing) {
-                $q->whereHas('section', function ($sq) use ($director, $wing) {
-                    $sq->where('name', $director);
-                    if (filled($wing)) {
-                        $sq->whereHas('wing', fn ($wq) => $wq->where('name', $wing));
-                    }
-                });
-            })
+            ->when($section, fn ($q) => $q->where('sectionId', $section->id))
             ->first();
 
         if (! $ddModel) {
