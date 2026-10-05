@@ -188,6 +188,15 @@
         $placementFields,
         static fn (array $row): bool => filled($row['value'] ?? null)
     ));
+
+    $usesDepartmentDisplayName = in_array($unit->level, [
+        HrmsOrganogram::LEVEL_HEAD,
+        HrmsOrganogram::LEVEL_WING,
+        HrmsOrganogram::LEVEL_SECTION,
+        HrmsOrganogram::LEVEL_SUB_SECTION_1,
+        HrmsOrganogram::LEVEL_SUB_SECTION_2,
+    ], true);
+    $primaryNameLabel = $usesDepartmentDisplayName ? __('Department') : __('Name');
 @endphp
 
 {{-- Match registration_sys: stacked box sections with label/p fields --}}
@@ -199,7 +208,7 @@
             </div>
             <div class="box-body">
                 <div class="grid grid-cols-12 gap-4">
-                    <x-hrms.detail-field :label="__('Name')">
+                    <x-hrms.detail-field :label="$primaryNameLabel">
                         <span class="break-words">{{ $unit->name ?: '—' }}</span>
                     </x-hrms.detail-field>
                     <x-hrms.detail-field :label="__('Level')" :value="$levelLabel" />
