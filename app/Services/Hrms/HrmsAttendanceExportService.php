@@ -78,9 +78,7 @@ final class HrmsAttendanceExportService
                 ->chunkById(250, function (Collection $rows) use ($writer, &$count): void {
                     $rows->load([
                         'attendanceType:id,name',
-                        'employee.designation:id,name,orgWingId',
-                        'employee.designation.orgWing:id,departmentId',
-                        'employee.designation.orgWing.department:id,name',
+                        'employee.designation:id,name',
                         'employee.orgWing:id,departmentId',
                         'employee.orgWing.department:id,name',
                         'employee.orgSection:id,name',
@@ -222,16 +220,14 @@ final class HrmsAttendanceExportService
             ->limit($limit)
             ->with([
                 'attendanceType:id,name',
-                'employee.designation:id,name,orgWingId',
-                'employee.designation.orgWing:id,departmentId',
-                'employee.designation.orgWing.department:id,name',
+                'employee.designation:id,name',
                 'employee.orgWing:id,departmentId',
                 'employee.orgWing.department:id,name',
                 'employee.orgSection:id,name',
                 'employee.orgRegionalOffice:id,name',
                 'employee.orgSubOffice:id,name',
                 'employee.orgHead:id,departmentId',
-                        'employee.orgHead.department:id,name',
+                'employee.orgHead.department:id,name',
                 'employee.currentPosting',
             ])
             ->get()

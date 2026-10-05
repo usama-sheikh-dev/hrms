@@ -17,7 +17,7 @@ final class HrmsEmployeeViewData
     {
         return [
             'project',
-            'designation.orgWing',
+            'designation.payScale',
             'employeeType',
             'orgHead',
             'orgRegionalOffice',
@@ -269,11 +269,7 @@ final class HrmsEmployeeViewData
         }
 
         $employee->loadMissing([
-            'orgWing:id,departmentId',
-            'orgWing.department:id,name',
-            'designation:id,orgWingId',
-            'designation.orgWing:id,departmentId',
-            'designation.orgWing.department:id,name',
+            'orgWing',
             'currentPosting',
         ]);
 
@@ -292,9 +288,7 @@ final class HrmsEmployeeViewData
             }
         }
 
-        $designationWing = trim((string) ($employee->designation?->orgWing?->name ?? ''));
-
-        return $designationWing !== '' ? $designationWing : null;
+        return null;
     }
 
     /**
