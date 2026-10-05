@@ -43,10 +43,11 @@
 @endphp
 
 @include('partials.record-detail-styles')
+@include('partials.ad-accordion-styles')
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page', 'hrms-employee-view-page'], $this->getPageClasses()))>
     <div class="main-content app-content hrms-ref-canvas">
-        <div class="container-fluid ir-record-page px-3 px-md-4 pb-8">
+        <div class="container-fluid ir-record-page ad-page px-3 px-md-4 pb-8">
             <x-reusable-page-breadcrumb
                 :current="$breadcrumbLabel"
                 :section-label="$sectionLabel"
@@ -133,6 +134,8 @@
             />
         </div>
     </div>
+
+    <x-media-preview-modal />
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
 </div>

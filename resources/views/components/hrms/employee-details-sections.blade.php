@@ -411,272 +411,514 @@
         : __(':count records', ['count' => $count]);
     $fieldVariant = $layout === 'record' ? 'ir' : 'hrms';
     $detailFieldGrid = $layout === 'record' ? 'ir-field-grid' : $fieldGrid;
+
+    $adFieldIsMissing = static function (mixed $value) use ($emptyValue): bool {
+        if ($value === null || $value === false) {
+            return true;
+        }
+        $text = trim((string) $value);
+
+        return $text === ''
+            || in_array($text, ['Not Provided', 'N/A', '—', '-', $emptyValue, __('Not Provided'), __('N/A')], true);
+    };
+    $adFieldStats = static function (array $fields, $employee = null) use ($adFieldIsMissing): array {
+        $visible = collect($fields)
+            ->filter(fn (array $field): bool => ! array_key_exists('visible', $field) || $field['visible'])
+            ->values();
+        $provided = 0;
+        foreach ($visible as $field) {
+            $key = $field['key'] ?? null;
+            if ($key === 'profile_photo') {
+                if (filled($employee?->profilePhoto)) {
+                    $provided++;
+                }
+                continue;
+            }
+            if (! $adFieldIsMissing($field['value'] ?? null)) {
+                $provided++;
+            }
+        }
+
+        return ['provided' => $provided, 'total' => $visible->count()];
+    };
+    $personalStats = $adFieldStats($personalFields, $employee);
+    $employmentStats = $adFieldStats($employmentFields, $employee);
+    $hierarchyStats = $adFieldStats($hierarchyFields, $employee);
 @endphp
 
 @if($layout === 'record')
-    <div class="ir-sections hrms-employee-view-sections">
-        <section class="ir-card">
-            <x-record-section-head icon="ri-user-line" :title="__('Personal information')" />
-            <div class="{{ $detailFieldGrid }}">
-                @foreach($personalFields as $field)
-                    @if(! array_key_exists('visible', $field) || $field['visible'])
-                        @php $fieldKey = $field['key'] ?? null; @endphp
-                        @if($fieldKey === 'profile_photo')
-                            <x-hrms.detail-field :label="$field['label']" variant="ir">
-                                @if(filled($employee->profilePhoto))
-                                    <button
-                                        type="button"
-                                        class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave mt-0.5"
-                                        title="{{ __('View photo') }}"
-                                        aria-label="{{ __('View photo') }}"
-                                        onclick="window.openMediaPreview && window.openMediaPreview(@js(__('Profile photo')), @js((string) $employee->profilePhoto))"
-                                    >
-                                        <i class="ri-eye-line me-1"></i>{{ __('View') }}
-                                    </button>
-                                @else
-                                    {{ $emptyValue }}
-                                @endif
-                            </x-hrms.detail-field>
-                        @elseif($fieldKey === 'email')
-                            <x-hrms.detail-field :label="$field['label']" variant="ir">
-                                @if(filled($employee->email))
-                                    <a href="mailto:{{ $employee->email }}" class="text-primary hover:underline break-all">{{ $employee->email }}</a>
-                                @else
-                                    {{ $emptyValue }}
-                                @endif
-                            </x-hrms.detail-field>
-                        @else
-                            <x-hrms.detail-field
-                                :label="$field['label']"
-                                :value="$field['value']"
-                                :col-span="$field['colSpan'] ?? null"
-                                variant="ir"
-                            />
-                        @endif
-                                    @endif
-                @endforeach
-                                </div>
-        </section>
+    <div
+        class="hrms-employee-view-sections"
+        wire:ignore.self
+        x-data="{
+            openKeys: [],
+            isOpen(key) {
+                return this.openKeys.includes(key);
+            },
+            toggle(key) {
+                if (this.openKeys.includes(key)) {
+                    this.openKeys = this.openKeys.filter((k) => k !== key);
+                } else {
+                    this.openKeys = [...this.openKeys, key];
+                }
+            },
+        }"
+    >
+        <div class="ad-steps-head">
+            <div>
+                <h2>{{ __('Employee Profile') }}</h2>
+                <p>{{ __('Expand any section to review submitted information and documents.') }}</p>
+            </div>
+            <div class="ad-legend">
+                <span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" stroke="rgb(var(--success))" stroke-width="2"/>
+                        <path d="M8 12.5l2.5 2.5L16 9" stroke="rgb(var(--success))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    {{ __('Provided') }}
+                </span>
+                <span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" stroke="rgb(var(--text-muted))" stroke-width="2" stroke-dasharray="3 3"/>
+                    </svg>
+                    {{ __('Not provided') }}
+                </span>
+            </div>
+        </div>
 
-        <section class="ir-card">
-            <x-record-section-head
+        <div class="ad-accordion">
+            <x-hrms.ad-accordion-step
+                step-key="personal"
+                icon="ri-user-line"
+                :title="__('Personal information')"
+                mode="fields"
+                :provided="$personalStats['provided']"
+                :total="$personalStats['total']"
+            >
+                <x-hrms.ad-detail-fields
+                    :fields="$personalFields"
+                    :employee="$employee"
+                    :group-label="__('Details')"
+                    :empty-value="__('Not Provided')"
+                />
+            </x-hrms.ad-accordion-step>
+
+            <x-hrms.ad-accordion-step
+                step-key="family_tree"
                 icon="ri-group-line"
                 :title="__('Family Tree')"
-                :subtitle="$recordsLabel($moduleCounts['family_tree'])"
-            />
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="family_tree"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['family_tree']"
+                :total="$moduleCounts['family_tree']"
+                :record-count="$moduleCounts['family_tree']"
+            >
+                @if($moduleCounts['family_tree'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['family_tree'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="family_tree"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head icon="ri-briefcase-4-line" :title="__('Employment Details')" />
-            <div class="{{ $detailFieldGrid }}">
-                @foreach($employmentFields as $field)
-                    @if(! array_key_exists('visible', $field) || $field['visible'])
-                        <x-hrms.detail-field
-                            :label="$field['label']"
-                            :col-span="$field['colSpan'] ?? null"
-                            variant="ir"
-                        >
-                            @if(filled($field['badgeClasses'] ?? null) && filled($field['value'] ?? null))
-                                <span class="{{ $field['badgeClasses'] }}">{{ $field['value'] }}</span>
-                                    @else
-                                {{ filled($field['value'] ?? null) ? $field['value'] : $emptyValue }}
-                                    @endif
-                                </x-hrms.detail-field>
-                    @endif
-                @endforeach
-            </div>
-        </section>
+            <x-hrms.ad-accordion-step
+                step-key="employment"
+                icon="ri-briefcase-4-line"
+                :title="__('Employment Details')"
+                mode="fields"
+                :provided="$employmentStats['provided']"
+                :total="$employmentStats['total']"
+            >
+                <x-hrms.ad-detail-fields
+                    :fields="$employmentFields"
+                    :employee="$employee"
+                    :group-label="__('Details')"
+                    :empty-value="__('Not Provided')"
+                />
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head icon="ri-node-tree" :title="__('Organizational hierarchy')" />
-            <div class="{{ $detailFieldGrid }}">
-                @foreach($hierarchyFields as $field)
-                    @if(! array_key_exists('visible', $field) || $field['visible'])
-                        <x-hrms.detail-field
-                            :label="$field['label']"
-                            :value="$field['value'] ?? null"
-                            :col-span="$field['colSpan'] ?? null"
-                            variant="ir"
-                        />
-                    @endif
-                @endforeach
-            </div>
-        </section>
+            <x-hrms.ad-accordion-step
+                step-key="hierarchy"
+                icon="ri-node-tree"
+                :title="__('Organizational hierarchy')"
+                mode="fields"
+                :provided="$hierarchyStats['provided']"
+                :total="$hierarchyStats['total']"
+            >
+                <x-hrms.ad-detail-fields
+                    :fields="$hierarchyFields"
+                    :employee="$employee"
+                    :group-label="__('Details')"
+                    :empty-value="__('Not Provided')"
+                />
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
+            <x-hrms.ad-accordion-step
+                step-key="posting"
                 icon="ri-building-line"
                 :title="__('Posting Details')"
-                :subtitle="$recordsLabel($moduleCounts['posting'])"
-            />
-            <x-hrms.employee-posting-records
-                :employee="$employee"
-                :role-label="$roleLabel"
-                :position-label="$positionLabel"
-                :placement-path="$placementPath"
-                :placement-steps="$resolvedPlacementSteps"
-                :wing-label="$wingLabel"
-                :upper-hierarchy-path="$resolvedUpperHierarchyPath"
-                :field-grid="$fieldGrid"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['posting']"
+                :total="$moduleCounts['posting']"
+                :record-count="$moduleCounts['posting']"
+            >
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <span class="ad-group-tab">
+                        <span>{{ __('Records') }}</span>
+                        <span class="n">{{ $moduleCounts['posting'] }}</span>
+                    </span>
+                </div>
+                <x-hrms.employee-posting-records
+                    :employee="$employee"
+                    :role-label="$roleLabel"
+                    :position-label="$positionLabel"
+                    :placement-path="$placementPath"
+                    :placement-steps="$resolvedPlacementSteps"
+                    :wing-label="$wingLabel"
+                    :upper-hierarchy-path="$resolvedUpperHierarchyPath"
+                    :field-grid="$fieldGrid"
+                />
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
+            <x-hrms.ad-accordion-step
+                step-key="service_records"
                 icon="ri-file-list-3-line"
                 :title="__('Service Records')"
-                :subtitle="$recordsLabel($moduleCounts['service_records'])"
-            />
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="service_records"
-                :always-show="true"
-                :show-hr-actions="false"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['service_records']"
+                :total="$moduleCounts['service_records']"
+                :record-count="$moduleCounts['service_records']"
+            >
+                @if($moduleCounts['service_records'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['service_records'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="service_records"
+                        :always-show="true"
+                        :show-hr-actions="false"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
-                icon="ri-time-line"
+            <x-hrms.ad-accordion-step
+                step-key="extension"
+                icon="ri-calendar-schedule-line"
                 :title="__('Extension')"
-                :subtitle="$recordsLabel($moduleCounts['extension'])"
-            />
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="extension"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['extension']"
+                :total="$moduleCounts['extension']"
+                :record-count="$moduleCounts['extension']"
+            >
+                @if($moduleCounts['extension'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['extension'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="extension"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
+            <x-hrms.ad-accordion-step
+                step-key="transfer"
                 icon="ri-arrow-left-right-line"
                 :title="__('Transfer')"
-                :subtitle="$recordsLabel($moduleCounts['transfer'])"
-            />
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="transfer"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['transfer']"
+                :total="$moduleCounts['transfer']"
+                :record-count="$moduleCounts['transfer']"
+            >
+                @if($moduleCounts['transfer'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['transfer'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="transfer"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
+            <x-hrms.ad-accordion-step
+                step-key="death_case"
                 icon="ri-heart-pulse-line"
                 :title="__('Death Case')"
-                :subtitle="$recordsLabel($moduleCounts['death_case'])"
-            />
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="death_case"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['death_case']"
+                :total="$moduleCounts['death_case']"
+                :record-count="$moduleCounts['death_case']"
+            >
+                @if($moduleCounts['death_case'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['death_case'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="death_case"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
-                icon="ri-scales-3-line"
+            <x-hrms.ad-accordion-step
+                step-key="disciplinary"
+                icon="ri-error-warning-line"
                 :title="__('Disciplinary Proceedings')"
-                :subtitle="$recordsLabel($moduleCounts['disciplinary'])"
-            />
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="disciplinary"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['disciplinary']"
+                :total="$moduleCounts['disciplinary']"
+                :record-count="$moduleCounts['disciplinary']"
+            >
+                @if($moduleCounts['disciplinary'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['disciplinary'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="disciplinary"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
-                icon="ri-share-forward-line"
+            <x-hrms.ad-accordion-step
+                step-key="deputation"
+                icon="ri-exchange-line"
                 :title="__('Deputation')"
-                :subtitle="$recordsLabel($moduleCounts['deputation'])"
-            />
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="deputation"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['deputation']"
+                :total="$moduleCounts['deputation']"
+                :record-count="$moduleCounts['deputation']"
+            >
+                @if($moduleCounts['deputation'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['deputation'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="deputation"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
-                icon="ri-graduation-cap-line"
+            <x-hrms.ad-accordion-step
+                step-key="education"
+                icon="ri-book-open-line"
                 :title="__('Education')"
-                :subtitle="$recordsLabel($moduleCounts['education'])"
-            />
-            <x-hrms.employee-education-records
-                :employee="$employee"
-                :field-grid="$fieldGrid"
-                :card-class="$recordCardClass"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['education']"
+                :total="$moduleCounts['education']"
+                :record-count="$moduleCounts['education']"
+            >
+                @if($moduleCounts['education'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['education'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-education-records
+                        :employee="$employee"
+                        :field-grid="$fieldGrid"
+                        :card-class="$recordCardClass"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
-                icon="ri-trophy-line"
+            <x-hrms.ad-accordion-step
+                step-key="training"
+                icon="ri-graduation-cap-line"
                 :title="__('Training')"
-                :subtitle="$recordsLabel($moduleCounts['training'])"
-            />
-            <x-hrms.employee-training-records
-                :employee="$employee"
-                :field-grid="$fieldGrid"
-                :card-class="$recordCardClass"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['training']"
+                :total="$moduleCounts['training']"
+                :record-count="$moduleCounts['training']"
+            >
+                @if($moduleCounts['training'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['training'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-training-records
+                        :employee="$employee"
+                        :field-grid="$fieldGrid"
+                        :card-class="$recordCardClass"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
-                icon="ri-folder-3-line"
+            <x-hrms.ad-accordion-step
+                step-key="documents"
+                icon="ri-folder-user-line"
                 :title="__('Documents')"
-                :subtitle="$recordsLabel($moduleCounts['documents'])"
-            />
-            <x-hrms.employee-document-records
-                :employee="$employee"
-                :field-grid="$fieldGrid"
-                :card-class="$recordCardClass"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['documents']"
+                :total="$moduleCounts['documents']"
+                :record-count="$moduleCounts['documents']"
+            >
+                @if($moduleCounts['documents'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['documents'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-document-records
+                        :employee="$employee"
+                        :field-grid="$fieldGrid"
+                        :card-class="$recordCardClass"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
+            <x-hrms.ad-accordion-step
+                step-key="house_requisition"
                 icon="ri-home-4-line"
                 :title="__('House Requisition')"
-                :subtitle="$recordsLabel($moduleCounts['house_requisition'])"
-            />
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="house_requisition"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['house_requisition']"
+                :total="$moduleCounts['house_requisition']"
+                :record-count="$moduleCounts['house_requisition']"
+            >
+                @if($moduleCounts['house_requisition'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['house_requisition'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="house_requisition"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
 
-        <section class="ir-card">
-            <x-record-section-head
+            <x-hrms.ad-accordion-step
+                step-key="medical_reimbursement"
                 icon="ri-hospital-line"
                 :title="__('Medical Reimbursement')"
-                :subtitle="$recordsLabel($moduleCounts['medical_reimbursement'])"
-            />
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="medical_reimbursement"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </section>
+                mode="records"
+                :provided="$moduleCounts['medical_reimbursement']"
+                :total="$moduleCounts['medical_reimbursement']"
+                :record-count="$moduleCounts['medical_reimbursement']"
+            >
+                @if($moduleCounts['medical_reimbursement'] === 0)
+                    <div class="ad-empty-state">
+                        <i class="ri-inbox-line ad-empty-icon"></i>
+                        <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
+                    </div>
+                @else
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <span class="ad-group-tab">
+                            <span>{{ __('Records') }}</span>
+                            <span class="n">{{ $moduleCounts['medical_reimbursement'] }}</span>
+                        </span>
+                    </div>
+                    <x-hrms.employee-record-history-tables
+                        :employee="$employee"
+                        section="medical_reimbursement"
+                        :always-show="true"
+                        :show-service-records="false"
+                    />
+                @endif
+            </x-hrms.ad-accordion-step>
+        </div>
     </div>
 @elseif($layout === 'cards')
     <div class="grid grid-cols-12 gap-2 hrms-employee-view-sections hrms-employee-panels">
