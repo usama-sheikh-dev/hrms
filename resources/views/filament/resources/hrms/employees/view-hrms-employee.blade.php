@@ -42,10 +42,11 @@
         : \App\Support\HrmsEmployeeViewData::upperHierarchySteps($employee);
 @endphp
 
-@include('partials.record-detail-styles')
-@include('partials.ad-accordion-styles')
-
+{{-- Single Livewire root: styles must stay inside this div so $wire can resolve. --}}
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-record-view-page', 'hrms-employee-view-page'], $this->getPageClasses()))>
+    @include('partials.record-detail-styles')
+    @include('partials.ad-accordion-styles')
+
     <div class="main-content app-content hrms-ref-canvas">
         <div class="container-fluid ir-record-page ad-page px-3 px-md-4 pb-8">
             <x-reusable-page-breadcrumb
