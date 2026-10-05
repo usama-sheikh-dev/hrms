@@ -167,7 +167,7 @@
                 'value' => ($employee->deputationCompletionDate ?? $latestDeputation?->dateOfCompletionOfDeputation)?->format('d-m-Y') ?? $emptyValue,
             ],
             [
-                'label' => __('Employment ends in'),
+                'label' => __('Employment Ends In'),
                 'value' => $employmentEndsIn,
                 'badgeClasses' => $employmentEndsBadgeClasses,
             ],
@@ -204,7 +204,7 @@
                 'value' => $employee->previousDesignationWithBps,
             ],
             [
-                'label' => __('Employment ends in'),
+                'label' => __('Employment Ends In'),
                 'value' => $employmentEndsIn,
                 'badgeClasses' => $employmentEndsBadgeClasses,
             ],
@@ -230,7 +230,7 @@
                 'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
             ],
             [
-                'label' => __('Employment ends in'),
+                'label' => __('Employment Ends In'),
                 'value' => $employmentEndsIn,
                 'badgeClasses' => $employmentEndsBadgeClasses,
             ],
@@ -259,7 +259,7 @@
                 'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
             ],
             [
-                'label' => __('Employment ends in'),
+                'label' => __('Employment Ends In'),
                 'value' => $employmentEndsIn,
                 'badgeClasses' => $employmentEndsBadgeClasses,
             ],
@@ -282,7 +282,7 @@
                 'visible' => ! $isResourceEmployment,
             ],
             [
-                'label' => __('Employment ends in'),
+                'label' => __('Employment Ends In'),
                 'value' => $employmentEndsIn,
                 'badgeClasses' => $employmentEndsBadgeClasses,
             ],

@@ -148,15 +148,7 @@ class ListHrmsEmployees extends ListRecords
 
         $this->applyStatusFilterToQuery($query);
 
-        if ($this->listSearch !== '') {
-            $search = '%'.$this->listSearch.'%';
-            $query->where(function ($q) use ($search): void {
-                $q->where('hrms_employees.fullName', 'LIKE', $search)
-                    ->orWhere('hrms_employees.email', 'LIKE', $search)
-                    ->orWhere('hrms_employees.employeeCode', 'LIKE', $search)
-                    ->orWhere('hrms_employees.empNumber', 'LIKE', $search);
-            });
-        }
+        $this->applyListSearchToQuery($query);
 
         if ($this->designationFilter !== '') {
             $selected = HrmsDesignation::query()->find((int) $this->designationFilter);
@@ -256,6 +248,57 @@ class ListHrmsEmployees extends ListRecords
         if ($this->page > 1) {
             $this->page--;
         }
+    }
+
+    /**
+     * Match employees by name, file number, code, email, phone, CNIC, designation, or employment type.
+     * File numbers also match when spaces are omitted (e.g. "F.NO1-353" → "F.NO 1-353/...").
+     */
+    protected function applyListSearchToQuery(Builder $query): void
+    {
+        $term = trim($this->listSearch);
+        if ($term === '') {
+            return;
+        }
+
+        $like = '%'.$term.'%';
+        $compact = preg_replace('/\s+/', '', $term) ?? $term;
+        $compactLike = '%'.$compact.'%';
+
+        $query->where(function (Builder $q) use ($like, $compactLike, $compact): void {
+            $q->where('hrms_employees.fullName', 'LIKE', $like)
+                ->orWhere('hrms_employees.email', 'LIKE', $like)
+                ->orWhere('hrms_employees.employeeCode', 'LIKE', $like)
+                ->orWhere('hrms_employees.empNumber', 'LIKE', $like)
+                ->orWhere('hrms_employees.phone', 'LIKE', $like)
+                ->orWhere('hrms_employees.cnic', 'LIKE', $like)
+                ->orWhere('hrms_employees.fatherName', 'LIKE', $like);
+
+            if ($compact !== '') {
+                $q->orWhereRaw(
+                    "REPLACE(REPLACE(COALESCE(hrms_employees.empNumber, ''), ' ', ''), '.', '') LIKE ?",
+                    [str_replace('.', '', $compactLike)],
+                )->orWhereRaw(
+                    "REPLACE(COALESCE(hrms_employees.empNumber, ''), ' ', '') LIKE ?",
+                    [$compactLike],
+                )->orWhereRaw(
+                    "REPLACE(COALESCE(hrms_employees.employeeCode, ''), ' ', '') LIKE ?",
+                    [$compactLike],
+                )->orWhereRaw(
+                    "REPLACE(COALESCE(hrms_employees.cnic, ''), '-', '') LIKE ?",
+                    [str_replace('-', '', $compactLike)],
+                )->orWhereRaw(
+                    "REPLACE(COALESCE(hrms_employees.phone, ''), '-', '') LIKE ?",
+                    [str_replace('-', '', $compactLike)],
+                );
+            }
+
+            $q->orWhereHas('designation', function (Builder $designation) use ($like): void {
+                $designation->where('name', 'LIKE', $like);
+            })->orWhereHas('employeeType', function (Builder $type) use ($like): void {
+                $type->where('name', 'LIKE', $like);
+            });
+        });
     }
 
     public function updatedListSearch(): void

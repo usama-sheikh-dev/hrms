@@ -5757,6 +5757,31 @@
         vertical-align: top;
     }
 
+    /*
+     | Employees list — wrap long Email / Designation so the page does not grow a
+     | horizontal (bottom) scrollbar. Theme .ti-custom-table td uses whitespace-nowrap.
+     | Keep header and body cells vertically centered like other columns.
+     */
+    #hrms-employees-list-box-body .table-bordered > table.hrms-employees-table th.hrms-employees-cell-wrap,
+    #hrms-employees-list-box-body .table-bordered > table.hrms-employees-table td.hrms-employees-cell-wrap {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        vertical-align: middle !important;
+    }
+
+    #hrms-employees-list-box-body .table-bordered > table.hrms-employees-table .hrms-employees-col-email {
+        min-width: 10rem;
+        max-width: 16rem;
+        width: 16rem;
+    }
+
+    #hrms-employees-list-box-body .table-bordered > table.hrms-employees-table .hrms-employees-col-designation {
+        min-width: 10rem;
+        max-width: 14rem;
+        width: 14rem;
+    }
+
     .main-content .box-body .table-bordered > table.hrms-leave-requests-table .hrms-leave-col-name {
         min-width: 10rem;
     }
