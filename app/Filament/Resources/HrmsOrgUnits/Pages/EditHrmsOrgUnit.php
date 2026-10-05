@@ -6,6 +6,8 @@ namespace App\Filament\Resources\HrmsOrgUnits\Pages;
 
 use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgAssistantDirectorDesignation;
+use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgDeputyDirectorDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgDirectorDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgHeadDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgWingDesignation;
@@ -30,6 +32,8 @@ use Illuminate\Validation\Rule;
 class EditHrmsOrgUnit extends EditRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use InteractsWithHrmsOrgAssistantDirectorDesignation;
+    use InteractsWithHrmsOrgDeputyDirectorDesignation;
     use InteractsWithHrmsOrgDirectorDesignation;
     use InteractsWithHrmsOrgHeadDesignation;
     use InteractsWithHrmsOrgWingDesignation;
@@ -122,6 +126,8 @@ class EditHrmsOrgUnit extends EditRecord
         $this->hydrateHeadDesignationFormData();
         $this->hydrateWingDesignationFormData();
         $this->hydrateDirectorDesignationFormData();
+        $this->hydrateDeputyDirectorDesignationFormData();
+        $this->hydrateAssistantDirectorDesignationFormData();
     }
 
     public function updatedDataOfficeScope(?string $value): void
@@ -231,11 +237,13 @@ class EditHrmsOrgUnit extends EditRecord
             return $fields;
         }
 
-        if (HrmsOrganogram::usesOfficeScope($level)) {
-            $fields['officeScope'] = 'Office type';
-        }
-
         if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
+            $fields = [
+                'designationId' => 'Designation',
+                'departmentId' => 'Department',
+                'officeScope' => 'Office type',
+                'status' => 'Status',
+            ];
             if (HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
                 $fields['branchParentId'] = HrmsOfficeScope::wingBranchParentLabelForUiScope(
                     (string) ($this->data['officeScope'] ?? '')
@@ -243,7 +251,17 @@ class EditHrmsOrgUnit extends EditRecord
             }
             $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
             $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
-        } elseif ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
+
+            return $fields;
+        }
+
+        if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
+            $fields = [
+                'designationId' => 'Designation',
+                'departmentId' => 'Department',
+                'officeScope' => 'Office type',
+                'status' => 'Status',
+            ];
             if (HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
                 $fields['branchParentId'] = HrmsOfficeScope::wingBranchParentLabelForUiScope(
                     (string) ($this->data['officeScope'] ?? '')
@@ -252,7 +270,15 @@ class EditHrmsOrgUnit extends EditRecord
             $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
             $fields['cascadeSectionId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
             $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Deputy Director';
-        } elseif (HrmsOrganogram::requiresParentPicker($level)
+
+            return $fields;
+        }
+
+        if (HrmsOrganogram::usesOfficeScope($level)) {
+            $fields['officeScope'] = 'Office type';
+        }
+
+        if (HrmsOrganogram::requiresParentPicker($level)
             && ! in_array($level, [
                 HrmsOrganogram::LEVEL_WING,
                 HrmsOrganogram::LEVEL_SECTION,
@@ -362,6 +388,8 @@ class EditHrmsOrgUnit extends EditRecord
         $this->syncHeadDesignationIdToTier();
         $this->syncWingDesignationIdToTier();
         $this->syncDirectorDesignationIdToTier();
+        $this->syncDeputyDirectorDesignationIdToTier();
+        $this->syncAssistantDirectorDesignationIdToTier();
 
         $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$record->level] ?? 'Unit';
         HrmsPageAlert::success(__($label.' updated successfully.'));
@@ -375,6 +403,8 @@ class EditHrmsOrgUnit extends EditRecord
         $this->applyHeadDepartmentNameFromForm();
         $this->applyWingDepartmentNameFromForm();
         $this->applyDirectorDepartmentNameFromForm();
+        $this->applyDeputyDirectorDepartmentNameFromForm();
+        $this->applyAssistantDirectorDepartmentNameFromForm();
 
         $rules = [
             'data.name' => ['required', 'string', 'max:150'],
@@ -386,6 +416,8 @@ class EditHrmsOrgUnit extends EditRecord
             $this->headDesignationValidationRules(),
             $this->wingDesignationValidationRules(),
             $this->directorDesignationValidationRules(),
+            $this->deputyDirectorDesignationValidationRules(),
+            $this->assistantDirectorDesignationValidationRules(),
         );
 
         if ($record->level === HrmsOrganogram::LEVEL_WING) {
@@ -442,6 +474,8 @@ class EditHrmsOrgUnit extends EditRecord
         $this->assertHeadDesignationWithinSanctionedStrength();
         $this->assertWingDesignationWithinSanctionedStrength();
         $this->assertDirectorDesignationWithinSanctionedStrength();
+        $this->assertDeputyDirectorDesignationWithinSanctionedStrength();
+        $this->assertAssistantDirectorDesignationWithinSanctionedStrength();
 
         if (($this->data['status'] ?? '') === 'inactive' && $record->hasActiveChildren()) {
             $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$record->level] ?? 'Unit';

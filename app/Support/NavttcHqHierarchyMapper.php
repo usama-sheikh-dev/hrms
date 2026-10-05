@@ -108,10 +108,10 @@ final class NavttcHqHierarchyMapper
         $ddModel = null;
 
         if (filled($dd)) {
-            $ddModel = HrmsOrgDeputyDirector::query()
-                ->where('name', $dd)
-                ->when($section, fn ($q) => $q->where('sectionId', $section->id))
-                ->first();
+            $ddModel = NavttcHqHierarchy::resolveDeputyDirectorModel(
+                is_string($dd) ? $dd : null,
+                $section,
+            );
 
             if ($ddModel) {
                 $data['orgSubSection1Id'] = $ddModel->id;
@@ -122,10 +122,10 @@ final class NavttcHqHierarchyMapper
         }
 
         if (filled($adPost)) {
-            $adModel = HrmsOrgAssistantDirector::query()
-                ->where('name', $adPost)
-                ->when(isset($ddModel) && $ddModel, fn ($q) => $q->where('section1Id', $ddModel->id))
-                ->first();
+            $adModel = NavttcHqHierarchy::resolveAssistantDirectorModel(
+                is_string($adPost) ? $adPost : null,
+                $ddModel,
+            );
 
             if ($adModel) {
                 $data['orgSubSection2Id'] = $adModel->id;
@@ -253,9 +253,15 @@ final class NavttcHqHierarchyMapper
             return [];
         }
 
-        $section = $sectionId ? HrmsOrgDirector::query()->find($sectionId) : null;
-        $dd = $ddId ? HrmsOrgDeputyDirector::query()->find($ddId) : null;
-        $ad = $adId ? HrmsOrgAssistantDirector::query()->find($adId) : null;
+        $section = $sectionId
+            ? HrmsOrgDirector::query()->with('department:id,name')->find($sectionId)
+            : null;
+        $dd = $ddId
+            ? HrmsOrgDeputyDirector::query()->with('department:id,name')->find($ddId)
+            : null;
+        $ad = $adId
+            ? HrmsOrgAssistantDirector::query()->with('department:id,name')->find($adId)
+            : null;
 
         return [
             'navttcWing' => $wing?->name,

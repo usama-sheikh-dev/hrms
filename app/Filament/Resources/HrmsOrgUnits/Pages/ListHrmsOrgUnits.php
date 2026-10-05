@@ -9,10 +9,14 @@ use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\ResolvesHrmsOrgUnitLevelResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgUnitResource;
 use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
+use App\Models\HrmsOrgAssistantDirector;
+use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgDirector;
 use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
+use App\Support\HrmsAssistantDirectorSeatCapacity;
+use App\Support\HrmsDeputyDirectorSeatCapacity;
 use App\Support\HrmsDirectorSeatCapacity;
 use App\Support\HrmsHeadSeatCapacity;
 use App\Support\HrmsOfficeScope;
@@ -214,6 +218,8 @@ class ListHrmsOrgUnits extends ListRecords
             HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query(),
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query(),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query(),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query(),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query(),
             default => null,
         };
 
@@ -485,6 +491,18 @@ class ListHrmsOrgUnits extends ListRecords
             $canCreate = false;
         }
 
+        if ($canCreate
+            && $this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1
+            && ! HrmsDeputyDirectorSeatCapacity::hasAnyCreatableSeat()) {
+            $canCreate = false;
+        }
+
+        if ($canCreate
+            && $this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_2
+            && ! HrmsAssistantDirectorSeatCapacity::hasAnyCreatableSeat()) {
+            $canCreate = false;
+        }
+
         $parentLevel = HrmsOrganogram::parentLevelFor($this->orgLevel);
         $usesOfficeScope = HrmsOrganogram::usesOfficeScope($this->orgLevel);
         $showDesignationDepartmentListing = $this->usesDesignationDepartmentListing();
@@ -511,6 +529,8 @@ class ListHrmsOrgUnits extends ListRecords
                 ($this->orgLevel === HrmsOrganogram::LEVEL_HEAD && ! HrmsHeadSeatCapacity::hasAnyCreatableSeat())
                 || ($this->orgLevel === HrmsOrganogram::LEVEL_WING && ! HrmsWingSeatCapacity::hasAnyCreatableSeat())
                 || ($this->orgLevel === HrmsOrganogram::LEVEL_SECTION && ! HrmsDirectorSeatCapacity::hasAnyCreatableSeat())
+                || ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1 && ! HrmsDeputyDirectorSeatCapacity::hasAnyCreatableSeat())
+                || ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_2 && ! HrmsAssistantDirectorSeatCapacity::hasAnyCreatableSeat())
             )
                 && HrmsOrgUnitResource::canCreate()
                 && HrmsOrganogram::canCreateAtLevel($this->orgLevel),
@@ -523,6 +543,8 @@ class ListHrmsOrgUnits extends ListRecords
             HrmsOrganogram::LEVEL_HEAD,
             HrmsOrganogram::LEVEL_WING,
             HrmsOrganogram::LEVEL_SECTION,
+            HrmsOrganogram::LEVEL_SUB_SECTION_1,
+            HrmsOrganogram::LEVEL_SUB_SECTION_2,
         ], true);
     }
 
@@ -532,14 +554,20 @@ class ListHrmsOrgUnits extends ListRecords
             HrmsOrganogram::LEVEL_HEAD => 'hrms_org_heads',
             HrmsOrganogram::LEVEL_WING => 'hrms_org_wings',
             HrmsOrganogram::LEVEL_SECTION => 'hrms_org_directors',
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'hrms_org_deputy_directors',
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'hrms_org_assistant_directors',
             default => 'hrms_org_heads',
         };
     }
 
     private function parentColumnLabelForLevel(?string $parentLevel): ?string
     {
-        if (in_array($this->orgLevel, [HrmsOrganogram::LEVEL_WING, HrmsOrganogram::LEVEL_SECTION], true)
-            || ! $parentLevel) {
+        if (in_array($this->orgLevel, [
+            HrmsOrganogram::LEVEL_WING,
+            HrmsOrganogram::LEVEL_SECTION,
+            HrmsOrganogram::LEVEL_SUB_SECTION_1,
+            HrmsOrganogram::LEVEL_SUB_SECTION_2,
+        ], true) || ! $parentLevel) {
             return null;
         }
 
@@ -549,10 +577,8 @@ class ListHrmsOrgUnits extends ListRecords
     public function tableColumnCount(): int
     {
         if ($this->usesDesignationDepartmentListing()) {
-            // Designation + Department + Status + Actions (+ Office type for Wings/Directors)
-            return in_array($this->orgLevel, [HrmsOrganogram::LEVEL_WING, HrmsOrganogram::LEVEL_SECTION], true)
-                ? 5
-                : 4;
+            // Designation + Department + Status + Actions (+ Office type for wing-style levels)
+            return $this->orgLevel === HrmsOrganogram::LEVEL_HEAD ? 4 : 5;
         }
 
         $columns = 3;

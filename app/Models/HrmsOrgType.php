@@ -20,6 +20,10 @@ class HrmsOrgType extends Model
 
     public const NAME_DIRECTOR = 'Director';
 
+    public const NAME_DEPUTY_DIRECTOR = 'Deputy Director';
+
+    public const NAME_ASSISTANT_DIRECTOR = 'Assistant Director';
+
     const CREATED_AT = 'createdAt';
 
     const UPDATED_AT = 'updatedAt';

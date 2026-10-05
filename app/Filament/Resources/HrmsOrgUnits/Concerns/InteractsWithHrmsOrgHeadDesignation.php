@@ -60,6 +60,22 @@ trait InteractsWithHrmsOrgHeadDesignation
             && method_exists($this, 'applyDirectorDepartmentNameFromForm')
             && $this->isDirectorOrganogramLevel()) {
             $this->applyDirectorDepartmentNameFromForm();
+
+            return;
+        }
+
+        if (method_exists($this, 'isDeputyDirectorOrganogramLevel')
+            && method_exists($this, 'applyDeputyDirectorDepartmentNameFromForm')
+            && $this->isDeputyDirectorOrganogramLevel()) {
+            $this->applyDeputyDirectorDepartmentNameFromForm();
+
+            return;
+        }
+
+        if (method_exists($this, 'isAssistantDirectorOrganogramLevel')
+            && method_exists($this, 'applyAssistantDirectorDepartmentNameFromForm')
+            && $this->isAssistantDirectorOrganogramLevel()) {
+            $this->applyAssistantDirectorDepartmentNameFromForm();
         }
     }
 

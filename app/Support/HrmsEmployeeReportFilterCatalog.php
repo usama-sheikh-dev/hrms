@@ -514,16 +514,20 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSubSection1Options(array $sectionIds = []): array
     {
-        $query = HrmsOrgDeputyDirector::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgDeputyDirector::query()
+            ->active()
+            ->with('department:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
         $ids = self::intIds($sectionIds);
         if ($ids !== []) {
             $query->whereIn('sectionId', $ids);
         }
 
-        return $query->get(['id', 'name'])
+        return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgDeputyDirector $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();
@@ -535,16 +539,20 @@ final class HrmsEmployeeReportFilterCatalog
      */
     public static function orgSubSection2Options(array $subSection1Ids = []): array
     {
-        $query = HrmsOrgAssistantDirector::query()->active()->orderBy('sortOrder')->orderBy('name');
+        $query = HrmsOrgAssistantDirector::query()
+            ->active()
+            ->with('department:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id');
         $ids = self::intIds($subSection1Ids);
         if ($ids !== []) {
             $query->whereIn('section1Id', $ids);
         }
 
-        return $query->get(['id', 'name'])
+        return $query->get(['id', 'departmentId', 'sortOrder'])
             ->map(fn (HrmsOrgAssistantDirector $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => (string) ($row->name ?: '—'),
             ])
             ->values()
             ->all();

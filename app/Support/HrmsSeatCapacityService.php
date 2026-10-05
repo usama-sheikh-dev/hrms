@@ -6,8 +6,6 @@ namespace App\Support;
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsOrgDirector;
-use App\Models\HrmsOrgDeputyDirector;
-use App\Models\HrmsOrgAssistantDirector;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -264,10 +262,10 @@ final class HrmsSeatCapacityService
             return [null, null];
         }
 
-        $ddModel = HrmsOrgDeputyDirector::query()
-            ->where('name', $dd)
-            ->where('sectionId', $section->id)
-            ->first();
+        $ddModel = NavttcHqHierarchy::resolveDeputyDirectorModel(
+            is_string($dd) ? $dd : null,
+            $section,
+        );
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR) {
             return $ddModel ? [HrmsOrganogram::LEVEL_SUB_SECTION_1, (int) $ddModel->id] : [null, null];
@@ -278,10 +276,10 @@ final class HrmsSeatCapacityService
             return [null, null];
         }
 
-        $adModel = HrmsOrgAssistantDirector::query()
-            ->where('name', $adPost)
-            ->where('section1Id', $ddModel->id)
-            ->first();
+        $adModel = NavttcHqHierarchy::resolveAssistantDirectorModel(
+            is_string($adPost) ? $adPost : null,
+            $ddModel,
+        );
 
         return $adModel ? [HrmsOrganogram::LEVEL_SUB_SECTION_2, (int) $adModel->id] : [null, null];
     }

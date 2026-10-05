@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Resources\HrmsOrgUnits\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgAssistantDirectorDesignation;
+use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgDeputyDirectorDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgDirectorDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgHeadDesignation;
 use App\Filament\Resources\HrmsOrgUnits\Concerns\InteractsWithHrmsOrgWingDesignation;
@@ -14,6 +16,8 @@ use App\Filament\Resources\HrmsOrgUnits\HrmsOrgWingResource;
 use App\Filament\Resources\HrmsOrgUnits\Schemas\HrmsOrgUnitForm;
 use App\Models\HrmsOrgUnit;
 use App\Services\Hrms\HrmsOrganogramTierSync;
+use App\Support\HrmsAssistantDirectorSeatCapacity;
+use App\Support\HrmsDeputyDirectorSeatCapacity;
 use App\Support\HrmsDirectorSeatCapacity;
 use App\Support\HrmsHeadSeatCapacity;
 use App\Support\HrmsOfficeScope;
@@ -31,6 +35,8 @@ use Illuminate\Validation\Rule;
 class CreateHrmsOrgUnit extends CreateRecord
 {
     use InteractsWithHrmsFilamentTheme;
+    use InteractsWithHrmsOrgAssistantDirectorDesignation;
+    use InteractsWithHrmsOrgDeputyDirectorDesignation;
     use InteractsWithHrmsOrgDirectorDesignation;
     use InteractsWithHrmsOrgHeadDesignation;
     use InteractsWithHrmsOrgWingDesignation;
@@ -91,6 +97,26 @@ class CreateHrmsOrgUnit extends CreateRecord
                 'No Director seats available. Add Sanctioned Strength for a Regular designation with org type Director first.'
             ));
             $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_SECTION));
+
+            return;
+        }
+
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1
+            && ! HrmsDeputyDirectorSeatCapacity::hasAnyCreatableSeat()) {
+            HrmsPageAlert::error(__(
+                'No Deputy Director seats available. Add Sanctioned Strength for a Regular designation with org type Deputy Director first.'
+            ));
+            $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1));
+
+            return;
+        }
+
+        if ($this->orgLevel === HrmsOrganogram::LEVEL_SUB_SECTION_2
+            && ! HrmsAssistantDirectorSeatCapacity::hasAnyCreatableSeat()) {
+            HrmsPageAlert::error(__(
+                'No Assistant Director seats available. Add Sanctioned Strength for a Regular designation with org type Assistant Director first.'
+            ));
+            $this->redirect(HrmsOrgUnitResource::listUrlForLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2));
 
             return;
         }
@@ -229,11 +255,13 @@ class CreateHrmsOrgUnit extends CreateRecord
             return $fields;
         }
 
-        if (HrmsOrganogram::usesOfficeScope($level)) {
-            $fields['officeScope'] = 'Office type';
-        }
-
         if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_1) {
+            $fields = [
+                'designationId' => 'Designation',
+                'departmentId' => 'Department',
+                'officeScope' => 'Office type',
+                'status' => 'Status',
+            ];
             if (HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
                 $fields['branchParentId'] = HrmsOfficeScope::wingBranchParentLabelForUiScope(
                     (string) ($this->data['officeScope'] ?? '')
@@ -241,7 +269,17 @@ class CreateHrmsOrgUnit extends CreateRecord
             }
             $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
             $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
-        } elseif ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
+
+            return $fields;
+        }
+
+        if ($level === HrmsOrganogram::LEVEL_SUB_SECTION_2) {
+            $fields = [
+                'designationId' => 'Designation',
+                'departmentId' => 'Department',
+                'officeScope' => 'Office type',
+                'status' => 'Status',
+            ];
             if (HrmsOfficeScope::isRegionalAndSubUi((string) ($this->data['officeScope'] ?? ''))) {
                 $fields['branchParentId'] = HrmsOfficeScope::wingBranchParentLabelForUiScope(
                     (string) ($this->data['officeScope'] ?? '')
@@ -250,7 +288,15 @@ class CreateHrmsOrgUnit extends CreateRecord
             $fields['cascadeWingId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing';
             $fields['cascadeSectionId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director';
             $fields['parentId'] = HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Deputy Director';
-        } elseif (HrmsOrganogram::requiresParentPicker($level)
+
+            return $fields;
+        }
+
+        if (HrmsOrganogram::usesOfficeScope($level)) {
+            $fields['officeScope'] = 'Office type';
+        }
+
+        if (HrmsOrganogram::requiresParentPicker($level)
             && ! in_array($level, [
                 HrmsOrganogram::LEVEL_WING,
                 HrmsOrganogram::LEVEL_SECTION,
@@ -343,6 +389,8 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->syncHeadDesignationIdToTier();
         $this->syncWingDesignationIdToTier();
         $this->syncDirectorDesignationIdToTier();
+        $this->syncDeputyDirectorDesignationIdToTier();
+        $this->syncAssistantDirectorDesignationIdToTier();
 
         $label = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$this->orgLevel] ?? 'Unit';
         HrmsPageAlert::success(__($label.' created successfully.'));
@@ -353,6 +401,8 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->applyHeadDepartmentNameFromForm();
         $this->applyWingDepartmentNameFromForm();
         $this->applyDirectorDepartmentNameFromForm();
+        $this->applyDeputyDirectorDepartmentNameFromForm();
+        $this->applyAssistantDirectorDepartmentNameFromForm();
 
         $rules = [
             'data.name' => ['required', 'string', 'max:150'],
@@ -364,6 +414,8 @@ class CreateHrmsOrgUnit extends CreateRecord
             $this->headDesignationValidationRules(),
             $this->wingDesignationValidationRules(),
             $this->directorDesignationValidationRules(),
+            $this->deputyDirectorDesignationValidationRules(),
+            $this->assistantDirectorDesignationValidationRules(),
         );
 
         if ($this->orgLevel === HrmsOrganogram::LEVEL_WING) {
@@ -420,6 +472,8 @@ class CreateHrmsOrgUnit extends CreateRecord
         $this->assertHeadDesignationWithinSanctionedStrength();
         $this->assertWingDesignationWithinSanctionedStrength();
         $this->assertDirectorDesignationWithinSanctionedStrength();
+        $this->assertDeputyDirectorDesignationWithinSanctionedStrength();
+        $this->assertAssistantDirectorDesignationWithinSanctionedStrength();
     }
 
     protected function getRedirectUrl(): string
