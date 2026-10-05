@@ -590,10 +590,10 @@ class ListHrmsOrgUnits extends ListRecords
         $organizationTabLevels = [];
         if ($organizationTabs) {
             $tabIcons = [
-                HrmsOrganogram::LEVEL_HEAD => 'ri-user-star-line',
+                HrmsOrganogram::LEVEL_HEAD => 'ri-vip-crown-line',
                 HrmsOrganogram::LEVEL_WING => 'ri-building-4-line',
-                HrmsOrganogram::LEVEL_SECTION => 'ri-user-settings-line',
-                HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'ri-user-shared-2-line',
+                HrmsOrganogram::LEVEL_SECTION => 'ri-briefcase-4-line',
+                HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'ri-team-line',
                 HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'ri-user-add-line',
             ];
             foreach (HrmsOrganogram::sidebarLevels() as $level) {
