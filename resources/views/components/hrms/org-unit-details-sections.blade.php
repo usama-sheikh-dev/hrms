@@ -8,6 +8,7 @@
 @php
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
+    use App\Support\HrmsOrganogramTierBridge;
 
     /** @var \App\Models\HrmsOrgUnit $unit */
     $levelLabel = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->level] ?? ucfirst((string) $unit->level);
@@ -17,7 +18,29 @@
         : 'badge bg-danger/10 text-danger';
     $activeChildren = $unit->relationLoaded('children')
         ? $unit->children
-        : $unit->children()->where('status', 'active')->orderBy('name')->get();
+        : $unit->children()->where('status', 'active')->orderBy('sortOrder')->orderBy('id')->get();
+
+    // Child list labels: Designation (Department) for Head/Wing/Director/DD/AD tiers.
+    $childLabelsById = collect();
+    $designationDepartmentChildLevels = [
+        HrmsOrganogram::LEVEL_HEAD,
+        HrmsOrganogram::LEVEL_WING,
+        HrmsOrganogram::LEVEL_SECTION,
+        HrmsOrganogram::LEVEL_SUB_SECTION_1,
+        HrmsOrganogram::LEVEL_SUB_SECTION_2,
+    ];
+    foreach ($activeChildren->groupBy('level') as $childLevel => $group) {
+        if (! in_array((string) $childLevel, $designationDepartmentChildLevels, true)) {
+            continue;
+        }
+
+        $childLabelsById = $childLabelsById->union(
+            HrmsOrganogramTierBridge::orgUnitSelectOptionsWithDesignationDepartment(
+                $group->values(),
+                (string) $childLevel,
+            ),
+        );
+    }
 
     // Walk ancestors (parent → …) keyed by level for placement fields.
     $ancestorsByLevel = [];
@@ -241,7 +264,7 @@
                         @foreach($activeChildren as $child)
                             <li class="py-2.5 first:pt-0 last:pb-0">
                                 <a href="{{ HrmsOrganogram::viewUrlForUnit($child) }}" class="hrms-org-child-list__link block min-w-0 text-inherit no-underline hover:text-primary group">
-                                    <div class="hrms-org-child-list__name group-hover:text-primary break-words">{{ $child->name }}</div>
+                                    <div class="hrms-org-child-list__name group-hover:text-primary break-words">{{ $childLabelsById[$child->id] ?? ($child->name ?: '—') }}</div>
                                 </a>
                             </li>
                         @endforeach
