@@ -6460,8 +6460,10 @@
         width: 100% !important;
     }
 
+    /* Form/footer actions only — do not enlarge page-header .btn-list (Create/View/Back). */
     .hrms-ref-form-user-mgmt-layout .fi-sc-actions .ti-btn,
-    .hrms-ui-ref .btn-list .ti-btn {
+    .hrms-ui-ref .fi-sc-actions .ti-btn,
+    .hrms-ui-ref .fi-form-actions .ti-btn {
         min-height: 2.375rem;
         padding-inline: 1rem;
         font-size: 0.875rem;

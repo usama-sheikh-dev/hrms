@@ -71,7 +71,7 @@
                         </ol>
                     </nav>
                 </div>
-                <div class="btn-list flex gap-2">
+                <div class="btn-list">
                     <a
                         href="{{ HrmsSanctionedStrengthResource::seatDistributionUrlForEmployeeType($this->employeeTypeFilter ?? null) }}"
                         class="ti-btn ti-btn-outline-primary btn-wave waves-effect waves-light"
