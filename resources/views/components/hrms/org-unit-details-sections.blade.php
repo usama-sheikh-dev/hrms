@@ -12,10 +12,6 @@
 
     /** @var \App\Models\HrmsOrgUnit $unit */
     $levelLabel = HrmsOrganogram::LEVEL_SINGULAR_LABELS[$unit->level] ?? ucfirst((string) $unit->level);
-    $statusLabel = $unit->status === 'active' ? __('Active') : __('Inactive');
-    $statusClasses = $unit->status === 'active'
-        ? 'badge bg-success/10 text-success'
-        : 'badge bg-danger/10 text-danger';
     $activeChildren = $unit->relationLoaded('children')
         ? $unit->children
         : $unit->children()->where('status', 'active')->orderBy('sortOrder')->orderBy('id')->get();
@@ -246,10 +242,6 @@
                     @foreach($placementFields as $field)
                         <x-hrms.detail-field :label="$field['label']" :value="$field['value']" />
                     @endforeach
-
-                    <x-hrms.detail-field :label="__('Status')">
-                        <span class="{{ $statusClasses }}">{{ $statusLabel }}</span>
-                    </x-hrms.detail-field>
                 </div>
             </div>
         </div>
