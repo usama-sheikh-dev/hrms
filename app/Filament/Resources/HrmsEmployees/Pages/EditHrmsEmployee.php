@@ -306,7 +306,7 @@ class EditHrmsEmployee extends EditRecord
 
         if (HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
             $set('contractScheme', null);
-            $set('initialContractPeriodMonths', 12);
+            $set('initialContractPeriodMonths', null);
             HrmsEmployeeForm::syncContractDates($set, $get);
         }
 

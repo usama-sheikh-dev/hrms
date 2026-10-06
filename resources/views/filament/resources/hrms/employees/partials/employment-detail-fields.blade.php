@@ -551,7 +551,7 @@
             :required="true"
             errorKey="data.initialContractPeriodMonths"
             :colSpan="$twoCol"
-            placeholder="Select period"
+            placeholder="Select period (in months)"
             :options="$contractMonthOptions"
             :reactive="true"
             :initialValue="$this->data['initialContractPeriodMonths'] ?? null"

@@ -85,7 +85,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         if (HrmsEmployeeForm::isContractEmploymentType($this->data['employeeTypeId'] ?? null)) {
             $this->data['contractScheme'] = null;
-            $this->data['initialContractPeriodMonths'] = $this->data['initialContractPeriodMonths'] ?? 12;
+            $this->data['initialContractPeriodMonths'] = $this->data['initialContractPeriodMonths'] ?? null;
         }
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($this->data['employeeTypeId'] ?? null)) {
@@ -329,7 +329,7 @@ class CreateHrmsEmployee extends CreateRecord
 
         if (HrmsEmployeeForm::isContractEmploymentType($get('employeeTypeId'))) {
             $set('contractScheme', null);
-            $set('initialContractPeriodMonths', 12);
+            $set('initialContractPeriodMonths', null);
             HrmsEmployeeForm::syncContractDates($set, $get);
         }
 
