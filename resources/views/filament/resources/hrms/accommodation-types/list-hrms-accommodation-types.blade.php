@@ -122,7 +122,6 @@
                                     >
                                         @forelse ($typesPaginator as $type)
                                             @php
-                                                $viewUrl = $resource::getUrl('view', ['record' => $type]);
                                                 $editUrl = $resource::canEdit($type)
                                                     ? $resource::getUrl('edit', ['record' => $type])
                                                     : null;
@@ -162,11 +161,6 @@
                                                             class="hs-dropdown-menu ti-dropdown-menu hidden"
                                                             aria-labelledby="dropdownAccommodationType{{ $type->id }}"
                                                         >
-                                                            <li>
-                                                                <a href="{{ $viewUrl }}" class="ti-dropdown-item">
-                                                                    <i class="ri-eye-line me-2"></i>{{ __('View') }}
-                                                                </a>
-                                                            </li>
                                                             @if ($editUrl)
                                                                 <li>
                                                                     <a href="{{ $editUrl }}" class="ti-dropdown-item">

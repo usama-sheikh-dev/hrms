@@ -7,7 +7,6 @@ namespace App\Filament\Resources\HrmsAccommodationTypes;
 use App\Filament\Resources\HrmsAccommodationTypes\Pages\CreateHrmsAccommodationType;
 use App\Filament\Resources\HrmsAccommodationTypes\Pages\EditHrmsAccommodationType;
 use App\Filament\Resources\HrmsAccommodationTypes\Pages\ListHrmsAccommodationTypes;
-use App\Filament\Resources\HrmsAccommodationTypes\Pages\ViewHrmsAccommodationType;
 use App\Filament\Resources\HrmsAccommodationTypes\Schemas\HrmsAccommodationTypeForm;
 use App\Models\HrmsAccommodationType;
 use App\Support\Hrms;
@@ -53,7 +52,6 @@ class HrmsAccommodationTypeResource extends Resource
         return [
             'index' => ListHrmsAccommodationTypes::route('/'),
             'create' => CreateHrmsAccommodationType::route('/create'),
-            'view' => ViewHrmsAccommodationType::route('/{record}'),
             'edit' => EditHrmsAccommodationType::route('/{record}/edit'),
         ];
     }
@@ -70,7 +68,7 @@ class HrmsAccommodationTypeResource extends Resource
 
     public static function canView($record): bool
     {
-        return Hrms::can(auth()->user(), 'HRMS_ACCOMMODATION_TYPES', 'read');
+        return false;
     }
 
     public static function canEdit($record): bool
