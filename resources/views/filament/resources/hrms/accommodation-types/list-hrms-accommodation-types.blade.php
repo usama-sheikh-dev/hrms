@@ -66,7 +66,7 @@
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="Search code or name..."
+                                        placeholder="Search name..."
                                         style="padding: 0.6rem 0.75rem !important;"
                                     >
                                 </div>
@@ -94,18 +94,6 @@
                                                     @if ($this->getSortDirection('name') === 'asc')
                                                         <i class="ri-arrow-up-s-line text-primary"></i>
                                                     @elseif ($this->getSortDirection('name') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('code')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Code') }}</span>
-                                                    @if ($this->getSortDirection('code') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('code') === 'desc')
                                                         <i class="ri-arrow-down-s-line text-primary"></i>
                                                     @else
                                                         <i class="ri-arrow-up-down-line text-gray-400"></i>
@@ -147,9 +135,6 @@
                                             >
                                                 <td class="text-start">
                                                     <div>{{ $type->name }}</div>
-                                                </td>
-                                                <td class="text-start">
-                                                    <div>{{ $type->code }}</div>
                                                 </td>
                                                 <td>
                                                     @if ($type->status === 'active')
@@ -267,7 +252,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="text-center py-4">
+                                                <td colspan="3" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No Accommodation types found.') }}</p>
                                                 </td>
                                             </tr>

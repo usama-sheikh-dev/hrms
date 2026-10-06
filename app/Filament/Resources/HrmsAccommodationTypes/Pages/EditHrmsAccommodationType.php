@@ -8,7 +8,6 @@ use App\Filament\Actions\HrmsDeleteAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAccommodationTypes\HrmsAccommodationTypeResource;
 use App\Models\HrmsAccommodationType;
-use Filament\Actions\DeleteAction;
 use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -85,22 +84,20 @@ class EditHrmsAccommodationType extends EditRecord
         // Custom Blade binds to $this->data; Filament getState() has no field components.
         $data = array_merge($this->data ?? [], $data);
 
-        $data['code'] = trim((string) ($data['code'] ?? ''));
         $data['name'] = trim((string) ($data['name'] ?? ''));
         $data['sortOrder'] = (int) ($this->record instanceof HrmsAccommodationType ? ($this->record->sortOrder ?? 0) : 0);
         $data['status'] = $this->record instanceof HrmsAccommodationType
             ? ($data['status'] ?? $this->record->status ?? 'active')
             : ($data['status'] ?? 'active');
 
+        unset($data['code']);
+
         return $data;
     }
 
     protected function beforeValidate(): void
     {
-        $recordId = $this->record instanceof HrmsAccommodationType ? (int) $this->record->getKey() : null;
-
         $this->validate([
-            'data.code' => ['required', 'string', 'max:50', Rule::unique('hrms_accommodation_types', 'code')->ignore($recordId)],
             'data.name' => ['required', 'string', 'max:100'],
             'data.status' => ['required', 'string', Rule::in(['active', 'inactive'])],
         ]);
@@ -115,7 +112,6 @@ class EditHrmsAccommodationType extends EditRecord
     {
         return [
             'name' => 'Name',
-            'code' => 'Code',
             'status' => 'Status',
         ];
     }

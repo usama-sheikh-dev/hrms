@@ -17,7 +17,6 @@ class HrmsAccommodationType extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
-        'code',
         'name',
         'sortOrder',
         'status',
@@ -38,7 +37,7 @@ class HrmsAccommodationType extends Model
     }
 
     /**
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public static function selectOptions(): array
     {
@@ -46,7 +45,7 @@ class HrmsAccommodationType extends Model
             ->active()
             ->orderBy('sortOrder')
             ->orderBy('name')
-            ->pluck('name', 'code')
+            ->pluck('name', 'id')
             ->all();
     }
 

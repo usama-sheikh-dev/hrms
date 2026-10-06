@@ -11,13 +11,13 @@ return new class extends Migration
         if (! Schema::hasTable('hrms_accommodation_types')) {
             Schema::create('hrms_accommodation_types', function (Blueprint $table) {
                 $table->id();
-                $table->string('code', 50)->unique();
                 $table->string('name', 100);
                 $table->unsignedInteger('sortOrder')->default(0);
                 $table->enum('status', ['active', 'inactive'])->default('active');
                 $table->timestamp('createdAt')->useCurrent();
                 $table->timestamp('updatedAt')->useCurrent()->useCurrentOnUpdate();
             });
+
         }
     }
 

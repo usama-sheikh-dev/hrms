@@ -12,22 +12,18 @@ use Illuminate\Support\Facades\Schema;
 class HrmsAccommodationTypesSeeder extends Seeder
 {
     /**
-     * Display codes match create UI: ACC-#### via HrmsCodeGenerator.
-     *
-     * @var list<array{code: string, name: string, sortOrder: int, legacyCodes?: list<string>}>
+     * @var list<array{name: string, sortOrder: int, legacyCodes?: list<string>}>
      */
     public const TYPES = [
         [
-            'code' => 'ACC-0001',
             'name' => 'Govt. owned',
             'sortOrder' => 1,
-            'legacyCodes' => ['government_owned'],
+            'legacyCodes' => ['government_owned', 'ACC-0001'],
         ],
         [
-            'code' => 'ACC-0002',
             'name' => 'Hired',
             'sortOrder' => 2,
-            'legacyCodes' => ['hired'],
+            'legacyCodes' => ['hired', 'ACC-0002'],
         ],
     ];
 
@@ -37,41 +33,32 @@ class HrmsAccommodationTypesSeeder extends Seeder
             $legacyCodes = $type['legacyCodes'] ?? [];
 
             $row = HrmsAccommodationType::query()
-                ->where(function ($q) use ($type, $legacyCodes): void {
-                    $q->where('code', $type['code'])
-                        ->orWhere('name', $type['name']);
-
-                    if ($legacyCodes !== []) {
-                        $q->orWhereIn('code', $legacyCodes);
-                    }
-                })
+                ->where('name', $type['name'])
                 ->orderBy('id')
                 ->first();
 
             if ($row) {
                 $row->forceFill([
-                    'code' => $type['code'],
                     'name' => $type['name'],
                     'sortOrder' => $type['sortOrder'],
                     'status' => 'active',
                 ])->save();
             } else {
-                HrmsAccommodationType::query()->create([
-                    'code' => $type['code'],
+                $row = HrmsAccommodationType::query()->create([
                     'name' => $type['name'],
                     'sortOrder' => $type['sortOrder'],
                     'status' => 'active',
                 ]);
             }
 
-            $this->remapHouseRequisitionCodes($type['code'], $legacyCodes);
+            $this->remapHouseRequisitionCodes((string) $row->getKey(), $legacyCodes);
         }
     }
 
     /**
      * @param  list<string>  $legacyCodes
      */
-    private function remapHouseRequisitionCodes(string $newCode, array $legacyCodes): void
+    private function remapHouseRequisitionCodes(string $typeId, array $legacyCodes): void
     {
         if ($legacyCodes === [] || ! Schema::hasTable('hrms_employee_house_requisitions')) {
             return;
@@ -83,6 +70,6 @@ class HrmsAccommodationTypesSeeder extends Seeder
 
         DB::table('hrms_employee_house_requisitions')
             ->whereIn('typeOfAccommodation', $legacyCodes)
-            ->update(['typeOfAccommodation' => $newCode]);
+            ->update(['typeOfAccommodation' => $typeId]);
     }
 }

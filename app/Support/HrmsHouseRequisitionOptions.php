@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\Schema;
 
 final class HrmsHouseRequisitionOptions
 {
-    /** @deprecated Legacy seeder code; prefer catalog ACC-#### codes */
+    /** @deprecated Legacy stored value before id-based catalog */
     public const ACCOMMODATION_GOVT = 'government_owned';
 
-    /** @deprecated Legacy seeder code; prefer catalog ACC-#### codes */
+    /** @deprecated Legacy stored value before id-based catalog */
     public const ACCOMMODATION_HIRED = 'hired';
 
     public const ALLOTTED_ESTATE = 'estate_office';
@@ -26,7 +26,7 @@ final class HrmsHouseRequisitionOptions
     public const HIRING_RENTED = 'rented';
 
     /**
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public static function accommodationTypeOptions(): array
     {
@@ -42,8 +42,8 @@ final class HrmsHouseRequisitionOptions
         }
 
         return [
-            'ACC-0001' => __('Govt. owned'),
-            'ACC-0002' => __('Hired'),
+            self::ACCOMMODATION_GOVT => __('Govt. owned'),
+            self::ACCOMMODATION_HIRED => __('Hired'),
         ];
     }
 
@@ -72,7 +72,13 @@ final class HrmsHouseRequisitionOptions
 
     public static function accommodationLabel(?string $value): string
     {
-        return self::accommodationTypeOptions()[$value] ?? (string) ($value ?: '—');
+        if ($value === null || $value === '') {
+            return '—';
+        }
+
+        $options = self::accommodationTypeOptions();
+
+        return $options[$value] ?? $options[(int) $value] ?? (string) $value;
     }
 
     public static function isGovernmentOwned(?string $value): bool
