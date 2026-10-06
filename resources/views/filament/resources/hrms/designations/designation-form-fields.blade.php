@@ -48,13 +48,13 @@
                 $typeCode = filled($returnTypeId)
                     ? \App\Models\HrmsEmployeeType::query()->whereKey($returnTypeId)->value('code')
                     : null;
-                $isContractType = HrmsEmployeeTypeCatalog::isContractCode(is_string($typeCode) ? $typeCode : null);
-                $projectOptions = $isContractType
+                $isProjectScopedType = HrmsEmployeeTypeCatalog::usesProjectDesignations(is_string($typeCode) ? $typeCode : null);
+                $projectOptions = $isProjectScopedType
                     ? \App\Models\HrmsProject::query()->active()->orderBy('name')->pluck('name', 'id')->all()
                     : [];
             @endphp
 
-            @if ($isContractType)
+            @if ($isProjectScopedType)
                 <x-hrms.form-select-field
                     wireModel="data.projectId"
                     label="Project"

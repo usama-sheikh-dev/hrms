@@ -1058,19 +1058,9 @@ trait ManagesHrmsEmployeeActionModals
     public function postingUsesProjectPositions(): bool
     {
         $typeId = $this->postingForm['employeeTypeId'] ?? null;
-        if (! filled($typeId)) {
-            return false;
-        }
 
-        return HrmsEmployeeType::query()
-            ->whereKey((int) $typeId)
-            ->whereIn('code', [
-                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT_1,
-                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT_2,
-                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
-                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
-            ])
-            ->exists();
+        // Posting Project field is Contract (PSDP) only — SPPS is not project-scoped.
+        return HrmsEmployeeForm::usesProjectDesignations($typeId);
     }
 
     /**
@@ -2601,14 +2591,14 @@ trait ManagesHrmsEmployeeActionModals
         $typeId = $this->employmentTypeChangeForm['employeeTypeId'] ?? null;
         $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
         $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
-        $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
+        $usesProject = HrmsEmployeeForm::usesProjectDesignations($typeId);
         $projectId = $this->employmentTypeChangeForm['projectId'] ?? null;
 
         if ($isShortTerm || $isResource) {
             return HrmsDesignation::selectOptionsForEmployeeType($typeId, null, true);
         }
 
-        if ($isContract) {
+        if ($usesProject) {
             return filled($projectId)
                 ? HrmsDesignation::selectOptionsForEmployeeType($typeId, $projectId, false)
                 : [];
@@ -2677,8 +2667,10 @@ trait ManagesHrmsEmployeeActionModals
 
         if (HrmsEmployeeForm::isContractEmploymentType($typeId)) {
             $rules['employmentTypeChangeForm.initialContractPeriodMonths'] = ['required', 'integer', 'min:1', 'max:60'];
-            $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
             $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
+            if (HrmsEmployeeForm::usesProjectDesignations($typeId)) {
+                $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
+            }
         }
 
         if (HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {

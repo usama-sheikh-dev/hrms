@@ -138,7 +138,8 @@ class ListHrmsDesignations extends ListRecords
 
         $code = HrmsDesignationResource::resolveEmployeeTypeCode($this->employeeTypeFilter);
 
-        return HrmsEmployeeTypeCatalog::isContractCode($code);
+        // Project filter/column is Contract (PSDP) only — SPPS is not project-scoped.
+        return HrmsEmployeeTypeCatalog::usesProjectDesignations($code);
     }
 
     public function isRegularEmployeeTypeLocked(): bool

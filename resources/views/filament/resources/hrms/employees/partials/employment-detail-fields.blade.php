@@ -19,7 +19,8 @@
     $isContract = HrmsEmployeeForm::isContractEmploymentType($typeId);
     $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
     $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-    $showProject = $isContract;
+    // Project Name is Contract (PSDP) only — Contract (SPPS) has no project.
+    $showProject = HrmsEmployeeForm::usesProjectDesignations($typeId);
     $showEmploymentFields = $isRegular || $isContract || $isResource || $isShortTerm;
 
     $canSelectDesignation = match (true) {
@@ -35,19 +36,20 @@
     $designationPlaceholder = filled($designationId)
         ? __('Select Designation')
         : (
-            $isContract && ! filled($this->data['projectId'] ?? null)
+            $showProject && ! filled($this->data['projectId'] ?? null)
                 ? __('Select project first')
                 : (! filled($typeId) ? __('Select type of employment first') : __('Select Designation'))
         );
 
     $employmentTypeOptions = HrmsAdPortalAccess::employmentTypeSelectOptions();
     $quotaOptions = HrmsQuota::selectOptions();
-    $projectOptions = HrmsProject::selectOptionsForEmployeeType($typeId);
+    $projectOptions = $showProject ? HrmsProject::selectOptionsForEmployeeType($typeId) : [];
     $designationOptions = match (true) {
         $isShortTerm, $isResource => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, true),
-        $isContract => filled($this->data['projectId'] ?? null)
+        $showProject => filled($this->data['projectId'] ?? null)
             ? HrmsDesignation::selectOptionsForEmployeeType($typeId, $this->data['projectId'], false)
             : [],
+        $isContract => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false),
         default => HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false),
     };
     $deputationDesignationOptions = HrmsDesignation::selectOptionsForEmployeeType($typeId, null, false);

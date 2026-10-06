@@ -7,7 +7,8 @@
     $isDeputation = HrmsEmployeeForm::isDeputationEmploymentType($typeId);
     $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
     $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
-    $showProject = $isContract;
+    // Project Name is Contract (PSDP) only — Contract (SPPS) has no project.
+    $showProject = HrmsEmployeeForm::usesProjectDesignations($typeId);
     $canSelectDesignation = $this->employmentTypeChangeCanSelectDesignation();
     $designationLabel = $isDeputation
         ? __('Deputation against the post of')

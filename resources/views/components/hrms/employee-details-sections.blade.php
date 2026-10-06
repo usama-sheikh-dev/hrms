@@ -125,9 +125,11 @@
         || $employmentTypeCode === 'promotion';
     $isDeputationEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_DEPUTATION;
     $isContractEmployment = \App\Support\HrmsEmployeeTypeCatalog::isContractCode($employmentTypeCode);
+    $usesProjectEmployment = \App\Support\HrmsEmployeeTypeCatalog::usesProjectDesignations($employmentTypeCode);
     $isResourceEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON;
     $isShortTermEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_SHORT_TERM;
-    $showProjectOnEmployment = $isContractEmployment || filled($employee->projectId);
+    // Project is Contract (PSDP) only; still show if a legacy projectId remains on the record.
+    $showProjectOnEmployment = $usesProjectEmployment || filled($employee->projectId);
     $designationEmploymentLabel = $isDeputationEmployment
         ? __('Deputation against the post of')
         : __('Designation');
@@ -214,7 +216,7 @@
             [
                 'label' => __('Project Name'),
                 'value' => $employee->project?->name,
-                'visible' => true,
+                'visible' => $usesProjectEmployment || filled($employee->projectId),
             ],
             ['label' => $designationEmploymentLabel, 'value' => $positionLabel],
             [

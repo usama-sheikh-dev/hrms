@@ -10,7 +10,8 @@ namespace App\Support;
  * Employment Detail dropdown types:
  * Regular, Deputation, Short Term, Resource Person, Contract (SPPS), Contract (PSDP).
  *
- * Contract (SPPS) / Contract (PSDP) designations/employees are scoped by project (hrms_projects).
+ * Contract (PSDP) designations/employees are scoped by project (hrms_projects).
+ * Contract (SPPS) is not project-scoped.
  * Short Term remains as an employment type but has an empty designation catalog.
  */
 final class HrmsEmployeeTypeCatalog
@@ -99,7 +100,8 @@ final class HrmsEmployeeTypeCatalog
     }
 
     /**
-     * Project-scoped contract employment types (Contract SPPS/PSDP and legacy aliases).
+     * All contract employment types (SPPS + PSDP and legacy aliases).
+     * For project-scoped UI/validation use {@see isContractPsdpCode()} instead.
      */
     public static function isContractCode(?string $code): bool
     {
@@ -110,6 +112,14 @@ final class HrmsEmployeeTypeCatalog
             self::CODE_CONTRACT_2_LEGACY,
             self::CODE_CONTRACT_LEGACY,
         ], true);
+    }
+
+    /**
+     * Whether this employment type uses project-scoped designations (Contract PSDP only).
+     */
+    public static function usesProjectDesignations(?string $code): bool
+    {
+        return self::isContractPsdpCode($code);
     }
 
     /**
@@ -489,8 +499,8 @@ final class HrmsEmployeeTypeCatalog
                 'sortOrder' => 3,
                 'calculationBasis' => $joining,
                 'durationYears' => 1,
-                'durationLabel' => 'Project term (extendable)',
-                'employeeTypeNotes' => 'Contract (SPPS) — project required; designations are scoped by project.',
+                'durationLabel' => 'Contract term (extendable)',
+                'employeeTypeNotes' => 'Contract (SPPS) — term from joining date (extendable). Not project-scoped.',
                 'isExtendable' => true,
             ],
             [

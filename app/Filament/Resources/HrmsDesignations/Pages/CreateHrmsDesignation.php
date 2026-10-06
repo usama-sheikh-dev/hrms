@@ -74,7 +74,7 @@ class CreateHrmsDesignation extends CreateRecord
 
         $code = HrmsEmployeeType::query()->whereKey($typeId)->value('code');
 
-        return HrmsEmployeeTypeCatalog::isContractCode(is_string($code) ? $code : null);
+        return HrmsEmployeeTypeCatalog::usesProjectDesignations(is_string($code) ? $code : null);
     }
 
     public function form(Schema $schema): Schema

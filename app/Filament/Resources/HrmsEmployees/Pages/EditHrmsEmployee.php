@@ -619,7 +619,7 @@ class EditHrmsEmployee extends EditRecord
                 $rules['data.dateOfRetirement'] = ['required', 'string'];
             }
 
-            if ($isContract) {
+            if (HrmsEmployeeForm::usesProjectDesignations($typeId)) {
                 $rules['data.projectId'] = ['required'];
             }
 
@@ -1230,9 +1230,9 @@ class EditHrmsEmployee extends EditRecord
             $data['deputationFileNo'] = null;
         }
 
-        // Contract is project-scoped; Short Term / others clear project. Scheme is unused.
+        // Only Contract (PSDP) keeps projectId; SPPS / Short Term / others clear it.
         $data['contractScheme'] = null;
-        if (! HrmsEmployeeForm::isContractEmploymentType($data['employeeTypeId'] ?? null)) {
+        if (! HrmsEmployeeForm::usesProjectDesignations($data['employeeTypeId'] ?? null)) {
             $data['projectId'] = null;
         }
 

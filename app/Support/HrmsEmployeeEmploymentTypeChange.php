@@ -47,9 +47,9 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['deputationFileNo'] = null;
         }
 
-        // Contract is project-scoped; Short Term / others clear project. Scheme is unused.
+        // Only Contract (PSDP) keeps projectId; SPPS / Short Term / others clear it.
         $data['contractScheme'] = null;
-        if (! HrmsEmployeeForm::isContractEmploymentType($typeId)) {
+        if (! HrmsEmployeeForm::usesProjectDesignations($typeId)) {
             $data['projectId'] = null;
         }
 
@@ -222,8 +222,12 @@ final class HrmsEmployeeEmploymentTypeChange
             return filled($employeeTypeId);
         }
 
-        if (HrmsEmployeeForm::isContractEmploymentType($employeeTypeId)) {
+        if (HrmsEmployeeForm::usesProjectDesignations($employeeTypeId)) {
             return filled($projectId);
+        }
+
+        if (HrmsEmployeeForm::isContractEmploymentType($employeeTypeId)) {
+            return filled($employeeTypeId);
         }
 
         return false;
