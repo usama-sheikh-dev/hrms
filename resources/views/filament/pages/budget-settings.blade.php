@@ -1,6 +1,6 @@
 {{-- Budget Settings list — category-scoped (Medical / House) --}}
 @php
-    $filterWireTarget = 'listSearch,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
+    $filterWireTarget = 'listSearch,statusFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,disableBudget,enableBudget';
     $hasActiveFilters = $this->hasActiveListFilters();
     $budgetsPaginator = $this->getTableRecords();
     $editPageClass = $editPageClass ?? \App\Filament\Pages\HrmsMedicalBudgetSettingsEdit::class;
@@ -127,18 +127,6 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('createdAt')">
-                                                <div class="flex items-center gap-2">
-                                                    <span>{{ __('Created') }}</span>
-                                                    @if ($this->getSortDirection('createdAt') === 'asc')
-                                                        <i class="ri-arrow-up-s-line text-primary"></i>
-                                                    @elseif ($this->getSortDirection('createdAt') === 'desc')
-                                                        <i class="ri-arrow-down-s-line text-primary"></i>
-                                                    @else
-                                                        <i class="ri-arrow-up-down-line text-gray-400"></i>
-                                                    @endif
-                                                </div>
-                                            </th>
                                             @if (! empty($canEditBudget))
                                                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                                             @endif
@@ -170,13 +158,12 @@
                                                         <span class="badge bg-danger/10 text-danger">{{ __('Inactive') }}</span>
                                                     @endif
                                                 </td>
-                                                <td class="text-sm text-defaulttextcolor/70">
-                                                    {{ $budget->createdAt?->format('d-m-Y H:i') ?? '—' }}
-                                                </td>
                                                 @if (! empty($canEditBudget))
                                                     <td class="text-start" onclick="event.stopPropagation()">
                                                         @php
                                                             $editUrl = $editPageClass::getUrl(['record' => $budget->id]);
+                                                            $canDisable = $this->canDisableBudget($budget);
+                                                            $canEnable = $this->canEnableBudget($budget);
                                                         @endphp
                                                         <div
                                                             class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
@@ -201,6 +188,78 @@
                                                                         <i class="ri-pencil-line me-2"></i>{{ __('Edit') }}
                                                                     </a>
                                                                 </li>
+                                                                @if ($canDisable)
+                                                                    <li>
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-danger text-start w-full"
+                                                                            x-data="{ confirmId: 'disable-fy-budget-{{ $budget->id }}', budgetId: {{ $budget->id }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
+                                                                                const bid = budgetId;
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
+                                                                                const handler = (e) => {
+                                                                                    if (e?.detail?.id !== rid) return;
+                                                                                    window.removeEventListener('confirmation-modal:result', handler);
+                                                                                    if (e?.detail?.accepted) { $wire.disableBudget(bid); }
+                                                                                };
+                                                                                window.addEventListener('confirmation-modal:result', handler);
+                                                                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                    id: rid,
+                                                                                    title: 'Inactive',
+                                                                                    message: 'Are you sure you want to mark this budget as inactive? Another eligible budget for this category may become active.',
+                                                                                    acceptText: 'Inactive',
+                                                                                    cancelText: 'Cancel',
+                                                                                    variant: 'danger',
+                                                                                }}));
+                                                                            "
+                                                                        >
+                                                                            <i class="ri-forbid-line me-2"></i>Inactive
+                                                                        </button>
+                                                                    </li>
+                                                                @endif
+                                                                @if ($canEnable)
+                                                                    <li>
+                                                                        <button
+                                                                            type="button"
+                                                                            class="ti-dropdown-item text-success text-start w-full"
+                                                                            x-data="{ confirmId: 'enable-fy-budget-{{ $budget->id }}', budgetId: {{ $budget->id }} }"
+                                                                            x-on:click.prevent.stop="
+                                                                                const rid = confirmId;
+                                                                                const bid = budgetId;
+                                                                                const dd = $el.closest('.hs-dropdown');
+                                                                                if (dd && window.HSDropdown) {
+                                                                                    try {
+                                                                                        const inst = window.HSDropdown.getInstance(dd, true);
+                                                                                        if (inst && typeof inst.close === 'function') inst.close();
+                                                                                    } catch (_) {}
+                                                                                }
+                                                                                const handler = (e) => {
+                                                                                    if (e?.detail?.id !== rid) return;
+                                                                                    window.removeEventListener('confirmation-modal:result', handler);
+                                                                                    if (e?.detail?.accepted) { $wire.enableBudget(bid); }
+                                                                                };
+                                                                                window.addEventListener('confirmation-modal:result', handler);
+                                                                                window.dispatchEvent(new CustomEvent('confirmation-modal:open', { detail: {
+                                                                                    id: rid,
+                                                                                    title: 'Active',
+                                                                                    message: 'Are you sure you want to mark this budget as active? Any other active budget for this category will be marked inactive.',
+                                                                                    acceptText: 'Active',
+                                                                                    cancelText: 'Cancel',
+                                                                                    variant: 'primary',
+                                                                                }}));
+                                                                            "
+                                                                        >
+                                                                            <i class="ri-checkbox-circle-line me-2"></i>{{ __('Active') }}
+                                                                        </button>
+                                                                    </li>
+                                                                @endif
                                                             </ul>
                                                         </div>
                                                     </td>
@@ -208,7 +267,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="{{ ! empty($canEditBudget) ? 6 : 5 }}" class="text-center py-4">
+                                                <td colspan="{{ ! empty($canEditBudget) ? 5 : 4 }}" class="text-center py-4">
                                                     <p class="text-muted mb-0">{{ __('No budget records yet.') }}</p>
                                                 </td>
                                             </tr>

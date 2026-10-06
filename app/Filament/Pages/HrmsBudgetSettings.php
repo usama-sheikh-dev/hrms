@@ -82,8 +82,6 @@ abstract class HrmsBudgetSettings extends Page
 
     public function mount(): void
     {
-        HrmsFyBudgetService::syncActiveForCategory(static::budgetCategory());
-
         if (session()->has('alertType') && session()->has('alertMessage')) {
             $this->alertType = (string) session('alertType');
             $this->alertMessage = (string) session('alertMessage');
@@ -152,7 +150,7 @@ abstract class HrmsBudgetSettings extends Page
         }
 
         $dir = $this->sortDirection === 'desc' ? 'desc' : 'asc';
-        $sortable = ['budgetAllocatedForTheFy', 'effectiveFrom', 'fyKey', 'isActive', 'createdAt'];
+        $sortable = ['budgetAllocatedForTheFy', 'effectiveFrom', 'fyKey', 'isActive'];
 
         if ($this->sortColumn && in_array($this->sortColumn, $sortable, true)) {
             if ($this->sortColumn === 'effectiveFrom' && ! Schema::hasColumn('hrms_fy_budgets', 'effectiveFrom')) {
@@ -255,6 +253,90 @@ abstract class HrmsBudgetSettings extends Page
         return HrmsBudgetCalculator::formatAmount(
             HrmsBudgetCalculator::toFloat($allocated) + HrmsBudgetCalculator::toFloat($reappropriation)
         );
+    }
+
+    public function canDisableBudget(HrmsFyBudget $budget): bool
+    {
+        if (! Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update')) {
+            return false;
+        }
+
+        if (! Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+            return false;
+        }
+
+        return (bool) $budget->isActive
+            && (string) $budget->category === static::budgetCategory();
+    }
+
+    public function canEnableBudget(HrmsFyBudget $budget): bool
+    {
+        if (! Hrms::can(Auth::user(), 'HRMS_BUDGET_SETTINGS', 'update')) {
+            return false;
+        }
+
+        if (! Schema::hasColumn('hrms_fy_budgets', 'isActive')) {
+            return false;
+        }
+
+        return ! (bool) $budget->isActive
+            && (string) $budget->category === static::budgetCategory();
+    }
+
+    public function disableBudget(int $budgetId): void
+    {
+        $budget = HrmsFyBudget::query()
+            ->where('category', static::budgetCategory())
+            ->find($budgetId);
+
+        if (! $budget) {
+            $this->alertType = 'error';
+            $this->alertMessage = __('Budget record not found.');
+
+            return;
+        }
+
+        if (! $this->canDisableBudget($budget)) {
+            $this->alertType = 'error';
+            $this->alertMessage = __('You do not have permission to mark this budget as inactive.');
+
+            return;
+        }
+
+        HrmsFyBudgetService::markBudgetInactive($budget);
+
+        $label = filled($budget->fyKey) ? 'FY '.$budget->fyKey : __('Budget');
+        $this->alertType = 'success';
+        $this->alertMessage = __(':label was marked inactive.', ['label' => $label]);
+        $this->page = 1;
+    }
+
+    public function enableBudget(int $budgetId): void
+    {
+        $budget = HrmsFyBudget::query()
+            ->where('category', static::budgetCategory())
+            ->find($budgetId);
+
+        if (! $budget) {
+            $this->alertType = 'error';
+            $this->alertMessage = __('Budget record not found.');
+
+            return;
+        }
+
+        if (! $this->canEnableBudget($budget)) {
+            $this->alertType = 'error';
+            $this->alertMessage = __('You do not have permission to mark this budget as active.');
+
+            return;
+        }
+
+        HrmsFyBudgetService::markBudgetActive($budget);
+
+        $label = filled($budget->fyKey) ? 'FY '.$budget->fyKey : __('Budget');
+        $this->alertType = 'success';
+        $this->alertMessage = __(':label has been marked active.', ['label' => $label]);
+        $this->page = 1;
     }
 
     public function closeAlert(): void
