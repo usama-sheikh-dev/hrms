@@ -48,7 +48,8 @@ class HrmsProject extends Model
     }
 
     /**
-     * Active projects for the Contract employment type.
+     * Active projects linked to the given Contract employment type
+     * (via designations tagged to that type — same catalog as Designation module).
      *
      * @return array<string, string> id => name
      */
@@ -71,6 +72,13 @@ class HrmsProject extends Model
 
             return static::query()
                 ->active()
+                ->whereHas('designations', function ($q) use ($typeId): void {
+                    $q->active()
+                        ->whereHas(
+                            'employeeTypes',
+                            fn ($rel) => $rel->where('hrms_employee_types.id', $typeId),
+                        );
+                })
                 ->orderBy('name', 'asc')
                 ->get(['id', 'name'])
                 ->mapWithKeys(fn (self $project): array => [

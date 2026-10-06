@@ -103,17 +103,46 @@
     </div>
 
     @if($showProject)
-        <x-hrms.form-select-field
-            wireModel="data.projectId"
-            label="Project Name"
-            :required="true"
-            errorKey="data.projectId"
-            :colSpan="$twoCol"
-            placeholder="Select project"
-            :options="$projectOptions"
-            :reactive="true"
-            :initialValue="$this->data['projectId'] ?? null"
-        />
+        <div
+            class="{{ $twoCol }}"
+            wire:key="project-{{ md5((string) ($typeId ?? '').'|'.(string) ($this->data['projectId'] ?? '').'|'.count($designationOptions)) }}"
+            x-data="{
+                showCascadeLoader: false,
+                markCascadeFromEvent(event) {
+                    const li = event.target && event.target.closest
+                        ? event.target.closest('li[data-value]')
+                        : null;
+                    if (! li) {
+                        return;
+                    }
+                    this.showCascadeLoader = true;
+                },
+            }"
+            x-on:mousedown.capture="markCascadeFromEvent($event)"
+        >
+            <x-hrms.form-select-field
+                wireModel="data.projectId"
+                label="Project Name"
+                :required="true"
+                errorKey="data.projectId"
+                colSpan="col-span-12"
+                placeholder="Select project"
+                :options="$projectOptions"
+                :reactive="true"
+                :initialValue="$this->data['projectId'] ?? null"
+            />
+            {{-- Loader only when a project is chosen; clears after designation options remorph --}}
+            <div
+                x-show="showCascadeLoader"
+                x-cloak
+                class="items-center gap-2 mt-2 text-sm text-primary flex"
+                role="status"
+                aria-live="polite"
+            >
+                <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                <span>{{ __('Loading…') }}</span>
+            </div>
+        </div>
     @endif
 
     {{-- Deputation: same fields as Actions → More → Deputation --}}

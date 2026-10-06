@@ -104,7 +104,8 @@ final class HrmsEmployeeTypeCatalog
     }
 
     /**
-     * Contract 1 uses a shared (projectId null) designation catalog in addition to any project posts.
+     * Contract 1 employment type code helper.
+     * Project-scoped designations are filtered by projectId (Designation module catalog).
      */
     public static function isContract1Code(?string $code): bool
     {
