@@ -17,7 +17,20 @@ function resolveWireFromElement(el) {
 
 function writeAlpineModel(component, path, value) {
     if (!component || !path) return;
-    const parts = String(path).split('.');
+    const expression = String(path);
+
+    // Bracket / dynamic paths (e.g. rows[key].gender): drive via hidden input + x-model.
+    if (/[\[\]]/.test(expression)) {
+        const hidden = component.$refs?.hiddenInput;
+        if (hidden) {
+            hidden.value = value == null ? '' : String(value);
+            hidden.dispatchEvent(new Event('input', { bubbles: true }));
+            hidden.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+    }
+
+    const parts = expression.split('.');
     const rootKey = parts[0];
 
     const apply = (root) => {
@@ -50,6 +63,16 @@ function writeAlpineModel(component, path, value) {
             if (apply(stack[i])) return;
         }
     }
+}
+
+function readAlpineModel(component, path) {
+    if (!component || !path || !component.$el) return undefined;
+    try {
+        if (typeof window.Alpine?.evaluate === 'function') {
+            return window.Alpine.evaluate(component.$el, String(path));
+        }
+    } catch (_) {}
+    return undefined;
 }
 
 function safeLivewireComponent(alpineComponent) {
@@ -513,11 +536,52 @@ window.reusableDropdown = function reusableDropdown(config) {
                         this.selectedTitle = '';
                     }
                 };
+                const syncFromAlpineModel = () => {
+                    if (!this.alpineModel) {
+                        syncFromHiddenInput();
+                        return;
+                    }
+                    const v = readAlpineModel(this, this.alpineModel);
+                    if (v !== undefined && v !== null && String(v) !== '') {
+                        this.selectedValue = v;
+                        this.setSelectedTitle(v);
+                        if (this.$refs.hiddenInput) {
+                            this.$refs.hiddenInput.value = String(v);
+                        }
+                    } else {
+                        this.selectedValue = null;
+                        this.selectedTitle = '';
+                    }
+                };
                 this.$nextTick(() => {
-                    syncFromHiddenInput();
+                    syncFromAlpineModel();
                     this.$refs.hiddenInput.addEventListener('input', syncFromHiddenInput);
                     this.$refs.hiddenInput.addEventListener('change', syncFromHiddenInput);
                 });
+                if (this.alpineModel && typeof this.$watch === 'function') {
+                    this.$watch(
+                        () => {
+                            try {
+                                return readAlpineModel(this, this.alpineModel);
+                            } catch (_) {
+                                return undefined;
+                            }
+                        },
+                        (value) => {
+                            const next = value === undefined || value === null || String(value).trim() === ''
+                                ? null
+                                : value;
+                            if (String(next ?? '') === String(this.selectedValue ?? '')) {
+                                return;
+                            }
+                            this.selectedValue = next;
+                            this.setSelectedTitle(next);
+                            if (this.$refs?.hiddenInput) {
+                                this.$refs.hiddenInput.value = next == null ? '' : String(next);
+                            }
+                        },
+                    );
+                }
             } else if (this.onSelect && this.selectedValue !== undefined && this.selectedValue !== null && this.selectedValue !== '') {
                 this.setSelectedTitle(this.selectedValue);
             }

@@ -52,7 +52,7 @@
 
     <x-reusable-text-field
         wireModel="data.fatherName"
-        label="Father's name"
+        label="Father's Name"
         errorKey="data.fatherName"
         placeholder="e.g. Muhammad Khan"
         :maxlength="150"
@@ -61,7 +61,7 @@
 
     <x-hrms.form-select-field
         wireModel="data.maritalStatus"
-        label="Marital status"
+        label="Marital Status"
         :required="true"
         errorKey="data.maritalStatus"
         :colSpan="$twoCol"
@@ -84,7 +84,7 @@
 
             <x-hrms.form-select-field
                 wireModel="data.spouseInService"
-                label="Whether spouse is in-service?"
+                label="Whether Spouse Is In-Service?"
                 errorKey="data.spouseInService"
                 :colSpan="$twoCol"
                 placeholder="Select spouse in-service status"
@@ -96,7 +96,7 @@
             @if($spouseInService === 'yes')
                 <x-reusable-text-field
                     wireModel="data.spouseDepartment"
-                    label="Name of department with city"
+                    label="Name of Department with City"
                     :required="true"
                     errorKey="data.spouseDepartment"
                     placeholder="e.g. Finance Department, Islamabad"
@@ -109,7 +109,7 @@
 
     <x-reusable-text-field
         wireModel="data.email"
-        label="Email Address (Personal)"
+        label="Personal Email Address"
         :required="true"
         errorKey="data.email"
         type="email"
@@ -120,7 +120,7 @@
 
     <x-reusable-text-field
         wireModel="data.officialEmail"
-        label="Email Address (Official) (If any)"
+        label="Official Email Address (If any)"
         errorKey="data.officialEmail"
         type="email"
         placeholder="name@navttc.gov.pk"
@@ -139,7 +139,7 @@
 
     <x-reusable-contact-number
         wireModel="data.officePhone"
-        label="Office Phone No. (If any)"
+        label="Office Phone Number (If any)"
         errorKey="data.officePhone"
         type="telephone"
         :colSpan="$twoCol"
@@ -147,7 +147,7 @@
 
     <x-reusable-contact-number
         wireModel="data.emergencyContactNumber"
-        label="Emergency contact number"
+        label="Emergency Contact Number"
         :required="true"
         errorKey="data.emergencyContactNumber"
         type="mobile"
@@ -156,7 +156,7 @@
 
     <x-reusable-text-field
         wireModel="data.emergencyContactName"
-        label="Name of the person to contact in case of emergency"
+        label="Emergency Contact Name"
         errorKey="data.emergencyContactName"
         placeholder="e.g. Muhammad Khan"
         :maxlength="150"
@@ -199,7 +199,7 @@
 
     <x-reusable-cnic-field
         wireModel="data.cnic"
-        label="CNIC No."
+        label="CNIC Number"
         :required="true"
         errorKey="data.cnic"
         storeFormat="formatted"
@@ -208,7 +208,7 @@
 
     <x-reusable-text-field
         wireModel="data.passportNo"
-        label="Passport No. (Optional)"
+        label="Passport Number"
         errorKey="data.passportNo"
         placeholder="e.g. AB1234567"
         :maxlength="50"
@@ -228,7 +228,7 @@
 
     <x-hrms.form-select-field
         wireModel="data.domicileProvinceId"
-        label="Domicile (Province)"
+        label="Domicile Province"
         :required="true"
         errorKey="data.domicileProvinceId"
         :colSpan="$twoCol"
@@ -241,7 +241,7 @@
     <div wire:key="domicile-district-{{ (string) ($provinceId ?? 'none') }}" class="{{ $twoCol }}">
         <x-hrms.form-select-field
             wireModel="data.domicileDistrictId"
-            label="Domicile (District)"
+            label="Domicile District"
             errorKey="data.domicileDistrictId"
             colSpan="col-span-12"
             :placeholder="filled($provinceId) ? 'Select district' : 'Select province first'"
@@ -275,7 +275,7 @@
 
     <x-hrms.form-select-field
         wireModel="data.bloodGroup"
-        label="Blood group"
+        label="Blood Group"
         :required="true"
         errorKey="data.bloodGroup"
         :colSpan="$twoCol"
@@ -291,7 +291,7 @@
 
     <x-reusable-text-field
         wireModel="data.chronicDisease"
-        label="Chronic Disease (if any)"
+        label="Chronic Disease (If any)"
         errorKey="data.chronicDisease"
         placeholder="e.g. Diabetes, Hypertension"
         :maxlength="255"

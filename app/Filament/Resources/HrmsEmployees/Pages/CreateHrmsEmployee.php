@@ -9,7 +9,6 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacemen
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsDesignation;
-use App\Models\HrmsEmployeeType;
 use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Services\HrmsEmployeeFileNumber;
@@ -73,13 +72,9 @@ class CreateHrmsEmployee extends CreateRecord
             $this->createTab ?: request()->query('tab')
         );
 
-        $options = HrmsAdPortalAccess::employmentTypeSelectOptions();
-        $preferred = HrmsEmployeeType::defaultEmploymentDetailTypeId();
-        $defaultType = ($preferred !== null && array_key_exists($preferred, $options))
-            ? $preferred
-            : (array_key_first($options) !== null ? (int) array_key_first($options) : null);
-
-        $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? $defaultType;
+        // Leave Type of Employment empty so the dropdown shows its placeholder
+        // ("Select Employment Type") like other create-form selects.
+        $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? null;
         $this->data['maritalStatus'] = $this->data['maritalStatus'] ?? null;
         $this->data['status'] = $this->data['status'] ?? 'active';
         $this->data['officeScope'] = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
@@ -703,18 +698,18 @@ class CreateHrmsEmployee extends CreateRecord
         return [
             'fullName' => 'Full Name',
             'empNumber' => 'File Number',
-            'maritalStatus' => 'Marital status',
-            'email' => 'Email Address (Personal)',
+            'maritalStatus' => 'Marital Status',
+            'email' => 'Personal Email Address',
             'phone' => 'Mobile Number',
-            'emergencyContactNumber' => 'Emergency contact number',
-            'cnic' => 'CNIC No.',
+            'emergencyContactNumber' => 'Emergency Contact Number',
+            'cnic' => 'CNIC Number',
             'dateOfBirth' => 'Date of Birth',
-            'domicileProvinceId' => 'Domicile (Province)',
+            'domicileProvinceId' => 'Domicile Province',
             'gender' => 'Gender',
-            'bloodGroup' => 'Blood group',
+            'bloodGroup' => 'Blood Group',
             'address' => 'Residential/Postal Address',
             // Conditional — filtered client-side via isFieldRequired when not applicable.
-            'spouseDepartment' => 'Name of department with city',
+            'spouseDepartment' => 'Name of Department with City',
             'dualNationalityCountry' => 'Name of the Country',
         ];
     }

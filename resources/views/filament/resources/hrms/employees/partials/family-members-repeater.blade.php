@@ -15,7 +15,7 @@
 <div
     class="hrms-family-members-field w-full relative z-10"
     wire:ignore
-    wire:key="hrms-family-members-alpine-v3"
+    wire:key="hrms-family-members-alpine-v4"
     x-data="(function () {
         const factory = window.hrmsFamilyMembersEditor;
         if (typeof factory !== 'function') {
@@ -73,22 +73,25 @@
                         />
                     </div>
                     <div class="min-w-0">
-                        <label class="ti-form-label text-xs mb-1 block">{{ __('Gender') }}</label>
-                        <select class="form-control w-full text-sm" x-model="rows[key].gender">
-                            <option value="">{{ __('Select gender') }}</option>
-                            @foreach($genderOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
+                        <x-hrms.form-select-field
+                            alpineModel="rows[key].gender"
+                            :label="__('Gender')"
+                            colSpan="col-span-12"
+                            :placeholder="__('Select Gender')"
+                            :options="$genderOptions"
+                            :reactive="false"
+                        />
                     </div>
                     <div class="min-w-0">
-                        <label class="ti-form-label text-xs mb-1 block">{{ __('Relationship') }} <span class="text-danger">*</span></label>
-                        <select class="form-control w-full text-sm" x-model="rows[key].relationship">
-                            <option value="">{{ __('Select relationship') }}</option>
-                            @foreach($relationshipOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
+                        <x-hrms.form-select-field
+                            alpineModel="rows[key].relationship"
+                            :label="__('Relationship')"
+                            :required="true"
+                            colSpan="col-span-12"
+                            :placeholder="__('Select Relationship')"
+                            :options="$relationshipOptions"
+                            :reactive="false"
+                        />
                     </div>
                 </div>
                 <div class="flex justify-end mt-3 pt-3 border-t border-slate-100 relative z-30">

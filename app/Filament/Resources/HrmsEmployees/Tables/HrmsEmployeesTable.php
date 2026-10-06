@@ -48,7 +48,7 @@ class HrmsEmployeesTable
                     ->label('Phone')
                     ->placeholder('—'),
                 TextColumn::make('cnic')
-                    ->label('CNIC')
+                    ->label('CNIC Number')
                     ->placeholder('—'),
                 TextColumn::make('gender')
                     ->label('Gender')

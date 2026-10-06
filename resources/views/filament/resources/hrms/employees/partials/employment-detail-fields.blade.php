@@ -33,11 +33,11 @@
     $payScaleLabel = __('Pay Scale Grade');
 
     $designationPlaceholder = filled($designationId)
-        ? __('Select designation')
+        ? __('Select Designation')
         : (
             $isContract && ! filled($this->data['projectId'] ?? null)
                 ? __('Select project first')
-                : (! filled($typeId) ? __('Select type of employment first') : __('Select designation'))
+                : (! filled($typeId) ? __('Select type of employment first') : __('Select Designation'))
         );
 
     $employmentTypeOptions = HrmsAdPortalAccess::employmentTypeSelectOptions();
@@ -61,17 +61,46 @@
 @endphp
 
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 w-full hrms-employment-detail-fields">
-    <x-hrms.form-select-field
-        wireModel="data.employeeTypeId"
-        label="Type of Employment"
-        :required="true"
-        errorKey="data.employeeTypeId"
-        :colSpan="$twoCol"
-        placeholder="Select type of employment"
-        :options="$employmentTypeOptions"
-        :reactive="true"
-        :initialValue="$typeId"
-    />
+    <div
+        class="{{ $twoCol }}"
+        wire:key="employment-type-{{ $typeId ?: 'none' }}"
+        x-data="{
+            showCascadeLoader: false,
+            markCascadeFromEvent(event) {
+                const li = event.target && event.target.closest
+                    ? event.target.closest('li[data-value]')
+                    : null;
+                if (! li) {
+                    return;
+                }
+                this.showCascadeLoader = true;
+            },
+        }"
+        x-on:mousedown.capture="markCascadeFromEvent($event)"
+    >
+        <x-hrms.form-select-field
+            wireModel="data.employeeTypeId"
+            label="Type of Employment"
+            :required="true"
+            errorKey="data.employeeTypeId"
+            colSpan="col-span-12"
+            placeholder="Select Employment Type"
+            :options="$employmentTypeOptions"
+            :reactive="true"
+            :initialValue="$typeId"
+        />
+        {{-- Show loader only when an option is chosen (same pattern as designation / SS forms) --}}
+        <div
+            x-show="showCascadeLoader"
+            x-cloak
+            class="items-center gap-2 mt-2 text-sm text-primary flex"
+            role="status"
+            aria-live="polite"
+        >
+            <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+            <span>{{ __('Loading…') }}</span>
+        </div>
+    </div>
 
     @if($showProject)
         <x-hrms.form-select-field
@@ -187,7 +216,7 @@
                 :required="true"
                 errorKey="data.designationId"
                 colSpan="col-span-12"
-                placeholder="Select designation"
+                placeholder="Select Designation"
                 :options="$deputationDesignationOptions"
                 :reactive="true"
                 :initialValue="$designationId"
@@ -340,7 +369,7 @@
             :required="true"
             errorKey="data.quotaId"
             :colSpan="$twoCol"
-            placeholder="Select quota"
+            placeholder="Select Quota"
             :options="$quotaOptions"
             :initialValue="$this->data['quotaId'] ?? null"
         />

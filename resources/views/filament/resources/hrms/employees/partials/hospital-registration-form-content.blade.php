@@ -7,7 +7,7 @@
         ['2. Father’s Name', $fatherName ?? ''],
         ['3. Designation', $designation ?? ''],
         ['4. Pay Scale', $payScale ?? ''],
-        ['5. CNIC No.', $cnic ?? ''],
+        ['5. CNIC Number', $cnic ?? ''],
         ['6. Present Address', $presentAddress ?? ''],
     ];
 @endphp

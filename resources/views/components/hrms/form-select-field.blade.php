@@ -1,5 +1,7 @@
 @props([
     'wireModel' => '',
+    /** Alpine expression when not using Livewire (e.g. Family Tree rows[key].gender). */
+    'alpineModel' => null,
     'label' => '',
     'required' => false,
     'errorKey' => null,
@@ -25,6 +27,7 @@
 
 <x-reusable-dropdown
     :wireModel="$wireModel"
+    :alpineModel="$alpineModel"
     :label="$label"
     :required="$required"
     :errorKey="$errorKey"
