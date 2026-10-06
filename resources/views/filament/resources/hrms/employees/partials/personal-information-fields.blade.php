@@ -44,7 +44,7 @@
         wireModel="data.empNumber"
         label="File Number"
         errorKey="data.empNumber"
-        placeholder="—"
+        placeholder="Auto-generated"
         :maxlength="50"
         :colSpan="$twoCol"
         :readonly="true"
@@ -77,6 +77,7 @@
                 wireModel="data.spouseName"
                 label="Spouse Name"
                 errorKey="data.spouseName"
+                placeholder="e.g. Ayesha Khan"
                 :maxlength="150"
                 :colSpan="$twoCol"
             />
@@ -112,7 +113,7 @@
         :required="true"
         errorKey="data.email"
         type="email"
-        placeholder="name@navttc.gov.pk"
+        placeholder="name@gmail.com"
         :maxlength="150"
         :colSpan="$twoCol"
     />
@@ -157,6 +158,7 @@
         wireModel="data.emergencyContactName"
         label="Name of the person to contact in case of emergency"
         errorKey="data.emergencyContactName"
+        placeholder="e.g. Muhammad Khan"
         :maxlength="150"
         :colSpan="$twoCol"
     />
@@ -208,6 +210,7 @@
         wireModel="data.passportNo"
         label="Passport No. (Optional)"
         errorKey="data.passportNo"
+        placeholder="e.g. AB1234567"
         :maxlength="50"
         :colSpan="$twoCol"
         autocomplete="off"
@@ -253,6 +256,7 @@
         wireModel="data.placeOfBirth"
         label="Place of Birth"
         errorKey="data.placeOfBirth"
+        placeholder="e.g. Lahore"
         :maxlength="150"
         :colSpan="$twoCol"
     />
@@ -319,6 +323,7 @@
         wireModel="data.bankBranchName"
         label="Bank / Branch Name"
         errorKey="data.bankBranchName"
+        placeholder="e.g. NBP, Blue Area Branch"
         :maxlength="255"
         :colSpan="$twoCol"
     />
@@ -327,6 +332,7 @@
         wireModel="data.accountNumberIban"
         label="Account Number (IBAN)"
         errorKey="data.accountNumberIban"
+        placeholder="e.g. PK36SCBL0000001123456702"
         :maxlength="50"
         :colSpan="$twoCol"
     />
@@ -335,6 +341,7 @@
         wireModel="data.accountTitle"
         label="Title of Account"
         errorKey="data.accountTitle"
+        placeholder="e.g. Ali Khan"
         :maxlength="150"
         :colSpan="$twoCol"
     />
