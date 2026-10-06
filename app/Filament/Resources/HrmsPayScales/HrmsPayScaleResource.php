@@ -151,7 +151,8 @@ class HrmsPayScaleResource extends Resource
         return match ($code) {
             HrmsEmployeeTypeCatalog::CODE_REGULAR,
             HrmsEmployeeTypeCatalog::CODE_DEPUTATION => 'e.g. BPS-17',
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT => 'e.g. PPS-08',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_1 => 'e.g. SPPS-II',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_2 => 'e.g. PPS-08',
             HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => 'e.g. SPPS-II',
             HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON => 'e.g. Lump-Sum Pay',
             default => 'e.g. BPS-17',
@@ -168,7 +169,8 @@ class HrmsPayScaleResource extends Resource
         return match ($code) {
             HrmsEmployeeTypeCatalog::CODE_REGULAR,
             HrmsEmployeeTypeCatalog::CODE_DEPUTATION => __('Use BPS-{n} (e.g. BPS-1, BPS-2).'),
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT => __('Use PPS-{nn} (e.g. PPS-01, PPS-02).'),
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_1 => __('Use SPPS-{nn} (e.g. SPPS-I, SPPS-II).'),
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_2 => __('Use PPS-{nn} (e.g. PPS-01, PPS-02).'),
             HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => __('Use SPPS-{nn} (e.g. SPPS-I, SPPS-II).'),
             HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON => __('Use text (e.g. Lump-Sum Pay).'),
             default => __('Enter the pay scale grade abbreviation used on designations.'),

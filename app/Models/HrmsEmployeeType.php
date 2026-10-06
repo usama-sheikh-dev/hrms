@@ -35,9 +35,10 @@ class HrmsEmployeeType extends Model
     public const EMPLOYMENT_DETAIL_CODES = [
         'regular',
         'deputation',
-        'short_term_expert',
+        'contract_1',
+        'contract_2',
         'resource_person',
-        'contract',
+        'short_term_expert',
     ];
 
     protected $table = 'hrms_employee_types';
@@ -200,9 +201,11 @@ class HrmsEmployeeType extends Model
             'deputation' => 'Deputation',
             'short_term_expert' => 'Short Term',
             'resource_person' => 'Resource Person',
-            'contract' => 'Contract',
-            'contract_psdp' => 'Contract',
-            'contract_spps' => 'Contract',
+            'contract_1' => 'Contract 1',
+            'contract_2' => 'Contract 2',
+            'contract' => 'Contract 2',
+            'contract_psdp' => 'Contract 2',
+            'contract_spps' => 'Contract 1',
         ];
 
         $code = (string) $this->code;

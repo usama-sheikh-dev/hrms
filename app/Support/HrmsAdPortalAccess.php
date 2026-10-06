@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Auth;
  * AD-I / AD-II portal access: employment-type ownership + manager hierarchy scoping.
  *
  * AD-I: Regular, Deputation, Resource Person, Short Term (ex-SPPS catalog)
- * AD-II: Contract (project-scoped; ex-PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
+ * AD-II: Contract 1 / Contract 2 (project-scoped; Contract 1 holds former Short Term posts;
+ *        Contract 2 is former Contract / ex-PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
  *        (via Employee → More actions, not sidebar); Leave Management + Attendance + dashboard
  *        workforce cards (all employment types; no leave approve)
  * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard layout
@@ -38,7 +39,9 @@ final class HrmsAdPortalAccess
 
     /** @var list<string> */
     public const AD_II_EMPLOYMENT_TYPE_CODES = [
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_1,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_2,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY, // pre-rename until migrated
         HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP, // legacy until migrated
     ];
 

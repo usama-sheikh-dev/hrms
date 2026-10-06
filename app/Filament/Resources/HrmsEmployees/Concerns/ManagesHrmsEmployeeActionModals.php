@@ -1065,7 +1065,9 @@ trait ManagesHrmsEmployeeActionModals
         return HrmsEmployeeType::query()
             ->whereKey((int) $typeId)
             ->whereIn('code', [
-                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT,
+                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT_1,
+                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT_2,
+                \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
                 \App\Support\HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
             ])
             ->exists();

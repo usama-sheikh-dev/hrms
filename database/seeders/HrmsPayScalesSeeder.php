@@ -70,7 +70,12 @@ class HrmsPayScalesSeeder extends Seeder
                 }
 
                 // Deactivate rows removed from the canonical list for this type.
-                if ($keepNames !== []) {
+                // Empty catalog (e.g. Short Term) deactivates every scale for that type.
+                if ($keepNames === []) {
+                    HrmsPayScale::query()
+                        ->where('employeeTypeId', $typeId)
+                        ->update(['status' => 'inactive']);
+                } else {
                     HrmsPayScale::query()
                         ->where('employeeTypeId', $typeId)
                         ->whereNotIn('name', $keepNames)
@@ -106,8 +111,9 @@ class HrmsPayScalesSeeder extends Seeder
         return [
             HrmsEmployeeTypeCatalog::CODE_REGULAR => $bps,
             HrmsEmployeeTypeCatalog::CODE_DEPUTATION => $bps,
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT => $pps,
-            HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => $spps,
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_1 => $spps,
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_2 => $pps,
+            HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => [],
             HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON => ['Lump-Sum Pay'],
         ];
     }

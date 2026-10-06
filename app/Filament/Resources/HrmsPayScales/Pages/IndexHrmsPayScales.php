@@ -46,6 +46,8 @@ class IndexHrmsPayScales extends Page
             'regular' => 'ti ti-briefcase',
             'short_term_expert' => 'ti ti-clock-hour-4',
             'resource_person' => 'ti ti-user-star',
+            'contract_1' => 'ti ti-file-text',
+            'contract_2' => 'ti ti-file-certificate',
             'contract' => 'ti ti-file-certificate',
         ];
 

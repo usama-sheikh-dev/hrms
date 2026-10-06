@@ -596,9 +596,11 @@ class ListHrmsEmployees extends ListRecords
             'deputation' => 'Deputation',
             'resource_person' => 'Resource Person',
             'short_term_expert' => 'Short Term',
-            'contract' => 'Contract',
-            'contract_spps' => 'Short Term',
-            'contract_psdp' => 'Contract',
+            'contract_1' => 'Contract 1',
+            'contract_2' => 'Contract 2',
+            'contract' => 'Contract 2',
+            'contract_spps' => 'Contract 1',
+            'contract_psdp' => 'Contract 2',
         ];
         $focusLabels = [
             'house_requisition' => 'House Requisition',

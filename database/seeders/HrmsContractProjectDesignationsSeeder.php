@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Seeds Contract designations scoped by project (PPS).
+ * Seeds Contract 2 designations scoped by project (PPS).
  * Requires HrmsProjectsSeeder + HrmsEmployeeTypesSeeder first.
  *
  * Data: database/seeders/data/hrms_contract_project_designations.php
@@ -24,14 +24,14 @@ class HrmsContractProjectDesignationsSeeder extends Seeder
         $path = database_path('seeders/data/hrms_contract_project_designations.php');
         $bundles = $this->loadDesignationCatalog($path);
         if ($bundles === []) {
-            $this->command?->warn('Contract project designations data file missing or empty.');
+            $this->command?->warn('Contract 2 project designations data file missing or empty.');
 
             return;
         }
 
-        $typeId = $this->employeeTypeIdByCode(HrmsEmployeeTypeCatalog::CODE_CONTRACT);
+        $typeId = $this->employeeTypeIdByCode(HrmsEmployeeTypeCatalog::CODE_CONTRACT_2);
         if ($typeId === null) {
-            $this->command?->warn('Contract employee type missing; run HrmsEmployeeTypesSeeder first.');
+            $this->command?->warn('Contract 2 employee type missing; run HrmsEmployeeTypesSeeder first.');
 
             return;
         }
@@ -85,7 +85,7 @@ class HrmsContractProjectDesignationsSeeder extends Seeder
         });
 
         $this->command?->info(sprintf(
-            'Contract project designations: %d posts linked to Contract.',
+            'Contract 2 project designations: %d posts linked.',
             count(array_unique($designationIds)),
         ));
     }

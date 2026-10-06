@@ -10,7 +10,9 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Seeds Short Term designations (SPPS-style grades, no project).
+ * Seeds former Short Term (SPPS) designations onto Contract 1 (projectId null catalog).
+ * Short Term employment type remains, but its designation catalog is empty.
+ *
  * Data: database/seeders/data/hrms_short_term_designations.php
  */
 class HrmsShortTermDesignationsSeeder extends Seeder
@@ -22,22 +24,25 @@ class HrmsShortTermDesignationsSeeder extends Seeder
         $path = database_path('seeders/data/hrms_short_term_designations.php');
         $rows = $this->loadDesignationCatalog($path);
         if ($rows === []) {
-            $this->command?->warn('Short Term designations data file missing or empty.');
+            $this->command?->warn('Contract 1 (ex-Short Term) designations data file missing or empty.');
 
             return;
         }
 
-        $typeId = $this->employeeTypeIdByCode(HrmsEmployeeTypeCatalog::CODE_SHORT_TERM);
+        $typeId = $this->employeeTypeIdByCode(HrmsEmployeeTypeCatalog::CODE_CONTRACT_1);
         if ($typeId === null) {
-            $this->command?->warn('Short Term employee type missing; run HrmsEmployeeTypesSeeder first.');
+            $this->command?->warn('Contract 1 employee type missing; run HrmsEmployeeTypesSeeder first.');
 
             return;
         }
+
+        // Ensure Short Term no longer owns designation pivots after the split.
+        $shortTermId = $this->employeeTypeIdByCode(HrmsEmployeeTypeCatalog::CODE_SHORT_TERM);
 
         $designationIds = [];
         $activeNames = [];
 
-        DB::transaction(function () use ($rows, $typeId, &$designationIds, &$activeNames): void {
+        DB::transaction(function () use ($rows, $typeId, $shortTermId, &$designationIds, &$activeNames): void {
             foreach ($rows as $row) {
                 if (! is_array($row)) {
                     continue;
@@ -59,10 +64,22 @@ class HrmsShortTermDesignationsSeeder extends Seeder
 
             $this->deactivateMissingCatalogDesignations($typeId, null, $activeNames);
             $this->replaceDesignationTypePivots($typeId, $designationIds);
+
+            if ($shortTermId !== null && $shortTermId !== $typeId) {
+                DB::table('hrms_designation_employee_types')
+                    ->where('employeeTypeId', $shortTermId)
+                    ->delete();
+
+                if (\Illuminate\Support\Facades\Schema::hasColumn('hrms_designations', 'employeeTypeId')) {
+                    DB::table('hrms_designations')
+                        ->where('employeeTypeId', $shortTermId)
+                        ->update(['employeeTypeId' => $typeId]);
+                }
+            }
         });
 
         $this->command?->info(sprintf(
-            'Short Term designations: %d posts linked.',
+            'Contract 1 (ex-Short Term) designations: %d posts linked.',
             count(array_unique($designationIds)),
         ));
     }

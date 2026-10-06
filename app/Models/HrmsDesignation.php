@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsNavttcRoleLevels;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -195,7 +196,20 @@ class HrmsDesignation extends Model
                 )
                 ->when(
                     ! $withoutProject && $resolvedProjectId !== null,
-                    fn ($query) => $query->where('projectId', $resolvedProjectId),
+                    function ($query) use ($typeId, $resolvedProjectId): void {
+                        $typeCode = HrmsEmployeeType::query()->whereKey($typeId)->value('code');
+                        // Contract 1 keeps a shared (projectId null) catalog from former Short Term posts.
+                        if (HrmsEmployeeTypeCatalog::isContract1Code(is_string($typeCode) ? $typeCode : null)) {
+                            $query->where(function ($inner) use ($resolvedProjectId): void {
+                                $inner->where('projectId', $resolvedProjectId)
+                                    ->orWhereNull('projectId');
+                            });
+
+                            return;
+                        }
+
+                        $query->where('projectId', $resolvedProjectId);
+                    },
                 )
                 ->orderBy('id')
                 ->orderBy('name')

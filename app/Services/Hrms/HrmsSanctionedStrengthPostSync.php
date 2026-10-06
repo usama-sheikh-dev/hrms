@@ -134,7 +134,9 @@ final class HrmsSanctionedStrengthPostSync
             HrmsEmployeeTypeCatalog::CODE_DEPUTATION => 'DEP',
             HrmsEmployeeTypeCatalog::CODE_SHORT_TERM => 'STE',
             HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON => 'RP',
-            HrmsEmployeeTypeCatalog::CODE_CONTRACT => 'CON',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_1 => 'C1',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_2 => 'C2',
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT => 'C2',
             default => strtoupper(mb_substr(preg_replace('/[^a-z0-9]+/i', '', $code) ?: 'T', 0, 3)),
         };
 

@@ -490,13 +490,15 @@ class HrmsEmployeeForm
             return true;
         }
 
-        // Legacy single "contract" row + scheme (pre five-type model).
-        return $code === HrmsEmployeeTypeCatalog::CODE_CONTRACT
-            && ($contractScheme ?? null) === 'psdp';
+        // Legacy single "contract" row + scheme (pre Contract 1 / Contract 2 split).
+        return in_array($code, [
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_2,
+        ], true) && ($contractScheme ?? null) === 'psdp';
     }
 
     /**
-     * @deprecated SPPS designations belong to Short Term. Legacy rows may still use contract_spps / scheme.
+     * @deprecated SPPS designations belong to Contract 1. Legacy rows may still use contract_spps / scheme.
      */
     public static function isContractSpps(mixed $employeeTypeId, mixed $contractScheme = null): bool
     {
@@ -512,8 +514,10 @@ class HrmsEmployeeForm
             return true;
         }
 
-        return $code === HrmsEmployeeTypeCatalog::CODE_CONTRACT
-            && ($contractScheme ?? null) === 'spps';
+        return in_array($code, [
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
+            HrmsEmployeeTypeCatalog::CODE_CONTRACT_1,
+        ], true) && ($contractScheme ?? null) === 'spps';
     }
 
     public static function canSelectContractDesignation(callable $get): bool
