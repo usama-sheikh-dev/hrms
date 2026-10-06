@@ -89,7 +89,8 @@ class CreateHrmsEmployee extends CreateRecord
         }
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($this->data['employeeTypeId'] ?? null)) {
-            $this->data['initialDeputationPeriodYears'] = $this->data['initialDeputationPeriodYears'] ?? 3;
+            // Leave empty so the dropdown shows its placeholder (Select Year).
+            $this->data['initialDeputationPeriodYears'] = $this->data['initialDeputationPeriodYears'] ?? null;
         }
 
         if (
@@ -320,7 +321,7 @@ class CreateHrmsEmployee extends CreateRecord
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
-            $set('initialDeputationPeriodYears', 3);
+            $set('initialDeputationPeriodYears', null);
             $set('firstTimePostingInNavttc', 'yes');
             HrmsEmployeeForm::syncDeputationDates($set, $get);
         }

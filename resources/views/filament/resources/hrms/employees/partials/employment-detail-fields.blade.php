@@ -183,7 +183,7 @@
             :required="true"
             errorKey="data.initialDeputationPeriodYears"
             :colSpan="$twoCol"
-            placeholder="Select period"
+            placeholder="Select Period"
             :options="$deputationYearOptions"
             :reactive="true"
             :initialValue="$this->data['initialDeputationPeriodYears'] ?? null"
