@@ -708,11 +708,10 @@
 
         @stack('scripts')
         
-        @livewireScripts
+        {{-- Filament withCore already loads Livewire — do not also @livewireScripts (double init breaks morph / stuck loaders / odd 403s). --}}
+        @filamentScripts(withCore: true)
 
         @include('partials.livewire-table-hs-dropdowns')
-
-        @filamentScripts(withCore: true)
 
         {!! \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::SCRIPTS_AFTER) !!}
 

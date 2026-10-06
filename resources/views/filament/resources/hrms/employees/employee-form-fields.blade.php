@@ -8,15 +8,13 @@
 @endphp
 
 {{--
-  Both panels stay in the DOM (hidden when inactive) so Livewire/Alpine keep field
-  bindings and the create "Missing:" footer can see personal + employment fields.
+  Render only the active tab. Livewire still keeps $this->data for both tabs; skipping the
+  inactive markup cuts remorph HTML on every reactive employment dropdown update.
 --}}
 
 {{-- Personal information --}}
-<div
-    class="box relative {{ $isPersonalTab ? '' : 'hidden' }}"
-    @unless($isPersonalTab) aria-hidden="true" @endunless
->
+@if($isPersonalTab)
+<div class="box relative" wire:key="create-tab-personal">
     <div class="box-header">
         <div class="box-title">{{ __('Personal information') }}</div>
     </div>
@@ -46,12 +44,11 @@
         </button>
     </x-form-action-row>
 </div>
+@endif
 
 {{-- Employment Detail --}}
-<div
-    class="box relative {{ $isEmploymentTab ? '' : 'hidden' }}"
-    @unless($isEmploymentTab) aria-hidden="true" @endunless
->
+@if($isEmploymentTab)
+<div class="box relative" wire:key="create-tab-employment-{{ $typeId ?? 'none' }}">
     <div class="box-header">
         <div class="box-title">{{ __('Employment Detail') }}</div>
     </div>
@@ -94,3 +91,4 @@
         </div>
     </div>
 </div>
+@endif
