@@ -60,8 +60,14 @@ final class HrmsEmployeeAnalyticsExportService
      * @param  array<string, mixed>  $filters
      * @param  list<string>  $selectedColumns
      */
-    public function write(string $format, string $absolutePath, array $filters, array $selectedColumns, ?int $userId = null): int
-    {
+    public function write(
+        string $format,
+        string $absolutePath,
+        array $filters,
+        array $selectedColumns,
+        ?int $userId = null,
+        ?string $returnUrl = null,
+    ): int {
         @ini_set('memory_limit', '512M');
         @ini_set('max_execution_time', '0');
         @set_time_limit(0);
@@ -73,6 +79,9 @@ final class HrmsEmployeeAnalyticsExportService
             'headers' => $payload['headers'],
             'rows' => $payload['rows'],
             'mode' => $format === HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT ? 'print' : 'pdf',
+            'returnUrl' => $format === HrmsEmployeeAnalyticsExportStatus::FORMAT_PRINT
+                ? (string) ($returnUrl ?? '')
+                : '',
         ];
 
         if ($format === HrmsEmployeeAnalyticsExportStatus::FORMAT_CSV) {

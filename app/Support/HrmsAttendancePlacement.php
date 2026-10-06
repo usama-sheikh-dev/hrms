@@ -22,7 +22,8 @@ final class HrmsAttendancePlacement
         $employee->loadMissing([
             'orgWing:id,departmentId',
             'orgWing.department:id,name',
-            'orgSection:id,name',
+            'orgSection:id,departmentId',
+            'orgSection.department:id,name',
             'orgRegionalOffice:id,name',
             'orgSubOffice:id,name',
             'orgHead:id,departmentId',

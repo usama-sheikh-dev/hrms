@@ -9,7 +9,7 @@
         'fillRate' => 0.0,
     ];
     $hasActiveFilters = (bool) ($hasActiveFilters ?? false);
-    $filterWireTarget = 'searchInput,postFilter,bpsFilter,occupancyFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,resetFilters,exportPdf,exportExcel';
+    $filterWireTarget = 'searchInput,postFilter,bpsFilter,occupancyFilter,officeTypeFilter,orgRegionalOfficeFilter,orgSubOfficeFilter,resetFilters';
 
     $ssSummaryCards = [
         [

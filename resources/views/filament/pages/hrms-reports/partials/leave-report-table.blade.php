@@ -1,10 +1,23 @@
 @php
     /** @var \Illuminate\Pagination\LengthAwarePaginator $leavePaginator */
-    $loadingTargets = 'tableSearch,statusFilter,leaveTypeFilter,employeeTypeFilter,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,gotoPage,nextPage,previousPage';
+    $loadingTargets = 'tableSearch,statusFilter,leaveTypeFilter,employeeTypeFilter,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage';
 @endphp
 
+{{-- Override theme .ti-custom-table td { whitespace-nowrap } so Reason wraps (inline = no Vite rebuild needed). --}}
+<style>
+    .hrms-leave-report-table td.hrms-leave-report-col-reason {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        vertical-align: top;
+        min-width: 12rem;
+        max-width: 20rem;
+        width: 20rem;
+    }
+</style>
+
 <div class="table-bordered overflow-auto relative min-h-[120px]">
-    <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
+    <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-leave-report-table">
         <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
             <tr>
                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employee')">
@@ -19,8 +32,30 @@
                         @endif
                     </div>
                 </th>
-                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment type') }}</th>
-                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Leave type') }}</th>
+                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('employmentType')">
+                    <div class="flex items-center gap-2">
+                        <span>{{ __('Employment type') }}</span>
+                        @if($this->getSortDirection('employmentType') === 'asc')
+                            <i class="ri-arrow-up-s-line text-primary"></i>
+                        @elseif($this->getSortDirection('employmentType') === 'desc')
+                            <i class="ri-arrow-down-s-line text-primary"></i>
+                        @else
+                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                        @endif
+                    </div>
+                </th>
+                <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('leaveType')">
+                    <div class="flex items-center gap-2">
+                        <span>{{ __('Leave type') }}</span>
+                        @if($this->getSortDirection('leaveType') === 'asc')
+                            <i class="ri-arrow-up-s-line text-primary"></i>
+                        @elseif($this->getSortDirection('leaveType') === 'desc')
+                            <i class="ri-arrow-down-s-line text-primary"></i>
+                        @else
+                            <i class="ri-arrow-up-down-line text-gray-400"></i>
+                        @endif
+                    </div>
+                </th>
                 <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('status')">
                     <div class="flex items-center gap-2">
                         <span>{{ __('Status') }}</span>
@@ -76,6 +111,10 @@
                         default => 'bg-secondary/10 text-secondary',
                     };
                     $empName = $row->employee?->full_name ?? '';
+                    $empTypeName = (string) ($row->employee?->employeeType?->name ?? '');
+                    $empTypeBadgeClass = \App\Support\HrmsEmployeeTypeCatalog::badgeClassForCode(
+                        $row->employee?->employeeType?->code
+                    );
                 @endphp
                 <tr wire:key="hrms-leave-report-row-{{ $row->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                     <td class="font-medium align-middle">
@@ -84,7 +123,13 @@
                             <div class="font-mono text-xs text-slate-500 mt-0.5">{{ $row->employee->employeeCode }}</div>
                         @endif
                     </td>
-                    <td class="align-middle">{{ $row->employee?->employeeType?->name ?? '—' }}</td>
+                    <td class="align-middle whitespace-nowrap">
+                        @if($empTypeName !== '')
+                            <span class="badge {{ $empTypeBadgeClass }}">{{ $empTypeName }}</span>
+                        @else
+                            —
+                        @endif
+                    </td>
                     <td class="align-middle">
                         <span class="badge {{ \App\Support\HrmsLeaveNature::typeBadgeClassForLeaveRequest($row) }}">
                             {{ \App\Support\HrmsLeaveNature::typeNameForLeaveRequest($row) }}
@@ -96,7 +141,7 @@
                     <td class="align-middle whitespace-nowrap">{{ $row->displayDateRange() }}</td>
                     <td class="text-center align-middle tabular-nums">{{ $row->totalDays ?? '—' }}</td>
                     @php $reasonText = $row->displayReason(); @endphp
-                    <td class="text-sm align-middle max-w-[14rem] truncate" title="{{ $reasonText }}">{{ $reasonText !== '' ? $reasonText : '—' }}</td>
+                    <td class="text-sm align-middle hrms-leave-report-col-reason">{{ $reasonText !== '' ? $reasonText : '—' }}</td>
                 </tr>
             @empty
                 <tr>

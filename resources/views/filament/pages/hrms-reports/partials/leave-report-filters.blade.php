@@ -16,6 +16,20 @@
     {{-- Row 1: dropdowns --}}
     <div class="hrms-ss-report-filters__dropdowns-wrap w-full" wire:ignore>
         <div class="hrms-ss-report-filters__dropdowns hrms-ss-report-filters__dropdowns--row3">
+            <div class="hrms-ss-report-filters__dd" wire:key="leave-filter-emp-type-{{ $filtersUiKey }}">
+                <x-reusable-dropdown
+                    :options="$employeeTypeOptions"
+                    valueField="id"
+                    displayField="name"
+                    wireModel="employeeTypeFilter"
+                    :initialValue="$this->employeeTypeFilter"
+                    placeholder="{{ __('All Employment Types') }}"
+                    searchPlaceholder="{{ __('Search employment types...') }}"
+                    :reactive="true"
+                    :liveDebounceMs="200"
+                    colSpan=""
+                />
+            </div>
             <div class="hrms-ss-report-filters__dd" wire:key="leave-filter-type-{{ $filtersUiKey }}">
                 <x-reusable-dropdown
                     :options="$leaveTypeOptions"
@@ -39,20 +53,6 @@
                     :initialValue="$this->statusFilter"
                     placeholder="{{ __('All Status') }}"
                     searchPlaceholder="{{ __('Search statuses...') }}"
-                    :reactive="true"
-                    :liveDebounceMs="200"
-                    colSpan=""
-                />
-            </div>
-            <div class="hrms-ss-report-filters__dd" wire:key="leave-filter-emp-type-{{ $filtersUiKey }}">
-                <x-reusable-dropdown
-                    :options="$employeeTypeOptions"
-                    valueField="id"
-                    displayField="name"
-                    wireModel="employeeTypeFilter"
-                    :initialValue="$this->employeeTypeFilter"
-                    placeholder="{{ __('All Employment Types') }}"
-                    searchPlaceholder="{{ __('Search employment types...') }}"
                     :reactive="true"
                     :liveDebounceMs="200"
                     colSpan=""

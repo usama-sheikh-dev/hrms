@@ -12,11 +12,13 @@ use App\Support\Hrms;
 use App\Support\HrmsAttendanceExportStatus;
 use App\Support\HrmsAttendanceStatuses;
 use App\Support\HrmsAttendanceTabs;
+use App\Support\HrmsReportPrintBrowser;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Url;
 
 trait ManagesHrmsAttendanceReportTabs
@@ -245,7 +247,8 @@ trait ManagesHrmsAttendanceReportTabs
             'employee.designation:id,name',
             'employee.orgWing:id,departmentId',
             'employee.orgWing.department:id,name',
-            'employee.orgSection:id,name',
+            'employee.orgSection:id,departmentId',
+            'employee.orgSection.department:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',
             'employee.orgHead:id,departmentId',
@@ -269,7 +272,8 @@ trait ManagesHrmsAttendanceReportTabs
             'employee.designation:id,name',
             'employee.orgWing:id,departmentId',
             'employee.orgWing.department:id,name',
-            'employee.orgSection:id,name',
+            'employee.orgSection:id,departmentId',
+            'employee.orgSection.department:id,name',
             'employee.orgRegionalOffice:id,name',
             'employee.orgSubOffice:id,name',
             'employee.orgHead:id,departmentId',
@@ -364,19 +368,16 @@ trait ManagesHrmsAttendanceReportTabs
             Storage::disk('local')->delete($storedPath);
             $this->isExporting = false;
             $this->flashAttendanceExportToast('error', __('Attendance export failed. Please try again.'));
+            $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
-
-        $message = $rows === 0
-            ? __('No attendance rows matched the current filters.')
-            : __('Attendance export completed. :count row(s) included.', ['count' => $rows]);
 
         $this->startAttendanceFileDownload(
             $storedPath,
             $filename,
             HrmsAttendanceExportStatus::FORMAT_XLSX,
-            $message,
+            $rows === 0 ? __('No attendance rows matched the current filters.') : null,
         );
     }
 
@@ -424,24 +425,21 @@ trait ManagesHrmsAttendanceReportTabs
             Storage::disk('local')->delete($storedPath);
             $this->isExporting = false;
             $this->flashAttendanceExportToast('error', __('Attendance export failed. Please try again.'));
+            $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
-
-        $rowCount = count($payload['rows']);
-        $message = $rowCount === 0
-            ? __('No attendance rows matched the current filters.')
-            : __('PDF export completed. :count row(s) included.', ['count' => $rowCount]);
 
         $this->startAttendanceFileDownload(
             $storedPath,
             $filename,
             HrmsAttendanceExportStatus::FORMAT_PDF,
-            $message,
+            count($payload['rows']) === 0 ? __('No attendance rows matched the current filters.') : null,
         );
         $this->isExporting = false;
     }
 
+    #[Renderless]
     public function printReport(): void
     {
         abort_unless(Hrms::canDownloadGeneratedExports(), 403);
@@ -456,16 +454,9 @@ trait ManagesHrmsAttendanceReportTabs
 
         $filters = $this->attendanceExportFilters();
         $exporter = app(HrmsAttendanceExportService::class);
-        $payload = $exporter->documentPayload($filters);
-        $filename = $exporter->documentFilename($filters, 'html');
-        $storedPath = 'hrms-attendance-exports/'.$userId.'-print-'.uniqid('', true).'.html';
-        $absolutePath = Storage::disk('local')->path($storedPath);
-        $directory = dirname($absolutePath);
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
 
         try {
+            $payload = $exporter->documentPayload($filters);
             $html = view(
                 'filament.pages.hrms-reports.partials.employee-analytics-export-document',
                 [
@@ -475,35 +466,26 @@ trait ManagesHrmsAttendanceReportTabs
                     'rows' => $payload['rows'],
                     'mode' => 'print',
                     'emptyMessage' => __('No attendance records for the selected filters.'),
+                    'returnUrl' => method_exists(static::class, 'getUrl') ? (string) static::getUrl() : '',
                 ],
             )->render();
-            file_put_contents($absolutePath, $html);
         } catch (\Throwable $e) {
             report($e);
-            Storage::disk('local')->delete($storedPath);
             $this->flashAttendanceExportToast('error', __('Unable to prepare the print view. Please try again.'));
+            $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
 
-        $token = bin2hex(random_bytes(16));
-        HrmsAttendanceExportStatus::putDownload(
-            $userId,
-            $token,
-            $storedPath,
-            $filename,
-            HrmsAttendanceExportStatus::FORMAT_PRINT,
-        );
-
-        $url = route('hrms.attendance.export.download', ['token' => $token]);
-        $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
+        // Inline HTML + renderless — same as leave report; URL/iframe print showed an empty preview.
+        $this->js(HrmsReportPrintBrowser::openFromHtmlJs($html));
     }
 
     protected function startAttendanceFileDownload(
         string $relative,
         string $filename,
         string $format,
-        string $message,
+        ?string $message = null,
     ): void {
         $userId = (int) (auth()->id() ?? 0);
         $absolute = $relative !== '' ? Storage::disk('local')->path($relative) : '';
@@ -511,16 +493,20 @@ trait ManagesHrmsAttendanceReportTabs
         if ($userId <= 0 || $absolute === '' || ! is_file($absolute)) {
             Storage::disk('local')->delete($relative);
             $this->flashAttendanceExportToast('error', __('The export file could not be found. Please export again.'));
+            $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
 
         $token = bin2hex(random_bytes(16));
         HrmsAttendanceExportStatus::putDownload($userId, $token, $relative, $filename, $format);
-        $this->flashAttendanceExportToast('success', $message);
+
+        if (filled($message)) {
+            $this->flashAttendanceExportToast('warning', $message);
+        }
 
         $url = route('hrms.attendance.export.download', ['token' => $token]);
-        $this->js('(() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
+        $this->js('window.hideLoadingModal && window.hideLoadingModal(); (() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
     }
 
     protected function flashAttendanceExportToast(string $type, string $message): void

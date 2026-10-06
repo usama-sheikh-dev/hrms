@@ -8,7 +8,7 @@
     use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 
     $colspan = ($showDate ? 7 : 6) + 1; // + Actions
-    $loadingTargets = 'tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,setActiveTab,gotoPage,nextPage,previousPage';
+    $loadingTargets = 'tableSearch,statusFilter,reportDay,calendarMonth,dateFrom,dateTo,tableRecordsPerPage,sortTableColumn,resetFilters,setActiveTab,gotoPage,nextPage,previousPage';
 @endphp
 
 <div class="table-bordered overflow-auto relative min-h-[120px]">

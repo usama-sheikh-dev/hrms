@@ -16,7 +16,7 @@
         'vacant' => 0,
         'fillRate' => 0.0,
     ];
-    $filterWireTarget = 'searchInput,postFilter,bpsFilter,occupancyFilter,projectFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteSanctionedStrength,activateSanctionedStrength,exportPdf,exportExcel';
+    $filterWireTarget = 'searchInput,postFilter,bpsFilter,occupancyFilter,projectFilter,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,deleteSanctionedStrength,activateSanctionedStrength';
 
     $ssSummaryCards = [
         [

@@ -100,6 +100,29 @@ final class HrmsEmployeeTypeCatalog
     }
 
     /**
+     * Soft badge classes per employment type (leave report / list chips).
+     * Palette mirrors dashboard employee-type chart hues.
+     */
+    public static function badgeClassForCode(?string $code): string
+    {
+        $normalized = strtolower(trim((string) $code));
+
+        return match ($normalized) {
+            self::CODE_REGULAR, 'promotion' => 'bg-primary/10 text-primary',
+            self::CODE_DEPUTATION => 'bg-indigo-500/10 text-indigo-600',
+            self::CODE_SHORT_TERM => 'bg-sky-500/10 text-sky-700',
+            self::CODE_RESOURCE_PERSON => 'bg-amber-500/10 text-amber-700',
+            self::CODE_CONTRACT => 'bg-emerald-500/10 text-emerald-700',
+            self::CODE_CONTRACT_PSDP, 'pps', 'pps_6_months', 'pps_1_year', 'pps_5_years'
+                => 'bg-teal-500/10 text-teal-700',
+            self::CODE_CONTRACT_SPPS, 'spps' => 'bg-violet-500/10 text-violet-700',
+            'acting_charge', 'additional_charge', 'current_charge'
+                => 'bg-orange-500/10 text-orange-700',
+            default => 'bg-secondary/10 text-secondary',
+        };
+    }
+
+    /**
      * Settings catalogs (Pay Scales / Designations / Sanctioned Strengths):
      * Deputation is paired with Regular — no separate hub card.
      */

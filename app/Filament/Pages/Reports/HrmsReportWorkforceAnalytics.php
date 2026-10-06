@@ -18,6 +18,7 @@ use App\Models\HrmsInactiveReason;
 use App\Support\HrmsEmployeeReportFilterCatalog;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsReportCatalog;
+use App\Support\HrmsReportPrintBrowser;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
@@ -856,11 +857,13 @@ class HrmsReportWorkforceAnalytics extends Page
                 $this->employeeAnalyticsExportFilters(),
                 $selected,
                 $userId,
+                static::getUrl(),
             );
         } catch (\Throwable $e) {
             report($e);
             Storage::disk('local')->delete($storedPath);
             $this->flashEmployeeAnalyticsToast('error', __('Unable to prepare the print view. Please try again.'));
+            $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
@@ -875,7 +878,7 @@ class HrmsReportWorkforceAnalytics extends Page
         );
 
         $url = route('hrms.employee-analytics.export.download', ['token' => $token]);
-        $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
+        $this->js(HrmsReportPrintBrowser::openFromUrlJs($url));
     }
 
     protected function finishEmployeeAnalyticsExportNow(string $format): void
@@ -934,10 +937,10 @@ class HrmsReportWorkforceAnalytics extends Page
         $token = bin2hex(random_bytes(16));
         HrmsEmployeeAnalyticsExportStatus::putDownload($userId, $token, $storedPath, $filename, $format);
 
-        $message = $rows === 0
-            ? __('No employees matched the current filters.')
-            : __('Employee report export completed. :count row(s) included.', ['count' => $rows]);
-        $this->flashEmployeeAnalyticsToast('success', $message);
+        if ($rows === 0) {
+            $this->flashEmployeeAnalyticsToast('warning', __('No employees matched the current filters.'));
+        }
+
         $this->isExporting = false;
 
         $url = route('hrms.employee-analytics.export.download', ['token' => $token]);

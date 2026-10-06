@@ -14,11 +14,13 @@ use App\Support\HrmsLeaveNature;
 use App\Support\HrmsLeaveReportExportStatus;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsReportCatalog;
+use App\Support\HrmsReportPrintBrowser;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Renderless;
 
 class HrmsReportLeave extends Page
 {
@@ -136,7 +138,11 @@ class HrmsReportLeave extends Page
 
     protected function scopedLeaveQuery()
     {
-        $query = HrmsLeaveRequest::query()->with(['employee.employeeType', 'employee.designation', 'leaveType']);
+        $query = HrmsLeaveRequest::query()->with([
+            'employee:id,fullName,employeeCode,employeeTypeId',
+            'employee.employeeType:id,name,code',
+            'leaveType:id,name,code,status',
+        ]);
         $user = auth()->user();
 
         if (! HrmsLeaveAccess::canViewAllLeaveRequests($user)) {
@@ -204,6 +210,17 @@ class HrmsReportLeave extends Page
             $query->leftJoin('hrms_employees as lr_emp_sort', 'lr_emp_sort.id', '=', $table.'.employeeId')
                 ->orderBy('lr_emp_sort.fullName', $dir)
                 ->select($table.'.*');
+        } elseif ($this->sortColumn === 'employmentType') {
+            $query->leftJoin('hrms_employees as lr_emp_etype', 'lr_emp_etype.id', '=', $table.'.employeeId')
+                ->leftJoin('hrms_employee_types as lr_etype_sort', 'lr_etype_sort.id', '=', 'lr_emp_etype.employeeTypeId')
+                ->orderBy('lr_etype_sort.name', $dir)
+                ->orderByDesc($table.'.id')
+                ->select($table.'.*');
+        } elseif ($this->sortColumn === 'leaveType') {
+            $query->leftJoin('hrms_leave_types as lr_ltype_sort', 'lr_ltype_sort.id', '=', $table.'.leaveTypeId')
+                ->orderBy('lr_ltype_sort.name', $dir)
+                ->orderByDesc($table.'.id')
+                ->select($table.'.*');
         } elseif ($this->sortColumn && in_array($this->sortColumn, ['startDate', 'endDate', 'totalDays', 'status', 'createdAt', 'id'], true)) {
             $query->orderBy($table.'.'.$this->sortColumn, $dir);
         } else {
@@ -242,9 +259,7 @@ class HrmsReportLeave extends Page
                 }
                 fclose($out);
             },
-            $rowCount === 0
-                ? __('No leave rows matched the current filters.')
-                : __('Leave export completed. :count row(s) included.', ['count' => $rowCount]),
+            $rowCount === 0 ? __('No leave rows matched the current filters.') : null,
         );
     }
 
@@ -270,9 +285,7 @@ class HrmsReportLeave extends Page
             function (string $absolutePath) use ($pdf): void {
                 file_put_contents($absolutePath, $pdf->output());
             },
-            $rowCount === 0
-                ? __('No leave rows matched the current filters.')
-                : __('PDF export completed. :count row(s) included.', ['count' => $rowCount]),
+            $rowCount === 0 ? __('No leave rows matched the current filters.') : null,
         );
     }
 
@@ -280,7 +293,7 @@ class HrmsReportLeave extends Page
         string $filename,
         string $format,
         callable $writer,
-        string $message,
+        ?string $message = null,
     ): void {
         $userId = (int) (auth()->id() ?? 0);
         if ($userId <= 0) {
@@ -304,16 +317,21 @@ class HrmsReportLeave extends Page
             Storage::disk('local')->delete($storedPath);
             $this->isExporting = false;
             $this->flashLeaveExportToast('error', __('Export failed. Please try again.'));
+            $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
 
         $token = bin2hex(random_bytes(16));
         HrmsLeaveReportExportStatus::putDownload($userId, $token, $storedPath, $filename, $format);
-        $this->flashLeaveExportToast('success', $message);
+
+        if (filled($message)) {
+            $this->flashLeaveExportToast('warning', $message);
+        }
+
         $this->isExporting = false;
         $url = route('hrms.leave-report.export.download', ['token' => $token]);
-        $this->js('(() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
+        $this->js('window.hideLoadingModal && window.hideLoadingModal(); (() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
     }
 
     protected function flashLeaveExportToast(string $type, string $message): void
@@ -324,6 +342,7 @@ class HrmsReportLeave extends Page
         $this->alertMessage = $message;
     }
 
+    #[Renderless]
     public function printReport(): void
     {
         abort_unless(Hrms::canDownloadGeneratedExports(), 403);
@@ -336,40 +355,22 @@ class HrmsReportLeave extends Page
         @ini_set('memory_limit', '512M');
         @set_time_limit(120);
 
-        $payload = $this->leaveExportPayload();
-        $filename = 'leave-report-'.now()->format('Y-m-d').'.html';
-        $storedPath = 'hrms-leave-report-exports/'.$userId.'-print-'.uniqid('', true).'.html';
-        $absolutePath = Storage::disk('local')->path($storedPath);
-        $directory = dirname($absolutePath);
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
         try {
+            $payload = $this->leaveExportPayload();
             $html = view(
                 'filament.pages.hrms-reports.partials.employee-analytics-export-document',
                 $this->leaveExportDocumentData($payload, 'print'),
             )->render();
-            file_put_contents($absolutePath, $html);
         } catch (\Throwable $e) {
             report($e);
-            Storage::disk('local')->delete($storedPath);
             $this->flashLeaveExportToast('error', __('Unable to prepare the print view. Please try again.'));
+            $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
 
-        $token = bin2hex(random_bytes(16));
-        HrmsLeaveReportExportStatus::putDownload(
-            $userId,
-            $token,
-            $storedPath,
-            $filename,
-            HrmsLeaveReportExportStatus::FORMAT_PRINT,
-        );
-
-        $url = route('hrms.leave-report.export.download', ['token' => $token]);
-        $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
+        // Renderless response + inline HTML — avoid full page re-render (was ~15s).
+        $this->js(HrmsReportPrintBrowser::openFromHtmlJs($html));
     }
 
     /**
@@ -380,6 +381,21 @@ class HrmsReportLeave extends Page
     protected function leaveExportPayload(): array
     {
         $rows = $this->scopedLeaveQuery()
+            ->select([
+                'id',
+                'employeeId',
+                'leaveTypeId',
+                'startDate',
+                'endDate',
+                'totalDays',
+                'status',
+                'reason',
+            ])
+            ->with([
+                'employee:id,fullName,employeeCode,employeeTypeId',
+                'employee.employeeType:id,name',
+                'leaveType:id,name,code,status',
+            ])
             ->orderByDesc('startDate')
             ->orderByDesc('id')
             ->limit(5000)
@@ -391,7 +407,8 @@ class HrmsReportLeave extends Page
                 (string) ($leave->employee?->full_name ?? ''),
                 (string) ($leave->employee?->employeeCode ?? ''),
                 (string) ($leave->employee?->employeeType?->name ?? ''),
-                (string) HrmsLeaveNature::typeNameForLeaveRequest($leave),
+                // Use eager-loaded name only — typeNameForLeaveRequest() can N+1 legacy types.
+                (string) ($leave->leaveType?->name ?: '—'),
                 $leave->startDate?->format('Y-m-d') ?? '',
                 $leave->endDate?->format('Y-m-d') ?? '',
                 (string) ($leave->totalDays ?? ''),
@@ -429,6 +446,7 @@ class HrmsReportLeave extends Page
             'rows' => $payload['rows'],
             'mode' => $mode,
             'emptyMessage' => __('No leave records for the selected filters.'),
+            'returnUrl' => $mode === 'print' ? static::getUrl() : '',
         ];
     }
 

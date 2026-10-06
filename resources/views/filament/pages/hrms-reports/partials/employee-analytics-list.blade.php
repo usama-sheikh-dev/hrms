@@ -8,7 +8,7 @@
         ->filter(fn ($col) => is_array($col))
         ->values();
     $colspan = max($visibleColumns->count(), 1);
-    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,exportCsv,exportPdf,printReport,gotoPage,nextPage,previousPage,selectedExportColumns';
+    $loadingTargets = 'searchInput,applyFilters,tableRecordsPerPage,sortTableColumn,resetFilters,gotoPage,nextPage,previousPage,selectedExportColumns';
 @endphp
 
 <div class="col-span-12">
