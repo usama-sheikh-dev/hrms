@@ -48,7 +48,7 @@ class HrmsProject extends Model
     }
 
     /**
-     * Active projects linked to the given Contract employment type
+     * Active projects linked to the given project-scoped employment type
      * (via designations tagged to that type — same catalog as Designation module).
      *
      * @return array<string, string> id => name
@@ -66,7 +66,7 @@ class HrmsProject extends Model
                 ->whereKey($typeId)
                 ->value('code');
 
-            // Project catalogs apply to Contract (PSDP) only — not Contract (SPPS).
+            // Project catalogs apply to Contract (PSDP) and Short Term — not Contract (SPPS).
             if (! HrmsEmployeeTypeCatalog::usesProjectDesignations(is_string($typeCode) ? $typeCode : null)) {
                 return [];
             }

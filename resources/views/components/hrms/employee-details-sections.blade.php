@@ -128,7 +128,7 @@
     $usesProjectEmployment = \App\Support\HrmsEmployeeTypeCatalog::usesProjectDesignations($employmentTypeCode);
     $isResourceEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON;
     $isShortTermEmployment = $employmentTypeCode === \App\Support\HrmsEmployeeTypeCatalog::CODE_SHORT_TERM;
-    // Project is Contract (PSDP) only; still show if a legacy projectId remains on the record.
+    // Project is Contract (PSDP) and Short Term; still show if a legacy projectId remains.
     $showProjectOnEmployment = $usesProjectEmployment || filled($employee->projectId);
     $designationEmploymentLabel = $isDeputationEmployment
         ? __('Deputation against the post of')
@@ -241,12 +241,41 @@
                 'value' => $employeeTypeDuration,
             ],
         ]);
-    } elseif ($isResourceEmployment || $isShortTermEmployment) {
+    } elseif ($isShortTermEmployment) {
+        $employmentFields = array_merge($employmentFields, [
+            [
+                'label' => __('Project Name'),
+                'value' => $employee->project?->name,
+                'visible' => true,
+            ],
+            [
+                'label' => $designationEmploymentLabel,
+                'value' => $positionLabel,
+            ],
+            [
+                'label' => __('Date of joining in NAVTTC'),
+                'value' => $employee->joiningDate?->format('d-m-Y') ?? $emptyValue,
+            ],
+            [
+                'label' => __('Duration (days)'),
+                'value' => $employeeTypeDuration,
+            ],
+            [
+                'label' => __('Date of Expiry'),
+                'value' => $employee->dateOfRetirement?->format('d-m-Y') ?? $employeeTypeEndDate,
+            ],
+            [
+                'label' => __('Employment Ends In'),
+                'value' => $employmentEndsIn,
+                'badgeClasses' => $employmentEndsBadgeClasses,
+            ],
+        ]);
+    } elseif ($isResourceEmployment) {
         $employmentFields = array_merge($employmentFields, [
             [
                 'label' => $designationEmploymentLabel,
                 'value' => $positionLabel,
-                'visible' => ! $isResourceEmployment || filled($positionLabel),
+                'visible' => filled($positionLabel),
             ],
             [
                 'label' => __('Date of joining in NAVTTC'),

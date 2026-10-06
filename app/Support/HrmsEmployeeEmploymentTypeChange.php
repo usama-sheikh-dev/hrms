@@ -47,7 +47,7 @@ final class HrmsEmployeeEmploymentTypeChange
             $data['deputationFileNo'] = null;
         }
 
-        // Only Contract (PSDP) keeps projectId; SPPS / Short Term / others clear it.
+        // Only Contract (PSDP) and Short Term keep projectId; SPPS / others clear it.
         $data['contractScheme'] = null;
         if (! HrmsEmployeeForm::usesProjectDesignations($typeId)) {
             $data['projectId'] = null;
@@ -210,8 +210,7 @@ final class HrmsEmployeeEmploymentTypeChange
 
     public static function canSelectDesignation(mixed $employeeTypeId, mixed $contractScheme, mixed $projectId): bool
     {
-        if (HrmsEmployeeForm::isResourcePersonEmploymentType($employeeTypeId)
-            || HrmsEmployeeForm::isShortTermEmploymentType($employeeTypeId)) {
+        if (HrmsEmployeeForm::isResourcePersonEmploymentType($employeeTypeId)) {
             return filled($employeeTypeId);
         }
 
@@ -226,7 +225,8 @@ final class HrmsEmployeeEmploymentTypeChange
             return filled($projectId);
         }
 
-        if (HrmsEmployeeForm::isContractEmploymentType($employeeTypeId)) {
+        if (HrmsEmployeeForm::isContractEmploymentType($employeeTypeId)
+            || HrmsEmployeeForm::isShortTermEmploymentType($employeeTypeId)) {
             return filled($employeeTypeId);
         }
 

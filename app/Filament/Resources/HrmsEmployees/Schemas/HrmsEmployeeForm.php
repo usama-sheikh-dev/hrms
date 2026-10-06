@@ -357,7 +357,7 @@ class HrmsEmployeeForm
     }
 
     /**
-     * Contract (PSDP) only — Project Name + project-linked designations.
+     * Contract (PSDP) and Short Term — Project Name + project-linked designations.
      * Contract (SPPS) is not project-scoped.
      */
     public static function usesProjectDesignations(mixed $employeeTypeId): bool
@@ -534,12 +534,12 @@ class HrmsEmployeeForm
 
     public static function canSelectContractDesignation(callable $get): bool
     {
-        if (! self::isContractEmploymentType($get('employeeTypeId'))) {
-            return false;
-        }
-
         if (self::usesProjectDesignations($get('employeeTypeId'))) {
             return filled($get('projectId'));
+        }
+
+        if (! self::isContractEmploymentType($get('employeeTypeId'))) {
+            return false;
         }
 
         return filled($get('employeeTypeId'));
@@ -551,17 +551,17 @@ class HrmsEmployeeForm
             return 'Select type of employment first';
         }
 
-        if (self::isShortTermEmploymentType($get('employeeTypeId'))
-            || self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
-            return 'Select designation';
-        }
-
-        if (! self::isContractEmploymentType($get('employeeTypeId'))) {
+        if (self::isResourcePersonEmploymentType($get('employeeTypeId'))) {
             return 'Select designation';
         }
 
         if (self::usesProjectDesignations($get('employeeTypeId')) && ! filled($get('projectId'))) {
             return 'Select project first';
+        }
+
+        if (! self::isContractEmploymentType($get('employeeTypeId'))
+            && ! self::isShortTermEmploymentType($get('employeeTypeId'))) {
+            return 'Select designation';
         }
 
         return 'Select designation';

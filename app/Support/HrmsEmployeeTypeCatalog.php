@@ -10,9 +10,8 @@ namespace App\Support;
  * Employment Detail dropdown types:
  * Regular, Deputation, Short Term, Resource Person, Contract (SPPS), Contract (PSDP).
  *
- * Contract (PSDP) designations/employees are scoped by project (hrms_projects).
+ * Contract (PSDP) and Short Term designations/employees are scoped by project (hrms_projects).
  * Contract (SPPS) is not project-scoped.
- * Short Term remains as an employment type but has an empty designation catalog.
  */
 final class HrmsEmployeeTypeCatalog
 {
@@ -32,7 +31,7 @@ final class HrmsEmployeeTypeCatalog
 
     public const CODE_RESOURCE_PERSON = 'resource_person';
 
-    /** Contract (SPPS) — project-scoped. */
+    /** Contract (SPPS) — not project-scoped. */
     public const CODE_CONTRACT_SPPS = 'contract_spps';
 
     /** Contract (PSDP) — project-scoped. */
@@ -115,11 +114,12 @@ final class HrmsEmployeeTypeCatalog
     }
 
     /**
-     * Whether this employment type uses project-scoped designations (Contract PSDP only).
+     * Whether this employment type uses project-scoped designations
+     * (Contract PSDP and Short Term). Contract (SPPS) is not included.
      */
     public static function usesProjectDesignations(?string $code): bool
     {
-        return self::isContractPsdpCode($code);
+        return self::isContractPsdpCode($code) || $code === self::CODE_SHORT_TERM;
     }
 
     /**
@@ -530,7 +530,7 @@ final class HrmsEmployeeTypeCatalog
                 'calculationBasis' => $joining,
                 'durationDays' => 89,
                 'durationLabel' => '89 days (extendable)',
-                'employeeTypeNotes' => 'Short Term — 89 days from joining date (extendable). Designation catalog moved to Contract (SPPS).',
+                'employeeTypeNotes' => 'Short Term — 89 days from joining date (extendable). Project required; designations are scoped by project.',
                 'isExtendable' => true,
             ],
         ];

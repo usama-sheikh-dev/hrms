@@ -496,7 +496,7 @@ class CreateHrmsEmployee extends CreateRecord
             $data['deputationFileNo'] = null;
         }
 
-        // Only Contract (PSDP) keeps projectId; SPPS / Short Term / others clear it.
+        // Only Contract (PSDP) and Short Term keep projectId; SPPS / others clear it.
         $data['contractScheme'] = null;
         if (! HrmsEmployeeForm::usesProjectDesignations($data['employeeTypeId'] ?? null)) {
             $data['projectId'] = null;

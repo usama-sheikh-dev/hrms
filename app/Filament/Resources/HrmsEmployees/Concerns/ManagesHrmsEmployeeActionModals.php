@@ -1059,7 +1059,7 @@ trait ManagesHrmsEmployeeActionModals
     {
         $typeId = $this->postingForm['employeeTypeId'] ?? null;
 
-        // Posting Project field is Contract (PSDP) only — SPPS is not project-scoped.
+        // Posting Project field: Contract (PSDP) and Short Term — SPPS is not project-scoped.
         return HrmsEmployeeForm::usesProjectDesignations($typeId);
     }
 
@@ -2589,12 +2589,11 @@ trait ManagesHrmsEmployeeActionModals
     public function employmentTypeChangeDesignationOptions(): array
     {
         $typeId = $this->employmentTypeChangeForm['employeeTypeId'] ?? null;
-        $isShortTerm = HrmsEmployeeForm::isShortTermEmploymentType($typeId);
         $isResource = HrmsEmployeeForm::isResourcePersonEmploymentType($typeId);
         $usesProject = HrmsEmployeeForm::usesProjectDesignations($typeId);
         $projectId = $this->employmentTypeChangeForm['projectId'] ?? null;
 
-        if ($isShortTerm || $isResource) {
+        if ($isResource) {
             return HrmsDesignation::selectOptionsForEmployeeType($typeId, null, true);
         }
 
@@ -2676,6 +2675,9 @@ trait ManagesHrmsEmployeeActionModals
         if (HrmsEmployeeForm::isShortTermEmploymentType($typeId)) {
             $rules['employmentTypeChangeForm.resourcePersonTermDays'] = ['required', 'integer', 'min:1', 'max:365'];
             $rules['employmentTypeChangeForm.payScaleGrade'] = ['required', 'string', 'max:50'];
+            if (HrmsEmployeeForm::usesProjectDesignations($typeId)) {
+                $rules['employmentTypeChangeForm.projectId'] = ['required', 'integer', 'exists:hrms_projects,id'];
+            }
         }
 
         if (HrmsEmployeeForm::isRegularEmploymentType($typeId)) {
