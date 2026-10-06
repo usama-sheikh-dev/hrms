@@ -305,7 +305,23 @@
     @endif
 
     @if($showEmploymentFields)
-        <div wire:key="designation-{{ md5(($typeId ?? '').'|'.($this->data['projectId'] ?? '').'|'.($scheme ?? '')) }}" class="{{ $twoCol }}">
+        <div
+            class="{{ $twoCol }}"
+            wire:key="designation-{{ md5(($typeId ?? '').'|'.($this->data['projectId'] ?? '').'|'.($scheme ?? '').'|'.($designationId ?? '').'|'.($this->data['payScaleGrade'] ?? '')) }}"
+            x-data="{
+                showCascadeLoader: false,
+                markCascadeFromEvent(event) {
+                    const li = event.target && event.target.closest
+                        ? event.target.closest('li[data-value]')
+                        : null;
+                    if (! li) {
+                        return;
+                    }
+                    this.showCascadeLoader = true;
+                },
+            }"
+            x-on:mousedown.capture="markCascadeFromEvent($event)"
+        >
             <x-hrms.form-select-field
                 wireModel="data.designationId"
                 :label="$designationLabel"
@@ -318,7 +334,32 @@
                 :reactive="true"
                 :initialValue="$designationId"
             />
+            {{-- Loader only when a designation is chosen; clears after pay scale sync remorph --}}
+            @if(! $isResource)
+                <div
+                    x-show="showCascadeLoader"
+                    x-cloak
+                    class="items-center gap-2 mt-2 text-sm text-primary flex"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                    <span>{{ __('Loading…') }}</span>
+                </div>
+            @endif
         </div>
+    @endif
+
+    @if($showEmploymentFields && ! $isResource)
+        <x-reusable-text-field
+            wireModel="data.payScaleGrade"
+            :label="$payScaleLabel"
+            :required="true"
+            errorKey="data.payScaleGrade"
+            :placeholder="filled($designationId) ? 'From designation' : 'Select designation first'"
+            :readonly="true"
+            :colSpan="$twoCol"
+        />
     @endif
 
     @if(($isDeputation || $showEmploymentFields) && $this->createOrgPlacementVisible())
@@ -346,18 +387,6 @@
             errorKey="data.joiningDate"
             maxDate="today"
             :reactive="true"
-            :colSpan="$twoCol"
-        />
-    @endif
-
-    @if($showEmploymentFields && ! $isResource)
-        <x-reusable-text-field
-            wireModel="data.payScaleGrade"
-            :label="$payScaleLabel"
-            :required="true"
-            errorKey="data.payScaleGrade"
-            :placeholder="filled($designationId) ? 'From designation' : 'Select designation first'"
-            :readonly="true"
             :colSpan="$twoCol"
         />
     @endif
