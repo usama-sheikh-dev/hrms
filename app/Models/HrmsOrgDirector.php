@@ -60,9 +60,9 @@ class HrmsOrgDirector extends Model
         return $this->belongsTo(HrmsOrgDepartment::class, 'departmentId');
     }
 
-    public function section1Units(): HasMany
+    public function deputyDirectors(): HasMany
     {
-        return $this->hasMany(HrmsOrgDeputyDirector::class, 'sectionId');
+        return $this->hasMany(HrmsOrgDeputyDirector::class, 'directorId');
     }
 
     /**

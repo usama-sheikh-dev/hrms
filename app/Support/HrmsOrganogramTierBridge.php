@@ -73,14 +73,14 @@ final class HrmsOrganogramTierBridge
         if (filled($data['orgSubSection2Id'] ?? null)) {
             $ss2 = HrmsOrgAssistantDirector::query()->find((int) $data['orgSubSection2Id']);
             if ($ss2) {
-                $data['orgSubSection1Id'] = $ss2->section1Id;
+                $data['orgSubSection1Id'] = $ss2->deputyDirectorId;
             }
         }
 
         if (filled($data['orgSubSection1Id'] ?? null)) {
             $ss1 = HrmsOrgDeputyDirector::query()->find((int) $data['orgSubSection1Id']);
             if ($ss1) {
-                $data['orgSectionId'] = $ss1->sectionId;
+                $data['orgSectionId'] = $ss1->directorId;
             }
         }
 
@@ -155,11 +155,11 @@ final class HrmsOrganogramTierBridge
                 ->all(),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()
                 ->active()
-                ->where('sectionId', $parentTierId)
+                ->where('directorId', $parentTierId)
                 ->with('department:id,name')
                 ->orderBy('sortOrder')
                 ->orderBy('id')
-                ->get(['id', 'departmentId', 'sortOrder', 'sectionId', 'status'])
+                ->get(['id', 'departmentId', 'sortOrder', 'directorId', 'status'])
                 ->filter(fn (HrmsOrgDeputyDirector $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
                     $unit,
                     $filterRoleCode,
@@ -168,11 +168,11 @@ final class HrmsOrganogramTierBridge
                 ->all(),
             HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()
                 ->active()
-                ->where('section1Id', $parentTierId)
+                ->where('deputyDirectorId', $parentTierId)
                 ->with('department:id,name')
                 ->orderBy('sortOrder')
                 ->orderBy('id')
-                ->get(['id', 'departmentId', 'sortOrder', 'section1Id', 'status'])
+                ->get(['id', 'departmentId', 'sortOrder', 'deputyDirectorId', 'status'])
                 ->filter(fn (HrmsOrgAssistantDirector $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
                     $unit,
                     $filterRoleCode,

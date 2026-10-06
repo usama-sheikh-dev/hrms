@@ -61,8 +61,9 @@ class HrmsPurgeTestOrgSectionsSeeder extends Seeder
 
         $ddIds = [];
         if ($ddTable !== null) {
+            $parentColumn = Schema::hasColumn($ddTable, 'directorId') ? 'directorId' : 'sectionId';
             $ddIds = DB::table($ddTable)
-                ->whereIn('sectionId', $sectionIds)
+                ->whereIn($parentColumn, $sectionIds)
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
                 ->all();
@@ -70,8 +71,9 @@ class HrmsPurgeTestOrgSectionsSeeder extends Seeder
 
         $adIds = [];
         if ($ddIds !== [] && $adTable !== null) {
+            $parentColumn = Schema::hasColumn($adTable, 'deputyDirectorId') ? 'deputyDirectorId' : 'section1Id';
             $adIds = DB::table($adTable)
-                ->whereIn('section1Id', $ddIds)
+                ->whereIn($parentColumn, $ddIds)
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
                 ->all();

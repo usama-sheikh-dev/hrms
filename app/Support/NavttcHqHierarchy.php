@@ -301,11 +301,11 @@ final class NavttcHqHierarchy
 
             return HrmsOrgDeputyDirector::query()
                 ->where('status', 'active')
-                ->where('sectionId', $section->id)
+                ->where('directorId', $section->id)
                 ->with('department:id,name')
                 ->orderBy('sortOrder')
                 ->orderBy('id')
-                ->get(['id', 'departmentId', 'sortOrder', 'sectionId'])
+                ->get(['id', 'departmentId', 'sortOrder', 'directorId'])
                 ->mapWithKeys(fn (HrmsOrgDeputyDirector $dd): array => [
                     (string) $dd->id => (string) ($dd->name ?: '—'),
                 ])
@@ -337,7 +337,7 @@ final class NavttcHqHierarchy
         if (ctype_digit($hierarchyKey)) {
             $query = HrmsOrgDeputyDirector::query()->whereKey((int) $hierarchyKey);
             if ($section) {
-                $query->where('sectionId', $section->id);
+                $query->where('directorId', $section->id);
             }
 
             return $query->first();
@@ -348,7 +348,7 @@ final class NavttcHqHierarchy
             if ($suffix !== '' && ctype_digit($suffix)) {
                 $query = HrmsOrgDeputyDirector::query()->whereKey((int) $suffix);
                 if ($section) {
-                    $query->where('sectionId', $section->id);
+                    $query->where('directorId', $section->id);
                 }
 
                 $bySynthetic = $query->first();
@@ -399,7 +399,7 @@ final class NavttcHqHierarchy
         if (ctype_digit($hierarchyKey)) {
             $query = HrmsOrgAssistantDirector::query()->whereKey((int) $hierarchyKey);
             if ($deputyDirector) {
-                $query->where('section1Id', $deputyDirector->id);
+                $query->where('deputyDirectorId', $deputyDirector->id);
             }
 
             return $query->first();
@@ -410,7 +410,7 @@ final class NavttcHqHierarchy
             if ($suffix !== '' && ctype_digit($suffix)) {
                 $query = HrmsOrgAssistantDirector::query()->whereKey((int) $suffix);
                 if ($deputyDirector) {
-                    $query->where('section1Id', $deputyDirector->id);
+                    $query->where('deputyDirectorId', $deputyDirector->id);
                 }
 
                 $bySynthetic = $query->first();
@@ -482,11 +482,11 @@ final class NavttcHqHierarchy
 
             return HrmsOrgAssistantDirector::query()
                 ->where('status', 'active')
-                ->where('section1Id', $ddModel->id)
+                ->where('deputyDirectorId', $ddModel->id)
                 ->with('department:id,name')
                 ->orderBy('sortOrder')
                 ->orderBy('id')
-                ->get(['id', 'departmentId', 'sortOrder', 'section1Id'])
+                ->get(['id', 'departmentId', 'sortOrder', 'deputyDirectorId'])
                 ->mapWithKeys(fn (HrmsOrgAssistantDirector $ad): array => [
                     (string) $ad->id => (string) ($ad->name ?: '—'),
                 ])

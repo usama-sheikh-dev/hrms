@@ -23,7 +23,7 @@ class HrmsOrgDeputyDirector extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
-        'sectionId',
+        'directorId',
         'officeId',
         'designationId',
         'departmentId',
@@ -35,7 +35,7 @@ class HrmsOrgDeputyDirector extends Model
     protected function casts(): array
     {
         return [
-            'sectionId' => 'integer',
+            'directorId' => 'integer',
             'officeId' => 'integer',
             'designationId' => 'integer',
             'departmentId' => 'integer',
@@ -46,9 +46,9 @@ class HrmsOrgDeputyDirector extends Model
         ];
     }
 
-    public function section(): BelongsTo
+    public function director(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgDirector::class, 'sectionId');
+        return $this->belongsTo(HrmsOrgDirector::class, 'directorId');
     }
 
     public function designation(): BelongsTo
@@ -61,9 +61,9 @@ class HrmsOrgDeputyDirector extends Model
         return $this->belongsTo(HrmsOrgDepartment::class, 'departmentId');
     }
 
-    public function section2Units(): HasMany
+    public function assistantDirectors(): HasMany
     {
-        return $this->hasMany(HrmsOrgAssistantDirector::class, 'section1Id');
+        return $this->hasMany(HrmsOrgAssistantDirector::class, 'deputyDirectorId');
     }
 
     /**

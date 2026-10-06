@@ -521,7 +521,7 @@ final class HrmsEmployeeReportFilterCatalog
             ->orderBy('id');
         $ids = self::intIds($sectionIds);
         if ($ids !== []) {
-            $query->whereIn('sectionId', $ids);
+            $query->whereIn('directorId', $ids);
         }
 
         return $query->get(['id', 'departmentId', 'sortOrder'])
@@ -546,7 +546,7 @@ final class HrmsEmployeeReportFilterCatalog
             ->orderBy('id');
         $ids = self::intIds($subSection1Ids);
         if ($ids !== []) {
-            $query->whereIn('section1Id', $ids);
+            $query->whereIn('deputyDirectorId', $ids);
         }
 
         return $query->get(['id', 'departmentId', 'sortOrder'])

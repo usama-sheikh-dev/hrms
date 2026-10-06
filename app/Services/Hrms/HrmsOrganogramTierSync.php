@@ -341,7 +341,7 @@ final class HrmsOrganogramTierSync
             );
             $this->mapTier($secOrgId, HrmsOrganogram::LEVEL_SECTION, $section->id);
 
-            foreach ($section->section1Units()->with('department:id,name')->orderBy('sortOrder')->orderBy('id')->get() as $ss1) {
+            foreach ($section->deputyDirectors()->with('department:id,name')->orderBy('sortOrder')->orderBy('id')->get() as $ss1) {
                 $ss1OrgId = $this->createUnifiedUnit(
                     HrmsOrganogram::LEVEL_SUB_SECTION_1,
                     $this->deputyDirectorMirrorExternalId($ss1),
@@ -354,7 +354,7 @@ final class HrmsOrganogramTierSync
                 );
                 $this->mapTier($ss1OrgId, HrmsOrganogram::LEVEL_SUB_SECTION_1, $ss1->id);
 
-                foreach ($ss1->section2Units()->with('department:id,name')->orderBy('sortOrder')->orderBy('id')->get() as $ss2) {
+                foreach ($ss1->assistantDirectors()->with('department:id,name')->orderBy('sortOrder')->orderBy('id')->get() as $ss2) {
                     $ss2OrgId = $this->createUnifiedUnit(
                         HrmsOrganogram::LEVEL_SUB_SECTION_2,
                         $this->assistantDirectorMirrorExternalId($ss2),
@@ -777,7 +777,7 @@ final class HrmsOrganogramTierSync
         $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_DEPUTY_DIRECTOR);
 
         $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
-            'sectionId' => $parentTierId,
+            'directorId' => $parentTierId,
             'sortOrder' => (int) $unit->sortOrder,
             'isFixed' => (bool) $unit->isFixed,
             'status' => $unit->status,
@@ -819,7 +819,7 @@ final class HrmsOrganogramTierSync
         $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_DEPUTY_DIRECTOR);
 
         $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
-            'sectionId' => $parentTierId,
+            'directorId' => $parentTierId,
             'sortOrder' => $sort,
             'isFixed' => HrmsOrganogram::isFixedLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1),
             'status' => 'active',
@@ -851,7 +851,7 @@ final class HrmsOrganogramTierSync
         $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_ASSISTANT_DIRECTOR);
 
         $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
-            'section1Id' => $parentTierId,
+            'deputyDirectorId' => $parentTierId,
             'sortOrder' => (int) $unit->sortOrder,
             'isFixed' => (bool) $unit->isFixed,
             'status' => $unit->status,
@@ -893,7 +893,7 @@ final class HrmsOrganogramTierSync
         $designationId = $this->resolveRegularDesignationIdForOrgType(\App\Models\HrmsOrgType::NAME_ASSISTANT_DIRECTOR);
 
         $attributes = HrmsOfficeScope::syncOfficeIdOnPayload([
-            'section1Id' => $parentTierId,
+            'deputyDirectorId' => $parentTierId,
             'sortOrder' => $sort,
             'isFixed' => HrmsOrganogram::isFixedLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2),
             'status' => 'active',
