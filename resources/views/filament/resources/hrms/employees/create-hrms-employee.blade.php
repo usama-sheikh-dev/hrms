@@ -174,6 +174,9 @@
                 if (key === 'dualNationalityCountry') {
                     return data && data.dualNationality === 'yes';
                 }
+                if (key === 'deputationTermNumber' || key === 'deputationFileNo') {
+                    return data && String(data.firstTimePostingInNavttc ?? '') === 'no';
+                }
                 return true;
             },
         });

@@ -760,10 +760,9 @@ class CreateHrmsEmployee extends CreateRecord
             $fields['dateOfRetirement'] = 'Date of Superannuation / Retirement';
             $fields['initialDeputationPeriodYears'] = 'Initial deputation period (in years)';
             $fields['firstTimePostingInNavttc'] = 'Whether it is first time posting in NAVTTC?';
-            if (($this->data['firstTimePostingInNavttc'] ?? null) === 'no') {
-                $fields['deputationTermNumber'] = 'If No (Term: 2nd, 3rd..)';
-                $fields['deputationFileNo'] = 'File No.';
-            }
+            // Always listed; Alpine isFieldRequired gates these when firstTimePostingInNavttc === 'no'.
+            $fields['deputationTermNumber'] = 'If No (Term: 2nd, 3rd..)';
+            $fields['deputationFileNo'] = 'File No.';
         }
 
         if ($isContract) {

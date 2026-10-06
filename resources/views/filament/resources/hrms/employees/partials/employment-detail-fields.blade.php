@@ -234,30 +234,140 @@
             :initialValue="$this->data['payScaleGrade'] ?? null"
         />
 
-        <x-hrms.form-select-field
-            wireModel="data.firstTimePostingInNavttc"
-            label="Whether it is first time posting in NAVTTC?"
-            :required="true"
-            errorKey="data.firstTimePostingInNavttc"
-            :colSpan="$twoCol"
-            placeholder="Select Option"
-            :options="$yesNoOptions"
-            :reactive="true"
-            :initialValue="$firstTimePosting"
-        />
+        {{--
+          Same $twoCol (half-width) cells as the rest of the employment grid.
+          Alpine UI state is broadcast so Term / File No. stay sibling col-6 cells.
+        --}}
+        <div
+            class="{{ $twoCol }}"
+            wire:key="first-time-posting-field"
+            x-data="{
+                firstTime: @js(filled($firstTimePosting) ? (string) $firstTimePosting : ''),
+                showCascadeLoader: false,
+                _loaderTimer: null,
+                emitUi() {
+                    this.$dispatch('hrms-ftp-ui', {
+                        value: this.firstTime,
+                        loading: this.showCascadeLoader,
+                    });
+                },
+                syncWire(next) {
+                    try {
+                        if (! this.$wire || typeof this.$wire.set !== 'function') {
+                            return;
+                        }
+                        this.$wire.set('data.firstTimePostingInNavttc', next === '' ? null : next, false);
+                        if (next !== 'no') {
+                            this.$wire.set('data.deputationTermNumber', null, false);
+                            this.$wire.set('data.deputationFileNo', null, false);
+                        }
+                    } catch (e) {}
+                },
+                applyChoice(value) {
+                    const next = String(value ?? '');
+                    if (next === this.firstTime && ! this.showCascadeLoader) {
+                        return;
+                    }
+                    this.firstTime = next;
+                    if (this._loaderTimer) {
+                        clearTimeout(this._loaderTimer);
+                        this._loaderTimer = null;
+                    }
+                    // Sync Livewire immediately so Save / Missing: validation sees firstTimePostingInNavttc.
+                    this.syncWire(next);
+                    const pingFormValidation = () => {
+                        const form = this.$el.closest('form');
+                        form?.dispatchEvent(new Event('change', { bubbles: true }));
+                    };
+                    if (next === 'no') {
+                        this.showCascadeLoader = true;
+                        this.emitUi();
+                        this._loaderTimer = setTimeout(() => {
+                            this.showCascadeLoader = false;
+                            this._loaderTimer = null;
+                            this.emitUi();
+                            pingFormValidation();
+                        }, 450);
+                    } else {
+                        this.showCascadeLoader = false;
+                        this.emitUi();
+                        pingFormValidation();
+                    }
+                },
+                markCascadeFromEvent(event) {
+                    const li = event.target && event.target.closest
+                        ? event.target.closest('li[data-value]')
+                        : null;
+                    if (! li || ! this.$el.contains(li)) {
+                        return;
+                    }
+                    const value = String(li.getAttribute('data-value') ?? '');
+                    if (value !== 'yes' && value !== 'no') {
+                        return;
+                    }
+                    this.applyChoice(value);
+                },
+            }"
+            x-init="emitUi()"
+            x-on:mousedown.capture="markCascadeFromEvent($event)"
+        >
+            <x-hrms.form-select-field
+                wireModel="data.firstTimePostingInNavttc"
+                label="Whether it is first time posting in NAVTTC?"
+                :required="true"
+                errorKey="data.firstTimePostingInNavttc"
+                colSpan="col-span-12"
+                placeholder="Select Option"
+                :options="$yesNoOptions"
+                :reactive="false"
+                :initialValue="$firstTimePosting"
+            />
+            <div
+                x-show="showCascadeLoader"
+                x-cloak
+                class="items-center gap-2 mt-2 text-sm text-primary flex"
+                role="status"
+                aria-live="polite"
+            >
+                <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                <span>{{ __('Loading…') }}</span>
+            </div>
+        </div>
 
-        @if($firstTimePosting === 'no')
+        <div
+            class="{{ $twoCol }}"
+            wire:key="deputation-term-field"
+            x-data="{
+                show: @js(($firstTimePosting ?? null) === 'no'),
+                loading: false,
+            }"
+            x-on:hrms-ftp-ui.window="show = ($event.detail.value === 'no'); loading = !!$event.detail.loading"
+            x-show="show && ! loading"
+            x-cloak
+        >
             <x-hrms.form-select-field
                 wireModel="data.deputationTermNumber"
                 label="If No (Term: 2nd, 3rd..)"
                 :required="true"
                 errorKey="data.deputationTermNumber"
-                :colSpan="$twoCol"
+                colSpan="col-span-12"
                 placeholder="Select term"
                 :options="$deputationTermOptions"
                 :initialValue="$this->data['deputationTermNumber'] ?? null"
             />
+        </div>
 
+        <div
+            class="{{ $twoCol }}"
+            wire:key="deputation-file-no-field"
+            x-data="{
+                show: @js(($firstTimePosting ?? null) === 'no'),
+                loading: false,
+            }"
+            x-on:hrms-ftp-ui.window="show = ($event.detail.value === 'no'); loading = !!$event.detail.loading"
+            x-show="show && ! loading"
+            x-cloak
+        >
             <x-reusable-text-field
                 wireModel="data.deputationFileNo"
                 label="File No."
@@ -265,9 +375,9 @@
                 errorKey="data.deputationFileNo"
                 placeholder="Enter file number"
                 :maxlength="100"
-                :colSpan="$twoCol"
+                colSpan="col-span-12"
             />
-        @endif
+        </div>
 
         <x-reusable-text-field
             wireModel="data.deputationExtensionYears"
