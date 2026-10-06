@@ -321,8 +321,9 @@ class CreateHrmsEmployee extends CreateRecord
         HrmsEmployeeForm::syncDeputationSuperannuation($set, $get);
 
         if (HrmsEmployeeForm::isDeputationEmploymentType($get('employeeTypeId'))) {
+            // Leave empty so dropdowns show placeholders (no default year / Yes).
             $set('initialDeputationPeriodYears', null);
-            $set('firstTimePostingInNavttc', 'yes');
+            $set('firstTimePostingInNavttc', null);
             HrmsEmployeeForm::syncDeputationDates($set, $get);
         }
 

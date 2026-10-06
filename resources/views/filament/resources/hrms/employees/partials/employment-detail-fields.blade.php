@@ -240,7 +240,7 @@
             :required="true"
             errorKey="data.firstTimePostingInNavttc"
             :colSpan="$twoCol"
-            placeholder="Select"
+            placeholder="Select Option"
             :options="$yesNoOptions"
             :reactive="true"
             :initialValue="$firstTimePosting"
