@@ -332,6 +332,8 @@ trait ManagesHrmsAttendanceReportTabs
             abort(403);
         }
 
+        $this->alertType = '';
+        $this->alertMessage = '';
         $this->isExporting = true;
 
         $filters = $this->attendanceExportFilters();
@@ -340,6 +342,11 @@ trait ManagesHrmsAttendanceReportTabs
 
         $this->finishAttendanceExcelNow($exporter, $filters, $filename, $userId);
         $this->isExporting = false;
+
+        // Avoid remorphing the whole report page (blocks the next PDF/Excel click for seconds).
+        if (! filled($this->alertMessage)) {
+            $this->skipRender();
+        }
     }
 
     /**
@@ -390,6 +397,8 @@ trait ManagesHrmsAttendanceReportTabs
             abort(403);
         }
 
+        $this->alertType = '';
+        $this->alertMessage = '';
         $this->isExporting = true;
 
         @ini_set('memory_limit', '512M');
@@ -437,6 +446,11 @@ trait ManagesHrmsAttendanceReportTabs
             count($payload['rows']) === 0 ? __('No attendance rows matched the current filters.') : null,
         );
         $this->isExporting = false;
+
+        // Avoid remorphing the whole report page (blocks the next PDF/Excel click for seconds).
+        if (! filled($this->alertMessage)) {
+            $this->skipRender();
+        }
     }
 
     #[Renderless]

@@ -128,41 +128,41 @@
                     <button
                         type="button"
                         wire:click="exportPdf"
-                        wire:loading.attr="disabled"
+                        wire:loading.delay.none.attr="disabled"
                         wire:target="exportPdf"
                         class="ti-btn ti-btn-sm ti-btn-danger btn-wave w-full sm:w-auto"
                         @if($isExporting) disabled @endif
                     >
-                        <i class="fe fe-file-text me-1" wire:loading.remove wire:target="exportPdf"></i>
-                        <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="exportPdf"></i>
-                        <span wire:loading.remove wire:target="exportPdf">{{ __('PDF') }}</span>
-                        <span wire:loading wire:target="exportPdf">{{ __('Generating...') }}</span>
+                        <i class="fe fe-file-text me-1" wire:loading.delay.none.remove wire:target="exportPdf"></i>
+                        <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="exportPdf"></i>
+                        <span wire:loading.delay.none.remove wire:target="exportPdf">{{ __('PDF') }}</span>
+                        <span wire:loading.delay.none wire:target="exportPdf">{{ __('Generating...') }}</span>
                     </button>
                     <button
                         type="button"
                         wire:click="exportCsv"
-                        wire:loading.attr="disabled"
+                        wire:loading.delay.none.attr="disabled"
                         wire:target="exportCsv"
                         class="ti-btn ti-btn-sm ti-btn-success btn-wave w-full sm:w-auto"
                         @if($isExporting) disabled @endif
                     >
-                        <i class="fe fe-file-text me-1" wire:loading.remove wire:target="exportCsv"></i>
-                        <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="exportCsv"></i>
-                        <span wire:loading.remove wire:target="exportCsv">{{ __('Excel') }}</span>
-                        <span wire:loading wire:target="exportCsv">{{ __('Generating...') }}</span>
+                        <i class="fe fe-file-text me-1" wire:loading.delay.none.remove wire:target="exportCsv"></i>
+                        <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="exportCsv"></i>
+                        <span wire:loading.delay.none.remove wire:target="exportCsv">{{ __('Excel') }}</span>
+                        <span wire:loading.delay.none wire:target="exportCsv">{{ __('Generating...') }}</span>
                     </button>
                     <button
                         type="button"
                         wire:click="printReport"
-                        wire:loading.attr="disabled"
+                        wire:loading.delay.none.attr="disabled"
                         wire:target="printReport"
                         class="ti-btn ti-btn-sm ti-btn-outline-primary btn-wave w-full sm:w-auto"
                         @if($isExporting) disabled @endif
                     >
-                        <i class="ri-printer-line me-1" wire:loading.remove wire:target="printReport"></i>
-                        <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="printReport"></i>
-                        <span wire:loading.remove wire:target="printReport">{{ __('Print') }}</span>
-                        <span wire:loading wire:target="printReport">{{ __('Opening…') }}</span>
+                        <i class="ri-printer-line me-1" wire:loading.delay.none.remove wire:target="printReport"></i>
+                        <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="printReport"></i>
+                        <span wire:loading.delay.none.remove wire:target="printReport">{{ __('Print') }}</span>
+                        <span wire:loading.delay.none wire:target="printReport">{{ __('Opening…') }}</span>
                     </button>
                 </div>
             @endif

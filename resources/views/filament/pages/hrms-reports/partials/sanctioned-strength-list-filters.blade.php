@@ -190,28 +190,28 @@
                 <button
                     type="button"
                     wire:click="exportPdf"
-                    wire:loading.attr="disabled"
+                    wire:loading.delay.none.attr="disabled"
                     wire:target="exportPdf"
                     class="ti-btn ti-btn-sm ti-btn-danger btn-wave w-full sm:w-auto"
                     @if($isExporting) disabled @endif
                 >
-                    <i class="fe fe-file-text me-1" wire:loading.remove wire:target="exportPdf"></i>
-                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="exportPdf"></i>
-                    <span wire:loading.remove wire:target="exportPdf">{{ __('PDF') }}</span>
-                    <span wire:loading wire:target="exportPdf">{{ __('Generating...') }}</span>
+                    <i class="fe fe-file-text me-1" wire:loading.delay.none.remove wire:target="exportPdf"></i>
+                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="exportPdf"></i>
+                    <span wire:loading.delay.none.remove wire:target="exportPdf">{{ __('PDF') }}</span>
+                    <span wire:loading.delay.none wire:target="exportPdf">{{ __('Generating...') }}</span>
                 </button>
                 <button
                     type="button"
                     wire:click="exportExcel"
-                    wire:loading.attr="disabled"
+                    wire:loading.delay.none.attr="disabled"
                     wire:target="exportExcel"
                     class="ti-btn ti-btn-sm ti-btn-success btn-wave w-full sm:w-auto"
                     @if($isExporting) disabled @endif
                 >
-                    <i class="fe fe-file-text me-1" wire:loading.remove wire:target="exportExcel"></i>
-                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading wire:target="exportExcel"></i>
-                    <span wire:loading.remove wire:target="exportExcel">{{ __('Excel') }}</span>
-                    <span wire:loading wire:target="exportExcel">{{ __('Generating...') }}</span>
+                    <i class="fe fe-file-text me-1" wire:loading.delay.none.remove wire:target="exportExcel"></i>
+                    <i class="ti ti-loader-2 animate-spin me-1" wire:loading.delay.none wire:target="exportExcel"></i>
+                    <span wire:loading.delay.none.remove wire:target="exportExcel">{{ __('Excel') }}</span>
+                    <span wire:loading.delay.none wire:target="exportExcel">{{ __('Generating...') }}</span>
                 </button>
             </div>
         </div>

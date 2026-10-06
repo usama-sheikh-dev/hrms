@@ -240,6 +240,9 @@ class HrmsReportLeave extends Page
     {
         abort_unless(Hrms::canDownloadGeneratedExports(), 403);
 
+        $this->alertType = '';
+        $this->alertMessage = '';
+
         $payload = $this->leaveExportPayload();
         $filename = 'leave-report-'.now()->format('Y-m-d').'.csv';
         $rowCount = count($payload['rows']);
@@ -266,6 +269,9 @@ class HrmsReportLeave extends Page
     public function exportPdf(): void
     {
         abort_unless(Hrms::canDownloadGeneratedExports(), 403);
+
+        $this->alertType = '';
+        $this->alertMessage = '';
 
         @ini_set('memory_limit', '512M');
         @set_time_limit(120);
@@ -332,6 +338,11 @@ class HrmsReportLeave extends Page
         $this->isExporting = false;
         $url = route('hrms.leave-report.export.download', ['token' => $token]);
         $this->js('window.hideLoadingModal && window.hideLoadingModal(); (() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
+
+        // Avoid remorphing the whole report page (blocks the next PDF/Excel click for seconds).
+        if (! filled($this->alertMessage)) {
+            $this->skipRender();
+        }
     }
 
     protected function flashLeaveExportToast(string $type, string $message): void

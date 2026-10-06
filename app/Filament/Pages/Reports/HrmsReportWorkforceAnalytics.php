@@ -824,6 +824,7 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->finishEmployeeAnalyticsExportNow(HrmsEmployeeAnalyticsExportStatus::FORMAT_PDF);
     }
 
+
     public function printReport(): void
     {
         abort_unless(Hrms::canDownloadGeneratedExports(), 403);
@@ -895,6 +896,8 @@ class HrmsReportWorkforceAnalytics extends Page
             return;
         }
 
+        $this->alertType = '';
+        $this->alertMessage = '';
         $this->isExporting = true;
 
         @ini_set('memory_limit', '512M');
@@ -945,6 +948,11 @@ class HrmsReportWorkforceAnalytics extends Page
 
         $url = route('hrms.employee-analytics.export.download', ['token' => $token]);
         $this->js('(() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
+
+        // Avoid remorphing the whole report page (blocks the next PDF/Excel click for seconds).
+        if (! filled($this->alertMessage)) {
+            $this->skipRender();
+        }
     }
 
     /**

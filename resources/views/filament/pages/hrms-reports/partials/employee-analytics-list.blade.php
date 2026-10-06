@@ -54,15 +54,15 @@
                         <button
                             type="button"
                             wire:click="printReport"
-                            wire:loading.attr="disabled"
+                            wire:loading.delay.none.attr="disabled"
                             wire:target="printReport"
                             @if($this->isExporting) disabled @endif
                             class="ti-btn ti-btn-outline-primary btn-wave hrms-employee-report-toolbar__btn inline-flex items-center justify-center"
                         >
-                            <i class="ri-printer-line me-1" wire:loading.remove wire:target="printReport"></i>
-                            <i class="ri-loader-4-line animate-spin me-1" wire:loading wire:target="printReport"></i>
-                            <span wire:loading.remove wire:target="printReport">{{ __('Print') }}</span>
-                            <span wire:loading wire:target="printReport">{{ __('Opening…') }}</span>
+                            <i class="ri-printer-line me-1" wire:loading.delay.none.remove wire:target="printReport"></i>
+                            <i class="ri-loader-4-line animate-spin me-1" wire:loading.delay.none wire:target="printReport"></i>
+                            <span wire:loading.delay.none.remove wire:target="printReport">{{ __('Print') }}</span>
+                            <span wire:loading.delay.none wire:target="printReport">{{ __('Opening…') }}</span>
                         </button>
                     </div>
                 </div>
