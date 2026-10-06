@@ -35,10 +35,8 @@
                                         <div class="text-center" wire:key="profile-picture-wrapper-change-password-{{ Auth::id() }}">
                                             <span class="avatar avatar-xxl avatar-rounded">
                                                 @php
-                                                    $profilePic = Auth::user()?->profile_picture;
-                                                    $avatarSrc = $profilePic
-                                                        ? asset('storage/' . $profilePic)
-                                                        : asset('images/no-image.png');
+                                                    $avatarSrc = Auth::user()?->profilePictureUrl()
+                                                        ?: asset('images/no-image.png');
                                                 @endphp
                                                 <img
                                                     src="{{ $avatarSrc }}"
