@@ -86,7 +86,8 @@ class HrmsPayScaleResource extends Resource
             return null;
         }
 
-        $value = trim((string) $employeeTypeIdOrCode);
+        $value = HrmsEmployeeTypeCatalog::canonicalizeCode(trim((string) $employeeTypeIdOrCode))
+            ?? trim((string) $employeeTypeIdOrCode);
 
         if (ctype_digit($value)) {
             $code = HrmsEmployeeType::query()->whereKey((int) $value)->value('code');
@@ -108,7 +109,8 @@ class HrmsPayScaleResource extends Resource
             return null;
         }
 
-        $value = trim((string) $employeeTypeIdOrCode);
+        $value = HrmsEmployeeTypeCatalog::canonicalizeCode(trim((string) $employeeTypeIdOrCode))
+            ?? trim((string) $employeeTypeIdOrCode);
 
         if (ctype_digit($value)) {
             $id = (int) $value;

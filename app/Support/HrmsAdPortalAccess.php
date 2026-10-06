@@ -34,15 +34,15 @@ final class HrmsAdPortalAccess
         HrmsEmployeeTypeCatalog::CODE_DEPUTATION,
         HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON,
         HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS, // legacy until migrated
     ];
 
     /** @var list<string> */
     public const AD_II_EMPLOYMENT_TYPE_CODES = [
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_1,
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_2,
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY, // pre-rename until migrated
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP, // legacy until migrated
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_1_LEGACY,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_2_LEGACY,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
     ];
 
     public static function user(?User $user = null): ?User
@@ -262,6 +262,8 @@ final class HrmsAdPortalAccess
         if ($allowed === null) {
             return true;
         }
+
+        $code = HrmsEmployeeTypeCatalog::canonicalizeCode($code) ?? $code;
 
         return filled($code) && in_array($code, $allowed, true);
     }

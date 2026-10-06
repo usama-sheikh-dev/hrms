@@ -71,7 +71,7 @@ return new class extends Migration
 
         DB::table('hrms_employee_types')->insert([
             'code' => HrmsEmployeeTypeCatalog::CODE_CONTRACT_1,
-            'name' => (string) ($def['name'] ?? 'Contract 1'),
+            'name' => (string) ($def['name'] ?? 'Contract (SPPS)'),
             'category' => HrmsEmployeeTypeCatalog::CATEGORY_CONTRACT,
             'sortOrder' => (int) ($def['sortOrder'] ?? 5),
             'status' => 'active',
@@ -104,7 +104,7 @@ return new class extends Migration
 
             DB::table('hrms_employee_types')->where('id', $legacyId)->update([
                 'code' => HrmsEmployeeTypeCatalog::CODE_CONTRACT_2,
-                'name' => (string) ($def['name'] ?? 'Contract 2'),
+                'name' => (string) ($def['name'] ?? 'Contract (PSDP)'),
                 'category' => HrmsEmployeeTypeCatalog::CATEGORY_CONTRACT,
                 'sortOrder' => (int) ($def['sortOrder'] ?? 6),
                 'calculationBasis' => $def['calculationBasis'] ?? HrmsEmployeeTypeTerms::BASIS_JOINING_DURATION,
@@ -133,7 +133,7 @@ return new class extends Migration
 
             DB::table('hrms_employee_types')->insert([
                 'code' => HrmsEmployeeTypeCatalog::CODE_CONTRACT_2,
-                'name' => (string) ($def['name'] ?? 'Contract 2'),
+                'name' => (string) ($def['name'] ?? 'Contract (PSDP)'),
                 'category' => HrmsEmployeeTypeCatalog::CATEGORY_CONTRACT,
                 'sortOrder' => (int) ($def['sortOrder'] ?? 6),
                 'status' => 'active',

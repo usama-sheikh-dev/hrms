@@ -19,6 +19,7 @@ use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
 use App\Support\HrmsEmployeeInactiveReasonOptions;
+use App\Support\HrmsEmployeeTypeCatalog;
 use Illuminate\Validation\Rule;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOrganogram;
@@ -572,7 +573,8 @@ class ListHrmsEmployees extends ListRecords
 
     private function resolvedEmploymentTypeCode(): ?string
     {
-        $code = trim($this->employmentTypeFilter);
+        $code = HrmsEmployeeTypeCatalog::canonicalizeCode(trim($this->employmentTypeFilter))
+            ?? trim($this->employmentTypeFilter);
         if ($code === '') {
             return null;
         }
@@ -596,11 +598,11 @@ class ListHrmsEmployees extends ListRecords
             'deputation' => 'Deputation',
             'resource_person' => 'Resource Person',
             'short_term_expert' => 'Short Term',
-            'contract_1' => 'Contract 1',
-            'contract_2' => 'Contract 2',
-            'contract' => 'Contract 2',
-            'contract_spps' => 'Contract 1',
-            'contract_psdp' => 'Contract 2',
+            'contract_spps' => 'Contract (SPPS)',
+            'contract_psdp' => 'Contract (PSDP)',
+            'contract_1' => 'Contract (SPPS)',
+            'contract_2' => 'Contract (PSDP)',
+            'contract' => 'Contract (PSDP)',
         ];
         $focusLabels = [
             'house_requisition' => 'House Requisition',

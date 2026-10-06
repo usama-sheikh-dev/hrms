@@ -14,8 +14,6 @@ class HrmsEmployeeType extends Model
     /** @var list<string> Legacy codes removed from the system (never listed or offered in forms). */
     public const REMOVED_CODES = [
         'dpl',
-        'contract_psdp',
-        'contract_spps',
         'promotion',
         'pps',
         'pps_6_months',
@@ -35,8 +33,8 @@ class HrmsEmployeeType extends Model
     public const EMPLOYMENT_DETAIL_CODES = [
         'regular',
         'deputation',
-        'contract_1',
-        'contract_2',
+        'contract_psdp',
+        'contract_spps',
         'resource_person',
         'short_term_expert',
     ];
@@ -201,11 +199,11 @@ class HrmsEmployeeType extends Model
             'deputation' => 'Deputation',
             'short_term_expert' => 'Short Term',
             'resource_person' => 'Resource Person',
-            'contract_1' => 'Contract 1',
-            'contract_2' => 'Contract 2',
-            'contract' => 'Contract 2',
-            'contract_psdp' => 'Contract 2',
-            'contract_spps' => 'Contract 1',
+            'contract_spps' => 'Contract (SPPS)',
+            'contract_psdp' => 'Contract (PSDP)',
+            'contract_1' => 'Contract (SPPS)',
+            'contract_2' => 'Contract (PSDP)',
+            'contract' => 'Contract (PSDP)',
         ];
 
         $code = (string) $this->code;

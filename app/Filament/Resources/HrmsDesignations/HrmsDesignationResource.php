@@ -11,6 +11,7 @@ use App\Filament\Resources\HrmsDesignations\Tables\HrmsDesignationsTable;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
 use App\Support\Hrms;
+use App\Support\HrmsEmployeeTypeCatalog;
 use App\Support\HrmsPageAlert;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -107,7 +108,8 @@ class HrmsDesignationResource extends Resource
             return null;
         }
 
-        $value = trim((string) $employeeTypeIdOrCode);
+        $value = HrmsEmployeeTypeCatalog::canonicalizeCode(trim((string) $employeeTypeIdOrCode))
+            ?? trim((string) $employeeTypeIdOrCode);
 
         if (ctype_digit($value)) {
             $code = HrmsEmployeeType::query()->whereKey((int) $value)->value('code');
@@ -129,7 +131,8 @@ class HrmsDesignationResource extends Resource
             return null;
         }
 
-        $value = trim((string) $employeeTypeIdOrCode);
+        $value = HrmsEmployeeTypeCatalog::canonicalizeCode(trim((string) $employeeTypeIdOrCode))
+            ?? trim((string) $employeeTypeIdOrCode);
 
         if (ctype_digit($value)) {
             $id = (int) $value;

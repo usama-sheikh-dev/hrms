@@ -15,6 +15,9 @@ class HrmsEmployeeTypesSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->renameTypeCode('contract_1', HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS);
+        $this->renameTypeCode('contract_2', HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP);
+
         foreach (HrmsEmployeeTypeCatalog::definitions() as $row) {
             HrmsEmployeeType::query()->updateOrCreate(
                 ['code' => $row['code']],
@@ -48,7 +51,41 @@ class HrmsEmployeeTypesSeeder extends Seeder
     }
 
     /**
-     * Rename / merge pre-split `contract` rows into Contract 2.
+     * Rename a type code in place, or merge the old row into the new code if both exist.
+     */
+    private function renameTypeCode(string $fromCode, string $toCode): void
+    {
+        if ($fromCode === $toCode) {
+            return;
+        }
+
+        $fromId = HrmsEmployeeType::query()->where('code', $fromCode)->value('id');
+        if (! $fromId) {
+            return;
+        }
+
+        $toId = HrmsEmployeeType::query()->where('code', $toCode)->value('id');
+        if (! $toId) {
+            HrmsEmployeeType::query()->whereKey($fromId)->update(['code' => $toCode]);
+
+            return;
+        }
+
+        $fromId = (int) $fromId;
+        $toId = (int) $toId;
+        if ($fromId === $toId) {
+            return;
+        }
+
+        $this->retargetEmployees($fromId, $toId);
+        $this->retargetDesignationEmployeeTypes($fromId, $toId);
+        $this->retargetPayScales($fromId, $toId);
+        $this->retargetSanctionedStrengths($fromId, $toId);
+        HrmsEmployeeType::query()->whereKey($fromId)->delete();
+    }
+
+    /**
+     * Rename / merge pre-split `contract` rows into Contract (PSDP).
      */
     private function mergeLegacyContractIntoContract2(): void
     {
@@ -68,7 +105,7 @@ class HrmsEmployeeTypesSeeder extends Seeder
         if (! $contract2Id) {
             HrmsEmployeeType::query()->whereKey($legacyId)->update([
                 'code' => HrmsEmployeeTypeCatalog::CODE_CONTRACT_2,
-                'name' => 'Contract 2',
+                'name' => 'Contract (PSDP)',
                 'category' => HrmsEmployeeTypeCatalog::CATEGORY_CONTRACT,
                 'status' => 'active',
             ]);
@@ -90,7 +127,7 @@ class HrmsEmployeeTypesSeeder extends Seeder
     }
 
     /**
-     * Merge Contract (PSDP) into Contract 2.
+     * Merge legacy `contract_psdp` rows into Contract (PSDP) (`contract_2`).
      */
     private function mergeLegacyPsdpIntoContract2(): void
     {
@@ -117,7 +154,7 @@ class HrmsEmployeeTypesSeeder extends Seeder
     }
 
     /**
-     * Move Short Term designation / pay-scale / sanctioned-strength catalog to Contract 1.
+     * Move Short Term designation / pay-scale / sanctioned-strength catalog to Contract (SPPS).
      * Short Term employees stay on Short Term.
      */
     private function moveShortTermCatalogToContract1(): void
@@ -139,7 +176,7 @@ class HrmsEmployeeTypesSeeder extends Seeder
     }
 
     /**
-     * Legacy contract_spps / spps: catalog → Contract 1; employees → Short Term.
+     * Legacy contract_spps / spps: catalog → Contract (SPPS); employees → Short Term.
      */
     private function mergeLegacySppsCatalogToContract1(): void
     {
@@ -173,7 +210,7 @@ class HrmsEmployeeTypesSeeder extends Seeder
     }
 
     /**
-     * Map old PPS duration rows → Contract 2.
+     * Map old PPS duration rows → Contract (PSDP).
      */
     private function migrateLegacyPpsTypes(): void
     {

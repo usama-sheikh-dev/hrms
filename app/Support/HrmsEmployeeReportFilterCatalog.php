@@ -927,7 +927,7 @@ final class HrmsEmployeeReportFilterCatalog
                 $codes = array_merge($codes, match ($key) {
                     'regular' => ['regular', 'promotion'],
                     'deputation' => ['deputation'],
-                    'contract' => ['contract_1', 'contract_2', 'contract', 'contract_psdp', 'contract_spps'],
+                    'contract' => ['contract_spps', 'contract_psdp', 'contract_1', 'contract_2', 'contract'],
                     'charge' => ['resource_person'],
                     default => [],
                 });
@@ -1095,8 +1095,9 @@ final class HrmsEmployeeReportFilterCatalog
         return count(array_intersect($codes, [
             'resource_person',
             'short_term_expert',
-            'contract_1',
             'contract_spps',
+            'contract_1',
+            'spps',
         ])) > 0;
     }
 
