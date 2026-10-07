@@ -1,6 +1,9 @@
 /**
  * Apply posting org-cascade updates without remorphing the whole Edit Employee page.
  * Server calls skipRender() and pushes a small JSON payload here.
+ *
+ * Do not use querySelector with wire:model.live — the "." in the attribute name is
+ * invalid in CSS attribute selectors and throws SyntaxError.
  */
 window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
     if (! payload || typeof payload !== 'object') {
@@ -13,10 +16,25 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
         return;
     }
 
+    const findByWireModel = (wireModel) => {
+        const target = String(wireModel || '');
+        if (! target) {
+            return null;
+        }
+        const nodes = root.querySelectorAll('input, textarea, select');
+        for (const el of nodes) {
+            for (const attr of el.attributes) {
+                const name = attr.name || '';
+                if ((name === 'wire:model' || name.startsWith('wire:model.')) && attr.value === target) {
+                    return el;
+                }
+            }
+        }
+        return null;
+    };
+
     const setTextInput = (wireModel, value) => {
-        const input = root.querySelector(
-            `input[wire\\:model.live="${wireModel}"], input[wire\\:model.defer="${wireModel}"], input[wire\\:model="${wireModel}"]`
-        );
+        const input = findByWireModel(wireModel);
         if (! input) {
             return;
         }
@@ -25,7 +43,6 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
             input.value = next;
             input.dispatchEvent(new Event('input', { bubbles: true }));
         }
-        // Readonly display fields (employment type label) often mirror via Alpine/sibling.
         const wrap = input.closest('.col-span-12, [class*="col-span"]') || input.parentElement;
         const visible = wrap?.querySelector('input:not([type="hidden"]), .form-control');
         if (visible && visible !== input && visible.hasAttribute('readonly')) {
@@ -34,9 +51,7 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
     };
 
     const findDropdownRoot = (wireModel) => {
-        const input = root.querySelector(
-            `input[wire\\:model.live="${wireModel}"], input[wire\\:model.defer="${wireModel}"]`
-        );
+        const input = findByWireModel(wireModel);
         if (! input) {
             return null;
         }
@@ -53,7 +68,7 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
             dd.dataset.dropdownOptions = JSON.stringify(list);
         } catch (_) {}
 
-        const input = dd.querySelector('input[type="hidden"][x-ref="hiddenInput"], input[type="hidden"]');
+        const input = dd.querySelector('input[type="hidden"]');
         if (input) {
             const next = value == null || value === '' ? '' : String(value);
             if (String(input.value) !== next) {
@@ -113,6 +128,20 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
     if (Object.prototype.hasOwnProperty.call(payload, 'timeScaleAllowed')) {
         root.querySelectorAll('[data-hrms-posting-time-scale]').forEach((el) => {
             el.style.display = payload.timeScaleAllowed ? '' : 'none';
+            if (! payload.timeScaleAllowed) {
+                try {
+                    const stack = el._x_dataStack || [];
+                    for (const data of stack) {
+                        if (data && Object.prototype.hasOwnProperty.call(data, 'enabled')) {
+                            data.enabled = false;
+                            break;
+                        }
+                    }
+                } catch (_) {}
+                el.querySelectorAll('[data-hrms-time-scale-input]').forEach((input) => {
+                    input.value = '';
+                });
+            }
         });
     }
 };

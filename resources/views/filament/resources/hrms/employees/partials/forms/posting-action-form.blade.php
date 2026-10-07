@@ -100,48 +100,63 @@
             <x-hrms.field-loading-overlay wireTarget="postingForm.designationId" />
         </div>
 
-        @if($postingAllowsTimeScale)
-            <div class="col-span-12 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 mb-3 cursor-pointer">
-                    <input
-                        type="checkbox"
-                        wire:model.live="postingForm.timeScaleEnabled"
-                        class="form-check-input"
+        {{-- Keep in DOM (hidden when N/A) so designation cascade + checkbox toggle avoid full-page remorph. --}}
+        <div
+            class="col-span-12 rounded-lg border border-slate-200 bg-slate-50 p-3"
+            data-hrms-posting-time-scale
+            @if(! $postingAllowsTimeScale) style="display: none;" @endif
+            x-data="{
+                enabled: @entangle('postingForm.timeScaleEnabled').live,
+                clearFields() {
+                    // DOM only — avoid input events (wire:model.live would remorph the page).
+                    this.$el.querySelectorAll('[data-hrms-time-scale-input]').forEach((el) => {
+                        el.value = '';
+                    });
+                },
+            }"
+            x-init="$watch('enabled', (value) => { if (! value) clearFields(); })"
+        >
+            <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 mb-3 cursor-pointer">
+                <input
+                    type="checkbox"
+                    class="form-check-input"
+                    x-model="enabled"
+                />
+                <span>{{ __('Time Scale') }}</span>
+            </label>
+            <div x-show="enabled" x-cloak>
+                <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
+                    <x-reusable-text-field
+                        wireModel="postingForm.timeScaleBps"
+                        :label="__('Time Scale BPS')"
+                        errorKey="postingForm.timeScaleBps"
+                        type="number"
+                        :min="1"
+                        :max="22"
+                        :placeholder="__('e.g. 17')"
+                        :colSpan="$twoCol"
+                        data-hrms-time-scale-input
                     />
-                    <span>{{ __('Time Scale') }}</span>
-                </label>
-                @if($this->postingForm['timeScaleEnabled'] ?? false)
-                    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                        <x-reusable-text-field
-                            wireModel="postingForm.timeScaleBps"
-                            :label="__('Time Scale BPS')"
-                            errorKey="postingForm.timeScaleBps"
-                            type="number"
-                            :min="1"
-                            :max="22"
-                            :placeholder="__('e.g. 17')"
-                            :colSpan="$twoCol"
+                    <div class="{{ $twoCol }}">
+                        <label class="ti-form-label mb-2 block">{{ __('Date of Time Scale') }}</label>
+                        <input
+                            type="text"
+                            wire:model.blur="postingForm.timeScaleDate"
+                            data-hrms-time-scale-input
+                            class="form-control w-full hrms-flatpickr-date-input @error('postingForm.timeScaleDate') border-danger @enderror"
+                            placeholder="dd-mm-yyyy"
+                            autocomplete="off"
                         />
-                        <div class="{{ $twoCol }}">
-                            <label class="ti-form-label mb-2 block">{{ __('Date of Time Scale') }}</label>
-                            <input
-                                type="text"
-                                wire:model.live="postingForm.timeScaleDate"
-                                class="form-control w-full hrms-flatpickr-date-input @error('postingForm.timeScaleDate') border-danger @enderror"
-                                placeholder="dd-mm-yyyy"
-                                autocomplete="off"
-                            />
-                            @error('postingForm.timeScaleDate')
-                                <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                            @enderror
-                        </div>
+                        @error('postingForm.timeScaleDate')
+                            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-2 mb-0">
-                        {{ __('Incumbent pay scale is elevated, but pay scale of the post remains unchanged.') }}
-                    </p>
-                @endif
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2 mb-0">
+                    {{ __('Incumbent pay scale is elevated, but pay scale of the post remains unchanged.') }}
+                </p>
             </div>
-        @endif
+        </div>
 
         <div class="{{ $twoCol }}">
             <x-hrms.form-select-field

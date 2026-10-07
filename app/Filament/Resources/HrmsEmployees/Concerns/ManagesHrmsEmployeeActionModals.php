@@ -432,6 +432,11 @@ trait ManagesHrmsEmployeeActionModals
             $this->postingForm['timeScaleBps'] = '';
             $this->postingForm['timeScaleDate'] = '';
         }
+
+        // Checkbox UI toggles via Alpine; skip Edit Employee remorph.
+        if (($this->employeeModulesInline ?? false) && method_exists($this, 'skipRender')) {
+            $this->skipRender();
+        }
     }
 
     public function updatedPostingFormOfficeScope(): void
