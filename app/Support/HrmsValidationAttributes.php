@@ -148,8 +148,8 @@ final class HrmsValidationAttributes
             // Posting
             'postingForm.employeeTypeId' => __('Type of Employment'),
             'postingForm.projectId' => __('Project'),
-            'postingForm.designationId' => __('Designation'),
-            'postingForm.officeScope' => __('Office Type / Place of Posting'),
+            'postingForm.designationId' => __('Designation in NAVTTC'),
+            'postingForm.officeScope' => __('Place of Posting'),
             'postingForm.orgRegionalOfficeId' => __('Regional Office'),
             'postingForm.orgSubOfficeId' => __('Sub Office'),
             'postingForm.orgWingId' => __('Wing'),

@@ -90,8 +90,8 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
     {
         $fields = [
             'employeeTypeId' => 'Type of Employment',
-            'designationId' => 'Designation',
-            'dateFrom' => 'Joining Date / Period From',
+            'designationId' => 'Designation in NAVTTC',
+            'dateFrom' => 'Period From',
         ];
 
         if (method_exists($this, 'postingUsesProjectPositions') && $this->postingUsesProjectPositions()) {

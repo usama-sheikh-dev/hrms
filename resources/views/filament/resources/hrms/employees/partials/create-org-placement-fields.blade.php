@@ -17,7 +17,7 @@
 
 <x-hrms.form-select-field
     wireModel="data.officeScope"
-    :label="__('Office Type / Place of Posting')"
+    :label="__('Place of Posting')"
     :required="true"
     errorKey="data.officeScope"
     :colSpan="$twoCol"

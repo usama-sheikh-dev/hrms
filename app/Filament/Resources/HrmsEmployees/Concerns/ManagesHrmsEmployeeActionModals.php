@@ -572,7 +572,7 @@ trait ManagesHrmsEmployeeActionModals
             'postingForm.remarks' => [$isAdminPool ? 'required' : 'nullable', 'string', 'max:5000'],
         ], [], [
             'postingForm.remarks' => __('Description'),
-            'postingForm.dateFrom' => __('Joining Date / Period From'),
+            'postingForm.dateFrom' => __('Period From'),
             'postingForm.dateTo' => __('Period To'),
         ]);
 
@@ -1052,7 +1052,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function postingDurationUnitLabel(): string
     {
-        return $this->postingDurationUsesMonths() ? __('Duration (months)') : __('Duration (days)');
+        return $this->postingDurationUsesMonths() ? __('Duration') : __('Duration (days)');
     }
 
     public function postingUsesProjectPositions(): bool

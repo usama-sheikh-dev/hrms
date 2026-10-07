@@ -39,7 +39,7 @@
         <div wire:key="posting-role-{{ md5(($pf['employeeTypeId'] ?? '').'|'.($pf['projectId'] ?? '')) }}" class="{{ $twoCol }}">
             <x-hrms.form-select-field
                 wireModel="postingForm.designationId"
-                :label="__('NAVTTC Role / Designation in NAVTTC')"
+                :label="__('Designation in NAVTTC')"
                 :required="true"
                 errorKey="postingForm.designationId"
                 colSpan="col-span-12"
@@ -95,7 +95,7 @@
 
         <x-hrms.form-select-field
             wireModel="postingForm.officeScope"
-            :label="__('Office Type / Place of Posting')"
+            :label="__('Place of Posting')"
             :required="false"
             errorKey="postingForm.officeScope"
             :colSpan="$twoCol"
@@ -235,7 +235,7 @@
         @if($this->postingUsesPeriodFields())
             <x-reusable-date-picker
                 wireModel="postingForm.dateFrom"
-                label="Joining Date / Period From"
+                label="Period From"
                 :required="true"
                 errorKey="postingForm.dateFrom"
                 placeholder="dd-mm-yyyy"

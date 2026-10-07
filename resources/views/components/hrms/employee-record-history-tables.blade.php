@@ -195,13 +195,13 @@
                         </div>
                         <dl class="{{ $gridClass }}">
                             @if(filled($roleLabel) && $row->isCurrent)
-                                <x-hrms.detail-field :label="__('NAVTTC Role / Designation in NAVTTC')" :value="$roleLabel" />
+                                <x-hrms.detail-field :label="__('Designation in NAVTTC')" :value="$roleLabel" />
                             @endif
                             @if($row->isCurrent && filled($employee->project?->name))
                                 <x-hrms.detail-field :label="__('Project Name')" :value="$employee->project?->name" />
                             @endif
                             <x-hrms.detail-field :label="__('Designation / post')" :value="$row->sanctionedDesignation ?: $row->workingAsDesignation ?: $row->designation?->name" />
-                            <x-hrms.detail-field :label="__('Office Type / Place of Posting')" :value="HrmsOfficeScope::label($row->officeScope)" />
+                            <x-hrms.detail-field :label="__('Place of Posting')" :value="HrmsOfficeScope::label($row->officeScope)" />
                             @if(filled($row->placeOfPosting))
                                 <x-hrms.detail-field :label="__('Posting location')" :value="$row->placeOfPosting" />
                             @endif
@@ -229,7 +229,7 @@
                                     />
                                 @endif
                             @endif
-                            <x-hrms.detail-field :label="__('Joining Date / Period From')" :value="$formatDate($row->dateFrom)" />
+                            <x-hrms.detail-field :label="__('Period From')" :value="$formatDate($row->dateFrom)" />
                             <x-hrms.detail-field :label="__('Period To')" :value="$row->dateTo ? $formatDate($row->dateTo) : ($row->isCurrent ? __('Present') : $emptyValue)" />
                             <x-hrms.detail-field :label="__('Duration')" :value="$row->duration" />
                             @if($row->timeScaleEnabled)

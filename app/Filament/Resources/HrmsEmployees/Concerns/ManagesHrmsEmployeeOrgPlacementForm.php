@@ -359,7 +359,7 @@ trait ManagesHrmsEmployeeOrgPlacementForm
         }
 
         $this->validate($rules, [], [
-            'data.officeScope' => __('Office Type / Place of Posting'),
+            'data.officeScope' => __('Place of Posting'),
             'data.orgRegionalOfficeId' => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office'),
             'data.orgSubOfficeId' => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? 'Sub Office'),
             'data.orgWingId' => __('Wing'),

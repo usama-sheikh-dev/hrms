@@ -373,11 +373,11 @@
 
     $hierarchyFields = [
         [
-            'label' => __('NAVTTC Role / Designation in NAVTTC'),
+            'label' => __('Designation in NAVTTC'),
             'value' => ($roleLabel !== '' && $roleLabel !== $emptyValue) ? $roleLabel : null,
         ],
         [
-            'label' => __('Office Type / Place of Posting'),
+            'label' => __('Place of Posting'),
             'value' => $officeTypeLabel,
             'visible' => filled($officeTypeLabel),
         ],

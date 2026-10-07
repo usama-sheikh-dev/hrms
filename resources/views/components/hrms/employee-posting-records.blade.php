@@ -189,10 +189,10 @@
         @endif
         <dl class="{{ $fieldGrid }}">
             @if(filled($roleLabel) && $roleLabel !== $emptyValue)
-                <x-hrms.detail-field :label="__('NAVTTC Role / Designation in NAVTTC')" :value="$roleLabel" />
+                <x-hrms.detail-field :label="__('Designation in NAVTTC')" :value="$roleLabel" />
             @endif
             <x-hrms.detail-field :label="__('Current position')" :value="$positionLabel" :empty="$emptyValue" />
-            <x-hrms.detail-field :label="__('Office Type / Place of Posting')" :value="$officeTypeLabel" :empty="$emptyValue" />
+            <x-hrms.detail-field :label="__('Place of Posting')" :value="$officeTypeLabel" :empty="$emptyValue" />
             <x-hrms.detail-field :label="__('Posting location')" :value="filled($placeOfPosting) ? $placeOfPosting : null" :empty="$emptyValue" />
             <x-hrms.detail-field :label="__('Wing / Department')" :value="$resolvedWingLabel" :empty="$emptyValue" />
             <x-hrms.detail-field :label="__('Section / Unit')" :value="$sectionUnitLabel" :empty="$emptyValue" />
