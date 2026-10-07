@@ -4,6 +4,7 @@
     $chargeTypes = \App\Support\HrmsPostingChargeTypes::options();
     $chargePeriods = \App\Support\HrmsPostingChargeTypes::periodOptions();
     $isInline = (bool) ($inline ?? false);
+    $suppressInlineSave = (bool) ($suppressInlineSave ?? false);
 @endphp
 
 @unless($isInline)
@@ -154,23 +155,25 @@
             </div>
         </div>
 
-        <div class="flex justify-end gap-2">
-            @unless($isInline)
-                <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-            @endunless
-            <button
-                type="button"
-                class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
-                x-on:click="flushAndSave(); $el.classList.add('is-saving')"
-                wire:loading.attr="disabled"
-                wire:loading.class="opacity-70 cursor-wait is-saving"
-                wire:target="saveExtensionAction"
-            >
-                <span class="hrms-lw-save-btn__idle">{{ __('Save record') }}</span>
-                <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                    {{ __('Saving...') }}
-                </span>
-            </button>
-        </div>
+        @unless($suppressInlineSave)
+            <div class="flex justify-end gap-2">
+                @unless($isInline)
+                    <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
+                @endunless
+                <button
+                    type="button"
+                    class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
+                    x-on:click="flushAndSave(); $el.classList.add('is-saving')"
+                    wire:loading.attr="disabled"
+                    wire:loading.class="opacity-70 cursor-wait is-saving"
+                    wire:target="saveExtensionAction"
+                >
+                    <span class="hrms-lw-save-btn__idle">{{ __('Save record') }}</span>
+                    <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
+                        {{ __('Saving...') }}
+                    </span>
+                </button>
+            </div>
+        @endunless
     </div>
 @endif

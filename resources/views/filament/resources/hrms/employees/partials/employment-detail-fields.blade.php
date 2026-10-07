@@ -625,15 +625,21 @@
     @endif
 
     @if(! $isCreate)
-        <div class="col-span-full flex justify-end gap-2 mt-2 pt-3 border-t border-slate-100 relative z-30 hrms-emp-section-save">
+        <x-form-action-row
+            wrapper-class="col-span-full flex flex-col items-end gap-2 mt-2 pt-3 border-t border-slate-100 relative z-30 hrms-emp-section-save w-full min-w-0"
+            show-when="getMissingFieldLabels().length > 0"
+            labels-expr="getMissingFieldLabels().join(', ')"
+        >
             <button
                 type="submit"
                 wire:key="save-employment-detail-btn"
-                class="ti-btn ti-btn-primary inline-flex items-center justify-center hrms-lw-save-btn"
+                class="ti-btn ti-btn-primary inline-flex items-center justify-center hrms-lw-save-btn min-h-[2.25rem]"
                 onclick="this.classList.add('is-saving')"
                 wire:loading.attr="disabled"
                 wire:loading.class="opacity-70 cursor-wait is-saving"
                 wire:target="saveEmploymentDetail"
+                x-bind:disabled="!isFormValid"
+                x-bind:class="{ 'pointer-events-none opacity-60': !isFormValid }"
             >
                 <span class="hrms-lw-save-btn__idle inline-flex items-center">
                     <i class="ri-save-line me-1"></i>{{ __('Save record') }}
@@ -642,6 +648,6 @@
                     {{ __('Saving...') }}
                 </span>
             </button>
-        </div>
+        </x-form-action-row>
     @endif
 </div>

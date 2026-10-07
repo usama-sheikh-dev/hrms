@@ -256,12 +256,16 @@
                     }
                 }
 
-                const dateRoot = el.closest?.('[data-hrms-date-field], .flatpickr-input, .hrms-date-picker');
+                const dateRoot = el.closest?.(
+                    '[data-hrms-date-field], .flatpickr-input, .hrms-date-picker, .hrms-flatpickr-date-input'
+                );
                 if (dateRoot && form.contains(dateRoot)) {
                     const input =
                         dateRoot.matches?.('input')
                             ? dateRoot
-                            : dateRoot.querySelector?.('input[wire\\:model], input[wire\\:model\\.defer], input[wire\\:model\\.live], input[wire\\:model\\.blur]');
+                            : dateRoot.querySelector?.(
+                                  'input.hrms-flatpickr-date-input, input[wire\\:model], input[wire\\:model\\.defer], input[wire\\:model\\.live], input[wire\\:model\\.blur]'
+                              );
                     if (input) {
                         const attrs2 = Array.from(input.attributes || []);
                         for (let i = 0; i < attrs2.length; i++) {

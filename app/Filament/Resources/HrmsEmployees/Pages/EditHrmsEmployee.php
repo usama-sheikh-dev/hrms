@@ -6,6 +6,8 @@ use App\Filament\Actions\HrmsDisableAction;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsEmployees\Concerns\AppliesHrmsEmployeeTypeTerms;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeActionModals;
+use App\Filament\Resources\HrmsEmployees\Concerns\ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
+use App\Filament\Resources\HrmsEmployees\Concerns\ProvidesHrmsEmployeeRequiredFormFieldsForMissing;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeePendingDocuments;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeFamilyMembers;
 use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacementForm;
@@ -52,6 +54,8 @@ class EditHrmsEmployee extends EditRecord
     use ManagesHrmsEmployeeOrgPlacementForm;
     use ManagesHrmsEmployeePendingDocuments;
     use ManagesHrmsEmployeeServiceRecords;
+    use ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing;
+    use ProvidesHrmsEmployeeRequiredFormFieldsForMissing;
     use WithFileUploads;
 
     protected static string $resource = HrmsEmployeeResource::class;

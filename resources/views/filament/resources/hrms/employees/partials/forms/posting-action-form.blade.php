@@ -233,38 +233,29 @@
         @endif
 
         @if($this->postingUsesPeriodFields())
-            <div class="{{ $twoCol }}">
-                <label class="ti-form-label mb-2 block">
-                    {{ __('Joining Date / Period From') }} <span class="text-danger">*</span>
-                </label>
-                <input
-                    type="text"
-                    wire:model.live="postingForm.dateFrom"
-                    class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateFrom') border-danger @enderror"
-                    placeholder="dd-mm-yyyy"
-                    autocomplete="off"
-                    readonly
-                    data-max-date="today"
-                />
-                @error('postingForm.dateFrom')
-                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                @enderror
-            </div>
+            <x-reusable-date-picker
+                wireModel="postingForm.dateFrom"
+                label="Joining Date / Period From"
+                :required="true"
+                errorKey="postingForm.dateFrom"
+                placeholder="dd-mm-yyyy"
+                maxDate="today"
+                minDate=""
+                :reactive="true"
+                :colSpan="$twoCol"
+            />
 
-            <div class="{{ $twoCol }}">
-                <label class="ti-form-label mb-2 block">{{ __('Period To') }}</label>
-                <input
-                    type="text"
-                    wire:model.live="postingForm.dateTo"
-                    class="form-control w-full hrms-flatpickr-date-input @error('postingForm.dateTo') border-danger @enderror"
-                    placeholder="dd-mm-yyyy"
-                    autocomplete="off"
-                    readonly
-                />
-                @error('postingForm.dateTo')
-                    <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                @enderror
-            </div>
+            <x-reusable-date-picker
+                wireModel="postingForm.dateTo"
+                label="Period To"
+                errorKey="postingForm.dateTo"
+                placeholder="dd-mm-yyyy"
+                maxDate=""
+                minDate=""
+                minDateWireModel="postingForm.dateFrom"
+                :reactive="true"
+                :colSpan="$twoCol"
+            />
 
             <x-reusable-text-field
                 wireModel="postingForm.duration"

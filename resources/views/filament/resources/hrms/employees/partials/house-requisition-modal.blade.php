@@ -193,14 +193,16 @@
     />
 </div>
 
-<div class="flex justify-end gap-2">
-    @unless($inline ?? false)
-        <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-    @endunless
-    <x-reusable-livewire-save-button
-        wireTarget="saveHouseRequisitionAction"
-        :text="__('Save record')"
-        :loadingText="__('Saving...')"
-        icon="ri-save-line"
-    />
-</div>
+@unless($suppressInlineSave ?? false)
+    <div class="flex justify-end gap-2">
+        @unless($inline ?? false)
+            <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
+        @endunless
+        <x-reusable-livewire-save-button
+            wireTarget="saveHouseRequisitionAction"
+            :text="__('Save record')"
+            :loadingText="__('Saving...')"
+            icon="ri-save-line"
+        />
+    </div>
+@endunless

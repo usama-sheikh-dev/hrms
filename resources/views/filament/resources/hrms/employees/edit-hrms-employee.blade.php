@@ -62,11 +62,17 @@
                         wire:key="hrms-module-body-personal-information-{{ $focusedEmployeeModule === 'personal-information' ? 'focus' : 'idle' }}"
                     >
                         @if($focusedEmployeeModule === 'personal-information')
+                            @php
+                                $personalRequiredFields = $this->getRequiredPersonalFormFieldsForMissing();
+                            @endphp
                             <form
                                 id="hrms-personal-information-form"
+                                wire:key="hrms-personal-information-form"
                                 wire:submit="savePersonalInformation"
                                 novalidate
                                 class="w-full"
+                                x-data="hrmsEmployeeEditPersonalForm(@js('hrms-personal-information-form'), @js($personalRequiredFields))"
+                                x-init="init()"
                             >
                                 @include('filament.resources.hrms.employees.partials.personal-information-fields')
                             </form>
@@ -89,11 +95,18 @@
                         wire:key="hrms-module-body-employment-detail-{{ $focusedEmployeeModule === 'employment-detail' ? 'focus' : 'idle' }}"
                     >
                         @if($focusedEmployeeModule === 'employment-detail')
+                            @php
+                                $employmentRequiredFields = $this->getRequiredEmploymentFormFieldsForMissing();
+                                $employmentTypeKey = (string) ($this->data['employeeTypeId'] ?? 'none');
+                            @endphp
                             <form
                                 id="hrms-employment-detail-form"
+                                wire:key="hrms-employment-detail-form-{{ $employmentTypeKey }}"
                                 wire:submit="saveEmploymentDetail"
                                 novalidate
                                 class="w-full"
+                                x-data="hrmsEmployeeEditEmploymentForm(@js('hrms-employment-detail-form'), @js($employmentRequiredFields))"
+                                x-init="init()"
                             >
                                 @include('filament.resources.hrms.employees.partials.employment-detail-fields')
                             </form>
@@ -142,3 +155,250 @@
     @include('partials.record-detail-styles')
     @include('partials.ad-accordion-styles')
 </div>
+
+<script>
+    window.hrmsEmployeeEditIsFieldRequired = window.hrmsEmployeeEditIsFieldRequired || function hrmsEmployeeEditIsFieldRequired(key, data) {
+        if (key === 'spouseDepartment') {
+            return data && data.maritalStatus === 'married' && data.spouseInService === 'yes';
+        }
+        if (key === 'dualNationalityCountry') {
+            return data && data.dualNationality === 'yes';
+        }
+        if (key === 'deputationTermNumber' || key === 'deputationFileNo') {
+            return data && String(data.firstTimePostingInNavttc ?? '') === 'no';
+        }
+        return true;
+    };
+
+    window.hrmsEmployeeEditPersonalForm = window.hrmsEmployeeEditPersonalForm || function hrmsEmployeeEditPersonalForm(formId, requiredFields) {
+        formId = formId || 'hrms-personal-information-form';
+        requiredFields = requiredFields || {};
+
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsEmployeeEditPersonalForm');
+            return {
+                isFormValid: true,
+                missingFieldLabels: [],
+                getMissingFieldLabels() { return []; },
+                init() {},
+            };
+        }
+
+        return window.createHrmsTouchForm({
+            formId: formId,
+            requiredFields: requiredFields,
+            datasetGuard: 'hrmsEmployeeEditPersonalFormBound',
+            commitHookKey: '__hrmsEmployeeEditPersonalFormCommitHook',
+            formIdsForCommit: ['hrms-personal-information-form'],
+            isFieldRequired: window.hrmsEmployeeEditIsFieldRequired,
+        });
+    };
+
+    window.hrmsEmployeeEditEmploymentForm = window.hrmsEmployeeEditEmploymentForm || function hrmsEmployeeEditEmploymentForm(formId, requiredFields) {
+        formId = formId || 'hrms-employment-detail-form';
+        requiredFields = requiredFields || {};
+
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsEmployeeEditEmploymentForm');
+            return {
+                isFormValid: true,
+                missingFieldLabels: [],
+                getMissingFieldLabels() { return []; },
+                init() {},
+            };
+        }
+
+        return window.createHrmsTouchForm({
+            formId: formId,
+            requiredFields: requiredFields,
+            datasetGuard: 'hrmsEmployeeEditEmploymentFormBound',
+            commitHookKey: '__hrmsEmployeeEditEmploymentFormCommitHook',
+            formIdsForCommit: ['hrms-employment-detail-form'],
+            isFieldRequired: window.hrmsEmployeeEditIsFieldRequired,
+        });
+    };
+
+    window.hrmsEmployeeEditModuleExtraChecks = window.hrmsEmployeeEditModuleExtraChecks || function hrmsEmployeeEditModuleExtraChecks(moduleKey, ctx) {
+        const wire = ctx && ctx.wire ? ctx.wire : null;
+        const extras = [];
+        const empty = (v) => v === null || typeof v === 'undefined' || v === false || v === '' || (typeof v === 'string' && v.trim() === '');
+
+        if (moduleKey === 'education') {
+            const form = (wire && wire.educationForm) || {};
+            const any = !empty(form.qualificationId) || !empty(form.degreeName)
+                || !empty(form.specialization) || !empty(form.technicalQualification);
+            if (! any) {
+                extras.push({
+                    key: 'educationForm.qualificationId',
+                    label: 'Education (at least one field)',
+                    value: '',
+                });
+            }
+        }
+
+        if (moduleKey === 'transfer') {
+            const form = (wire && wire.transferForm) || {};
+            const destKeys = [
+                'toOrgHeadId', 'toOrgRegionalOfficeId', 'toOrgSubOfficeId',
+                'toOrgWingId', 'toOrgSectionId', 'toOrgSubSection1Id', 'toOrgSubSection2Id',
+                'toDesignationId',
+            ];
+            const hasDest = destKeys.some((k) => ! empty(form[k]));
+            if (! hasDest) {
+                extras.push({
+                    key: 'transferForm.toOrgWingId',
+                    label: 'Destination placement',
+                    value: '',
+                });
+            }
+        }
+
+        if (moduleKey === 'service_records') {
+            const rows = (wire && wire.serviceRecordRows) || [];
+            rows.forEach((row, index) => {
+                if (! row || typeof row !== 'object') {
+                    return;
+                }
+                const sanctioned = String(row.sanctionedDesignation || '').trim();
+                const working = String(row.workingAsDesignation || '').trim();
+                const from = String(row.dateFrom || '').trim();
+                const to = String(row.dateTo || '').trim();
+                if (sanctioned === '' && working === '' && from === '' && to === '') {
+                    return;
+                }
+                if (sanctioned === '') {
+                    extras.push({
+                        key: 'serviceRecordRows.' + index + '.sanctionedDesignation',
+                        label: 'Service record designation (row ' + (index + 1) + ')',
+                        value: '',
+                    });
+                }
+            });
+        }
+
+        if (moduleKey === 'documents') {
+            const types = (wire && wire.pendingDocumentTypes) || {};
+            const files = (wire && wire.pendingDocumentFiles) || {};
+            const keys = Object.keys(types || {});
+            let complete = 0;
+            keys.forEach((key) => {
+                const type = String(types[key] || '').trim();
+                const file = files[key] || null;
+                if (type === '' && ! file) {
+                    return;
+                }
+                if (type !== '' && file) {
+                    complete += 1;
+                    return;
+                }
+                extras.push({
+                    key: 'pendingDocumentTypes.' + key,
+                    label: type === '' ? 'Document type' : 'Document file',
+                    value: '',
+                });
+            });
+            if (complete < 1 && extras.length === 0) {
+                extras.push({
+                    key: 'pendingDocumentTypes',
+                    label: 'At least one document',
+                    value: '',
+                });
+            }
+        }
+
+        return extras;
+    };
+
+    window.hrmsEmployeeEditModuleForm = window.hrmsEmployeeEditModuleForm || function hrmsEmployeeEditModuleForm(formId, requiredFields, wireDataKey, moduleKey, usesExtraChecks) {
+        formId = formId || 'hrms-module-form';
+        requiredFields = requiredFields || {};
+        moduleKey = moduleKey || '';
+        usesExtraChecks = !!usesExtraChecks;
+
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsEmployeeEditModuleForm');
+            return {
+                isFormValid: true,
+                missingFieldLabels: [],
+                getMissingFieldLabels() { return []; },
+                init() {},
+                async saveModule() {},
+            };
+        }
+
+        const options = {
+            formId: formId,
+            requiredFields: requiredFields,
+            wireDataKey: wireDataKey || 'data',
+            datasetGuard: 'hrmsEmployeeEditModuleFormBound_' + moduleKey,
+            commitHookKey: '__hrmsEmployeeEditModuleFormCommitHook_' + moduleKey,
+            formIdsForCommit: [formId],
+            isFieldRequired: window.hrmsEmployeeEditIsFieldRequired,
+        };
+
+        if (usesExtraChecks) {
+            options.extraRequiredChecks = function (ctx) {
+                return window.hrmsEmployeeEditModuleExtraChecks(moduleKey, ctx);
+            };
+        }
+
+        // Modules without a form array still need Livewire $wire for extras / revalidate.
+        if (! wireDataKey) {
+            options.wireDataKey = 'data';
+            options.requiredFields = requiredFields;
+        }
+
+        const touch = window.createHrmsTouchForm(options);
+
+        touch.isDocumentsBusy = function isDocumentsBusy() {
+            const el = document.getElementById(formId);
+            const panel = el ? el.querySelector('.hrms-documents-panel') : null;
+            if (! panel || ! window.Alpine || typeof window.Alpine.$data !== 'function') {
+                return false;
+            }
+            try {
+                const data = window.Alpine.$data(panel);
+                return !!(data && data.isBusy);
+            } catch (_) {
+                return false;
+            }
+        };
+
+        touch.saveModule = async function saveModule(actionName, modKey) {
+            if (! this.isFormValid) {
+                this.submitAttempted = true;
+                this.validateAll(true);
+                return;
+            }
+
+            if (modKey === 'documents' && this.isDocumentsBusy()) {
+                return;
+            }
+
+            const el = document.getElementById(formId);
+            if (el) {
+                el.querySelectorAll('.hrms-lw-save-btn').forEach((btn) => btn.classList.add('is-saving'));
+            }
+
+            if (modKey === 'extension') {
+                const extRoot = el ? el.querySelector('.hrms-extension-form') : null;
+                let extData = null;
+                try {
+                    if (extRoot && window.Alpine && typeof window.Alpine.$data === 'function') {
+                        extData = window.Alpine.$data(extRoot);
+                    }
+                } catch (_) {}
+                if (extData && typeof extData.flushAndSave === 'function') {
+                    await extData.flushAndSave();
+                    return;
+                }
+            }
+
+            if (this.$wire && typeof this.$wire[actionName] === 'function') {
+                await this.$wire[actionName]();
+            }
+        };
+
+        return touch;
+    };
+</script>

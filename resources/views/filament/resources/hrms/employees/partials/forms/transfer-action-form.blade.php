@@ -44,21 +44,17 @@
                 <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
             @enderror
         </div>
-        <div>
-            <label class="ti-form-label text-xs mb-1">{{ __('Effective date') }} <span class="text-danger">*</span></label>
-            <input
-                type="text"
-                wire:model="transferForm.effectiveDate"
-                value="{{ $this->transferForm['effectiveDate'] ?? '' }}"
-                class="form-control w-full text-sm hrms-flatpickr-date-input @error('transferForm.effectiveDate') border-danger @enderror"
-                placeholder="dd-mm-yyyy"
-                autocomplete="off"
-                readonly
-            />
-            @error('transferForm.effectiveDate')
-                <span class="text-danger text-xs mt-1 block">{{ $message }}</span>
-            @enderror
-        </div>
+        <x-reusable-date-picker
+            wireModel="transferForm.effectiveDate"
+            label="Effective date"
+            :required="true"
+            errorKey="transferForm.effectiveDate"
+            placeholder="dd-mm-yyyy"
+            maxDate=""
+            minDate=""
+            :reactive="true"
+            colSpan="col-span-12"
+        />
         <div wire:key="transfer-status-{{ $epoch }}">
             <x-hrms.form-select-field
                 wireModel="transferForm.status"
