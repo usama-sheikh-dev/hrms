@@ -41,37 +41,59 @@
 </p>
 
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4">
-    <x-hrms.form-select-field
-        wireModel="employmentTypeChangeForm.employeeTypeId"
-        :label="__('Type of Employment')"
-        :required="true"
-        errorKey="employmentTypeChangeForm.employeeTypeId"
-        :colSpan="$twoCol"
-        :options="$this->employmentTypeChangeTypeOptions()"
-    />
+    <div class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="employmentTypeChangeForm.employeeTypeId"
+            :label="__('Type of Employment')"
+            :required="true"
+            errorKey="employmentTypeChangeForm.employeeTypeId"
+            colSpan="col-span-12"
+            :options="$this->employmentTypeChangeTypeOptions()"
+            :reactive="true"
+        />
+        <x-hrms.field-loading-overlay wireTarget="employmentTypeChangeForm.employeeTypeId" />
+    </div>
 
     @if($showProject)
-        <x-hrms.form-select-field
-            wireModel="employmentTypeChangeForm.projectId"
-            :label="__('Project Name')"
-            :required="true"
-            errorKey="employmentTypeChangeForm.projectId"
-            :colSpan="$twoCol"
-            :placeholder="__('Select project')"
-            :options="$this->employmentTypeChangeProjectOptions()"
-        />
+        <div class="{{ $twoCol }}">
+            <div
+                wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                wire:target="employmentTypeChangeForm.employeeTypeId"
+            >
+                <x-hrms.form-select-field
+                    wireModel="employmentTypeChangeForm.projectId"
+                    :label="__('Project Name')"
+                    :required="true"
+                    errorKey="employmentTypeChangeForm.projectId"
+                    colSpan="col-span-12"
+                    :placeholder="__('Select project')"
+                    :options="$this->employmentTypeChangeProjectOptions()"
+                    :reactive="true"
+                />
+            </div>
+            <x-hrms.field-loading-overlay wireTarget="employmentTypeChangeForm.projectId" />
+        </div>
     @endif
 
-    <x-hrms.form-select-field
-        wireModel="employmentTypeChangeForm.designationId"
-        :label="$designationLabel"
-        :required="! $isResource"
-        errorKey="employmentTypeChangeForm.designationId"
-        :colSpan="$twoCol"
-        :disabled="$isResource || ! $canSelectDesignation"
-        :placeholder="__('Select designation')"
-        :options="$this->employmentTypeChangeDesignationOptions()"
-    />
+    <div class="{{ $twoCol }}">
+        <div
+            wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+            wire:target="employmentTypeChangeForm.employeeTypeId,employmentTypeChangeForm.projectId"
+        >
+            <x-hrms.form-select-field
+                wireModel="employmentTypeChangeForm.designationId"
+                :label="$designationLabel"
+                :required="! $isResource"
+                errorKey="employmentTypeChangeForm.designationId"
+                colSpan="col-span-12"
+                :disabled="$isResource || ! $canSelectDesignation"
+                :placeholder="__('Select designation')"
+                :options="$this->employmentTypeChangeDesignationOptions()"
+                :reactive="true"
+            />
+        </div>
+        <x-hrms.field-loading-overlay wireTarget="employmentTypeChangeForm.designationId" />
+    </div>
 
     @if(! $isResource)
         <x-reusable-text-field

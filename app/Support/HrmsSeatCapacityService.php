@@ -16,6 +16,31 @@ use Illuminate\Support\Facades\Schema;
  */
 final class HrmsSeatCapacityService
 {
+    /** @var array<string, bool> */
+    private static array $schemaTableCache = [];
+
+    /** @var array<string, bool> */
+    private static array $schemaColumnCache = [];
+
+    private static function schemaHasTable(string $table): bool
+    {
+        if (! array_key_exists($table, self::$schemaTableCache)) {
+            self::$schemaTableCache[$table] = Schema::hasTable($table);
+        }
+
+        return self::$schemaTableCache[$table];
+    }
+
+    private static function schemaHasColumn(string $table, string $column): bool
+    {
+        $key = $table.'.'.$column;
+        if (! array_key_exists($key, self::$schemaColumnCache)) {
+            self::$schemaColumnCache[$key] = Schema::hasColumn($table, $column);
+        }
+
+        return self::$schemaColumnCache[$key];
+    }
+
     /**
      * Count how many employees currently occupy the seat at the given org unit (tier ID).
      * Only active employees whose role targets this level are counted (e.g. Directors for a
@@ -26,40 +51,11 @@ final class HrmsSeatCapacityService
      */
     public static function filledSeatsAt(string $level, int $unitId, ?int $excludeEmployeeId = null): int
     {
-        $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level] ?? null;
-
-        if (! $field || ! Schema::hasTable('hrms_employees')) {
+        if ($unitId <= 0) {
             return 0;
         }
 
-        $roleCodes = self::roleCodesTargetingLevel($level);
-        if ($roleCodes === []) {
-            return 0;
-        }
-
-        $employeeIds = HrmsEmployee::query()
-            ->active()
-            ->where($field, $unitId)
-            ->whereIn('roleLevelCode', $roleCodes)
-            ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
-            ->pluck('id');
-
-        // Also count current postings (in case employee FKs lagged behind a posting save).
-        if (Schema::hasTable('hrms_employee_postings') && Schema::hasColumn('hrms_employee_postings', $field)) {
-            $postingIds = \Illuminate\Support\Facades\DB::table('hrms_employee_postings as p')
-                ->join('hrms_employees as e', 'e.id', '=', 'p.employeeId')
-                ->where('p.isCurrent', true)
-                ->where('p.'.$field, $unitId)
-                ->where('e.isActive', true)
-                ->where('e.status', 'active')
-                ->whereIn('e.roleLevelCode', $roleCodes)
-                ->when($excludeEmployeeId, fn ($q) => $q->where('e.id', '!=', $excludeEmployeeId))
-                ->pluck('e.id');
-
-            $employeeIds = $employeeIds->merge($postingIds)->unique();
-        }
-
-        return $employeeIds->count();
+        return self::filledSeatsForUnits($level, [$unitId], $excludeEmployeeId)[$unitId] ?? 0;
     }
 
     /**
@@ -109,6 +105,8 @@ final class HrmsSeatCapacityService
     /**
      * Drop full seats from a level's select options. Labels include availability suffix.
      *
+     * Batches filled-seat lookups (2 queries max) instead of per-option N+1.
+     *
      * @param  array<int|string, string>  $options
      * @return array<int|string, string>
      */
@@ -117,6 +115,19 @@ final class HrmsSeatCapacityService
         array $options,
         ?int $excludeEmployeeId = null,
     ): array {
+        if ($options === []) {
+            return [];
+        }
+
+        $unitIds = [];
+        foreach (array_keys($options) as $id) {
+            $unitId = (int) $id;
+            if ($unitId > 0) {
+                $unitIds[] = $unitId;
+            }
+        }
+
+        $filledByUnit = self::filledSeatsForUnits($level, $unitIds, $excludeEmployeeId);
         $vacant = [];
 
         foreach ($options as $id => $label) {
@@ -125,14 +136,96 @@ final class HrmsSeatCapacityService
                 continue;
             }
 
-            if (self::isAtCapacity($level, $unitId, $excludeEmployeeId)) {
+            $sanctioned = self::sanctionedSeatsAt($level, $unitId);
+            if ($sanctioned <= 0) {
+                $vacant[$id] = $label;
+
                 continue;
             }
 
-            $vacant[$id] = $label.self::optionSuffix($level, $unitId, $excludeEmployeeId);
+            $filled = $filledByUnit[$unitId] ?? 0;
+            if ($filled >= $sanctioned) {
+                continue;
+            }
+
+            $available = max(0, $sanctioned - $filled);
+            $vacant[$id] = $label.($available <= 0 ? ' (Full)' : ' ('.$available.' available)');
         }
 
         return $vacant;
+    }
+
+    /**
+     * Filled seat counts for many units at one level (employees + current postings).
+     *
+     * @param  list<int>  $unitIds
+     * @return array<int, int> unitId => filled count
+     */
+    public static function filledSeatsForUnits(
+        string $level,
+        array $unitIds,
+        ?int $excludeEmployeeId = null,
+    ): array {
+        $unitIds = array_values(array_unique(array_filter(
+            array_map(static fn ($id): int => (int) $id, $unitIds),
+            static fn (int $id): bool => $id > 0,
+        )));
+
+        if ($unitIds === []) {
+            return [];
+        }
+
+        $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level] ?? null;
+        if (! $field || ! self::schemaHasTable('hrms_employees')) {
+            return array_fill_keys($unitIds, 0);
+        }
+
+        $roleCodes = self::roleCodesTargetingLevel($level);
+        if ($roleCodes === []) {
+            return array_fill_keys($unitIds, 0);
+        }
+
+        /** @var array<int, array<int, true>> $occupantIdsByUnit */
+        $occupantIdsByUnit = [];
+        foreach ($unitIds as $unitId) {
+            $occupantIdsByUnit[$unitId] = [];
+        }
+
+        $employeeRows = HrmsEmployee::query()
+            ->active()
+            ->whereIn($field, $unitIds)
+            ->whereIn('roleLevelCode', $roleCodes)
+            ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
+            ->get(['id', $field]);
+
+        foreach ($employeeRows as $row) {
+            $unitId = (int) $row->{$field};
+            $occupantIdsByUnit[$unitId][(int) $row->id] = true;
+        }
+
+        if (self::schemaHasTable('hrms_employee_postings') && self::schemaHasColumn('hrms_employee_postings', $field)) {
+            $postingRows = \Illuminate\Support\Facades\DB::table('hrms_employee_postings as p')
+                ->join('hrms_employees as e', 'e.id', '=', 'p.employeeId')
+                ->where('p.isCurrent', true)
+                ->whereIn('p.'.$field, $unitIds)
+                ->where('e.isActive', true)
+                ->where('e.status', 'active')
+                ->whereIn('e.roleLevelCode', $roleCodes)
+                ->when($excludeEmployeeId, fn ($q) => $q->where('e.id', '!=', $excludeEmployeeId))
+                ->get(['e.id as employee_id', 'p.'.$field.' as unit_id']);
+
+            foreach ($postingRows as $row) {
+                $unitId = (int) $row->unit_id;
+                $occupantIdsByUnit[$unitId][(int) $row->employee_id] = true;
+            }
+        }
+
+        $counts = [];
+        foreach ($unitIds as $unitId) {
+            $counts[$unitId] = count($occupantIdsByUnit[$unitId] ?? []);
+        }
+
+        return $counts;
     }
 
     /**

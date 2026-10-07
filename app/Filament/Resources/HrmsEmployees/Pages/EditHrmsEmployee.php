@@ -82,10 +82,11 @@ class EditHrmsEmployee extends EditRecord
 
     /**
      * Cached header/breadcrumb payload for Edit view (avoid recomputing on every Livewire remorph).
+     * Must be public so Livewire persists it across requests (protected was reset every round-trip).
      *
      * @var array<string, mixed>|null
      */
-    protected ?array $cachedEditViewHeader = null;
+    public ?array $cachedEditViewHeader = null;
 
     public function mount(int|string $record): void
     {

@@ -1,36 +1,61 @@
 @props([
     'wireTarget' => '',
-    'message' => null,
-    'ariaLabel' => null,
 ])
 
-@php
-    $loadingMessage = $message ?? __('Loading…');
-    $loadingAria = $ariaLabel ?? __('Loading');
-@endphp
-
 {{--
-    Compact field-control loader (same visual language as x-hrms.list-tab-loading-overlay).
-    Pins to the 38px select button so it does not sit over the label or options menu.
+    Same cascade loader as Organization (org-unit-form-fields):
+    inline "Loading…" under the field — not an absolute overlay on the input.
+
+    - wire:loading.delay.none: show when Livewire request for wireTarget starts
+    - mousedown show: paint immediately on option click (before round-trip), without
+      Alpine x-bind:style (that cleared display:none on page load)
 --}}
 <div
-    wire:loading.flex
+    data-hrms-cascade-loader
+    wire:loading.delay.none.flex
     @if (filled($wireTarget))
         wire:target="{{ $wireTarget }}"
     @endif
-    {{ $attributes->class([
-        'pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[38px] items-center justify-center',
-        'rounded-md bg-white/80 dark:bg-bodybg/85 backdrop-blur-[2px]',
-    ]) }}
+    {{ $attributes->class(['items-center', 'gap-2', 'mt-2', 'text-sm', 'text-primary']) }}
+    style="display: none;"
+    role="status"
     aria-live="polite"
-    aria-busy="true"
+    x-data
+    x-init="
+        const el = $el;
+        const col = el.parentElement;
+        if (! col) {
+            return;
+        }
+        let pending = false;
+        const show = () => {
+            pending = true;
+            el.style.setProperty('display', 'flex');
+        };
+        const hide = () => {
+            pending = false;
+            el.style.display = 'none';
+        };
+        col.addEventListener('mousedown', (event) => {
+            const li = event.target && event.target.closest
+                ? event.target.closest('li[data-value]')
+                : null;
+            if (! li || ! col.contains(li)) {
+                return;
+            }
+            show();
+        }, true);
+        if (window.Livewire && typeof Livewire.hook === 'function') {
+            Livewire.hook('request', ({ succeed, fail }) => {
+                if (! pending) {
+                    return;
+                }
+                succeed(hide);
+                fail(hide);
+            });
+        }
+    "
 >
-    <div class="inline-flex items-center gap-2 rounded-md bg-white dark:bg-bodybg px-2.5 py-1 shadow-sm border border-defaultborder dark:border-defaultborder/20 text-primary">
-        <span
-            class="inline-block size-4 shrink-0 rounded-full border-2 border-primary/25 border-t-primary animate-spin motion-reduce:animate-none motion-reduce:border-t-primary/40"
-            role="status"
-            aria-label="{{ $loadingAria }}"
-        ></span>
-        <span class="text-xs font-semibold leading-none">{{ $loadingMessage }}</span>
-    </div>
+    <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+    <span>{{ __('Loading…') }}</span>
 </div>

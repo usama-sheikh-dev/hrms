@@ -24,15 +24,18 @@
                 />
             @endif
 
-            @include('filament.resources.hrms.employees.partials.employee-record-header', [
-                'employee' => $employee,
-                'headingName' => $headingName ?? null,
-                'placementSteps' => $placementSteps ?? null,
-                'placementPath' => $placementPath ?? null,
-                'wingLabel' => $wingLabel ?? null,
-                'upperHierarchyPath' => $upperHierarchyPath ?? null,
-                'recordLabel' => __('Edit employee'),
-            ])
+            {{-- Ignore remorphs: header does not change on posting/org cascade updates. --}}
+            <div wire:ignore wire:key="hrms-employee-edit-header-static">
+                @include('filament.resources.hrms.employees.partials.employee-record-header', [
+                    'employee' => $employee,
+                    'headingName' => $headingName ?? null,
+                    'placementSteps' => $placementSteps ?? null,
+                    'placementPath' => $placementPath ?? null,
+                    'wingLabel' => $wingLabel ?? null,
+                    'upperHierarchyPath' => $upperHierarchyPath ?? null,
+                    'recordLabel' => __('Edit employee'),
+                ])
+            </div>
 
             @php
                 $focusedEmployeeModule = $this->focusedEmployeeModule ?? null;

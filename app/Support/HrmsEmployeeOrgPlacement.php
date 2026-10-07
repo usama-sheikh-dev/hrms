@@ -165,6 +165,7 @@ final class HrmsEmployeeOrgPlacement
             return [];
         }
 
+        // Wings resolve display name via department — must eager-load or each option hits N+1.
         $query = HrmsOrgWing::query()
             ->active()
             ->with('department:id,name')

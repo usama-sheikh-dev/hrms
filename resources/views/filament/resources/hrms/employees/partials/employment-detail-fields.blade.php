@@ -67,19 +67,6 @@
     <div
         class="{{ $twoCol }}"
         wire:key="employment-type-{{ $typeId ?: 'none' }}"
-        x-data="{
-            showCascadeLoader: false,
-            markCascadeFromEvent(event) {
-                const li = event.target && event.target.closest
-                    ? event.target.closest('li[data-value]')
-                    : null;
-                if (! li) {
-                    return;
-                }
-                this.showCascadeLoader = true;
-            },
-        }"
-        x-on:mousedown.capture="markCascadeFromEvent($event)"
     >
         <x-hrms.form-select-field
             wireModel="data.employeeTypeId"
@@ -92,59 +79,31 @@
             :reactive="true"
             :initialValue="$typeId"
         />
-        {{-- Show loader only when an option is chosen (same pattern as designation / SS forms) --}}
-        <div
-            x-show="showCascadeLoader"
-            x-cloak
-            class="items-center gap-2 mt-2 text-sm text-primary flex"
-            role="status"
-            aria-live="polite"
-        >
-            <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
-            <span>{{ __('Loading…') }}</span>
-        </div>
+        <x-hrms.field-loading-overlay wireTarget="data.employeeTypeId" />
     </div>
 
     @if($showProject)
         <div
             class="{{ $twoCol }}"
             wire:key="project-{{ md5((string) ($typeId ?? '').'|'.(string) ($this->data['projectId'] ?? '').'|'.count($designationOptions)) }}"
-            x-data="{
-                showCascadeLoader: false,
-                markCascadeFromEvent(event) {
-                    const li = event.target && event.target.closest
-                        ? event.target.closest('li[data-value]')
-                        : null;
-                    if (! li) {
-                        return;
-                    }
-                    this.showCascadeLoader = true;
-                },
-            }"
-            x-on:mousedown.capture="markCascadeFromEvent($event)"
         >
-            <x-hrms.form-select-field
-                wireModel="data.projectId"
-                label="Project Name"
-                :required="true"
-                errorKey="data.projectId"
-                colSpan="col-span-12"
-                placeholder="Select project"
-                :options="$projectOptions"
-                :reactive="true"
-                :initialValue="$this->data['projectId'] ?? null"
-            />
-            {{-- Loader only when a project is chosen; clears after designation options remorph --}}
             <div
-                x-show="showCascadeLoader"
-                x-cloak
-                class="items-center gap-2 mt-2 text-sm text-primary flex"
-                role="status"
-                aria-live="polite"
+                wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                wire:target="data.employeeTypeId"
             >
-                <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
-                <span>{{ __('Loading…') }}</span>
+                <x-hrms.form-select-field
+                    wireModel="data.projectId"
+                    label="Project Name"
+                    :required="true"
+                    errorKey="data.projectId"
+                    colSpan="col-span-12"
+                    placeholder="Select project"
+                    :options="$projectOptions"
+                    :reactive="true"
+                    :initialValue="$this->data['projectId'] ?? null"
+                />
             </div>
+            <x-hrms.field-loading-overlay wireTarget="data.projectId" />
         </div>
     @endif
 
@@ -450,45 +409,25 @@
         <div
             class="{{ $twoCol }}"
             wire:key="designation-{{ md5(($typeId ?? '').'|'.($this->data['projectId'] ?? '').'|'.($scheme ?? '').'|'.($designationId ?? '').'|'.($this->data['payScaleGrade'] ?? '')) }}"
-            x-data="{
-                showCascadeLoader: false,
-                markCascadeFromEvent(event) {
-                    const li = event.target && event.target.closest
-                        ? event.target.closest('li[data-value]')
-                        : null;
-                    if (! li) {
-                        return;
-                    }
-                    this.showCascadeLoader = true;
-                },
-            }"
-            x-on:mousedown.capture="markCascadeFromEvent($event)"
         >
-            <x-hrms.form-select-field
-                wireModel="data.designationId"
-                :label="$designationLabel"
-                :required="true"
-                errorKey="data.designationId"
-                colSpan="col-span-12"
-                :placeholder="$designationPlaceholder"
-                :disabled="! $canSelectDesignation"
-                :options="$designationOptions"
-                :reactive="true"
-                :initialValue="$designationId"
-            />
-            {{-- Loader only when a designation is chosen; clears after pay scale sync remorph --}}
-            @if(! $isResource)
-                <div
-                    x-show="showCascadeLoader"
-                    x-cloak
-                    class="items-center gap-2 mt-2 text-sm text-primary flex"
-                    role="status"
-                    aria-live="polite"
-                >
-                    <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
-                    <span>{{ __('Loading…') }}</span>
-                </div>
-            @endif
+            <div
+                wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                wire:target="data.employeeTypeId,data.projectId"
+            >
+                <x-hrms.form-select-field
+                    wireModel="data.designationId"
+                    :label="$designationLabel"
+                    :required="true"
+                    errorKey="data.designationId"
+                    colSpan="col-span-12"
+                    :placeholder="$designationPlaceholder"
+                    :disabled="! $canSelectDesignation"
+                    :options="$designationOptions"
+                    :reactive="true"
+                    :initialValue="$designationId"
+                />
+            </div>
+            <x-hrms.field-loading-overlay wireTarget="data.designationId" />
         </div>
     @endif
 

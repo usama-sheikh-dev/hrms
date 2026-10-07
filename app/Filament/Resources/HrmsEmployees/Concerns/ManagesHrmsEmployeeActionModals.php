@@ -905,10 +905,21 @@ trait ManagesHrmsEmployeeActionModals
     }
 
     /**
-     * @return array<int, string>
+     * Per-request memo so Blade options + wire:key do not rebuild the same level twice.
+     *
+     * @var array<string, array<int|string, string>>
+     */
+    protected array $postingOrgOptionsRequestCache = [];
+
+    /**
+     * @return array<int|string, string>
      */
     public function postingOrgOptions(string $level): array
     {
+        if (array_key_exists($level, $this->postingOrgOptionsRequestCache)) {
+            return $this->postingOrgOptionsRequestCache[$level];
+        }
+
         $officeScope = HrmsOfficeScope::organogramScope(
             (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE)
         );
@@ -939,27 +950,54 @@ trait ManagesHrmsEmployeeActionModals
             $options = HrmsSeatCapacityService::filterVacantOptions($level, $options, $excludeEmployeeId);
         }
 
-        return $options;
+        return $this->postingOrgOptionsRequestCache[$level] = $options;
     }
 
     /**
-     * Fingerprint of posting seat options so wire:ignore dropdowns remount when capacity changes.
+     * Lightweight remount key for wire:ignore — parent + role only.
+     * Avoid rebuilding vacant-seat option lists just for wire:key.
      */
     public function postingOrgOptionsKey(string $level): string
     {
-        return md5((string) json_encode($this->postingOrgOptions($level)));
+        $parentField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[HrmsOrganogram::parentLevelFor($level) ?? ''] ?? null;
+
+        return implode(':', [
+            $level,
+            (string) ($this->postingRoleLevelCode() ?? ''),
+            (string) ($this->postingForm['officeScope'] ?? ''),
+            (string) ($this->postingForm['designationId'] ?? ''),
+            (string) ($this->postingWingParentId() ?? ''),
+            $parentField ? (string) ($this->postingForm[$parentField] ?? '') : '',
+        ]);
     }
+
+    /** @var array{id: int|null, code: string|null}|null */
+    protected ?array $postingRoleLevelCodeMemo = null;
 
     public function postingRoleLevelCode(): ?string
     {
-        $designationId = $this->postingForm['designationId'] ?? null;
-        if (! filled($designationId)) {
+        $designationId = filled($this->postingForm['designationId'] ?? null)
+            ? (int) $this->postingForm['designationId']
+            : null;
+
+        if (
+            $this->postingRoleLevelCodeMemo !== null
+            && ($this->postingRoleLevelCodeMemo['id'] ?? null) === $designationId
+        ) {
+            return $this->postingRoleLevelCodeMemo['code'];
+        }
+
+        if ($designationId === null) {
+            $this->postingRoleLevelCodeMemo = ['id' => null, 'code' => null];
+
             return null;
         }
 
-        $designation = HrmsDesignation::query()->find((int) $designationId);
+        $designation = HrmsDesignation::query()->find($designationId);
+        $code = $this->resolvePostingRoleLevelCode($designation);
+        $this->postingRoleLevelCodeMemo = ['id' => $designationId, 'code' => $code];
 
-        return $this->resolvePostingRoleLevelCode($designation);
+        return $code;
     }
 
     public function postingOrgLevelVisible(string $level): bool
@@ -1122,17 +1160,24 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function refreshPostingEmploymentTypeLabel(): void
     {
-        if ($this->actionEmployeeId === null) {
-            return;
-        }
-
-        $employee = HrmsEmployee::query()
-            ->with(['employeeType', 'designation'])
-            ->find($this->actionEmployeeId);
-
         $designationId = filled($this->postingForm['designationId'] ?? null)
             ? (int) $this->postingForm['designationId']
             : null;
+
+        $employee = null;
+        if (method_exists($this, 'getRecord')) {
+            $record = $this->getRecord();
+            if ($record instanceof HrmsEmployee) {
+                $record->loadMissing(['employeeType', 'designation.payScale']);
+                $employee = $record;
+            }
+        }
+
+        if (! $employee && $this->actionEmployeeId !== null) {
+            $employee = HrmsEmployee::query()
+                ->with(['employeeType', 'designation.payScale'])
+                ->find($this->actionEmployeeId);
+        }
 
         $this->postingForm['employeeTypeName'] = $this->formatPostingEmploymentTypeLabel($employee, $designationId);
     }

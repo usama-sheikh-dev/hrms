@@ -125,21 +125,41 @@ trait ManagesHrmsEmployeeOrgPlacementForm
         ]);
     }
 
+    /** @var array{id: int|null, code: string|null, fromData: string|null}|null */
+    protected ?array $createOrgRoleLevelCodeMemo = null;
+
     public function createOrgRoleLevelCode(): ?string
     {
         $fromData = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($this->data['roleLevelCode'] ?? null);
+        $designationId = filled($this->data['designationId'] ?? null)
+            ? (int) $this->data['designationId']
+            : null;
+
+        if (
+            $this->createOrgRoleLevelCodeMemo !== null
+            && ($this->createOrgRoleLevelCodeMemo['fromData'] ?? null) === $fromData
+            && ($this->createOrgRoleLevelCodeMemo['id'] ?? null) === $designationId
+        ) {
+            return $this->createOrgRoleLevelCodeMemo['code'];
+        }
+
         if (filled($fromData)) {
+            $this->createOrgRoleLevelCodeMemo = ['id' => $designationId, 'code' => $fromData, 'fromData' => $fromData];
+
             return $fromData;
         }
 
-        $designationId = $this->data['designationId'] ?? null;
-        if (! filled($designationId)) {
+        if ($designationId === null) {
+            $this->createOrgRoleLevelCodeMemo = ['id' => null, 'code' => null, 'fromData' => $fromData];
+
             return null;
         }
 
-        $designation = HrmsDesignation::query()->find((int) $designationId);
+        $designation = HrmsDesignation::query()->find($designationId);
+        $code = $this->resolveCreateRoleLevelCode($designation);
+        $this->createOrgRoleLevelCodeMemo = ['id' => $designationId, 'code' => $code, 'fromData' => $fromData];
 
-        return $this->resolveCreateRoleLevelCode($designation);
+        return $code;
     }
 
     public function createOrgLevelVisible(string $level): bool
@@ -157,10 +177,21 @@ trait ManagesHrmsEmployeeOrgPlacementForm
     }
 
     /**
+     * Per-request memo so Blade options + wire:key do not rebuild the same level twice.
+     *
+     * @var array<string, array<int|string, string>>
+     */
+    protected array $createOrgOptionsRequestCache = [];
+
+    /**
      * @return array<int|string, string>
      */
     public function createOrgOptions(string $level): array
     {
+        if (array_key_exists($level, $this->createOrgOptionsRequestCache)) {
+            return $this->createOrgOptionsRequestCache[$level];
+        }
+
         $officeScope = HrmsOfficeScope::organogramScope(
             (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE)
         );
@@ -194,15 +225,25 @@ trait ManagesHrmsEmployeeOrgPlacementForm
             );
         }
 
-        return $options;
+        return $this->createOrgOptionsRequestCache[$level] = $options;
     }
 
     /**
-     * Fingerprint of vacant-seat options so wire:ignore dropdowns remount when capacity changes.
+     * Lightweight remount key for wire:ignore — parent + role only.
+     * Avoid rebuilding vacant-seat option lists just for wire:key.
      */
     public function createOrgOptionsKey(string $level): string
     {
-        return md5((string) json_encode($this->createOrgOptions($level)));
+        $parentField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[HrmsOrganogram::parentLevelFor($level) ?? ''] ?? null;
+
+        return implode(':', [
+            $level,
+            (string) ($this->createOrgRoleLevelCode() ?? ''),
+            (string) ($this->data['officeScope'] ?? ''),
+            (string) ($this->data['designationId'] ?? ''),
+            (string) ($this->createWingParentId() ?? ''),
+            $parentField ? (string) ($this->data[$parentField] ?? '') : '',
+        ]);
     }
 
     protected function orgPlacementExcludeEmployeeId(): ?int

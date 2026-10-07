@@ -226,19 +226,27 @@
         :colSpan="$twoCol"
     />
 
-    <x-hrms.form-select-field
-        wireModel="data.domicileProvinceId"
-        label="Domicile Province"
-        :required="true"
-        errorKey="data.domicileProvinceId"
-        :colSpan="$twoCol"
-        placeholder="Select province"
-        :options="$provinceOptions"
-        :reactive="true"
-        :initialValue="$provinceId"
-    />
+    <div class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="data.domicileProvinceId"
+            label="Domicile Province"
+            :required="true"
+            errorKey="data.domicileProvinceId"
+            colSpan="col-span-12"
+            placeholder="Select province"
+            :options="$provinceOptions"
+            :reactive="true"
+            :initialValue="$provinceId"
+        />
+        <x-hrms.field-loading-overlay wireTarget="data.domicileProvinceId" />
+    </div>
 
-    <div wire:key="domicile-district-{{ (string) ($provinceId ?? 'none') }}" class="{{ $twoCol }}">
+    <div
+        wire:key="domicile-district-{{ (string) ($provinceId ?? 'none') }}"
+        class="{{ $twoCol }}"
+        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+        wire:target="data.domicileProvinceId"
+    >
         <x-hrms.form-select-field
             wireModel="data.domicileDistrictId"
             label="Domicile District"

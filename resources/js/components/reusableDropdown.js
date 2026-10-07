@@ -1004,36 +1004,22 @@ window.reusableDropdown = function reusableDropdown(config) {
             }
 
             const wire = safeLivewireComponent(this);
-            const wireModel = String(this.wireModel || '');
-            const isOrgCascade = wireModel.includes('orgWingId')
-                || wireModel.includes('orgSectionId')
-                || wireModel.includes('orgSubSection1Id')
-                || wireModel.includes('orgSubSection2Id')
-                || wireModel.includes('orgRegionalOfficeId')
-                || wireModel.includes('orgSubOfficeId')
-                || wireModel.includes('orgHeadId')
-                || wireModel.endsWith('.officeScope')
-                || wireModel === 'data.officeScope'
-                || wireModel === 'postingForm.officeScope'
-                || wireModel === 'data.parentId'
-                || wireModel === 'data.branchParentId'
-                || wireModel === 'data.cascadeWingId'
-                || wireModel === 'data.cascadeSectionId';
+            // Inside wire:ignore, wire:model.live cannot remorph Alpine — must await $wire.set.
+            // Outside wire:ignore, dispatch input so wire:model.live owns the request and
+            // wire:loading wire:target lights up immediately ( $wire.set often does not ).
+            // Only full wire:ignore (not wire:ignore.self on accordion shells).
+            const insideWireIgnore = !! this.$el?.closest?.('[wire\\:ignore]');
 
-            // Reactive org-cascade selects live inside wire:ignore. Await $wire.set so
-            // Wing → Director → DD updates cannot race (parent clear wiping child seat).
             // Do not set _cascadeLoading here — that flashes "Loading..." inside the trigger.
             try {
                 if (this.wireModel && wire && this.reactive) {
                     try {
-                        if (typeof wire.set === 'function') {
-                            if (isOrgCascade) {
-                                await wire.set(this.wireModel, this.selectedValue);
-                            } else {
-                                wire.set(this.wireModel, this.selectedValue);
-                            }
+                        if (insideWireIgnore && typeof wire.set === 'function') {
+                            await wire.set(this.wireModel, this.selectedValue);
                         } else if (hiddenInput) {
                             hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        } else if (typeof wire.set === 'function') {
+                            await wire.set(this.wireModel, this.selectedValue);
                         }
                     } catch (_) {
                         if (hiddenInput) {

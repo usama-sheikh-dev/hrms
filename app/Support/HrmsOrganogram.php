@@ -688,12 +688,24 @@ final class HrmsOrganogram
         return $externalId;
     }
 
+    /** @var int|null|false */
+    private static int|false|null $cachedHeadUnitId = false;
+
+    /** @var bool|null */
+    private static ?bool $cachedUsesTierTables = null;
+
     public static function headUnitId(): ?int
     {
+        if (self::$cachedHeadUnitId !== false) {
+            return self::$cachedHeadUnitId;
+        }
+
         if (! \Illuminate\Support\Facades\Schema::hasTable('hrms_org_heads')) {
-            return HrmsOrgUnit::query()
+            $legacyId = HrmsOrgUnit::query()
                 ->where('externalId', self::DEFAULT_HEAD_EXTERNAL_ID)
                 ->value('id');
+
+            return self::$cachedHeadUnitId = $legacyId !== null ? (int) $legacyId : null;
         }
 
         $id = HrmsOrgHead::query()
@@ -701,7 +713,7 @@ final class HrmsOrganogram
             ->orderBy('id')
             ->value('id');
 
-        return $id !== null ? (int) $id : null;
+        return self::$cachedHeadUnitId = $id !== null ? (int) $id : null;
     }
 
     public static function headUnitName(): string
@@ -745,7 +757,11 @@ final class HrmsOrganogram
 
     public static function usesTierTables(): bool
     {
-        return \Illuminate\Support\Facades\Schema::hasTable('hrms_org_heads')
+        if (self::$cachedUsesTierTables !== null) {
+            return self::$cachedUsesTierTables;
+        }
+
+        return self::$cachedUsesTierTables = \Illuminate\Support\Facades\Schema::hasTable('hrms_org_heads')
             && HrmsOrgHead::query()->exists();
     }
 }

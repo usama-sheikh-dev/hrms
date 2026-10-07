@@ -55,34 +55,43 @@
 
         <div class="mb-4">
             <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                <x-hrms.form-select-field
-                    wireModel="extensionForm.chargeType"
-                    :label="__('Type of Charge')"
-                    :required="true"
-                    errorKey="extensionForm.chargeType"
-                    :colSpan="$twoCol"
-                    :options="$chargeTypes"
-                    :reactive="true"
-                    :initialValue="$this->extensionForm['chargeType'] ?? null"
-                />
+                <div class="{{ $twoCol }}">
+                    <x-hrms.form-select-field
+                        wireModel="extensionForm.chargeType"
+                        :label="__('Type of Charge')"
+                        :required="true"
+                        errorKey="extensionForm.chargeType"
+                        colSpan="col-span-12"
+                        :options="$chargeTypes"
+                        :reactive="true"
+                        :initialValue="$this->extensionForm['chargeType'] ?? null"
+                    />
+                    <x-hrms.field-loading-overlay wireTarget="extensionForm.chargeType" />
+                </div>
 
                 {{-- Remount when charge type changes so Alpine picks up fresh designation options. --}}
                 <div
                     wire:key="extension-charge-desig-{{ $this->extensionForm['chargeType'] ?? 'none' }}-{{ $this->extensionForm['chargeDesignationId'] ?? 'x' }}"
-                    class="contents"
+                    class="{{ $twoCol }}"
                 >
-                    <x-hrms.form-select-field
-                        wireModel="extensionForm.chargeDesignationId"
-                        :label="__('Designation')"
-                        :required="true"
-                        errorKey="extensionForm.chargeDesignationId"
-                        :colSpan="$twoCol"
-                        :placeholder="filled($this->extensionForm['chargeType'] ?? null) ? __('Select designation') : __('Select type of charge first')"
-                        :options="$this->extensionChargeDesignationOptions()"
-                        :reactive="true"
-                        :initialValue="$this->extensionForm['chargeDesignationId'] ?? null"
-                        :disabled="! filled($this->extensionForm['chargeType'] ?? null)"
-                    />
+                    <div
+                        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                        wire:target="extensionForm.chargeType"
+                    >
+                        <x-hrms.form-select-field
+                            wireModel="extensionForm.chargeDesignationId"
+                            :label="__('Designation')"
+                            :required="true"
+                            errorKey="extensionForm.chargeDesignationId"
+                            colSpan="col-span-12"
+                            :placeholder="filled($this->extensionForm['chargeType'] ?? null) ? __('Select designation') : __('Select type of charge first')"
+                            :options="$this->extensionChargeDesignationOptions()"
+                            :reactive="true"
+                            :initialValue="$this->extensionForm['chargeDesignationId'] ?? null"
+                            :disabled="! filled($this->extensionForm['chargeType'] ?? null)"
+                        />
+                    </div>
+                    <x-hrms.field-loading-overlay wireTarget="extensionForm.chargeDesignationId" />
                 </div>
 
                 <div class="{{ $twoCol }}">
