@@ -42,6 +42,7 @@ class HrmsEmployeePosting extends Model
         'timeScaleEnabled',
         'timeScaleBps',
         'timeScaleDate',
+        'timeScaleEndDate',
         'remarks',
         'isCurrent',
     ];
@@ -67,6 +68,7 @@ class HrmsEmployeePosting extends Model
             'dateFrom' => 'date',
             'dateTo' => 'date',
             'timeScaleDate' => 'date',
+            'timeScaleEndDate' => 'date',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
         ];

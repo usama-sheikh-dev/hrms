@@ -15,12 +15,7 @@
     $trainingLocationOptions = [];
 
     if ($moduleKey === 'posting') {
-        $officeScopeOptions = $this->officeScopeOptionsForActionModals();
-        $postingScope = $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
-        $postingDesignations = $this->postingDesignationOptions();
-        $postingUsesProject = $this->postingUsesProjectPositions();
-        $postingProjectOptions = $postingUsesProject ? $this->postingProjectOptions() : [];
-        $postingAllowsTimeScale = $this->postingSelectedDesignationAllowsTimeScale();
+        // Options load inside isolated <livewire:hrms.employee-posting-form> (not here).
     } elseif ($moduleKey === 'transfer') {
         $officeScopeOptions = $this->officeScopeOptionsForActionModals();
         $designations = $this->designationOptionsForActionModals();
@@ -82,15 +77,12 @@
 >
 @switch($moduleKey)
     @case('posting')
-        @include('filament.resources.hrms.employees.partials.forms.posting-action-form', [
-            'twoCol' => $twoCol,
-            'postingScope' => $postingScope,
-            'postingDesignations' => $postingDesignations,
-            'postingUsesProject' => $postingUsesProject,
-            'postingProjectOptions' => $postingProjectOptions,
-            'postingAllowsTimeScale' => $postingAllowsTimeScale,
-            'officeScopeOptions' => $officeScopeOptions,
-        ])
+        {{-- Isolated child component: designation/org selects remorph a small surface like Organization. --}}
+        <livewire:hrms.employee-posting-form
+            wire:model="postingForm"
+            :action-employee-id="$this->actionEmployeeId"
+            :key="'hrms-posting-form-'.$this->actionEmployeeId"
+        />
         @break
 
     @case('service_records')

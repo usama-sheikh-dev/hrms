@@ -1195,7 +1195,8 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Posting Details', 'posting.duration', 'Duration'),
             $g('Posting Details', 'posting.timeScaleEnabled', 'Time Scale'),
             $g('Posting Details', 'posting.timeScaleBps', 'Time Scale BPS'),
-            $g('Posting Details', 'posting.timeScaleDate', 'Date of Time Scale'),
+            $g('Posting Details', 'posting.timeScaleDate', 'Start Date of Time Scale'),
+            $g('Posting Details', 'posting.timeScaleEndDate', 'End Date of Time Scale'),
             $g('Posting Details', 'posting.remarks', 'Description'),
 
             // 5. Service Records

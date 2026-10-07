@@ -36,14 +36,20 @@
             pending = false;
             el.style.display = 'none';
         };
+        // Show as soon as an option is chosen (custom event from reusableDropdown), not after
+        // Livewire's default loading delay — that made Loading… appear seconds late.
+        col.addEventListener('hrms-cascade-select', show);
         col.addEventListener('mousedown', (event) => {
             const li = event.target && event.target.closest
                 ? event.target.closest('li[data-value]')
                 : null;
-            if (! li || ! col.contains(li)) {
+            if (! li) {
                 return;
             }
-            show();
+            const dd = col.querySelector('[data-dropdown-options]');
+            if ((dd && dd.contains(li)) || col.contains(li)) {
+                show();
+            }
         }, true);
         if (window.Livewire && typeof Livewire.hook === 'function') {
             Livewire.hook('request', ({ succeed, fail }) => {

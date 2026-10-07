@@ -990,6 +990,13 @@ window.reusableDropdown = function reusableDropdown(config) {
             this.selectedValue = option[this.valueField];
             this.selectedTitle = option[this.displayField];
 
+            // Notify under-field cascade loaders immediately (before Livewire round-trip / delay).
+            if (this.reactive) {
+                try {
+                    this.$el?.dispatchEvent?.(new CustomEvent('hrms-cascade-select', { bubbles: true }));
+                } catch (_) {}
+            }
+
             // Close immediately — do not leave the menu open while Livewire loads dependents
             // (e.g. Wings Office type → Head / Regional–Sub picker).
             this.closeDropdown();

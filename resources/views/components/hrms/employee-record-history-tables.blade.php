@@ -238,8 +238,12 @@
                                     :value="filled($row->timeScaleBps) ? (string) $row->timeScaleBps : null"
                                 />
                                 <x-hrms.detail-field
-                                    :label="__('Date of Time Scale')"
+                                    :label="__('Start Date of Time Scale')"
                                     :value="$row->timeScaleDate ? $formatDate($row->timeScaleDate) : null"
+                                />
+                                <x-hrms.detail-field
+                                    :label="__('End Date of Time Scale')"
+                                    :value="$row->timeScaleEndDate ? $formatDate($row->timeScaleEndDate) : null"
                                 />
                             @endif
                             @if(filled($row->remarks))

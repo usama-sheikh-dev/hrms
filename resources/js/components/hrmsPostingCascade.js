@@ -58,6 +58,35 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
         return input.closest('[data-dropdown-options]') || input.closest('[x-data]');
     };
 
+    const setDropdownValue = (wireModel, value) => {
+        const dd = findDropdownRoot(wireModel);
+        if (! dd) {
+            return;
+        }
+        const next = value == null || value === '' ? '' : String(value);
+        const input = dd.querySelector('input[type="hidden"]');
+        if (input && String(input.value) !== next) {
+            input.value = next;
+        }
+        try {
+            const stack = dd._x_dataStack || [];
+            for (const data of stack) {
+                if (! data) {
+                    continue;
+                }
+                if (Object.prototype.hasOwnProperty.call(data, 'selectedValue')) {
+                    data.selectedValue = next;
+                }
+                if (typeof data.setSelectedTitle === 'function') {
+                    data.setSelectedTitle(next);
+                } else if (Object.prototype.hasOwnProperty.call(data, 'selectedTitle') && next === '') {
+                    data.selectedTitle = '';
+                }
+                break;
+            }
+        } catch (_) {}
+    };
+
     const applyDropdown = (wireModel, options, value) => {
         const dd = findDropdownRoot(wireModel);
         if (! dd) {
@@ -101,8 +130,10 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
         setTextInput('postingForm.duration', payload.duration);
     }
 
-    if (payload.designations) {
+    if (Array.isArray(payload.designations)) {
         applyDropdown('postingForm.designationId', payload.designations, payload.designationId);
+    } else if (Object.prototype.hasOwnProperty.call(payload, 'designationId')) {
+        setDropdownValue('postingForm.designationId', payload.designationId);
     }
 
     const levels = payload.levels && typeof payload.levels === 'object' ? payload.levels : {};
@@ -112,8 +143,14 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
         if (slot) {
             slot.style.display = meta.visible ? '' : 'none';
         }
-        if (meta.wireModel) {
-            applyDropdown(meta.wireModel, meta.options || [], meta.value ?? '');
+        if (! meta.wireModel) {
+            return;
+        }
+        // null/omitted options = visibility + value only (skip vacant-seat rebuild).
+        if (Array.isArray(meta.options)) {
+            applyDropdown(meta.wireModel, meta.options, meta.value ?? '');
+        } else if (Object.prototype.hasOwnProperty.call(meta, 'value')) {
+            setDropdownValue(meta.wireModel, meta.value ?? '');
         }
     });
 
@@ -138,8 +175,10 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
                         }
                     }
                 } catch (_) {}
-                el.querySelectorAll('[data-hrms-time-scale-input]').forEach((input) => {
-                    input.value = '';
+                el.querySelectorAll('input.hrms-flatpickr-date-input, input[type=number], [data-hrms-time-scale-input]').forEach((input) => {
+                    if (input && input.tagName === 'INPUT') {
+                        input.value = '';
+                    }
                 });
             }
         });

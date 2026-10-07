@@ -408,7 +408,8 @@
     @if($showEmploymentFields)
         <div
             class="{{ $twoCol }}"
-            wire:key="designation-{{ md5(($typeId ?? '').'|'.($this->data['projectId'] ?? '').'|'.($scheme ?? '').'|'.($designationId ?? '').'|'.($this->data['payScaleGrade'] ?? '')) }}"
+            {{-- Key off type/project only — including designationId remounted the dropdown on every select. --}}
+            wire:key="designation-{{ md5(($typeId ?? '').'|'.($this->data['projectId'] ?? '').'|'.($scheme ?? '')) }}"
         >
             <div
                 wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"

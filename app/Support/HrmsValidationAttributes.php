@@ -161,7 +161,8 @@ final class HrmsValidationAttributes
             'postingForm.duration' => __('Duration'),
             'postingForm.timeScaleEnabled' => __('Time scale'),
             'postingForm.timeScaleBps' => __('Time scale BPS'),
-            'postingForm.timeScaleDate' => __('Time scale date'),
+            'postingForm.timeScaleDate' => __('Start Date of Time Scale'),
+            'postingForm.timeScaleEndDate' => __('End Date of Time Scale'),
             'postingForm.remarks' => __('Description'),
 
             // Transfer

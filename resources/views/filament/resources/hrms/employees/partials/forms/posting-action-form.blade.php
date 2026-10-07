@@ -97,26 +97,35 @@
                     :initialValue="$designationId !== '' ? $designationId : null"
                 />
             </div>
+            {{-- Immediate under-field Loading… (mousedown + delay.none) — same as other posting/org cascade fields. --}}
             <x-hrms.field-loading-overlay wireTarget="postingForm.designationId" />
         </div>
 
         {{-- Keep in DOM (hidden when N/A) so designation cascade + checkbox toggle avoid full-page remorph. --}}
         <div
-            class="col-span-12 rounded-lg border border-slate-200 bg-slate-50 p-3"
+            class="col-span-12 rounded-lg border border-slate-200 p-3"
             data-hrms-posting-time-scale
             @if(! $postingAllowsTimeScale) style="display: none;" @endif
             x-data="{
                 enabled: @entangle('postingForm.timeScaleEnabled').live,
                 clearFields() {
                     // DOM only — avoid input events (wire:model.live would remorph the page).
-                    this.$el.querySelectorAll('[data-hrms-time-scale-input]').forEach((el) => {
-                        el.value = '';
+                    this.$el.querySelectorAll('input.hrms-flatpickr-date-input, input[type=number], [data-hrms-time-scale-input]').forEach((el) => {
+                        if (el.tagName === 'INPUT') {
+                            el.value = '';
+                        }
                     });
                 },
             }"
-            x-init="$watch('enabled', (value) => { if (! value) clearFields(); })"
+            x-init="$watch('enabled', (value) => {
+                if (! value) {
+                    clearFields();
+                    return;
+                }
+                $nextTick(() => { window.Livewire && Livewire.dispatch('hrms-flatpickr-refresh'); });
+            })"
         >
-            <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 mb-3 cursor-pointer">
+            <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 mb-2 cursor-pointer">
                 <input
                     type="checkbox"
                     class="form-check-input"
@@ -137,20 +146,25 @@
                         :colSpan="$twoCol"
                         data-hrms-time-scale-input
                     />
-                    <div class="{{ $twoCol }}">
-                        <label class="ti-form-label mb-2 block">{{ __('Date of Time Scale') }}</label>
-                        <input
-                            type="text"
-                            wire:model.blur="postingForm.timeScaleDate"
-                            data-hrms-time-scale-input
-                            class="form-control w-full hrms-flatpickr-date-input @error('postingForm.timeScaleDate') border-danger @enderror"
-                            placeholder="dd-mm-yyyy"
-                            autocomplete="off"
-                        />
-                        @error('postingForm.timeScaleDate')
-                            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-                        @enderror
-                    </div>
+                    <x-reusable-date-picker
+                        wireModel="postingForm.timeScaleDate"
+                        :label="__('Start Date of Time Scale')"
+                        errorKey="postingForm.timeScaleDate"
+                        placeholder="dd-mm-yyyy"
+                        maxDate=""
+                        minDate=""
+                        :colSpan="$twoCol"
+                    />
+                    <x-reusable-date-picker
+                        wireModel="postingForm.timeScaleEndDate"
+                        :label="__('End Date of Time Scale')"
+                        errorKey="postingForm.timeScaleEndDate"
+                        placeholder="dd-mm-yyyy"
+                        maxDate=""
+                        minDate=""
+                        minDateWireModel="postingForm.timeScaleDate"
+                        :colSpan="$twoCol"
+                    />
                 </div>
                 <p class="text-[11px] text-slate-500 mt-2 mb-0">
                     {{ __('Incumbent pay scale is elevated, but pay scale of the post remains unchanged.') }}
