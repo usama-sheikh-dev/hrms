@@ -1,6 +1,7 @@
 @php
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
+    use App\Support\HrmsSelectOptions;
 
     $postingScope = $postingScope ?? ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
     $pf = $this->postingForm ?? [];
@@ -11,6 +12,29 @@
     $wingId = (string) ($pf['orgWingId'] ?? '');
     $sectionId = (string) ($pf['orgSectionId'] ?? '');
     $ss1Id = (string) ($pf['orgSubSection1Id'] ?? '');
+
+    // Empty dropdowns show "Select {Label}" — never treat the first option as the closed-button label.
+    $labelProject = __('Project Name');
+    $labelDesignation = __('Designation in NAVTTC');
+    $labelPlaceOfPosting = __('Place of Posting');
+    $labelRegionalOffice = __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]);
+    $labelSubOffice = __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE]);
+    $labelWing = __('Wing');
+    $labelDirector = __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]);
+    $labelDeputyDirector = __('Deputy Director');
+    $labelAssistantDirector = __('Assistant Director');
+
+    $placeholderProject = HrmsSelectOptions::placeholderFor($labelProject);
+    $placeholderDesignation = filled($pf['employeeTypeId'] ?? null)
+        ? HrmsSelectOptions::placeholderFor($labelDesignation)
+        : __('Employment type missing on employee');
+    $placeholderPlaceOfPosting = HrmsSelectOptions::placeholderFor($labelPlaceOfPosting);
+    $placeholderRegionalOffice = HrmsSelectOptions::placeholderFor($labelRegionalOffice);
+    $placeholderSubOffice = HrmsSelectOptions::placeholderFor($labelSubOffice);
+    $placeholderWing = HrmsSelectOptions::placeholderFor($labelWing);
+    $placeholderDirector = HrmsSelectOptions::placeholderFor($labelDirector);
+    $placeholderDeputyDirector = HrmsSelectOptions::placeholderFor($labelDeputyDirector);
+    $placeholderAssistantDirector = HrmsSelectOptions::placeholderFor($labelAssistantDirector);
 @endphp
 <div class="mb-4">
     <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('Posting') }}</h4>
@@ -26,24 +50,24 @@
         @if($postingUsesProject)
             <x-hrms.form-select-field
                 wireModel="postingForm.projectId"
-                :label="__('Project Name')"
+                :label="$labelProject"
                 errorKey="postingForm.projectId"
                 :colSpan="$twoCol"
-                :placeholder="__('Select project')"
+                :placeholder="$placeholderProject"
                 :options="$postingProjectOptions"
                 :reactive="true"
-                :initialValue="$pf['projectId'] ?? null"
+                :initialValue="filled($pf['projectId'] ?? null) ? (string) $pf['projectId'] : null"
             />
         @endif
 
         <div wire:key="posting-role-{{ md5(($pf['employeeTypeId'] ?? '').'|'.($pf['projectId'] ?? '')) }}" class="{{ $twoCol }}">
             <x-hrms.form-select-field
                 wireModel="postingForm.designationId"
-                :label="__('Designation in NAVTTC')"
+                :label="$labelDesignation"
                 :required="true"
                 errorKey="postingForm.designationId"
                 colSpan="col-span-12"
-                :placeholder="filled($this->postingForm['employeeTypeId'] ?? null) ? __('Select role') : __('Employment type missing on employee')"
+                :placeholder="$placeholderDesignation"
                 :options="$postingDesignations"
                 :reactive="true"
                 :initialValue="$designationId !== '' ? $designationId : null"
@@ -95,11 +119,11 @@
 
         <x-hrms.form-select-field
             wireModel="postingForm.officeScope"
-            :label="__('Place of Posting')"
+            :label="$labelPlaceOfPosting"
             :required="false"
             errorKey="postingForm.officeScope"
             :colSpan="$twoCol"
-            :placeholder="__('Select office type')"
+            :placeholder="$placeholderPlaceOfPosting"
             :options="$officeScopeOptions"
             :reactive="true"
             :initialValue="$officeScope !== '' ? $officeScope : null"
@@ -109,9 +133,10 @@
             <div wire:key="posting-ro-{{ $officeScope }}" class="{{ $twoCol }}">
                 <x-hrms.form-select-field
                     wireModel="postingForm.orgRegionalOfficeId"
-                    :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE])"
+                    :label="$labelRegionalOffice"
                     errorKey="postingForm.orgRegionalOfficeId"
                     colSpan="col-span-12"
+                    :placeholder="$placeholderRegionalOffice"
                     :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
                     :reactive="true"
                     :initialValue="$roId !== '' ? $roId : null"
@@ -123,9 +148,10 @@
             <div wire:key="posting-so-{{ $officeScope }}-{{ $roId }}" class="{{ $twoCol }}">
                 <x-hrms.form-select-field
                     wireModel="postingForm.orgSubOfficeId"
-                    :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE])"
+                    :label="$labelSubOffice"
                     errorKey="postingForm.orgSubOfficeId"
                     colSpan="col-span-12"
+                    :placeholder="$placeholderSubOffice"
                     :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_OFFICE)"
                     :reactive="true"
                     :initialValue="$soId !== '' ? $soId : null"
@@ -146,11 +172,11 @@
                 <div wire:ignore>
                     <x-hrms.form-select-field
                         wireModel="postingForm.orgWingId"
-                        :label="__('Wing')"
+                        :label="$labelWing"
                         :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_WING)"
                         errorKey="postingForm.orgWingId"
                         colSpan="col-span-12"
-                        :placeholder="__('Select wing')"
+                        :placeholder="$placeholderWing"
                         :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_WING)"
                         :reactive="true"
                         :initialValue="$wingId !== '' ? $wingId : null"
@@ -170,11 +196,11 @@
                 <div wire:ignore>
                     <x-hrms.form-select-field
                         wireModel="postingForm.orgSectionId"
-                        :label="__(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION])"
+                        :label="$labelDirector"
                         :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SECTION)"
                         errorKey="postingForm.orgSectionId"
                         colSpan="col-span-12"
-                        :placeholder="__('Select director')"
+                        :placeholder="$placeholderDirector"
                         :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION)"
                         :reactive="true"
                         :initialValue="$sectionId !== '' ? $sectionId : null"
@@ -194,11 +220,11 @@
                 <div wire:ignore>
                     <x-hrms.form-select-field
                         wireModel="postingForm.orgSubSection1Id"
-                        :label="__('Deputy Director')"
+                        :label="$labelDeputyDirector"
                         :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)"
                         errorKey="postingForm.orgSubSection1Id"
                         colSpan="col-span-12"
-                        :placeholder="__('Select deputy director')"
+                        :placeholder="$placeholderDeputyDirector"
                         :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
                         :reactive="true"
                         :initialValue="$ss1Id !== '' ? $ss1Id : null"
@@ -218,11 +244,11 @@
                 <div wire:ignore>
                     <x-hrms.form-select-field
                         wireModel="postingForm.orgSubSection2Id"
-                        :label="__('Assistant Director')"
+                        :label="$labelAssistantDirector"
                         :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)"
                         errorKey="postingForm.orgSubSection2Id"
                         colSpan="col-span-12"
-                        :placeholder="__('Select assistant director')"
+                        :placeholder="$placeholderAssistantDirector"
                         :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2)"
                         :reactive="true"
                         :initialValue="filled($pf['orgSubSection2Id'] ?? null) ? (string) $pf['orgSubSection2Id'] : null"

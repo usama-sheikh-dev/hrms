@@ -21,7 +21,7 @@
     :required="true"
     errorKey="data.officeScope"
     :colSpan="$twoCol"
-    :placeholder="__('Select office type')"
+    :placeholder="__('Select Place of Posting')"
     :options="$officeScopeOptions"
     :reactive="true"
     :initialValue="$createScope !== '' ? $createScope : null"
