@@ -35,8 +35,20 @@
     $placeholderDirector = HrmsSelectOptions::placeholderFor($labelDirector);
     $placeholderDeputyDirector = HrmsSelectOptions::placeholderFor($labelDeputyDirector);
     $placeholderAssistantDirector = HrmsSelectOptions::placeholderFor($labelAssistantDirector);
+
+    $isAdminPool = HrmsOfficeScope::isAdminPool($postingScope);
+    $showRegional = ! $isAdminPool && (
+        $postingScope === HrmsOfficeScope::REGIONAL_OFFICE || $postingScope === HrmsOfficeScope::SUB_OFFICE
+    );
+    $showSubOffice = ! $isAdminPool && $postingScope === HrmsOfficeScope::SUB_OFFICE;
+    // Always keep HQ level slots in the DOM (hidden when N/A) so skipRender + JS can
+    // show/hide them without remorphing the whole Edit Employee page.
+    $showWing = ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING);
+    $showSection = ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION);
+    $showSs1 = ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1);
+    $showSs2 = ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2);
 @endphp
-<div class="mb-4">
+<div class="mb-4" data-hrms-posting-cascade-root>
     <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
         <x-reusable-text-field
             wireModel="postingForm.employeeTypeName"
@@ -146,58 +158,64 @@
             <x-hrms.field-loading-overlay wireTarget="postingForm.officeScope" />
         </div>
 
-        @if($postingScope === HrmsOfficeScope::REGIONAL_OFFICE || $postingScope === HrmsOfficeScope::SUB_OFFICE)
+        <div data-hrms-posting-org-fields class="contents">
             <div
-                wire:key="posting-ro-{{ $officeScope }}"
+                data-hrms-posting-level="regional"
+                wire:key="posting-ro-slot"
                 class="{{ $twoCol }}"
+                @unless($showRegional) style="display: none;" @endunless
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
                     wire:target="postingForm.officeScope"
                 >
-                    <x-hrms.form-select-field
-                        wireModel="postingForm.orgRegionalOfficeId"
-                        :label="$labelRegionalOffice"
-                        errorKey="postingForm.orgRegionalOfficeId"
-                        colSpan="col-span-12"
-                        :placeholder="$placeholderRegionalOffice"
-                        :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
-                        :reactive="true"
-                        :initialValue="$roId !== '' ? $roId : null"
-                    />
+                    <div wire:ignore>
+                        <x-hrms.form-select-field
+                            wireModel="postingForm.orgRegionalOfficeId"
+                            :label="$labelRegionalOffice"
+                            errorKey="postingForm.orgRegionalOfficeId"
+                            colSpan="col-span-12"
+                            :placeholder="$placeholderRegionalOffice"
+                            :options="$showRegional ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_REGIONAL_OFFICE) : []"
+                            :reactive="true"
+                            :initialValue="$roId !== '' ? $roId : null"
+                        />
+                    </div>
                 </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgRegionalOfficeId" />
             </div>
-        @endif
 
-        @if($postingScope === HrmsOfficeScope::SUB_OFFICE)
             <div
-                wire:key="posting-so-{{ $officeScope }}-{{ $roId }}"
+                data-hrms-posting-level="sub_office"
+                wire:key="posting-so-slot"
                 class="{{ $twoCol }}"
+                @unless($showSubOffice) style="display: none;" @endunless
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
                     wire:target="postingForm.officeScope,postingForm.orgRegionalOfficeId"
                 >
-                    <x-hrms.form-select-field
-                        wireModel="postingForm.orgSubOfficeId"
-                        :label="$labelSubOffice"
-                        errorKey="postingForm.orgSubOfficeId"
-                        colSpan="col-span-12"
-                        :placeholder="$placeholderSubOffice"
-                        :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_OFFICE)"
-                        :reactive="true"
-                        :initialValue="$soId !== '' ? $soId : null"
-                    />
+                    <div wire:ignore>
+                        <x-hrms.form-select-field
+                            wireModel="postingForm.orgSubOfficeId"
+                            :label="$labelSubOffice"
+                            errorKey="postingForm.orgSubOfficeId"
+                            colSpan="col-span-12"
+                            :placeholder="$placeholderSubOffice"
+                            :options="$showSubOffice ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_OFFICE) : []"
+                            :reactive="true"
+                            :initialValue="$soId !== '' ? $soId : null"
+                        />
+                    </div>
                 </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgSubOfficeId" />
             </div>
-        @endif
 
-        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
             <div
-                wire:key="posting-wing-{{ $officeScope }}-{{ $roId }}-{{ $soId }}-{{ $designationId }}-{{ $this->postingOrgOptionsKey(HrmsOrganogram::LEVEL_WING) }}"
+                data-hrms-posting-level="wing"
+                wire:key="posting-wing-slot"
                 class="{{ $twoCol }}"
+                @unless($showWing) style="display: none;" @endunless
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
@@ -207,11 +225,11 @@
                         <x-hrms.form-select-field
                             wireModel="postingForm.orgWingId"
                             :label="$labelWing"
-                            :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_WING)"
+                            :required="$showWing"
                             errorKey="postingForm.orgWingId"
                             colSpan="col-span-12"
                             :placeholder="$placeholderWing"
-                            :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_WING)"
+                            :options="$showWing ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_WING) : []"
                             :reactive="true"
                             :initialValue="$wingId !== '' ? $wingId : null"
                         />
@@ -219,12 +237,12 @@
                 </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgWingId" />
             </div>
-        @endif
 
-        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
             <div
-                wire:key="posting-section-{{ $wingId }}-{{ $designationId }}-{{ $this->postingOrgOptionsKey(HrmsOrganogram::LEVEL_SECTION) }}"
+                data-hrms-posting-level="section"
+                wire:key="posting-section-slot"
                 class="{{ $twoCol }}"
+                @unless($showSection) style="display: none;" @endunless
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
@@ -234,11 +252,11 @@
                         <x-hrms.form-select-field
                             wireModel="postingForm.orgSectionId"
                             :label="$labelDirector"
-                            :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SECTION)"
+                            :required="$showSection"
                             errorKey="postingForm.orgSectionId"
                             colSpan="col-span-12"
                             :placeholder="$placeholderDirector"
-                            :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION)"
+                            :options="$showSection ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION) : []"
                             :reactive="true"
                             :initialValue="$sectionId !== '' ? $sectionId : null"
                         />
@@ -246,12 +264,12 @@
                 </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgSectionId" />
             </div>
-        @endif
 
-        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
             <div
-                wire:key="posting-ss1-{{ $sectionId }}-{{ $designationId }}-{{ $this->postingOrgOptionsKey(HrmsOrganogram::LEVEL_SUB_SECTION_1) }}"
+                data-hrms-posting-level="sub_section_1"
+                wire:key="posting-ss1-slot"
                 class="{{ $twoCol }}"
+                @unless($showSs1) style="display: none;" @endunless
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
@@ -261,11 +279,11 @@
                         <x-hrms.form-select-field
                             wireModel="postingForm.orgSubSection1Id"
                             :label="$labelDeputyDirector"
-                            :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_1)"
+                            :required="$showSs1"
                             errorKey="postingForm.orgSubSection1Id"
                             colSpan="col-span-12"
                             :placeholder="$placeholderDeputyDirector"
-                            :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
+                            :options="$showSs1 ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1) : []"
                             :reactive="true"
                             :initialValue="$ss1Id !== '' ? $ss1Id : null"
                         />
@@ -273,12 +291,12 @@
                 </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgSubSection1Id" />
             </div>
-        @endif
 
-        @if($this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
             <div
-                wire:key="posting-ss2-{{ $ss1Id }}-{{ $designationId }}-{{ $this->postingOrgOptionsKey(HrmsOrganogram::LEVEL_SUB_SECTION_2) }}"
+                data-hrms-posting-level="sub_section_2"
+                wire:key="posting-ss2-slot"
                 class="{{ $twoCol }}"
+                @unless($showSs2) style="display: none;" @endunless
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
@@ -288,11 +306,11 @@
                         <x-hrms.form-select-field
                             wireModel="postingForm.orgSubSection2Id"
                             :label="$labelAssistantDirector"
-                            :required="$this->postingOrgLevelRequired(\App\Support\HrmsOrganogram::LEVEL_SUB_SECTION_2)"
+                            :required="$showSs2"
                             errorKey="postingForm.orgSubSection2Id"
                             colSpan="col-span-12"
                             :placeholder="$placeholderAssistantDirector"
-                            :options="$this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2)"
+                            :options="$showSs2 ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2) : []"
                             :reactive="true"
                             :initialValue="filled($pf['orgSubSection2Id'] ?? null) ? (string) $pf['orgSubSection2Id'] : null"
                         />
@@ -300,7 +318,7 @@
                 </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgSubSection2Id" />
             </div>
-        @endif
+        </div>
 
         @if($this->postingUsesPeriodFields())
             <x-reusable-date-picker
@@ -338,7 +356,11 @@
             />
         @endif
 
-        @if($this->postingIsAdminPool())
+        <div
+            data-hrms-posting-admin-pool
+            class="col-span-12"
+            @unless($isAdminPool) style="display: none;" @endunless
+        >
             <x-hrms.form-textarea-field
                 wireModel="postingForm.remarks"
                 :label="__('Description')"
@@ -348,6 +370,6 @@
                 :rows="4"
                 :colSpan="'col-span-12'"
             />
-        @endif
+        </div>
     </div>
 </div>

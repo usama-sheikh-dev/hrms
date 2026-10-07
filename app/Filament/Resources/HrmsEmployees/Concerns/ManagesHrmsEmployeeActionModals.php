@@ -53,6 +53,7 @@ use App\Support\HrmsEmployeeTransferPlacement;
 use App\Support\HrmsEmployeeRecordStorage;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsSeatCapacityService;
+use App\Support\HrmsSelectOptions;
 use App\Support\NavttcHqHierarchy;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -411,6 +412,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->postingForm['designationId'] = '';
         $this->resetPostingTimeScaleFields();
         $this->syncPostingOrgCascadeToSelectedRole();
+        $this->pushPostingCascadeDomUpdate();
     }
 
     public function updatedPostingFormDesignationId(): void
@@ -421,6 +423,7 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->syncPostingOrgCascadeToSelectedRole();
         $this->refreshPostingEmploymentTypeLabel();
+        $this->pushPostingCascadeDomUpdate();
     }
 
     public function updatedPostingFormTimeScaleEnabled(): void
@@ -437,6 +440,7 @@ trait ManagesHrmsEmployeeActionModals
         $this->postingForm['orgSubOfficeId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->recalculatePostingDuration();
+        $this->pushPostingCascadeDomUpdate();
     }
 
     public function postingUsesPeriodFields(): bool
@@ -453,26 +457,31 @@ trait ManagesHrmsEmployeeActionModals
     {
         $this->postingForm['orgSubOfficeId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        $this->pushPostingCascadeDomUpdate();
     }
 
     public function updatedPostingFormOrgSubOfficeId(): void
     {
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        $this->pushPostingCascadeDomUpdate();
     }
 
     public function updatedPostingFormOrgWingId(): void
     {
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_SECTION);
+        $this->pushPostingCascadeDomUpdate();
     }
 
     public function updatedPostingFormOrgSectionId(): void
     {
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_SUB_SECTION_1);
+        $this->pushPostingCascadeDomUpdate();
     }
 
     public function updatedPostingFormOrgSubSection1Id(): void
     {
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_SUB_SECTION_2);
+        $this->pushPostingCascadeDomUpdate();
     }
 
     public function updatedPostingFormOrgSubSection2Id(): void
@@ -483,11 +492,124 @@ trait ManagesHrmsEmployeeActionModals
     public function updatedPostingFormDateFrom(): void
     {
         $this->recalculatePostingDuration();
+        $this->pushPostingCascadeDomUpdate(includeOptions: false);
     }
 
     public function updatedPostingFormDateTo(): void
     {
         $this->recalculatePostingDuration();
+        $this->pushPostingCascadeDomUpdate(includeOptions: false);
+    }
+
+    /**
+     * Edit Employee remorph of the whole page is the cascade bottleneck (~seconds).
+     * Option queries are ~50ms — skip HTML render and push a small DOM payload instead.
+     */
+    protected function pushPostingCascadeDomUpdate(bool $includeOptions = true): void
+    {
+        if (! ($this->employeeModulesInline ?? false)) {
+            return;
+        }
+
+        if (! method_exists($this, 'skipRender')) {
+            return;
+        }
+
+        $this->postingOrgOptionsRequestCache = [];
+        $payload = $this->buildPostingCascadeDomPayload($includeOptions);
+        $this->skipRender();
+        $this->js(
+            'window.hrmsApplyPostingCascade && window.hrmsApplyPostingCascade('
+            .json_encode($payload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)
+            .')'
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function buildPostingCascadeDomPayload(bool $includeOptions = true): array
+    {
+        $scope = (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+        $isAdminPool = HrmsOfficeScope::isAdminPool($scope);
+
+        $payload = [
+            'employeeTypeName' => (string) ($this->postingForm['employeeTypeName'] ?? ''),
+            'duration' => (string) ($this->postingForm['duration'] ?? ''),
+            'adminPool' => $isAdminPool,
+            'timeScaleAllowed' => $this->postingSelectedDesignationAllowsTimeScale(),
+        ];
+
+        if (! $includeOptions) {
+            return $payload;
+        }
+
+        $showRegional = ! $isAdminPool && (
+            $scope === HrmsOfficeScope::REGIONAL_OFFICE || $scope === HrmsOfficeScope::SUB_OFFICE
+        );
+        $showSubOffice = ! $isAdminPool && $scope === HrmsOfficeScope::SUB_OFFICE;
+
+        $levelMeta = function (string $wireModel, bool $visible, array $options, mixed $value): array {
+            return [
+                'wireModel' => $wireModel,
+                'visible' => $visible,
+                'options' => HrmsSelectOptions::list($options),
+                'value' => filled($value) ? (string) $value : '',
+            ];
+        };
+
+        $payload['designationId'] = filled($this->postingForm['designationId'] ?? null)
+            ? (string) $this->postingForm['designationId']
+            : '';
+        $payload['designations'] = HrmsSelectOptions::list($this->postingDesignationOptions());
+        $payload['levels'] = [
+            'regional' => $levelMeta(
+                'postingForm.orgRegionalOfficeId',
+                $showRegional,
+                $showRegional ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_REGIONAL_OFFICE) : [],
+                $this->postingForm['orgRegionalOfficeId'] ?? '',
+            ),
+            'sub_office' => $levelMeta(
+                'postingForm.orgSubOfficeId',
+                $showSubOffice,
+                $showSubOffice ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_OFFICE) : [],
+                $this->postingForm['orgSubOfficeId'] ?? '',
+            ),
+            'wing' => $levelMeta(
+                'postingForm.orgWingId',
+                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING),
+                (! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING))
+                    ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_WING)
+                    : [],
+                $this->postingForm['orgWingId'] ?? '',
+            ),
+            'section' => $levelMeta(
+                'postingForm.orgSectionId',
+                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION),
+                (! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION))
+                    ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION)
+                    : [],
+                $this->postingForm['orgSectionId'] ?? '',
+            ),
+            'sub_section_1' => $levelMeta(
+                'postingForm.orgSubSection1Id',
+                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1),
+                (! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1))
+                    ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1)
+                    : [],
+                $this->postingForm['orgSubSection1Id'] ?? '',
+            ),
+            'sub_section_2' => $levelMeta(
+                'postingForm.orgSubSection2Id',
+                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2),
+                (! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2))
+                    ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2)
+                    : [],
+                $this->postingForm['orgSubSection2Id'] ?? '',
+            ),
+        ];
+
+        return $payload;
     }
 
     public function savePostingAction(): void
