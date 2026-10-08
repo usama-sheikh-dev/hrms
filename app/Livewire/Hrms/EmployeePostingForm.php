@@ -48,10 +48,14 @@ class EmployeePostingForm extends Component
     /** @var array{id: int|null, model: ?HrmsDesignation}|null */
     protected ?array $postingDesignationMemo = null;
 
+    /** @var array<int|string, string>|null */
+    protected ?array $postingDesignationOptionsMemo = null;
+
     public function updatedPostingFormProjectId(): void
     {
         $this->postingForm['designationId'] = '';
         $this->forgetPostingDesignationMemo();
+        $this->postingDesignationOptionsMemo = null;
         $this->resetPostingTimeScaleFields();
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
@@ -77,10 +81,11 @@ class EmployeePostingForm extends Component
         $this->postingForm['reportingSeatId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->refreshPostingEmploymentTypeLabel();
+        // Office cleared → no org option lists to load; only visibility + labels.
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
             includeDesignations: false,
-            optionLevels: $this->postingReadyOptionLevels(),
+            optionLevels: [],
         );
     }
 
@@ -682,6 +687,10 @@ class EmployeePostingForm extends Component
      */
     public function postingDesignationOptions(): array
     {
+        if ($this->postingDesignationOptionsMemo !== null) {
+            return $this->postingDesignationOptionsMemo;
+        }
+
         $typeId = $this->postingForm['employeeTypeId'] ?? null;
         $usesProject = $this->postingUsesProjectPositions();
         $projectId = $usesProject ? ($this->postingForm['projectId'] ?? null) : null;
@@ -700,7 +709,7 @@ class EmployeePostingForm extends Component
             }
         }
 
-        return $options;
+        return $this->postingDesignationOptionsMemo = $options;
     }
 
     public function postingDurationUsesMonths(): bool

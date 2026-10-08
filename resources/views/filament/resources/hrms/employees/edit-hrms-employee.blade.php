@@ -39,6 +39,8 @@
 
             @php
                 $focusedEmployeeModule = $this->focusedEmployeeModule ?? null;
+                $personalReady = (bool) ($this->readyModules['personal-information'] ?? false);
+                $employmentReady = (bool) ($this->readyModules['employment-detail'] ?? false);
             @endphp
 
             <div class="hrms-employee-view-sections">
@@ -57,14 +59,14 @@
                     mode="form"
                     :show-progress="false"
                     lazy-method="focusEmployeeModule"
-                    :ready="$focusedEmployeeModule === 'personal-information'"
+                    :ready="$personalReady"
                     :close-others="true"
                 >
                     <div
                         class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap"
-                        wire:key="hrms-module-body-personal-information-{{ $focusedEmployeeModule === 'personal-information' ? 'focus' : 'idle' }}"
+                        wire:key="hrms-module-body-personal-information-{{ $personalReady ? 'ready' : 'pending' }}"
                     >
-                        @if($focusedEmployeeModule === 'personal-information')
+                        @if($personalReady)
                             @php
                                 $personalRequiredFields = $this->getRequiredPersonalFormFieldsForMissing();
                             @endphp
@@ -90,14 +92,14 @@
                     mode="form"
                     :show-progress="false"
                     lazy-method="focusEmployeeModule"
-                    :ready="$focusedEmployeeModule === 'employment-detail'"
+                    :ready="$employmentReady"
                     :close-others="true"
                 >
                     <div
                         class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap"
-                        wire:key="hrms-module-body-employment-detail-{{ $focusedEmployeeModule === 'employment-detail' ? 'focus' : 'idle' }}"
+                        wire:key="hrms-module-body-employment-detail-{{ $employmentReady ? 'ready' : 'pending' }}"
                     >
-                        @if($focusedEmployeeModule === 'employment-detail')
+                        @if($employmentReady)
                             @php
                                 $employmentRequiredFields = $this->getRequiredEmploymentFormFieldsForMissing();
                                 $employmentTypeKey = (string) ($this->data['employeeTypeId'] ?? 'none');
@@ -132,6 +134,45 @@
     @if(method_exists($this, 'openEmployeeModuleAction') && filled($this->activeEmployeeActionModal ?? null))
         @include('filament.resources.hrms.employees.partials.employee-action-modals')
     @endif
+
+    {{-- After window load + idle: preload Posting form HTML off-click (avoids first-click remorph). --}}
+    <div
+        class="hidden"
+        aria-hidden="true"
+        x-data="{
+            warm() {
+                try {
+                    if (typeof $wire !== 'undefined' && typeof $wire.warmEditPage === 'function') {
+                        $wire.warmEditPage();
+                        return;
+                    }
+                } catch (e) {}
+                try {
+                    const root = $el.closest('[wire\\\\:id]') || document.querySelector('.fi-hrms-shell[wire\\\\:id], .fi-hrms-shell [wire\\\\:id]');
+                    const id = root && root.getAttribute('wire:id');
+                    const comp = id && window.Livewire ? window.Livewire.find(id) : null;
+                    if (comp && typeof comp.warmEditPage === 'function') {
+                        comp.warmEditPage();
+                    }
+                } catch (e) {}
+            },
+            schedule() {
+                if (typeof window.requestIdleCallback === 'function') {
+                    window.requestIdleCallback(() => this.warm(), { timeout: 1200 });
+                } else {
+                    setTimeout(() => this.warm(), 400);
+                }
+            },
+            init() {
+                if (document.readyState === 'complete') {
+                    this.schedule();
+                } else {
+                    window.addEventListener('load', () => this.schedule(), { once: true });
+                }
+            }
+        }"
+        x-init="init()"
+    ></div>
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
     @php
@@ -257,8 +298,14 @@
         }
 
         if (moduleKey === 'service_records') {
-            const rows = (wire && wire.serviceRecordRows) || [];
-            rows.forEach((row, index) => {
+            // Livewire sends PHP associative rows as an object, not a JS array.
+            const rowsRaw = (wire && wire.serviceRecordRows) || {};
+            const rowEntries = Array.isArray(rowsRaw)
+                ? rowsRaw.map((row, index) => [String(index), row])
+                : Object.entries(rowsRaw || {});
+            let rowNumber = 0;
+            rowEntries.forEach(([key, row]) => {
+                rowNumber += 1;
                 if (! row || typeof row !== 'object') {
                     return;
                 }
@@ -271,8 +318,8 @@
                 }
                 if (sanctioned === '') {
                     extras.push({
-                        key: 'serviceRecordRows.' + index + '.sanctionedDesignation',
-                        label: 'Service record designation (row ' + (index + 1) + ')',
+                        key: 'serviceRecordRows.' + key + '.sanctionedDesignation',
+                        label: 'Service record designation (row ' + rowNumber + ')',
                         value: '',
                     });
                 }

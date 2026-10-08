@@ -149,6 +149,18 @@
                     return;
                 }
 
+                // Body already hydrated (Alpine ready survives wire:ignore.self) — open instantly.
+                // Optional background sync must not block the UI with Loading….
+                if (this.ready) {
+                    this.finishOpen();
+                    const warmWire = this.wireComponent();
+                    const warmMethod = this.lazyMethod;
+                    if (warmWire && warmMethod && typeof warmWire[warmMethod] === 'function') {
+                        Promise.resolve(warmWire[warmMethod](this.panelKey)).catch(() => {});
+                    }
+                    return;
+                }
+
                 this.loading = true;
                 const wire = this.wireComponent();
                 const method = this.lazyMethod;

@@ -117,20 +117,34 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Track which accordion is active so only that module form is rendered.
+     * Track which accordion is active. Core panels stay mounted after first open.
      */
     public function focusEmployeeModule(string $moduleKey): void
     {
-        if ($this->focusedEmployeeModule === $moduleKey) {
+        $this->focusedEmployeeModule = $moduleKey;
+
+        if (($this->readyModules[$moduleKey] ?? false) === true) {
             if (method_exists($this, 'skipRender')) {
                 $this->skipRender();
             }
+            $this->js('window.initHrmsFlatpickrDates?.(document)');
 
             return;
         }
 
-        $this->focusedEmployeeModule = $moduleKey;
+        // First open: remorph once to inject the form, then keep it mounted.
+        $this->readyModules[$moduleKey] = true;
         $this->js('window.initHrmsFlatpickrDates?.(document)');
+    }
+
+    /**
+     * Lightweight Livewire ping after load (no module hydrate — that desynced DOM under wire:ignore.self).
+     */
+    public function warmEditPage(): void
+    {
+        if (method_exists($this, 'skipRender')) {
+            $this->skipRender();
+        }
     }
 
     /**
@@ -140,7 +154,11 @@ class EditHrmsEmployee extends EditRecord
     {
         $this->focusedEmployeeModule = $moduleKey;
 
+        // Form HTML stays mounted once ready — do not remorph the whole Edit page on revisit.
         if (($this->readyModules[$moduleKey] ?? false) === true) {
+            if (method_exists($this, 'skipRender')) {
+                $this->skipRender();
+            }
             $this->js('window.initHrmsFlatpickrDates?.(document)');
 
             return;

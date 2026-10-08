@@ -429,10 +429,32 @@ trait ManagesHrmsEmployeeActionModals
         $this->dispatch('hrms-flatpickr-refresh');
     }
 
+    /**
+     * Nested EmployeePostingForm syncs postingForm via Modelable.
+     * Skip Edit-page HTML remorph — cascade UI is handled by the child + JS.
+     */
+    protected function skipInlinePostingParentRemorph(): bool
+    {
+        if (! ($this->employeeModulesInline ?? false)) {
+            return false;
+        }
+
+        if (method_exists($this, 'skipRender')) {
+            $this->skipRender();
+        }
+
+        return true;
+    }
+
+    public function updatedPostingForm(mixed $value = null, ?string $key = null): void
+    {
+        $this->skipInlinePostingParentRemorph();
+    }
+
     public function updatedPostingFormProjectId(): void
     {
         // Edit page: nested EmployeePostingForm owns cascade (Organization-sized round-trip).
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -449,7 +471,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormDesignationId(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -475,7 +497,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormTimeScaleEnabled(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -492,7 +514,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormOfficeScope(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -521,7 +543,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormOrgRegionalOfficeId(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -538,7 +560,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormOrgSubOfficeId(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -560,7 +582,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormReportingOrgTypeId(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -575,7 +597,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormReportingSeatId(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -609,7 +631,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormOrgWingId(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -623,7 +645,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormOrgSectionId(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -637,7 +659,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormOrgSubSection1Id(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -651,7 +673,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormOrgSubSection2Id(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -662,7 +684,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormDateFrom(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
@@ -672,7 +694,7 @@ trait ManagesHrmsEmployeeActionModals
 
     public function updatedPostingFormDateTo(): void
     {
-        if ($this->employeeModulesInline ?? false) {
+        if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 

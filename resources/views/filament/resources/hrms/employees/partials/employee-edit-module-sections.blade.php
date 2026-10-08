@@ -86,7 +86,6 @@
         @php
             $moduleKey = $module['key'];
             $isReady = (bool) ($this->readyModules[$moduleKey] ?? false);
-            $isFocused = ($this->focusedEmployeeModule ?? null) === $moduleKey;
         @endphp
         <x-hrms.ad-accordion-step
             :step-key="$moduleKey"
@@ -95,14 +94,15 @@
             mode="form"
             :show-progress="false"
             lazy-method="ensureModuleFormReady"
-            :ready="$isReady && $isFocused"
+            :ready="$isReady"
             :close-others="true"
         >
+            {{-- Keep body once ready (no focus in wire:key) so revisit does not destroy/recreate the form. --}}
             <div
                 class="hrms-ref-form-user-mgmt-layout space-y-3"
-                wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}-{{ $isFocused ? 'focus' : 'idle' }}"
+                wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}"
             >
-                @if($isReady && $isFocused)
+                @if($isReady)
                     @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [
                         'moduleKey' => $moduleKey,
                     ])

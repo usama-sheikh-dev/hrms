@@ -77,12 +77,17 @@
 >
 @switch($moduleKey)
     @case('posting')
-        {{-- Isolated child component: designation/org selects remorph a small surface like Organization. --}}
-        <livewire:hrms.employee-posting-form
-            wire:model="postingForm"
-            :action-employee-id="$this->actionEmployeeId"
-            :key="'hrms-posting-form-'.$this->actionEmployeeId"
-        />
+        {{--
+          Isolated child: cascade uses skipRender + JS (never remorphs Edit Employee).
+          Stable key keeps this island alive when other accordion modules remorph the parent.
+        --}}
+        <div id="hrms-module-posting-form" wire:key="hrms-posting-island-{{ (int) ($this->actionEmployeeId ?: $this->record?->getKey()) }}">
+            <livewire:hrms.employee-posting-form
+                wire:model="postingForm"
+                :action-employee-id="(int) ($this->actionEmployeeId ?: $this->record?->getKey())"
+                :key="'hrms-posting-form-'.(int) ($this->actionEmployeeId ?: $this->record?->getKey())"
+            />
+        </div>
         @break
 
     @case('service_records')

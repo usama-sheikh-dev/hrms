@@ -97,6 +97,7 @@
         <div
             wire:key="posting-role-{{ md5(($pf['employeeTypeId'] ?? '').'|'.($pf['projectId'] ?? '')) }}"
             class="{{ $twoCol }}"
+            data-hrms-posting-level="designation"
         >
             <div
                 @if($postingUsesProject)
@@ -104,17 +105,20 @@
                     wire:target="postingForm.projectId"
                 @endif
             >
-                <x-hrms.form-select-field
-                    wireModel="postingForm.designationId"
-                    :label="$labelDesignation"
-                    :required="true"
-                    errorKey="postingForm.designationId"
-                    colSpan="col-span-12"
-                    :placeholder="$placeholderDesignation"
-                    :options="$postingDesignations"
-                    :reactive="true"
-                    :initialValue="$designationId !== '' ? $designationId : null"
-                />
+                {{-- wire:ignore: options refresh via hrmsApplyPostingCascade (same as Wing/Org Type). --}}
+                <div wire:ignore>
+                    <x-hrms.form-select-field
+                        wireModel="postingForm.designationId"
+                        :label="$labelDesignation"
+                        :required="true"
+                        errorKey="postingForm.designationId"
+                        colSpan="col-span-12"
+                        :placeholder="$placeholderDesignation"
+                        :options="$postingDesignations"
+                        :reactive="true"
+                        :initialValue="$designationId !== '' ? $designationId : null"
+                    />
+                </div>
             </div>
             {{-- Immediate under-field Loading… (mousedown + delay.none) — same as other posting/org cascade fields. --}}
             <x-hrms.field-loading-overlay wireTarget="postingForm.designationId" />
