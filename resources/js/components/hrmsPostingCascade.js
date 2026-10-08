@@ -136,6 +136,32 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
         setDropdownValue('postingForm.designationId', payload.designationId);
     }
 
+    const syncReportingEmptyMessages = (level, slot, meta) => {
+        if (! slot) {
+            return;
+        }
+        const visible = !! meta.visible;
+        const optionsEmpty = Array.isArray(meta.options) && meta.options.length === 0;
+
+        if (level === 'reporting_org_type') {
+            const emptyEl = slot.querySelector('[data-hrms-posting-reporting-empty]');
+            const hintEl = slot.querySelector('[data-hrms-posting-reporting-hint]');
+            if (emptyEl) {
+                emptyEl.style.display = visible && optionsEmpty ? '' : 'none';
+            }
+            if (hintEl) {
+                hintEl.style.display = visible && Array.isArray(meta.options) && ! optionsEmpty ? '' : 'none';
+            }
+        }
+
+        if (level === 'reporting_seat') {
+            const emptyEl = slot.querySelector('[data-hrms-posting-reporting-seat-empty]');
+            if (emptyEl) {
+                emptyEl.style.display = visible && optionsEmpty ? '' : 'none';
+            }
+        }
+    };
+
     const levels = payload.levels && typeof payload.levels === 'object' ? payload.levels : {};
     Object.keys(levels).forEach((level) => {
         const meta = levels[level] || {};
@@ -149,8 +175,12 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
         // null/omitted options = visibility + value only (skip vacant-seat rebuild).
         if (Array.isArray(meta.options)) {
             applyDropdown(meta.wireModel, meta.options, meta.value ?? '');
+            syncReportingEmptyMessages(level, slot, meta);
         } else if (Object.prototype.hasOwnProperty.call(meta, 'value')) {
             setDropdownValue(meta.wireModel, meta.value ?? '');
+            if (! meta.visible) {
+                syncReportingEmptyMessages(level, slot, { ...meta, options: [] });
+            }
         }
     });
 

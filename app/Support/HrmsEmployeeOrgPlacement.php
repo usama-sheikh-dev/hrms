@@ -375,7 +375,12 @@ final class HrmsEmployeeOrgPlacement
             $data['orgSubSection2Id'] = null;
             $data['orgRegionalOfficeId'] = null;
             $data['orgSubOfficeId'] = null;
-        } elseif (filled($roleCode) && isset(HrmsEmployeeRoleOrgPlacement::TARGET_LEVEL[$roleCode])) {
+        } elseif (
+            filled($roleCode)
+            && $roleCode !== HrmsNavttcRoleLevels::ROLE_EMPLOYEE
+            && isset(HrmsEmployeeRoleOrgPlacement::TARGET_LEVEL[$roleCode])
+        ) {
+            // ROLE_EMPLOYEE is reporting-under placement: keep the deepest seat FK selected.
             $targetLevel = HrmsEmployeeRoleOrgPlacement::TARGET_LEVEL[$roleCode];
             $clear = false;
             foreach (self::LEVEL_ORDER as $level) {

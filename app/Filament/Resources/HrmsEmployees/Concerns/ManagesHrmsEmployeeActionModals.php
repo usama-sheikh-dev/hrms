@@ -45,6 +45,7 @@ use App\Support\HrmsFyBudgetService;
 use App\Support\HrmsMedicalReimbursementOptions;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsPayScaleGrades;
+use App\Support\HrmsReportingOrgPlacement;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use App\Support\HrmsPostingChargeTypes;
@@ -372,7 +373,7 @@ trait ManagesHrmsEmployeeActionModals
 
         $officeScope = $current?->officeScope
             ?: $this->inferOfficeScopeFromEmployee($employee)
-            ?: HrmsOfficeScope::HEAD_OFFICE;
+            ?: '';
 
         $designationId = $current?->designationId ?: $employee?->designationId;
         $projectId = $employee?->projectId;
@@ -400,7 +401,27 @@ trait ManagesHrmsEmployeeActionModals
             'durationRemaining' => $terms['duration'] ?? '',
             'endDate' => $this->formatPostingDateForForm($terms['dateOfRetirement'] ?? null),
             'remarks' => $current?->remarks ?: '',
+            'reportingOrgTypeId' => '',
+            'reportingSeatId' => '',
         ];
+
+        $roleForReporting = $this->resolvePostingRoleLevelCode(
+            $designationId ? HrmsDesignation::query()->find((int) $designationId) : null
+        );
+        if (
+            HrmsReportingOrgPlacement::usesReportingPlacement($roleForReporting, $designationId)
+            || ($employee?->roleLevelCode === HrmsNavttcRoleLevels::ROLE_EMPLOYEE)
+        ) {
+            $inferred = HrmsReportingOrgPlacement::inferFormFieldsFromPlacement([
+                'orgHeadId' => $this->postingForm['orgHeadId'] ?: null,
+                'orgWingId' => $this->postingForm['orgWingId'] ?: null,
+                'orgSectionId' => $this->postingForm['orgSectionId'] ?: null,
+                'orgSubSection1Id' => $this->postingForm['orgSubSection1Id'] ?: null,
+                'orgSubSection2Id' => $this->postingForm['orgSubSection2Id'] ?: null,
+            ]);
+            $this->postingForm['reportingOrgTypeId'] = $inferred['reportingOrgTypeId'] ?? '';
+            $this->postingForm['reportingSeatId'] = $inferred['reportingSeatId'] ?? '';
+        }
 
         $this->syncPostingOrgCascadeToSelectedRole();
         $this->recalculatePostingDuration();
@@ -438,6 +459,11 @@ trait ManagesHrmsEmployeeActionModals
             $this->resetPostingTimeScaleFields();
         }
 
+        $this->postingForm['officeScope'] = '';
+        $this->postingForm['orgRegionalOfficeId'] = '';
+        $this->postingForm['orgSubOfficeId'] = '';
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->refreshPostingEmploymentTypeLabel();
         $this->pushPostingCascadeDomUpdate(
@@ -472,6 +498,8 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->postingForm['orgRegionalOfficeId'] = '';
         $this->postingForm['orgSubOfficeId'] = '';
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->recalculatePostingDuration();
         $this->pushPostingCascadeDomUpdate(
@@ -498,6 +526,8 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->postingForm['orgSubOfficeId'] = '';
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
@@ -518,12 +548,63 @@ trait ManagesHrmsEmployeeActionModals
         $this->postingForm['orgRegionalOfficeId'] = $subOfficeId
             ? (string) (HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId) ?? '')
             : '';
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
             includeDesignations: false,
             optionLevels: $this->postingReadyOptionLevels(),
         );
+    }
+
+    public function updatedPostingFormReportingOrgTypeId(): void
+    {
+        if ($this->employeeModulesInline ?? false) {
+            return;
+        }
+
+        $this->postingForm['reportingSeatId'] = '';
+        $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        $this->pushPostingCascadeDomUpdate(
+            includeOptions: true,
+            includeDesignations: false,
+            optionLevels: $this->postingReadyOptionLevels(),
+        );
+    }
+
+    public function updatedPostingFormReportingSeatId(): void
+    {
+        if ($this->employeeModulesInline ?? false) {
+            return;
+        }
+
+        $level = HrmsReportingOrgPlacement::levelForOrgTypeId($this->postingForm['reportingOrgTypeId'] ?? null);
+        $seatId = filled($this->postingForm['reportingSeatId'] ?? null)
+            ? (int) $this->postingForm['reportingSeatId']
+            : null;
+
+        if (! $level || ! $seatId) {
+            $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+
+            return;
+        }
+
+        $applied = HrmsReportingOrgPlacement::applyReportingSeatToData($this->postingForm, $level, $seatId);
+        foreach ([
+            'roleLevelCode',
+            'orgHeadId',
+            'orgRegionalOfficeId',
+            'orgSubOfficeId',
+            'orgWingId',
+            'orgSectionId',
+            'orgSubSection1Id',
+            'orgSubSection2Id',
+        ] as $key) {
+            if (array_key_exists($key, $applied)) {
+                $this->postingForm[$key] = filled($applied[$key] ?? null) ? (string) $applied[$key] : '';
+            }
+        }
     }
 
     public function updatedPostingFormOrgWingId(): void
@@ -620,6 +701,17 @@ trait ManagesHrmsEmployeeActionModals
 
         if ($scope === HrmsOfficeScope::SUB_OFFICE) {
             $ready[] = HrmsOrganogram::LEVEL_SUB_OFFICE;
+        }
+
+        if ($this->postingUsesReportingPlacement()) {
+            if ($this->postingReportingOfficeReady()) {
+                $ready[] = 'reporting_org_type';
+                if (filled($this->postingForm['reportingOrgTypeId'] ?? null)) {
+                    $ready[] = 'reporting_seat';
+                }
+            }
+
+            return array_values(array_unique($ready));
         }
 
         foreach (HrmsEmployeeRoleOrgPlacement::postingCascadeLevelsForRole($this->postingRoleLevelCode()) as $level) {
@@ -734,6 +826,12 @@ trait ManagesHrmsEmployeeActionModals
             $payload['designations'] = HrmsSelectOptions::list($this->postingDesignationOptions());
         }
 
+        $usesReporting = $this->postingUsesReportingPlacement();
+        $reportingReady = $usesReporting && $this->postingReportingOfficeReady();
+        $showReportingOrgType = $reportingReady;
+        $showReportingSeat = $reportingReady && filled($this->postingForm['reportingOrgTypeId'] ?? null);
+
+        $payload['reportingPlacement'] = $usesReporting;
         $payload['levels'] = [
             'regional' => $levelMeta(
                 'postingForm.orgRegionalOfficeId',
@@ -750,27 +848,47 @@ trait ManagesHrmsEmployeeActionModals
             'wing' => $levelMeta(
                 'postingForm.orgWingId',
                 HrmsOrganogram::LEVEL_WING,
-                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING),
+                ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING),
                 $this->postingForm['orgWingId'] ?? '',
             ),
             'section' => $levelMeta(
                 'postingForm.orgSectionId',
                 HrmsOrganogram::LEVEL_SECTION,
-                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION),
+                ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION),
                 $this->postingForm['orgSectionId'] ?? '',
             ),
             'sub_section_1' => $levelMeta(
                 'postingForm.orgSubSection1Id',
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1),
+                ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1),
                 $this->postingForm['orgSubSection1Id'] ?? '',
             ),
             'sub_section_2' => $levelMeta(
                 'postingForm.orgSubSection2Id',
                 HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2),
+                ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2),
                 $this->postingForm['orgSubSection2Id'] ?? '',
             ),
+            'reporting_org_type' => [
+                'wireModel' => 'postingForm.reportingOrgTypeId',
+                'visible' => $showReportingOrgType,
+                'value' => filled($this->postingForm['reportingOrgTypeId'] ?? null)
+                    ? (string) $this->postingForm['reportingOrgTypeId']
+                    : '',
+                ...(($showReportingOrgType && ($optionLevels === null || in_array('reporting_org_type', $optionLevels, true)))
+                    ? ['options' => HrmsSelectOptions::list($this->postingReportingOrgTypeOptions())]
+                    : []),
+            ],
+            'reporting_seat' => [
+                'wireModel' => 'postingForm.reportingSeatId',
+                'visible' => $showReportingSeat,
+                'value' => filled($this->postingForm['reportingSeatId'] ?? null)
+                    ? (string) $this->postingForm['reportingSeatId']
+                    : '',
+                ...(($showReportingSeat && ($optionLevels === null || in_array('reporting_seat', $optionLevels, true)))
+                    ? ['options' => HrmsSelectOptions::list($this->postingReportingSeatOptions())]
+                    : []),
+            ],
         ];
 
         return $payload;
@@ -806,17 +924,16 @@ trait ManagesHrmsEmployeeActionModals
             'timeScaleDate',
             'timeScaleEndDate',
             'remarks',
+            'reportingOrgTypeId',
+            'reportingSeatId',
         ] as $field) {
             if (($this->postingForm[$field] ?? null) === '') {
                 $this->postingForm[$field] = null;
             }
         }
 
-        if (! filled($this->postingForm['officeScope'] ?? null)) {
-            $this->postingForm['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
-        }
-
         $isAdminPool = HrmsOfficeScope::isAdminPool($this->postingForm['officeScope'] ?? null);
+        $usesReportingForRules = $this->postingUsesReportingPlacement();
 
         $this->postingForm['dateFrom'] = $this->parsePostingDateInput($this->postingForm['dateFrom'] ?? null);
         $this->postingForm['dateTo'] = $this->parsePostingDateInput($this->postingForm['dateTo'] ?? null);
@@ -828,9 +945,21 @@ trait ManagesHrmsEmployeeActionModals
             'postingForm.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
             'postingForm.projectId' => ['nullable', 'integer', 'exists:hrms_projects,id'],
             'postingForm.designationId' => ['required', 'integer', 'exists:hrms_designations,id'],
-            'postingForm.officeScope' => ['nullable', 'string', 'in:'.implode(',', HrmsOfficeScope::values())],
-            'postingForm.orgRegionalOfficeId' => ['nullable', 'integer', 'exists:hrms_org_regional_offices,id'],
-            'postingForm.orgSubOfficeId' => ['nullable', 'integer', 'exists:hrms_org_sub_offices,id'],
+            'postingForm.officeScope' => ['required', 'string', 'in:'.implode(',', HrmsOfficeScope::values())],
+            'postingForm.orgRegionalOfficeId' => [
+                (! $isAdminPool && ($this->postingForm['officeScope'] ?? null) === HrmsOfficeScope::REGIONAL_OFFICE)
+                    ? 'required'
+                    : 'nullable',
+                'integer',
+                'exists:hrms_org_regional_offices,id',
+            ],
+            'postingForm.orgSubOfficeId' => [
+                (! $isAdminPool && ($this->postingForm['officeScope'] ?? null) === HrmsOfficeScope::SUB_OFFICE)
+                    ? 'required'
+                    : 'nullable',
+                'integer',
+                'exists:hrms_org_sub_offices,id',
+            ],
             'postingForm.orgWingId' => [
                 $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_WING) ? 'required' : 'nullable',
                 'integer',
@@ -851,6 +980,15 @@ trait ManagesHrmsEmployeeActionModals
                 'integer',
                 'exists:hrms_org_assistant_directors,id',
             ],
+            'postingForm.reportingOrgTypeId' => [
+                ($usesReportingForRules && ! $isAdminPool) ? 'required' : 'nullable',
+                'integer',
+                'exists:hrms_org_types,id',
+            ],
+            'postingForm.reportingSeatId' => [
+                ($usesReportingForRules && ! $isAdminPool) ? 'required' : 'nullable',
+                'integer',
+            ],
             'postingForm.dateFrom' => ['required', 'date', 'before_or_equal:today'],
             'postingForm.dateTo' => ['nullable', 'date', 'after_or_equal:postingForm.dateFrom'],
             'postingForm.duration' => ['nullable', 'string', 'max:100'],
@@ -860,11 +998,16 @@ trait ManagesHrmsEmployeeActionModals
             'postingForm.timeScaleEndDate' => ['nullable', 'date', 'after_or_equal:postingForm.timeScaleDate'],
             'postingForm.remarks' => [$isAdminPool ? 'required' : 'nullable', 'string', 'max:5000'],
         ], [], [
+            'postingForm.officeScope' => __('Place of Posting'),
             'postingForm.remarks' => __('Description'),
             'postingForm.dateFrom' => __('Period From'),
             'postingForm.dateTo' => __('Period To'),
             'postingForm.timeScaleDate' => __('Start Date of Time Scale'),
             'postingForm.timeScaleEndDate' => __('End Date of Time Scale'),
+            'postingForm.reportingOrgTypeId' => __('Org Type'),
+            'postingForm.reportingSeatId' => __('Reporting seat'),
+            'postingForm.orgRegionalOfficeId' => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office'),
+            'postingForm.orgSubOfficeId' => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? 'Sub Office'),
         ]);
 
         $form = $validated['postingForm'];
@@ -879,6 +1022,8 @@ trait ManagesHrmsEmployeeActionModals
             'orgSubSection2Id',
             'officeScope',
             'designationId',
+            'reportingOrgTypeId',
+            'reportingSeatId',
         ] as $orgField) {
             if (! filled($form[$orgField] ?? null) && filled($this->postingForm[$orgField] ?? null)) {
                 $form[$orgField] = $this->postingForm[$orgField];
@@ -886,13 +1031,61 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $designation = HrmsDesignation::query()->find((int) $form['designationId']);
-        $roleLevelCode = $this->resolvePostingRoleLevelCode($designation)
-            ?: ($employee->roleLevelCode ?: null);
+        $inferredRole = $this->resolvePostingRoleLevelCode($designation);
+        $usesReporting = HrmsReportingOrgPlacement::usesReportingPlacement(
+            $inferredRole,
+            $form['designationId'] ?? null,
+        );
+
+        if ($usesReporting) {
+            $roleLevelCode = HrmsNavttcRoleLevels::ROLE_EMPLOYEE;
+            $level = HrmsReportingOrgPlacement::levelForOrgTypeId(
+                $form['reportingOrgTypeId'] ?? $this->postingForm['reportingOrgTypeId'] ?? null
+            );
+            $seatId = filled($form['reportingSeatId'] ?? $this->postingForm['reportingSeatId'] ?? null)
+                ? (int) ($form['reportingSeatId'] ?? $this->postingForm['reportingSeatId'])
+                : null;
+
+            if ($level && $seatId) {
+                $form = HrmsReportingOrgPlacement::applyReportingSeatToData(
+                    array_merge($form, [
+                        'officeScope' => $form['officeScope'] ?? $this->postingForm['officeScope'] ?? null,
+                        'orgRegionalOfficeId' => $form['orgRegionalOfficeId'] ?? $this->postingForm['orgRegionalOfficeId'] ?? null,
+                        'orgSubOfficeId' => $form['orgSubOfficeId'] ?? $this->postingForm['orgSubOfficeId'] ?? null,
+                        'reportingOrgTypeId' => $form['reportingOrgTypeId'] ?? $this->postingForm['reportingOrgTypeId'] ?? null,
+                        'reportingSeatId' => $seatId,
+                    ]),
+                    $level,
+                    $seatId,
+                );
+            }
+        } else {
+            $roleLevelCode = $inferredRole ?: ($employee->roleLevelCode ?: null);
+        }
 
         $timeScaleEnabled = (bool) ($this->postingForm['timeScaleEnabled'] ?? false);
 
         $officeScope = (string) ($form['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
         $orgHeadId = HrmsOrganogram::headUnitId();
+
+        if ($usesReporting && ! $isAdminPool) {
+            $reportingMessage = HrmsReportingOrgPlacement::validateForSave(
+                [
+                    'officeScope' => $officeScope,
+                    'orgRegionalOfficeId' => $form['orgRegionalOfficeId'] ?? null,
+                    'orgSubOfficeId' => $form['orgSubOfficeId'] ?? null,
+                    'reportingOrgTypeId' => $form['reportingOrgTypeId'] ?? $this->postingForm['reportingOrgTypeId'] ?? null,
+                    'reportingSeatId' => $form['reportingSeatId'] ?? $this->postingForm['reportingSeatId'] ?? null,
+                ],
+                (int) $employee->getKey(),
+            );
+
+            if ($reportingMessage) {
+                $this->addError('postingForm.reportingSeatId', $reportingMessage);
+
+                return;
+            }
+        }
 
         $placement = HrmsEmployeeOrgPlacement::normalizeForSave([
             'roleLevelCode' => $roleLevelCode,
@@ -913,7 +1106,7 @@ trait ManagesHrmsEmployeeActionModals
             $placement['orgSectionId'] = null;
             $placement['orgSubSection1Id'] = null;
             $placement['orgSubSection2Id'] = null;
-        } elseif (! $isAdminPool && filled($roleLevelCode) && NavttcHqHierarchy::isHqPostRole($roleLevelCode)) {
+        } elseif (! $isAdminPool && ! $usesReporting && filled($roleLevelCode) && NavttcHqHierarchy::isHqPostRole($roleLevelCode)) {
             $placementMessage = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
                 [
                     'orgHeadId' => $placement['orgHeadId'] ?? $orgHeadId,
@@ -1345,7 +1538,15 @@ trait ManagesHrmsEmployeeActionModals
 
     public function postingOrgLevelVisible(string $level): bool
     {
+        if (! filled($this->postingForm['officeScope'] ?? null)) {
+            return false;
+        }
+
         if ($this->postingIsAdminPool()) {
+            return false;
+        }
+
+        if ($this->postingUsesReportingPlacement()) {
             return false;
         }
 
@@ -1355,6 +1556,67 @@ trait ManagesHrmsEmployeeActionModals
     public function postingOrgLevelRequired(string $level): bool
     {
         return $this->postingOrgLevelVisible($level);
+    }
+
+    public function postingUsesReportingPlacement(): bool
+    {
+        return HrmsReportingOrgPlacement::usesReportingPlacement(
+            $this->postingRoleLevelCode(),
+            $this->postingForm['designationId'] ?? null,
+        );
+    }
+
+    public function postingReportingOfficeReady(): bool
+    {
+        return HrmsReportingOrgPlacement::officeSelectionReady(
+            is_string($this->postingForm['officeScope'] ?? null) ? $this->postingForm['officeScope'] : null,
+            $this->postingForm['orgRegionalOfficeId'] ?? null,
+            $this->postingForm['orgSubOfficeId'] ?? null,
+        );
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    public function postingReportingOrgTypeOptions(): array
+    {
+        if (! $this->postingUsesReportingPlacement() || ! $this->postingReportingOfficeReady()) {
+            return [];
+        }
+
+        $scope = (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+
+        return HrmsReportingOrgPlacement::orgTypeOptionsWithOccupiedSeats(
+            $scope,
+            filled($this->postingForm['orgRegionalOfficeId'] ?? null) ? (int) $this->postingForm['orgRegionalOfficeId'] : null,
+            filled($this->postingForm['orgSubOfficeId'] ?? null) ? (int) $this->postingForm['orgSubOfficeId'] : null,
+            $this->actionEmployeeId ? (int) $this->actionEmployeeId : null,
+        );
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    public function postingReportingSeatOptions(): array
+    {
+        if (! $this->postingUsesReportingPlacement() || ! $this->postingReportingOfficeReady()) {
+            return [];
+        }
+
+        $level = HrmsReportingOrgPlacement::levelForOrgTypeId($this->postingForm['reportingOrgTypeId'] ?? null);
+        if (! $level) {
+            return [];
+        }
+
+        $scope = (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+
+        return HrmsReportingOrgPlacement::occupiedSeatOptions(
+            $level,
+            $scope,
+            filled($this->postingForm['orgRegionalOfficeId'] ?? null) ? (int) $this->postingForm['orgRegionalOfficeId'] : null,
+            filled($this->postingForm['orgSubOfficeId'] ?? null) ? (int) $this->postingForm['orgSubOfficeId'] : null,
+            $this->actionEmployeeId ? (int) $this->actionEmployeeId : null,
+        );
     }
 
     protected function resolvePostingRoleLevelCode(?HrmsDesignation $designation): ?string
@@ -1608,7 +1870,7 @@ trait ManagesHrmsEmployeeActionModals
     protected function inferOfficeScopeFromEmployee(?HrmsEmployee $employee): string
     {
         if (! $employee) {
-            return HrmsOfficeScope::HEAD_OFFICE;
+            return '';
         }
 
         if (filled($employee->orgSubOfficeId)) {
@@ -1619,7 +1881,28 @@ trait ManagesHrmsEmployeeActionModals
             return HrmsOfficeScope::REGIONAL_OFFICE;
         }
 
-        return HrmsOfficeScope::HEAD_OFFICE;
+        if (filled($employee->orgWingId)) {
+            $wingScope = \App\Models\HrmsOrgWing::query()
+                ->whereKey((int) $employee->orgWingId)
+                ->value('officeScope');
+
+            return filled($wingScope) ? (string) $wingScope : HrmsOfficeScope::HEAD_OFFICE;
+        }
+
+        if (
+            filled($employee->orgHeadId)
+            && (
+                NavttcHqHierarchy::isHqPostRole($employee->roleLevelCode)
+                || filled($employee->orgSectionId)
+                || filled($employee->orgSubSection1Id)
+                || filled($employee->orgSubSection2Id)
+            )
+        ) {
+            return HrmsOfficeScope::HEAD_OFFICE;
+        }
+
+        // No known placement — keep empty so Place of Posting shows its placeholder.
+        return '';
     }
 
     protected function recalculatePostingDuration(): void

@@ -3,10 +3,13 @@
     use App\Support\HrmsOrganogram;
     use App\Support\HrmsSelectOptions;
 
-    $postingScope = $postingScope ?? ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
     $pf = $this->postingForm ?? [];
     $designationId = (string) ($pf['designationId'] ?? '');
-    $officeScope = (string) ($pf['officeScope'] ?? '');
+    $officeScope = filled($pf['officeScope'] ?? null) ? (string) $pf['officeScope'] : '';
+    // Do not default to Head Office — empty keeps the Place of Posting placeholder.
+    $postingScope = filled($postingScope ?? null)
+        ? (string) $postingScope
+        : $officeScope;
     $roId = (string) ($pf['orgRegionalOfficeId'] ?? '');
     $soId = (string) ($pf['orgSubOfficeId'] ?? '');
     $wingId = (string) ($pf['orgWingId'] ?? '');
@@ -23,6 +26,8 @@
     $labelDirector = __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION]);
     $labelDeputyDirector = __('Deputy Director');
     $labelAssistantDirector = __('Assistant Director');
+    $labelOrgType = __('Org Type');
+    $labelReportingSeat = __('Reporting seat');
 
     $placeholderProject = HrmsSelectOptions::placeholderFor($labelProject);
     $placeholderDesignation = filled($pf['employeeTypeId'] ?? null)
@@ -35,17 +40,32 @@
     $placeholderDirector = HrmsSelectOptions::placeholderFor($labelDirector);
     $placeholderDeputyDirector = HrmsSelectOptions::placeholderFor($labelDeputyDirector);
     $placeholderAssistantDirector = HrmsSelectOptions::placeholderFor($labelAssistantDirector);
+    $placeholderOrgType = HrmsSelectOptions::placeholderFor($labelOrgType);
+    $placeholderReportingSeat = HrmsSelectOptions::placeholderFor($labelReportingSeat);
 
     $isAdminPool = HrmsOfficeScope::isAdminPool($postingScope);
+    $usesReportingPlacement = method_exists($this, 'postingUsesReportingPlacement')
+        && $this->postingUsesReportingPlacement();
+    $reportingOfficeReady = $usesReportingPlacement
+        && method_exists($this, 'postingReportingOfficeReady')
+        && $this->postingReportingOfficeReady();
+    $reportingOrgTypeId = (string) ($pf['reportingOrgTypeId'] ?? '');
+    $reportingSeatId = (string) ($pf['reportingSeatId'] ?? '');
     // Org pattern: Regional → RO only; Sub Office → single SO picker (not RO + SO).
     $showRegional = ! $isAdminPool && $postingScope === HrmsOfficeScope::REGIONAL_OFFICE;
     $showSubOffice = ! $isAdminPool && $postingScope === HrmsOfficeScope::SUB_OFFICE;
     // Always keep HQ level slots in the DOM (hidden when N/A) so skipRender + JS can
     // show/hide them without remorphing the whole Edit Employee page.
-    $showWing = ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING);
-    $showSection = ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION);
-    $showSs1 = ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1);
-    $showSs2 = ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2);
+    $showWing = ! $isAdminPool && ! $usesReportingPlacement && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING);
+    $showSection = ! $isAdminPool && ! $usesReportingPlacement && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION);
+    $showSs1 = ! $isAdminPool && ! $usesReportingPlacement && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1);
+    $showSs2 = ! $isAdminPool && ! $usesReportingPlacement && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2);
+    $showReportingOrgType = ! $isAdminPool && $reportingOfficeReady;
+    $showReportingSeat = $showReportingOrgType && $reportingOrgTypeId !== '';
+    $postingReportingOrgTypeOptions = $showReportingOrgType ? $this->postingReportingOrgTypeOptions() : [];
+    $postingReportingOrgTypeEmpty = $showReportingOrgType && $postingReportingOrgTypeOptions === [];
+    $postingReportingSeatOptions = $showReportingSeat ? $this->postingReportingSeatOptions() : [];
+    $postingReportingSeatEmpty = $showReportingSeat && $postingReportingSeatOptions === [];
 @endphp
 <div class="mb-4" data-hrms-posting-cascade-root>
     <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
@@ -171,7 +191,10 @@
             </div>
         </div>
 
-        <div class="{{ $twoCol }}">
+        <div
+            wire:key="posting-place-of-posting-{{ $designationId }}"
+            class="{{ $twoCol }}"
+        >
             <x-hrms.form-select-field
                 wireModel="postingForm.officeScope"
                 :label="$labelPlaceOfPosting"
@@ -345,6 +368,84 @@
                     </div>
                 </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.orgSubSection2Id" />
+            </div>
+
+            <div
+                data-hrms-posting-level="reporting_org_type"
+                wire:key="posting-reporting-org-type-slot-{{ $postingReportingOrgTypeEmpty ? 'empty' : 'ok' }}"
+                class="{{ $twoCol }}"
+                @unless($showReportingOrgType) style="display: none;" @endunless
+            >
+                <div
+                    wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                    wire:target="postingForm.officeScope,postingForm.orgRegionalOfficeId,postingForm.orgSubOfficeId,postingForm.designationId"
+                >
+                    <div wire:ignore>
+                        <x-hrms.form-select-field
+                            wireModel="postingForm.reportingOrgTypeId"
+                            :label="$labelOrgType"
+                            :required="$showReportingOrgType"
+                            errorKey="postingForm.reportingOrgTypeId"
+                            colSpan="col-span-12"
+                            :placeholder="$placeholderOrgType"
+                            :options="$postingReportingOrgTypeOptions"
+                            :reactive="true"
+                            :initialValue="$reportingOrgTypeId !== '' ? $reportingOrgTypeId : null"
+                        />
+                    </div>
+                </div>
+                <x-hrms.field-loading-overlay wireTarget="postingForm.reportingOrgTypeId" />
+                {{-- Always in DOM: skipRender cascade toggles these via hrmsApplyPostingCascade. --}}
+                <p
+                    class="text-[11px] text-slate-500 mt-1 mb-0 flex items-center gap-1"
+                    data-hrms-posting-reporting-empty
+                    @unless($postingReportingOrgTypeEmpty) style="display: none;" @endunless
+                >
+                    <i class="ri-error-warning-line text-base shrink-0 text-slate-500" aria-hidden="true"></i>
+                    {{ __('No occupied seats available in this office. Post an HQ holder (Head / DG / Director / DD / AD) first, then attach this employee under that seat.') }}
+                </p>
+                <p
+                    class="text-[11px] text-slate-500 mt-1 mb-0"
+                    data-hrms-posting-reporting-hint
+                    @unless($showReportingOrgType && ! $postingReportingOrgTypeEmpty) style="display: none;" @endunless
+                >
+                    {{ __('Only org types with an occupied seat in this office are listed. The employee reports under that seat (does not occupy it).') }}
+                </p>
+            </div>
+
+            <div
+                data-hrms-posting-level="reporting_seat"
+                wire:key="posting-reporting-seat-slot-{{ $postingReportingSeatEmpty ? 'empty' : 'ok' }}"
+                class="{{ $twoCol }}"
+                @unless($showReportingSeat) style="display: none;" @endunless
+            >
+                <div
+                    wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                    wire:target="postingForm.reportingOrgTypeId,postingForm.officeScope,postingForm.orgRegionalOfficeId,postingForm.orgSubOfficeId"
+                >
+                    <div wire:ignore>
+                        <x-hrms.form-select-field
+                            wireModel="postingForm.reportingSeatId"
+                            :label="$labelReportingSeat"
+                            :required="$showReportingSeat"
+                            errorKey="postingForm.reportingSeatId"
+                            colSpan="col-span-12"
+                            :placeholder="$placeholderReportingSeat"
+                            :options="$postingReportingSeatOptions"
+                            :reactive="true"
+                            :initialValue="$reportingSeatId !== '' ? $reportingSeatId : null"
+                        />
+                    </div>
+                </div>
+                <x-hrms.field-loading-overlay wireTarget="postingForm.reportingSeatId" />
+                <p
+                    class="text-[11px] text-slate-500 mt-1 mb-0 flex items-center gap-1"
+                    data-hrms-posting-reporting-seat-empty
+                    @unless($postingReportingSeatEmpty) style="display: none;" @endunless
+                >
+                    <i class="ri-error-warning-line text-base shrink-0 text-slate-500" aria-hidden="true"></i>
+                    {{ __('No occupied seats for this Org Type in the selected office.') }}
+                </p>
             </div>
         </div>
 

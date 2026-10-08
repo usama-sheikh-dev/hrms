@@ -4,7 +4,10 @@
 
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
     $officeScopeOptions = HrmsOfficeScope::postingDropdownOptions();
-    $createScope = (string) ($this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+    // Do not default to Head Office — empty keeps the "Select Place of Posting" placeholder.
+    $createScope = filled($this->data['officeScope'] ?? null)
+        ? (string) $this->data['officeScope']
+        : '';
     $designationId = (string) ($this->data['designationId'] ?? '');
     $roId = (string) ($this->data['orgRegionalOfficeId'] ?? '');
     $soId = (string) ($this->data['orgSubOfficeId'] ?? '');
@@ -12,11 +15,15 @@
     $sectionId = (string) ($this->data['orgSectionId'] ?? '');
     $ss1Id = (string) ($this->data['orgSubSection1Id'] ?? '');
     $ss2Id = (string) ($this->data['orgSubSection2Id'] ?? '');
-    $isAdminPool = HrmsOfficeScope::isAdminPool($createScope);
+    $isAdminPool = HrmsOfficeScope::isAdminPool($createScope !== '' ? $createScope : null);
+    $placeOfPostingSelected = $createScope !== '';
 @endphp
 
-{{-- Org pattern: Loading… under the field you change; dependents only dim. --}}
-<div class="{{ $twoCol }}">
+{{-- HQ placement only on Employment Detail. Reporting Org Type lives on Posting Details. --}}
+<div
+    wire:key="create-place-of-posting-{{ $designationId }}-{{ $createScope !== '' ? $createScope : 'empty' }}"
+    class="{{ $twoCol }}"
+>
     <x-hrms.form-select-field
         wireModel="data.officeScope"
         :label="__('Place of Posting')"
@@ -26,12 +33,12 @@
         :placeholder="__('Select Place of Posting')"
         :options="$officeScopeOptions"
         :reactive="true"
-        :initialValue="$createScope !== '' ? $createScope : null"
+        :initialValue="$placeOfPostingSelected ? $createScope : null"
     />
     <x-hrms.field-loading-overlay wireTarget="data.officeScope" />
 </div>
 
-@if(! $isAdminPool)
+@if($placeOfPostingSelected && ! $isAdminPool)
     {{-- Org pattern: Regional → one RO dropdown; Sub Office → one flat SO dropdown (RO — SO labels). --}}
     @if($createScope === HrmsOfficeScope::REGIONAL_OFFICE)
         <div

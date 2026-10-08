@@ -336,15 +336,15 @@ class EditHrmsEmployee extends EditRecord
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
         $this->data['roleLevelCode'] = null;
-        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        $this->resetCreatePlaceOfPostingCascade();
     }
 
     public function updatedDataDesignationId(mixed $value): void
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
-        $this->syncCreateRoleLevelFromDesignation($value);
-        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        // Resets Place of Posting + org/reporting cascade (placeholder until user re-selects).
+        $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: true);
     }
 
     protected function orgPlacementExcludeEmployeeId(): ?int
@@ -1081,6 +1081,7 @@ class EditHrmsEmployee extends EditRecord
                 isset($data['designationId']) ? (int) $data['designationId'] : null,
                 $placement,
             );
+
         }
 
         $data = HrmsEmployeeForm::applyReportingManagerToFormData(
@@ -1264,7 +1265,13 @@ class EditHrmsEmployee extends EditRecord
             $data['payScaleGrade'] = null;
         }
 
-        $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
+        $designation = filled($data['designationId'] ?? null)
+            ? \App\Models\HrmsDesignation::query()->find((int) $data['designationId'])
+            : null;
+        $inferredRole = $this->resolveCreateRoleLevelCode($designation);
+        $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
+            $data['roleLevelCode'] ?? $inferredRole
+        );
 
         $data = HrmsEmployeeForm::applyReportingManagerToFormData(
             $data,
@@ -1273,6 +1280,9 @@ class EditHrmsEmployee extends EditRecord
 
         if (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
             $data = NavttcHqHierarchyMapper::applyToEmployeeData($data);
+        } elseif (($data['roleLevelCode'] ?? null) === HrmsNavttcRoleLevels::ROLE_EMPLOYEE) {
+            // Reporting seat FKs are set via Posting Details, not Employment Detail.
+            $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         } elseif (filled($data['roleLevelCode'] ?? null)) {
             HrmsEmployeeDesignationOptions::resolvePickIntoData($data, $data['designationPick'] ?? null);
             HrmsEmployeeDesignationOptions::resolveDesignationFromOrgPlacement($data);

@@ -107,6 +107,7 @@ window.reusableDropdown = function reusableDropdown(config) {
         filteredOptions: Array.isArray(config.options) ? [...config.options] : [],
         optgroups: Array.isArray(config.optgroups) ? config.optgroups : [],
         filteredOptgroups: Array.isArray(config.optgroups) ? [...config.optgroups] : [],
+        placeholder: config.placeholder || 'Select Option',
         valueField: config.valueField || 'id',
         displayField: config.displayField || 'name',
         subDisplayField: config.subDisplayField || null,
@@ -221,6 +222,18 @@ window.reusableDropdown = function reusableDropdown(config) {
             } catch (_) {}
 
             return 'No options found';
+        },
+
+        /** Closed trigger: empty lists show "No options found" (same as Employee Detail cascade). */
+        closedButtonLabel() {
+            if (this.selectedTitle && String(this.selectedTitle).trim() !== '') {
+                return this.selectedTitle;
+            }
+            if (Array.isArray(this.options) && this.options.length === 0) {
+                return this.emptyOptionsLabel();
+            }
+
+            return this.placeholder || 'Select Option';
         },
 
         /** Force re-read options + selection (used after dependent Livewire updates). */

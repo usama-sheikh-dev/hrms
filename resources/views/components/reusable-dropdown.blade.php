@@ -58,6 +58,7 @@
         selectedValue: @js($initialValue),
         alpineModel: @js($alpineModel),
         options: @js($options),
+        placeholder: @js($placeholder),
         valueField: @js($valueField),
         displayField: @js($displayField),
         subDisplayField: @js($subDisplayField),
@@ -91,7 +92,7 @@
             'opacity-70 cursor-not-allowed': isViewOnly || isDisabled || $el.closest('.view-only-mode') !== null
         }"
     >
-        <span class="min-w-0 flex-1 truncate text-start leading-none text-defaulttextcolor dark:text-white" x-text="selectedTitle || @js($placeholder)"></span>
+        <span class="min-w-0 flex-1 truncate text-start leading-none text-defaulttextcolor dark:text-white" x-text="closedButtonLabel()"></span>
         <svg class="h-4 w-4 shrink-0 transition-transform text-textmuted" :class="{ 'rotate-180': isOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
         </svg>

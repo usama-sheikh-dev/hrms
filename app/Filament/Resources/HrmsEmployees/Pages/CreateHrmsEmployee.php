@@ -79,7 +79,8 @@ class CreateHrmsEmployee extends CreateRecord
         $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? null;
         $this->data['maritalStatus'] = $this->data['maritalStatus'] ?? null;
         $this->data['status'] = $this->data['status'] ?? 'active';
-        $this->data['officeScope'] = $this->data['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE;
+        // Leave Place of Posting empty so the dropdown shows its placeholder.
+        $this->data['officeScope'] = $this->data['officeScope'] ?? null;
 
         if (blank($this->data['empNumber'] ?? null)) {
             $this->data['empNumber'] = HrmsEmployeeFileNumber::next();
@@ -356,15 +357,15 @@ class CreateHrmsEmployee extends CreateRecord
         $this->data['designationId'] = null;
         $this->data['payScaleGrade'] = null;
         $this->data['roleLevelCode'] = null;
-        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        $this->resetCreatePlaceOfPostingCascade();
     }
 
     public function updatedDataDesignationId(mixed $value): void
     {
         [$set] = $this->dataSetGet();
         HrmsEmployeeForm::syncPayScaleGradeFromDesignation($set, $value);
-        $this->syncCreateRoleLevelFromDesignation($value);
-        $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        // Resets Place of Posting + org/reporting cascade (placeholder until user re-selects).
+        $this->syncCreateRoleLevelFromDesignation($value, resetPlaceOfPosting: true);
     }
 
     public function updatedDataDateOfBirth(): void
@@ -526,17 +527,13 @@ class CreateHrmsEmployee extends CreateRecord
             $data['payScaleGrade'] = null;
         }
 
+        $designation = filled($data['designationId'] ?? null)
+            ? HrmsDesignation::query()->find((int) $data['designationId'])
+            : null;
+        $inferredRole = $this->resolveCreateRoleLevelCode($designation);
         $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-            $data['roleLevelCode'] ?? $this->resolveCreateRoleLevelCode(
-                filled($data['designationId'] ?? null)
-                    ? HrmsDesignation::query()->find((int) $data['designationId'])
-                    : null
-            )
+            $data['roleLevelCode'] ?? $inferredRole
         );
-
-        if (! filled($data['officeScope'] ?? null)) {
-            $data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
-        }
 
         $data = HrmsEmployeeForm::applyReportingManagerToFormData($data);
 

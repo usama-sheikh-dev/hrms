@@ -58,6 +58,7 @@
         selectedValue: @js($value),
         options: @js($options),
         optgroups: @js($optgroups ?? []),
+        placeholder: @js($placeholder),
         valueField: @js($valueField),
         displayField: @js($displayField),
         subDisplayField: @js($subDisplayField),

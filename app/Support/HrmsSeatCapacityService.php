@@ -156,6 +156,58 @@ final class HrmsSeatCapacityService
     }
 
     /**
+     * Keep only seats that already have a post-holder (for reporting placement).
+     * Labels include the occupant name when available.
+     *
+     * @param  array<int|string, string>  $options
+     * @return array<int|string, string>
+     */
+    public static function filterOccupiedOptions(
+        string $level,
+        array $options,
+        ?int $excludeEmployeeId = null,
+    ): array {
+        if ($options === []) {
+            return [];
+        }
+
+        $unitIds = [];
+        foreach (array_keys($options) as $id) {
+            $unitId = (int) $id;
+            if ($unitId > 0) {
+                $unitIds[] = $unitId;
+            }
+        }
+
+        $filledByUnit = self::filledSeatsForUnits($level, $unitIds, $excludeEmployeeId);
+        $occupantLabels = HrmsReportingOrgPlacement::occupantLabelsForUnits(
+            $level,
+            $unitIds,
+            $excludeEmployeeId,
+        );
+        $occupied = [];
+
+        foreach ($options as $id => $label) {
+            $unitId = (int) $id;
+            if ($unitId <= 0) {
+                continue;
+            }
+
+            $filled = $filledByUnit[$unitId] ?? 0;
+            if ($filled <= 0) {
+                continue;
+            }
+
+            $occupant = $occupantLabels[$unitId] ?? null;
+            $occupied[$id] = $occupant
+                ? $label.' — '.$occupant
+                : $label.' — '.__('Occupied');
+        }
+
+        return $occupied;
+    }
+
+    /**
      * Filled seat counts for many units at one level (employees + current postings).
      *
      * @param  list<int>  $unitIds

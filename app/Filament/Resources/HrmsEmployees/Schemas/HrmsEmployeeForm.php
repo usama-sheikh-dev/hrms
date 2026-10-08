@@ -207,6 +207,8 @@ class HrmsEmployeeForm
         unset(
             $data['reportingManagerLabel'],
             $data['reportingManager'],
+            $data['reportingOrgTypeId'],
+            $data['reportingSeatId'],
             // Form-only term inputs — current end is dateOfRetirement; history in appointment_periods / hrms_deputations.
             $data['deputationExtensionYears'],
             $data['deputationExtendedFrom'],

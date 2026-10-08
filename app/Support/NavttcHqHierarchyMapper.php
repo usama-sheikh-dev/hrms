@@ -209,8 +209,24 @@ final class NavttcHqHierarchyMapper
             return $data;
         }
 
-        $data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
+        // Head-office attachment without wing (e.g. Chairman / ED) — only when placement exists.
+        if (
+            filled($data['orgHeadId'] ?? null)
+            && (
+                NavttcHqHierarchy::isHqPostRole(
+                    HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null)
+                )
+                || filled($data['orgSectionId'] ?? null)
+                || filled($data['orgSubSection1Id'] ?? null)
+                || filled($data['orgSubSection2Id'] ?? null)
+            )
+        ) {
+            $data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
 
+            return $data;
+        }
+
+        // Leave empty so Place of Posting shows its placeholder until the user selects.
         return $data;
     }
 

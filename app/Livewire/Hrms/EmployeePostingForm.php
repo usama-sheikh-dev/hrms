@@ -14,6 +14,7 @@ use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsReportingOrgPlacement;
 use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsSelectOptions;
 use Carbon\Carbon;
@@ -68,10 +69,14 @@ class EmployeePostingForm extends Component
             $this->resetPostingTimeScaleFields();
         }
 
-        // Org / Employment: designation change clears org cascade from Wing.
+        // Designation change: reset Place of Posting so placeholder shows (not leftover Head Office).
+        $this->postingForm['officeScope'] = '';
+        $this->postingForm['orgRegionalOfficeId'] = '';
+        $this->postingForm['orgSubOfficeId'] = '';
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->refreshPostingEmploymentTypeLabel();
-        // Keep vacant-seat filtering so full seats stay hidden / labeled correctly.
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
             includeDesignations: false,
@@ -94,6 +99,8 @@ class EmployeePostingForm extends Component
     {
         $this->postingForm['orgRegionalOfficeId'] = '';
         $this->postingForm['orgSubOfficeId'] = '';
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->recalculatePostingDuration();
         $this->pushPostingCascadeDomUpdate(
@@ -106,6 +113,8 @@ class EmployeePostingForm extends Component
     public function updatedPostingFormOrgRegionalOfficeId(): void
     {
         $this->postingForm['orgSubOfficeId'] = '';
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
@@ -122,12 +131,58 @@ class EmployeePostingForm extends Component
         $this->postingForm['orgRegionalOfficeId'] = $subOfficeId
             ? (string) (HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId) ?? '')
             : '';
+        $this->postingForm['reportingOrgTypeId'] = '';
+        $this->postingForm['reportingSeatId'] = '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
             includeDesignations: false,
             optionLevels: $this->postingReadyOptionLevels(),
         );
+    }
+
+    public function updatedPostingFormReportingOrgTypeId(): void
+    {
+        $this->postingForm['reportingSeatId'] = '';
+        $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+        $this->pushPostingCascadeDomUpdate(
+            includeOptions: true,
+            includeDesignations: false,
+            optionLevels: $this->postingReadyOptionLevels(),
+        );
+    }
+
+    public function updatedPostingFormReportingSeatId(): void
+    {
+        $level = HrmsReportingOrgPlacement::levelForOrgTypeId($this->postingForm['reportingOrgTypeId'] ?? null);
+        $seatId = filled($this->postingForm['reportingSeatId'] ?? null)
+            ? (int) $this->postingForm['reportingSeatId']
+            : null;
+
+        if (! $level || ! $seatId) {
+            $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
+            $this->skipRender();
+
+            return;
+        }
+
+        $applied = HrmsReportingOrgPlacement::applyReportingSeatToData($this->postingForm, $level, $seatId);
+        foreach ([
+            'roleLevelCode',
+            'orgHeadId',
+            'orgRegionalOfficeId',
+            'orgSubOfficeId',
+            'orgWingId',
+            'orgSectionId',
+            'orgSubSection1Id',
+            'orgSubSection2Id',
+        ] as $key) {
+            if (array_key_exists($key, $applied)) {
+                $this->postingForm[$key] = filled($applied[$key] ?? null) ? (string) $applied[$key] : '';
+            }
+        }
+
+        $this->skipRender();
     }
 
     public function updatedPostingFormOrgWingId(): void
@@ -205,6 +260,17 @@ class EmployeePostingForm extends Component
 
         if ($scope === HrmsOfficeScope::SUB_OFFICE) {
             $ready[] = HrmsOrganogram::LEVEL_SUB_OFFICE;
+        }
+
+        if ($this->postingUsesReportingPlacement()) {
+            if ($this->postingReportingOfficeReady()) {
+                $ready[] = 'reporting_org_type';
+                if (filled($this->postingForm['reportingOrgTypeId'] ?? null)) {
+                    $ready[] = 'reporting_seat';
+                }
+            }
+
+            return array_values(array_unique($ready));
         }
 
         foreach (HrmsEmployeeRoleOrgPlacement::postingCascadeLevelsForRole($this->postingRoleLevelCode()) as $level) {
@@ -308,6 +374,12 @@ class EmployeePostingForm extends Component
             $payload['designations'] = HrmsSelectOptions::list($this->postingDesignationOptions());
         }
 
+        $usesReporting = $this->postingUsesReportingPlacement();
+        $reportingReady = $usesReporting && $this->postingReportingOfficeReady();
+        $showReportingOrgType = $reportingReady;
+        $showReportingSeat = $reportingReady && filled($this->postingForm['reportingOrgTypeId'] ?? null);
+
+        $payload['reportingPlacement'] = $usesReporting;
         $payload['levels'] = [
             'regional' => $levelMeta(
                 'postingForm.orgRegionalOfficeId',
@@ -324,28 +396,55 @@ class EmployeePostingForm extends Component
             'wing' => $levelMeta(
                 'postingForm.orgWingId',
                 HrmsOrganogram::LEVEL_WING,
-                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING),
+                ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_WING),
                 $this->postingForm['orgWingId'] ?? '',
             ),
             'section' => $levelMeta(
                 'postingForm.orgSectionId',
                 HrmsOrganogram::LEVEL_SECTION,
-                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION),
+                ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION),
                 $this->postingForm['orgSectionId'] ?? '',
             ),
             'sub_section_1' => $levelMeta(
                 'postingForm.orgSubSection1Id',
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1),
+                ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1),
                 $this->postingForm['orgSubSection1Id'] ?? '',
             ),
             'sub_section_2' => $levelMeta(
                 'postingForm.orgSubSection2Id',
                 HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                ! $isAdminPool && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2),
+                ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2),
                 $this->postingForm['orgSubSection2Id'] ?? '',
             ),
+            'reporting_org_type' => [
+                'wireModel' => 'postingForm.reportingOrgTypeId',
+                'visible' => $showReportingOrgType,
+                'value' => filled($this->postingForm['reportingOrgTypeId'] ?? null)
+                    ? (string) $this->postingForm['reportingOrgTypeId']
+                    : '',
+                'options' => $showReportingOrgType && ($optionLevels === null || in_array('reporting_org_type', $optionLevels, true))
+                    ? HrmsSelectOptions::list($this->postingReportingOrgTypeOptions())
+                    : null,
+            ],
+            'reporting_seat' => [
+                'wireModel' => 'postingForm.reportingSeatId',
+                'visible' => $showReportingSeat,
+                'value' => filled($this->postingForm['reportingSeatId'] ?? null)
+                    ? (string) $this->postingForm['reportingSeatId']
+                    : '',
+                'options' => $showReportingSeat && ($optionLevels === null || in_array('reporting_seat', $optionLevels, true))
+                    ? HrmsSelectOptions::list($this->postingReportingSeatOptions())
+                    : null,
+            ],
         ];
+
+        // Drop null options keys so JS treats them as value-only updates.
+        foreach (['reporting_org_type', 'reporting_seat'] as $reportingLevel) {
+            if (($payload['levels'][$reportingLevel]['options'] ?? null) === null) {
+                unset($payload['levels'][$reportingLevel]['options']);
+            }
+        }
 
         return $payload;
     }
@@ -466,11 +565,80 @@ class EmployeePostingForm extends Component
 
     public function postingOrgLevelVisible(string $level): bool
     {
+        if (! filled($this->postingForm['officeScope'] ?? null)) {
+            return false;
+        }
+
         if ($this->postingIsAdminPool()) {
             return false;
         }
 
+        if ($this->postingUsesReportingPlacement()) {
+            return false;
+        }
+
         return HrmsEmployeeRoleOrgPlacement::isPostingLevelVisible($this->postingRoleLevelCode(), $level);
+    }
+
+    public function postingUsesReportingPlacement(): bool
+    {
+        return HrmsReportingOrgPlacement::usesReportingPlacement(
+            $this->postingRoleLevelCode(),
+            $this->postingForm['designationId'] ?? null,
+        );
+    }
+
+    public function postingReportingOfficeReady(): bool
+    {
+        return HrmsReportingOrgPlacement::officeSelectionReady(
+            is_string($this->postingForm['officeScope'] ?? null) ? $this->postingForm['officeScope'] : null,
+            $this->postingForm['orgRegionalOfficeId'] ?? null,
+            $this->postingForm['orgSubOfficeId'] ?? null,
+        );
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    public function postingReportingOrgTypeOptions(): array
+    {
+        if (! $this->postingUsesReportingPlacement() || ! $this->postingReportingOfficeReady()) {
+            return [];
+        }
+
+        $scope = (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+
+        return HrmsReportingOrgPlacement::orgTypeOptionsWithOccupiedSeats(
+            $scope,
+            filled($this->postingForm['orgRegionalOfficeId'] ?? null) ? (int) $this->postingForm['orgRegionalOfficeId'] : null,
+            filled($this->postingForm['orgSubOfficeId'] ?? null) ? (int) $this->postingForm['orgSubOfficeId'] : null,
+            $this->actionEmployeeId ? (int) $this->actionEmployeeId : null,
+        );
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    public function postingReportingSeatOptions(): array
+    {
+        if (! $this->postingUsesReportingPlacement() || ! $this->postingReportingOfficeReady()) {
+            return [];
+        }
+
+        $level = HrmsReportingOrgPlacement::levelForOrgTypeId($this->postingForm['reportingOrgTypeId'] ?? null);
+        if (! $level) {
+            return [];
+        }
+
+        $scope = (string) ($this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
+
+        return HrmsReportingOrgPlacement::occupiedSeatOptions(
+            $level,
+            $scope,
+            filled($this->postingForm['orgRegionalOfficeId'] ?? null) ? (int) $this->postingForm['orgRegionalOfficeId'] : null,
+            filled($this->postingForm['orgSubOfficeId'] ?? null) ? (int) $this->postingForm['orgSubOfficeId'] : null,
+            $this->actionEmployeeId ? (int) $this->actionEmployeeId : null,
+        );
     }
 
     public function postingOrgLevelRequired(string $level): bool
@@ -724,7 +892,9 @@ class EmployeePostingForm extends Component
 
         return view('livewire.hrms.employee-posting-form', [
             'twoCol' => $twoCol,
-            'postingScope' => $this->postingForm['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE,
+            'postingScope' => filled($this->postingForm['officeScope'] ?? null)
+                ? (string) $this->postingForm['officeScope']
+                : '',
             'postingDesignations' => $this->postingDesignationOptions(),
             'postingUsesProject' => $postingUsesProject,
             'postingProjectOptions' => $postingUsesProject ? $this->postingProjectOptions() : [],
