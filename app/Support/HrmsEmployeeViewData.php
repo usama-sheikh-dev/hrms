@@ -374,7 +374,12 @@ final class HrmsEmployeeViewData
             if (! filled($name)) {
                 $unit = $relationByLevel[$level] ?? null;
                 if ($unit && filled($unit->name ?? null)) {
-                    $name = (string) $unit->name;
+                    $raw = (string) $unit->name;
+                    $name = match ($level) {
+                        HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOfficeScope::formatOfficeBranchLabel($raw, 'RO'),
+                        HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOfficeScope::formatOfficeBranchLabel($raw, 'SO'),
+                        default => $raw,
+                    };
                 }
             }
 

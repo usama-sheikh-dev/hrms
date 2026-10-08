@@ -200,6 +200,12 @@ trait ManagesHrmsEmployeeOrgPlacementForm
 
         if ($level === HrmsOrganogram::LEVEL_WING) {
             $parentId = $this->createWingParentId();
+        } elseif (
+            $level === HrmsOrganogram::LEVEL_SUB_OFFICE
+            && $officeScope === HrmsOfficeScope::SUB_OFFICE
+        ) {
+            // Org-style flat Sub Office picker — do not require Regional Office first.
+            $parentId = null;
         } elseif ($parentLevel !== null) {
             $parentField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$parentLevel] ?? null;
             $parentId = ($parentField && filled($this->data[$parentField] ?? null))
@@ -331,6 +337,12 @@ trait ManagesHrmsEmployeeOrgPlacementForm
 
     public function updatedDataOrgSubOfficeId(): void
     {
+        $subOfficeId = filled($this->data['orgSubOfficeId'] ?? null)
+            ? (int) $this->data['orgSubOfficeId']
+            : null;
+        $this->data['orgRegionalOfficeId'] = $subOfficeId
+            ? HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId)
+            : null;
         $this->clearCreateOrgFromLevel(HrmsOrganogram::LEVEL_WING);
     }
 

@@ -37,9 +37,8 @@
     $placeholderAssistantDirector = HrmsSelectOptions::placeholderFor($labelAssistantDirector);
 
     $isAdminPool = HrmsOfficeScope::isAdminPool($postingScope);
-    $showRegional = ! $isAdminPool && (
-        $postingScope === HrmsOfficeScope::REGIONAL_OFFICE || $postingScope === HrmsOfficeScope::SUB_OFFICE
-    );
+    // Org pattern: Regional → RO only; Sub Office → single SO picker (not RO + SO).
+    $showRegional = ! $isAdminPool && $postingScope === HrmsOfficeScope::REGIONAL_OFFICE;
     $showSubOffice = ! $isAdminPool && $postingScope === HrmsOfficeScope::SUB_OFFICE;
     // Always keep HQ level slots in the DOM (hidden when N/A) so skipRender + JS can
     // show/hide them without remorphing the whole Edit Employee page.
@@ -222,7 +221,7 @@
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.officeScope,postingForm.orgRegionalOfficeId"
+                    wire:target="postingForm.officeScope"
                 >
                     <div wire:ignore>
                         <x-hrms.form-select-field

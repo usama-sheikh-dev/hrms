@@ -37,8 +37,18 @@
                 <dl class="hrms-detail-dl grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
                     <x-hrms.detail-field :label="__('Organization path')" :value="HrmsEmployeeReportFilterCatalog::officePathLabel($employee)" :colSpan="2" />
                     <x-hrms.detail-field :label="__('Head')" :value="$employee->orgHead?->name" />
-                    <x-hrms.detail-field :label="__('Regional office')" :value="$employee->orgRegionalOffice?->name" />
-                    <x-hrms.detail-field :label="__('Sub office')" :value="$employee->orgSubOffice?->name" />
+                    <x-hrms.detail-field
+                        :label="__('Regional office')"
+                        :value="filled($employee->orgRegionalOffice?->name)
+                            ? \App\Support\HrmsOfficeScope::formatOfficeBranchLabel((string) $employee->orgRegionalOffice->name, 'RO')
+                            : null"
+                    />
+                    <x-hrms.detail-field
+                        :label="__('Sub office')"
+                        :value="filled($employee->orgSubOffice?->name)
+                            ? \App\Support\HrmsOfficeScope::formatOfficeBranchLabel((string) $employee->orgSubOffice->name, 'SO')
+                            : null"
+                    />
                     <x-hrms.detail-field :label="__('Wing')" :value="$employee->orgWing?->name" />
                     <x-hrms.detail-field :label="__('Section')" :value="$employee->orgSection?->name" />
                     <x-hrms.detail-field :label="__('Sub-section 1')" :value="$employee->orgSubSection1?->name" />

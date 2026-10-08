@@ -32,7 +32,8 @@
 </div>
 
 @if(! $isAdminPool)
-    @if($createScope === HrmsOfficeScope::REGIONAL_OFFICE || $createScope === HrmsOfficeScope::SUB_OFFICE)
+    {{-- Org pattern: Regional → one RO dropdown; Sub Office → one flat SO dropdown (RO — SO labels). --}}
+    @if($createScope === HrmsOfficeScope::REGIONAL_OFFICE)
         <div
             wire:key="create-ro-{{ $createScope }}"
             class="{{ $twoCol }}"
@@ -58,12 +59,12 @@
 
     @if($createScope === HrmsOfficeScope::SUB_OFFICE)
         <div
-            wire:key="create-so-{{ $createScope }}-{{ $roId }}"
+            wire:key="create-so-{{ $createScope }}"
             class="{{ $twoCol }}"
         >
             <div
                 wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                wire:target="data.officeScope,data.orgRegionalOfficeId"
+                wire:target="data.officeScope"
             >
                 <x-hrms.form-select-field
                     wireModel="data.orgSubOfficeId"

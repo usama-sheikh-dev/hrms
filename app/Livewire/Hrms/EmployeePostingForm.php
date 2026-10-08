@@ -116,6 +116,12 @@ class EmployeePostingForm extends Component
 
     public function updatedPostingFormOrgSubOfficeId(): void
     {
+        $subOfficeId = filled($this->postingForm['orgSubOfficeId'] ?? null)
+            ? (int) $this->postingForm['orgSubOfficeId']
+            : null;
+        $this->postingForm['orgRegionalOfficeId'] = $subOfficeId
+            ? (string) (HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId) ?? '')
+            : '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
@@ -193,16 +199,11 @@ class EmployeePostingForm extends Component
 
         $ready = [];
 
-        $showRegional = $scope === HrmsOfficeScope::REGIONAL_OFFICE
-            || $scope === HrmsOfficeScope::SUB_OFFICE;
-        if ($showRegional) {
+        if ($scope === HrmsOfficeScope::REGIONAL_OFFICE) {
             $ready[] = HrmsOrganogram::LEVEL_REGIONAL_OFFICE;
         }
 
-        if (
-            $scope === HrmsOfficeScope::SUB_OFFICE
-            && filled($this->postingForm['orgRegionalOfficeId'] ?? null)
-        ) {
+        if ($scope === HrmsOfficeScope::SUB_OFFICE) {
             $ready[] = HrmsOrganogram::LEVEL_SUB_OFFICE;
         }
 
@@ -274,9 +275,7 @@ class EmployeePostingForm extends Component
             return $payload;
         }
 
-        $showRegional = ! $isAdminPool && (
-            $scope === HrmsOfficeScope::REGIONAL_OFFICE || $scope === HrmsOfficeScope::SUB_OFFICE
-        );
+        $showRegional = ! $isAdminPool && $scope === HrmsOfficeScope::REGIONAL_OFFICE;
         $showSubOffice = ! $isAdminPool && $scope === HrmsOfficeScope::SUB_OFFICE;
 
         $shouldLoadOptions = static function (string $level, bool $visible) use ($includeOptions, $optionLevels): bool {
@@ -368,6 +367,11 @@ class EmployeePostingForm extends Component
 
         if ($level === HrmsOrganogram::LEVEL_WING) {
             $parentId = $this->postingWingParentId();
+        } elseif (
+            $level === HrmsOrganogram::LEVEL_SUB_OFFICE
+            && $officeScope === HrmsOfficeScope::SUB_OFFICE
+        ) {
+            $parentId = null;
         } elseif ($parentLevel !== null) {
             $parentField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$parentLevel] ?? null;
             $parentId = ($parentField && filled($this->postingForm[$parentField] ?? null))

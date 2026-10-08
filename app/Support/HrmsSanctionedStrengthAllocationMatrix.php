@@ -290,11 +290,7 @@ final class HrmsSanctionedStrengthAllocationMatrix
             return __('RO');
         }
 
-        if (preg_match('/^RO\b/i', $name) === 1) {
-            return $name;
-        }
-
-        return 'RO '.$name;
+        return HrmsOfficeScope::formatOfficeBranchLabel($name, 'RO');
     }
 
     private static function shortSubOfficeLabel(string $name): string
@@ -304,15 +300,6 @@ final class HrmsSanctionedStrengthAllocationMatrix
             return __('SO');
         }
 
-        if (preg_match('/^SO\b/i', $name) === 1) {
-            return $name;
-        }
-
-        // "SO (Multan)" / "Multan" → keep compact.
-        if (preg_match('/^\((.+)\)$/', $name, $m) === 1) {
-            return 'SO '.$m[1];
-        }
-
-        return 'SO '.$name;
+        return HrmsOfficeScope::formatOfficeBranchLabel($name, 'SO');
     }
 }

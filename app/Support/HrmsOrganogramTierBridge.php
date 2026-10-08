@@ -187,8 +187,12 @@ final class HrmsOrganogramTierBridge
     {
         return match ($level) {
             HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->whereKey($tierId)->value('name'),
-            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->whereKey($tierId)->value('name'),
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => ($name = HrmsOrgRegionalOffice::query()->whereKey($tierId)->value('name'))
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $name, 'RO')
+                : null,
+            HrmsOrganogram::LEVEL_SUB_OFFICE => ($name = HrmsOrgSubOffice::query()->whereKey($tierId)->value('name'))
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $name, 'SO')
+                : null,
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->with('department:id,name')->whereKey($tierId)->first()?->name,

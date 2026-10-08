@@ -276,6 +276,11 @@ final class HrmsEmployeeTransferPlacement
 
         if ($level === HrmsOrganogram::LEVEL_WING) {
             $parentId = self::wingParentIdForSide($form, $side);
+        } elseif (
+            $level === HrmsOrganogram::LEVEL_SUB_OFFICE
+            && $officeScope === HrmsOfficeScope::SUB_OFFICE
+        ) {
+            $parentId = null;
         } elseif ($parentLevel !== null) {
             $parentField = self::fieldForLevel($side, $parentLevel);
             $parentId = filled($form[$parentField] ?? null) ? (int) $form[$parentField] : null;
@@ -376,10 +381,32 @@ final class HrmsEmployeeTransferPlacement
 
     private static function unitNameForLevel(string $level, int $id): ?string
     {
+        if ($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
+            $name = \App\Models\HrmsOrgRegionalOffice::query()->whereKey($id)->value('name');
+
+            return filled($name)
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $name, 'RO')
+                : null;
+        }
+
+        if ($level === HrmsOrganogram::LEVEL_SUB_OFFICE) {
+            $so = \App\Models\HrmsOrgSubOffice::query()
+                ->with(['regionalOffice:id,name'])
+                ->whereKey($id)
+                ->first(['id', 'name', 'regionalOfficeId']);
+            if (! $so) {
+                return null;
+            }
+
+            $roName = (string) ($so->regionalOffice?->name ?? '');
+
+            return $roName !== ''
+                ? HrmsOfficeScope::formatRegionalSubOfficeOptionLabel($roName, (string) $so->name)
+                : HrmsOfficeScope::formatOfficeBranchLabel((string) $so->name, 'SO');
+        }
+
         $unit = match ($level) {
             HrmsOrganogram::LEVEL_HEAD => \App\Models\HrmsOrgHead::query()->with('department:id,name')->find($id),
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => \App\Models\HrmsOrgRegionalOffice::query()->find($id),
-            HrmsOrganogram::LEVEL_SUB_OFFICE => \App\Models\HrmsOrgSubOffice::query()->find($id),
             HrmsOrganogram::LEVEL_WING => \App\Models\HrmsOrgWing::query()->with('department:id,name')->find($id),
             HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgDirector::query()->with('department:id,name')->find($id),
             HrmsOrganogram::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgDeputyDirector::query()->find($id),

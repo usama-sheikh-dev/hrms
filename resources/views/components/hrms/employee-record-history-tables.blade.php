@@ -98,8 +98,18 @@
 
         return [
             ['label' => $placementLabels[HrmsOrganogram::LEVEL_HEAD] ?? __('Head'), 'value' => $record->{$relation('orgHead')}?->name],
-            ['label' => $placementLabels[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? __('Regional Office'), 'value' => $record->{$relation('orgRegionalOffice')}?->name],
-            ['label' => $placementLabels[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? __('Sub Office'), 'value' => $record->{$relation('orgSubOffice')}?->name],
+            [
+                'label' => $placementLabels[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? __('Regional Office'),
+                'value' => filled($record->{$relation('orgRegionalOffice')}?->name ?? null)
+                    ? \App\Support\HrmsOfficeScope::formatOfficeBranchLabel((string) $record->{$relation('orgRegionalOffice')}->name, 'RO')
+                    : null,
+            ],
+            [
+                'label' => $placementLabels[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? __('Sub Office'),
+                'value' => filled($record->{$relation('orgSubOffice')}?->name ?? null)
+                    ? \App\Support\HrmsOfficeScope::formatOfficeBranchLabel((string) $record->{$relation('orgSubOffice')}->name, 'SO')
+                    : null,
+            ],
             ['label' => $placementLabels[HrmsOrganogram::LEVEL_WING] ?? __('Wing'), 'value' => $record->{$relation('orgWing')}?->name],
             ['label' => $placementLabels[HrmsOrganogram::LEVEL_SECTION] ?? __('Director'), 'value' => $record->{$relation('orgSection')}?->name],
             ['label' => $placementLabels[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? __('Deputy Director'), 'value' => $record->{$relation('orgSubSection1')}?->name],

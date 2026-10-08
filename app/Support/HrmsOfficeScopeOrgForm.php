@@ -64,10 +64,7 @@ final class HrmsOfficeScopeOrgForm
                 ->nullable()
                 ->live()
                 ->visible(fn (callable $get): bool => $usesLegacyOrg($get)
-                    && in_array($get('officeScope'), [
-                        HrmsOfficeScope::REGIONAL_OFFICE,
-                        HrmsOfficeScope::SUB_OFFICE,
-                    ], true))
+                    && $get('officeScope') === HrmsOfficeScope::REGIONAL_OFFICE)
                 ->afterStateUpdated(function (callable $set) use ($resetHierarchy): void {
                     $set('orgSubOfficeId', null);
                     HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_SUB_OFFICE);
@@ -79,17 +76,23 @@ final class HrmsOfficeScopeOrgForm
 
             Select::make('orgSubOfficeId')
                 ->label(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE])
-                ->options(fn (callable $get): array => HrmsEmployeeOrgPlacement::optionsForLevel(
+                ->options(fn (): array => HrmsEmployeeOrgPlacement::optionsForLevel(
                     HrmsOrganogram::LEVEL_SUB_OFFICE,
-                    filled($get('orgRegionalOfficeId')) ? (int) $get('orgRegionalOfficeId') : null,
+                    null,
                 ))
-                ->native(true)
+                ->searchable()
                 ->nullable()
                 ->live()
                 ->visible(fn (callable $get): bool => $usesLegacyOrg($get)
                     && $get('officeScope') === HrmsOfficeScope::SUB_OFFICE)
-                ->disabled(fn (callable $get): bool => ! filled($get('orgRegionalOfficeId')))
-                ->afterStateUpdated(function (callable $set) use ($resetHierarchy): void {
+                ->afterStateUpdated(function (callable $set, mixed $state) use ($resetHierarchy): void {
+                    $subOfficeId = filled($state) ? (int) $state : null;
+                    $set(
+                        'orgRegionalOfficeId',
+                        $subOfficeId
+                            ? HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId)
+                            : null
+                    );
                     HrmsEmployeeOrgPlacement::clearDescendants($set, HrmsOrganogram::LEVEL_WING);
 
                     if ($resetHierarchy) {

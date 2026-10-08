@@ -294,7 +294,7 @@ final class HrmsEmployeeReportFilterCatalog
         return $query->get(['id', 'name'])
             ->map(fn (HrmsOrgRegionalOffice $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => HrmsOfficeScope::formatOfficeBranchLabel((string) $row->name, 'RO'),
             ])
             ->values()
             ->all();
@@ -572,7 +572,7 @@ final class HrmsEmployeeReportFilterCatalog
         foreach (HrmsOrgRegionalOffice::query()->orderBy('name')->get(['id', 'name']) as $office) {
             $options[] = [
                 'id' => (string) $office->id,
-                'name' => (string) $office->name,
+                'name' => HrmsOfficeScope::formatOfficeBranchLabel((string) $office->name, 'RO'),
             ];
         }
 
@@ -881,8 +881,12 @@ final class HrmsEmployeeReportFilterCatalog
     {
         $parts = array_values(array_filter([
             $employee->orgHead?->name,
-            $employee->orgRegionalOffice?->name,
-            $employee->orgSubOffice?->name,
+            filled($employee->orgRegionalOffice?->name)
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $employee->orgRegionalOffice->name, 'RO')
+                : null,
+            filled($employee->orgSubOffice?->name)
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $employee->orgSubOffice->name, 'SO')
+                : null,
             $employee->orgWing?->name,
             $employee->orgSection?->name,
             $employee->orgSubSection1?->name,

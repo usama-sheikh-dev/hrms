@@ -247,12 +247,18 @@ final class HrmsEmployeeRoleOrgPlacement
         }
 
         if ($scope === HrmsOfficeScope::SUB_OFFICE) {
-            if (blank($placement['orgRegionalOfficeId'] ?? null)) {
-                return 'Select a regional office.';
-            }
-
             if (blank($placement['orgSubOfficeId'] ?? null)) {
                 return 'Select a sub office.';
+            }
+
+            // Org-style flat SO picker: derive parent RO when the form only stores SO.
+            if (blank($placement['orgRegionalOfficeId'] ?? null)) {
+                $derivedRo = HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice(
+                    (int) $placement['orgSubOfficeId']
+                );
+                if (! $derivedRo) {
+                    return 'Select a sub office.';
+                }
             }
         }
 

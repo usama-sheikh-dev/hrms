@@ -69,7 +69,8 @@
         return true;
     };
 
-    $showRegional = $scope === HrmsOfficeScope::REGIONAL_OFFICE || $scope === HrmsOfficeScope::SUB_OFFICE;
+    // Org pattern: Regional → RO only; Sub Office → single SO picker (not RO + SO).
+    $showRegional = $scope === HrmsOfficeScope::REGIONAL_OFFICE;
     if ($fromLocked && $showRegional) {
         $showRegional = filled($regionalValue);
     }
@@ -127,7 +128,7 @@
             @endunless
         </div>
 
-        @if($showRegional && $scope === HrmsOfficeScope::REGIONAL_OFFICE)
+        @if($showRegional)
             <div
                 class="{{ $fullCol }}"
                 wire:key="transfer-{{ $side }}-regional-{{ $epoch }}-{{ $officeScopeValue ?? 'x' }}"
@@ -154,59 +155,31 @@
             </div>
         @endif
 
-        @if($scope === HrmsOfficeScope::SUB_OFFICE)
-            @if($showRegional)
+        @if($showSubOffice)
+            <div
+                class="{{ $fullCol }}"
+                wire:key="transfer-{{ $side }}-sub-office-{{ $epoch }}-{{ $officeScopeValue ?? 'x' }}"
+            >
                 <div
-                    class="{{ $halfCol }}"
-                    wire:key="transfer-{{ $side }}-regional-{{ $epoch }}-{{ $officeScopeValue ?? 'x' }}"
-                >
-                    <div
-                        @unless($fromLocked)
-                            wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                            wire:target="{{ $scopeTarget }}"
-                        @endunless
-                    >
-                        <x-hrms.form-select-field
-                            wireModel="transferForm.{{ $regionalField }}"
-                            :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE]"
-                            colSpan=""
-                            :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_REGIONAL_OFFICE)"
-                            :reactive="! $fromLocked"
-                            :disabled="$fromLocked"
-                            :initialValue="$regionalValue"
-                        />
-                    </div>
                     @unless($fromLocked)
-                        <x-hrms.field-loading-overlay :wireTarget="$regionalTarget" />
+                        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                        wire:target="{{ $scopeTarget }}"
                     @endunless
-                </div>
-            @endif
-            @if($showSubOffice)
-                <div
-                    class="{{ $halfCol }}"
-                    wire:key="transfer-{{ $side }}-sub-office-{{ $epoch }}-{{ $regionalValue ?? 'none' }}"
                 >
-                    <div
-                        @unless($fromLocked)
-                            wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                            wire:target="{{ $scopeTarget }}, {{ $regionalTarget }}"
-                        @endunless
-                    >
-                        <x-hrms.form-select-field
-                            wireModel="transferForm.{{ $subOfficeField }}"
-                            :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE]"
-                            colSpan=""
-                            :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_SUB_OFFICE)"
-                            :reactive="! $fromLocked"
-                            :disabled="$fromLocked"
-                            :initialValue="$subOfficeValue"
-                        />
-                    </div>
-                    @unless($fromLocked)
-                        <x-hrms.field-loading-overlay :wireTarget="$subOfficeTarget" />
-                    @endunless
+                    <x-hrms.form-select-field
+                        wireModel="transferForm.{{ $subOfficeField }}"
+                        :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE]"
+                        colSpan=""
+                        :options="$this->transferOrgOptions($side, HrmsOrganogram::LEVEL_SUB_OFFICE)"
+                        :reactive="! $fromLocked"
+                        :disabled="$fromLocked"
+                        :initialValue="$subOfficeValue"
+                    />
                 </div>
-            @endif
+                @unless($fromLocked)
+                    <x-hrms.field-loading-overlay :wireTarget="$subOfficeTarget" />
+                @endunless
+            </div>
         @endif
 
         @if($showCascadeLevel(HrmsOrganogram::LEVEL_WING, $wingValue))

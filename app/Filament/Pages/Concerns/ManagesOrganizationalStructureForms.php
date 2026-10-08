@@ -7,6 +7,7 @@ namespace App\Filament\Pages\Concerns;
 use App\Models\HrmsOrgRegionalOffice;
 use App\Models\HrmsOrgSubOffice;
 use App\Services\Hrms\HrmsOrganogramTierSync;
+use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
 use Illuminate\Validation\Rule;
 
@@ -100,7 +101,7 @@ trait ManagesOrganizationalStructureForms
             ->get(['id', 'name'])
             ->map(fn (HrmsOrgRegionalOffice $row): array => [
                 'id' => (string) $row->id,
-                'name' => (string) $row->name,
+                'name' => HrmsOfficeScope::formatOfficeBranchLabel((string) $row->name, 'RO'),
             ])
             ->values()
             ->all();

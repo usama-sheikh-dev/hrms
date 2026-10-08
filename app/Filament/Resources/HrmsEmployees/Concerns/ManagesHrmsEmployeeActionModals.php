@@ -512,6 +512,12 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
+        $subOfficeId = filled($this->postingForm['orgSubOfficeId'] ?? null)
+            ? (int) $this->postingForm['orgSubOfficeId']
+            : null;
+        $this->postingForm['orgRegionalOfficeId'] = $subOfficeId
+            ? (string) (HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId) ?? '')
+            : '';
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
@@ -608,16 +614,11 @@ trait ManagesHrmsEmployeeActionModals
 
         $ready = [];
 
-        $showRegional = $scope === HrmsOfficeScope::REGIONAL_OFFICE
-            || $scope === HrmsOfficeScope::SUB_OFFICE;
-        if ($showRegional) {
+        if ($scope === HrmsOfficeScope::REGIONAL_OFFICE) {
             $ready[] = HrmsOrganogram::LEVEL_REGIONAL_OFFICE;
         }
 
-        if (
-            $scope === HrmsOfficeScope::SUB_OFFICE
-            && filled($this->postingForm['orgRegionalOfficeId'] ?? null)
-        ) {
+        if ($scope === HrmsOfficeScope::SUB_OFFICE) {
             $ready[] = HrmsOrganogram::LEVEL_SUB_OFFICE;
         }
 
@@ -700,9 +701,7 @@ trait ManagesHrmsEmployeeActionModals
             return $payload;
         }
 
-        $showRegional = ! $isAdminPool && (
-            $scope === HrmsOfficeScope::REGIONAL_OFFICE || $scope === HrmsOfficeScope::SUB_OFFICE
-        );
+        $showRegional = ! $isAdminPool && $scope === HrmsOfficeScope::REGIONAL_OFFICE;
         $showSubOffice = ! $isAdminPool && $scope === HrmsOfficeScope::SUB_OFFICE;
 
         $shouldLoadOptions = static function (string $level, bool $visible) use ($includeOptions, $optionLevels): bool {
@@ -1151,14 +1150,29 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         if ($employee->orgRegionalOffice) {
-            $rows[] = ['label' => 'Regional office', 'value' => (string) $employee->orgRegionalOffice->name];
+            $rows[] = [
+                'label' => 'Regional office',
+                'value' => HrmsOfficeScope::formatOfficeBranchLabel((string) $employee->orgRegionalOffice->name, 'RO'),
+            ];
         }
 
         $subOfficeId = filled($form['orgSubOfficeId'] ?? null) ? (int) $form['orgSubOfficeId'] : (int) ($employee->orgSubOfficeId ?? 0);
         if ($subOfficeId > 0) {
-            $subOfficeName = (string) (HrmsOrgSubOffice::query()->whereKey($subOfficeId)->value('name') ?? '');
+            $subOffice = HrmsOrgSubOffice::query()
+                ->with(['regionalOffice:id,name'])
+                ->whereKey($subOfficeId)
+                ->first(['id', 'name', 'regionalOfficeId']);
+            $subOfficeName = (string) ($subOffice?->name ?? '');
             if ($subOfficeName !== '') {
-                $rows[] = ['label' => 'Sub office', 'value' => $subOfficeName];
+                $roName = (string) ($subOffice?->regionalOffice?->name
+                    ?? $employee->orgRegionalOffice?->name
+                    ?? '');
+                $rows[] = [
+                    'label' => 'Sub office',
+                    'value' => $roName !== ''
+                        ? HrmsOfficeScope::formatRegionalSubOfficeOptionLabel($roName, $subOfficeName)
+                        : HrmsOfficeScope::formatOfficeBranchLabel($subOfficeName, 'SO'),
+                ];
             }
         }
 
@@ -1222,6 +1236,11 @@ trait ManagesHrmsEmployeeActionModals
 
         if ($level === HrmsOrganogram::LEVEL_WING) {
             $parentId = $this->postingWingParentId();
+        } elseif (
+            $level === HrmsOrganogram::LEVEL_SUB_OFFICE
+            && $officeScope === HrmsOfficeScope::SUB_OFFICE
+        ) {
+            $parentId = null;
         } elseif ($parentLevel !== null) {
             $parentField = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$parentLevel] ?? null;
             $parentId = ($parentField && filled($this->postingForm[$parentField] ?? null))
@@ -4762,6 +4781,12 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
+        $subOfficeId = filled($this->transferForm['fromOrgSubOfficeId'] ?? null)
+            ? (int) $this->transferForm['fromOrgSubOfficeId']
+            : null;
+        $this->transferForm['fromOrgRegionalOfficeId'] = $subOfficeId
+            ? (string) (HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId) ?? '')
+            : '';
         HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SUB_OFFICE);
     }
 
@@ -4776,6 +4801,12 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
+        $subOfficeId = filled($this->transferForm['toOrgSubOfficeId'] ?? null)
+            ? (int) $this->transferForm['toOrgSubOfficeId']
+            : null;
+        $this->transferForm['toOrgRegionalOfficeId'] = $subOfficeId
+            ? (string) (HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId) ?? '')
+            : '';
         HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SUB_OFFICE);
     }
 

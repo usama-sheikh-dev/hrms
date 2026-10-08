@@ -129,9 +129,17 @@
                                     >
                                         @forelse ($paginator as $row)
                                             <tr wire:key="org-row-{{ $this->activeTab }}-{{ $row->id }}">
-                                                <td>{{ $row->name }}</td>
+                                                <td>
+                                                    {{ $isRegional
+                                                        ? \App\Support\HrmsOfficeScope::formatOfficeBranchLabel((string) $row->name, 'RO')
+                                                        : \App\Support\HrmsOfficeScope::formatOfficeBranchLabel((string) $row->name, 'SO') }}
+                                                </td>
                                                 @unless ($isRegional)
-                                                    <td>{{ $row->regionalOffice?->name ?? '—' }}</td>
+                                                    <td>
+                                                        {{ filled($row->regionalOffice?->name)
+                                                            ? \App\Support\HrmsOfficeScope::formatOfficeBranchLabel((string) $row->regionalOffice->name, 'RO')
+                                                            : '—' }}
+                                                    </td>
                                                 @endunless
                                                 <td>
                                                     @if ($row->status === 'active')

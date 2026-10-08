@@ -133,8 +133,12 @@
 
             $priorParts = array_values(array_filter([
                 $priorPosting->orgHead?->name,
-                $priorPosting->orgRegionalOffice?->name,
-                $priorPosting->orgSubOffice?->name,
+                filled($priorPosting->orgRegionalOffice?->name)
+                    ? HrmsOfficeScope::formatOfficeBranchLabel((string) $priorPosting->orgRegionalOffice->name, 'RO')
+                    : null,
+                filled($priorPosting->orgSubOffice?->name)
+                    ? HrmsOfficeScope::formatOfficeBranchLabel((string) $priorPosting->orgSubOffice->name, 'SO')
+                    : null,
                 $priorPosting->orgWing?->name,
                 $priorPosting->orgSection?->name,
                 $priorPosting->orgSubSection1?->name,

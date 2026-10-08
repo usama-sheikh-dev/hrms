@@ -47,8 +47,10 @@ final class HrmsEmployeeOrgPlacement
         ?string $roleCode = null,
         ?string $officeScope = null,
     ): array {
+        // SUB_OFFICE may be loaded flat (Org-style single picker) with no parent RO.
         if ($level !== HrmsOrganogram::LEVEL_HEAD
             && $level !== HrmsOrganogram::LEVEL_REGIONAL_OFFICE
+            && $level !== HrmsOrganogram::LEVEL_SUB_OFFICE
             && ! $parentId) {
             return [];
         }
@@ -72,7 +74,13 @@ final class HrmsEmployeeOrgPlacement
         }
 
         if ($level === HrmsOrganogram::LEVEL_REGIONAL_OFFICE) {
-            return $query->where('parentId', HrmsOrganogram::headUnit()?->id)->pluck('name', 'id')->all();
+            return $query
+                ->where('parentId', HrmsOrganogram::headUnit()?->id)
+                ->get(['id', 'name'])
+                ->mapWithKeys(fn (HrmsOrgUnit $unit): array => [
+                    $unit->id => HrmsOfficeScope::formatOfficeBranchLabel((string) $unit->name, 'RO'),
+                ])
+                ->all();
         }
 
         if (filled($officeScope) && HrmsOrganogram::usesOfficeScope($level)) {
@@ -80,6 +88,44 @@ final class HrmsEmployeeOrgPlacement
         }
 
         $filterRole = HrmsEmployeeRoleOrgPlacement::filterRoleForLevel($level, $roleCode);
+
+        if ($level === HrmsOrganogram::LEVEL_SUB_OFFICE) {
+            if (! $parentId) {
+                // Flat Org-style list across all regional offices.
+                return HrmsOrgUnit::query()
+                    ->active()
+                    ->where('level', HrmsOrganogram::LEVEL_SUB_OFFICE)
+                    ->with(['parent:id,name'])
+                    ->orderBy('sortOrder')
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'parentId'])
+                    ->mapWithKeys(function (HrmsOrgUnit $unit): array {
+                        $soName = (string) $unit->name;
+                        $roName = (string) ($unit->parent?->name ?? '');
+                        $label = $roName !== ''
+                            ? HrmsOfficeScope::formatRegionalSubOfficeOptionLabel($roName, $soName)
+                            : HrmsOfficeScope::formatOfficeBranchLabel($soName, 'SO');
+
+                        return [$unit->id => $label];
+                    })
+                    ->all();
+            }
+
+            $regionalName = (string) (HrmsOrgUnit::query()->whereKey($parentId)->value('name') ?? '');
+
+            return $query
+                ->where('parentId', $parentId)
+                ->get(['id', 'name', 'parentId'])
+                ->mapWithKeys(function (HrmsOrgUnit $unit) use ($regionalName): array {
+                    $soName = (string) $unit->name;
+                    $label = $regionalName !== ''
+                        ? HrmsOfficeScope::formatRegionalSubOfficeOptionLabel($regionalName, $soName)
+                        : HrmsOfficeScope::formatOfficeBranchLabel($soName, 'SO');
+
+                    return [$unit->id => $label];
+                })
+                ->all();
+        }
 
         return $query
             ->where('parentId', $parentId)
@@ -109,15 +155,14 @@ final class HrmsEmployeeOrgPlacement
                 ->active()
                 ->orderBy('sortOrder')
                 ->orderBy('name')
-                ->pluck('name', 'id')
+                ->get(['id', 'name'])
+                ->mapWithKeys(fn (HrmsOrgRegionalOffice $row): array => [
+                    $row->id => HrmsOfficeScope::formatOfficeBranchLabel((string) $row->name, 'RO'),
+                ])
                 ->all(),
-            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()
-                ->active()
-                ->where('regionalOfficeId', $parentId)
-                ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->pluck('name', 'id')
-                ->all(),
+            HrmsOrganogram::LEVEL_SUB_OFFICE => $parentId
+                ? self::subOfficeOptionsForRegional($parentId)
+                : self::subOfficeBranchOptions(),
             HrmsOrganogram::LEVEL_WING => self::wingTierOptions($parentId, $scope, $filterRole),
             HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()
                 ->active()
@@ -218,6 +263,77 @@ final class HrmsEmployeeOrgPlacement
     }
 
     /**
+     * Flat Sub Office picker (Org-style): one dropdown, all SOs.
+     * Format: "RO (Karachi) — SO (Larkana)". Keys are hrms_org_sub_offices.id.
+     *
+     * @return array<int, string>
+     */
+    public static function subOfficeBranchOptions(): array
+    {
+        $options = [];
+
+        $regionals = HrmsOrgRegionalOffice::query()
+            ->active()
+            ->with(['subOffices' => fn ($q) => $q->active()->orderBy('sortOrder')->orderBy('name')])
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get(['id', 'name', 'sortOrder', 'status']);
+
+        foreach ($regionals as $ro) {
+            $roName = (string) $ro->name;
+
+            foreach ($ro->subOffices as $so) {
+                $options[(int) $so->id] = HrmsOfficeScope::formatRegionalSubOfficeOptionLabel(
+                    $roName,
+                    (string) $so->name,
+                );
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * Sub offices under one Regional Office (legacy cascade). Same combined label format.
+     *
+     * @return array<int, string>
+     */
+    public static function subOfficeOptionsForRegional(int $regionalOfficeId): array
+    {
+        return HrmsOrgSubOffice::query()
+            ->active()
+            ->where('regionalOfficeId', $regionalOfficeId)
+            ->with(['regionalOffice:id,name'])
+            ->orderBy('sortOrder')
+            ->orderBy('name')
+            ->get(['id', 'name', 'regionalOfficeId'])
+            ->mapWithKeys(function (HrmsOrgSubOffice $row): array {
+                $soName = (string) $row->name;
+                $roName = (string) ($row->regionalOffice?->name ?? '');
+
+                $label = $roName !== ''
+                    ? HrmsOfficeScope::formatRegionalSubOfficeOptionLabel($roName, $soName)
+                    : HrmsOfficeScope::formatOfficeBranchLabel($soName, 'SO');
+
+                return [(int) $row->id => $label];
+            })
+            ->all();
+    }
+
+    public static function regionalOfficeIdForSubOffice(?int $subOfficeId): ?int
+    {
+        if (! $subOfficeId) {
+            return null;
+        }
+
+        $regionalOfficeId = HrmsOrgSubOffice::query()
+            ->whereKey($subOfficeId)
+            ->value('regionalOfficeId');
+
+        return $regionalOfficeId !== null ? (int) $regionalOfficeId : null;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -229,6 +345,21 @@ final class HrmsEmployeeOrgPlacement
 
         if ($officeScope === HrmsOfficeScope::HEAD_OFFICE || HrmsOfficeScope::isAdminPool(is_string($officeScope) ? $officeScope : null)) {
             $data['orgRegionalOfficeId'] = null;
+            $data['orgSubOfficeId'] = null;
+        }
+
+        // Org-style Sub Office picker stores only SO — derive parent RO before hierarchy clears.
+        if (
+            $officeScope === HrmsOfficeScope::SUB_OFFICE
+            && filled($data['orgSubOfficeId'] ?? null)
+        ) {
+            $derivedRo = self::regionalOfficeIdForSubOffice((int) $data['orgSubOfficeId']);
+            if ($derivedRo) {
+                $data['orgRegionalOfficeId'] = $derivedRo;
+            }
+        }
+
+        if ($officeScope === HrmsOfficeScope::REGIONAL_OFFICE) {
             $data['orgSubOfficeId'] = null;
         }
 
@@ -332,10 +463,21 @@ final class HrmsEmployeeOrgPlacement
         ?int $ss2Id,
     ): string {
         if (HrmsOrganogram::usesTierTables()) {
+            $regionalName = $regionalOfficeId
+                ? HrmsOrgRegionalOffice::query()->whereKey($regionalOfficeId)->value('name')
+                : null;
+            $subOfficeName = $subOfficeId
+                ? HrmsOrgSubOffice::query()->whereKey($subOfficeId)->value('name')
+                : null;
+
             $parts = array_filter([
                 $headId ? HrmsOrgHead::query()->with('department:id,name')->whereKey($headId)->first()?->name : null,
-                $regionalOfficeId ? HrmsOrgRegionalOffice::query()->whereKey($regionalOfficeId)->value('name') : null,
-                $subOfficeId ? HrmsOrgSubOffice::query()->whereKey($subOfficeId)->value('name') : null,
+                filled($regionalName)
+                    ? HrmsOfficeScope::formatOfficeBranchLabel((string) $regionalName, 'RO')
+                    : null,
+                filled($subOfficeName)
+                    ? HrmsOfficeScope::formatOfficeBranchLabel((string) $subOfficeName, 'SO')
+                    : null,
                 $wingId ? HrmsOrgWing::query()->with('department:id,name')->whereKey($wingId)->first()?->name : null,
                 $sectionId ? HrmsOrgDirector::query()->with('department:id,name')->whereKey($sectionId)->first()?->name : null,
                 $ss1Id ? HrmsOrgDeputyDirector::query()->with('department:id,name')->whereKey($ss1Id)->first()?->name : null,
@@ -357,11 +499,25 @@ final class HrmsEmployeeOrgPlacement
             ->keyBy('id');
 
         $parts = [];
-        foreach ([$headId, $regionalOfficeId, $subOfficeId, $wingId, $sectionId, $ss1Id, $ss2Id] as $id) {
+        foreach ([
+            [$headId, HrmsOrganogram::LEVEL_HEAD],
+            [$regionalOfficeId, HrmsOrganogram::LEVEL_REGIONAL_OFFICE],
+            [$subOfficeId, HrmsOrganogram::LEVEL_SUB_OFFICE],
+            [$wingId, HrmsOrganogram::LEVEL_WING],
+            [$sectionId, HrmsOrganogram::LEVEL_SECTION],
+            [$ss1Id, HrmsOrganogram::LEVEL_SUB_SECTION_1],
+            [$ss2Id, HrmsOrganogram::LEVEL_SUB_SECTION_2],
+        ] as [$id, $level]) {
             if (! $id || ! $units->has($id)) {
                 continue;
             }
-            $parts[] = $units->get($id)->name;
+
+            $raw = (string) $units->get($id)->name;
+            $parts[] = match ($level) {
+                HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOfficeScope::formatOfficeBranchLabel($raw, 'RO'),
+                HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOfficeScope::formatOfficeBranchLabel($raw, 'SO'),
+                default => $raw,
+            };
         }
 
         return implode(' › ', $parts);
