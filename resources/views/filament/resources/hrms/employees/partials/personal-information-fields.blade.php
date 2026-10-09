@@ -13,11 +13,7 @@
     $districtOptions = HrmsEmployeeForm::domicileDistrictOptions($provinceId);
     $maritalOptions = HrmsEmployeeForm::maritalStatusOptions();
     $yesNoOptions = HrmsEmployeeForm::yesNoOptions();
-    $genderOptions = [
-        'male' => 'Male',
-        'female' => 'Female',
-        'other' => 'Other',
-    ];
+    $genderOptions = HrmsEmployeeForm::genderOptions();
     $bloodGroupOptions = [
         'A+' => 'A+', 'A-' => 'A-',
         'B+' => 'B+', 'B-' => 'B-',
@@ -71,7 +67,7 @@
             :reactive="true"
             :initialValue="$maritalStatus"
         />
-        {{-- Loader only for Married (reveals spouse fields); other statuses are inert. --}}
+        {{-- Loader only for Married (reveals spouse fields); Single is inert. --}}
         <x-hrms.field-loading-overlay wireTarget="data.maritalStatus" :onlyValues="['married']" />
     </div>
 
