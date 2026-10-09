@@ -30,9 +30,6 @@
     $labelReportingSeat = __('Reporting seat');
 
     $placeholderProject = HrmsSelectOptions::placeholderFor($labelProject);
-    $placeholderDesignation = filled($pf['employeeTypeId'] ?? null)
-        ? HrmsSelectOptions::placeholderFor($labelDesignation)
-        : __('Employment type missing on employee');
     $placeholderPlaceOfPosting = HrmsSelectOptions::placeholderFor($labelPlaceOfPosting);
     $placeholderRegionalOffice = HrmsSelectOptions::placeholderFor($labelRegionalOffice);
     $placeholderSubOffice = HrmsSelectOptions::placeholderFor($labelSubOffice);
@@ -94,34 +91,18 @@
             </div>
         @endif
 
-        <div
-            wire:key="posting-role-{{ md5(($pf['employeeTypeId'] ?? '').'|'.($pf['projectId'] ?? '')) }}"
-            class="{{ $twoCol }}"
-            data-hrms-posting-level="designation"
-        >
-            <div
-                @if($postingUsesProject)
-                    wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.projectId"
-                @endif
-            >
-                {{-- wire:ignore: options refresh via hrmsApplyPostingCascade (same as Wing/Org Type). --}}
-                <div wire:ignore>
-                    <x-hrms.form-select-field
-                        wireModel="postingForm.designationId"
-                        :label="$labelDesignation"
-                        :required="true"
-                        errorKey="postingForm.designationId"
-                        colSpan="col-span-12"
-                        :placeholder="$placeholderDesignation"
-                        :options="$postingDesignations"
-                        :reactive="true"
-                        :initialValue="$designationId !== '' ? $designationId : null"
-                    />
-                </div>
-            </div>
-            {{-- Immediate under-field Loading… (mousedown + delay.none) — same as other posting/org cascade fields. --}}
-            <x-hrms.field-loading-overlay wireTarget="postingForm.designationId" />
+        {{-- Designation is owned by Employment Detail — display only; id kept for org cascade / save. --}}
+        <div class="{{ $twoCol }}" data-hrms-posting-level="designation">
+            <x-reusable-text-field
+                wireModel="postingForm.designationName"
+                :label="$labelDesignation"
+                :required="true"
+                errorKey="postingForm.designationId"
+                :readonly="true"
+                :placeholder="filled($pf['designationName'] ?? null) ? '' : __('Set in Employment Detail')"
+                :colSpan="'col-span-12'"
+            />
+            <input type="hidden" wire:model="postingForm.designationId" />
         </div>
 
         {{-- Keep in DOM (hidden when N/A) so designation cascade + checkbox toggle avoid full-page remorph. --}}

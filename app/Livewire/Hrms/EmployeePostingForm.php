@@ -53,14 +53,13 @@ class EmployeePostingForm extends Component
 
     public function updatedPostingFormProjectId(): void
     {
-        $this->postingForm['designationId'] = '';
+        // Designation is locked to Employment Detail — do not clear on project change.
         $this->forgetPostingDesignationMemo();
         $this->postingDesignationOptionsMemo = null;
-        $this->resetPostingTimeScaleFields();
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
-            includeDesignations: true,
+            includeDesignations: false,
             optionLevels: $this->postingReadyOptionLevels(),
         );
     }
@@ -894,8 +893,30 @@ class EmployeePostingForm extends Component
         return HrmsOfficeScope::postingDropdownOptions();
     }
 
+    protected function ensurePostingDesignationDisplay(): void
+    {
+        if (filled($this->postingForm['designationName'] ?? null)) {
+            return;
+        }
+
+        $designation = $this->postingDesignationModel();
+        if (! $designation) {
+            return;
+        }
+
+        $employee = $this->actionEmployeeId !== null
+            ? HrmsEmployee::query()->find($this->actionEmployeeId)
+            : null;
+
+        $this->postingForm['designationName'] = trim(
+            HrmsNavttcRoleLevels::designationDisplayName($designation, $employee)
+        );
+    }
+
     public function render()
     {
+        $this->ensurePostingDesignationDisplay();
+
         $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
         $postingUsesProject = $this->postingUsesProjectPositions();
 
@@ -904,7 +925,7 @@ class EmployeePostingForm extends Component
             'postingScope' => filled($this->postingForm['officeScope'] ?? null)
                 ? (string) $this->postingForm['officeScope']
                 : '',
-            'postingDesignations' => $this->postingDesignationOptions(),
+            'postingDesignations' => [],
             'postingUsesProject' => $postingUsesProject,
             'postingProjectOptions' => $postingUsesProject ? $this->postingProjectOptions() : [],
             'postingAllowsTimeScale' => $this->postingSelectedDesignationAllowsTimeScale(),

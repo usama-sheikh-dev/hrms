@@ -375,12 +375,29 @@ trait ManagesHrmsEmployeeActionModals
             ?: $this->inferOfficeScopeFromEmployee($employee)
             ?: '';
 
-        $designationId = $current?->designationId ?: $employee?->designationId;
+        // Posting designation is locked to Employment Detail (not editable here).
+        $designationId = null;
+        if (is_array($this->data ?? null) && filled($this->data['designationId'] ?? null)) {
+            $designationId = (int) $this->data['designationId'];
+        } elseif (filled($employee?->designationId)) {
+            $designationId = (int) $employee->designationId;
+        }
+
+        $designation = null;
+        if ($designationId) {
+            $designation = ($employee?->designation && (int) $employee->designation->getKey() === $designationId)
+                ? $employee->designation
+                : HrmsDesignation::query()->with('payScale:id,name')->find($designationId);
+        }
+
         $projectId = $employee?->projectId;
+        if (is_array($this->data ?? null) && array_key_exists('projectId', $this->data)) {
+            $projectId = filled($this->data['projectId'] ?? null) ? $this->data['projectId'] : null;
+        }
 
         $this->postingForm = [
             'employeeTypeId' => (string) ($employee?->employeeTypeId ?: ''),
-            'employeeTypeName' => $this->formatPostingEmploymentTypeLabel($employee, $designationId ? (int) $designationId : null),
+            'employeeTypeName' => $this->formatPostingEmploymentTypeLabel($employee, $designationId),
             'projectId' => (string) ($projectId ?: ''),
             'officeScope' => $officeScope,
             'orgHeadId' => (string) ($current?->orgHeadId ?: $employee?->orgHeadId ?: HrmsOrganogram::headUnitId() ?: ''),
@@ -391,6 +408,7 @@ trait ManagesHrmsEmployeeActionModals
             'orgSubSection1Id' => (string) ($current?->orgSubSection1Id ?: $employee?->orgSubSection1Id ?: ''),
             'orgSubSection2Id' => (string) ($current?->orgSubSection2Id ?: $employee?->orgSubSection2Id ?: ''),
             'designationId' => (string) ($designationId ?: ''),
+            'designationName' => $this->formatPostingDesignationLabel($designation, $employee),
             'dateFrom' => $this->formatPostingDateForForm($current?->dateFrom ?? $employee?->joiningDate),
             'dateTo' => $this->formatPostingDateForForm($current?->dateTo),
             'duration' => $current?->duration ?: '',
@@ -405,9 +423,7 @@ trait ManagesHrmsEmployeeActionModals
             'reportingSeatId' => '',
         ];
 
-        $roleForReporting = $this->resolvePostingRoleLevelCode(
-            $designationId ? HrmsDesignation::query()->find((int) $designationId) : null
-        );
+        $roleForReporting = $this->resolvePostingRoleLevelCode($designation);
         if (
             HrmsReportingOrgPlacement::usesReportingPlacement($roleForReporting, $designationId)
             || ($employee?->roleLevelCode === HrmsNavttcRoleLevels::ROLE_EMPLOYEE)
@@ -458,13 +474,12 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        $this->postingForm['designationId'] = '';
+        // Designation is locked to Employment Detail — do not clear on project change.
         $this->forgetPostingDesignationMemo();
-        $this->resetPostingTimeScaleFields();
         $this->clearPostingOrgFromLevel(HrmsOrganogram::LEVEL_WING);
         $this->pushPostingCascadeDomUpdate(
             includeOptions: true,
-            includeDesignations: true,
+            includeDesignations: false,
             optionLevels: $this->postingReadyOptionLevels(),
         );
     }
@@ -1835,6 +1850,15 @@ trait ManagesHrmsEmployeeActionModals
         $bps = $this->resolvePostingBpsLabel($employee, $designationId);
 
         return filled($bps) ? $typeName.' ('.$bps.')' : $typeName;
+    }
+
+    protected function formatPostingDesignationLabel(?HrmsDesignation $designation, ?HrmsEmployee $employee = null): string
+    {
+        if (! $designation) {
+            return '';
+        }
+
+        return trim(HrmsNavttcRoleLevels::designationDisplayName($designation, $employee));
     }
 
     protected function resolvePostingBpsLabel(?HrmsEmployee $employee, ?int $designationId = null): ?string
