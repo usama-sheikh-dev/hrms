@@ -67,8 +67,12 @@ final class NavttcHqHierarchy
             return false;
         }
 
+        // Include Head seats (Chairman / Executive Director) so designation Org Type
+        // Head uses organogram capacity, not the reporting / sanctioned-strength path.
         return in_array($roleCode, self::hierarchyRoleCodes(), true)
-            || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT;
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_CHAIRMAN
+            || $roleCode === HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR;
     }
 
     /**

@@ -444,7 +444,8 @@
         />
     @endif
 
-    @if(($isDeputation || $showEmploymentFields) && $this->createOrgPlacementVisible())
+    {{-- Place of Posting: Regular + HQ Org Type (BPS ≥ 17) only. Hidden for &lt;17 and other types. --}}
+    @if($isRegular && $this->createOrgPlacementVisible())
         @include('filament.resources.hrms.employees.partials.create-org-placement-fields', [
             'twoCol' => $twoCol,
         ])
