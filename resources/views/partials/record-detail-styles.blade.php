@@ -22,6 +22,14 @@
         cursor: wait !important;
     }
 
+    @keyframes hrms-family-btn-spin {
+        to { transform: rotate(360deg); }
+    }
+    .hrms-family-members-field .hrms-family-btn-spinner {
+        display: inline-block;
+        animation: hrms-family-btn-spin 0.7s linear infinite;
+    }
+
     .ir-record-page {
         --ir-primary: rgb(var(--primary-rgb));
         --ir-primary-soft: rgb(var(--primary-rgb) / 0.12);

@@ -15,7 +15,7 @@
 <div
     class="hrms-family-members-field w-full relative z-10"
     wire:ignore
-    wire:key="hrms-family-members-alpine-v4"
+    wire:key="hrms-family-members-alpine-v5"
     x-data="(function () {
         const factory = window.hrmsFamilyMembersEditor;
         if (typeof factory !== 'function') {
@@ -105,8 +105,8 @@
                         <span x-show="removingKey !== key" class="inline-flex items-center">
                             <i class="ri-delete-bin-line me-1" aria-hidden="true"></i>{{ __('Remove') }}
                         </span>
-                        <span x-show="removingKey === key" x-cloak class="inline-flex items-center">
-                            <i class="ri-loader-4-line animate-spin me-1" aria-hidden="true"></i>{{ __('Removing...') }}
+                        <span x-show="removingKey === key" x-cloak class="inline-flex items-center gap-1.5" style="display: none;">
+                            <i class="ri-loader-2-fill text-[1rem] hrms-family-btn-spinner" aria-hidden="true"></i>{{ __('Removing...') }}
                         </span>
                     </button>
                 </div>
@@ -121,12 +121,13 @@
             @click.prevent="addRow()"
             :disabled="adding || !!removingKey"
             :class="{ 'opacity-70 cursor-wait pointer-events-none': adding }"
+            :aria-busy="adding ? 'true' : 'false'"
         >
             <span class="inline-flex items-center" x-show="!adding">
                 <span class="me-1 font-semibold" aria-hidden="true">+</span>{{ __('Add More') }}
             </span>
-            <span class="inline-flex items-center" x-show="adding" x-cloak>
-                <i class="ri-loader-4-line animate-spin me-1" aria-hidden="true"></i>{{ __('Adding...') }}
+            <span class="inline-flex items-center gap-1.5" x-show="adding" x-cloak style="display: none;">
+                <i class="ri-loader-2-fill text-[1rem] hrms-family-btn-spinner" aria-hidden="true"></i>{{ __('Adding...') }}
             </span>
         </button>
     </div>

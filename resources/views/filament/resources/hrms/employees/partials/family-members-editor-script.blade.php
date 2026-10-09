@@ -54,27 +54,33 @@
                         return;
                     }
                     this.adding = true;
-                    const key = 'fm_' + Math.random().toString(36).slice(2, 10);
-                    this.rows = {
-                        ...(this.rows || {}),
-                        [key]: {
-                            dbId: '',
-                            name: '',
-                            dateOfBirth: '',
-                            gender: '',
-                            relationship: '',
-                        },
-                    };
-                    // Do not await $nextTick — under Livewire it can hang and leave adding=true forever.
-                    this.$nextTick(() => {
-                        try {
-                            window.initHrmsFlatpickrDates?.(this.$el);
-                        } catch (e) {}
-                    });
-                    // Brief loader feedback, then always clear.
+                    // Defer the row mutation so Alpine can paint the button loader first.
+                    // (Sync work + Livewire entangle otherwise finishes before a frame paints.)
                     setTimeout(() => {
-                        this.adding = false;
-                    }, 300);
+                        try {
+                            const key = 'fm_' + Math.random().toString(36).slice(2, 10);
+                            this.rows = {
+                                ...(this.rows || {}),
+                                [key]: {
+                                    dbId: '',
+                                    name: '',
+                                    dateOfBirth: '',
+                                    gender: '',
+                                    relationship: '',
+                                },
+                            };
+                            // Do not await $nextTick — under Livewire it can hang.
+                            queueTimeout(() => {
+                                try {
+                                    window.initHrmsFlatpickrDates?.(this.$el);
+                                } catch (e) {}
+                            }, 0);
+                        } finally {
+                            setTimeout(() => {
+                                this.adding = false;
+                            }, 450);
+                        }
+                    }, 40);
                 },
 
                 confirmRemove(key) {
