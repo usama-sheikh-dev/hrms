@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgDeputyDirector;
@@ -32,12 +33,18 @@ final class HrmsReportingOrgPlacement
     ];
 
     /**
-     * True when designation does not occupy an HQ post — use Org Type → occupied seat flow.
+     * True when designation does not occupy an HQ post — use reporting Org Type → occupied seat flow.
+     * HQ seat occupancy is driven by designation.orgTypeId (not name guessing).
      */
     public static function usesReportingPlacement(?string $inferredRoleCode, mixed $designationId = null): bool
     {
         if (! filled($designationId)) {
             return false;
+        }
+
+        $designation = HrmsDesignation::query()->find((int) $designationId);
+        if ($designation) {
+            return ! HrmsDesignationPlacement::occupiesHqOrganogramSeat($designation);
         }
 
         $role = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($inferredRoleCode);
@@ -527,13 +534,13 @@ final class HrmsReportingOrgPlacement
             return [];
         }
 
-        $rows = HrmsEmployee::query()
+        $rowsQuery = HrmsEmployee::query()
             ->active()
             ->whereIn($field, $unitIds)
-            ->whereIn('roleLevelCode', $roleCodes)
             ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
-            ->orderBy('id')
-            ->get(['id', 'fullName', $field]);
+            ->orderBy('id');
+        HrmsDesignationPlacement::constrainEmployeesByRoleCodes($rowsQuery, $roleCodes);
+        $rows = $rowsQuery->get(['id', 'fullName', $field]);
 
         $labels = [];
         foreach ($rows as $row) {

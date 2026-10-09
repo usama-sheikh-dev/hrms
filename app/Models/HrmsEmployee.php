@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\HrmsDesignationPlacement;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -64,7 +65,6 @@ class HrmsEmployee extends Model
         'accountTitle',
         'accountNumberIban',
         'profilePhoto',
-        'roleLevelCode',
         'orgHeadId',
         'orgRegionalOfficeId',
         'orgSubOfficeId',
@@ -211,6 +211,37 @@ class HrmsEmployee extends Model
         return Attribute::make(
             get: fn () => $this->attributes['assistantDirectorId'] ?? null,
             set: fn ($value) => ['assistantDirectorId' => $value],
+        );
+    }
+
+    /**
+     * Virtual — derived from designation Org Type (not a DB column).
+     */
+    protected function roleLevelCode(): Attribute
+    {
+        return Attribute::make(
+            get: function (): ?string {
+                $designation = $this->relationLoaded('designation')
+                    ? $this->getRelation('designation')
+                    : null;
+
+                if ($designation === null && filled($this->attributes['designationId'] ?? $this->designationId ?? null)) {
+                    $designation = $this->designation()->with('orgType')->first();
+                    if ($designation) {
+                        $this->setRelation('designation', $designation);
+                    }
+                } elseif ($designation instanceof HrmsDesignation && ! $designation->relationLoaded('orgType')) {
+                    $designation->loadMissing('orgType');
+                }
+
+                return HrmsDesignationPlacement::roleLevelCodeForDesignation(
+                    $designation instanceof HrmsDesignation ? $designation : null
+                );
+            },
+            set: function (?string $value): array {
+                // Not persisted — Org Type on designation is the source of truth.
+                return [];
+            },
         );
     }
 

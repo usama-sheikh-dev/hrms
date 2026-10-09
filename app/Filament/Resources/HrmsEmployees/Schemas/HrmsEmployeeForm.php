@@ -210,6 +210,8 @@ class HrmsEmployeeForm
             $data['reportingManager'],
             $data['reportingOrgTypeId'],
             $data['reportingSeatId'],
+            // Virtual — derived from designation Org Type; not an hrms_employees column.
+            $data['roleLevelCode'],
             // Form-only term inputs — current end is dateOfRetirement; history in appointment_periods / hrms_deputations.
             $data['deputationExtensionYears'],
             $data['deputationExtendedFrom'],

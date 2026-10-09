@@ -10,6 +10,7 @@ use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
+use Illuminate\Support\Facades\Schema;
 
 final class NavttcHqHierarchy
 {
@@ -786,14 +787,13 @@ final class NavttcHqHierarchy
         }
 
         $payload = [
-            'roleLevelCode' => $roleLevelCode,
             'status' => 'active',
-            'orgHeadId' => $placement['orgHeadId'] ?? null,
-            'orgWingId' => $placement['orgWingId'] ?? null,
-            'directorId' => $placement['directorId'] ?? null,
-            'deputyDirectorId' => $placement['deputyDirectorId'] ?? null,
-            'assistantDirectorId' => $placement['assistantDirectorId'] ?? null,
         ];
+
+        $orgTypeId = HrmsDesignationPlacement::orgTypeIdForRoleCode($roleLevelCode);
+        if ($orgTypeId !== null && Schema::hasColumn($designation->getTable(), 'orgTypeId')) {
+            $payload['orgTypeId'] = $orgTypeId;
+        }
 
         $designation->fill($payload)->save();
     }

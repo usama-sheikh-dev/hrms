@@ -206,7 +206,7 @@ final class HrmsPostingChargeTypes
         $designationName = trim((string) ($employee->designation?->name ?? ''));
 
         if ($employee->designation && $roleTitle !== '') {
-            $inferred = HrmsDesignationPlacement::inferRoleCodeFromName($designationName);
+            $inferred = HrmsDesignationPlacement::roleLevelCodeForDesignation($employee->designation);
             $designationLower = mb_strtolower($designationName);
             $roleLower = mb_strtolower($roleTitle);
 
@@ -268,17 +268,23 @@ final class HrmsPostingChargeTypes
     private static function roleCodesToTryForOneUp(HrmsEmployee $employee): array
     {
         $current = self::resolveCurrentDesignation($employee);
-        $fromCurrent = HrmsDesignationPlacement::inferRoleCodeFromName((string) ($current?->name ?? ''));
+        $fromCurrent = HrmsDesignationPlacement::roleLevelCodeForDesignation($current);
 
-        $fromLinkedDesignation = HrmsDesignationPlacement::inferRoleCodeFromName((string) ($employee->designation?->name ?? ''));
+        $linked = $employee->relationLoaded('designation')
+            ? $employee->designation
+            : $employee->designation()->with('orgType')->first();
+        $fromLinkedDesignation = HrmsDesignationPlacement::roleLevelCodeForDesignation($linked);
 
-        $fromEmployee = filled($employee->roleLevelCode)
-            ? (string) $employee->roleLevelCode
-            : null;
+        $fromEmployee = HrmsDesignationPlacement::roleLevelCodeForDesignation(
+            $linked ?? $employee->designation
+        );
 
         $codes = [];
         foreach ([$fromCurrent, $fromLinkedDesignation, $fromEmployee] as $code) {
-            if (filled($code) && ! in_array($code, $codes, true)) {
+            if (filled($code)
+                && $code !== HrmsNavttcRoleLevels::ROLE_EMPLOYEE
+                && ! in_array($code, $codes, true)
+            ) {
                 $codes[] = (string) $code;
             }
         }

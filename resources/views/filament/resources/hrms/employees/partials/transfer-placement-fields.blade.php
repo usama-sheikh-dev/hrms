@@ -37,21 +37,24 @@
     $subSection2Value = $this->transferForm[$subSection2Field] ?? null;
     $designationValue = $this->transferForm[$designationField] ?? null;
 
-    // Role drives which HQ cascade levels belong on this side (DG → wing only; AD → wing…AD).
+    // Org Type on designation drives which HQ cascade levels belong on this side.
     $roleCode = null;
     if (filled($designationValue)) {
-        $roleCode = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-            HrmsDesignation::query()->whereKey((int) $designationValue)->value('roleLevelCode')
+        $roleCode = \App\Support\HrmsDesignationPlacement::roleLevelCodeForDesignation(
+            HrmsDesignation::query()->with('orgType')->find((int) $designationValue)
         );
     }
     if (! filled($roleCode) && filled($this->transferForm['fromDesignationId'] ?? null)) {
-        $roleCode = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-            HrmsDesignation::query()->whereKey((int) $this->transferForm['fromDesignationId'])->value('roleLevelCode')
+        $roleCode = \App\Support\HrmsDesignationPlacement::roleLevelCodeForDesignation(
+            HrmsDesignation::query()->with('orgType')->find((int) $this->transferForm['fromDesignationId'])
         );
     }
     if (! filled($roleCode) && filled($this->actionEmployeeId ?? null)) {
-        $roleCode = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-            HrmsEmployee::query()->whereKey((int) $this->actionEmployeeId)->value('roleLevelCode')
+        $transferEmployee = HrmsEmployee::query()
+            ->with('designation.orgType')
+            ->find((int) $this->actionEmployeeId);
+        $roleCode = \App\Support\HrmsDesignationPlacement::roleLevelCodeForDesignation(
+            $transferEmployee?->designation
         );
     }
     $cascadeLevels = HrmsEmployeeRoleOrgPlacement::postingCascadeLevelsForRole($roleCode);

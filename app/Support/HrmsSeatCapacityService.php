@@ -243,12 +243,12 @@ final class HrmsSeatCapacityService
             $occupantIdsByUnit[$unitId] = [];
         }
 
-        $employeeRows = HrmsEmployee::query()
+        $employeeQuery = HrmsEmployee::query()
             ->active()
             ->whereIn($field, $unitIds)
-            ->whereIn('roleLevelCode', $roleCodes)
-            ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
-            ->get(['id', $field]);
+            ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId));
+        HrmsDesignationPlacement::constrainEmployeesByRoleCodes($employeeQuery, $roleCodes);
+        $employeeRows = $employeeQuery->get(['id', $field]);
 
         foreach ($employeeRows as $row) {
             $unitId = (int) $row->{$field};
@@ -256,15 +256,15 @@ final class HrmsSeatCapacityService
         }
 
         if (self::schemaHasTable('hrms_employee_postings') && self::schemaHasColumn('hrms_employee_postings', $field)) {
-            $postingRows = \Illuminate\Support\Facades\DB::table('hrms_employee_postings as p')
+            $postingQuery = \Illuminate\Support\Facades\DB::table('hrms_employee_postings as p')
                 ->join('hrms_employees as e', 'e.id', '=', 'p.employeeId')
                 ->where('p.isCurrent', true)
                 ->whereIn('p.'.$field, $unitIds)
                 ->where('e.isActive', true)
                 ->where('e.status', 'active')
-                ->whereIn('e.roleLevelCode', $roleCodes)
-                ->when($excludeEmployeeId, fn ($q) => $q->where('e.id', '!=', $excludeEmployeeId))
-                ->get(['e.id as employee_id', 'p.'.$field.' as unit_id']);
+                ->when($excludeEmployeeId, fn ($q) => $q->where('e.id', '!=', $excludeEmployeeId));
+            HrmsDesignationPlacement::constrainEmployeesTableByRoleCodes($postingQuery, $roleCodes, 'e');
+            $postingRows = $postingQuery->get(['e.id as employee_id', 'p.'.$field.' as unit_id']);
 
             foreach ($postingRows as $row) {
                 $unitId = (int) $row->unit_id;

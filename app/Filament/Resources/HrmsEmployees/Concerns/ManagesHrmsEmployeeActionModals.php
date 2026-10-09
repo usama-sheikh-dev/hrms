@@ -54,6 +54,7 @@ use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsEmployeeTransferPlacement;
 use App\Support\HrmsEmployeeRecordStorage;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsEmployeeSanctionedStrengthCapacity;
 use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsSelectOptions;
 use App\Support\NavttcHqHierarchy;
@@ -1105,7 +1106,9 @@ trait ManagesHrmsEmployeeActionModals
                 );
             }
         } else {
-            $roleLevelCode = $inferredRole ?: ($employee->roleLevelCode ?: null);
+            $roleLevelCode = $inferredRole ?: HrmsDesignationPlacement::roleLevelCodeForDesignation(
+                $employee->designation ?? $designation
+            );
         }
 
         $opsEnabled = (bool) ($this->postingForm['opsEnabled'] ?? false);
@@ -1208,6 +1211,28 @@ trait ManagesHrmsEmployeeActionModals
 
                 return;
             }
+        } elseif ($usesReporting && ! $isAdminPool) {
+            try {
+                HrmsEmployeeSanctionedStrengthCapacity::assertHasCapacity(
+                    $designation,
+                    filled($form['employeeTypeId'] ?? null)
+                        ? (int) $form['employeeTypeId']
+                        : (filled($employee->employeeTypeId) ? (int) $employee->employeeTypeId : null),
+                    (int) $employee->getKey(),
+                    filled($form['projectId'] ?? null)
+                        ? (int) $form['projectId']
+                        : (filled($employee->projectId) ? (int) $employee->projectId : null),
+                    'postingForm.designationId',
+                );
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $messages = $e->errors();
+                $this->addError(
+                    'postingForm.designationId',
+                    (string) ($messages['postingForm.designationId'][0] ?? __('Sanctioned strength for this designation is full.')),
+                );
+
+                return;
+            }
         }
 
         $this->recalculatePostingDuration();
@@ -1271,9 +1296,7 @@ trait ManagesHrmsEmployeeActionModals
             if ($designation) {
                 $employee->designationId = (int) $designation->getKey();
             }
-            if (filled($roleLevelCode)) {
-                $employee->roleLevelCode = $roleLevelCode;
-            }
+            // roleLevelCode is virtual (from designation Org Type) — not persisted.
             $employee->orgHeadId = $placement['orgHeadId'] ?? $orgHeadId;
             $employee->orgRegionalOfficeId = $placement['orgRegionalOfficeId'] ?? null;
             $employee->orgSubOfficeId = $placement['orgSubOfficeId'] ?? null;
@@ -1686,19 +1709,7 @@ trait ManagesHrmsEmployeeActionModals
 
     protected function resolvePostingRoleLevelCode(?HrmsDesignation $designation): ?string
     {
-        if (! $designation) {
-            return null;
-        }
-
-        if (filled($designation->name)) {
-            return HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-                HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name)
-            );
-        }
-
-        return HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-            HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name)
-        );
+        return HrmsDesignationPlacement::roleLevelCodeForDesignation($designation);
     }
 
     protected function syncPostingOrgCascadeToSelectedRole(): void

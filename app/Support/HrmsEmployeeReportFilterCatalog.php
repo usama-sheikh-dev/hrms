@@ -760,23 +760,22 @@ final class HrmsEmployeeReportFilterCatalog
 
             if ($roleCodes !== []) {
                 $outer->orWhere(function (Builder $roleQuery) use ($roleCodes): void {
-                    $roleQuery
-                        ->whereIn('roleLevelCode', $roleCodes)
-                        ->where(function (Builder $withoutBps): void {
-                            $withoutBps
-                                ->where(function (Builder $emptyEmployeeGrade): void {
-                                    $emptyEmployeeGrade
-                                        ->whereNull('payScaleGrade')
-                                        ->orWhere('payScaleGrade', '');
-                                })
-                                ->where(function (Builder $noDesignationBps): void {
-                                    $noDesignationBps
-                                        ->whereNull('designationId')
-                                        ->orWhereHas('designation', function (Builder $designationQuery): void {
-                                            $designationQuery->whereNull('payScaleId');
-                                        });
-                                });
-                        });
+                    HrmsDesignationPlacement::constrainEmployeesByRoleCodes($roleQuery, $roleCodes);
+                    $roleQuery->where(function (Builder $withoutBps): void {
+                        $withoutBps
+                            ->where(function (Builder $emptyEmployeeGrade): void {
+                                $emptyEmployeeGrade
+                                    ->whereNull('payScaleGrade')
+                                    ->orWhere('payScaleGrade', '');
+                            })
+                            ->where(function (Builder $noDesignationBps): void {
+                                $noDesignationBps
+                                    ->whereNull('designationId')
+                                    ->orWhereHas('designation', function (Builder $designationQuery): void {
+                                        $designationQuery->whereNull('payScaleId');
+                                    });
+                            });
+                    });
                 });
             }
 

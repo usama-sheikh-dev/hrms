@@ -1072,7 +1072,13 @@ class EditHrmsEmployee extends EditRecord
             }
         }
 
-        $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null);
+        $fillDesignation = filled($data['designationId'] ?? null)
+            ? \App\Models\HrmsDesignation::query()->with('orgType')->find((int) $data['designationId'])
+            : null;
+        $data['roleLevelCode'] = HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
+            \App\Support\HrmsDesignationPlacement::roleLevelCodeForDesignation($fillDesignation)
+            ?? ($data['roleLevelCode'] ?? null)
+        );
         $data = NavttcHqHierarchyMapper::fillOfficeScopeKeys($data);
 
         if (NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {

@@ -8,6 +8,7 @@ use App\Models\HrmsDesignation;
 use App\Support\HrmsDesignationPlacement;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
+use App\Support\HrmsEmployeeSanctionedStrengthCapacity;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
@@ -279,19 +280,7 @@ trait ManagesHrmsEmployeeOrgPlacementForm
 
     protected function resolveCreateRoleLevelCode(?HrmsDesignation $designation): ?string
     {
-        if (! $designation) {
-            return null;
-        }
-
-        if (filled($designation->name)) {
-            return HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-                HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name)
-            );
-        }
-
-        return HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-            HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name)
-        );
+        return HrmsDesignationPlacement::roleLevelCodeForDesignation($designation);
     }
 
     /**
@@ -412,6 +401,18 @@ trait ManagesHrmsEmployeeOrgPlacementForm
         }
 
         if (! filled($roleCode) || ! NavttcHqHierarchy::isHqPostRole($roleCode)) {
+            $designation = filled($this->data['designationId'] ?? null)
+                ? HrmsDesignation::query()->with('orgType')->find((int) $this->data['designationId'])
+                : null;
+
+            HrmsEmployeeSanctionedStrengthCapacity::assertHasCapacity(
+                $designation,
+                filled($this->data['employeeTypeId'] ?? null) ? (int) $this->data['employeeTypeId'] : null,
+                $this->orgPlacementExcludeEmployeeId(),
+                filled($this->data['projectId'] ?? null) ? (int) $this->data['projectId'] : null,
+                'data.designationId',
+            );
+
             return;
         }
 

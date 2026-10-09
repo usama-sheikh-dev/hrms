@@ -659,13 +659,7 @@ class EmployeePostingForm extends Component
 
     protected function resolvePostingRoleLevelCode(?HrmsDesignation $designation): ?string
     {
-        if (! $designation) {
-            return null;
-        }
-
-        return HrmsNavttcRoleLevels::normalizeEmployeeFormRole(
-            HrmsDesignationPlacement::inferRoleCodeFromName((string) $designation->name)
-        );
+        return HrmsDesignationPlacement::roleLevelCodeForDesignation($designation);
     }
 
     protected function clearPostingOrgFromLevel(string $fromLevel): void
