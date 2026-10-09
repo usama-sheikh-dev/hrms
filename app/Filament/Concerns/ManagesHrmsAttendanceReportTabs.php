@@ -243,7 +243,7 @@ trait ManagesHrmsAttendanceReportTabs
     {
         $query = $this->applyDailyTabFilters(HrmsAttendance::query()->with([
             'attendanceType:id,name,code',
-            'employee:id,fullName,employeeCode,designationId,orgWingId,orgSectionId,orgRegionalOfficeId,orgSubOfficeId,orgHeadId',
+            'employee:id,fullName,employeeCode,designationId,orgWingId,directorId,orgRegionalOfficeId,orgSubOfficeId,orgHeadId',
             'employee.designation:id,name',
             'employee.orgWing:id,departmentId',
             'employee.orgWing.department:id,name',
@@ -268,7 +268,7 @@ trait ManagesHrmsAttendanceReportTabs
     {
         $query = $this->applyMonthlyTabFilters(HrmsAttendance::query()->with([
             'attendanceType:id,name,code',
-            'employee:id,fullName,employeeCode,designationId,orgWingId,orgSectionId,orgRegionalOfficeId,orgSubOfficeId,orgHeadId',
+            'employee:id,fullName,employeeCode,designationId,orgWingId,directorId,orgRegionalOfficeId,orgSubOfficeId,orgHeadId',
             'employee.designation:id,name',
             'employee.orgWing:id,departmentId',
             'employee.orgWing.department:id,name',

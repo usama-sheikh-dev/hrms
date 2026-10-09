@@ -97,9 +97,9 @@ final class HrmsReportingOrgPlacement
     public static function inferFormFieldsFromPlacement(array $data): array
     {
         $checks = [
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => $data['orgSubSection2Id'] ?? null,
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => $data['orgSubSection1Id'] ?? null,
-            HrmsOrganogram::LEVEL_SECTION => $data['orgSectionId'] ?? null,
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => $data['assistantDirectorId'] ?? null,
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => $data['deputyDirectorId'] ?? null,
+            HrmsOrganogram::LEVEL_SECTION => $data['directorId'] ?? null,
             HrmsOrganogram::LEVEL_WING => $data['orgWingId'] ?? null,
             HrmsOrganogram::LEVEL_HEAD => $data['orgHeadId'] ?? null,
         ];
@@ -391,9 +391,9 @@ final class HrmsReportingOrgPlacement
 
         foreach ([
             'orgWingId',
-            'orgSectionId',
-            'orgSubSection1Id',
-            'orgSubSection2Id',
+            'directorId',
+            'deputyDirectorId',
+            'assistantDirectorId',
         ] as $field) {
             $data[$field] = null;
         }

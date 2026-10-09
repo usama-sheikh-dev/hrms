@@ -58,9 +58,9 @@ final class NavttcHqHierarchyMapper
         }
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL) {
-            $data['orgSectionId'] = null;
-            $data['orgSubSection1Id'] = null;
-            $data['orgSubSection2Id'] = null;
+            $data['directorId'] = null;
+            $data['deputyDirectorId'] = null;
+            $data['assistantDirectorId'] = null;
 
             if (filled($designationLabel)) {
                 $catalogId = HrmsDesignation::query()
@@ -97,12 +97,12 @@ final class NavttcHqHierarchyMapper
         );
 
         if ($section) {
-            $data['orgSectionId'] = $section->id;
+            $data['directorId'] = $section->id;
         }
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_DIRECTOR) {
-            $data['orgSubSection1Id'] = null;
-            $data['orgSubSection2Id'] = null;
+            $data['deputyDirectorId'] = null;
+            $data['assistantDirectorId'] = null;
         }
 
         $ddModel = null;
@@ -114,11 +114,11 @@ final class NavttcHqHierarchyMapper
             );
 
             if ($ddModel) {
-                $data['orgSubSection1Id'] = $ddModel->id;
+                $data['deputyDirectorId'] = $ddModel->id;
             }
         } else {
-            $data['orgSubSection1Id'] = null;
-            $data['orgSubSection2Id'] = null;
+            $data['deputyDirectorId'] = null;
+            $data['assistantDirectorId'] = null;
         }
 
         if (filled($adPost)) {
@@ -128,10 +128,10 @@ final class NavttcHqHierarchyMapper
             );
 
             if ($adModel) {
-                $data['orgSubSection2Id'] = $adModel->id;
+                $data['assistantDirectorId'] = $adModel->id;
             }
         } else {
-            $data['orgSubSection2Id'] = null;
+            $data['assistantDirectorId'] = null;
         }
 
         if (filled($designationLabel)) {
@@ -216,9 +216,9 @@ final class NavttcHqHierarchyMapper
                 NavttcHqHierarchy::isHqPostRole(
                     HrmsNavttcRoleLevels::normalizeEmployeeFormRole($data['roleLevelCode'] ?? null)
                 )
-                || filled($data['orgSectionId'] ?? null)
-                || filled($data['orgSubSection1Id'] ?? null)
-                || filled($data['orgSubSection2Id'] ?? null)
+                || filled($data['directorId'] ?? null)
+                || filled($data['deputyDirectorId'] ?? null)
+                || filled($data['assistantDirectorId'] ?? null)
             )
         ) {
             $data['officeScope'] = HrmsOfficeScope::HEAD_OFFICE;
@@ -243,9 +243,9 @@ final class NavttcHqHierarchyMapper
         return [
             'orgHeadId' => $mapped['orgHeadId'] ?? HrmsOrganogram::headUnitId(),
             'orgWingId' => $mapped['orgWingId'] ?? null,
-            'orgSectionId' => $mapped['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $mapped['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $mapped['orgSubSection2Id'] ?? null,
+            'directorId' => $mapped['directorId'] ?? null,
+            'deputyDirectorId' => $mapped['deputyDirectorId'] ?? null,
+            'assistantDirectorId' => $mapped['assistantDirectorId'] ?? null,
         ];
     }
 

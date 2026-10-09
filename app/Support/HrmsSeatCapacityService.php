@@ -350,9 +350,9 @@ final class HrmsSeatCapacityService
         }
 
         $checks = [
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => (int) ($data['orgSubSection2Id'] ?? 0),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => (int) ($data['orgSubSection1Id'] ?? 0),
-            HrmsOrganogram::LEVEL_SECTION => (int) ($data['orgSectionId'] ?? 0),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => (int) ($data['assistantDirectorId'] ?? 0),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => (int) ($data['deputyDirectorId'] ?? 0),
+            HrmsOrganogram::LEVEL_SECTION => (int) ($data['directorId'] ?? 0),
             HrmsOrganogram::LEVEL_WING => (int) ($data['orgWingId'] ?? 0),
         ];
 

@@ -561,11 +561,11 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->applyIdListFilter($query, 'orgWingId', $this->appliedOrgWingFilters);
         $this->applyIdListFilter(
             $query,
-            'orgSectionId',
+            'directorId',
             array_map('strval', HrmsEmployeeReportFilterCatalog::expandOrgSectionIds($this->appliedOrgSectionFilters)),
         );
-        $this->applyIdListFilter($query, 'orgSubSection1Id', $this->appliedOrgSubSection1Filters);
-        $this->applyIdListFilter($query, 'orgSubSection2Id', $this->appliedOrgSubSection2Filters);
+        $this->applyIdListFilter($query, 'deputyDirectorId', $this->appliedOrgSubSection1Filters);
+        $this->applyIdListFilter($query, 'assistantDirectorId', $this->appliedOrgSubSection2Filters);
 
         if ($this->appliedDesignationFilters !== []) {
             $ids = HrmsEmployeeReportFilterCatalog::designationIdsFromFilter($this->appliedDesignationFilters);

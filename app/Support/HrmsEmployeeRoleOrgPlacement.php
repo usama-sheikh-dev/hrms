@@ -355,9 +355,9 @@ final class HrmsEmployeeRoleOrgPlacement
             'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
             'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
             'orgWingId' => null,
-            'orgSectionId' => null,
-            'orgSubSection1Id' => null,
-            'orgSubSection2Id' => null,
+            'directorId' => null,
+            'deputyDirectorId' => null,
+            'assistantDirectorId' => null,
         ];
     }
 }

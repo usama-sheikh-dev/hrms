@@ -36,9 +36,9 @@ trait ManagesHrmsEmployeeOrgPlacementForm
         'orgRegionalOfficeId',
         'orgSubOfficeId',
         'orgWingId',
-        'orgSectionId',
-        'orgSubSection1Id',
-        'orgSubSection2Id',
+        'directorId',
+        'deputyDirectorId',
+        'assistantDirectorId',
         'designationId',
     ];
 
@@ -113,9 +113,9 @@ trait ManagesHrmsEmployeeOrgPlacementForm
 
         $labels = [
             'orgWingId' => __('Wing'),
-            'orgSectionId' => __('Director'),
-            'orgSubSection1Id' => __('Deputy Director'),
-            'orgSubSection2Id' => __('Assistant Director seat'),
+            'directorId' => __('Director'),
+            'deputyDirectorId' => __('Deputy Director'),
+            'assistantDirectorId' => __('Assistant Director seat'),
         ];
 
         throw \Illuminate\Validation\ValidationException::withMessages([
@@ -442,9 +442,9 @@ trait ManagesHrmsEmployeeOrgPlacementForm
             'data.orgRegionalOfficeId' => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office'),
             'data.orgSubOfficeId' => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? 'Sub Office'),
             'data.orgWingId' => __('Wing'),
-            'data.orgSectionId' => __('Director'),
-            'data.orgSubSection1Id' => __('Deputy Director'),
-            'data.orgSubSection2Id' => __('Assistant Director seat'),
+            'data.directorId' => __('Director'),
+            'data.deputyDirectorId' => __('Deputy Director'),
+            'data.assistantDirectorId' => __('Assistant Director seat'),
         ]);
 
         $officeScope = $this->data['officeScope'] ?? null;
@@ -455,9 +455,9 @@ trait ManagesHrmsEmployeeOrgPlacementForm
                 'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
                 'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
                 'orgWingId' => $this->data['orgWingId'] ?? null,
-                'orgSectionId' => $this->data['orgSectionId'] ?? null,
-                'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-                'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+                'directorId' => $this->data['directorId'] ?? null,
+                'deputyDirectorId' => $this->data['deputyDirectorId'] ?? null,
+                'assistantDirectorId' => $this->data['assistantDirectorId'] ?? null,
             ],
             $roleCode,
             is_string($officeScope) ? $officeScope : null,
@@ -478,9 +478,9 @@ trait ManagesHrmsEmployeeOrgPlacementForm
             'roleLevelCode' => $roleCode,
             'officeScope' => $officeScope,
             'orgWingId' => $this->data['orgWingId'] ?? null,
-            'orgSectionId' => $this->data['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+            'directorId' => $this->data['directorId'] ?? null,
+            'deputyDirectorId' => $this->data['deputyDirectorId'] ?? null,
+            'assistantDirectorId' => $this->data['assistantDirectorId'] ?? null,
         ]);
 
         if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity(

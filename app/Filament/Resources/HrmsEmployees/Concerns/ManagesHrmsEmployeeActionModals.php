@@ -405,9 +405,9 @@ trait ManagesHrmsEmployeeActionModals
             'orgRegionalOfficeId' => (string) ($current?->orgRegionalOfficeId ?: $employee?->orgRegionalOfficeId ?: ''),
             'orgSubOfficeId' => (string) ($current?->orgSubOfficeId ?: $employee?->orgSubOfficeId ?: ''),
             'orgWingId' => (string) ($current?->orgWingId ?: $employee?->orgWingId ?: ''),
-            'orgSectionId' => (string) ($current?->orgSectionId ?: $employee?->orgSectionId ?: ''),
-            'orgSubSection1Id' => (string) ($current?->orgSubSection1Id ?: $employee?->orgSubSection1Id ?: ''),
-            'orgSubSection2Id' => (string) ($current?->orgSubSection2Id ?: $employee?->orgSubSection2Id ?: ''),
+            'directorId' => (string) ($current?->directorId ?: $employee?->directorId ?: ''),
+            'deputyDirectorId' => (string) ($current?->deputyDirectorId ?: $employee?->deputyDirectorId ?: ''),
+            'assistantDirectorId' => (string) ($current?->assistantDirectorId ?: $employee?->assistantDirectorId ?: ''),
             'designationId' => (string) ($designationId ?: ''),
             'designationName' => $this->formatPostingDesignationLabel($designation, $employee),
             'dateFrom' => $this->formatPostingDateForForm($current?->dateFrom ?? $employee?->joiningDate),
@@ -433,9 +433,9 @@ trait ManagesHrmsEmployeeActionModals
             $inferred = HrmsReportingOrgPlacement::inferFormFieldsFromPlacement([
                 'orgHeadId' => $this->postingForm['orgHeadId'] ?: null,
                 'orgWingId' => $this->postingForm['orgWingId'] ?: null,
-                'orgSectionId' => $this->postingForm['orgSectionId'] ?: null,
-                'orgSubSection1Id' => $this->postingForm['orgSubSection1Id'] ?: null,
-                'orgSubSection2Id' => $this->postingForm['orgSubSection2Id'] ?: null,
+                'directorId' => $this->postingForm['directorId'] ?: null,
+                'deputyDirectorId' => $this->postingForm['deputyDirectorId'] ?: null,
+                'assistantDirectorId' => $this->postingForm['assistantDirectorId'] ?: null,
             ]);
             $this->postingForm['reportingOrgTypeId'] = $inferred['reportingOrgTypeId'] ?? '';
             $this->postingForm['reportingSeatId'] = $inferred['reportingSeatId'] ?? '';
@@ -640,9 +640,9 @@ trait ManagesHrmsEmployeeActionModals
             'orgRegionalOfficeId',
             'orgSubOfficeId',
             'orgWingId',
-            'orgSectionId',
-            'orgSubSection1Id',
-            'orgSubSection2Id',
+            'directorId',
+            'deputyDirectorId',
+            'assistantDirectorId',
         ] as $key) {
             if (array_key_exists($key, $applied)) {
                 $this->postingForm[$key] = filled($applied[$key] ?? null) ? (string) $applied[$key] : '';
@@ -900,22 +900,22 @@ trait ManagesHrmsEmployeeActionModals
                 $this->postingForm['orgWingId'] ?? '',
             ),
             'section' => $levelMeta(
-                'postingForm.orgSectionId',
+                'postingForm.directorId',
                 HrmsOrganogram::LEVEL_SECTION,
                 ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION),
-                $this->postingForm['orgSectionId'] ?? '',
+                $this->postingForm['directorId'] ?? '',
             ),
             'sub_section_1' => $levelMeta(
-                'postingForm.orgSubSection1Id',
+                'postingForm.deputyDirectorId',
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
                 ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1),
-                $this->postingForm['orgSubSection1Id'] ?? '',
+                $this->postingForm['deputyDirectorId'] ?? '',
             ),
             'sub_section_2' => $levelMeta(
-                'postingForm.orgSubSection2Id',
+                'postingForm.assistantDirectorId',
                 HrmsOrganogram::LEVEL_SUB_SECTION_2,
                 ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2),
-                $this->postingForm['orgSubSection2Id'] ?? '',
+                $this->postingForm['assistantDirectorId'] ?? '',
             ),
             'reporting_org_type' => [
                 'wireModel' => 'postingForm.reportingOrgTypeId',
@@ -962,9 +962,9 @@ trait ManagesHrmsEmployeeActionModals
             'orgRegionalOfficeId',
             'orgSubOfficeId',
             'orgWingId',
-            'orgSectionId',
-            'orgSubSection1Id',
-            'orgSubSection2Id',
+            'directorId',
+            'deputyDirectorId',
+            'assistantDirectorId',
             'designationId',
             'opsDesignationId',
             'dateTo',
@@ -1008,17 +1008,17 @@ trait ManagesHrmsEmployeeActionModals
                 'integer',
                 'exists:hrms_org_wings,id',
             ],
-            'postingForm.orgSectionId' => [
+            'postingForm.directorId' => [
                 $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SECTION) ? 'required' : 'nullable',
                 'integer',
                 'exists:hrms_org_directors,id',
             ],
-            'postingForm.orgSubSection1Id' => [
+            'postingForm.deputyDirectorId' => [
                 $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_1) ? 'required' : 'nullable',
                 'integer',
                 'exists:hrms_org_deputy_directors,id',
             ],
-            'postingForm.orgSubSection2Id' => [
+            'postingForm.assistantDirectorId' => [
                 $this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_2) ? 'required' : 'nullable',
                 'integer',
                 'exists:hrms_org_assistant_directors,id',
@@ -1061,9 +1061,9 @@ trait ManagesHrmsEmployeeActionModals
             'orgRegionalOfficeId',
             'orgSubOfficeId',
             'orgWingId',
-            'orgSectionId',
-            'orgSubSection1Id',
-            'orgSubSection2Id',
+            'directorId',
+            'deputyDirectorId',
+            'assistantDirectorId',
             'officeScope',
             'designationId',
             'opsDesignationId',
@@ -1151,18 +1151,18 @@ trait ManagesHrmsEmployeeActionModals
             'orgRegionalOfficeId' => filled($form['orgRegionalOfficeId'] ?? null) ? (int) $form['orgRegionalOfficeId'] : null,
             'orgSubOfficeId' => filled($form['orgSubOfficeId'] ?? null) ? (int) $form['orgSubOfficeId'] : null,
             'orgWingId' => filled($form['orgWingId'] ?? null) ? (int) $form['orgWingId'] : null,
-            'orgSectionId' => filled($form['orgSectionId'] ?? null) ? (int) $form['orgSectionId'] : null,
-            'orgSubSection1Id' => filled($form['orgSubSection1Id'] ?? null) ? (int) $form['orgSubSection1Id'] : null,
-            'orgSubSection2Id' => filled($form['orgSubSection2Id'] ?? null) ? (int) $form['orgSubSection2Id'] : null,
+            'directorId' => filled($form['directorId'] ?? null) ? (int) $form['directorId'] : null,
+            'deputyDirectorId' => filled($form['deputyDirectorId'] ?? null) ? (int) $form['deputyDirectorId'] : null,
+            'assistantDirectorId' => filled($form['assistantDirectorId'] ?? null) ? (int) $form['assistantDirectorId'] : null,
         ]);
 
         if ($isAdminPool) {
             $placement['orgRegionalOfficeId'] = null;
             $placement['orgSubOfficeId'] = null;
             $placement['orgWingId'] = null;
-            $placement['orgSectionId'] = null;
-            $placement['orgSubSection1Id'] = null;
-            $placement['orgSubSection2Id'] = null;
+            $placement['directorId'] = null;
+            $placement['deputyDirectorId'] = null;
+            $placement['assistantDirectorId'] = null;
         } elseif (! $isAdminPool && ! $usesReporting && filled($roleLevelCode) && NavttcHqHierarchy::isHqPostRole($roleLevelCode)) {
             $placementMessage = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
                 [
@@ -1170,9 +1170,9 @@ trait ManagesHrmsEmployeeActionModals
                     'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
                     'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
                     'orgWingId' => $placement['orgWingId'] ?? null,
-                    'orgSectionId' => $placement['orgSectionId'] ?? null,
-                    'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
-                    'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
+                    'directorId' => $placement['directorId'] ?? null,
+                    'deputyDirectorId' => $placement['deputyDirectorId'] ?? null,
+                    'assistantDirectorId' => $placement['assistantDirectorId'] ?? null,
                 ],
                 $roleLevelCode,
                 $officeScope,
@@ -1193,14 +1193,14 @@ trait ManagesHrmsEmployeeActionModals
                 'roleLevelCode' => $roleLevelCode,
                 'officeScope' => $officeScope,
                 'orgWingId' => $placement['orgWingId'] ?? null,
-                'orgSectionId' => $placement['orgSectionId'] ?? null,
-                'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
-                'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
+                'directorId' => $placement['directorId'] ?? null,
+                'deputyDirectorId' => $placement['deputyDirectorId'] ?? null,
+                'assistantDirectorId' => $placement['assistantDirectorId'] ?? null,
             ]);
 
             if ($capLevel && $capUnitId && HrmsSeatCapacityService::isAtCapacity($capLevel, $capUnitId, (int) $employee->getKey())) {
                 $this->addError(
-                    'postingForm.'.(HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$capLevel] ?? 'orgSubSection2Id'),
+                    'postingForm.'.(HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$capLevel] ?? 'assistantDirectorId'),
                     __('All seats for this post are filled. To add more employees, create an additional post in Org Hierarchy → :level.', [
                         'level' => HrmsOrganogram::LEVEL_LABELS[$capLevel] ?? $capLevel,
                     ]),
@@ -1247,9 +1247,9 @@ trait ManagesHrmsEmployeeActionModals
                 'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
                 'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
                 'orgWingId' => $placement['orgWingId'] ?? null,
-                'directorId' => $placement['orgSectionId'] ?? null,
-                'deputyDirectorId' => $placement['orgSubSection1Id'] ?? null,
-                'assistantDirectorId' => $placement['orgSubSection2Id'] ?? null,
+                'directorId' => $placement['directorId'] ?? null,
+                'deputyDirectorId' => $placement['deputyDirectorId'] ?? null,
+                'assistantDirectorId' => $placement['assistantDirectorId'] ?? null,
                 'reportingSeatId' => filled($form['reportingSeatId'] ?? null)
                     ? (int) $form['reportingSeatId']
                     : (filled($this->postingForm['reportingSeatId'] ?? null)
@@ -1278,9 +1278,9 @@ trait ManagesHrmsEmployeeActionModals
             $employee->orgRegionalOfficeId = $placement['orgRegionalOfficeId'] ?? null;
             $employee->orgSubOfficeId = $placement['orgSubOfficeId'] ?? null;
             $employee->orgWingId = $placement['orgWingId'] ?? null;
-            $employee->orgSectionId = $placement['orgSectionId'] ?? null;
-            $employee->orgSubSection1Id = $placement['orgSubSection1Id'] ?? null;
-            $employee->orgSubSection2Id = $placement['orgSubSection2Id'] ?? null;
+            $employee->directorId = $placement['directorId'] ?? null;
+            $employee->deputyDirectorId = $placement['deputyDirectorId'] ?? null;
+            $employee->assistantDirectorId = $placement['assistantDirectorId'] ?? null;
 
             if (! filled($employee->joiningDate) && filled($form['dateFrom'])) {
                 $employee->joiningDate = $form['dateFrom'];
@@ -1355,9 +1355,9 @@ trait ManagesHrmsEmployeeActionModals
                 $this->data['roleLevelCode'] = $employee->roleLevelCode;
                 $this->data['designationId'] = $employee->designationId;
                 $this->data['orgWingId'] = $employee->orgWingId;
-                $this->data['orgSectionId'] = $employee->orgSectionId;
-                $this->data['orgSubSection1Id'] = $employee->orgSubSection1Id;
-                $this->data['orgSubSection2Id'] = $employee->orgSubSection2Id;
+                $this->data['directorId'] = $employee->directorId;
+                $this->data['deputyDirectorId'] = $employee->deputyDirectorId;
+                $this->data['assistantDirectorId'] = $employee->assistantDirectorId;
                 $this->data['orgRegionalOfficeId'] = $employee->orgRegionalOfficeId;
                 $this->data['orgSubOfficeId'] = $employee->orgSubOfficeId;
             }
@@ -2017,9 +2017,9 @@ trait ManagesHrmsEmployeeActionModals
             filled($employee->orgHeadId)
             && (
                 NavttcHqHierarchy::isHqPostRole($employee->roleLevelCode)
-                || filled($employee->orgSectionId)
-                || filled($employee->orgSubSection1Id)
-                || filled($employee->orgSubSection2Id)
+                || filled($employee->directorId)
+                || filled($employee->deputyDirectorId)
+                || filled($employee->assistantDirectorId)
             )
         ) {
             return HrmsOfficeScope::HEAD_OFFICE;

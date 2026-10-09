@@ -106,9 +106,9 @@ final class HrmsEmployeeProfilePdfService
             $employee->orgRegionalOfficeId ?? null,
             $employee->orgSubOfficeId ?? null,
             $employee->orgWingId,
-            $employee->orgSectionId,
-            $employee->orgSubSection1Id,
-            $employee->orgSubSection2Id,
+            $employee->directorId,
+            $employee->deputyDirectorId,
+            $employee->assistantDirectorId,
         );
         $employmentEndsIn = HrmsEmployeeEmploymentEnd::summarize($employee)['label'] ?? self::EMPTY;
 
@@ -563,9 +563,9 @@ final class HrmsEmployeeProfilePdfService
                     $row->orgRegionalOfficeId,
                     $row->orgSubOfficeId,
                     $row->orgWingId,
-                    $row->directorId ?? $row->orgSectionId,
-                    $row->deputyDirectorId ?? $row->orgSubSection1Id,
-                    $row->assistantDirectorId ?? $row->orgSubSection2Id,
+                    $row->directorId ?? $row->directorId,
+                    $row->deputyDirectorId ?? $row->deputyDirectorId,
+                    $row->assistantDirectorId ?? $row->assistantDirectorId,
                 );
                 if ($placement === '' && filled($row->officeScope)) {
                     $placement = HrmsOfficeScope::label($row->officeScope);

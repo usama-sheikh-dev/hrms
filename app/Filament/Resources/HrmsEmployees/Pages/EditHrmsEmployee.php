@@ -295,9 +295,9 @@ class EditHrmsEmployee extends EditRecord
         $set('orgRegionalOfficeId', null);
         $set('orgSubOfficeId', null);
         $set('orgWingId', null);
-        $set('orgSectionId', null);
-        $set('orgSubSection1Id', null);
-        $set('orgSubSection2Id', null);
+        $set('directorId', null);
+        $set('deputyDirectorId', null);
+        $set('assistantDirectorId', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
         // Keep joiningDate so Deputation/Contract completion can sync if already entered.
@@ -707,9 +707,9 @@ class EditHrmsEmployee extends EditRecord
                 $data['orgRegionalOfficeId'] = null;
                 $data['orgSubOfficeId'] = null;
                 $data['orgWingId'] = null;
-                $data['orgSectionId'] = null;
-                $data['orgSubSection1Id'] = null;
-                $data['orgSubSection2Id'] = null;
+                $data['directorId'] = null;
+                $data['deputyDirectorId'] = null;
+                $data['assistantDirectorId'] = null;
             }
 
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
@@ -945,9 +945,9 @@ class EditHrmsEmployee extends EditRecord
             'orgRegionalOfficeId',
             'orgSubOfficeId',
             'orgWingId',
-            'orgSectionId',
-            'orgSubSection1Id',
-            'orgSubSection2Id',
+            'directorId',
+            'deputyDirectorId',
+            'assistantDirectorId',
         ];
     }
 
@@ -1081,18 +1081,18 @@ class EditHrmsEmployee extends EditRecord
                 NavttcHqHierarchyMapper::hierarchyKeysFromEmployee(
                     $data['roleLevelCode'] ?? null,
                     isset($data['orgWingId']) ? (int) $data['orgWingId'] : null,
-                    isset($data['orgSectionId']) ? (int) $data['orgSectionId'] : null,
-                    isset($data['orgSubSection1Id']) ? (int) $data['orgSubSection1Id'] : null,
-                    isset($data['orgSubSection2Id']) ? (int) $data['orgSubSection2Id'] : null,
+                    isset($data['directorId']) ? (int) $data['directorId'] : null,
+                    isset($data['deputyDirectorId']) ? (int) $data['deputyDirectorId'] : null,
+                    isset($data['assistantDirectorId']) ? (int) $data['assistantDirectorId'] : null,
                 ),
             );
         } else {
             $placement = [
                 'orgHeadId' => $data['orgHeadId'] ?? HrmsOrganogram::headUnitId(),
                 'orgWingId' => $data['orgWingId'] ?? null,
-                'orgSectionId' => $data['orgSectionId'] ?? null,
-                'orgSubSection1Id' => $data['orgSubSection1Id'] ?? null,
-                'orgSubSection2Id' => $data['orgSubSection2Id'] ?? null,
+                'directorId' => $data['directorId'] ?? null,
+                'deputyDirectorId' => $data['deputyDirectorId'] ?? null,
+                'assistantDirectorId' => $data['assistantDirectorId'] ?? null,
             ];
 
             $data['designationPick'] = HrmsEmployeeDesignationOptions::pickValueForRecord(
@@ -1354,9 +1354,9 @@ class EditHrmsEmployee extends EditRecord
                     'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
                     'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
                     'orgWingId' => $this->data['orgWingId'] ?? null,
-                    'orgSectionId' => $this->data['orgSectionId'] ?? null,
-                    'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-                    'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+                    'directorId' => $this->data['directorId'] ?? null,
+                    'deputyDirectorId' => $this->data['deputyDirectorId'] ?? null,
+                    'assistantDirectorId' => $this->data['assistantDirectorId'] ?? null,
                 ];
 
                 $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(
@@ -1389,9 +1389,9 @@ class EditHrmsEmployee extends EditRecord
             'orgRegionalOfficeId' => $this->data['orgRegionalOfficeId'] ?? null,
             'orgSubOfficeId' => $this->data['orgSubOfficeId'] ?? null,
             'orgWingId' => $this->data['orgWingId'] ?? null,
-            'orgSectionId' => $this->data['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $this->data['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $this->data['orgSubSection2Id'] ?? null,
+            'directorId' => $this->data['directorId'] ?? null,
+            'deputyDirectorId' => $this->data['deputyDirectorId'] ?? null,
+            'assistantDirectorId' => $this->data['assistantDirectorId'] ?? null,
         ];
 
         $message = HrmsEmployeeRoleOrgPlacement::validateScopedPlacement(

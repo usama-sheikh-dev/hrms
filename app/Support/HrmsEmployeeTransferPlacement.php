@@ -25,9 +25,24 @@ final class HrmsEmployeeTransferPlacement
         );
     }
 
+    /**
+     * Map employee org FK field → transfer table column suffix.
+     * Transfer table still uses fromOrgSectionId / toOrgSubSection1Id / … naming.
+     *
+     * @var array<string, string>
+     */
+    private const EMPLOYEE_FIELD_TO_TRANSFER_SUFFIX = [
+        'directorId' => 'OrgSectionId',
+        'deputyDirectorId' => 'OrgSubSection1Id',
+        'assistantDirectorId' => 'OrgSubSection2Id',
+    ];
+
     public static function field(string $side, string $employeeOrgField): string
     {
-        return $side.ucfirst($employeeOrgField);
+        $suffix = self::EMPLOYEE_FIELD_TO_TRANSFER_SUFFIX[$employeeOrgField]
+            ?? ucfirst($employeeOrgField);
+
+        return $side.$suffix;
     }
 
     public static function fieldForLevel(string $side, string $level): string
@@ -349,9 +364,9 @@ final class HrmsEmployeeTransferPlacement
      *     orgRegionalOfficeId: ?int,
      *     orgSubOfficeId: ?int,
      *     orgWingId: ?int,
-     *     orgSectionId: ?int,
-     *     orgSubSection1Id: ?int,
-     *     orgSubSection2Id: ?int
+     *     directorId: ?int,
+     *     deputyDirectorId: ?int,
+     *     assistantDirectorId: ?int
      * }  $ids
      */
     private static function inferOfficeScopeFromResolvedIds(

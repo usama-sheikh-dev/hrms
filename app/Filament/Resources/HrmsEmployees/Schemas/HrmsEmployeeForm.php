@@ -108,9 +108,9 @@ class HrmsEmployeeForm
             'orgRegionalOfficeId' => $get('orgRegionalOfficeId'),
             'orgSubOfficeId' => $get('orgSubOfficeId'),
             'orgWingId' => $get('orgWingId'),
-            'orgSectionId' => $get('orgSectionId'),
-            'orgSubSection1Id' => $get('orgSubSection1Id'),
-            'orgSubSection2Id' => $get('orgSubSection2Id'),
+            'directorId' => $get('directorId'),
+            'deputyDirectorId' => $get('deputyDirectorId'),
+            'assistantDirectorId' => $get('assistantDirectorId'),
         ];
     }
 
@@ -167,14 +167,14 @@ class HrmsEmployeeForm
     private static function resolveReportingManagerLabelFromOrgIds(?string $roleCode, callable $get): ?string
     {
         return match ($roleCode) {
-            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($get('orgSectionId'))
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR => filled($get('directorId'))
                 ? HrmsOrgWing::query()->find($get('orgWingId'))?->name
                 : null,
-            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($get('orgSubSection1Id'))
-                ? HrmsOrgDirector::query()->find($get('orgSectionId'))?->name
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => filled($get('deputyDirectorId'))
+                ? HrmsOrgDirector::query()->find($get('directorId'))?->name
                 : null,
-            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => filled($get('orgSubSection2Id'))
-                ? HrmsOrgDeputyDirector::query()->find($get('orgSubSection1Id'))?->name
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR => filled($get('assistantDirectorId'))
+                ? HrmsOrgDeputyDirector::query()->find($get('deputyDirectorId'))?->name
                 : null,
             default => null,
         };

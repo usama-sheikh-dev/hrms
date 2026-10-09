@@ -82,7 +82,7 @@ final class HrmsEmployeeDesignationOptions
         }
 
         return filled($placement['orgWingId'] ?? null)
-            && filled($placement['orgSectionId'] ?? null);
+            && filled($placement['directorId'] ?? null);
     }
 
     /**
@@ -122,10 +122,10 @@ final class HrmsEmployeeDesignationOptions
             }
         }
 
-        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR && filled($placement['orgSectionId'] ?? null)) {
+        if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR && filled($placement['directorId'] ?? null)) {
             foreach (self::tierPostsUnderParent(
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
-                (int) $placement['orgSectionId'],
+                (int) $placement['directorId'],
                 HrmsOrganogram::LEVEL_SECTION,
                 HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
             ) as $tierId => $label) {
@@ -137,7 +137,7 @@ final class HrmsEmployeeDesignationOptions
             || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT) {
             foreach (self::tierPostsUnderParent(
                 HrmsOrganogram::LEVEL_SUB_SECTION_2,
-                (int) $placement['orgSubSection1Id'],
+                (int) $placement['deputyDirectorId'],
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
                 HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
             ) as $tierId => $label) {
@@ -281,14 +281,14 @@ final class HrmsEmployeeDesignationOptions
         $tierId = $field ? ($data[$field] ?? null) : null;
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR) {
-            $field = 'orgSubSection1Id';
+            $field = 'deputyDirectorId';
             $tierId = $data[$field] ?? null;
             $targetLevel = HrmsOrganogram::LEVEL_SUB_SECTION_1;
         }
 
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR
             || $roleCode === HrmsNavttcRoleLevels::ROLE_ASSISTANT) {
-            $field = 'orgSubSection2Id';
+            $field = 'assistantDirectorId';
             $tierId = $data[$field] ?? null;
             $targetLevel = HrmsOrganogram::LEVEL_SUB_SECTION_2;
 

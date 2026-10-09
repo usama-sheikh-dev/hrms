@@ -179,9 +179,9 @@ class EmployeePostingForm extends Component
             'orgRegionalOfficeId',
             'orgSubOfficeId',
             'orgWingId',
-            'orgSectionId',
-            'orgSubSection1Id',
-            'orgSubSection2Id',
+            'directorId',
+            'deputyDirectorId',
+            'assistantDirectorId',
         ] as $key) {
             if (array_key_exists($key, $applied)) {
                 $this->postingForm[$key] = filled($applied[$key] ?? null) ? (string) $applied[$key] : '';
@@ -411,22 +411,22 @@ class EmployeePostingForm extends Component
                 $this->postingForm['orgWingId'] ?? '',
             ),
             'section' => $levelMeta(
-                'postingForm.orgSectionId',
+                'postingForm.directorId',
                 HrmsOrganogram::LEVEL_SECTION,
                 ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SECTION),
-                $this->postingForm['orgSectionId'] ?? '',
+                $this->postingForm['directorId'] ?? '',
             ),
             'sub_section_1' => $levelMeta(
-                'postingForm.orgSubSection1Id',
+                'postingForm.deputyDirectorId',
                 HrmsOrganogram::LEVEL_SUB_SECTION_1,
                 ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_1),
-                $this->postingForm['orgSubSection1Id'] ?? '',
+                $this->postingForm['deputyDirectorId'] ?? '',
             ),
             'sub_section_2' => $levelMeta(
-                'postingForm.orgSubSection2Id',
+                'postingForm.assistantDirectorId',
                 HrmsOrganogram::LEVEL_SUB_SECTION_2,
                 ! $isAdminPool && ! $usesReporting && $this->postingOrgLevelVisible(HrmsOrganogram::LEVEL_SUB_SECTION_2),
-                $this->postingForm['orgSubSection2Id'] ?? '',
+                $this->postingForm['assistantDirectorId'] ?? '',
             ),
             'reporting_org_type' => [
                 'wireModel' => 'postingForm.reportingOrgTypeId',

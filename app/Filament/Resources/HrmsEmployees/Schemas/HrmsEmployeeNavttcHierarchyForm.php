@@ -45,9 +45,9 @@ final class HrmsEmployeeNavttcHierarchyForm
                                 'orgRegionalOfficeId' => $get('orgRegionalOfficeId'),
                                 'orgSubOfficeId' => $get('orgSubOfficeId'),
                                 'orgWingId' => $get('orgWingId'),
-                                'orgSectionId' => $get('orgSectionId'),
-                                'orgSubSection1Id' => $get('orgSubSection1Id'),
-                                'orgSubSection2Id' => $get('orgSubSection2Id'),
+                                'directorId' => $get('directorId'),
+                                'deputyDirectorId' => $get('deputyDirectorId'),
+                                'assistantDirectorId' => $get('assistantDirectorId'),
                             ],
                             is_string($state) ? $state : null,
                         );
@@ -176,9 +176,9 @@ final class HrmsEmployeeNavttcHierarchyForm
     {
         HrmsEmployeeOrgPlacement::clearHierarchySelections($set);
         $set('orgWingId', null);
-        $set('orgSectionId', null);
-        $set('orgSubSection1Id', null);
-        $set('orgSubSection2Id', null);
+        $set('directorId', null);
+        $set('deputyDirectorId', null);
+        $set('assistantDirectorId', null);
     }
 
     /**

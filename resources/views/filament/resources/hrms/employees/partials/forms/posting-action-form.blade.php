@@ -13,8 +13,8 @@
     $roId = (string) ($pf['orgRegionalOfficeId'] ?? '');
     $soId = (string) ($pf['orgSubOfficeId'] ?? '');
     $wingId = (string) ($pf['orgWingId'] ?? '');
-    $sectionId = (string) ($pf['orgSectionId'] ?? '');
-    $ss1Id = (string) ($pf['orgSubSection1Id'] ?? '');
+    $sectionId = (string) ($pf['directorId'] ?? '');
+    $ss1Id = (string) ($pf['deputyDirectorId'] ?? '');
 
     // Empty dropdowns show "Select {Label}" — never treat the first option as the closed-button label.
     $labelProject = __('Project Name');
@@ -295,10 +295,10 @@
                 >
                     <div wire:ignore>
                         <x-hrms.form-select-field
-                            wireModel="postingForm.orgSectionId"
+                            wireModel="postingForm.directorId"
                             :label="$labelDirector"
                             :required="$showSection"
-                            errorKey="postingForm.orgSectionId"
+                            errorKey="postingForm.directorId"
                             colSpan="col-span-12"
                             :placeholder="$placeholderDirector"
                             :options="$showSection ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SECTION) : []"
@@ -307,7 +307,7 @@
                         />
                     </div>
                 </div>
-                <x-hrms.field-loading-overlay wireTarget="postingForm.orgSectionId" />
+                <x-hrms.field-loading-overlay wireTarget="postingForm.directorId" />
             </div>
 
             <div
@@ -318,14 +318,14 @@
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.orgSectionId,postingForm.designationId"
+                    wire:target="postingForm.directorId,postingForm.designationId"
                 >
                     <div wire:ignore>
                         <x-hrms.form-select-field
-                            wireModel="postingForm.orgSubSection1Id"
+                            wireModel="postingForm.deputyDirectorId"
                             :label="$labelDeputyDirector"
                             :required="$showSs1"
-                            errorKey="postingForm.orgSubSection1Id"
+                            errorKey="postingForm.deputyDirectorId"
                             colSpan="col-span-12"
                             :placeholder="$placeholderDeputyDirector"
                             :options="$showSs1 ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1) : []"
@@ -334,7 +334,7 @@
                         />
                     </div>
                 </div>
-                <x-hrms.field-loading-overlay wireTarget="postingForm.orgSubSection1Id" />
+                <x-hrms.field-loading-overlay wireTarget="postingForm.deputyDirectorId" />
             </div>
 
             <div
@@ -345,20 +345,20 @@
             >
                 <div
                     wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                    wire:target="postingForm.orgSubSection1Id,postingForm.designationId"
+                    wire:target="postingForm.deputyDirectorId,postingForm.designationId"
                 >
                     <div wire:ignore>
                         {{-- Leaf org level: no dependent options to load — no bottom loader. --}}
                         <x-hrms.form-select-field
-                            wireModel="postingForm.orgSubSection2Id"
+                            wireModel="postingForm.assistantDirectorId"
                             :label="$labelAssistantDirector"
                             :required="$showSs2"
-                            errorKey="postingForm.orgSubSection2Id"
+                            errorKey="postingForm.assistantDirectorId"
                             colSpan="col-span-12"
                             :placeholder="$placeholderAssistantDirector"
                             :options="$showSs2 ? $this->postingOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2) : []"
                             :reactive="true"
-                            :initialValue="filled($pf['orgSubSection2Id'] ?? null) ? (string) $pf['orgSubSection2Id'] : null"
+                            :initialValue="filled($pf['assistantDirectorId'] ?? null) ? (string) $pf['assistantDirectorId'] : null"
                         />
                     </div>
                 </div>

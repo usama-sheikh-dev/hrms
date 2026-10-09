@@ -108,21 +108,21 @@ class HrmsPurgeTestOrgSectionsSeeder extends Seeder
                 continue;
             }
 
-            if ($sectionIds !== [] && Schema::hasColumn($table, 'orgSectionId')) {
-                DB::table($table)->whereIn('orgSectionId', $sectionIds)->update([
-                    'orgSectionId' => null,
+            if ($sectionIds !== [] && Schema::hasColumn($table, 'directorId')) {
+                DB::table($table)->whereIn('directorId', $sectionIds)->update([
+                    'directorId' => null,
                     'updatedAt' => now(),
                 ]);
             }
-            if ($ddIds !== [] && Schema::hasColumn($table, 'orgSubSection1Id')) {
-                DB::table($table)->whereIn('orgSubSection1Id', $ddIds)->update([
-                    'orgSubSection1Id' => null,
+            if ($ddIds !== [] && Schema::hasColumn($table, 'deputyDirectorId')) {
+                DB::table($table)->whereIn('deputyDirectorId', $ddIds)->update([
+                    'deputyDirectorId' => null,
                     'updatedAt' => now(),
                 ]);
             }
-            if ($adIds !== [] && Schema::hasColumn($table, 'orgSubSection2Id')) {
-                DB::table($table)->whereIn('orgSubSection2Id', $adIds)->update([
-                    'orgSubSection2Id' => null,
+            if ($adIds !== [] && Schema::hasColumn($table, 'assistantDirectorId')) {
+                DB::table($table)->whereIn('assistantDirectorId', $adIds)->update([
+                    'assistantDirectorId' => null,
                     'updatedAt' => now(),
                 ]);
             }

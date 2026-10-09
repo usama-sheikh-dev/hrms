@@ -70,22 +70,22 @@ final class HrmsOrganogramTierBridge
             return $data;
         }
 
-        if (filled($data['orgSubSection2Id'] ?? null)) {
-            $ss2 = HrmsOrgAssistantDirector::query()->find((int) $data['orgSubSection2Id']);
+        if (filled($data['assistantDirectorId'] ?? null)) {
+            $ss2 = HrmsOrgAssistantDirector::query()->find((int) $data['assistantDirectorId']);
             if ($ss2) {
-                $data['orgSubSection1Id'] = $ss2->deputyDirectorId;
+                $data['deputyDirectorId'] = $ss2->deputyDirectorId;
             }
         }
 
-        if (filled($data['orgSubSection1Id'] ?? null)) {
-            $ss1 = HrmsOrgDeputyDirector::query()->find((int) $data['orgSubSection1Id']);
+        if (filled($data['deputyDirectorId'] ?? null)) {
+            $ss1 = HrmsOrgDeputyDirector::query()->find((int) $data['deputyDirectorId']);
             if ($ss1) {
-                $data['orgSectionId'] = $ss1->directorId;
+                $data['directorId'] = $ss1->directorId;
             }
         }
 
-        if (filled($data['orgSectionId'] ?? null)) {
-            $section = HrmsOrgDirector::query()->find((int) $data['orgSectionId']);
+        if (filled($data['directorId'] ?? null)) {
+            $section = HrmsOrgDirector::query()->find((int) $data['directorId']);
             if ($section) {
                 $data['orgWingId'] = $section->wingId;
             }

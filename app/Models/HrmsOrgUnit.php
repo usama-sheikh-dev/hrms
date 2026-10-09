@@ -118,9 +118,9 @@ class HrmsOrgUnit extends Model
             ->where(function ($q) {
                 $q->where('orgHeadId', $this->id)
                     ->orWhere('orgWingId', $this->id)
-                    ->orWhere('orgSectionId', $this->id)
-                    ->orWhere('orgSubSection1Id', $this->id)
-                    ->orWhere('orgSubSection2Id', $this->id);
+                    ->orWhere('directorId', $this->id)
+                    ->orWhere('deputyDirectorId', $this->id)
+                    ->orWhere('assistantDirectorId', $this->id);
             })
             ->count();
     }

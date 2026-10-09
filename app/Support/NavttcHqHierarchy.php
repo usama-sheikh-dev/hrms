@@ -714,9 +714,9 @@ final class NavttcHqHierarchy
             self::upsertDesignation($wingName, HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL, [
                 'orgHeadId' => $headId,
                 'orgWingId' => $wing->id,
-                'orgSectionId' => null,
-                'orgSubSection1Id' => null,
-                'orgSubSection2Id' => null,
+                'directorId' => null,
+                'deputyDirectorId' => null,
+                'assistantDirectorId' => null,
             ]);
 
             foreach ($wingNode['directors'] as $directorName => $directorNode) {
@@ -725,9 +725,9 @@ final class NavttcHqHierarchy
                 self::upsertDesignation($directorName, HrmsNavttcRoleLevels::ROLE_DIRECTOR, [
                     'orgHeadId' => $headId,
                     'orgWingId' => $wing->id,
-                    'orgSectionId' => $section?->id,
-                    'orgSubSection1Id' => null,
-                    'orgSubSection2Id' => null,
+                    'directorId' => $section?->id,
+                    'deputyDirectorId' => null,
+                    'assistantDirectorId' => null,
                 ]);
 
                 if (! $section) {
@@ -740,9 +740,9 @@ final class NavttcHqHierarchy
                     self::upsertDesignation($ddName, HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR, [
                         'orgHeadId' => $headId,
                         'orgWingId' => $wing->id,
-                        'orgSectionId' => $section->id,
-                        'orgSubSection1Id' => $dd?->id,
-                        'orgSubSection2Id' => null,
+                        'directorId' => $section->id,
+                        'deputyDirectorId' => $dd?->id,
+                        'assistantDirectorId' => null,
                     ]);
 
                     if (! $dd) {
@@ -755,9 +755,9 @@ final class NavttcHqHierarchy
                         self::upsertDesignation($adName, HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR, [
                             'orgHeadId' => $headId,
                             'orgWingId' => $wing->id,
-                            'orgSectionId' => $section->id,
-                            'orgSubSection1Id' => $dd->id,
-                            'orgSubSection2Id' => $ad?->id,
+                            'directorId' => $section->id,
+                            'deputyDirectorId' => $dd->id,
+                            'assistantDirectorId' => $ad?->id,
                         ]);
                     }
                 }
@@ -790,9 +790,9 @@ final class NavttcHqHierarchy
             'status' => 'active',
             'orgHeadId' => $placement['orgHeadId'] ?? null,
             'orgWingId' => $placement['orgWingId'] ?? null,
-            'orgSectionId' => $placement['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
+            'directorId' => $placement['directorId'] ?? null,
+            'deputyDirectorId' => $placement['deputyDirectorId'] ?? null,
+            'assistantDirectorId' => $placement['assistantDirectorId'] ?? null,
         ];
 
         $designation->fill($payload)->save();

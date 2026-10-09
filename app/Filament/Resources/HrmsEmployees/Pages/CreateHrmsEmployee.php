@@ -316,9 +316,9 @@ class CreateHrmsEmployee extends CreateRecord
         $set('orgRegionalOfficeId', null);
         $set('orgSubOfficeId', null);
         $set('orgWingId', null);
-        $set('orgSectionId', null);
-        $set('orgSubSection1Id', null);
-        $set('orgSubSection2Id', null);
+        $set('directorId', null);
+        $set('deputyDirectorId', null);
+        $set('assistantDirectorId', null);
         $set('quotaId', null);
         $set('governmentServiceEntryDate', null);
         // Keep joiningDate so Deputation/Contract completion can sync if already entered.
@@ -452,7 +452,7 @@ class CreateHrmsEmployee extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         // Custom Blade binds to $this->data; prefer Livewire-bound fields over Filament dehydrated state
-        // so org placement IDs (orgWingId / orgSectionId / …) are not dropped on create.
+        // so org placement IDs (orgWingId / directorId / …) are not dropped on create.
         // Snapshot from beforeValidate covers the case where getState() cleared $this->data.
         $data = array_merge($data, $this->data ?? []);
         $data = $this->mergeOrgPlacementSnapshot($data);
@@ -561,9 +561,9 @@ class CreateHrmsEmployee extends CreateRecord
             $data['orgRegionalOfficeId'] = null;
             $data['orgSubOfficeId'] = null;
             $data['orgWingId'] = null;
-            $data['orgSectionId'] = null;
-            $data['orgSubSection1Id'] = null;
-            $data['orgSubSection2Id'] = null;
+            $data['directorId'] = null;
+            $data['deputyDirectorId'] = null;
+            $data['assistantDirectorId'] = null;
             $data = HrmsEmployeeOrgPlacement::normalizeForSave($data);
         } elseif (filled($data['roleLevelCode'] ?? null) && NavttcHqHierarchy::isHqPostRole($data['roleLevelCode'] ?? null)) {
             // Always prefer explicit org IDs from the Blade cascade (merged/snapshot above).

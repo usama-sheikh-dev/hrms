@@ -103,13 +103,13 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
                 $fields['orgWingId'] = 'Wing';
             }
             if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SECTION)) {
-                $fields['orgSectionId'] = 'Director / Section';
+                $fields['directorId'] = 'Director / Section';
             }
             if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_1)) {
-                $fields['orgSubSection1Id'] = 'Deputy Director';
+                $fields['deputyDirectorId'] = 'Deputy Director';
             }
             if ($this->postingOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_2)) {
-                $fields['orgSubSection2Id'] = 'Assistant Director';
+                $fields['assistantDirectorId'] = 'Assistant Director';
             }
         }
 

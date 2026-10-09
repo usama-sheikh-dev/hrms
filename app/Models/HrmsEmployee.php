@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -68,9 +69,9 @@ class HrmsEmployee extends Model
         'orgRegionalOfficeId',
         'orgSubOfficeId',
         'orgWingId',
-        'orgSectionId',
-        'orgSubSection1Id',
-        'orgSubSection2Id',
+        'directorId',
+        'deputyDirectorId',
+        'assistantDirectorId',
         'designationId',
         'employeeTypeId',
         'projectId',
@@ -108,9 +109,9 @@ class HrmsEmployee extends Model
             'orgRegionalOfficeId' => 'integer',
             'orgSubOfficeId' => 'integer',
             'orgWingId' => 'integer',
-            'orgSectionId' => 'integer',
-            'orgSubSection1Id' => 'integer',
-            'orgSubSection2Id' => 'integer',
+            'directorId' => 'integer',
+            'deputyDirectorId' => 'integer',
+            'assistantDirectorId' => 'integer',
             'designationId' => 'integer',
             'employeeTypeId' => 'integer',
             'projectId' => 'integer',
@@ -153,19 +154,64 @@ class HrmsEmployee extends Model
         return $this->belongsTo(HrmsOrgWing::class, 'orgWingId');
     }
 
+    public function director(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgDirector::class, 'directorId');
+    }
+
+    /** @deprecated Use director() */
     public function orgSection(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgDirector::class, 'orgSectionId');
+        return $this->director();
     }
 
+    public function deputyDirector(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgDeputyDirector::class, 'deputyDirectorId');
+    }
+
+    /** @deprecated Use deputyDirector() */
     public function orgSubSection1(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgDeputyDirector::class, 'orgSubSection1Id');
+        return $this->deputyDirector();
     }
 
+    public function assistantDirector(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgAssistantDirector::class, 'assistantDirectorId');
+    }
+
+    /** @deprecated Use assistantDirector() */
     public function orgSubSection2(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgAssistantDirector::class, 'orgSubSection2Id');
+        return $this->assistantDirector();
+    }
+
+    /**
+     * Legacy attribute aliases after orgSectionId → directorId rename.
+     */
+    protected function orgSectionId(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->attributes['directorId'] ?? null,
+            set: fn ($value) => ['directorId' => $value],
+        );
+    }
+
+    protected function orgSubSection1Id(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->attributes['deputyDirectorId'] ?? null,
+            set: fn ($value) => ['deputyDirectorId' => $value],
+        );
+    }
+
+    protected function orgSubSection2Id(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->attributes['assistantDirectorId'] ?? null,
+            set: fn ($value) => ['assistantDirectorId' => $value],
+        );
     }
 
     public function designation(): BelongsTo

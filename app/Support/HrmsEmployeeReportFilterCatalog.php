@@ -64,11 +64,11 @@ final class HrmsEmployeeReportFilterCatalog
 
         $employeeQuery = HrmsEmployee::query()->whereNotNull('designationId');
         if ($ads !== []) {
-            $employeeQuery->whereIn('orgSubSection2Id', $ads);
+            $employeeQuery->whereIn('assistantDirectorId', $ads);
         } elseif ($dds !== []) {
-            $employeeQuery->whereIn('orgSubSection1Id', $dds);
+            $employeeQuery->whereIn('deputyDirectorId', $dds);
         } elseif ($sections !== []) {
-            $employeeQuery->whereIn('orgSectionId', $sections);
+            $employeeQuery->whereIn('directorId', $sections);
         } else {
             $employeeQuery->whereIn('orgWingId', $wings);
         }
@@ -1163,9 +1163,9 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Employment Detail', 'orgRegionalOfficeId', 'Regional Office'),
             $g('Employment Detail', 'orgSubOfficeId', 'Sub Office'),
             $g('Employment Detail', 'orgWingId', 'Wing'),
-            $g('Employment Detail', 'orgSectionId', 'Director'),
-            $g('Employment Detail', 'orgSubSection1Id', 'Deputy Director'),
-            $g('Employment Detail', 'orgSubSection2Id', 'Assistant Director seat'),
+            $g('Employment Detail', 'directorId', 'Director'),
+            $g('Employment Detail', 'deputyDirectorId', 'Deputy Director'),
+            $g('Employment Detail', 'assistantDirectorId', 'Assistant Director seat'),
 
             // 3. Family members
             $g('Family members', 'family.name', 'Name'),
@@ -1465,9 +1465,9 @@ final class HrmsEmployeeReportFilterCatalog
             'orgRegionalOfficeId' => (string) ($employee->orgRegionalOffice?->name ?? ''),
             'orgSubOfficeId' => (string) ($employee->orgSubOffice?->name ?? ''),
             'orgWingId' => (string) ($employee->orgWing?->name ?? ''),
-            'orgSectionId' => (string) ($employee->orgSection?->name ?? ''),
-            'orgSubSection1Id' => (string) ($employee->orgSubSection1?->name ?? ''),
-            'orgSubSection2Id' => (string) ($employee->orgSubSection2?->name ?? ''),
+            'directorId' => (string) ($employee->orgSection?->name ?? ''),
+            'deputyDirectorId' => (string) ($employee->orgSubSection1?->name ?? ''),
+            'assistantDirectorId' => (string) ($employee->orgSubSection2?->name ?? ''),
             'qualificationId' => (string) ($employee->hrQualification?->name ?? ''),
             'isActive' => $boolLabel($employee->isActive ?? null),
             'inactiveReason' => (string) ($employee->inactiveReason ?? ''),
@@ -1587,9 +1587,9 @@ final class HrmsEmployeeReportFilterCatalog
                 'deputyDirectorId' => 'deputyDirector',
                 'assistantDirectorId' => 'assistantDirector',
                 // Legacy keys (still resolve via relation aliases on the model).
-                'orgSectionId' => 'orgSection',
-                'orgSubSection1Id' => 'orgSubSection1',
-                'orgSubSection2Id' => 'orgSubSection2',
+                'directorId' => 'orgSection',
+                'deputyDirectorId' => 'orgSubSection1',
+                'assistantDirectorId' => 'orgSubSection2',
             ],
             'transfer' => [
                 'fromOrgRegionalOfficeId' => 'fromOrgRegionalOffice',

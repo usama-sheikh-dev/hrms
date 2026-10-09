@@ -165,7 +165,7 @@ final class HrmsNavttcRoleLevels
         if ($employee !== null) {
             if (
                 $employee->roleLevelCode === self::ROLE_ASSISTANT_DIRECTOR
-                || filled($employee->orgSubSection2Id)
+                || filled($employee->assistantDirectorId)
             ) {
                 if (strcasecmp($name, 'Assistant') === 0) {
                     return self::get(self::ROLE_ASSISTANT_DIRECTOR)['title'];

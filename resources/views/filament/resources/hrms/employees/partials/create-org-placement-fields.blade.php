@@ -12,9 +12,9 @@
     $roId = (string) ($this->data['orgRegionalOfficeId'] ?? '');
     $soId = (string) ($this->data['orgSubOfficeId'] ?? '');
     $wingId = (string) ($this->data['orgWingId'] ?? '');
-    $sectionId = (string) ($this->data['orgSectionId'] ?? '');
-    $ss1Id = (string) ($this->data['orgSubSection1Id'] ?? '');
-    $ss2Id = (string) ($this->data['orgSubSection2Id'] ?? '');
+    $sectionId = (string) ($this->data['directorId'] ?? '');
+    $ss1Id = (string) ($this->data['deputyDirectorId'] ?? '');
+    $ss2Id = (string) ($this->data['assistantDirectorId'] ?? '');
     $isAdminPool = HrmsOfficeScope::isAdminPool($createScope !== '' ? $createScope : null);
     $placeOfPostingSelected = $createScope !== '';
 @endphp
@@ -126,10 +126,10 @@
             >
                 <div wire:ignore>
                     <x-hrms.form-select-field
-                        wireModel="data.orgSectionId"
+                        wireModel="data.directorId"
                         :label="__('Director')"
                         :required="$this->createOrgLevelRequired(HrmsOrganogram::LEVEL_SECTION)"
-                        errorKey="data.orgSectionId"
+                        errorKey="data.directorId"
                         colSpan="col-span-12"
                         :placeholder="__('Select director')"
                         :options="$this->createOrgOptions(HrmsOrganogram::LEVEL_SECTION)"
@@ -138,7 +138,7 @@
                     />
                 </div>
             </div>
-            <x-hrms.field-loading-overlay wireTarget="data.orgSectionId" />
+            <x-hrms.field-loading-overlay wireTarget="data.directorId" />
         </div>
     @endif
 
@@ -149,14 +149,14 @@
         >
             <div
                 wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                wire:target="data.orgSectionId,data.designationId"
+                wire:target="data.directorId,data.designationId"
             >
                 <div wire:ignore>
                     <x-hrms.form-select-field
-                        wireModel="data.orgSubSection1Id"
+                        wireModel="data.deputyDirectorId"
                         :label="__('Deputy Director')"
                         :required="$this->createOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
-                        errorKey="data.orgSubSection1Id"
+                        errorKey="data.deputyDirectorId"
                         colSpan="col-span-12"
                         :placeholder="__('Select deputy director')"
                         :options="$this->createOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_1)"
@@ -165,7 +165,7 @@
                     />
                 </div>
             </div>
-            <x-hrms.field-loading-overlay wireTarget="data.orgSubSection1Id" />
+            <x-hrms.field-loading-overlay wireTarget="data.deputyDirectorId" />
         </div>
     @endif
 
@@ -176,15 +176,15 @@
         >
             <div
                 wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
-                wire:target="data.orgSubSection1Id,data.designationId"
+                wire:target="data.deputyDirectorId,data.designationId"
             >
                 <div wire:ignore>
                     {{-- Leaf org level: no dependent options — no under-field loader. --}}
                     <x-hrms.form-select-field
-                        wireModel="data.orgSubSection2Id"
+                        wireModel="data.assistantDirectorId"
                         :label="__('Assistant Director seat')"
                         :required="$this->createOrgLevelRequired(HrmsOrganogram::LEVEL_SUB_SECTION_2)"
-                        errorKey="data.orgSubSection2Id"
+                        errorKey="data.assistantDirectorId"
                         colSpan="col-span-12"
                         :placeholder="__('Select vacant AD seat')"
                         :options="$this->createOrgOptions(HrmsOrganogram::LEVEL_SUB_SECTION_2)"

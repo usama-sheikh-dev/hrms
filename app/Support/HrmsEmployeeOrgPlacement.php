@@ -22,9 +22,9 @@ final class HrmsEmployeeOrgPlacement
         HrmsOrganogram::LEVEL_REGIONAL_OFFICE => 'orgRegionalOfficeId',
         HrmsOrganogram::LEVEL_SUB_OFFICE => 'orgSubOfficeId',
         HrmsOrganogram::LEVEL_WING => 'orgWingId',
-        HrmsOrganogram::LEVEL_SECTION => 'orgSectionId',
-        HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'orgSubSection1Id',
-        HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'orgSubSection2Id',
+        HrmsOrganogram::LEVEL_SECTION => 'directorId',
+        HrmsOrganogram::LEVEL_SUB_SECTION_1 => 'deputyDirectorId',
+        HrmsOrganogram::LEVEL_SUB_SECTION_2 => 'assistantDirectorId',
     ];
 
     /** @var list<string> */
@@ -370,9 +370,9 @@ final class HrmsEmployeeOrgPlacement
         if ($roleCode === HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR
             || $roleCode === HrmsNavttcRoleLevels::ROLE_CHAIRMAN) {
             $data['orgWingId'] = null;
-            $data['orgSectionId'] = null;
-            $data['orgSubSection1Id'] = null;
-            $data['orgSubSection2Id'] = null;
+            $data['directorId'] = null;
+            $data['deputyDirectorId'] = null;
+            $data['assistantDirectorId'] = null;
             $data['orgRegionalOfficeId'] = null;
             $data['orgSubOfficeId'] = null;
         } elseif (

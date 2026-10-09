@@ -205,13 +205,13 @@ final class HrmsEmployeeAnalyticsExportService
         $this->applyIdListFilter($query, 'orgWingId', $this->stringList($filters['appliedOrgWingFilters'] ?? []));
         $this->applyIdListFilter(
             $query,
-            'orgSectionId',
+            'directorId',
             array_map('strval', HrmsEmployeeReportFilterCatalog::expandOrgSectionIds(
                 $this->stringList($filters['appliedOrgSectionFilters'] ?? [])
             )),
         );
-        $this->applyIdListFilter($query, 'orgSubSection1Id', $this->stringList($filters['appliedOrgSubSection1Filters'] ?? []));
-        $this->applyIdListFilter($query, 'orgSubSection2Id', $this->stringList($filters['appliedOrgSubSection2Filters'] ?? []));
+        $this->applyIdListFilter($query, 'deputyDirectorId', $this->stringList($filters['appliedOrgSubSection1Filters'] ?? []));
+        $this->applyIdListFilter($query, 'assistantDirectorId', $this->stringList($filters['appliedOrgSubSection2Filters'] ?? []));
 
         $designationFilters = $this->stringList($filters['appliedDesignationFilters'] ?? []);
         if ($designationFilters !== []) {

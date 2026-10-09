@@ -97,9 +97,9 @@ final class HrmsDesignationPlacement
                 NavttcHqHierarchyMapper::hierarchyKeysFromEmployee(
                     is_string($roleCode) ? $roleCode : null,
                     isset($data['orgWingId']) ? (int) $data['orgWingId'] : null,
-                    isset($data['orgSectionId']) ? (int) $data['orgSectionId'] : null,
-                    isset($data['orgSubSection1Id']) ? (int) $data['orgSubSection1Id'] : null,
-                    isset($data['orgSubSection2Id']) ? (int) $data['orgSubSection2Id'] : null,
+                    isset($data['directorId']) ? (int) $data['directorId'] : null,
+                    isset($data['deputyDirectorId']) ? (int) $data['deputyDirectorId'] : null,
+                    isset($data['assistantDirectorId']) ? (int) $data['assistantDirectorId'] : null,
                 ),
             );
         }
@@ -139,9 +139,9 @@ final class HrmsDesignationPlacement
             'orgRegionalOfficeId' => $data['orgRegionalOfficeId'] ?? null,
             'orgSubOfficeId' => $data['orgSubOfficeId'] ?? null,
             'orgWingId' => $data['orgWingId'] ?? null,
-            'orgSectionId' => $data['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $data['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $data['orgSubSection2Id'] ?? null,
+            'directorId' => $data['directorId'] ?? null,
+            'deputyDirectorId' => $data['deputyDirectorId'] ?? null,
+            'assistantDirectorId' => $data['assistantDirectorId'] ?? null,
         ];
     }
 

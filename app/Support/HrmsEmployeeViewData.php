@@ -283,9 +283,9 @@ final class HrmsEmployeeViewData
      *     orgRegionalOfficeId: ?int,
      *     orgSubOfficeId: ?int,
      *     orgWingId: ?int,
-     *     orgSectionId: ?int,
-     *     orgSubSection1Id: ?int,
-     *     orgSubSection2Id: ?int
+     *     directorId: ?int,
+     *     deputyDirectorId: ?int,
+     *     assistantDirectorId: ?int
      * }
      */
     public static function resolvedPlacementIds(HrmsEmployee $employee): array
@@ -318,9 +318,9 @@ final class HrmsEmployeeViewData
             'orgRegionalOfficeId' => $pick('orgRegionalOfficeId'),
             'orgSubOfficeId' => $pick('orgSubOfficeId'),
             'orgWingId' => $pick('orgWingId'),
-            'orgSectionId' => $pick('orgSectionId'),
-            'orgSubSection1Id' => $pick('orgSubSection1Id'),
-            'orgSubSection2Id' => $pick('orgSubSection2Id'),
+            'directorId' => $pick('directorId'),
+            'deputyDirectorId' => $pick('deputyDirectorId'),
+            'assistantDirectorId' => $pick('assistantDirectorId'),
         ];
 
         $placement = HrmsOrganogramTierBridge::enrichPlacementFromTierIds($placement);
@@ -330,9 +330,9 @@ final class HrmsEmployeeViewData
             'orgRegionalOfficeId' => isset($placement['orgRegionalOfficeId']) && filled($placement['orgRegionalOfficeId']) ? (int) $placement['orgRegionalOfficeId'] : null,
             'orgSubOfficeId' => isset($placement['orgSubOfficeId']) && filled($placement['orgSubOfficeId']) ? (int) $placement['orgSubOfficeId'] : null,
             'orgWingId' => isset($placement['orgWingId']) && filled($placement['orgWingId']) ? (int) $placement['orgWingId'] : null,
-            'orgSectionId' => isset($placement['orgSectionId']) && filled($placement['orgSectionId']) ? (int) $placement['orgSectionId'] : null,
-            'orgSubSection1Id' => isset($placement['orgSubSection1Id']) && filled($placement['orgSubSection1Id']) ? (int) $placement['orgSubSection1Id'] : null,
-            'orgSubSection2Id' => isset($placement['orgSubSection2Id']) && filled($placement['orgSubSection2Id']) ? (int) $placement['orgSubSection2Id'] : null,
+            'directorId' => isset($placement['directorId']) && filled($placement['directorId']) ? (int) $placement['directorId'] : null,
+            'deputyDirectorId' => isset($placement['deputyDirectorId']) && filled($placement['deputyDirectorId']) ? (int) $placement['deputyDirectorId'] : null,
+            'assistantDirectorId' => isset($placement['assistantDirectorId']) && filled($placement['assistantDirectorId']) ? (int) $placement['assistantDirectorId'] : null,
         ];
     }
 
@@ -496,9 +496,9 @@ final class HrmsEmployeeViewData
             $ids['orgRegionalOfficeId'],
             $ids['orgSubOfficeId'],
             $ids['orgWingId'],
-            $ids['orgSectionId'],
-            $ids['orgSubSection1Id'],
-            $ids['orgSubSection2Id'],
+            $ids['directorId'],
+            $ids['deputyDirectorId'],
+            $ids['assistantDirectorId'],
         );
 
         if ($path !== '') {
