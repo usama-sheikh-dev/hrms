@@ -10,6 +10,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeOrgPlacemen
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsDesignation;
+use App\Models\RefGender;
 use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Services\HrmsEmployeeFileNumber;
@@ -74,13 +75,32 @@ class CreateHrmsEmployee extends CreateRecord
             $this->createTab ?: request()->query('tab')
         );
 
-        // Leave Type of Employment empty so the dropdown shows its placeholder
-        // ("Select Employment Type") like other create-form selects.
-        $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? null;
-        $this->data['maritalStatus'] = $this->data['maritalStatus'] ?? null;
+        // Leave selects empty so closed buttons show "Select …" placeholders
+        // (never auto-select the first real option such as Single / Male / Yes).
+        foreach ([
+            'employeeTypeId',
+            'maritalStatus',
+            'spouseInService',
+            'dualNationality',
+            'gender',
+            'bloodGroup',
+            'domicileProvinceId',
+            'domicileDistrictId',
+            'officeScope',
+            'projectId',
+            'designationId',
+            'quotaId',
+            'firstTimePostingInNavttc',
+            'deputationTermNumber',
+            'initialDeputationPeriodYears',
+            'initialContractPeriodMonths',
+        ] as $selectKey) {
+            $this->data[$selectKey] = filled($this->data[$selectKey] ?? null)
+                ? $this->data[$selectKey]
+                : null;
+        }
         $this->data['status'] = $this->data['status'] ?? 'active';
-        // Leave Place of Posting empty so the dropdown shows its placeholder.
-        $this->data['officeScope'] = $this->data['officeScope'] ?? null;
+
 
         if (blank($this->data['empNumber'] ?? null)) {
             $this->data['empNumber'] = HrmsEmployeeFileNumber::next();
@@ -159,7 +179,7 @@ class CreateHrmsEmployee extends CreateRecord
             'data.cnic' => HrmsEmployeePersonalInfoRules::cnicRules(),
             'data.dateOfBirth' => ['required', 'string'],
             'data.domicileProvinceId' => ['required'],
-            'data.gender' => ['required', Rule::in(['male', 'female', 'other'])],
+            'data.gender' => ['required', Rule::in(RefGender::allowedStorageValues())],
             'data.bloodGroup' => ['required'],
             'data.address' => ['required', 'string', 'max:'.HrmsEmployeePersonalInfoRules::ADDRESS_MAX],
         ];

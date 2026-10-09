@@ -15,6 +15,7 @@ use App\Filament\Resources\HrmsEmployees\Concerns\ManagesHrmsEmployeeServiceReco
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsEmployee;
+use App\Models\RefGender;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmailActivityType;
@@ -494,7 +495,7 @@ class EditHrmsEmployee extends EditRecord
             'data.cnic' => HrmsEmployeePersonalInfoRules::cnicRules(),
             'data.dateOfBirth' => ['required', 'string'],
             'data.domicileProvinceId' => ['required'],
-            'data.gender' => ['required', Rule::in(['male', 'female', 'other'])],
+            'data.gender' => ['required', Rule::in(RefGender::allowedStorageValues())],
             'data.bloodGroup' => ['required'],
             'data.address' => ['required', 'string', 'max:'.HrmsEmployeePersonalInfoRules::ADDRESS_MAX],
         ];

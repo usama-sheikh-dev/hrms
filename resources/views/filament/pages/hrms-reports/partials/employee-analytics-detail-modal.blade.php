@@ -57,7 +57,7 @@
                     <x-hrms.detail-field :label="__('BPS')" :value="HrmsEmployeeReportFilterCatalog::bpsLabel($employee)" />
                     <x-hrms.detail-field :label="__('Employment type')" :value="$employee->employeeType?->name ?? __('Unassigned')" />
                     <x-hrms.detail-field :label="__('Qualification')" :value="$employee->hrQualification?->name" />
-                    <x-hrms.detail-field :label="__('Gender')" :value="filled($employee->gender) ? ucfirst((string) $employee->gender) : null" />
+                    <x-hrms.detail-field :label="__('Gender')" :value="filled($employee->gender) ? \App\Models\RefGender::labelFor((string) $employee->gender) : null" />
                     <x-hrms.detail-field :label="__('Phone')" :value="$employee->phone" />
                     <x-hrms.detail-field :label="__('Joining date')" :value="filled($employee->joiningDate) ? \Illuminate\Support\Carbon::parse($employee->joiningDate)->format('d M Y') : null" />
                     <x-hrms.detail-field :label="__('Status')">

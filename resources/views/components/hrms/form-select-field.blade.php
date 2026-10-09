@@ -23,6 +23,8 @@
     $resolvedPlaceholder = filled($placeholder)
         ? (string) $placeholder
         : HrmsSelectOptions::placeholderFor((string) $label);
+    // Never seed the first real option — blank/null must show the Select… placeholder.
+    $resolvedInitial = filled($initialValue) ? $initialValue : null;
 @endphp
 
 <x-reusable-dropdown
@@ -38,5 +40,5 @@
     :searchPlaceholder="$searchPlaceholder"
     :options="$normalizedOptions"
     :reactive="$reactive"
-    :initialValue="$initialValue"
+    :initialValue="$resolvedInitial"
 />

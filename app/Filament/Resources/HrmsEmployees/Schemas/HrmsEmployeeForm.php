@@ -14,6 +14,7 @@ use App\Models\HrmsOrgDirector;
 use App\Models\HrmsOrgDeputyDirector;
 use App\Models\HrmsOrgWing;
 use App\Models\Province;
+use App\Models\RefGender;
 use App\Support\HrmsAdPortalAccess;
 use App\Support\HrmsEmployeePersonalInfoRules;
 use App\Support\HrmsEmployeeTypeCatalog;
@@ -347,6 +348,11 @@ class HrmsEmployeeForm
     /**
      * @return array<string, string>
      */
+    public static function genderOptions(): array
+    {
+        return RefGender::formSelectOptions();
+    }
+
     /**
      * @return array<string, string>
      */

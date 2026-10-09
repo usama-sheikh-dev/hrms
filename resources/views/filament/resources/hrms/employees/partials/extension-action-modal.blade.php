@@ -78,7 +78,7 @@
                         wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
                         wire:target="extensionForm.chargeType"
                     >
-                        {{-- Leaf: selection does not load further options/fields — no under-field loader. --}}
+                        {{-- Leaf: selection only syncs name — no under-field loader. --}}
                         <x-hrms.form-select-field
                             wireModel="extensionForm.chargeDesignationId"
                             :label="__('Designation')"

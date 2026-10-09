@@ -56,7 +56,7 @@
         ['label' => __('Domicile Province'), 'value' => $employee->domicileProvince?->provinceName],
         ['label' => __('Domicile District'), 'value' => $employee->domicileDistrict?->districtName],
         ['label' => __('Place of Birth'), 'value' => $employee->placeOfBirth],
-        ['label' => __('Gender'), 'value' => $employee->gender ? ucfirst($employee->gender) : $emptyValue],
+        ['label' => __('Gender'), 'value' => $employee->gender ? \App\Models\RefGender::labelFor($employee->gender) : $emptyValue],
         ['label' => __('Blood Group'), 'value' => $employee->bloodGroup],
         ['key' => 'profile_photo', 'label' => __('Profile Photo'), 'value' => $profileUrl],
         ['label' => __('Chronic Disease (If any)'), 'value' => $employee->chronicDisease],
