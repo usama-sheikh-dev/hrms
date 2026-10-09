@@ -587,23 +587,11 @@ final class HrmsEmployeeReportFilterCatalog
         $options = [
             ['id' => '', 'name' => __('All genders')],
         ];
-        $seen = [];
 
-        foreach (HrmsEmployee::query()
-            ->whereNotNull('gender')
-            ->where('gender', '!=', '')
-            ->distinct()
-            ->orderBy('gender')
-            ->pluck('gender') as $gender) {
-            $value = strtolower(trim((string) $gender));
-            if ($value === '' || isset($seen[$value])) {
-                continue;
-            }
-
-            $seen[$value] = true;
+        foreach (\App\Models\RefGender::formSelectOptions() as $id => $label) {
             $options[] = [
-                'id' => $value,
-                'name' => ucfirst($value),
+                'id' => (string) $id,
+                'name' => $label,
             ];
         }
 
@@ -1439,7 +1427,7 @@ final class HrmsEmployeeReportFilterCatalog
             'domicileProvinceId' => (string) ($employee->domicileProvince?->provinceName ?? ''),
             'domicileDistrictId' => (string) ($employee->domicileDistrict?->districtName ?? ''),
             'placeOfBirth' => (string) ($employee->placeOfBirth ?? ''),
-            'gender' => filled($employee->gender) ? ucfirst((string) $employee->gender) : '',
+            'gender' => filled($employee->gender) ? \App\Models\RefGender::labelFor($employee->gender) : '',
             'bloodGroup' => (string) ($employee->bloodGroup ?? ''),
             'chronicDisease' => (string) ($employee->chronicDisease ?? ''),
             'address' => (string) ($employee->address ?? ''),
@@ -1507,7 +1495,7 @@ final class HrmsEmployeeReportFilterCatalog
                     return self::formatDate($value);
                 }
                 if ($field === 'gender' && filled($value)) {
-                    return ucfirst((string) $value);
+                    return \App\Models\RefGender::labelFor($value);
                 }
 
                 return $value === null || $value === '' ? '' : (string) $value;

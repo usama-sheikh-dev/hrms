@@ -6,6 +6,7 @@ namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeFamilyMember;
+use App\Models\RefGender;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -59,7 +60,7 @@ trait ManagesHrmsEmployeeFamilyMembers
 
     protected function validateFamilyMembers(): void
     {
-        $allowedGenders = array_keys(HrmsEmployeeFamilyMember::genderOptions());
+        $allowedGenders = RefGender::allowedStorageValues();
         $allowedRelationships = array_keys(HrmsEmployeeFamilyMember::relationshipOptions());
 
         foreach ($this->familyMemberRows as $key => $row) {
@@ -112,7 +113,7 @@ trait ManagesHrmsEmployeeFamilyMembers
                 'employeeId' => $employeeId,
                 'name' => $name,
                 'dateOfBirth' => $this->parseFamilyMemberDate($dob),
-                'gender' => $gender !== '' ? $gender : null,
+                'gender' => $gender !== '' ? RefGender::idFor($gender) : null,
                 'relationship' => $relationship !== '' ? $relationship : null,
                 'sortOrder' => $sortOrder++,
             ];

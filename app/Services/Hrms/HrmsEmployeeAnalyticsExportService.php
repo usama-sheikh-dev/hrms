@@ -268,7 +268,7 @@ final class HrmsEmployeeAnalyticsExportService
         $genders = $this->stringList($filters['appliedGenderFilters'] ?? []);
         if ($genders !== []) {
             $query->whereIn('gender', array_map(
-                static fn (string $g): string => strtolower(trim($g)),
+                static fn (string $g): int => (int) trim($g),
                 $genders,
             ));
         }

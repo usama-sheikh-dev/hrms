@@ -119,6 +119,7 @@ class HrmsEmployee extends Model
             'domicileDistrictId' => 'integer',
             'qualificationId' => 'integer',
             'uid' => 'integer',
+            'gender' => 'integer',
             'initialDeputationPeriodYears' => 'integer',
             'isActive' => 'boolean',
             'dateOfBirth' => 'date',

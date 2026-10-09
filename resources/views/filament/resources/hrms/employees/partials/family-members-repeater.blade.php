@@ -15,7 +15,7 @@
 <div
     class="hrms-family-members-field w-full relative z-10"
     wire:ignore
-    wire:key="hrms-family-members-alpine-v5"
+    wire:key="hrms-family-members-alpine-v7"
     x-data="(function () {
         const factory = window.hrmsFamilyMembersEditor;
         if (typeof factory !== 'function') {

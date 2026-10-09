@@ -52,7 +52,7 @@ class HrmsEmployeesTable
                     ->placeholder('—'),
                 TextColumn::make('gender')
                     ->label('Gender')
-                    ->formatStateUsing(fn (?string $state): string => \App\Models\RefGender::labelFor($state))
+                    ->formatStateUsing(fn (mixed $state): string => \App\Models\RefGender::labelFor($state))
                     ->placeholder('—'),
                 TextColumn::make('dateOfBirth')
                     ->label('Date of birth')

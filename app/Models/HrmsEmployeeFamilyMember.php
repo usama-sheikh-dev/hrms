@@ -17,12 +17,6 @@ class HrmsEmployeeFamilyMember extends Model
 
     public const UPDATED_AT = 'updatedAt';
 
-    public const GENDER_MALE = 'male';
-
-    public const GENDER_FEMALE = 'female';
-
-    public const GENDER_OTHER = 'other';
-
     protected $fillable = [
         'employeeId',
         'name',
@@ -37,6 +31,7 @@ class HrmsEmployeeFamilyMember extends Model
         return [
             'employeeId' => 'integer',
             'dateOfBirth' => 'date',
+            'gender' => 'integer',
             'sortOrder' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
@@ -44,20 +39,18 @@ class HrmsEmployeeFamilyMember extends Model
     }
 
     /**
+     * Form select options from tbl_ref_gender.
+     *
      * @return array<string, string>
      */
     public static function genderOptions(): array
     {
-        return [
-            self::GENDER_MALE => __('Male'),
-            self::GENDER_FEMALE => __('Female'),
-            self::GENDER_OTHER => __('Other'),
-        ];
+        return RefGender::formSelectOptions();
     }
 
     public static function genderLabel(?string $value): string
     {
-        return self::genderOptions()[$value] ?? (string) ($value ?: '—');
+        return RefGender::labelFor($value);
     }
 
     /**

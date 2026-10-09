@@ -617,7 +617,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
         if ($this->appliedGenderFilters !== []) {
             $genders = array_map(
-                static fn (string $g): string => strtolower(trim($g)),
+                static fn (string $g): int => (int) trim($g),
                 $this->appliedGenderFilters,
             );
             $query->whereIn('gender', $genders);

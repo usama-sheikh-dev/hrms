@@ -18,76 +18,116 @@ class RefGender extends Model
     ];
 
     /**
-     * Form select options: storage key => label.
-     * Keys are lowercased gender names (e.g. male, female, transgender).
+     * Form select options: genderId => label.
      *
-     * @return array<string, string>
+     * @return array<int, string>
      */
     public static function formSelectOptions(): array
     {
         return once(function (): array {
             if (! Schema::hasTable('tbl_ref_gender')) {
-                return [
-                    'male' => 'Male',
-                    'female' => 'Female',
-                    'other' => 'Other',
-                ];
+                return [];
             }
 
             $options = [];
 
-            foreach (self::query()->orderBy('genderId')->get(['gender']) as $row) {
+            foreach (self::query()->orderBy('genderId')->get(['genderId', 'gender']) as $row) {
+                $id = (int) ($row->genderId ?? 0);
                 $label = trim((string) ($row->gender ?? ''));
-                if ($label === '') {
+                if ($id <= 0 || $label === '') {
                     continue;
                 }
 
-                $key = strtolower($label);
-                $options[$key] = $label;
+                $options[$id] = $label;
             }
 
-            return $options !== []
-                ? $options
-                : [
-                    'male' => 'Male',
-                    'female' => 'Female',
-                    'other' => 'Other',
-                ];
+            return $options;
         });
     }
 
     /**
+     * Allowed form/storage values (stringified gender IDs for Rule::in).
+     *
      * @return list<string>
      */
     public static function allowedStorageValues(): array
     {
-        $keys = array_keys(self::formSelectOptions());
-
-        // Keep legacy enum value readable on older rows.
-        if (! in_array('other', $keys, true)) {
-            $keys[] = 'other';
-        }
-
-        return $keys;
+        return array_map(
+            static fn (int $id): string => (string) $id,
+            array_keys(self::formSelectOptions()),
+        );
     }
 
-    public static function labelFor(?string $value): string
+    /**
+     * Resolve a display label for a stored genderId (or legacy name string).
+     */
+    public static function labelFor(int|string|null $value): string
     {
-        $key = strtolower(trim((string) $value));
-        if ($key === '') {
+        if ($value === null || $value === '') {
             return '—';
         }
 
         $options = self::formSelectOptions();
 
-        if (isset($options[$key])) {
-            return $options[$key];
+        if (is_numeric($value)) {
+            $id = (int) $value;
+            if (isset($options[$id])) {
+                return $options[$id];
+            }
+        }
+
+        $key = strtolower(trim((string) $value));
+        if ($key === '') {
+            return '—';
+        }
+
+        // Legacy string storage (male / female / other / transgender).
+        foreach ($options as $label) {
+            if (strtolower($label) === $key) {
+                return $label;
+            }
         }
 
         if ($key === 'other') {
-            return $options['transgender'] ?? __('Other');
+            foreach ($options as $label) {
+                if (strtolower($label) === 'transgender') {
+                    return $label;
+                }
+            }
+
+            return __('Other');
         }
 
         return ucfirst($key);
+    }
+
+    /**
+     * Map a legacy name (or id) to a genderId from tbl_ref_gender.
+     */
+    public static function idFor(int|string|null $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_numeric($value)) {
+            $id = (int) $value;
+            if (isset(self::formSelectOptions()[$id])) {
+                return $id;
+            }
+        }
+
+        $key = strtolower(trim((string) $value));
+        if ($key === 'other') {
+            $key = 'transgender';
+        }
+
+        foreach (self::formSelectOptions() as $id => $label) {
+            if (strtolower($label) === $key) {
+                return (int) $id;
+            }
+        }
+
+        return null;
     }
 }
