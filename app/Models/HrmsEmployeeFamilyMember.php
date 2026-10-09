@@ -32,6 +32,7 @@ class HrmsEmployeeFamilyMember extends Model
             'employeeId' => 'integer',
             'dateOfBirth' => 'date',
             'gender' => 'integer',
+            'relationship' => 'integer',
             'sortOrder' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
@@ -41,42 +42,40 @@ class HrmsEmployeeFamilyMember extends Model
     /**
      * Form select options from tbl_ref_gender.
      *
-     * @return array<string, string>
+     * @return array<int, string>
      */
     public static function genderOptions(): array
     {
         return RefGender::formSelectOptions();
     }
 
-    public static function genderLabel(?string $value): string
+    public static function genderLabel(int|string|null $value): string
     {
         return RefGender::labelFor($value);
     }
 
     /**
-     * @return array<string, string>
+     * Form select options from hrms_relationship.
+     *
+     * @return array<int, string>
      */
     public static function relationshipOptions(): array
     {
-        return [
-            'spouse' => __('Spouse'),
-            'father' => __('Father'),
-            'mother' => __('Mother'),
-            'son' => __('Son'),
-            'daughter' => __('Daughter'),
-            'brother' => __('Brother'),
-            'sister' => __('Sister'),
-            'other' => __('Other'),
-        ];
+        return HrmsRelationship::formSelectOptions();
     }
 
-    public static function relationshipLabel(?string $value): string
+    public static function relationshipLabel(int|string|null $value): string
     {
-        return self::relationshipOptions()[$value] ?? (string) ($value ?: '—');
+        return HrmsRelationship::labelFor($value);
     }
 
     public function employee(): BelongsTo
     {
         return $this->belongsTo(HrmsEmployee::class, 'employeeId');
+    }
+
+    public function relationshipRef(): BelongsTo
+    {
+        return $this->belongsTo(HrmsRelationship::class, 'relationship');
     }
 }

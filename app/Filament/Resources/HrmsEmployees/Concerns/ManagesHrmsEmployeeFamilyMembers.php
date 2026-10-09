@@ -6,6 +6,7 @@ namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeFamilyMember;
+use App\Models\HrmsRelationship;
 use App\Models\RefGender;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
@@ -60,9 +61,6 @@ trait ManagesHrmsEmployeeFamilyMembers
 
     protected function validateFamilyMembers(): void
     {
-        $allowedGenders = RefGender::allowedStorageValues();
-        $allowedRelationships = array_keys(HrmsEmployeeFamilyMember::relationshipOptions());
-
         foreach ($this->familyMemberRows as $key => $row) {
             $name = trim((string) ($row['name'] ?? ''));
             $dob = trim((string) ($row['dateOfBirth'] ?? ''));
@@ -79,11 +77,11 @@ trait ManagesHrmsEmployeeFamilyMembers
 
             if ($relationship === '') {
                 $this->addError('familyMemberRows.'.$key.'.relationship', __('Relationship is required.'));
-            } elseif (! in_array($relationship, $allowedRelationships, true)) {
+            } elseif (HrmsRelationship::idFor($relationship) === null) {
                 $this->addError('familyMemberRows.'.$key.'.relationship', __('Select a valid relationship.'));
             }
 
-            if ($gender !== '' && ! in_array($gender, $allowedGenders, true)) {
+            if ($gender !== '' && RefGender::idFor($gender) === null) {
                 $this->addError('familyMemberRows.'.$key.'.gender', __('Select a valid gender.'));
             }
 
@@ -114,7 +112,7 @@ trait ManagesHrmsEmployeeFamilyMembers
                 'name' => $name,
                 'dateOfBirth' => $this->parseFamilyMemberDate($dob),
                 'gender' => $gender !== '' ? RefGender::idFor($gender) : null,
-                'relationship' => $relationship !== '' ? $relationship : null,
+                'relationship' => $relationship !== '' ? HrmsRelationship::idFor($relationship) : null,
                 'sortOrder' => $sortOrder++,
             ];
 

@@ -1497,6 +1497,9 @@ final class HrmsEmployeeReportFilterCatalog
                 if ($field === 'gender' && filled($value)) {
                     return \App\Models\RefGender::labelFor($value);
                 }
+                if ($field === 'relationship' && filled($value)) {
+                    return \App\Models\HrmsRelationship::labelFor($value);
+                }
 
                 return $value === null || $value === '' ? '' : (string) $value;
             })->filter(static fn (string $v): bool => $v !== '')->values();
