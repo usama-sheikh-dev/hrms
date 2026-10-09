@@ -654,19 +654,34 @@ final class HrmsOfficeScope
     }
 
     /**
-     * For employee postings: map officeScope form value onto centreId (catalog FK).
+     * For employee postings: map officeScope form value onto placeOfPostingId (catalog FK).
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
     public static function syncCentreIdOnPostingPayload(array $payload): array
     {
+        return self::syncPlaceOfPostingIdOnPostingPayload($payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public static function syncPlaceOfPostingIdOnPostingPayload(array $payload): array
+    {
         if (array_key_exists('officeScope', $payload)) {
-            $payload['centreId'] = self::officeIdForScope(
+            $payload['placeOfPostingId'] = self::officeIdForScope(
                 filled($payload['officeScope'] ?? null) ? (string) $payload['officeScope'] : null
             );
             unset($payload['officeScope']);
         }
+
+        // Legacy key from older callers.
+        if (array_key_exists('centreId', $payload) && ! array_key_exists('placeOfPostingId', $payload)) {
+            $payload['placeOfPostingId'] = $payload['centreId'];
+        }
+        unset($payload['centreId']);
 
         return $payload;
     }

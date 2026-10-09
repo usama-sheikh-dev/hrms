@@ -14,6 +14,7 @@ use App\Support\HrmsEmployeeRoleOrgPlacement;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsOrganogram;
+use App\Support\HrmsPostingOps;
 use App\Support\HrmsReportingOrgPlacement;
 use App\Support\HrmsSeatCapacityService;
 use App\Support\HrmsSelectOptions;
@@ -67,10 +68,8 @@ class EmployeePostingForm extends Component
     public function updatedPostingFormDesignationId(): void
     {
         $this->forgetPostingDesignationMemo();
-
-        if (! $this->postingSelectedDesignationAllowsTimeScale()) {
-            $this->resetPostingTimeScaleFields();
-        }
+        $this->resetPostingOpsFields(keepEnabled: false);
+        $this->syncPostingOpsFields();
 
         // Designation change: reset Place of Posting so placeholder shows (not leftover Head Office).
         $this->postingForm['officeScope'] = '';
@@ -88,15 +87,18 @@ class EmployeePostingForm extends Component
         );
     }
 
-    public function updatedPostingFormTimeScaleEnabled(): void
+    public function updatedPostingFormOpsEnabled(): void
     {
-        if (! ($this->postingForm['timeScaleEnabled'] ?? false)) {
-            $this->postingForm['timeScaleBps'] = '';
-            $this->postingForm['timeScaleDate'] = '';
-            $this->postingForm['timeScaleEndDate'] = '';
+        if (! ($this->postingForm['opsEnabled'] ?? false)) {
+            $this->postingForm['opsDesignationId'] = '';
         }
 
-        $this->skipRender();
+        $this->syncPostingOpsFields();
+        $this->pushPostingCascadeDomUpdate(
+            includeOptions: false,
+            includeDesignations: false,
+            optionLevels: [],
+        );
     }
 
     public function updatedPostingFormOfficeScope(): void
@@ -338,7 +340,12 @@ class EmployeePostingForm extends Component
             'employeeTypeName' => (string) ($this->postingForm['employeeTypeName'] ?? ''),
             'duration' => (string) ($this->postingForm['duration'] ?? ''),
             'adminPool' => $isAdminPool,
-            'timeScaleAllowed' => $this->postingSelectedDesignationAllowsTimeScale(),
+            'opsAllowed' => $this->postingAllowsOps(),
+            'opsPayScaleName' => (string) ($this->postingForm['opsPayScaleName'] ?? ''),
+            'opsDesignationId' => filled($this->postingForm['opsDesignationId'] ?? null)
+                ? (string) $this->postingForm['opsDesignationId']
+                : '',
+            'opsDesignations' => HrmsSelectOptions::list($this->postingOpsDesignationOptions()),
         ];
 
         if (! $includeOptions) {
@@ -741,17 +748,59 @@ class EmployeePostingForm extends Component
         return HrmsProject::selectOptionsForEmployeeType($typeId);
     }
 
-    public function postingSelectedDesignationAllowsTimeScale(): bool
+    public function postingAllowsOps(): bool
     {
-        return filled($this->postingForm['designationId'] ?? null);
+        return HrmsPostingOps::isAllowed(
+            $this->postingForm['designationId'] ?? null,
+            $this->postingForm['employeeTypeId'] ?? null,
+        );
     }
 
-    protected function resetPostingTimeScaleFields(): void
+    /**
+     * @return array<int|string, string>
+     */
+    public function postingOpsDesignationOptions(): array
     {
-        $this->postingForm['timeScaleEnabled'] = false;
-        $this->postingForm['timeScaleBps'] = '';
-        $this->postingForm['timeScaleDate'] = '';
-        $this->postingForm['timeScaleEndDate'] = '';
+        $options = HrmsPostingOps::designationOptions(
+            $this->postingForm['designationId'] ?? null,
+            $this->postingForm['employeeTypeId'] ?? null,
+        );
+
+        $selectedId = $this->postingForm['opsDesignationId'] ?? null;
+        if (filled($selectedId) && ! array_key_exists((string) $selectedId, $options) && ! array_key_exists((int) $selectedId, $options)) {
+            $selected = HrmsDesignation::query()->find((int) $selectedId);
+            if ($selected) {
+                $options[(string) $selected->id] = (string) $selected->name;
+            }
+        }
+
+        return $options;
+    }
+
+    public function postingOpsPayScaleLabel(): string
+    {
+        return HrmsPostingOps::nextPayScaleLabel(
+            $this->postingForm['designationId'] ?? null,
+            $this->postingForm['employeeTypeId'] ?? null,
+        );
+    }
+
+    protected function syncPostingOpsFields(): void
+    {
+        $this->postingForm['opsPayScaleName'] = $this->postingOpsPayScaleLabel();
+
+        if (! ($this->postingForm['opsEnabled'] ?? false)) {
+            $this->postingForm['opsDesignationId'] = '';
+        }
+    }
+
+    protected function resetPostingOpsFields(bool $keepEnabled = false): void
+    {
+        if (! $keepEnabled) {
+            $this->postingForm['opsEnabled'] = false;
+        }
+        $this->postingForm['opsDesignationId'] = '';
+        $this->postingForm['opsPayScaleName'] = '';
     }
 
     protected function postingWingParentId(): ?int
@@ -916,6 +965,7 @@ class EmployeePostingForm extends Component
     public function render()
     {
         $this->ensurePostingDesignationDisplay();
+        $this->syncPostingOpsFields();
 
         $twoCol = 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
         $postingUsesProject = $this->postingUsesProjectPositions();
@@ -928,7 +978,9 @@ class EmployeePostingForm extends Component
             'postingDesignations' => [],
             'postingUsesProject' => $postingUsesProject,
             'postingProjectOptions' => $postingUsesProject ? $this->postingProjectOptions() : [],
-            'postingAllowsTimeScale' => $this->postingSelectedDesignationAllowsTimeScale(),
+            'postingAllowsOps' => $this->postingAllowsOps(),
+            'postingOpsPayScaleLabel' => $this->postingOpsPayScaleLabel(),
+            'postingOpsDesignationOptions' => $this->postingOpsDesignationOptions(),
             'officeScopeOptions' => $this->officeScopeOptionsForActionModals(),
         ]);
     }

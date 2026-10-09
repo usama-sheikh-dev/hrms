@@ -80,9 +80,12 @@ class HrmsPost extends Model
         return $this->belongsTo(HrmsOrgSubOffice::class, 'orgSubOfficeId');
     }
 
+    /**
+     * Legacy: postings no longer store postId (refined schema). Kept empty-safe for callers.
+     */
     public function postings(): HasMany
     {
-        return $this->hasMany(HrmsEmployeePosting::class, 'postId');
+        return $this->hasMany(HrmsEmployeePosting::class, 'designationId', 'id')->whereRaw('1 = 0');
     }
 
     public function currentPostings(): HasMany

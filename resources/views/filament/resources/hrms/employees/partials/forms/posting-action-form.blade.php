@@ -105,74 +105,83 @@
             <input type="hidden" wire:model="postingForm.designationId" />
         </div>
 
-        {{-- Keep in DOM (hidden when N/A) so designation cascade + checkbox toggle avoid full-page remorph. --}}
+        {{-- On Pay Scale (OPS): next pay-scale step + designation; keep in DOM for cascade show/hide. --}}
+        @php
+            $opsPayScaleLabel = $postingOpsPayScaleLabel ?? ($pf['opsPayScaleName'] ?? '');
+            $opsDesignationOptions = $postingOpsDesignationOptions ?? [];
+            $opsDesignationId = (string) ($pf['opsDesignationId'] ?? '');
+        @endphp
         <div
             class="col-span-12 rounded-lg border border-slate-200 p-3"
-            data-hrms-posting-time-scale
-            @if(! $postingAllowsTimeScale) style="display: none;" @endif
+            data-hrms-posting-ops
+            @if(! ($postingAllowsOps ?? false)) style="display: none;" @endif
             x-data="{
-                enabled: @entangle('postingForm.timeScaleEnabled').live,
-                clearFields() {
-                    // DOM only — avoid input events (wire:model.live would remorph the page).
-                    this.$el.querySelectorAll('input.hrms-flatpickr-date-input, input[type=number], [data-hrms-time-scale-input]').forEach((el) => {
-                        if (el.tagName === 'INPUT') {
-                            el.value = '';
-                        }
-                    });
-                },
+                enabled: @entangle('postingForm.opsEnabled').live,
+                loading: false,
             }"
-            x-init="$watch('enabled', (value) => {
-                if (! value) {
-                    clearFields();
-                    return;
-                }
-                $nextTick(() => { window.Livewire && Livewire.dispatch('hrms-flatpickr-refresh'); });
-            })"
+            x-init="$watch('enabled', (value) => { loading = !! value; })"
         >
             <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 mb-2 cursor-pointer">
                 <input
                     type="checkbox"
                     class="form-check-input"
                     x-model="enabled"
+                    @change="if ($event.target.checked) { loading = true; } else { loading = false; }"
                 />
-                <span>{{ __('Time Scale') }}</span>
+                <span>{{ __('On Pay Scale') }}</span>
             </label>
-            <div x-show="enabled" x-cloak>
-                <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                    <x-reusable-text-field
-                        wireModel="postingForm.timeScaleBps"
-                        :label="__('Time Scale BPS')"
-                        errorKey="postingForm.timeScaleBps"
-                        type="number"
-                        :min="1"
-                        :max="22"
-                        :placeholder="__('e.g. 17')"
-                        :colSpan="$twoCol"
-                        data-hrms-time-scale-input
-                    />
-                    <x-reusable-date-picker
-                        wireModel="postingForm.timeScaleDate"
-                        :label="__('Start Date of Time Scale')"
-                        errorKey="postingForm.timeScaleDate"
-                        placeholder="dd-mm-yyyy"
-                        maxDate=""
-                        minDate=""
-                        :colSpan="$twoCol"
-                    />
-                    <x-reusable-date-picker
-                        wireModel="postingForm.timeScaleEndDate"
-                        :label="__('End Date of Time Scale')"
-                        errorKey="postingForm.timeScaleEndDate"
-                        placeholder="dd-mm-yyyy"
-                        maxDate=""
-                        minDate=""
-                        minDateWireModel="postingForm.timeScaleDate"
-                        :colSpan="$twoCol"
-                    />
+            <div x-show="enabled" x-cloak class="relative min-h-[5.5rem]">
+                {{-- Compact centered loader for this section only. --}}
+                <div
+                    data-hrms-posting-ops-loader
+                    x-show="loading"
+                    x-cloak
+                    class="absolute inset-0 z-10 flex items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md rounded-md"
+                    aria-live="polite"
+                    :aria-busy="loading ? 'true' : 'false'"
+                >
+                    <div class="flex flex-col items-center gap-1.5 rounded-md bg-white dark:bg-bodybg px-3 py-2 shadow border border-defaultborder dark:border-defaultborder/20 text-primary">
+                        <span
+                            class="inline-block size-6 shrink-0 rounded-full border-2 border-primary/20 border-t-primary animate-spin motion-reduce:animate-none motion-reduce:border-t-primary/40"
+                            role="status"
+                            aria-label="{{ __('Loading OPS designations') }}"
+                        ></span>
+                        <span class="text-xs font-semibold">{{ __('Loading…') }}</span>
+                    </div>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-2 mb-0">
-                    {{ __('Incumbent pay scale is elevated, but pay scale of the post remains unchanged.') }}
-                </p>
+                <div
+                    class="grid grid-cols-12 sm:gap-x-6 gap-y-3"
+                    data-hrms-posting-ops-fields
+                    :class="loading ? 'pointer-events-none' : ''"
+                >
+                    <x-reusable-text-field
+                        wireModel="postingForm.opsPayScaleName"
+                        :label="__('OPS Pay Scale')"
+                        errorKey="postingForm.opsPayScaleName"
+                        :readonly="true"
+                        :placeholder="filled($opsPayScaleLabel) ? '' : __('No higher pay scale available')"
+                        :colSpan="$twoCol"
+                    />
+                    <div
+                        class="{{ $twoCol }}"
+                        wire:key="posting-ops-designation-{{ md5(($pf['designationId'] ?? '').'|'.($pf['employeeTypeId'] ?? '').'|'.($opsPayScaleLabel ?: 'none')) }}"
+                    >
+                        {{-- Leaf field: syncs value only (no dependent options) — no under-field loader. --}}
+                        <div wire:ignore>
+                            <x-hrms.form-select-field
+                                wireModel="postingForm.opsDesignationId"
+                                :label="__('OPS Designation')"
+                                :required="false"
+                                errorKey="postingForm.opsDesignationId"
+                                colSpan="col-span-12"
+                                :placeholder="__('Select designation')"
+                                :options="$opsDesignationOptions"
+                                :reactive="true"
+                                :initialValue="$opsDesignationId !== '' ? $opsDesignationId : null"
+                            />
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -339,6 +348,7 @@
                     wire:target="postingForm.orgSubSection1Id,postingForm.designationId"
                 >
                     <div wire:ignore>
+                        {{-- Leaf org level: no dependent options to load — no bottom loader. --}}
                         <x-hrms.form-select-field
                             wireModel="postingForm.orgSubSection2Id"
                             :label="$labelAssistantDirector"
@@ -352,7 +362,6 @@
                         />
                     </div>
                 </div>
-                <x-hrms.field-loading-overlay wireTarget="postingForm.orgSubSection2Id" />
             </div>
 
             <div
@@ -381,14 +390,6 @@
                 </div>
                 <x-hrms.field-loading-overlay wireTarget="postingForm.reportingOrgTypeId" />
                 {{-- Always in DOM: skipRender cascade toggles these via hrmsApplyPostingCascade. --}}
-                <p
-                    class="text-[11px] text-slate-500 mt-1 mb-0 flex items-center gap-1"
-                    data-hrms-posting-reporting-empty
-                    @unless($postingReportingOrgTypeEmpty) style="display: none;" @endunless
-                >
-                    <i class="ri-error-warning-line text-base shrink-0 text-slate-500" aria-hidden="true"></i>
-                    {{ __('No occupied seats available in this office. Post an HQ holder (Head / DG / Director / DD / AD) first, then attach this employee under that seat.') }}
-                </p>
             </div>
 
             <div
@@ -402,6 +403,7 @@
                     wire:target="postingForm.reportingOrgTypeId,postingForm.officeScope,postingForm.orgRegionalOfficeId,postingForm.orgSubOfficeId"
                 >
                     <div wire:ignore>
+                        {{-- Leaf: applies seat locally (skipRender) — no bottom loader. --}}
                         <x-hrms.form-select-field
                             wireModel="postingForm.reportingSeatId"
                             :label="$labelReportingSeat"
@@ -415,7 +417,6 @@
                         />
                     </div>
                 </div>
-                <x-hrms.field-loading-overlay wireTarget="postingForm.reportingSeatId" />
                 <p
                     class="text-[11px] text-slate-500 mt-1 mb-0 flex items-center gap-1"
                     data-hrms-posting-reporting-seat-empty

@@ -159,10 +159,9 @@ final class HrmsValidationAttributes
             'postingForm.dateFrom' => __('Period From'),
             'postingForm.dateTo' => __('Period To'),
             'postingForm.duration' => __('Duration'),
-            'postingForm.timeScaleEnabled' => __('Time scale'),
-            'postingForm.timeScaleBps' => __('Time scale BPS'),
-            'postingForm.timeScaleDate' => __('Start Date of Time Scale'),
-            'postingForm.timeScaleEndDate' => __('End Date of Time Scale'),
+            'postingForm.opsEnabled' => __('On Pay Scale'),
+            'postingForm.opsDesignationId' => __('OPS Designation'),
+            'postingForm.opsPayScaleName' => __('OPS Pay Scale'),
             'postingForm.remarks' => __('Description'),
 
             // Transfer

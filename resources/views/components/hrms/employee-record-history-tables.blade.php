@@ -60,6 +60,7 @@
         'orgSubSection1',
         'orgSubSection2',
         'designation',
+        'opsDesignation.payScale',
     ]);
     $deathCases = $employee->relationLoaded('deathCases')
         ? $employee->deathCases
@@ -210,11 +211,8 @@
                             @if($row->isCurrent && filled($employee->project?->name))
                                 <x-hrms.detail-field :label="__('Project Name')" :value="$employee->project?->name" />
                             @endif
-                            <x-hrms.detail-field :label="__('Designation / post')" :value="$row->sanctionedDesignation ?: $row->workingAsDesignation ?: $row->designation?->name" />
+                            <x-hrms.detail-field :label="__('Designation / post')" :value="$row->designation?->name" />
                             <x-hrms.detail-field :label="__('Place of Posting')" :value="HrmsOfficeScope::label($row->officeScope)" />
-                            @if(filled($row->placeOfPosting))
-                                <x-hrms.detail-field :label="__('Posting location')" :value="$row->placeOfPosting" />
-                            @endif
                             @foreach($postingPlacement as $placementField)
                                 @if(filled($placementField['value'] ?? null))
                                     <x-hrms.detail-field
@@ -242,18 +240,18 @@
                             <x-hrms.detail-field :label="__('Period From')" :value="$formatDate($row->dateFrom)" />
                             <x-hrms.detail-field :label="__('Period To')" :value="$row->dateTo ? $formatDate($row->dateTo) : ($row->isCurrent ? __('Present') : $emptyValue)" />
                             <x-hrms.detail-field :label="__('Duration')" :value="$row->duration" />
-                            @if($row->timeScaleEnabled)
+                            @if($row->opsEnabled)
                                 <x-hrms.detail-field
-                                    :label="__('Time Scale BPS')"
-                                    :value="filled($row->timeScaleBps) ? (string) $row->timeScaleBps : null"
+                                    :label="__('On Pay Scale')"
+                                    :value="__('Yes')"
                                 />
                                 <x-hrms.detail-field
-                                    :label="__('Start Date of Time Scale')"
-                                    :value="$row->timeScaleDate ? $formatDate($row->timeScaleDate) : null"
+                                    :label="__('OPS Pay Scale')"
+                                    :value="$row->opsDesignation?->payScaleLabel()"
                                 />
                                 <x-hrms.detail-field
-                                    :label="__('End Date of Time Scale')"
-                                    :value="$row->timeScaleEndDate ? $formatDate($row->timeScaleEndDate) : null"
+                                    :label="__('OPS Designation')"
+                                    :value="$row->opsDesignation?->name"
                                 />
                             @endif
                             @if(filled($row->remarks))

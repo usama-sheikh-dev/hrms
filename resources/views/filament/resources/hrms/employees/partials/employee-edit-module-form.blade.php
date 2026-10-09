@@ -11,7 +11,6 @@
     $postingDesignations = [];
     $postingUsesProject = false;
     $postingProjectOptions = [];
-    $postingAllowsTimeScale = false;
     $trainingLocationOptions = [];
 
     if ($moduleKey === 'posting') {

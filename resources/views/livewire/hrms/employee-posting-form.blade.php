@@ -6,7 +6,9 @@
         'postingDesignations' => $postingDesignations,
         'postingUsesProject' => $postingUsesProject,
         'postingProjectOptions' => $postingProjectOptions,
-        'postingAllowsTimeScale' => $postingAllowsTimeScale,
+        'postingAllowsOps' => $postingAllowsOps,
+        'postingOpsPayScaleLabel' => $postingOpsPayScaleLabel,
+        'postingOpsDesignationOptions' => $postingOpsDesignationOptions,
         'officeScopeOptions' => $officeScopeOptions,
     ])
 </div>

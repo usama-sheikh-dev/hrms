@@ -556,18 +556,16 @@ final class HrmsEmployeeProfilePdfService
     {
         return $employee->postings
             ->map(function (HrmsEmployeePosting $row): array {
-                $designation = $row->sanctionedDesignation
-                    ?: $row->workingAsDesignation
-                    ?: $row->designation?->name;
+                $designation = $row->designation?->name;
 
                 $placement = HrmsEmployeeOrgPlacement::formatPlacementPath(
                     $row->orgHeadId,
                     $row->orgRegionalOfficeId,
                     $row->orgSubOfficeId,
                     $row->orgWingId,
-                    $row->orgSectionId,
-                    $row->orgSubSection1Id,
-                    $row->orgSubSection2Id,
+                    $row->directorId ?? $row->orgSectionId,
+                    $row->deputyDirectorId ?? $row->orgSubSection1Id,
+                    $row->assistantDirectorId ?? $row->orgSubSection2Id,
                 );
                 if ($placement === '' && filled($row->officeScope)) {
                     $placement = HrmsOfficeScope::label($row->officeScope);

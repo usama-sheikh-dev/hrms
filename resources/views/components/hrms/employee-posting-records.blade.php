@@ -73,8 +73,6 @@
         ? HrmsOfficeScope::label($currentPosting->officeScope)
         : null;
 
-    $placeOfPosting = trim((string) ($currentPosting?->placeOfPosting ?? ''));
-
     $latestTransfer = $employee->relationLoaded('transfers')
         ? $employee->transfers->sortByDesc(fn ($row) => [
             $row->effectiveDate?->timestamp ?? 0,
@@ -143,9 +141,7 @@
                 $priorPosting->orgSection?->name,
                 $priorPosting->orgSubSection1?->name,
                 $priorPosting->orgSubSection2?->name,
-                $priorPosting->sanctionedDesignation
-                    ?: $priorPosting->workingAsDesignation
-                    ?: $priorPosting->designation?->name,
+                $priorPosting->designation?->name,
             ], static fn ($part) => filled($part)));
 
             if ($priorParts !== []) {
@@ -180,7 +176,7 @@
     })->values()->all();
 
     $hasCurrentPlacement = $steps !== [] || filled($path) || filled($positionLabel) || filled($roleLabel)
-        || filled($officeTypeLabel) || filled($placeOfPosting) || filled($resolvedWingLabel)
+        || filled($officeTypeLabel) || filled($resolvedWingLabel)
         || filled($resolvedUpperHierarchyPath) || filled($sectionUnitLabel) || filled($postedFromSummary)
         || filled($currentPosting);
 @endphp
@@ -197,7 +193,6 @@
             @endif
             <x-hrms.detail-field :label="__('Current position')" :value="$positionLabel" :empty="$emptyValue" />
             <x-hrms.detail-field :label="__('Place of Posting')" :value="$officeTypeLabel" :empty="$emptyValue" />
-            <x-hrms.detail-field :label="__('Posting location')" :value="filled($placeOfPosting) ? $placeOfPosting : null" :empty="$emptyValue" />
             <x-hrms.detail-field :label="__('Wing / Department')" :value="$resolvedWingLabel" :empty="$emptyValue" />
             <x-hrms.detail-field :label="__('Section / Unit')" :value="$sectionUnitLabel" :empty="$emptyValue" />
             <x-hrms.detail-field

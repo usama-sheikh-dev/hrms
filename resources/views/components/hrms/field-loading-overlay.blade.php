@@ -1,5 +1,7 @@
 @props([
     'wireTarget' => '',
+    /** When true, show immediately on option click (cascade parents that load dependents). */
+    'eagerSelect' => true,
 ])
 
 {{--
@@ -7,8 +9,8 @@
     inline "Loading…" under the field — not an absolute overlay on the input.
 
     - wire:loading.delay.none: show when Livewire request for wireTarget starts
-    - mousedown show: paint immediately on option click (before round-trip), without
-      Alpine x-bind:style (that cleared display:none on page load)
+    - eagerSelect mousedown / hrms-cascade-select: paint immediately only when this
+      field cascades (loads dependent options). Leaf fields omit this component.
 --}}
 <div
     data-hrms-cascade-loader
@@ -27,6 +29,7 @@
         if (! col) {
             return;
         }
+        const eager = @js((bool) $eagerSelect);
         let pending = false;
         const show = () => {
             pending = true;
@@ -36,21 +39,22 @@
             pending = false;
             el.style.display = 'none';
         };
-        // Show as soon as an option is chosen (custom event from reusableDropdown), not after
-        // Livewire's default loading delay — that made Loading… appear seconds late.
-        col.addEventListener('hrms-cascade-select', show);
-        col.addEventListener('mousedown', (event) => {
-            const li = event.target && event.target.closest
-                ? event.target.closest('li[data-value]')
-                : null;
-            if (! li) {
-                return;
-            }
-            const dd = col.querySelector('[data-dropdown-options]');
-            if ((dd && dd.contains(li)) || col.contains(li)) {
-                show();
-            }
-        }, true);
+        if (eager) {
+            // Show as soon as an option is chosen (cascade parents that reload dependents).
+            col.addEventListener('hrms-cascade-select', show);
+            col.addEventListener('mousedown', (event) => {
+                const li = event.target && event.target.closest
+                    ? event.target.closest('li[data-value]')
+                    : null;
+                if (! li) {
+                    return;
+                }
+                const dd = col.querySelector('[data-dropdown-options]');
+                if ((dd && dd.contains(li)) || col.contains(li)) {
+                    show();
+                }
+            }, true);
+        }
         if (window.Livewire && typeof Livewire.hook === 'function') {
             Livewire.hook('request', ({ succeed, fail }) => {
                 if (! pending) {

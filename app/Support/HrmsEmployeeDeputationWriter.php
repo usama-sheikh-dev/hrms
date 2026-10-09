@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Filament\Resources\HrmsEmployees\Schemas\HrmsEmployeeForm;
 use App\Models\HrmsDeputation;
 use App\Models\HrmsEmployee;
+use App\Support\HrmsOfficeScope;
 
 /**
  * Syncs the employment-form Deputation fields onto hrms_deputations
@@ -105,7 +106,14 @@ final class HrmsEmployeeDeputationWriter
         }
 
         $officePath = HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
-        $latestPostingPlace = trim((string) ($employee->postings()->reorder()->orderByDesc('id')->value('placeOfPosting') ?? ''));
+        $latestPostingPlace = '';
+        $latestPosting = $employee->postings()->reorder()->orderByDesc('id')->first();
+        if ($latestPosting) {
+            $latestPostingPlace = trim((string) (HrmsOfficeScope::label($latestPosting->officeScope) ?? ''));
+            if ($latestPostingPlace === '—') {
+                $latestPostingPlace = '';
+            }
+        }
         $latestParentOffice = filled($latest->parentOffice) ? trim((string) $latest->parentOffice) : '';
         if ($latestParentOffice !== '' && (
             $latestParentOffice === $officePath

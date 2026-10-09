@@ -49,6 +49,7 @@ use App\Support\HrmsReportingOrgPlacement;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use App\Support\HrmsPostingChargeTypes;
+use App\Support\HrmsPostingOps;
 use App\Support\HrmsNavttcRoleLevels;
 use App\Support\HrmsEmployeeTransferPlacement;
 use App\Support\HrmsEmployeeRecordStorage;
@@ -412,16 +413,17 @@ trait ManagesHrmsEmployeeActionModals
             'dateFrom' => $this->formatPostingDateForForm($current?->dateFrom ?? $employee?->joiningDate),
             'dateTo' => $this->formatPostingDateForForm($current?->dateTo),
             'duration' => $current?->duration ?: '',
-            'timeScaleEnabled' => (bool) ($current?->timeScaleEnabled ?? false),
-            'timeScaleBps' => filled($current?->timeScaleBps) ? (string) $current->timeScaleBps : '',
-            'timeScaleDate' => $this->formatPostingDateForForm($current?->timeScaleDate),
-            'timeScaleEndDate' => $this->formatPostingDateForForm($current?->timeScaleEndDate),
+            'opsEnabled' => (bool) ($current?->opsEnabled ?? false),
+            'opsDesignationId' => filled($current?->opsDesignationId) ? (string) $current->opsDesignationId : '',
+            'opsPayScaleName' => '',
             'durationRemaining' => $terms['duration'] ?? '',
             'endDate' => $this->formatPostingDateForForm($terms['dateOfRetirement'] ?? null),
             'remarks' => $current?->remarks ?: '',
             'reportingOrgTypeId' => '',
             'reportingSeatId' => '',
         ];
+
+        $this->syncPostingOpsFields();
 
         $roleForReporting = $this->resolvePostingRoleLevelCode($designation);
         if (
@@ -491,10 +493,8 @@ trait ManagesHrmsEmployeeActionModals
         }
 
         $this->forgetPostingDesignationMemo();
-
-        if (! $this->postingSelectedDesignationAllowsTimeScale()) {
-            $this->resetPostingTimeScaleFields();
-        }
+        $this->resetPostingOpsFields(keepEnabled: false);
+        $this->syncPostingOpsFields();
 
         $this->postingForm['officeScope'] = '';
         $this->postingForm['orgRegionalOfficeId'] = '';
@@ -510,21 +510,27 @@ trait ManagesHrmsEmployeeActionModals
         );
     }
 
-    public function updatedPostingFormTimeScaleEnabled(): void
+    public function updatedPostingFormOpsEnabled(): void
     {
         if ($this->skipInlinePostingParentRemorph()) {
             return;
         }
 
-        if (! ($this->postingForm['timeScaleEnabled'] ?? false)) {
-            $this->postingForm['timeScaleBps'] = '';
-            $this->postingForm['timeScaleDate'] = '';
-            $this->postingForm['timeScaleEndDate'] = '';
+        if (! ($this->postingForm['opsEnabled'] ?? false)) {
+            $this->postingForm['opsDesignationId'] = '';
         }
+
+        $this->syncPostingOpsFields();
 
         if (method_exists($this, 'skipRender')) {
             $this->skipRender();
         }
+
+        $this->pushPostingCascadeDomUpdate(
+            includeOptions: false,
+            includeDesignations: false,
+            optionLevels: [],
+        );
     }
 
     public function updatedPostingFormOfficeScope(): void
@@ -823,7 +829,12 @@ trait ManagesHrmsEmployeeActionModals
             'employeeTypeName' => (string) ($this->postingForm['employeeTypeName'] ?? ''),
             'duration' => (string) ($this->postingForm['duration'] ?? ''),
             'adminPool' => $isAdminPool,
-            'timeScaleAllowed' => $this->postingSelectedDesignationAllowsTimeScale(),
+            'opsAllowed' => $this->postingAllowsOps(),
+            'opsPayScaleName' => (string) ($this->postingForm['opsPayScaleName'] ?? ''),
+            'opsDesignationId' => filled($this->postingForm['opsDesignationId'] ?? null)
+                ? (string) $this->postingForm['opsDesignationId']
+                : '',
+            'opsDesignations' => HrmsSelectOptions::list($this->postingOpsDesignationOptions()),
         ];
 
         if (! $includeOptions) {
@@ -955,11 +966,9 @@ trait ManagesHrmsEmployeeActionModals
             'orgSubSection1Id',
             'orgSubSection2Id',
             'designationId',
+            'opsDesignationId',
             'dateTo',
             'duration',
-            'timeScaleBps',
-            'timeScaleDate',
-            'timeScaleEndDate',
             'remarks',
             'reportingOrgTypeId',
             'reportingSeatId',
@@ -974,9 +983,6 @@ trait ManagesHrmsEmployeeActionModals
 
         $this->postingForm['dateFrom'] = $this->parsePostingDateInput($this->postingForm['dateFrom'] ?? null);
         $this->postingForm['dateTo'] = $this->parsePostingDateInput($this->postingForm['dateTo'] ?? null);
-
-        $this->postingForm['timeScaleDate'] = $this->parsePostingDateInput($this->postingForm['timeScaleDate'] ?? null);
-        $this->postingForm['timeScaleEndDate'] = $this->parsePostingDateInput($this->postingForm['timeScaleEndDate'] ?? null);
 
         $validated = $this->validate([
             'postingForm.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
@@ -1029,18 +1035,19 @@ trait ManagesHrmsEmployeeActionModals
             'postingForm.dateFrom' => ['required', 'date', 'before_or_equal:today'],
             'postingForm.dateTo' => ['nullable', 'date', 'after_or_equal:postingForm.dateFrom'],
             'postingForm.duration' => ['nullable', 'string', 'max:100'],
-            'postingForm.timeScaleEnabled' => ['nullable', 'boolean'],
-            'postingForm.timeScaleBps' => ['nullable', 'integer', 'min:1', 'max:22'],
-            'postingForm.timeScaleDate' => ['nullable', 'date'],
-            'postingForm.timeScaleEndDate' => ['nullable', 'date', 'after_or_equal:postingForm.timeScaleDate'],
+            'postingForm.opsEnabled' => ['nullable', 'boolean'],
+            'postingForm.opsDesignationId' => [
+                ($this->postingForm['opsEnabled'] ?? false) ? 'required' : 'nullable',
+                'integer',
+                'exists:hrms_designations,id',
+            ],
             'postingForm.remarks' => [$isAdminPool ? 'required' : 'nullable', 'string', 'max:5000'],
         ], [], [
             'postingForm.officeScope' => __('Place of Posting'),
             'postingForm.remarks' => __('Description'),
             'postingForm.dateFrom' => __('Period From'),
             'postingForm.dateTo' => __('Period To'),
-            'postingForm.timeScaleDate' => __('Start Date of Time Scale'),
-            'postingForm.timeScaleEndDate' => __('End Date of Time Scale'),
+            'postingForm.opsDesignationId' => __('OPS Designation'),
             'postingForm.reportingOrgTypeId' => __('Org Type'),
             'postingForm.reportingSeatId' => __('Reporting seat'),
             'postingForm.orgRegionalOfficeId' => __(HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office'),
@@ -1059,6 +1066,7 @@ trait ManagesHrmsEmployeeActionModals
             'orgSubSection2Id',
             'officeScope',
             'designationId',
+            'opsDesignationId',
             'reportingOrgTypeId',
             'reportingSeatId',
         ] as $orgField) {
@@ -1100,7 +1108,19 @@ trait ManagesHrmsEmployeeActionModals
             $roleLevelCode = $inferredRole ?: ($employee->roleLevelCode ?: null);
         }
 
-        $timeScaleEnabled = (bool) ($this->postingForm['timeScaleEnabled'] ?? false);
+        $opsEnabled = (bool) ($this->postingForm['opsEnabled'] ?? false);
+        $opsDesignationId = $opsEnabled && filled($form['opsDesignationId'] ?? null)
+            ? (int) $form['opsDesignationId']
+            : null;
+
+        if ($opsEnabled) {
+            $allowedOpsIds = array_map('intval', array_keys($this->postingOpsDesignationOptions()));
+            if ($opsDesignationId === null || ! in_array($opsDesignationId, $allowedOpsIds, true)) {
+                $this->addError('postingForm.opsDesignationId', __('Select a valid OPS designation for the next pay scale.'));
+
+                return;
+            }
+        }
 
         $officeScope = (string) ($form['officeScope'] ?? HrmsOfficeScope::HEAD_OFFICE);
         $orgHeadId = HrmsOrganogram::headUnitId();
@@ -1204,7 +1224,8 @@ trait ManagesHrmsEmployeeActionModals
             $employee,
             $form,
             $designation,
-            $timeScaleEnabled,
+            $opsEnabled,
+            $opsDesignationId,
             $officeScope,
             $orgHeadId,
             $terms,
@@ -1217,28 +1238,31 @@ trait ManagesHrmsEmployeeActionModals
                 ->where('isCurrent', true)
                 ->update(['isCurrent' => false]);
 
-            HrmsEmployeePosting::query()->create(HrmsOfficeScope::syncCentreIdOnPostingPayload([
+            HrmsEmployeePosting::query()->create(HrmsOfficeScope::syncPlaceOfPostingIdOnPostingPayload([
                 'employeeId' => (int) $employee->getKey(),
+                'employeeTypeId' => filled($employee->employeeTypeId) ? (int) $employee->employeeTypeId : null,
                 'officeScope' => $officeScope,
                 'designationId' => $designation ? (int) $designation->getKey() : null,
                 'orgHeadId' => $placement['orgHeadId'] ?? $orgHeadId,
                 'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
                 'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
                 'orgWingId' => $placement['orgWingId'] ?? null,
-                'orgSectionId' => $placement['orgSectionId'] ?? null,
-                'orgSubSection1Id' => $placement['orgSubSection1Id'] ?? null,
-                'orgSubSection2Id' => $placement['orgSubSection2Id'] ?? null,
-                'sanctionedDesignation' => $designation?->name,
-                'workingAsDesignation' => $designation?->name,
+                'directorId' => $placement['orgSectionId'] ?? null,
+                'deputyDirectorId' => $placement['orgSubSection1Id'] ?? null,
+                'assistantDirectorId' => $placement['orgSubSection2Id'] ?? null,
+                'reportingSeatId' => filled($form['reportingSeatId'] ?? null)
+                    ? (int) $form['reportingSeatId']
+                    : (filled($this->postingForm['reportingSeatId'] ?? null)
+                        ? (int) $this->postingForm['reportingSeatId']
+                        : null),
                 'dateFrom' => $form['dateFrom'] ?? null,
                 'dateTo' => $form['dateTo'] ?: null,
                 'duration' => $this->postingForm['duration'] ?: ($form['duration'] ?? null),
-                'timeScaleEnabled' => $timeScaleEnabled,
-                'timeScaleBps' => $timeScaleEnabled && filled($form['timeScaleBps'] ?? null) ? (int) $form['timeScaleBps'] : null,
-                'timeScaleDate' => $timeScaleEnabled && filled($form['timeScaleDate'] ?? null) ? $form['timeScaleDate'] : null,
-                'timeScaleEndDate' => $timeScaleEnabled && filled($form['timeScaleEndDate'] ?? null) ? $form['timeScaleEndDate'] : null,
+                'opsEnabled' => $opsEnabled,
+                'opsDesignationId' => $opsDesignationId,
                 'remarks' => $form['remarks'] ?: null,
                 'isCurrent' => true,
+                'postedBy' => Auth::id() ? (int) Auth::id() : null,
             ]));
 
             $employee->projectId = filled($form['projectId'] ?? null)
@@ -1339,7 +1363,7 @@ trait ManagesHrmsEmployeeActionModals
             }
         }
 
-        $emailRows = $this->postingEmailDetailRows($employee, $form, $designation, $officeScope, $timeScaleEnabled);
+        $emailRows = $this->postingEmailDetailRows($employee, $form, $designation, $officeScope, $opsEnabled, $opsDesignationId);
 
         $this->closeEmployeeActionModal();
         $this->notifyEmployeeAction($employee, HrmsEmailActivityType::POSTING, $emailRows);
@@ -1355,7 +1379,8 @@ trait ManagesHrmsEmployeeActionModals
         array $form,
         ?HrmsDesignation $designation,
         string $officeScope,
-        bool $timeScaleEnabled,
+        bool $opsEnabled = false,
+        ?int $opsDesignationId = null,
     ): array {
         $employee->refresh()->loadMissing([
             'employeeType',
@@ -1427,11 +1452,14 @@ trait ManagesHrmsEmployeeActionModals
             $rows[] = ['label' => 'Duration', 'value' => $duration];
         }
 
-        if ($timeScaleEnabled) {
-            $bps = filled($form['timeScaleBps'] ?? null) ? 'BPS-'.(int) $form['timeScaleBps'] : '—';
-            $rows[] = ['label' => 'Time scale BPS', 'value' => $bps];
-            $rows[] = ['label' => 'Start date of time scale', 'value' => (string) (($form['timeScaleDate'] ?? null) ?: '—')];
-            $rows[] = ['label' => 'End date of time scale', 'value' => (string) (($form['timeScaleEndDate'] ?? null) ?: '—')];
+        if ($opsEnabled) {
+            $opsPayScale = (string) ($this->postingForm['opsPayScaleName'] ?? '');
+            $opsDesignation = $opsDesignationId
+                ? HrmsDesignation::query()->find($opsDesignationId)
+                : null;
+            $rows[] = ['label' => 'On Pay Scale', 'value' => 'Yes'];
+            $rows[] = ['label' => 'OPS Pay Scale', 'value' => $opsPayScale !== '' ? $opsPayScale : '—'];
+            $rows[] = ['label' => 'OPS Designation', 'value' => (string) ($opsDesignation?->name ?: '—')];
         }
 
         $remarks = trim((string) ($form['remarks'] ?? ''));
@@ -1753,17 +1781,67 @@ trait ManagesHrmsEmployeeActionModals
         return HrmsProject::selectOptionsForEmployeeType($typeId);
     }
 
-    public function postingSelectedDesignationAllowsTimeScale(): bool
+    public function postingAllowsOps(): bool
     {
-        return filled($this->postingForm['designationId'] ?? null);
+        return HrmsPostingOps::isAllowed(
+            $this->postingForm['designationId'] ?? null,
+            $this->postingForm['employeeTypeId'] ?? null,
+        );
     }
 
-    protected function resetPostingTimeScaleFields(): void
+    /**
+     * @deprecated Use postingAllowsOps()
+     */
+    public function postingSelectedDesignationAllowsTimeScale(): bool
     {
-        $this->postingForm['timeScaleEnabled'] = false;
-        $this->postingForm['timeScaleBps'] = '';
-        $this->postingForm['timeScaleDate'] = '';
-        $this->postingForm['timeScaleEndDate'] = '';
+        return $this->postingAllowsOps();
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    public function postingOpsDesignationOptions(): array
+    {
+        $options = HrmsPostingOps::designationOptions(
+            $this->postingForm['designationId'] ?? null,
+            $this->postingForm['employeeTypeId'] ?? null,
+        );
+
+        $selectedId = $this->postingForm['opsDesignationId'] ?? null;
+        if (filled($selectedId) && ! array_key_exists((string) $selectedId, $options) && ! array_key_exists((int) $selectedId, $options)) {
+            $selected = HrmsDesignation::query()->find((int) $selectedId);
+            if ($selected) {
+                $options[(string) $selected->id] = (string) $selected->name;
+            }
+        }
+
+        return $options;
+    }
+
+    public function postingOpsPayScaleLabel(): string
+    {
+        return HrmsPostingOps::nextPayScaleLabel(
+            $this->postingForm['designationId'] ?? null,
+            $this->postingForm['employeeTypeId'] ?? null,
+        );
+    }
+
+    protected function syncPostingOpsFields(): void
+    {
+        $this->postingForm['opsPayScaleName'] = $this->postingOpsPayScaleLabel();
+
+        if (! ($this->postingForm['opsEnabled'] ?? false)) {
+            $this->postingForm['opsDesignationId'] = '';
+        }
+    }
+
+    protected function resetPostingOpsFields(bool $keepEnabled = false): void
+    {
+        if (! $keepEnabled) {
+            $this->postingForm['opsEnabled'] = false;
+        }
+        $this->postingForm['opsDesignationId'] = '';
+        $this->postingForm['opsPayScaleName'] = '';
     }
 
     protected function postingWingParentId(): ?int
@@ -4291,7 +4369,13 @@ trait ManagesHrmsEmployeeActionModals
             ? ($currentPayScale !== '' ? $designationName.' ('.$currentPayScale.')' : $designationName)
             : '';
 
-        $latestPostingPlace = trim((string) ($employee->postings->first()?->placeOfPosting ?? ''));
+        $latestPostingScope = $employee->postings->first()?->officeScope;
+        $latestPostingPlace = filled($latestPostingScope)
+            ? trim((string) HrmsOfficeScope::label((string) $latestPostingScope))
+            : '';
+        if ($latestPostingPlace === '—') {
+            $latestPostingPlace = '';
+        }
         $officePath = HrmsEmployeeReportFilterCatalog::officePathLabel($employee);
 
         $formData = is_array($this->data ?? null) ? $this->data : [];

@@ -44,6 +44,7 @@ final class HrmsEmployeeViewData
             'postings.orgSubSection1',
             'postings.orgSubSection2',
             'postings.designation',
+            'postings.opsDesignation.payScale',
             'currentPosting',
             'serviceRecords',
             'familyMembers',
@@ -126,6 +127,7 @@ final class HrmsEmployeeViewData
                 'postings.orgSubSection1',
                 'postings.orgSubSection2',
                 'postings.designation',
+                'postings.opsDesignation.payScale',
                 'currentPosting',
                 ...array_map(
                     static fn (string $relation): string => 'transfers.'.$relation,

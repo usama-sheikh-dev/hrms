@@ -192,26 +192,54 @@ window.hrmsApplyPostingCascade = function hrmsApplyPostingCascade(payload) {
         el.style.display = adminPool ? 'none' : '';
     });
 
-    if (Object.prototype.hasOwnProperty.call(payload, 'timeScaleAllowed')) {
-        root.querySelectorAll('[data-hrms-posting-time-scale]').forEach((el) => {
-            el.style.display = payload.timeScaleAllowed ? '' : 'none';
-            if (! payload.timeScaleAllowed) {
+    if (Object.prototype.hasOwnProperty.call(payload, 'opsPayScaleName')) {
+        setTextInput('postingForm.opsPayScaleName', payload.opsPayScaleName);
+    }
+
+    if (Array.isArray(payload.opsDesignations)) {
+        applyDropdown('postingForm.opsDesignationId', payload.opsDesignations, payload.opsDesignationId);
+    } else if (Object.prototype.hasOwnProperty.call(payload, 'opsDesignationId')) {
+        setDropdownValue('postingForm.opsDesignationId', payload.opsDesignationId);
+    }
+
+    const clearOpsLoading = (el) => {
+        try {
+            const stack = el._x_dataStack || [];
+            for (const data of stack) {
+                if (data && Object.prototype.hasOwnProperty.call(data, 'loading')) {
+                    data.loading = false;
+                    break;
+                }
+            }
+        } catch (_) {}
+    };
+
+    if (Object.prototype.hasOwnProperty.call(payload, 'opsAllowed')) {
+        root.querySelectorAll('[data-hrms-posting-ops]').forEach((el) => {
+            el.style.display = payload.opsAllowed ? '' : 'none';
+            if (! payload.opsAllowed) {
                 try {
                     const stack = el._x_dataStack || [];
                     for (const data of stack) {
                         if (data && Object.prototype.hasOwnProperty.call(data, 'enabled')) {
                             data.enabled = false;
-                            break;
+                        }
+                        if (data && Object.prototype.hasOwnProperty.call(data, 'loading')) {
+                            data.loading = false;
                         }
                     }
                 } catch (_) {}
-                el.querySelectorAll('input.hrms-flatpickr-date-input, input[type=number], [data-hrms-time-scale-input]').forEach((input) => {
-                    if (input && input.tagName === 'INPUT') {
-                        input.value = '';
-                    }
-                });
+                setDropdownValue('postingForm.opsDesignationId', '');
+            } else {
+                // OPS pay scale / designation lists applied — stop the in-box loader.
+                clearOpsLoading(el);
             }
         });
+    } else if (
+        Object.prototype.hasOwnProperty.call(payload, 'opsPayScaleName')
+        || Array.isArray(payload.opsDesignations)
+    ) {
+        root.querySelectorAll('[data-hrms-posting-ops]').forEach(clearOpsLoading);
     }
 };
 
