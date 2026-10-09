@@ -59,17 +59,21 @@
         :colSpan="$twoCol"
     />
 
-    <x-hrms.form-select-field
-        wireModel="data.maritalStatus"
-        label="Marital Status"
-        :required="true"
-        errorKey="data.maritalStatus"
-        :colSpan="$twoCol"
-        placeholder="Select marital status"
-        :options="$maritalOptions"
-        :reactive="true"
-        :initialValue="$maritalStatus"
-    />
+    <div class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="data.maritalStatus"
+            label="Marital Status"
+            :required="true"
+            errorKey="data.maritalStatus"
+            colSpan="col-span-12"
+            placeholder="Select marital status"
+            :options="$maritalOptions"
+            :reactive="true"
+            :initialValue="$maritalStatus"
+        />
+        {{-- Loader only for Married (reveals spouse fields); other statuses are inert. --}}
+        <x-hrms.field-loading-overlay wireTarget="data.maritalStatus" :onlyValues="['married']" />
+    </div>
 
     @if($maritalStatus === 'married')
         <div wire:key="spouse-block" class="contents">
@@ -82,16 +86,20 @@
                 :colSpan="$twoCol"
             />
 
-            <x-hrms.form-select-field
-                wireModel="data.spouseInService"
-                label="Whether Spouse Is In-Service?"
-                errorKey="data.spouseInService"
-                :colSpan="$twoCol"
-                placeholder="Select spouse in-service status"
-                :options="$yesNoOptions"
-                :reactive="true"
-                :initialValue="$spouseInService"
-            />
+            <div class="{{ $twoCol }}">
+                <x-hrms.form-select-field
+                    wireModel="data.spouseInService"
+                    label="Whether Spouse Is In-Service?"
+                    errorKey="data.spouseInService"
+                    colSpan="col-span-12"
+                    placeholder="Select spouse in-service status"
+                    :options="$yesNoOptions"
+                    :reactive="true"
+                    :initialValue="$spouseInService"
+                />
+                {{-- Loader only for Yes (reveals department); No is inert. --}}
+                <x-hrms.field-loading-overlay wireTarget="data.spouseInService" :onlyValues="['yes']" />
+            </div>
 
             @if($spouseInService === 'yes')
                 <x-reusable-text-field
@@ -172,19 +180,23 @@
         :colSpan="$twoCol"
     />
 
-    <x-hrms.form-select-field
-        wireModel="data.dualNationality"
-        label="Dual Nationality"
-        errorKey="data.dualNationality"
-        :colSpan="$twoCol"
-        placeholder="Select dual nationality"
-        :options="$yesNoOptions"
-        :reactive="true"
-        :initialValue="$dualNationality"
-    />
+    <div class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="data.dualNationality"
+            label="Dual Nationality"
+            errorKey="data.dualNationality"
+            colSpan="col-span-12"
+            placeholder="Select dual nationality"
+            :options="$yesNoOptions"
+            :reactive="true"
+            :initialValue="$dualNationality"
+        />
+        {{-- Loader only for Yes (reveals Name of the Country); No is inert — no Loading…. --}}
+        <x-hrms.field-loading-overlay wireTarget="data.dualNationality" :onlyValues="['yes']" />
+    </div>
 
     @if($dualNationality === 'yes')
-        <div wire:key="dual-nationality-country-{{ (string) ($dualNationality ?? '') }}" class="contents">
+        <div wire:key="dual-nationality-country-{{ (string) ($dualNationality ?? '') }}" class="{{ $twoCol }}">
             <x-reusable-text-field
                 wireModel="data.dualNationalityCountry"
                 label="Name of the Country"
@@ -192,7 +204,7 @@
                 errorKey="data.dualNationalityCountry"
                 placeholder="e.g. United Kingdom"
                 :maxlength="100"
-                :colSpan="$twoCol"
+                colSpan="col-span-12"
             />
         </div>
     @endif

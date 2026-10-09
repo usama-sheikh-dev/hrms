@@ -179,6 +179,7 @@
                 wire:target="data.orgSubSection1Id,data.designationId"
             >
                 <div wire:ignore>
+                    {{-- Leaf org level: no dependent options — no under-field loader. --}}
                     <x-hrms.form-select-field
                         wireModel="data.orgSubSection2Id"
                         :label="__('Assistant Director seat')"
@@ -192,7 +193,6 @@
                     />
                 </div>
             </div>
-            <x-hrms.field-loading-overlay wireTarget="data.orgSubSection2Id" />
         </div>
     @endif
 @endif

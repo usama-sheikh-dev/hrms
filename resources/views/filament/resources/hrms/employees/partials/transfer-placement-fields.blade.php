@@ -285,6 +285,7 @@
                     @endunless
                 >
                     <div @unless($fromLocked) wire:ignore @endunless>
+                        {{-- Leaf org level: no dependent options — no under-field loader. --}}
                         <x-hrms.form-select-field
                             wireModel="transferForm.{{ $subSection2Field }}"
                             :label="HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_2]"
@@ -297,9 +298,6 @@
                         />
                     </div>
                 </div>
-                @unless($fromLocked)
-                    <x-hrms.field-loading-overlay wireTarget="transferForm.{{ $subSection2Field }}" />
-                @endunless
             </div>
         @endif
 
