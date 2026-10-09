@@ -408,13 +408,6 @@
                     <i class="ri-error-warning-line text-base shrink-0 text-slate-500" aria-hidden="true"></i>
                     {{ __('No occupied seats available in this office. Post an HQ holder (Head / DG / Director / DD / AD) first, then attach this employee under that seat.') }}
                 </p>
-                <p
-                    class="text-[11px] text-slate-500 mt-1 mb-0"
-                    data-hrms-posting-reporting-hint
-                    @unless($showReportingOrgType && ! $postingReportingOrgTypeEmpty) style="display: none;" @endunless
-                >
-                    {{ __('Only org types with an occupied seat in this office are listed. The employee reports under that seat (does not occupy it).') }}
-                </p>
             </div>
 
             <div
