@@ -86,6 +86,7 @@
         @php
             $moduleKey = $module['key'];
             $isReady = (bool) ($this->readyModules[$moduleKey] ?? false);
+            $moduleEpoch = (int) ($this->moduleReloadEpoch[$moduleKey] ?? 0);
         @endphp
         <x-hrms.ad-accordion-step
             :step-key="$moduleKey"
@@ -95,12 +96,13 @@
             :show-progress="false"
             lazy-method="ensureModuleFormReady"
             :ready="$isReady"
+            :reload-on-open="true"
             :close-others="true"
         >
-            {{-- Keep body once ready (no focus in wire:key) so revisit does not destroy/recreate the form. --}}
+            {{-- Epoch in wire:key remounts Alpine after each fresh DB hydrate. --}}
             <div
                 class="hrms-ref-form-user-mgmt-layout space-y-3"
-                wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}"
+                wire:key="hrms-module-body-{{ $moduleKey }}-{{ $isReady ? 'ready' : 'pending' }}-e{{ $moduleEpoch }}"
             >
                 @if($isReady)
                     @include('filament.resources.hrms.employees.partials.employee-edit-module-form', [

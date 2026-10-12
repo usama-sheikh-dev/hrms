@@ -41,6 +41,8 @@
                 $focusedEmployeeModule = $this->focusedEmployeeModule ?? null;
                 $personalReady = (bool) ($this->readyModules['personal-information'] ?? false);
                 $employmentReady = (bool) ($this->readyModules['employment-detail'] ?? false);
+                $personalEpoch = (int) ($this->moduleReloadEpoch['personal-information'] ?? 0);
+                $employmentEpoch = (int) ($this->moduleReloadEpoch['employment-detail'] ?? 0);
             @endphp
 
             <div class="hrms-employee-view-sections">
@@ -60,11 +62,12 @@
                     :show-progress="false"
                     lazy-method="focusEmployeeModule"
                     :ready="$personalReady"
+                    :reload-on-open="true"
                     :close-others="true"
                 >
                     <div
                         class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap"
-                        wire:key="hrms-module-body-personal-information-{{ $personalReady ? 'ready' : 'pending' }}"
+                        wire:key="hrms-module-body-personal-information-{{ $personalReady ? 'ready' : 'pending' }}-e{{ $personalEpoch }}"
                     >
                         @if($personalReady)
                             @php
@@ -72,7 +75,7 @@
                             @endphp
                             <form
                                 id="hrms-personal-information-form"
-                                wire:key="hrms-personal-information-form"
+                                wire:key="hrms-personal-information-form-e{{ $personalEpoch }}"
                                 wire:submit="savePersonalInformation"
                                 novalidate
                                 class="w-full"
@@ -93,11 +96,12 @@
                     :show-progress="false"
                     lazy-method="focusEmployeeModule"
                     :ready="$employmentReady"
+                    :reload-on-open="true"
                     :close-others="true"
                 >
                     <div
                         class="hrms-ref-form-user-mgmt-layout hrms-employee-create-form-wrap"
-                        wire:key="hrms-module-body-employment-detail-{{ $employmentReady ? 'ready' : 'pending' }}"
+                        wire:key="hrms-module-body-employment-detail-{{ $employmentReady ? 'ready' : 'pending' }}-e{{ $employmentEpoch }}"
                     >
                         @if($employmentReady)
                             @php
@@ -106,7 +110,7 @@
                             @endphp
                             <form
                                 id="hrms-employment-detail-form"
-                                wire:key="hrms-employment-detail-form-{{ $employmentTypeKey }}"
+                                wire:key="hrms-employment-detail-form-{{ $employmentTypeKey }}-e{{ $employmentEpoch }}"
                                 wire:submit="saveEmploymentDetail"
                                 novalidate
                                 class="w-full"

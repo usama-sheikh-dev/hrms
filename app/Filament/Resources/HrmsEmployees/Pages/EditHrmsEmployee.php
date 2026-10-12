@@ -77,6 +77,13 @@ class EditHrmsEmployee extends EditRecord
     public array $readyModules = [];
 
     /**
+     * Bumps wire:key per module so Alpine dropdowns remount with fresh DB data on each open.
+     *
+     * @var array<string, int>
+     */
+    public array $moduleReloadEpoch = [];
+
+    /**
      * Only the focused module form HTML is rendered — keeps Add/Remove/Save remorphs fast.
      */
     public ?string $focusedEmployeeModule = null;
@@ -118,23 +125,26 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Track which accordion is active. Core panels stay mounted after first open.
+     * Open personal / employment accordion: always reload form data from DB (same Loading… as first open).
      */
     public function focusEmployeeModule(string $moduleKey): void
     {
         $this->focusedEmployeeModule = $moduleKey;
 
-        if (($this->readyModules[$moduleKey] ?? false) === true) {
-            if (method_exists($this, 'skipRender')) {
-                $this->skipRender();
+        $record = $this->getRecord();
+        if ($record instanceof HrmsEmployee) {
+            $record->refresh();
+            if ($moduleKey === 'personal-information') {
+                $record->load('familyMembers');
+                $this->hydrateFamilyMembersFromEmployee($record);
             }
-            $this->js('window.initHrmsFlatpickrDates?.(document)');
-
-            return;
         }
 
-        // First open: remorph once to inject the form, then keep it mounted.
+        // Shared $this->data for personal + employment — refill from the latest DB row.
+        $this->fillForm();
+
         $this->readyModules[$moduleKey] = true;
+        $this->bumpModuleReloadEpoch($moduleKey);
         $this->js('window.initHrmsFlatpickrDates?.(document)');
     }
 
@@ -149,28 +159,23 @@ class EditHrmsEmployee extends EditRecord
     }
 
     /**
-     * Lazy-load one module form when its accordion is first opened (Alpine already opened the panel).
+     * Lazy-load / refresh one module form when its accordion opens (Alpine already opened the panel).
+     * Every open re-initializes from DB so the panel shows fresh data with Loading….
      */
     public function ensureModuleFormReady(string $moduleKey): void
     {
         $this->focusedEmployeeModule = $moduleKey;
 
-        // Form HTML stays mounted once ready — do not remorph the whole Edit page on revisit.
-        if (($this->readyModules[$moduleKey] ?? false) === true) {
-            if (method_exists($this, 'skipRender')) {
-                $this->skipRender();
-            }
-            $this->js('window.initHrmsFlatpickrDates?.(document)');
-
-            return;
-        }
-
         $employeeId = (int) $this->getRecord()->getKey();
         $this->actionEmployeeId = $employeeId;
         $record = $this->getRecord();
         if ($record instanceof HrmsEmployee) {
+            $record->refresh();
             $this->actionEmployeeLabel = trim($record->full_name.($record->employeeCode ? ' · '.$record->employeeCode : ''));
         }
+
+        // Keep shared employment fields (designation, project, …) aligned with DB for module forms.
+        $this->fillForm();
 
         match ($moduleKey) {
             'posting' => $this->initializePostingForm(),
@@ -189,8 +194,14 @@ class EditHrmsEmployee extends EditRecord
         };
 
         $this->readyModules[$moduleKey] = true;
+        $this->bumpModuleReloadEpoch($moduleKey);
         $this->activeEmployeeActionModal = null;
         $this->js('window.initHrmsFlatpickrDates?.(document)');
+    }
+
+    protected function bumpModuleReloadEpoch(string $moduleKey): void
+    {
+        $this->moduleReloadEpoch[$moduleKey] = (int) ($this->moduleReloadEpoch[$moduleKey] ?? 0) + 1;
     }
 
     public function openEmployeeModuleAction(string $action): void

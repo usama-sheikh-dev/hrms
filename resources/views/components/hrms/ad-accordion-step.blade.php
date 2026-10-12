@@ -17,6 +17,11 @@
      */
     'lazyMethod' => null,
     'ready' => false,
+    /**
+     * When true (Edit Employee), every open shows Loading… and awaits lazyMethod
+     * so the section reloads fresh data — not only the first open.
+     */
+    'reloadOnOpen' => false,
     /** When true, opening this panel closes other hrms accordion panels. */
     'closeOthers' => false,
 ])
@@ -47,6 +52,7 @@
         && is_object($this)
         && method_exists($this, $lazyMethod);
     $isReady = (bool) $ready;
+    $reloadOnOpen = (bool) $reloadOnOpen;
     $showProgress = (bool) $showProgress;
     $closeOthers = (bool) $closeOthers;
 @endphp
@@ -64,6 +70,7 @@
         lazy: @js($useLazy),
         lazyMethod: @js($lazyMethod),
         ready: @js($isReady),
+        reloadOnOpen: @js($reloadOnOpen),
         loading: false,
         closeOthers: @js($closeOthers),
         wireId: null,
@@ -125,6 +132,25 @@
                 window.initHrmsFlatpickrDates?.(this.$el.querySelector('.ad-step-panel') || this.$el);
             });
         },
+        hydratePanel() {
+            this.loading = true;
+            const wire = this.wireComponent();
+            const method = this.lazyMethod;
+            if (! wire || ! method || typeof wire[method] !== 'function') {
+                this.ready = true;
+                this.finishOpen();
+                return;
+            }
+
+            Promise.resolve(wire[method](this.panelKey))
+                .then(() => {
+                    this.ready = true;
+                    this.finishOpen();
+                })
+                .catch(() => {
+                    this.loading = false;
+                });
+        },
         toggle() {
             try {
                 if (this.open) {
@@ -140,44 +166,25 @@
                 }
 
                 this.open = true;
-                this.$nextTick(() => {
-                    window.initHrmsFlatpickrDates?.(this.$el.querySelector('.ad-step-panel') || this.$el);
-                });
 
                 if (! this.lazy) {
                     this.finishOpen();
                     return;
                 }
 
-                // Body already hydrated (Alpine ready survives wire:ignore.self) — open instantly.
-                // Optional background sync must not block the UI with Loading….
-                if (this.ready) {
-                    this.finishOpen();
-                    const warmWire = this.wireComponent();
-                    const warmMethod = this.lazyMethod;
-                    if (warmWire && warmMethod && typeof warmWire[warmMethod] === 'function') {
-                        Promise.resolve(warmWire[warmMethod](this.panelKey)).catch(() => {});
-                    }
+                // Edit: always Loading… + reload. View: first open only.
+                if (this.reloadOnOpen || ! this.ready) {
+                    this.hydratePanel();
                     return;
                 }
 
-                this.loading = true;
-                const wire = this.wireComponent();
-                const method = this.lazyMethod;
-                if (! wire || ! method || typeof wire[method] !== 'function') {
-                    this.ready = true;
-                    this.finishOpen();
-                    return;
+                // Already hydrated (View) — open without loader; optional quiet sync.
+                this.finishOpen();
+                const warmWire = this.wireComponent();
+                const warmMethod = this.lazyMethod;
+                if (warmWire && warmMethod && typeof warmWire[warmMethod] === 'function') {
+                    Promise.resolve(warmWire[warmMethod](this.panelKey)).catch(() => {});
                 }
-
-                Promise.resolve(wire[method](this.panelKey))
-                    .then(() => {
-                        this.ready = true;
-                        this.finishOpen();
-                    })
-                    .catch(() => {
-                        this.loading = false;
-                    });
             } catch (e) {
                 this.loading = false;
             }
