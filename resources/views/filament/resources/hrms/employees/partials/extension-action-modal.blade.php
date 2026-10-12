@@ -55,30 +55,119 @@
             </div>
         </div>
 
-        <x-reusable-date-picker
-            wireModel="extensionForm.startDate"
-            :label="__('Start Date')"
-            :required="true"
-            errorKey="extensionForm.startDate"
-            placeholder="dd-mm-yyyy"
-            maxDate=""
-            minDate=""
-            :reactive="true"
-            :colSpan="$twoCol"
-        />
-        <x-reusable-date-picker
-            wireModel="extensionForm.endDate"
-            :label="__('End Date')"
-            :required="true"
-            errorKey="extensionForm.endDate"
-            placeholder="dd-mm-yyyy"
-            maxDate=""
-            minDate=""
-            minDateWireModel="extensionForm.startDate"
-            :reactive="true"
-            :colSpan="$twoCol"
-        />
-        <div class="{{ $twoCol }}">
+        <div class="{{ $twoCol }}" data-hrms-ext-start>
+            <x-reusable-date-picker
+                wireModel="extensionForm.startDate"
+                :label="__('Start Date')"
+                :required="true"
+                errorKey="extensionForm.startDate"
+                placeholder="dd-mm-yyyy"
+                maxDate=""
+                minDate=""
+                :reactive="true"
+                colSpan="col-span-12"
+            />
+        </div>
+        <div class="{{ $twoCol }}" data-hrms-ext-end>
+            <x-reusable-date-picker
+                wireModel="extensionForm.endDate"
+                :label="__('End Date')"
+                :required="true"
+                errorKey="extensionForm.endDate"
+                placeholder="dd-mm-yyyy"
+                maxDate=""
+                minDate=""
+                minDateWireModel="extensionForm.startDate"
+                :reactive="true"
+                colSpan="col-span-12"
+            />
+        </div>
+        {{--
+          Duration is readonly (auto from Start + End Date).
+          Under-field loader only when BOTH Start and End Date are set,
+          and again when either changes while both remain set.
+        --}}
+        <div
+            class="{{ $twoCol }}"
+            data-hrms-ext-duration
+            x-data
+            x-init="
+                const durationCol = $el;
+                const form = durationCol.parentElement;
+                if (! form) {
+                    return;
+                }
+                const loader = durationCol.querySelector('[data-hrms-duration-loader]');
+                const startCol = form.querySelector('[data-hrms-ext-start]');
+                const endCol = form.querySelector('[data-hrms-ext-end]');
+                let pending = false;
+                const show = () => {
+                    pending = true;
+                    if (loader) {
+                        loader.style.setProperty('display', 'flex');
+                    }
+                };
+                const hide = () => {
+                    pending = false;
+                    if (loader) {
+                        loader.style.display = 'none';
+                    }
+                };
+                const wireValue = (path) => {
+                    try {
+                        const v = $wire.get(path);
+                        return v === null || v === undefined ? '' : String(v).trim();
+                    } catch (e) {
+                        return '';
+                    }
+                };
+                const inputValue = (col) => {
+                    const input = col
+                        ? col.querySelector('input.hrms-flatpickr-date-input, input.form-control, input')
+                        : null;
+                    return String(input?.value ?? '').trim();
+                };
+                const startFilled = () => wireValue('extensionForm.startDate') !== '' || inputValue(startCol) !== '';
+                const endFilled = () => wireValue('extensionForm.endDate') !== '' || inputValue(endCol) !== '';
+                // Start Date chosen/changed: loader only if End Date already has a value.
+                const maybeArmFromStart = () => {
+                    if (! endFilled()) {
+                        return;
+                    }
+                    if (inputValue(startCol) === '' && wireValue('extensionForm.startDate') === '') {
+                        return;
+                    }
+                    show();
+                };
+                // End Date chosen/changed: loader only if Start Date already has a value.
+                const maybeArmFromEnd = () => {
+                    if (! startFilled()) {
+                        return;
+                    }
+                    if (inputValue(endCol) === '' && wireValue('extensionForm.endDate') === '') {
+                        return;
+                    }
+                    show();
+                };
+                if (startCol) {
+                    startCol.addEventListener('change', maybeArmFromStart, true);
+                    startCol.addEventListener('input', maybeArmFromStart, true);
+                }
+                if (endCol) {
+                    endCol.addEventListener('change', maybeArmFromEnd, true);
+                    endCol.addEventListener('input', maybeArmFromEnd, true);
+                }
+                if (window.Livewire && typeof Livewire.hook === 'function') {
+                    Livewire.hook('request', ({ succeed, fail }) => {
+                        if (! pending) {
+                            return;
+                        }
+                        succeed(hide);
+                        fail(hide);
+                    });
+                }
+            "
+        >
             <label class="ti-form-label mb-2 block">{{ __('Duration') }}</label>
             <input
                 type="text"
@@ -89,6 +178,16 @@
                 tabindex="-1"
                 placeholder="{{ __('Auto from Start Date and End Date') }}"
             />
+            <div
+                data-hrms-duration-loader
+                class="items-center gap-2 mt-2 text-sm text-primary"
+                style="display: none;"
+                role="status"
+                aria-live="polite"
+            >
+                <i class="ri-loader-2-fill animate-spin text-base" aria-hidden="true"></i>
+                <span>{{ __('Loading…') }}</span>
+            </div>
         </div>
     </div>
 
