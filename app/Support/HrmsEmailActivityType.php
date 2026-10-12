@@ -8,8 +8,6 @@ final class HrmsEmailActivityType
 {
     public const EMPLOYEE_CREATED = 'employee_created';
 
-    public const TRANSFER = 'transfer';
-
     public const DISCIPLINARY = 'disciplinary';
 
     public const EXTENSION = 'extension';
@@ -49,7 +47,6 @@ final class HrmsEmailActivityType
     {
         return [
             self::EMPLOYEE_CREATED => 'Employee created',
-            self::TRANSFER => 'Transfer',
             self::DISCIPLINARY => 'Disciplinary action',
             self::EXTENSION => 'Extension',
             self::DEPUTATION => 'Deputation',
@@ -78,7 +75,6 @@ final class HrmsEmailActivityType
     {
         return match ($key) {
             self::EMPLOYEE_CREATED => '[HRMS] Welcome — your employee profile has been created',
-            self::TRANSFER => '[HRMS] Transfer recorded',
             self::DISCIPLINARY => '[HRMS] Disciplinary action recorded',
             self::EXTENSION => '[HRMS] Extension recorded',
             self::DEPUTATION => '[HRMS] Deputation update',

@@ -21,7 +21,6 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
         return match ($moduleKey) {
             'posting' => 'postingForm',
             'extension' => 'extensionForm',
-            'transfer' => 'transferForm',
             'death_case' => 'deathCaseForm',
             'disciplinary' => 'disciplinaryForm',
             'deputation' => 'deputationForm',
@@ -46,10 +45,6 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
                 'chargePeriod' => 'Charge Period',
                 'chargePeriodFrom' => 'Period from',
                 'chargePeriodTo' => 'Period To',
-            ],
-            'transfer' => [
-                'effectiveDate' => 'Effective Date',
-                'status' => 'Status',
             ],
             'death_case' => [
                 'dateOfDeath' => 'Date of Death',
@@ -80,7 +75,7 @@ trait ProvidesHrmsEmployeeModuleRequiredFormFieldsForMissing
      */
     public function moduleFormUsesExtraRequiredChecks(string $moduleKey): bool
     {
-        return in_array($moduleKey, ['education', 'transfer', 'service_records', 'documents'], true);
+        return in_array($moduleKey, ['education', 'service_records', 'documents'], true);
     }
 
     /**

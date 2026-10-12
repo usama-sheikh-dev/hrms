@@ -1,24 +1,11 @@
 @php
-    use App\Support\HrmsOfficeScope;
-
     $twoCol = $twoCol ?? 'xl:col-span-6 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12';
 
     // Only resolve options for the module being rendered — this partial re-renders on
     // every Livewire request and eager option queries made Service Records remorphs blank/slow.
-    $officeScopeOptions = [];
-    $designations = [];
-    $postingScope = HrmsOfficeScope::HEAD_OFFICE;
-    $postingDesignations = [];
-    $postingUsesProject = false;
-    $postingProjectOptions = [];
     $trainingLocationOptions = [];
 
-    if ($moduleKey === 'posting') {
-        // Options load inside isolated <livewire:hrms.employee-posting-form> (not here).
-    } elseif ($moduleKey === 'transfer') {
-        $officeScopeOptions = $this->officeScopeOptionsForActionModals();
-        $designations = $this->designationOptionsForActionModals();
-    } elseif ($moduleKey === 'education_training') {
+    if ($moduleKey === 'education_training') {
         $trainingLocationOptions = \App\Models\HrmsEmployeeTraining::locationTypeOptions();
     }
 
@@ -26,7 +13,6 @@
         'posting' => 'savePostingAction',
         'service_records' => 'saveServiceRecordsAction',
         'extension' => 'saveExtensionAction',
-        'transfer' => 'saveTransferAction',
         'death_case' => 'saveDeathCaseAction',
         'disciplinary' => 'saveDisciplinaryAction',
         'deputation' => 'saveDeputationAction',
@@ -41,7 +27,6 @@
         'posting' => __('Save record'),
         'service_records' => __('Save record'),
         'extension' => __('Save record'),
-        'transfer' => __('Save record'),
         'death_case' => __('Save record'),
         'disciplinary' => __('Save record'),
         'deputation' => __('Save record'),
@@ -102,14 +87,6 @@
             'twoCol' => $twoCol,
             'inline' => true,
             'suppressInlineSave' => $suppressInlineSave,
-        ])
-        @break
-
-    @case('transfer')
-        @include('filament.resources.hrms.employees.partials.forms.transfer-action-form', [
-            'officeScopeOptions' => $officeScopeOptions,
-            'designations' => $designations,
-            'inline' => true,
         ])
         @break
 

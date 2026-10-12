@@ -8,7 +8,7 @@
     $modules = [
         [
             'key' => 'posting',
-            'title' => __('Posting Details'),
+            'title' => __('Posting/Transfer Details'),
             'icon' => 'ri-building-line',
         ],
         [
@@ -20,11 +20,6 @@
             'key' => 'extension',
             'title' => __('Extension'),
             'icon' => 'ri-calendar-schedule-line',
-        ],
-        [
-            'key' => 'transfer',
-            'title' => __('Transfer'),
-            'icon' => 'ri-arrow-left-right-line',
         ],
         [
             'key' => 'death_case',

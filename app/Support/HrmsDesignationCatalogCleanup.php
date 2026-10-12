@@ -155,7 +155,6 @@ final class HrmsDesignationCatalogCleanup
         $fkMap = [
             'hrms_employees' => ['designationId'],
             'hrms_employee_postings' => ['designationId'],
-            'hrms_employee_transfers' => ['fromDesignationId', 'toDesignationId'],
         ];
 
         foreach ($fkMap as $table => $columns) {

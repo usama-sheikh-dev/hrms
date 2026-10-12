@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\HrmsEmployee;
-use App\Models\HrmsEmployeeTransfer;
 use App\Models\User;
 
 final class HrmsEmployeeViewData
@@ -49,10 +48,6 @@ final class HrmsEmployeeViewData
             'serviceRecords',
             'familyMembers',
             'disciplinaryActions',
-            ...array_map(
-                static fn (string $relation): string => 'transfers.'.$relation,
-                HrmsEmployeeTransfer::relationNames(),
-            ),
             'appointmentPeriods.employeeType',
             'deputations.deputationAgainstDesignation',
         ];
@@ -129,10 +124,6 @@ final class HrmsEmployeeViewData
                 'postings.designation',
                 'postings.opsDesignation.payScale',
                 'currentPosting',
-                ...array_map(
-                    static fn (string $relation): string => 'transfers.'.$relation,
-                    HrmsEmployeeTransfer::relationNames(),
-                ),
             ],
             'service_records' => [
                 'serviceRecords',
@@ -140,10 +131,6 @@ final class HrmsEmployeeViewData
             'extension' => [
                 'appointmentPeriods.employeeType',
             ],
-            'transfer' => array_map(
-                static fn (string $relation): string => 'transfers.'.$relation,
-                HrmsEmployeeTransfer::relationNames(),
-            ),
             'death_case' => [
                 'deathCases',
             ],
@@ -182,7 +169,6 @@ final class HrmsEmployeeViewData
             'familyMembers',
             'postings',
             'serviceRecords',
-            'transfers',
             'deathCases',
             'disciplinaryActions',
             'deputations',

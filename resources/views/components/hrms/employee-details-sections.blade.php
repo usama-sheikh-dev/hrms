@@ -427,7 +427,6 @@
         'extension' => $employee->relationLoaded('appointmentPeriods')
             ? $employee->appointmentPeriods->filter(fn ($row) => $row->isExtensionRecord())->count()
             : (int) ($employee->extension_appointment_periods_count ?? 0),
-        'transfer' => $countOrRelation('transfers', 'transfers_count'),
         'death_case' => $countOrRelation('deathCases', 'death_cases_count'),
         'disciplinary' => $countOrRelation('disciplinaryActions', 'disciplinary_actions_count'),
         'deputation' => $countOrRelation('deputations', 'deputations_count'),
@@ -625,7 +624,7 @@
             <x-hrms.ad-accordion-step
                 step-key="posting"
                 icon="ri-building-line"
-                :title="__('Posting Details')"
+                :title="__('Posting/Transfer Details')"
                 mode="records"
                 :provided="$moduleCounts['posting']"
                 :total="$moduleCounts['posting']"
@@ -714,40 +713,6 @@
                         <x-hrms.employee-record-history-tables
                             :employee="$employee"
                             section="extension"
-                            :always-show="true"
-                            :show-service-records="false"
-                        />
-                    @endif
-                @endif
-            </x-hrms.ad-accordion-step>
-
-            <x-hrms.ad-accordion-step
-                step-key="transfer"
-                icon="ri-arrow-left-right-line"
-                :title="__('Transfer')"
-                mode="records"
-                :provided="$moduleCounts['transfer']"
-                :total="$moduleCounts['transfer']"
-                :record-count="$moduleCounts['transfer']"
-                :lazy-method="$lazyViewSections ? 'ensureViewSectionReady' : null"
-                :ready="$viewSectionReady('transfer')"
-            >
-                @if($viewSectionReady('transfer'))
-                    @if($moduleCounts['transfer'] === 0)
-                        <div class="ad-empty-state">
-                            <i class="ri-inbox-line ad-empty-icon"></i>
-                            <p class="ad-empty-text">{{ __('No information has been submitted for this section yet.') }}</p>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="ad-group-tab">
-                                <span>{{ __('Records') }}</span>
-                                <span class="n">{{ $moduleCounts['transfer'] }}</span>
-                            </span>
-                        </div>
-                        <x-hrms.employee-record-history-tables
-                            :employee="$employee"
-                            section="transfer"
                             :always-show="true"
                             :show-service-records="false"
                         />
@@ -1137,11 +1102,11 @@
                 </dl>
         </x-hrms.collapsible-section>
 
-        {{-- 3. Posting Details --}}
+        {{-- 3. Posting/Transfer Details --}}
         <x-hrms.collapsible-section
             variant="numbered"
             :index="3"
-            :title="__('Posting Details')"
+            :title="__('Posting/Transfer Details')"
             :count="$moduleCounts['posting']"
             :count-label="$recordsLabel($moduleCounts['posting'])"
         >
@@ -1189,26 +1154,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 6. Transfer --}}
+        {{-- 6. Death Case --}}
         <x-hrms.collapsible-section
             variant="numbered"
             :index="6"
-            :title="__('Transfer')"
-            :count="$moduleCounts['transfer']"
-            :count-label="$recordsLabel($moduleCounts['transfer'])"
-        >
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="transfer"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </x-hrms.collapsible-section>
-
-        {{-- 7. Death Case --}}
-        <x-hrms.collapsible-section
-            variant="numbered"
-            :index="7"
             :title="__('Death Case')"
             :count="$moduleCounts['death_case']"
             :count-label="$recordsLabel($moduleCounts['death_case'])"
@@ -1221,10 +1170,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 8. Disciplinary Proceedings --}}
+        {{-- 7. Disciplinary Proceedings --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="8"
+            :index="7"
             :title="__('Disciplinary Proceedings')"
             :count="$moduleCounts['disciplinary']"
             :count-label="$recordsLabel($moduleCounts['disciplinary'])"
@@ -1237,10 +1186,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 9. Deputation --}}
+        {{-- 8. Deputation --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="9"
+            :index="8"
             :title="__('Deputation')"
             :count="$moduleCounts['deputation']"
             :count-label="$recordsLabel($moduleCounts['deputation'])"
@@ -1253,10 +1202,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 10. Education --}}
+        {{-- 9. Education --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="10"
+            :index="9"
             :title="__('Education')"
             :count="$moduleCounts['education']"
             :count-label="$recordsLabel($moduleCounts['education'])"
@@ -1268,10 +1217,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 11. Training --}}
+        {{-- 10. Training --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="11"
+            :index="10"
             :title="__('Training')"
             :count="$moduleCounts['training']"
             :count-label="$recordsLabel($moduleCounts['training'])"
@@ -1283,10 +1232,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 12. Documents --}}
+        {{-- 11. Documents --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="12"
+            :index="11"
             :title="__('Documents')"
             :count="$moduleCounts['documents']"
             :count-label="$recordsLabel($moduleCounts['documents'])"
@@ -1298,10 +1247,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 13. House Requisition --}}
+        {{-- 12. House Requisition --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="13"
+            :index="12"
             :title="__('House Requisition')"
             :count="$moduleCounts['house_requisition']"
             :count-label="$recordsLabel($moduleCounts['house_requisition'])"
@@ -1314,10 +1263,10 @@
             />
         </x-hrms.collapsible-section>
 
-        {{-- 14. Medical Reimbursement --}}
+        {{-- 13. Medical Reimbursement --}}
         <x-hrms.collapsible-section
             variant="numbered"
-            :index="14"
+            :index="13"
             :title="__('Medical Reimbursement')"
             :count="$moduleCounts['medical_reimbursement']"
             :count-label="$recordsLabel($moduleCounts['medical_reimbursement'])"
@@ -1434,9 +1383,9 @@
             </dl>
         </div>
 
-        {{-- Posting Details --}}
+        {{-- Posting/Transfer Details --}}
         <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Posting Details') }}</h3>
+            <h3 class="hrms-employee-details-unified__heading">{{ __('Posting/Transfer Details') }}</h3>
             <x-hrms.employee-posting-records
                 :employee="$employee"
                 :role-label="$roleLabel"
@@ -1466,17 +1415,6 @@
             <x-hrms.employee-record-history-tables
                 :employee="$employee"
                 section="extension"
-                :always-show="true"
-                :show-service-records="false"
-            />
-        </div>
-
-        {{-- Transfer --}}
-        <div class="hrms-employee-details-unified__section px-4 py-4 md:px-6 md:py-5 border-b border-slate-100">
-            <h3 class="hrms-employee-details-unified__heading">{{ __('Transfer') }}</h3>
-            <x-hrms.employee-record-history-tables
-                :employee="$employee"
-                section="transfer"
                 :always-show="true"
                 :show-service-records="false"
             />

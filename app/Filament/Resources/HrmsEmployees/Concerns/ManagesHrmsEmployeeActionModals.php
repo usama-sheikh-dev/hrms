@@ -17,7 +17,6 @@ use App\Models\HrmsEmployeeHouseRequisition;
 use App\Models\HrmsEmployeeMedicalReimbursement;
 use App\Models\HrmsEmployeePosting;
 use App\Models\HrmsEmployeeTraining;
-use App\Models\HrmsEmployeeTransfer;
 use App\Models\HrmsEmployeeType;
 use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsProject;
@@ -51,7 +50,6 @@ use Illuminate\Support\Facades\Storage;
 use App\Support\HrmsPostingChargeTypes;
 use App\Support\HrmsPostingOps;
 use App\Support\HrmsNavttcRoleLevels;
-use App\Support\HrmsEmployeeTransferPlacement;
 use App\Support\HrmsEmployeeRecordStorage;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsEmployeeSanctionedStrengthCapacity;
@@ -89,20 +87,6 @@ trait ManagesHrmsEmployeeActionModals
     public int $disciplinaryFormEpoch = 0;
 
     public ?int $editingDisciplinaryId = null;
-
-    /** @var array<string, mixed> */
-    public array $transferForm = [];
-
-    /** Bumped on init/save so wire:ignore placement dropdowns remount with fresh values. */
-    public int $transferFormEpoch = 0;
-
-    /**
-     * When a transfer placement parent is re-synced to the same value (dropdown remount),
-     * skip clearing descendants so From prefill is not wiped.
-     *
-     * @var array<string, bool>
-     */
-    protected array $transferPendingCascadeClear = [];
 
     /** @var array<string, mixed> */
     public array $deputationForm = [];
@@ -216,7 +200,6 @@ trait ManagesHrmsEmployeeActionModals
         match ($action) {
             'posting' => $this->initializePostingForm(),
             'disciplinary' => $this->initializeDisciplinaryForm(),
-            'transfer' => $this->initializeTransferForm(),
             'deputation' => $this->actionEmployeeIsRegular()
                 ? $this->initializeDeputationForm()
                 : $this->setEmployeeActionAlert('error', __('Deputation actions are only available for Regular employees.')),
@@ -268,7 +251,6 @@ trait ManagesHrmsEmployeeActionModals
         $this->postingForm = [];
         $this->disciplinaryForm = [];
         $this->editingDisciplinaryId = null;
-        $this->transferForm = [];
         $this->deputationForm = [];
         $this->trainingForm = [];
         $this->existingTrainings = [];
@@ -305,7 +287,6 @@ trait ManagesHrmsEmployeeActionModals
         $this->postingForm = [];
         $this->disciplinaryForm = [];
         $this->editingDisciplinaryId = null;
-        $this->transferForm = [];
         $this->deputationForm = [];
         $this->trainingForm = [];
         $this->existingTrainings = [];
@@ -4301,30 +4282,6 @@ trait ManagesHrmsEmployeeActionModals
         return (float) $value;
     }
 
-    protected function initializeTransferForm(): void
-    {
-        $employee = HrmsEmployee::query()
-            ->with(['currentPosting', 'designation', 'postings'])
-            ->find($this->actionEmployeeId);
-
-        $this->transferFormEpoch++;
-        // Always seed From from the employee's current posting / org placement.
-        // Do not overwrite From (or To) from a previous transfer — save always creates a new row.
-        $this->transferForm = $employee
-            ? HrmsEmployeeTransferPlacement::formStateFromEmployee($employee)
-            : HrmsEmployeeTransferPlacement::emptyFormState();
-
-        $this->transferForm['orderDate'] = $this->formatPostingDateForForm(
-            $this->transferForm['orderDate'] ?? null
-        ) ?: $this->formatPostingDateForForm(now());
-        $this->transferForm['effectiveDate'] = $this->formatPostingDateForForm(
-            $this->transferForm['effectiveDate'] ?? null
-        );
-
-        $this->activeEmployeeActionModal = 'transfer';
-        $this->dispatch('hrms-flatpickr-refresh');
-    }
-
     protected function initializeDeputationForm(): void
     {
         $employee = HrmsEmployee::query()
@@ -4976,340 +4933,6 @@ trait ManagesHrmsEmployeeActionModals
         $this->setEmployeeActionAlert('success', __('Training removed.'));
     }
 
-    public function saveTransferAction(): void
-    {
-        if ($this->actionEmployeeId === null) {
-            return;
-        }
-
-        $employee = HrmsEmployee::query()->find($this->actionEmployeeId);
-        if (! $employee || ! HrmsEmployeeResource::canEdit($employee)) {
-            $this->setEmployeeActionAlert('error', __('You do not have permission to record transfers.'));
-
-            return;
-        }
-
-        $this->transferForm['orderDate'] = $this->parsePostingDateInput($this->transferForm['orderDate'] ?? null);
-        $this->transferForm['effectiveDate'] = $this->parsePostingDateInput($this->transferForm['effectiveDate'] ?? null);
-
-        $validated = $this->validate([
-            'transferForm.fromOfficeScope' => ['nullable', 'string', 'max:50'],
-            'transferForm.toOfficeScope' => ['nullable', 'string', 'max:50'],
-            'transferForm.fromOrgHeadId' => ['nullable', 'integer'],
-            'transferForm.fromOrgRegionalOfficeId' => ['nullable', 'integer'],
-            'transferForm.fromOrgSubOfficeId' => ['nullable', 'integer'],
-            'transferForm.fromOrgWingId' => ['nullable', 'integer'],
-            'transferForm.fromOrgSectionId' => ['nullable', 'integer'],
-            'transferForm.fromOrgSubSection1Id' => ['nullable', 'integer'],
-            'transferForm.fromOrgSubSection2Id' => ['nullable', 'integer'],
-            'transferForm.toOrgHeadId' => ['nullable', 'integer'],
-            'transferForm.toOrgRegionalOfficeId' => ['nullable', 'integer'],
-            'transferForm.toOrgSubOfficeId' => ['nullable', 'integer'],
-            'transferForm.toOrgWingId' => ['nullable', 'integer'],
-            'transferForm.toOrgSectionId' => ['nullable', 'integer'],
-            'transferForm.toOrgSubSection1Id' => ['nullable', 'integer'],
-            'transferForm.toOrgSubSection2Id' => ['nullable', 'integer'],
-            'transferForm.fromDesignationId' => ['nullable', 'integer'],
-            'transferForm.toDesignationId' => ['nullable', 'integer'],
-            'transferForm.orderNumber' => ['nullable', 'string', 'max:100'],
-            'transferForm.orderDate' => ['nullable', 'date'],
-            'transferForm.effectiveDate' => ['required', 'date'],
-            'transferForm.reason' => ['nullable', 'string'],
-            'transferForm.status' => ['required', 'string', 'max:50'],
-            'transferForm.remarks' => ['nullable', 'string'],
-        ]);
-
-        $form = $validated['transferForm'];
-
-        if (! HrmsEmployeeTransferPlacement::hasDestinationPlacement($form)) {
-            $this->addError('transferForm.toOrgWingId', __('Enter at least one destination placement field.'));
-
-            return;
-        }
-
-        if (HrmsEmployeeTransferPlacement::placementsMatch($form)) {
-            $this->addError('transferForm.toOrgWingId', __('Destination placement must differ from the origin placement.'));
-
-            return;
-        }
-
-        $transfer = HrmsEmployeeTransfer::query()->create(array_merge(
-            ['employeeId' => (int) $employee->getKey()],
-            HrmsEmployeeTransferPlacement::persistedAttributes($form),
-        ));
-
-        $transfer->load(HrmsEmployeeTransfer::relationNames());
-
-        $this->notifyEmployeeAction(
-            $employee,
-            HrmsEmailActivityType::TRANSFER,
-            $this->transferEmailDetailRows($transfer),
-        );
-
-        // Reset form for the next transfer and remount wire:ignore dropdowns (epoch bump).
-        if ($this->employeeModulesInline) {
-            $this->initializeTransferForm();
-        } else {
-            $this->closeEmployeeActionModal();
-        }
-
-        $this->setEmployeeActionAlert('success', __('Transfer action recorded for :name.', ['name' => $employee->full_name]));
-    }
-
-    /**
-     * @return array<int, array{label: string, value: string}>
-     */
-    protected function transferEmailDetailRows(HrmsEmployeeTransfer $transfer): array
-    {
-        $rows = [
-            [
-                'label' => 'From office type',
-                'value' => HrmsOfficeScope::label((string) ($transfer->fromOfficeScope ?? '')),
-            ],
-            ...HrmsEmployeeTransferPlacement::placementEmailRows($transfer, 'from', 'From'),
-            [
-                'label' => 'To office type',
-                'value' => HrmsOfficeScope::label((string) ($transfer->toOfficeScope ?? '')),
-            ],
-            ...HrmsEmployeeTransferPlacement::placementEmailRows($transfer, 'to', 'To'),
-            [
-                'label' => 'Order number',
-                'value' => (string) (($transfer->orderNumber ?? null) ?: '—'),
-            ],
-            [
-                'label' => 'Order date',
-                'value' => $this->formatPostingDateForForm($transfer->orderDate) ?: '—',
-            ],
-            [
-                'label' => 'Effective date',
-                'value' => $this->formatPostingDateForForm($transfer->effectiveDate) ?: '—',
-            ],
-            [
-                'label' => 'Status',
-                'value' => filled($transfer->status) ? ucfirst((string) $transfer->status) : '—',
-            ],
-        ];
-
-        $reason = trim((string) ($transfer->reason ?? ''));
-        if ($reason !== '') {
-            $rows[] = ['label' => 'Reason', 'value' => $reason];
-        }
-
-        $remarks = trim((string) ($transfer->remarks ?? ''));
-        if ($remarks !== '') {
-            $rows[] = ['label' => 'Remarks', 'value' => $remarks];
-        }
-
-        return $rows;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function transferOrgOptions(string $side, string $level): array
-    {
-        return HrmsEmployeeTransferPlacement::orgOptionsForSide($this->transferForm, $side, $level);
-    }
-
-    protected function markTransferCascadeClear(string $field, mixed $newValue): void
-    {
-        $this->transferPendingCascadeClear[$field] =
-            (string) ($this->transferForm[$field] ?? '') !== (string) ($newValue ?? '');
-    }
-
-    protected function shouldRunTransferCascadeClear(string $field): bool
-    {
-        $shouldClear = (bool) ($this->transferPendingCascadeClear[$field] ?? false);
-        unset($this->transferPendingCascadeClear[$field]);
-
-        return $shouldClear;
-    }
-
-    public function updatingTransferFormFromOfficeScope(mixed $value): void
-    {
-        $this->markTransferCascadeClear('fromOfficeScope', $value);
-    }
-
-    public function updatedTransferFormFromOfficeScope(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('fromOfficeScope')) {
-            return;
-        }
-
-        $this->transferForm['fromOrgRegionalOfficeId'] = '';
-        $this->transferForm['fromOrgSubOfficeId'] = '';
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
-    }
-
-    public function updatingTransferFormToOfficeScope(mixed $value): void
-    {
-        $this->markTransferCascadeClear('toOfficeScope', $value);
-    }
-
-    public function updatedTransferFormToOfficeScope(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('toOfficeScope')) {
-            return;
-        }
-
-        $this->transferForm['toOrgRegionalOfficeId'] = '';
-        $this->transferForm['toOrgSubOfficeId'] = '';
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
-    }
-
-    public function updatingTransferFormFromOrgRegionalOfficeId(mixed $value): void
-    {
-        $this->markTransferCascadeClear('fromOrgRegionalOfficeId', $value);
-    }
-
-    public function updatedTransferFormFromOrgRegionalOfficeId(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('fromOrgRegionalOfficeId')) {
-            return;
-        }
-
-        $this->transferForm['fromOrgSubOfficeId'] = '';
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
-    }
-
-    public function updatingTransferFormToOrgRegionalOfficeId(mixed $value): void
-    {
-        $this->markTransferCascadeClear('toOrgRegionalOfficeId', $value);
-    }
-
-    public function updatedTransferFormToOrgRegionalOfficeId(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('toOrgRegionalOfficeId')) {
-            return;
-        }
-
-        $this->transferForm['toOrgSubOfficeId'] = '';
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_REGIONAL_OFFICE);
-    }
-
-    public function updatingTransferFormFromOrgSubOfficeId(mixed $value): void
-    {
-        $this->markTransferCascadeClear('fromOrgSubOfficeId', $value);
-    }
-
-    public function updatedTransferFormFromOrgSubOfficeId(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('fromOrgSubOfficeId')) {
-            return;
-        }
-
-        $subOfficeId = filled($this->transferForm['fromOrgSubOfficeId'] ?? null)
-            ? (int) $this->transferForm['fromOrgSubOfficeId']
-            : null;
-        $this->transferForm['fromOrgRegionalOfficeId'] = $subOfficeId
-            ? (string) (HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId) ?? '')
-            : '';
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SUB_OFFICE);
-    }
-
-    public function updatingTransferFormToOrgSubOfficeId(mixed $value): void
-    {
-        $this->markTransferCascadeClear('toOrgSubOfficeId', $value);
-    }
-
-    public function updatedTransferFormToOrgSubOfficeId(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('toOrgSubOfficeId')) {
-            return;
-        }
-
-        $subOfficeId = filled($this->transferForm['toOrgSubOfficeId'] ?? null)
-            ? (int) $this->transferForm['toOrgSubOfficeId']
-            : null;
-        $this->transferForm['toOrgRegionalOfficeId'] = $subOfficeId
-            ? (string) (HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice($subOfficeId) ?? '')
-            : '';
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SUB_OFFICE);
-    }
-
-    public function updatingTransferFormFromOrgWingId(mixed $value): void
-    {
-        $this->markTransferCascadeClear('fromOrgWingId', $value);
-    }
-
-    public function updatedTransferFormFromOrgWingId(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('fromOrgWingId')) {
-            return;
-        }
-
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_WING);
-    }
-
-    public function updatingTransferFormToOrgWingId(mixed $value): void
-    {
-        $this->markTransferCascadeClear('toOrgWingId', $value);
-    }
-
-    public function updatedTransferFormToOrgWingId(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('toOrgWingId')) {
-            return;
-        }
-
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_WING);
-    }
-
-    public function updatingTransferFormFromOrgSectionId(mixed $value): void
-    {
-        $this->markTransferCascadeClear('fromOrgSectionId', $value);
-    }
-
-    public function updatedTransferFormFromOrgSectionId(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('fromOrgSectionId')) {
-            return;
-        }
-
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SECTION);
-    }
-
-    public function updatingTransferFormToOrgSectionId(mixed $value): void
-    {
-        $this->markTransferCascadeClear('toOrgSectionId', $value);
-    }
-
-    public function updatedTransferFormToOrgSectionId(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('toOrgSectionId')) {
-            return;
-        }
-
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SECTION);
-    }
-
-    public function updatingTransferFormFromOrgSubSection1Id(mixed $value): void
-    {
-        $this->markTransferCascadeClear('fromOrgSubSection1Id', $value);
-    }
-
-    public function updatedTransferFormFromOrgSubSection1Id(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('fromOrgSubSection1Id')) {
-            return;
-        }
-
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'from', HrmsOrganogram::LEVEL_SUB_SECTION_1);
-    }
-
-    public function updatingTransferFormToOrgSubSection1Id(mixed $value): void
-    {
-        $this->markTransferCascadeClear('toOrgSubSection1Id', $value);
-    }
-
-    public function updatedTransferFormToOrgSubSection1Id(): void
-    {
-        if (! $this->shouldRunTransferCascadeClear('toOrgSubSection1Id')) {
-            return;
-        }
-
-        HrmsEmployeeTransferPlacement::clearDescendants($this->transferForm, 'to', HrmsOrganogram::LEVEL_SUB_SECTION_1);
-    }
 
     /**
      * @return array<int, array{id: string, name: string}>

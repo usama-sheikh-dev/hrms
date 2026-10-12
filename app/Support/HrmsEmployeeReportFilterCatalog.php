@@ -1172,23 +1172,23 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Family members', 'family.gender', 'Gender'),
             $g('Family members', 'family.relationship', 'Relationship'),
 
-            // 4. Posting Details (More → Posting)
-            $g('Posting Details', 'posting.designationId', 'Designation in NAVTTC'),
-            $g('Posting Details', 'posting.officeScope', 'Place of Posting'),
-            $g('Posting Details', 'posting.orgRegionalOfficeId', 'Regional Office'),
-            $g('Posting Details', 'posting.orgSubOfficeId', 'Sub Office'),
-            $g('Posting Details', 'posting.orgWingId', 'Wing'),
-            $g('Posting Details', 'posting.directorId', 'Director'),
-            $g('Posting Details', 'posting.deputyDirectorId', 'Deputy Director'),
-            $g('Posting Details', 'posting.assistantDirectorId', 'Assistant Director'),
-            $g('Posting Details', 'posting.reportingSeatId', 'Reporting seat'),
-            $g('Posting Details', 'posting.dateFrom', 'Period From'),
-            $g('Posting Details', 'posting.dateTo', 'Period To'),
-            $g('Posting Details', 'posting.duration', 'Duration'),
-            $g('Posting Details', 'posting.opsEnabled', 'On Pay Scale'),
-            $g('Posting Details', 'posting.opsDesignationId', 'OPS Designation'),
-            $g('Posting Details', 'posting.remarks', 'Description'),
-            $g('Posting Details', 'posting.employeeTypeId', 'Employment type (at posting)'),
+            // 4. Posting/Transfer Details (More → Posting)
+            $g('Posting/Transfer Details', 'posting.designationId', 'Designation in NAVTTC'),
+            $g('Posting/Transfer Details', 'posting.officeScope', 'Place of Posting'),
+            $g('Posting/Transfer Details', 'posting.orgRegionalOfficeId', 'Regional Office'),
+            $g('Posting/Transfer Details', 'posting.orgSubOfficeId', 'Sub Office'),
+            $g('Posting/Transfer Details', 'posting.orgWingId', 'Wing'),
+            $g('Posting/Transfer Details', 'posting.directorId', 'Director'),
+            $g('Posting/Transfer Details', 'posting.deputyDirectorId', 'Deputy Director'),
+            $g('Posting/Transfer Details', 'posting.assistantDirectorId', 'Assistant Director'),
+            $g('Posting/Transfer Details', 'posting.reportingSeatId', 'Reporting seat'),
+            $g('Posting/Transfer Details', 'posting.dateFrom', 'Period From'),
+            $g('Posting/Transfer Details', 'posting.dateTo', 'Period To'),
+            $g('Posting/Transfer Details', 'posting.duration', 'Duration'),
+            $g('Posting/Transfer Details', 'posting.opsEnabled', 'On Pay Scale'),
+            $g('Posting/Transfer Details', 'posting.opsDesignationId', 'OPS Designation'),
+            $g('Posting/Transfer Details', 'posting.remarks', 'Description'),
+            $g('Posting/Transfer Details', 'posting.employeeTypeId', 'Employment type (at posting)'),
 
             // 5. Service Records
             $g('Service Records', 'service.sanctionedDesignation', 'Designation'),
@@ -1205,31 +1205,7 @@ final class HrmsEmployeeReportFilterCatalog
             $g('Extension', 'extension.chargePeriodTo', 'Period To'),
             $g('Extension', 'extension.chargeDuration', 'Duration'),
 
-            // 7. Transfer
-            $g('Transfer', 'transfer.orderNumber', 'Order number'),
-            $g('Transfer', 'transfer.orderDate', 'Order date'),
-            $g('Transfer', 'transfer.effectiveDate', 'Effective date'),
-            $g('Transfer', 'transfer.reason', 'Reason'),
-            $g('Transfer', 'transfer.status', 'Transfer status'),
-            $g('Transfer', 'transfer.remarks', 'Remarks'),
-            $g('Transfer', 'transfer.fromOfficeScope', 'From office type'),
-            $g('Transfer', 'transfer.fromOrgRegionalOfficeId', 'From Regional Office'),
-            $g('Transfer', 'transfer.fromOrgSubOfficeId', 'From Sub Office'),
-            $g('Transfer', 'transfer.fromOrgWingId', 'From Wing / Director General'),
-            $g('Transfer', 'transfer.fromOrgSectionId', 'From Director'),
-            $g('Transfer', 'transfer.fromOrgSubSection1Id', 'From Deputy Director'),
-            $g('Transfer', 'transfer.fromOrgSubSection2Id', 'From Assistant Director'),
-            $g('Transfer', 'transfer.fromDesignationId', 'From Designation'),
-            $g('Transfer', 'transfer.toOfficeScope', 'To office type'),
-            $g('Transfer', 'transfer.toOrgRegionalOfficeId', 'To Regional Office'),
-            $g('Transfer', 'transfer.toOrgSubOfficeId', 'To Sub Office'),
-            $g('Transfer', 'transfer.toOrgWingId', 'To Wing / Director General'),
-            $g('Transfer', 'transfer.toOrgSectionId', 'To Director'),
-            $g('Transfer', 'transfer.toOrgSubSection1Id', 'To Deputy Director'),
-            $g('Transfer', 'transfer.toOrgSubSection2Id', 'To Assistant Director'),
-            $g('Transfer', 'transfer.toDesignationId', 'To Designation'),
-
-            // 8. Death Case
+            // 7. Death Case
             $g('Death Case', 'death.dateOfDeath', 'Date of Death'),
             $g('Death Case', 'death.placeOfDeath', 'Place of Death'),
             $g('Death Case', 'death.causeOfDeath', 'Cause of Death'),
@@ -1516,7 +1492,6 @@ final class HrmsEmployeeReportFilterCatalog
                 ?->sortByDesc('id')
                 ->first()
                 ?? $employee->appointmentPeriods?->sortByDesc('id')->first(),
-            'transfer' => $employee->transfers?->sortByDesc('id')->first(),
             'death' => $employee->deathCases?->sortByDesc('id')->first(),
             'disciplinary' => $employee->disciplinaryActions?->first(),
             'deputation' => $employee->deputations?->sortByDesc('id')->first(),
@@ -1565,7 +1540,7 @@ final class HrmsEmployeeReportFilterCatalog
             return $path !== '' ? basename($path) : '';
         }
 
-        if (in_array($module, ['posting', 'transfer'], true) && str_ends_with($field, 'OfficeScope')) {
+        if ($module === 'posting' && str_ends_with($field, 'OfficeScope')) {
             return HrmsOfficeScope::label($record->{$field} ?? null);
         }
 
@@ -1589,22 +1564,6 @@ final class HrmsEmployeeReportFilterCatalog
                 'directorId' => 'orgSection',
                 'deputyDirectorId' => 'orgSubSection1',
                 'assistantDirectorId' => 'orgSubSection2',
-            ],
-            'transfer' => [
-                'fromOrgRegionalOfficeId' => 'fromOrgRegionalOffice',
-                'fromOrgSubOfficeId' => 'fromOrgSubOffice',
-                'fromOrgWingId' => 'fromOrgWing',
-                'fromOrgSectionId' => 'fromOrgSection',
-                'fromOrgSubSection1Id' => 'fromOrgSubSection1',
-                'fromOrgSubSection2Id' => 'fromOrgSubSection2',
-                'fromDesignationId' => 'fromDesignation',
-                'toOrgRegionalOfficeId' => 'toOrgRegionalOffice',
-                'toOrgSubOfficeId' => 'toOrgSubOffice',
-                'toOrgWingId' => 'toOrgWing',
-                'toOrgSectionId' => 'toOrgSection',
-                'toOrgSubSection1Id' => 'toOrgSubSection1',
-                'toOrgSubSection2Id' => 'toOrgSubSection2',
-                'toDesignationId' => 'toDesignation',
             ],
             'deputation' => [
                 'deputationAgainstDesignationId' => 'deputationAgainstDesignation',

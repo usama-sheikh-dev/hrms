@@ -285,23 +285,6 @@
             }
         }
 
-        if (moduleKey === 'transfer') {
-            const form = (wire && wire.transferForm) || {};
-            const destKeys = [
-                'toOrgHeadId', 'toOrgRegionalOfficeId', 'toOrgSubOfficeId',
-                'toOrgWingId', 'toOrgSectionId', 'toOrgSubSection1Id', 'toOrgSubSection2Id',
-                'toDesignationId',
-            ];
-            const hasDest = destKeys.some((k) => ! empty(form[k]));
-            if (! hasDest) {
-                extras.push({
-                    key: 'transferForm.toOrgWingId',
-                    label: 'Destination placement',
-                    value: '',
-                });
-            }
-        }
-
         if (moduleKey === 'service_records') {
             // Livewire sends PHP associative rows as an object, not a JS array.
             const rowsRaw = (wire && wire.serviceRecordRows) || {};

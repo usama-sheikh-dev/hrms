@@ -391,7 +391,6 @@ class PurgeHrmsDemoDataCommand extends Command
             'hrms_employee_house_requisitions' => 'employeeId',
             'hrms_employee_medical_reimbursements' => 'employeeId',
             'hrms_employee_trainings' => 'employeeId',
-            'hrms_employee_transfers' => 'employeeId',
             'hrms_deputation_periods' => 'employeeId',
             'hrms_deputations' => 'employeeId',
         ];
@@ -472,7 +471,6 @@ class PurgeHrmsDemoDataCommand extends Command
         $fkClears = [
             'hrms_employees' => ['designationId'],
             'hrms_employee_postings' => ['designationId'],
-            'hrms_employee_transfers' => ['fromDesignationId', 'toDesignationId'],
         ];
 
         foreach ($fkClears as $table => $columns) {
@@ -534,19 +532,6 @@ class PurgeHrmsDemoDataCommand extends Command
 
         if (Schema::hasTable('hrms_posts') && Schema::hasColumn('hrms_posts', 'designationId')) {
             DB::table('hrms_posts')->whereIn('designationId', $ids)->delete();
-        }
-
-        foreach ([
-            'hrms_employee_transfers' => ['fromDesignationId', 'toDesignationId'],
-        ] as $table => $columns) {
-            if (! Schema::hasTable($table)) {
-                continue;
-            }
-            foreach ($columns as $column) {
-                if (Schema::hasColumn($table, $column)) {
-                    DB::table($table)->whereIn($column, $ids)->update([$column => null]);
-                }
-            }
         }
 
         DB::table('hrms_designations')->whereIn('id', $ids)->delete();

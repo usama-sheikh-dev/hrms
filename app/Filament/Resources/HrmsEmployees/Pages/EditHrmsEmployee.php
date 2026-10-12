@@ -183,7 +183,6 @@ class EditHrmsEmployee extends EditRecord
             'posting' => $this->initializePostingForm(),
             'service_records' => $this->initializeServiceRecordsForm(),
             'extension' => $this->initializeExtensionForm(),
-            'transfer' => $this->initializeTransferForm(),
             'death_case' => $this->initializeDeathCaseForm(),
             'disciplinary' => $this->initializeDisciplinaryForm(),
             'deputation' => $this->initializeDeputationForm(),
@@ -208,7 +207,7 @@ class EditHrmsEmployee extends EditRecord
 
     /**
      * Empty inactive module form public props so Livewire does not re-encode them on every click.
-     * Keeps click → network fast after several accordion opens (Posting, Transfer, …).
+     * Keeps click → network fast after several accordion opens (Posting, …).
      *
      * @param  string|null  $keepModuleKey  Module to retain; null clears all action-module forms.
      */
@@ -218,7 +217,6 @@ class EditHrmsEmployee extends EditRecord
             'posting' => ['postingForm'],
             'service_records' => ['serviceRecordRows'],
             'extension' => ['extensionForm'],
-            'transfer' => ['transferForm'],
             'death_case' => ['deathCaseForm', 'existingDeathCases'],
             'disciplinary' => ['disciplinaryForm', 'disciplinaryRows'],
             'deputation' => ['deputationForm'],
@@ -1516,7 +1514,6 @@ class EditHrmsEmployee extends EditRecord
                 str_starts_with($field, 'extensionForm.') => 'extension',
                 str_starts_with($field, 'postingForm.') => 'posting',
                 str_starts_with($field, 'serviceRecordRows.') => 'service_records',
-                str_starts_with($field, 'transferForm.') => 'transfer',
                 str_starts_with($field, 'deathCaseForm.') => 'death_case',
                 str_starts_with($field, 'disciplinaryForm.'),
                 str_starts_with($field, 'disciplinaryRows.') => 'disciplinary',

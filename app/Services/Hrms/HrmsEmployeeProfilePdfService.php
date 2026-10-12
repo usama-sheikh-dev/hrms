@@ -16,7 +16,6 @@ use App\Models\HrmsEmployeeMedicalReimbursement;
 use App\Models\HrmsEmployeePosting;
 use App\Models\HrmsEmployeeServiceRecord;
 use App\Models\HrmsEmployeeTraining;
-use App\Models\HrmsEmployeeTransfer;
 use App\Support\HrmsDeathCaseOptions;
 use App\Support\HrmsDisciplinaryPenalties;
 use App\Support\HrmsEmployeeEmploymentEnd;
@@ -161,10 +160,6 @@ final class HrmsEmployeeProfilePdfService
 
         if (in_array(HrmsEmployeeProfilePdfSections::TRAINING, $sections, true)) {
             $payload['trainingRows'] = $this->trainingRows($employee);
-        }
-
-        if (in_array(HrmsEmployeeProfilePdfSections::TRANSFER, $sections, true)) {
-            $payload['transferRows'] = $this->transferRows($employee);
         }
 
         if (in_array(HrmsEmployeeProfilePdfSections::DEPUTATION, $sections, true)) {
@@ -662,23 +657,6 @@ final class HrmsEmployeeProfilePdfService
                     'type' => $this->display($row->locationTypeLabel()),
                 ];
             })
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return list<array{effectiveDate: string, from: string, to: string, orderNumber: string, status: string}>
-     */
-    private function transferRows(HrmsEmployee $employee): array
-    {
-        return $employee->transfers
-            ->map(fn (HrmsEmployeeTransfer $row): array => [
-                'effectiveDate' => $this->formatDate($row->effectiveDate),
-                'from' => $this->display($row->fromPlacementSummary() ?: $row->fromDesignation?->name),
-                'to' => $this->display($row->toPlacementSummary() ?: $row->toDesignation?->name),
-                'orderNumber' => $this->display($row->orderNumber),
-                'status' => $this->display(filled($row->status) ? ucfirst((string) $row->status) : null),
-            ])
             ->values()
             ->all();
     }

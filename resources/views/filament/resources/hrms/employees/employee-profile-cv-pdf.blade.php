@@ -158,7 +158,6 @@
         \App\Support\HrmsEmployeeProfilePdfSections::SERVICE_RECORDS,
         \App\Support\HrmsEmployeeProfilePdfSections::EDUCATION,
         \App\Support\HrmsEmployeeProfilePdfSections::TRAINING,
-        \App\Support\HrmsEmployeeProfilePdfSections::TRANSFER,
         \App\Support\HrmsEmployeeProfilePdfSections::DEPUTATION,
         \App\Support\HrmsEmployeeProfilePdfSections::DISCIPLINARY,
         \App\Support\HrmsEmployeeProfilePdfSections::EXTENSION,
@@ -271,7 +270,7 @@
 
 @if($hasSection(\App\Support\HrmsEmployeeProfilePdfSections::POSTING))
     <div class="section">
-        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::POSTING] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::POSTING, __('Posting Details')) }}</div>
+        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::POSTING] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::POSTING, __('Posting/Transfer Details')) }}</div>
         @if(! empty($postingRows))
             <table class="compare">
                 <thead>
@@ -385,38 +384,6 @@
             </table>
         @else
             <p class="empty-msg">{{ __('No trainings recorded yet.') }}</p>
-        @endif
-    </div>
-@endif
-
-@if($hasSection(\App\Support\HrmsEmployeeProfilePdfSections::TRANSFER))
-    <div class="section">
-        <div class="section-title">{{ $numberFor[\App\Support\HrmsEmployeeProfilePdfSections::TRANSFER] }}. {{ $titleFor(\App\Support\HrmsEmployeeProfilePdfSections::TRANSFER, __('Transfer')) }}</div>
-        @if(! empty($transferRows))
-            <table class="compare">
-                <thead>
-                    <tr>
-                        <th style="width:14%">{{ __('Effective') }}</th>
-                        <th>{{ __('From') }}</th>
-                        <th>{{ __('To') }}</th>
-                        <th style="width:14%">{{ __('Order No.') }}</th>
-                        <th style="width:12%">{{ __('Status') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($transferRows as $row)
-                        <tr>
-                            <td>{{ $row['effectiveDate'] }}</td>
-                            <td>{{ $row['from'] }}</td>
-                            <td>{{ $row['to'] }}</td>
-                            <td>{{ $row['orderNumber'] }}</td>
-                            <td>{{ $row['status'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @else
-            <p class="empty-msg">{{ __('No transfers recorded yet.') }}</p>
         @endif
     </div>
 @endif

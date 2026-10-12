@@ -37,7 +37,7 @@
     $moreActions = [
         [
             'key' => 'posting',
-            'title' => __('Posting Details'),
+            'title' => __('Posting/Transfer Details'),
             'description' => __('Assign place of posting, designation, section, and charge details.'),
             'icon' => 'ri-building-line',
             'iconClass' => 'text-emerald-600 bg-emerald-50',
@@ -57,14 +57,6 @@
             'description' => __('Extend contract, deputation, or fixed-term appointment.'),
             'icon' => 'ri-calendar-schedule-line',
             'iconClass' => 'text-cyan-600 bg-cyan-50',
-            'available' => true,
-        ],
-        [
-            'key' => 'transfer',
-            'title' => __('Transfer'),
-            'description' => __('Record movement between organogram placements or designations.'),
-            'icon' => 'ri-arrow-left-right-line',
-            'iconClass' => 'text-blue-600 bg-blue-50',
             'available' => true,
         ],
         [
@@ -149,8 +141,8 @@
     <div class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" data-employee-action-modal wire:keydown.escape.window="$wire.closeEmployeeActionModal()">
         <div @class([
             'hrms-employee-action-modal hrms-ref-form-user-mgmt-layout w-full max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl',
-            'max-w-5xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'transfer', 'hospital_registration'], true),
-            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'transfer', 'hospital_registration'], true),
+            'max-w-5xl' => in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'hospital_registration'], true),
+            'max-w-2xl' => ! in_array($modal, ['posting', 'picker', 'house_requisition', 'documents', 'education', 'service_records', 'death_case', 'hospital_registration'], true),
         ]) @click.stop>
             @if($modal === 'picker')
                 <div class="flex items-start justify-between gap-3 mb-1">
@@ -204,7 +196,7 @@
             @elseif($modal === 'posting')
                 <div class="flex items-start justify-between gap-3 mb-4">
                     <div class="min-w-0">
-                        <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Posting Details') }}</h3>
+                        <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Posting/Transfer Details') }}</h3>
                         <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
                     </div>
                     <button
@@ -421,35 +413,6 @@
                 @include('filament.resources.hrms.employees.partials.death-case-action-modal', ['twoCol' => $twoCol])
             @elseif($modal === 'hospital_registration')
                 @include('filament.resources.hrms.employees.partials.hospital-registration-action-modal')
-            @elseif($modal === 'transfer')
-                <div class="flex items-start justify-between gap-3 mb-4">
-                    <div class="min-w-0">
-                        <h3 class="text-lg font-semibold text-slate-900 mb-0">{{ __('Transfer action') }}</h3>
-                        <p class="text-sm text-slate-600 mb-0 truncate">{{ $this->actionEmployeeLabel }}</p>
-                    </div>
-                    <button
-                        type="button"
-                        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
-                        wire:click="closeEmployeeActionModal"
-                        title="{{ __('Close') }}"
-                        aria-label="{{ __('Close') }}"
-                    >
-                        <i class="ri-close-line text-xl"></i>
-                    </button>
-                </div>
-                @include('filament.resources.hrms.employees.partials.forms.transfer-action-form', [
-                    'officeScopeOptions' => $officeScopeOptions,
-                    'designations' => $designations,
-                ])
-                <div class="flex justify-end gap-2 mt-4">
-                    <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-                    <x-reusable-livewire-save-button
-                        wireTarget="saveTransferAction"
-                        :text="__('Save record')"
-                        :loadingText="__('Saving...')"
-                        icon="ri-save-line"
-                    />
-                </div>
             @elseif($modal === 'deputation')
                 <div class="flex items-start justify-between gap-3 mb-4">
                     <div class="min-w-0">

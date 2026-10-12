@@ -20,8 +20,6 @@ final class HrmsEmployeeProfilePdfSections
 
     public const TRAINING = 'education_training';
 
-    public const TRANSFER = 'transfer';
-
     public const DEPUTATION = 'deputation';
 
     public const DISCIPLINARY = 'disciplinary';
@@ -44,11 +42,10 @@ final class HrmsEmployeeProfilePdfSections
         $sections = [
             ['key' => self::PERSONAL, 'label' => __('Personal Information'), 'default' => true, 'locked' => true],
             ['key' => self::EMPLOYMENT, 'label' => __('Employment Details'), 'default' => true, 'locked' => true],
-            ['key' => self::POSTING, 'label' => __('Posting Details'), 'default' => false, 'locked' => false],
+            ['key' => self::POSTING, 'label' => __('Posting/Transfer Details'), 'default' => false, 'locked' => false],
             ['key' => self::SERVICE_RECORDS, 'label' => __('Service Records'), 'default' => false, 'locked' => false],
             ['key' => self::EDUCATION, 'label' => __('Education'), 'default' => false, 'locked' => false],
             ['key' => self::TRAINING, 'label' => __('Training'), 'default' => false, 'locked' => false],
-            ['key' => self::TRANSFER, 'label' => __('Transfer'), 'default' => false, 'locked' => false],
             ['key' => self::DEPUTATION, 'label' => __('Deputation'), 'default' => false, 'locked' => false],
             ['key' => self::DISCIPLINARY, 'label' => __('Disciplinary Proceedings'), 'default' => false, 'locked' => false],
             ['key' => self::EXTENSION, 'label' => __('Extension'), 'default' => false, 'locked' => false],

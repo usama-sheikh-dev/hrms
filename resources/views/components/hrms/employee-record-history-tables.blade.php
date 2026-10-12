@@ -2,19 +2,17 @@
     'employee',
     'showServiceRecords' => true,
     'showHrActions' => true,
-    /** When set, only render that module: posting|service_records|family_tree|extension|transfer|death_case|disciplinary|deputation|house_requisition|medical_reimbursement */
+    /** When set, only render that module: posting|service_records|family_tree|extension|death_case|disciplinary|deputation|house_requisition|medical_reimbursement */
     'section' => null,
     'alwaysShow' => false,
     /** Module keys to skip when rendering the full (section=null) history block */
     'omitSections' => [],
     'roleLabel' => null,
     'postedFrom' => null,
-    'postedFromTransferDate' => null,
 ])
 
 @php
     /** @var \App\Models\HrmsEmployee $employee */
-    use App\Models\HrmsEmployeeTransfer;
     use App\Support\HrmsDeathCaseOptions;
     use App\Support\HrmsDisciplinaryPenalties;
     use App\Support\HrmsEmployeeViewData;
@@ -36,10 +34,6 @@
     $medicalReimbursements = $employee->relationLoaded('medicalReimbursements')
         ? $employee->medicalReimbursements
         : $employee->medicalReimbursements()->get();
-    $transfers = $employee->relationLoaded('transfers')
-        ? $employee->transfers
-        : $employee->transfers()->with(HrmsEmployeeTransfer::relationNames())->get();
-    $transfers->loadMissing(HrmsEmployeeTransfer::relationNames());
     $appointmentPeriods = ($employee->relationLoaded('appointmentPeriods')
         ? $employee->appointmentPeriods
         : $employee->appointmentPeriods()->with('employeeType')->get()
@@ -229,13 +223,6 @@
                                     colSpan="full"
                                     :empty="$emptyValue"
                                 />
-                                @if(filled($postedFromTransferDate))
-                                    <x-hrms.detail-field
-                                        :label="__('Transfer effective date')"
-                                        :value="$postedFromTransferDate"
-                                        :empty="$emptyValue"
-                                    />
-                                @endif
                             @endif
                             <x-hrms.detail-field :label="__('Period From')" :value="$formatDate($row->dateFrom)" />
                             <x-hrms.detail-field :label="__('Period To')" :value="$row->dateTo ? $formatDate($row->dateTo) : ($row->isCurrent ? __('Present') : $emptyValue)" />
@@ -267,7 +254,7 @@
     </div>
 @endif
 
-@if($showHrActions && ! $isSectionMode && ($disciplinary->isNotEmpty() || $houseRequisitions->isNotEmpty() || $medicalReimbursements->isNotEmpty() || $transfers->isNotEmpty() || $appointmentPeriods->isNotEmpty() || $deputations->isNotEmpty() || $deathCases->isNotEmpty()))
+@if($showHrActions && ! $isSectionMode && ($disciplinary->isNotEmpty() || $houseRequisitions->isNotEmpty() || $medicalReimbursements->isNotEmpty() || $appointmentPeriods->isNotEmpty() || $deputations->isNotEmpty() || $deathCases->isNotEmpty()))
     <div class="mb-2">
         <h4 class="text-sm font-semibold text-slate-800 mb-3">{{ __('HR actions history') }}</h4>
     </div>
@@ -378,56 +365,6 @@
             </div>
         @elseif($alwaysShow)
             {!! $empty(__('No medical reimbursements recorded yet.')) !!}
-        @endif
-    </div>
-@endif
-
-@if($show('transfer') && $showHrActions && ($transfers->isNotEmpty() || ($alwaysShow && ($section === 'transfer' || $section === null))))
-    <div @class(['mb-5' => ! $isSectionMode])>
-        @unless($isSectionMode)
-            <h5 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('Transfers') }}</h5>
-        @endunless
-        @if($transfers->isNotEmpty())
-            <div class="space-y-3">
-                @foreach($transfers as $row)
-                    @php
-                        $fromPlacement = $organogramViewFields($row, 'from');
-                        $toPlacement = $organogramViewFields($row, 'to');
-                    @endphp
-                    <div class="{{ $cardClass }}" wire:key="view-transfer-{{ $row->getKey() }}">
-                        <p class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('From placement') }}</p>
-                        <dl class="{{ $gridClass }} mb-4">
-                            <x-hrms.detail-field :label="__('Office type')" :value="HrmsOfficeScope::label($row->fromOfficeScope)" />
-                            @foreach($fromPlacement as $placementField)
-                                @if(filled($placementField['value']))
-                                    <x-hrms.detail-field :label="$placementField['label']" :value="$placementField['value']" />
-                                @endif
-                            @endforeach
-                            <x-hrms.detail-field :label="__('Designation')" :value="$row->fromDesignation?->name" />
-                        </dl>
-                        <p class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">{{ __('To placement') }}</p>
-                        <dl class="{{ $gridClass }} mb-4">
-                            <x-hrms.detail-field :label="__('Office type')" :value="HrmsOfficeScope::label($row->toOfficeScope)" />
-                            @foreach($toPlacement as $placementField)
-                                @if(filled($placementField['value']))
-                                    <x-hrms.detail-field :label="$placementField['label']" :value="$placementField['value']" />
-                                @endif
-                            @endforeach
-                            <x-hrms.detail-field :label="__('Designation')" :value="$row->toDesignation?->name" />
-                        </dl>
-                        <dl class="{{ $gridClass }}">
-                            <x-hrms.detail-field :label="__('Effective date')" :value="$formatDate($row->effectiveDate)" />
-                            <x-hrms.detail-field :label="__('Order number')" :value="$row->orderNumber" />
-                            <x-hrms.detail-field :label="__('Order date')" :value="$formatDate($row->orderDate)" />
-                            <x-hrms.detail-field :label="__('Status')" :value="ucfirst((string) $row->status)" />
-                            <x-hrms.detail-field :label="__('Reason')" :value="$row->reason" colSpan="full" />
-                            <x-hrms.detail-field :label="__('Remarks')" :value="$row->remarks" colSpan="full" />
-                        </dl>
-                    </div>
-                @endforeach
-            </div>
-        @elseif($alwaysShow)
-            {!! $empty(__('No transfers recorded yet.')) !!}
         @endif
     </div>
 @endif

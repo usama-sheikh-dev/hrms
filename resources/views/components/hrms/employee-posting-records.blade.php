@@ -10,8 +10,6 @@
 ])
 
 @php
-    use App\Models\HrmsEmployeeTransfer;
-    use App\Support\HrmsEmployeeTransferPlacement;
     use App\Support\HrmsEmployeeViewData;
     use App\Support\HrmsOfficeScope;
     use App\Support\HrmsOrganogram;
@@ -73,80 +71,58 @@
         ? HrmsOfficeScope::label($currentPosting->officeScope)
         : null;
 
-    $latestTransfer = $employee->relationLoaded('transfers')
-        ? $employee->transfers->sortByDesc(fn ($row) => [
-            $row->effectiveDate?->timestamp ?? 0,
-            (int) $row->getKey(),
-        ])->first()
-        : $employee->transfers()->with(HrmsEmployeeTransfer::relationNames())->reorder()->orderByDesc('effectiveDate')->orderByDesc('id')->first();
-
-    if ($latestTransfer instanceof HrmsEmployeeTransfer) {
-        $latestTransfer->loadMissing(HrmsEmployeeTransfer::relationNames());
-    }
-
     $postedFromSummary = null;
-    $postedFromTransferDate = null;
 
-    if ($latestTransfer instanceof HrmsEmployeeTransfer) {
-        $fromTransfer = HrmsEmployeeTransferPlacement::placementSummary($latestTransfer, 'from');
-        if ($fromTransfer !== '—' && filled($fromTransfer)) {
-            $postedFromSummary = $fromTransfer;
-            $postedFromTransferDate = $latestTransfer->effectiveDate?->format('d-m-Y');
-        }
-    }
+    $postingsCollection = $employee->relationLoaded('postings')
+        ? $employee->postings
+        : $employee->postings()->with([
+            'orgHead',
+            'orgRegionalOffice',
+            'orgSubOffice',
+            'orgWing',
+            'orgSection',
+            'orgSubSection1',
+            'orgSubSection2',
+            'designation',
+        ])->get();
 
-    if (! filled($postedFromSummary)) {
-        $postingsCollection = $employee->relationLoaded('postings')
-            ? $employee->postings
-            : $employee->postings()->with([
-                'orgHead',
-                'orgRegionalOffice',
-                'orgSubOffice',
-                'orgWing',
-                'orgSection',
-                'orgSubSection1',
-                'orgSubSection2',
-                'designation',
-            ])->get();
+    $priorPosting = $postingsCollection
+        ->filter(fn ($row) => ! $row->isCurrent)
+        ->sortByDesc(fn ($row) => [
+            $row->dateTo?->timestamp ?? $row->dateFrom?->timestamp ?? 0,
+            (int) $row->getKey(),
+        ])
+        ->first();
 
-        $priorPosting = $postingsCollection
-            ->filter(fn ($row) => ! $row->isCurrent)
-            ->sortByDesc(fn ($row) => [
-                $row->dateTo?->timestamp ?? $row->dateFrom?->timestamp ?? 0,
-                (int) $row->getKey(),
-            ])
-            ->first();
+    if ($priorPosting) {
+        $priorPosting->loadMissing([
+            'orgHead',
+            'orgRegionalOffice',
+            'orgSubOffice',
+            'orgWing',
+            'orgSection',
+            'orgSubSection1',
+            'orgSubSection2',
+            'designation',
+        ]);
 
-        if ($priorPosting) {
-            $priorPosting->loadMissing([
-                'orgHead',
-                'orgRegionalOffice',
-                'orgSubOffice',
-                'orgWing',
-                'orgSection',
-                'orgSubSection1',
-                'orgSubSection2',
-                'designation',
-            ]);
+        $priorParts = array_values(array_filter([
+            $priorPosting->orgHead?->name,
+            filled($priorPosting->orgRegionalOffice?->name)
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $priorPosting->orgRegionalOffice->name, 'RO')
+                : null,
+            filled($priorPosting->orgSubOffice?->name)
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $priorPosting->orgSubOffice->name, 'SO')
+                : null,
+            $priorPosting->orgWing?->name,
+            $priorPosting->orgSection?->name,
+            $priorPosting->orgSubSection1?->name,
+            $priorPosting->orgSubSection2?->name,
+            $priorPosting->designation?->name,
+        ], static fn ($part) => filled($part)));
 
-            $priorParts = array_values(array_filter([
-                $priorPosting->orgHead?->name,
-                filled($priorPosting->orgRegionalOffice?->name)
-                    ? HrmsOfficeScope::formatOfficeBranchLabel((string) $priorPosting->orgRegionalOffice->name, 'RO')
-                    : null,
-                filled($priorPosting->orgSubOffice?->name)
-                    ? HrmsOfficeScope::formatOfficeBranchLabel((string) $priorPosting->orgSubOffice->name, 'SO')
-                    : null,
-                $priorPosting->orgWing?->name,
-                $priorPosting->orgSection?->name,
-                $priorPosting->orgSubSection1?->name,
-                $priorPosting->orgSubSection2?->name,
-                $priorPosting->designation?->name,
-            ], static fn ($part) => filled($part)));
-
-            if ($priorParts !== []) {
-                $postedFromSummary = implode(' › ', $priorParts);
-            }
+        if ($priorParts !== []) {
+            $postedFromSummary = implode(' › ', $priorParts);
         }
     }
 
@@ -220,13 +196,6 @@
                 colSpan="full"
                 :empty="$emptyValue"
             />
-            @if(filled($postedFromTransferDate))
-                <x-hrms.detail-field
-                    :label="__('Transfer effective date')"
-                    :value="$postedFromTransferDate"
-                    :empty="$emptyValue"
-                />
-            @endif
         </dl>
     </div>
 @endif
@@ -240,5 +209,4 @@
     :show-service-records="false"
     :role-label="$roleLabel"
     :posted-from="$postedFromSummary"
-    :posted-from-transfer-date="$postedFromTransferDate"
 />
