@@ -60,6 +60,7 @@
         'orgSubSection1',
         'orgSubSection2',
         'designation',
+        'opsDesignation.payScale',
     ]);
     $deathCases = $employee->relationLoaded('deathCases')
         ? $employee->deathCases
@@ -98,8 +99,18 @@
 
         return [
             ['label' => $placementLabels[HrmsOrganogram::LEVEL_HEAD] ?? __('Head'), 'value' => $record->{$relation('orgHead')}?->name],
-            ['label' => $placementLabels[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? __('Regional Office'), 'value' => $record->{$relation('orgRegionalOffice')}?->name],
-            ['label' => $placementLabels[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? __('Sub Office'), 'value' => $record->{$relation('orgSubOffice')}?->name],
+            [
+                'label' => $placementLabels[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? __('Regional Office'),
+                'value' => filled($record->{$relation('orgRegionalOffice')}?->name ?? null)
+                    ? \App\Support\HrmsOfficeScope::formatOfficeBranchLabel((string) $record->{$relation('orgRegionalOffice')}->name, 'RO')
+                    : null,
+            ],
+            [
+                'label' => $placementLabels[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? __('Sub Office'),
+                'value' => filled($record->{$relation('orgSubOffice')}?->name ?? null)
+                    ? \App\Support\HrmsOfficeScope::formatOfficeBranchLabel((string) $record->{$relation('orgSubOffice')}->name, 'SO')
+                    : null,
+            ],
             ['label' => $placementLabels[HrmsOrganogram::LEVEL_WING] ?? __('Wing'), 'value' => $record->{$relation('orgWing')}?->name],
             ['label' => $placementLabels[HrmsOrganogram::LEVEL_SECTION] ?? __('Director'), 'value' => $record->{$relation('orgSection')}?->name],
             ['label' => $placementLabels[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? __('Deputy Director'), 'value' => $record->{$relation('orgSubSection1')}?->name],
@@ -195,16 +206,13 @@
                         </div>
                         <dl class="{{ $gridClass }}">
                             @if(filled($roleLabel) && $row->isCurrent)
-                                <x-hrms.detail-field :label="__('NAVTTC Role / Designation in NAVTTC')" :value="$roleLabel" />
+                                <x-hrms.detail-field :label="__('Designation in NAVTTC')" :value="$roleLabel" />
                             @endif
                             @if($row->isCurrent && filled($employee->project?->name))
                                 <x-hrms.detail-field :label="__('Project Name')" :value="$employee->project?->name" />
                             @endif
-                            <x-hrms.detail-field :label="__('Designation / post')" :value="$row->sanctionedDesignation ?: $row->workingAsDesignation ?: $row->designation?->name" />
-                            <x-hrms.detail-field :label="__('Office Type / Place of Posting')" :value="HrmsOfficeScope::label($row->officeScope)" />
-                            @if(filled($row->placeOfPosting))
-                                <x-hrms.detail-field :label="__('Posting location')" :value="$row->placeOfPosting" />
-                            @endif
+                            <x-hrms.detail-field :label="__('Designation / post')" :value="$row->designation?->name" />
+                            <x-hrms.detail-field :label="__('Place of Posting')" :value="HrmsOfficeScope::label($row->officeScope)" />
                             @foreach($postingPlacement as $placementField)
                                 @if(filled($placementField['value'] ?? null))
                                     <x-hrms.detail-field
@@ -229,17 +237,21 @@
                                     />
                                 @endif
                             @endif
-                            <x-hrms.detail-field :label="__('Joining Date / Period From')" :value="$formatDate($row->dateFrom)" />
+                            <x-hrms.detail-field :label="__('Period From')" :value="$formatDate($row->dateFrom)" />
                             <x-hrms.detail-field :label="__('Period To')" :value="$row->dateTo ? $formatDate($row->dateTo) : ($row->isCurrent ? __('Present') : $emptyValue)" />
                             <x-hrms.detail-field :label="__('Duration')" :value="$row->duration" />
-                            @if($row->timeScaleEnabled)
+                            @if($row->opsEnabled)
                                 <x-hrms.detail-field
-                                    :label="__('Time Scale BPS')"
-                                    :value="filled($row->timeScaleBps) ? (string) $row->timeScaleBps : null"
+                                    :label="__('On Pay Scale')"
+                                    :value="__('Yes')"
                                 />
                                 <x-hrms.detail-field
-                                    :label="__('Date of Time Scale')"
-                                    :value="$row->timeScaleDate ? $formatDate($row->timeScaleDate) : null"
+                                    :label="__('OPS Pay Scale')"
+                                    :value="$row->opsDesignation?->payScaleLabel()"
+                                />
+                                <x-hrms.detail-field
+                                    :label="__('OPS Designation')"
+                                    :value="$row->opsDesignation?->name"
                                 />
                             @endif
                             @if(filled($row->remarks))

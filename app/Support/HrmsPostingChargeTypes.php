@@ -206,7 +206,7 @@ final class HrmsPostingChargeTypes
         $designationName = trim((string) ($employee->designation?->name ?? ''));
 
         if ($employee->designation && $roleTitle !== '') {
-            $inferred = HrmsDesignationPlacement::inferRoleCodeFromName($designationName);
+            $inferred = HrmsDesignationPlacement::roleLevelCodeForDesignation($employee->designation);
             $designationLower = mb_strtolower($designationName);
             $roleLower = mb_strtolower($roleTitle);
 
@@ -226,11 +226,8 @@ final class HrmsPostingChargeTypes
         if ($roleTitle !== '') {
             $match = HrmsDesignation::query()
                 ->active()
-                ->where(function ($q) use ($roleCode, $roleTitle): void {
-                    if (filled($roleCode)) {
-                        $q->where('roleLevelCode', $roleCode);
-                    }
-                    $q->orWhereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($roleTitle)])
+                ->where(function ($q) use ($roleTitle): void {
+                    $q->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($roleTitle)])
                         ->orWhereRaw('LOWER(name) LIKE ?', [mb_strtolower($roleTitle).'%']);
                 })
                 ->orderBy('id')
@@ -271,21 +268,23 @@ final class HrmsPostingChargeTypes
     private static function roleCodesToTryForOneUp(HrmsEmployee $employee): array
     {
         $current = self::resolveCurrentDesignation($employee);
-        $fromCurrent = filled($current?->roleLevelCode)
-            ? (string) $current->roleLevelCode
-            : HrmsDesignationPlacement::inferRoleCodeFromName((string) ($current?->name ?? ''));
+        $fromCurrent = HrmsDesignationPlacement::roleLevelCodeForDesignation($current);
 
-        $fromLinkedDesignation = filled($employee->designation?->roleLevelCode)
-            ? (string) $employee->designation->roleLevelCode
-            : HrmsDesignationPlacement::inferRoleCodeFromName((string) ($employee->designation?->name ?? ''));
+        $linked = $employee->relationLoaded('designation')
+            ? $employee->designation
+            : $employee->designation()->with('orgType')->first();
+        $fromLinkedDesignation = HrmsDesignationPlacement::roleLevelCodeForDesignation($linked);
 
-        $fromEmployee = filled($employee->roleLevelCode)
-            ? (string) $employee->roleLevelCode
-            : null;
+        $fromEmployee = HrmsDesignationPlacement::roleLevelCodeForDesignation(
+            $linked ?? $employee->designation
+        );
 
         $codes = [];
         foreach ([$fromCurrent, $fromLinkedDesignation, $fromEmployee] as $code) {
-            if (filled($code) && ! in_array($code, $codes, true)) {
+            if (filled($code)
+                && $code !== HrmsNavttcRoleLevels::ROLE_EMPLOYEE
+                && ! in_array($code, $codes, true)
+            ) {
                 $codes[] = (string) $code;
             }
         }
@@ -304,25 +303,15 @@ final class HrmsPostingChargeTypes
         }
 
         $parentTitle = (string) (HrmsNavttcRoleLevels::get($parentCode)['title'] ?? '');
-        $query = HrmsDesignation::query()->active();
-        $query->where(function ($q) use ($parentCode, $parentTitle): void {
-            $q->where('roleLevelCode', $parentCode);
-            if ($parentTitle !== '') {
-                $q->orWhereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($parentTitle)])
-                    ->orWhereRaw('LOWER(name) LIKE ?', [mb_strtolower($parentTitle).'%']);
-            }
-        });
-
-        if (filled($orgWingId)) {
-            $wingMatches = (clone $query)
-                ->where('orgWingId', (int) $orgWingId)
-                ->orderBy('name')
-                ->orderBy('id')
-                ->get();
-            if ($wingMatches->isNotEmpty()) {
-                return self::uniqueDesignationsByName($wingMatches->all());
-            }
+        if ($parentTitle === '') {
+            return [];
         }
+
+        $query = HrmsDesignation::query()->active();
+        $query->where(function ($q) use ($parentTitle): void {
+            $q->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($parentTitle)])
+                ->orWhereRaw('LOWER(name) LIKE ?', [mb_strtolower($parentTitle).'%']);
+        });
 
         return self::uniqueDesignationsByName(
             $query->orderBy('name')->orderBy('id')->get()->all()
@@ -338,7 +327,7 @@ final class HrmsPostingChargeTypes
     {
         $currentGrade = filled($employee->payScaleGrade)
             ? HrmsPayScaleGrades::normalize((string) $employee->payScaleGrade)
-            : HrmsPayScaleGrades::normalize((string) ($employee->designation?->payScaleGrade ?? ''));
+            : HrmsPayScaleGrades::normalize((string) ($employee->designation?->payScaleLabel() ?? ''));
 
         $currentBps = self::bpsNumber($currentGrade);
         if ($currentBps === null) {
@@ -348,18 +337,19 @@ final class HrmsPostingChargeTypes
         $candidates = HrmsDesignation::query()
             ->active()
             ->whereNull('projectId')
-            ->whereNotNull('payScaleGrade')
+            ->whereNotNull('payScaleId')
+            ->with(['payScale:id,name'])
             ->when(
                 filled($employee->designationId),
                 fn ($q) => $q->where('id', '!=', (int) $employee->designationId),
             )
             ->orderBy('name')
             ->orderBy('id')
-            ->get(['id', 'name', 'payScaleGrade', 'roleLevelCode']);
+            ->get(['id', 'name', 'payScaleId']);
 
         $nextBps = null;
         foreach ($candidates as $designation) {
-            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) $designation->payScaleGrade));
+            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) ($designation->payScaleLabel() ?? '')));
             if ($bps === null || $bps <= $currentBps) {
                 continue;
             }
@@ -374,7 +364,7 @@ final class HrmsPostingChargeTypes
 
         $matches = [];
         foreach ($candidates as $designation) {
-            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) $designation->payScaleGrade));
+            $bps = self::bpsNumber(HrmsPayScaleGrades::normalize((string) ($designation->payScaleLabel() ?? '')));
             if ($bps === $nextBps) {
                 $matches[] = $designation;
             }

@@ -100,17 +100,17 @@ class HrmsEmployeeTransfer extends Model
 
     public function fromOrgSection(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection::class, 'fromOrgSectionId');
+        return $this->belongsTo(HrmsOrgDirector::class, 'fromOrgSectionId');
     }
 
     public function fromOrgSubSection1(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection1::class, 'fromOrgSubSection1Id');
+        return $this->belongsTo(HrmsOrgDeputyDirector::class, 'fromOrgSubSection1Id');
     }
 
     public function fromOrgSubSection2(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection2::class, 'fromOrgSubSection2Id');
+        return $this->belongsTo(HrmsOrgAssistantDirector::class, 'fromOrgSubSection2Id');
     }
 
     public function toOrgHead(): BelongsTo
@@ -135,17 +135,17 @@ class HrmsEmployeeTransfer extends Model
 
     public function toOrgSection(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection::class, 'toOrgSectionId');
+        return $this->belongsTo(HrmsOrgDirector::class, 'toOrgSectionId');
     }
 
     public function toOrgSubSection1(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection1::class, 'toOrgSubSection1Id');
+        return $this->belongsTo(HrmsOrgDeputyDirector::class, 'toOrgSubSection1Id');
     }
 
     public function toOrgSubSection2(): BelongsTo
     {
-        return $this->belongsTo(HrmsOrgSection2::class, 'toOrgSubSection2Id');
+        return $this->belongsTo(HrmsOrgAssistantDirector::class, 'toOrgSubSection2Id');
     }
 
     public function fromDesignation(): BelongsTo

@@ -133,18 +133,4 @@ final class HrmsCodeGenerator
             return $rows->count();
         });
     }
-
-    public static function prefixForOrgLevel(string $level): string
-    {
-        return match ($level) {
-            'head' => 'HEAD',
-            'regional_office' => 'RO',
-            'sub_office' => 'SO',
-            'wing' => 'WING',
-            'section' => 'DIR',
-            'sub_section_1' => 'DD',
-            'sub_section_2' => 'AD',
-            default => 'ORG',
-        };
-    }
 }

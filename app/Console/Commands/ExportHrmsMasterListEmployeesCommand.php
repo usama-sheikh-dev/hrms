@@ -69,7 +69,7 @@ class ExportHrmsMasterListEmployeesCommand extends Command
                 'section' => $this->cleanCell($ws->getCell('F'.$row)->getValue()),
                 'sanctionedBps' => $sanctionedBps,
                 'actualBps' => $actualBps,
-                'gender' => strtolower(trim((string) $ws->getCell('M'.$row)->getValue())),
+                'gender' => \App\Models\RefGender::idFor(strtolower(trim((string) $ws->getCell('M'.$row)->getValue()))),
                 'qualification' => $this->cleanCell($ws->getCell('N'.$row)->getValue()),
                 'appointmentMode' => $this->normalizeAppointmentMode($ws->getCell('P'.$row)->getValue()),
                 'fullName' => $fullName,

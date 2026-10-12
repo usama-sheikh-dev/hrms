@@ -18,6 +18,7 @@ use App\Models\HrmsInactiveReason;
 use App\Support\HrmsEmployeeReportFilterCatalog;
 use App\Support\HrmsOfficeScope;
 use App\Support\HrmsReportCatalog;
+use App\Support\HrmsReportPrintBrowser;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
@@ -170,7 +171,7 @@ class HrmsReportWorkforceAnalytics extends Page
                 $this->selectedExportColumns,
                 $rpKeys,
             )));
-            $this->openExportSection = __('Resource Person / SPPS');
+            $this->openExportSection = __('Resource Person / Short Term');
         }
     }
 
@@ -560,11 +561,11 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->applyIdListFilter($query, 'orgWingId', $this->appliedOrgWingFilters);
         $this->applyIdListFilter(
             $query,
-            'orgSectionId',
+            'directorId',
             array_map('strval', HrmsEmployeeReportFilterCatalog::expandOrgSectionIds($this->appliedOrgSectionFilters)),
         );
-        $this->applyIdListFilter($query, 'orgSubSection1Id', $this->appliedOrgSubSection1Filters);
-        $this->applyIdListFilter($query, 'orgSubSection2Id', $this->appliedOrgSubSection2Filters);
+        $this->applyIdListFilter($query, 'deputyDirectorId', $this->appliedOrgSubSection1Filters);
+        $this->applyIdListFilter($query, 'assistantDirectorId', $this->appliedOrgSubSection2Filters);
 
         if ($this->appliedDesignationFilters !== []) {
             $ids = HrmsEmployeeReportFilterCatalog::designationIdsFromFilter($this->appliedDesignationFilters);
@@ -616,7 +617,7 @@ class HrmsReportWorkforceAnalytics extends Page
 
         if ($this->appliedGenderFilters !== []) {
             $genders = array_map(
-                static fn (string $g): string => strtolower(trim($g)),
+                static fn (string $g): int => (int) trim($g),
                 $this->appliedGenderFilters,
             );
             $query->whereIn('gender', $genders);
@@ -823,6 +824,7 @@ class HrmsReportWorkforceAnalytics extends Page
         $this->finishEmployeeAnalyticsExportNow(HrmsEmployeeAnalyticsExportStatus::FORMAT_PDF);
     }
 
+
     public function printReport(): void
     {
         abort_unless(Hrms::canDownloadGeneratedExports(), 403);
@@ -856,11 +858,13 @@ class HrmsReportWorkforceAnalytics extends Page
                 $this->employeeAnalyticsExportFilters(),
                 $selected,
                 $userId,
+                static::getUrl(),
             );
         } catch (\Throwable $e) {
             report($e);
             Storage::disk('local')->delete($storedPath);
             $this->flashEmployeeAnalyticsToast('error', __('Unable to prepare the print view. Please try again.'));
+            $this->js('window.hideLoadingModal && window.hideLoadingModal()');
 
             return;
         }
@@ -875,7 +879,7 @@ class HrmsReportWorkforceAnalytics extends Page
         );
 
         $url = route('hrms.employee-analytics.export.download', ['token' => $token]);
-        $this->js('window.open('.json_encode($url).', "_blank", "noopener")');
+        $this->js(HrmsReportPrintBrowser::openFromUrlJs($url));
     }
 
     protected function finishEmployeeAnalyticsExportNow(string $format): void
@@ -892,6 +896,8 @@ class HrmsReportWorkforceAnalytics extends Page
             return;
         }
 
+        $this->alertType = '';
+        $this->alertMessage = '';
         $this->isExporting = true;
 
         @ini_set('memory_limit', '512M');
@@ -934,14 +940,19 @@ class HrmsReportWorkforceAnalytics extends Page
         $token = bin2hex(random_bytes(16));
         HrmsEmployeeAnalyticsExportStatus::putDownload($userId, $token, $storedPath, $filename, $format);
 
-        $message = $rows === 0
-            ? __('No employees matched the current filters.')
-            : __('Employee report export completed. :count row(s) included.', ['count' => $rows]);
-        $this->flashEmployeeAnalyticsToast('success', $message);
+        if ($rows === 0) {
+            $this->flashEmployeeAnalyticsToast('warning', __('No employees matched the current filters.'));
+        }
+
         $this->isExporting = false;
 
         $url = route('hrms.employee-analytics.export.download', ['token' => $token]);
         $this->js('(() => { const link = document.createElement("a"); link.href = '.json_encode($url).'; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); })()');
+
+        // Avoid remorphing the whole report page (blocks the next PDF/Excel click for seconds).
+        if (! filled($this->alertMessage)) {
+            $this->skipRender();
+        }
     }
 
     /**

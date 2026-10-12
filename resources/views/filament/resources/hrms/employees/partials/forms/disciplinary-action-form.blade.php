@@ -60,21 +60,17 @@
         />
         <p class="text-xs text-slate-500 mt-1 mb-0">{{ __('Choose a penalty after selecting Major or Minor.') }}</p>
     </div>
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Penalty') }} <span class="text-danger">*</span></label>
-        <input
-            type="text"
-            wire:model="disciplinaryForm.dateOfPenalty"
-            value="{{ $this->disciplinaryForm['dateOfPenalty'] ?? '' }}"
-            class="form-control w-full hrms-flatpickr-date-input @error('disciplinaryForm.dateOfPenalty') border-danger @enderror"
-            placeholder="dd-mm-yyyy"
-            autocomplete="off"
-            readonly
-        />
-        @error('disciplinaryForm.dateOfPenalty')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
-    </div>
+    <x-reusable-date-picker
+        wireModel="disciplinaryForm.dateOfPenalty"
+        label="Date of Penalty"
+        :required="true"
+        errorKey="disciplinaryForm.dateOfPenalty"
+        placeholder="dd-mm-yyyy"
+        maxDate="today"
+        minDate=""
+        :reactive="true"
+        :colSpan="$twoCol"
+    />
     <x-reusable-text-field
         wireModel="disciplinaryForm.authority"
         :label="__('Authority')"

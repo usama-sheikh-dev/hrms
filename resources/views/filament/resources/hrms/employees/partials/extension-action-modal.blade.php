@@ -4,6 +4,7 @@
     $chargeTypes = \App\Support\HrmsPostingChargeTypes::options();
     $chargePeriods = \App\Support\HrmsPostingChargeTypes::periodOptions();
     $isInline = (bool) ($inline ?? false);
+    $suppressInlineSave = (bool) ($suppressInlineSave ?? false);
 @endphp
 
 @unless($isInline)
@@ -54,34 +55,43 @@
 
         <div class="mb-4">
             <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3">
-                <x-hrms.form-select-field
-                    wireModel="extensionForm.chargeType"
-                    :label="__('Type of Charge')"
-                    :required="true"
-                    errorKey="extensionForm.chargeType"
-                    :colSpan="$twoCol"
-                    :options="$chargeTypes"
-                    :reactive="true"
-                    :initialValue="$this->extensionForm['chargeType'] ?? null"
-                />
+                <div class="{{ $twoCol }}">
+                    <x-hrms.form-select-field
+                        wireModel="extensionForm.chargeType"
+                        :label="__('Type of Charge')"
+                        :required="true"
+                        errorKey="extensionForm.chargeType"
+                        colSpan="col-span-12"
+                        :options="$chargeTypes"
+                        :reactive="true"
+                        :initialValue="$this->extensionForm['chargeType'] ?? null"
+                    />
+                    <x-hrms.field-loading-overlay wireTarget="extensionForm.chargeType" />
+                </div>
 
                 {{-- Remount when charge type changes so Alpine picks up fresh designation options. --}}
                 <div
                     wire:key="extension-charge-desig-{{ $this->extensionForm['chargeType'] ?? 'none' }}-{{ $this->extensionForm['chargeDesignationId'] ?? 'x' }}"
-                    class="contents"
+                    class="{{ $twoCol }}"
                 >
-                    <x-hrms.form-select-field
-                        wireModel="extensionForm.chargeDesignationId"
-                        :label="__('Designation')"
-                        :required="true"
-                        errorKey="extensionForm.chargeDesignationId"
-                        :colSpan="$twoCol"
-                        :placeholder="filled($this->extensionForm['chargeType'] ?? null) ? __('Select designation') : __('Select type of charge first')"
-                        :options="$this->extensionChargeDesignationOptions()"
-                        :reactive="true"
-                        :initialValue="$this->extensionForm['chargeDesignationId'] ?? null"
-                        :disabled="! filled($this->extensionForm['chargeType'] ?? null)"
-                    />
+                    <div
+                        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+                        wire:target="extensionForm.chargeType"
+                    >
+                        {{-- Leaf: selection only syncs name — no under-field loader. --}}
+                        <x-hrms.form-select-field
+                            wireModel="extensionForm.chargeDesignationId"
+                            :label="__('Designation')"
+                            :required="true"
+                            errorKey="extensionForm.chargeDesignationId"
+                            colSpan="col-span-12"
+                            :placeholder="filled($this->extensionForm['chargeType'] ?? null) ? __('Select designation') : __('Select type of charge first')"
+                            :options="$this->extensionChargeDesignationOptions()"
+                            :reactive="true"
+                            :initialValue="$this->extensionForm['chargeDesignationId'] ?? null"
+                            :disabled="! filled($this->extensionForm['chargeType'] ?? null)"
+                        />
+                    </div>
                 </div>
 
                 <div class="{{ $twoCol }}">
@@ -154,23 +164,25 @@
             </div>
         </div>
 
-        <div class="flex justify-end gap-2">
-            @unless($isInline)
-                <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-            @endunless
-            <button
-                type="button"
-                class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
-                x-on:click="flushAndSave(); $el.classList.add('is-saving')"
-                wire:loading.attr="disabled"
-                wire:loading.class="opacity-70 cursor-wait is-saving"
-                wire:target="saveExtensionAction"
-            >
-                <span class="hrms-lw-save-btn__idle">{{ __('Save record') }}</span>
-                <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
-                    {{ __('Saving...') }}
-                </span>
-            </button>
-        </div>
+        @unless($suppressInlineSave)
+            <div class="flex justify-end gap-2">
+                @unless($isInline)
+                    <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
+                @endunless
+                <button
+                    type="button"
+                    class="ti-btn ti-btn-primary btn-wave inline-flex items-center justify-center hrms-lw-save-btn"
+                    x-on:click="flushAndSave(); $el.classList.add('is-saving')"
+                    wire:loading.attr="disabled"
+                    wire:loading.class="opacity-70 cursor-wait is-saving"
+                    wire:target="saveExtensionAction"
+                >
+                    <span class="hrms-lw-save-btn__idle">{{ __('Save record') }}</span>
+                    <span class="hrms-lw-save-btn__busy inline-flex items-center" aria-live="polite">
+                        {{ __('Saving...') }}
+                    </span>
+                </button>
+            </div>
+        @endunless
     </div>
 @endif

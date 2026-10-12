@@ -1,5 +1,8 @@
 {{-- Shared org-unit create/edit shell — registration_sys fee-rules layout + Missing: action row --}}
 @php
+    use App\Support\HrmsOfficeScope;
+    use App\Support\HrmsOrganogram;
+
     $pageMode = $pageMode ?? 'edit';
     $isCreate = $pageMode === 'create';
     $listUrl = $listUrl ?? '#';
@@ -14,9 +17,42 @@
         ? $this->getRequiredFormFieldsForMissing()
         : [
             'name' => 'Name',
-            'code' => 'Code',
             'status' => 'Status',
         ];
+
+    // Wings / Directors / DD / AD: Alpine adds Regional/Sub parent when Office type is Regional or Sub.
+    $isWingLevel = ($this->orgLevel ?? null) === HrmsOrganogram::LEVEL_WING;
+    $resolvedLevel = $this->orgLevel ?? (method_exists($this, 'getRecord') ? $this->getRecord()?->level : null);
+    $isSectionLevel = $resolvedLevel === HrmsOrganogram::LEVEL_SECTION;
+    $isDeputyDirectorLevel = $resolvedLevel === HrmsOrganogram::LEVEL_SUB_SECTION_1;
+    $isAssistantDirectorLevel = $resolvedLevel === HrmsOrganogram::LEVEL_SUB_SECTION_2;
+    $usesWingStyleOfficeType = $isWingLevel || $isSectionLevel || $isDeputyDirectorLevel || $isAssistantDirectorLevel;
+    $baseRequiredFields = $requiredFields;
+    if ($usesWingStyleOfficeType) {
+        unset(
+            $baseRequiredFields['parentId'],
+            $baseRequiredFields['branchParentId'],
+            $baseRequiredFields['cascadeWingId'],
+            $baseRequiredFields['cascadeSectionId'],
+        );
+    }
+
+    $validationMeta = [
+        'isWingLevel' => $isWingLevel,
+        'isSectionLevel' => $isSectionLevel,
+        'isDeputyDirectorLevel' => $isDeputyDirectorLevel,
+        'isAssistantDirectorLevel' => $isAssistantDirectorLevel,
+        'isWingStyleOfficeType' => $usesWingStyleOfficeType,
+        'regionalOfficeValue' => HrmsOfficeScope::REGIONAL_OFFICE,
+        'subOfficeValue' => HrmsOfficeScope::SUB_OFFICE,
+        'regionalAndSubValue' => HrmsOfficeScope::REGIONAL_AND_SUB,
+        'regionalOfficeLabel' => __('Regional Office'),
+        'subOfficeLabel' => __('Sub Office'),
+        'regionalParentLabel' => __('Regional / Sub Office'),
+        'wingParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing',
+        'directorParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SECTION] ?? 'Director',
+        'deputyDirectorParentLabel' => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Deputy Director',
+    ];
 @endphp
 
 <div>
@@ -60,7 +96,7 @@
                         id="{{ $formId }}"
                         wire:submit="{{ $wireSubmit }}"
                         novalidate
-                        x-data="hrmsOrgUnitForm(@js($formId), @js($requiredFields))"
+                        x-data="hrmsOrgUnitForm(@js($formId), @js($baseRequiredFields), @js($validationMeta))"
                         x-init="init()"
                     >
                         <div class="box">
@@ -106,106 +142,65 @@
 </div>
 
 <script>
-    window.hrmsOrgUnitForm = window.hrmsOrgUnitForm || function hrmsOrgUnitForm(formId, requiredFields) {
+    window.hrmsOrgUnitForm = window.hrmsOrgUnitForm || function hrmsOrgUnitForm(formId, baseRequiredFields, validationMeta) {
         formId = formId || 'hrms-org-unit-form';
-        requiredFields = requiredFields || {};
+        baseRequiredFields = baseRequiredFields || {};
+        validationMeta = validationMeta || {};
 
-        return {
-            isFormValid: true,
-            missingFieldLabels: [],
-            _debounce: null,
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsOrgUnitForm');
+            return { isFormValid: true, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
+        }
 
-            getMissingFieldLabels() {
-                return this.missingFieldLabels || [];
-            },
+        return window.createHrmsTouchForm({
+            formId: formId,
+            requiredFields: baseRequiredFields,
+            datasetGuard: 'hrmsOrgUnitFormBound',
+            commitHookKey: '__hrmsOrgUnitFormCommitHook',
+            formIdsForCommit: ['hrms-org-unit-create-form', 'hrms-org-unit-edit-form'],
+            resolveRequiredFields: function (data, _formEl, baseFields) {
+                const fields = { ...(baseFields || baseRequiredFields || {}) };
+                const meta = validationMeta || {};
 
-            collectSnapshot() {
-                if (!this.$wire || !this.$wire.data) {
-                    return {};
-                }
+                if (meta.isWingStyleOfficeType || meta.isWingLevel) {
+                    const scope = String(data.officeScope ?? '');
+                    const regionalValue = String(meta.regionalOfficeValue || 'regional_office');
+                    const subValue = String(meta.subOfficeValue || 'sub_office');
+                    const legacyRegionalAndSub = String(meta.regionalAndSubValue || 'regional_and_sub');
+                    const needsBranch = scope === regionalValue
+                        || scope === subValue
+                        || scope === legacyRegionalAndSub;
+                    const branchLabel = scope === regionalValue
+                        ? (meta.regionalOfficeLabel || 'Regional Office')
+                        : scope === subValue
+                            ? (meta.subOfficeLabel || 'Sub Office')
+                            : (meta.regionalParentLabel || 'Regional / Sub Office');
 
-                return { ...this.$wire.data };
-            },
-
-            validateAll() {
-                const data = this.collectSnapshot();
-                const missing = [];
-
-                Object.keys(requiredFields).forEach((key) => {
-                    const value = data[key];
-                    const empty = value === null
-                        || typeof value === 'undefined'
-                        || (typeof value === 'string' && value.trim() === '')
-                        || value === '';
-
-                    if (empty) {
-                        missing.push(requiredFields[key]);
-                    }
-                });
-
-                this.missingFieldLabels = missing;
-                this.isFormValid = missing.length === 0;
-
-                return this.isFormValid;
-            },
-
-            validateAllDebounced() {
-                if (this._debounce) {
-                    clearTimeout(this._debounce);
-                }
-                this._debounce = setTimeout(() => this.validateAll(), 150);
-            },
-
-            init() {
-                const form = document.getElementById(formId);
-                if (!form || form.dataset.hrmsOrgUnitFormBound === '1') {
-                    return;
-                }
-                form.dataset.hrmsOrgUnitFormBound = '1';
-
-                const onInteract = () => this.validateAllDebounced();
-                form.addEventListener('input', onInteract, true);
-                form.addEventListener('change', onInteract, true);
-                form.addEventListener('blur', () => this.validateAll(), true);
-
-                this.$nextTick(() => {
-                    this.validateAll();
-                    setTimeout(() => this.validateAll(), 200);
-                    setTimeout(() => this.validateAll(), 700);
-                });
-
-                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function' && !window.__hrmsOrgUnitFormCommitHook) {
-                    window.__hrmsOrgUnitFormCommitHook = true;
-                    Livewire.hook('commit', (payload) => {
-                        const succeed = payload && typeof payload.succeed === 'function' ? payload.succeed : null;
-                        if (!succeed) {
-                            return;
+                    if (meta.isSectionLevel) {
+                        if (needsBranch) {
+                            fields.branchParentId = branchLabel;
                         }
-                        succeed(() => {
-                            requestAnimationFrame(() => {
-                                ['hrms-org-unit-create-form', 'hrms-org-unit-edit-form'].forEach((id) => {
-                                    const el = document.getElementById(id);
-                                    if (!el) {
-                                        return;
-                                    }
-                                    let data = null;
-                                    try {
-                                        if (window.Alpine && typeof window.Alpine.$data === 'function') {
-                                            data = window.Alpine.$data(el);
-                                        }
-                                    } catch (_) {}
-                                    if (!data && el._x_dataStack && el._x_dataStack[0]) {
-                                        data = el._x_dataStack[0];
-                                    }
-                                    if (data && typeof data.validateAll === 'function') {
-                                        data.validateAll();
-                                    }
-                                });
-                            });
-                        });
-                    });
+                        fields.parentId = meta.wingParentLabel || 'Wing';
+                    } else if (meta.isDeputyDirectorLevel) {
+                        if (needsBranch) {
+                            fields.branchParentId = branchLabel;
+                        }
+                        fields.cascadeWingId = meta.wingParentLabel || 'Wing';
+                        fields.parentId = meta.directorParentLabel || 'Director';
+                    } else if (meta.isAssistantDirectorLevel) {
+                        if (needsBranch) {
+                            fields.branchParentId = branchLabel;
+                        }
+                        fields.cascadeWingId = meta.wingParentLabel || 'Wing';
+                        fields.cascadeSectionId = meta.directorParentLabel || 'Director';
+                        fields.parentId = meta.deputyDirectorParentLabel || 'Deputy Director';
+                    } else if (needsBranch) {
+                        fields.parentId = branchLabel;
+                    }
                 }
+
+                return fields;
             },
-        };
+        });
     };
 </script>

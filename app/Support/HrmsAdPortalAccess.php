@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\Auth;
 /**
  * AD-I / AD-II portal access: employment-type ownership + manager hierarchy scoping.
  *
- * AD-I: Regular, Deputation, Resource Person, Contract (SPPS)
- * AD-II: Short Term, Contract (PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
+ * AD-I: Regular, Deputation, Resource Person, Short Term (ex-SPPS catalog)
+ * AD-II: Contract 1 / Contract 2 (project-scoped; Contract 1 holds former Short Term posts;
+ *        Contract 2 is former Contract / ex-PSDP) on Employee CRUD; House Requisition, Medical Reimbursement
  *        (via Employee → More actions, not sidebar); Leave Management + Attendance + dashboard
  *        workforce cards (all employment types; no leave approve)
  * Both: Knowledge Hub, hierarchy-scoped Reports, role-divided Dashboard layout
@@ -32,13 +33,16 @@ final class HrmsAdPortalAccess
         HrmsEmployeeTypeCatalog::CODE_REGULAR,
         HrmsEmployeeTypeCatalog::CODE_DEPUTATION,
         HrmsEmployeeTypeCatalog::CODE_RESOURCE_PERSON,
-        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
+        HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
     ];
 
     /** @var list<string> */
     public const AD_II_EMPLOYMENT_TYPE_CODES = [
-        HrmsEmployeeTypeCatalog::CODE_SHORT_TERM,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_SPPS,
         HrmsEmployeeTypeCatalog::CODE_CONTRACT_PSDP,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_1_LEGACY,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_2_LEGACY,
+        HrmsEmployeeTypeCatalog::CODE_CONTRACT_LEGACY,
     ];
 
     public static function user(?User $user = null): ?User
@@ -258,6 +262,8 @@ final class HrmsAdPortalAccess
         if ($allowed === null) {
             return true;
         }
+
+        $code = HrmsEmployeeTypeCatalog::canonicalizeCode($code) ?? $code;
 
         return filled($code) && in_array($code, $allowed, true);
     }

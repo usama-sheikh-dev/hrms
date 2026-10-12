@@ -26,8 +26,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | Platform admins often do not have sys_roles.roleCode = "admin"; they are
-    | identified by legacy login.super (see RoleUsersSeeder). RBAC checks alone
-    | would deny HRMS pages with 403 for those users unless listed here.
+    | identified by legacy login.super values. RBAC checks alone would deny
+    | HRMS pages with 403 for those users unless listed here.
     |
     */
     'platform_super_levels_full_access' => array_values(array_filter(array_map(

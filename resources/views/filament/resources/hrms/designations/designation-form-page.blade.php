@@ -2,18 +2,28 @@
 @php
     $pageMode = $pageMode ?? 'create';
     $isCreate = $pageMode === 'create';
-    $listUrl = $listUrl ?? '#';
+    $hubUrl = $hubUrl ?? \App\Filament\Resources\HrmsDesignations\HrmsDesignationResource::getUrl('index');
+    $returnTypeId = filled($this->returnEmployeeTypeId ?? null)
+        ? (int) $this->returnEmployeeTypeId
+        : (filled($this->data['employeeTypeId'] ?? null) ? (int) $this->data['employeeTypeId'] : null);
+    $listUrl = $returnTypeId
+        ? \App\Filament\Resources\HrmsDesignations\HrmsDesignationResource::listUrlForEmployeeType($returnTypeId)
+        : ($listUrl ?? $hubUrl);
     $sectionLabel = $sectionLabel ?? __('Designations');
+    $typeLabel = $typeLabel ?? null;
     $crumbCurrent = $isCreate ? 'Create' : 'Edit';
     $formId = $isCreate ? 'hrms-designation-create-form' : 'hrms-designation-edit-form';
     $wireSubmit = $isCreate ? 'create' : 'save';
     $requiredFields = method_exists($this, 'getRequiredFormFieldsForMissing')
         ? $this->getRequiredFormFieldsForMissing()
         : [
-            'employeeTypeId' => 'Employment Type',
             'name' => 'Designation name',
+            'status' => 'Status',
         ];
-    $formWireKey = $pageMode;
+    $requiresOrgType = method_exists($this, 'requiresOrgType') && $this->requiresOrgType();
+    $formWireKey = $pageMode
+        .'-ps-'.($this->data['payScaleId'] ?? 'none')
+        .'-org-'.($requiresOrgType ? '1' : '0');
 @endphp
 
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-designation-form'], $this->getPageClasses()))>
@@ -24,7 +34,10 @@
                     <nav>
                         <ol class="breadcrumb mb-1">
                             <li class="breadcrumb-item"><a href="{{ route('filament.admin.pages.dashboard') }}">Dashboard</a></li>
-                            <li class="breadcrumb-item"><a href="{{ $listUrl }}">{{ $sectionLabel }}</a></li>
+                            <li class="breadcrumb-item"><a href="{{ $hubUrl }}">{{ $sectionLabel }}</a></li>
+                            @if (filled($typeLabel))
+                                <li class="breadcrumb-item"><a href="{{ $listUrl }}">{{ $typeLabel }}</a></li>
+                            @endif
                             <li class="breadcrumb-item active" aria-current="page">{{ $crumbCurrent }}</li>
                         </ol>
                     </nav>
@@ -78,102 +91,17 @@
         formId = formId || 'hrms-designation-form';
         requiredFields = requiredFields || {};
 
-        return {
-            isFormValid: true,
-            missingFieldLabels: [],
-            _debounce: null,
+        if (typeof window.createHrmsTouchForm !== 'function') {
+            console.warn('createHrmsTouchForm is not loaded; touch validation disabled for hrmsDesignationForm');
+            return { isFormValid: true, missingFieldLabels: [], getMissingFieldLabels() { return []; }, init() {} };
+        }
 
-            getMissingFieldLabels() {
-                return this.missingFieldLabels || [];
-            },
-
-            collectSnapshot() {
-                if (!this.$wire || !this.$wire.data) {
-                    return {};
-                }
-
-                return { ...this.$wire.data };
-            },
-
-            validateAll() {
-                const data = this.collectSnapshot();
-                const missing = [];
-
-                Object.keys(requiredFields).forEach((key) => {
-                    const value = data[key];
-                    const empty = value === null
-                        || typeof value === 'undefined'
-                        || (typeof value === 'string' && value.trim() === '')
-                        || value === '';
-
-                    if (empty) {
-                        missing.push(requiredFields[key]);
-                    }
-                });
-
-                this.missingFieldLabels = missing;
-                this.isFormValid = missing.length === 0;
-
-                return this.isFormValid;
-            },
-
-            validateAllDebounced() {
-                if (this._debounce) {
-                    clearTimeout(this._debounce);
-                }
-                this._debounce = setTimeout(() => this.validateAll(), 150);
-            },
-
-            init() {
-                const form = document.getElementById(formId);
-                if (!form || form.dataset.hrmsDesignationFormBound === '1') {
-                    return;
-                }
-                form.dataset.hrmsDesignationFormBound = '1';
-
-                const onInteract = () => this.validateAllDebounced();
-                form.addEventListener('input', onInteract, true);
-                form.addEventListener('change', onInteract, true);
-                form.addEventListener('blur', () => this.validateAll(), true);
-
-                this.$nextTick(() => {
-                    this.validateAll();
-                    setTimeout(() => this.validateAll(), 200);
-                    setTimeout(() => this.validateAll(), 700);
-                });
-
-                if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function' && !window.__hrmsDesignationFormCommitHook) {
-                    window.__hrmsDesignationFormCommitHook = true;
-                    Livewire.hook('commit', (payload) => {
-                        const succeed = payload && typeof payload.succeed === 'function' ? payload.succeed : null;
-                        if (!succeed) {
-                            return;
-                        }
-                        succeed(() => {
-                            requestAnimationFrame(() => {
-                                ['hrms-designation-create-form', 'hrms-designation-edit-form'].forEach((id) => {
-                                    const el = document.getElementById(id);
-                                    if (!el) {
-                                        return;
-                                    }
-                                    let data = null;
-                                    try {
-                                        if (window.Alpine && typeof window.Alpine.$data === 'function') {
-                                            data = window.Alpine.$data(el);
-                                        }
-                                    } catch (_) {}
-                                    if (!data && el._x_dataStack && el._x_dataStack[0]) {
-                                        data = el._x_dataStack[0];
-                                    }
-                                    if (data && typeof data.validateAll === 'function') {
-                                        data.validateAll();
-                                    }
-                                });
-                            });
-                        });
-                    });
-                }
-            },
-        };
+        return window.createHrmsTouchForm({
+            formId: formId,
+            requiredFields: requiredFields,
+            datasetGuard: 'hrmsDesignationFormBound',
+            commitHookKey: '__hrmsDesignationFormCommitHook',
+            formIdsForCommit: ['hrms-designation-create-form', 'hrms-designation-edit-form'],
+        });
     };
 </script>

@@ -30,21 +30,17 @@
     {{ $isEditing ? __('Edit death case') : __('Record death case') }}
 </h4>
 <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="death-case-form-{{ $epoch }}">
-    <div class="{{ $twoCol }}">
-        <label class="ti-form-label mb-2 block">{{ __('Date of Death') }} <span class="text-danger">*</span></label>
-        <input
-            type="text"
-            wire:model="deathCaseForm.dateOfDeath"
-            value="{{ $this->deathCaseForm['dateOfDeath'] ?? '' }}"
-            class="form-control w-full hrms-flatpickr-date-input @error('deathCaseForm.dateOfDeath') border-danger @enderror"
-            placeholder="dd-mm-yyyy"
-            autocomplete="off"
-            readonly
-        />
-        @error('deathCaseForm.dateOfDeath')
-            <span class="text-danger text-sm mt-1 block font-medium">{{ $message }}</span>
-        @enderror
-    </div>
+    <x-reusable-date-picker
+        wireModel="deathCaseForm.dateOfDeath"
+        label="Date of Death"
+        :required="true"
+        errorKey="deathCaseForm.dateOfDeath"
+        placeholder="dd-mm-yyyy"
+        maxDate="today"
+        minDate=""
+        :reactive="true"
+        :colSpan="$twoCol"
+    />
     <x-reusable-text-field
         wireModel="deathCaseForm.placeOfDeath"
         :label="__('Place of Death')"
@@ -178,14 +174,16 @@
     </div>
 </div>
 
-<div class="flex justify-end gap-2">
-    @unless($inline ?? false)
-        <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-    @endunless
-    <x-reusable-livewire-save-button
-        wireTarget="saveDeathCaseAction"
-        :text="__('Save record')"
-        :loadingText="__('Saving...')"
-        icon="ri-save-line"
-    />
-</div>
+@unless($suppressInlineSave ?? false)
+    <div class="flex justify-end gap-2">
+        @unless($inline ?? false)
+            <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
+        @endunless
+        <x-reusable-livewire-save-button
+            wireTarget="saveDeathCaseAction"
+            :text="__('Save record')"
+            :loadingText="__('Saving...')"
+            icon="ri-save-line"
+        />
+    </div>
+@endunless

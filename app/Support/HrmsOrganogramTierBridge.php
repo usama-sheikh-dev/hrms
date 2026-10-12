@@ -6,9 +6,9 @@ namespace App\Support;
 
 use App\Models\HrmsOrgHead;
 use App\Models\HrmsOrgRegionalOffice;
-use App\Models\HrmsOrgSection;
-use App\Models\HrmsOrgSection1;
-use App\Models\HrmsOrgSection2;
+use App\Models\HrmsOrgDirector;
+use App\Models\HrmsOrgDeputyDirector;
+use App\Models\HrmsOrgAssistantDirector;
 use App\Models\HrmsOrgSubOffice;
 use App\Models\HrmsOrgUnit;
 use App\Models\HrmsOrgWing;
@@ -23,6 +23,16 @@ final class HrmsOrganogramTierBridge
             ->value('tierId');
 
         return $tierId !== null ? (int) $tierId : null;
+    }
+
+    public static function orgUnitIdForTier(string $level, int $tierId): ?int
+    {
+        $orgUnitId = DB::table('hrms_org_unit_tier_map')
+            ->where('level', $level)
+            ->where('tierId', $tierId)
+            ->value('orgUnitId');
+
+        return $orgUnitId !== null ? (int) $orgUnitId : null;
     }
 
     /**
@@ -60,22 +70,22 @@ final class HrmsOrganogramTierBridge
             return $data;
         }
 
-        if (filled($data['orgSubSection2Id'] ?? null)) {
-            $ss2 = HrmsOrgSection2::query()->find((int) $data['orgSubSection2Id']);
+        if (filled($data['assistantDirectorId'] ?? null)) {
+            $ss2 = HrmsOrgAssistantDirector::query()->find((int) $data['assistantDirectorId']);
             if ($ss2) {
-                $data['orgSubSection1Id'] = $ss2->section1Id;
+                $data['deputyDirectorId'] = $ss2->deputyDirectorId;
             }
         }
 
-        if (filled($data['orgSubSection1Id'] ?? null)) {
-            $ss1 = HrmsOrgSection1::query()->find((int) $data['orgSubSection1Id']);
+        if (filled($data['deputyDirectorId'] ?? null)) {
+            $ss1 = HrmsOrgDeputyDirector::query()->find((int) $data['deputyDirectorId']);
             if ($ss1) {
-                $data['orgSectionId'] = $ss1->sectionId;
+                $data['directorId'] = $ss1->directorId;
             }
         }
 
-        if (filled($data['orgSectionId'] ?? null)) {
-            $section = HrmsOrgSection::query()->find((int) $data['orgSectionId']);
+        if (filled($data['directorId'] ?? null)) {
+            $section = HrmsOrgDirector::query()->find((int) $data['directorId']);
             if ($section) {
                 $data['orgWingId'] = $section->wingId;
             }
@@ -120,50 +130,54 @@ final class HrmsOrganogramTierBridge
             HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()
                 ->active()
                 ->where('headId', $parentTierId)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->get()
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'headId', 'status'])
                 ->filter(fn (HrmsOrgWing $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
                     $unit,
                     $filterRoleCode,
                 ))
                 ->mapWithKeys(fn (HrmsOrgWing $unit): array => [$unit->id => $unit->name])
                 ->all(),
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()
                 ->active()
                 ->where('wingId', $parentTierId)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->get()
-                ->filter(fn (HrmsOrgSection $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'wingId', 'status'])
+                ->filter(fn (HrmsOrgDirector $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
                     $unit,
                     $filterRoleCode,
                 ))
-                ->mapWithKeys(fn (HrmsOrgSection $unit): array => [$unit->id => $unit->name])
+                ->mapWithKeys(fn (HrmsOrgDirector $unit): array => [$unit->id => $unit->name])
                 ->all(),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()
                 ->active()
-                ->where('sectionId', $parentTierId)
+                ->where('directorId', $parentTierId)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->get()
-                ->filter(fn (HrmsOrgSection1 $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'directorId', 'status'])
+                ->filter(fn (HrmsOrgDeputyDirector $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
                     $unit,
                     $filterRoleCode,
                 ))
-                ->mapWithKeys(fn (HrmsOrgSection1 $unit): array => [$unit->id => $unit->name])
+                ->mapWithKeys(fn (HrmsOrgDeputyDirector $unit): array => [$unit->id => $unit->name])
                 ->all(),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()
                 ->active()
-                ->where('section1Id', $parentTierId)
+                ->where('deputyDirectorId', $parentTierId)
+                ->with('department:id,name')
                 ->orderBy('sortOrder')
-                ->orderBy('name')
-                ->get()
-                ->filter(fn (HrmsOrgSection2 $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
+                ->orderBy('id')
+                ->get(['id', 'departmentId', 'sortOrder', 'deputyDirectorId', 'status'])
+                ->filter(fn (HrmsOrgAssistantDirector $unit): bool => HrmsEmployeeRoleOrgPlacement::nodeMatchesRoleTier(
                     $unit,
                     $filterRoleCode,
                 ))
-                ->mapWithKeys(fn (HrmsOrgSection2 $unit): array => [$unit->id => $unit->name])
+                ->mapWithKeys(fn (HrmsOrgAssistantDirector $unit): array => [$unit->id => $unit->name])
                 ->all(),
             default => [],
         };
@@ -172,14 +186,100 @@ final class HrmsOrganogramTierBridge
     public static function tierNameForLevel(string $level, int $tierId): ?string
     {
         return match ($level) {
-            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->whereKey($tierId)->value('name'),
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrgRegionalOffice::query()->whereKey($tierId)->value('name'),
-            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrgSubOffice::query()->whereKey($tierId)->value('name'),
-            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->whereKey($tierId)->value('name'),
-            HrmsOrganogram::LEVEL_SECTION => HrmsOrgSection::query()->whereKey($tierId)->value('name'),
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgSection1::query()->whereKey($tierId)->value('name'),
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgSection2::query()->whereKey($tierId)->value('name'),
+            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
+            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => ($name = HrmsOrgRegionalOffice::query()->whereKey($tierId)->value('name'))
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $name, 'RO')
+                : null,
+            HrmsOrganogram::LEVEL_SUB_OFFICE => ($name = HrmsOrgSubOffice::query()->whereKey($tierId)->value('name'))
+                ? HrmsOfficeScope::formatOfficeBranchLabel((string) $name, 'SO')
+                : null,
+            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query()->with('department:id,name')->whereKey($tierId)->first()?->name,
             default => null,
         };
+    }
+
+    /**
+     * Org-unit select options labeled "Designation (Department)" for cascade pickers
+     * (Wing / Director / DD on Director·DD·AD create forms).
+     *
+     * Keys remain hrms_org_units.id; labels come from the mapped tier row.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Models\HrmsOrgUnit>|\Illuminate\Support\Collection<int, HrmsOrgUnit>  $unitsOrQuery
+     * @return \Illuminate\Support\Collection<int|string, string>
+     */
+    public static function orgUnitSelectOptionsWithDesignationDepartment(
+        \Illuminate\Database\Eloquent\Builder|\Illuminate\Support\Collection $unitsOrQuery,
+        string $level,
+    ): \Illuminate\Support\Collection {
+        $units = $unitsOrQuery instanceof \Illuminate\Database\Eloquent\Builder
+            ? $unitsOrQuery->get(['id', 'name', 'sortOrder'])
+            : $unitsOrQuery;
+
+        if ($units->isEmpty()) {
+            return collect();
+        }
+
+        $orgUnitIds = $units
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->values()
+            ->all();
+
+        $tierByOrgUnit = DB::table('hrms_org_unit_tier_map')
+            ->where('level', $level)
+            ->whereIn('orgUnitId', $orgUnitIds)
+            ->pluck('tierId', 'orgUnitId');
+
+        $tierIds = $tierByOrgUnit
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        $tierQuery = match ($level) {
+            HrmsOrganogram::LEVEL_HEAD => HrmsOrgHead::query(),
+            HrmsOrganogram::LEVEL_WING => HrmsOrgWing::query(),
+            HrmsOrganogram::LEVEL_SECTION => HrmsOrgDirector::query(),
+            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrgDeputyDirector::query(),
+            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrgAssistantDirector::query(),
+            default => null,
+        };
+
+        $tiers = ($tierIds === [] || $tierQuery === null)
+            ? collect()
+            : $tierQuery
+                ->with([
+                    'designation:id,name',
+                    'department:id,name',
+                ])
+                ->whereIn('id', $tierIds)
+                ->get()
+                ->keyBy('id');
+
+        return $units->mapWithKeys(function (HrmsOrgUnit $unit) use ($tierByOrgUnit, $tiers): array {
+            $tierId = (int) ($tierByOrgUnit[$unit->id] ?? 0);
+            $tier = $tierId > 0 ? $tiers->get($tierId) : null;
+
+            $designation = filled($tier?->designation?->name)
+                ? (string) $tier->designation->name
+                : null;
+            $department = filled($tier?->department?->name)
+                ? (string) $tier->department->name
+                : (filled($unit->name) ? (string) $unit->name : null);
+
+            $label = match (true) {
+                filled($designation) && filled($department) => $designation.' ('.$department.')',
+                filled($designation) => $designation,
+                filled($department) => $department,
+                default => '—',
+            };
+
+            return [$unit->id => $label];
+        });
     }
 }

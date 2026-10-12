@@ -3,10 +3,14 @@
 namespace App\Filament\Resources\HrmsDesignations\Pages;
 
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
+use App\Filament\Resources\HrmsDesignations\Concerns\InteractsWithHrmsDesignationOrgType;
 use App\Filament\Resources\HrmsDesignations\HrmsDesignationResource;
 use App\Models\HrmsDesignation;
-use App\Support\HrmsPayScaleGrades;
-use Carbon\Carbon;
+use App\Models\HrmsEmployeeType;
+use App\Models\HrmsPayScale;
+use App\Services\Hrms\HrmsRegularDeputationMirror;
+use App\Support\HrmsEmployeeTypeCatalog;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -16,6 +20,7 @@ use Filament\Support\Enums\Alignment;
 
 class CreateHrmsDesignation extends CreateRecord
 {
+    use InteractsWithHrmsDesignationOrgType;
     use InteractsWithHrmsFilamentTheme;
 
     protected static string $resource = HrmsDesignationResource::class;
@@ -26,6 +31,8 @@ class CreateHrmsDesignation extends CreateRecord
 
     protected string $view = 'filament.resources.hrms.designations.create-hrms-designation';
 
+    public ?string $returnEmployeeTypeId = null;
+
     public function getLayout(): string
     {
         return 'layouts.filament-master';
@@ -35,13 +42,39 @@ class CreateHrmsDesignation extends CreateRecord
     {
         parent::mount();
 
-        $this->data['employeeTypeId'] = $this->data['employeeTypeId'] ?? null;
+        $requestedType = request()->query('type')
+            ?? request()->query('employeeTypeFilter')
+            ?? request()->query('employeeTypeId');
+        $resolvedTypeId = HrmsDesignationResource::resolveEmployeeTypeId($requestedType);
+        $resolvedTypeId = HrmsEmployeeTypeCatalog::coerceSettingsCatalogTypeId($resolvedTypeId);
+        $prefilledTypeId = $resolvedTypeId !== null ? (string) $resolvedTypeId : null;
+
+        $this->returnEmployeeTypeId = $prefilledTypeId;
+        $this->data['employeeTypeId'] = $prefilledTypeId;
         $this->data['name'] = $this->data['name'] ?? '';
-        $this->data['payScaleGrade'] = $this->data['payScaleGrade'] ?? null;
-        $this->data['allowsTimeScale'] = (bool) ($this->data['allowsTimeScale'] ?? false);
-        $this->data['timeScaleBps'] = $this->data['timeScaleBps'] ?? null;
-        $this->data['timeScaleDate'] = $this->data['timeScaleDate'] ?? null;
-        $this->data['status'] = $this->data['status'] ?? 'active';
+        $this->data['payScaleId'] = $this->data['payScaleId'] ?? null;
+        $this->data['orgTypeId'] = $this->data['orgTypeId'] ?? null;
+        $this->data['projectId'] = $this->data['projectId'] ?? null;
+        $this->data['status'] = null;
+
+        // Create must come from an employment-type list (card → list → create).
+        if (! filled($this->returnEmployeeTypeId)) {
+            $this->redirect(HrmsDesignationResource::getUrl('index'), navigate: true);
+
+            return;
+        }
+    }
+
+    public function requiresProject(): bool
+    {
+        $typeId = (int) ($this->returnEmployeeTypeId ?? ($this->data['employeeTypeId'] ?? 0));
+        if ($typeId <= 0) {
+            return false;
+        }
+
+        $code = HrmsEmployeeType::query()->whereKey($typeId)->value('code');
+
+        return HrmsEmployeeTypeCatalog::usesProjectDesignations(is_string($code) ? $code : null);
     }
 
     public function form(Schema $schema): Schema
@@ -66,18 +99,6 @@ class CreateHrmsDesignation extends CreateRecord
         return array_merge(parent::getPageClasses(), ['hrms-designation-form']);
     }
 
-    public function updatedDataAllowsTimeScale(mixed $value): void
-    {
-        if (! (bool) $value) {
-            $this->data['timeScaleBps'] = null;
-            $this->data['timeScaleDate'] = null;
-
-            return;
-        }
-
-        $this->dispatch('hrms-flatpickr-refresh');
-    }
-
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -88,82 +109,71 @@ class CreateHrmsDesignation extends CreateRecord
         $data = array_merge($this->data ?? [], $data);
 
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['payScaleGrade'] = HrmsPayScaleGrades::normalize(
-            filled($data['payScaleGrade'] ?? null) ? (string) $data['payScaleGrade'] : null
-        );
-        $data['allowsTimeScale'] = (bool) ($this->data['allowsTimeScale'] ?? $data['allowsTimeScale'] ?? false);
-        if ($data['allowsTimeScale']) {
-            $bps = $this->data['timeScaleBps'] ?? $data['timeScaleBps'] ?? null;
-            $data['timeScaleBps'] = filled($bps) ? (int) $bps : null;
-            $data['timeScaleDate'] = self::normalizeTimeScaleDate(
-                $this->data['timeScaleDate'] ?? $data['timeScaleDate'] ?? null
-            );
-        } else {
-            $data['timeScaleBps'] = null;
-            $data['timeScaleDate'] = null;
-        }
-        $data['status'] = 'active';
-        $data['roleLevelCode'] = null;
-        $data['orgHeadId'] = null;
-        $data['orgRegionalOfficeId'] = null;
-        $data['orgSubOfficeId'] = null;
-        $data['orgWingId'] = null;
-        $data['orgSectionId'] = null;
-        $data['orgSubSection1Id'] = null;
-        $data['orgSubSection2Id'] = null;
-
-        $data['employeeTypeId'] = filled($data['employeeTypeId'] ?? null)
-            ? (int) $data['employeeTypeId']
+        $typeId = filled($this->returnEmployeeTypeId)
+            ? (int) $this->returnEmployeeTypeId
+            : (filled($data['employeeTypeId'] ?? null) ? (int) $data['employeeTypeId'] : null);
+        $payScaleId = filled($this->data['payScaleId'] ?? $data['payScaleId'] ?? null)
+            ? (int) ($this->data['payScaleId'] ?? $data['payScaleId'])
             : null;
+        $data['payScaleId'] = $payScaleId;
+        $data['status'] = in_array(($this->data['status'] ?? $data['status'] ?? ''), ['active', 'inactive'], true)
+            ? (string) ($this->data['status'] ?? $data['status'])
+            : 'active';
 
-        return $data;
+        $data['employeeTypeId'] = $typeId;
+        $this->data['employeeTypeId'] = $typeId ? (string) $typeId : null;
+        $this->data['payScaleId'] = $payScaleId ? (string) $payScaleId : null;
+
+        if ($this->requiresProject()) {
+            $projectId = filled($this->data['projectId'] ?? $data['projectId'] ?? null)
+                ? (int) ($this->data['projectId'] ?? $data['projectId'])
+                : null;
+            $data['projectId'] = $projectId;
+            $this->data['projectId'] = $projectId ? (string) $projectId : null;
+        } else {
+            $data['projectId'] = null;
+            $this->data['projectId'] = null;
+        }
+
+        return $this->applyOrgTypeToFormData($data);
     }
 
     protected function beforeValidate(): void
     {
-        if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
-            $this->data['timeScaleDate'] = self::normalizeTimeScaleDate($this->data['timeScaleDate'] ?? null);
+        if (filled($this->returnEmployeeTypeId) && ! filled($this->data['employeeTypeId'] ?? null)) {
+            $this->data['employeeTypeId'] = (string) $this->returnEmployeeTypeId;
         }
 
-        $this->validate([
+        $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
+
+        $this->validate(array_merge([
             'data.name' => ['required', 'string', 'max:255'],
             'data.employeeTypeId' => ['required', 'integer', 'exists:hrms_employee_types,id'],
-            'data.payScaleGrade' => ['nullable', 'string', 'max:50'],
-            'data.allowsTimeScale' => ['nullable', 'boolean'],
-            'data.timeScaleBps' => [
-                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
+            'data.projectId' => [
+                $this->requiresProject() ? 'required' : 'nullable',
                 'integer',
-                'min:1',
-                'max:22',
+                'exists:hrms_projects,id',
             ],
-            'data.timeScaleDate' => [
-                (bool) ($this->data['allowsTimeScale'] ?? false) ? 'required' : 'nullable',
-                'date',
+            'data.payScaleId' => [
+                'required',
+                'integer',
+                'exists:hrms_pay_scales,id',
+                function (string $attribute, mixed $value, \Closure $fail) use ($typeId): void {
+                    if ($typeId <= 0 || ! filled($value)) {
+                        return;
+                    }
+                    $ok = HrmsPayScale::query()
+                        ->whereKey((int) $value)
+                        ->where('employeeTypeId', $typeId)
+                        ->where('status', 'active')
+                        ->exists();
+                    if (! $ok) {
+                        $fail(__('Selected pay scale does not belong to this employment type.'));
+                    }
+                },
             ],
-        ]);
-    }
-
-    public static function normalizeTimeScaleDate(mixed $value): ?string
-    {
-        if (! filled($value)) {
-            return null;
-        }
-
-        $value = trim((string) $value);
-
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-            return $value;
-        }
-
-        try {
-            return Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
-        } catch (\Throwable) {
-            try {
-                return Carbon::parse($value)->format('Y-m-d');
-            } catch (\Throwable) {
-                return $value;
-            }
-        }
+            'data.status' => ['required', 'in:active,inactive'],
+        ], $this->orgTypeValidationRules()));
     }
 
     /**
@@ -173,15 +183,20 @@ class CreateHrmsDesignation extends CreateRecord
      */
     public function getRequiredFormFieldsForMissing(): array
     {
-        $fields = [
-            'employeeTypeId' => 'Employment Type',
-            'name' => 'Designation name',
-        ];
+        $fields = [];
 
-        if ((bool) ($this->data['allowsTimeScale'] ?? false)) {
-            $fields['timeScaleBps'] = 'Time Scale BPS';
-            $fields['timeScaleDate'] = 'Set Date of Time Scale';
+        if ($this->requiresProject()) {
+            $fields['projectId'] = 'Project';
         }
+
+        $fields['name'] = 'Designation name';
+        $fields['payScaleId'] = 'Pay Scale Grade';
+
+        if ($this->requiresOrgType()) {
+            $fields['orgTypeId'] = 'Org Type';
+        }
+
+        $fields['status'] = 'Status';
 
         return $fields;
     }
@@ -190,24 +205,29 @@ class CreateHrmsDesignation extends CreateRecord
     {
         /** @var HrmsDesignation $record */
         $record = $this->record;
-        $typeId = (int) ($this->data['employeeTypeId'] ?? 0);
+        $typeId = (int) ($this->data['employeeTypeId'] ?? $this->returnEmployeeTypeId ?? 0);
 
         if ($typeId > 0) {
             $record->employeeTypes()->sync([$typeId]);
         }
+
+        HrmsRegularDeputationMirror::syncDesignation($record);
+        HrmsPageAlert::success(__('Designation created successfully.'));
     }
 
     protected function getRedirectUrl(): string
     {
-        return static::getResource()::getUrl('index');
+        $typeId = (int) ($this->data['employeeTypeId'] ?? 0);
+        if ($typeId <= 0) {
+            $typeId = (int) ($this->returnEmployeeTypeId ?? 0);
+        }
+
+        return HrmsDesignationResource::listUrlForEmployeeType($typeId > 0 ? $typeId : null);
     }
 
     protected function getCreatedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Designation created successfully.'))
-            ->seconds(6);
+        return null;
     }
 
     /**
@@ -234,13 +254,23 @@ class CreateHrmsDesignation extends CreateRecord
         $resource = static::getResource();
         $plural = $resource::getPluralModelLabel() ?? 'Designations';
         $singular = $resource::getModelLabel() ?? 'Designation';
+        $typeId = filled($this->returnEmployeeTypeId)
+            ? (int) $this->returnEmployeeTypeId
+            : (filled($this->data['employeeTypeId'] ?? null)
+                ? (int) $this->data['employeeTypeId']
+                : null);
+        $typeLabel = $typeId
+            ? HrmsEmployeeTypeCatalog::settingsCatalogLabelForTypeId($typeId)
+            : null;
 
         return [
             'pageMode' => 'create',
             'sectionLabel' => $plural,
+            'typeLabel' => filled($typeLabel) ? (string) $typeLabel : null,
+            'hubUrl' => $resource::getUrl('index'),
             'pageLabel' => 'Create '.$singular,
-            'listUrl' => $resource::getUrl('index'),
-            'boxTitle' => 'Create '.$singular,
+            'listUrl' => HrmsDesignationResource::listUrlForEmployeeType($typeId),
+            'boxTitle' => $singular,
         ];
     }
 }

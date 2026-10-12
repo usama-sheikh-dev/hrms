@@ -20,13 +20,15 @@ final class HrmsAttendancePlacement
         }
 
         $employee->loadMissing([
-            'orgWing:id,name',
-            'orgSection:id,name',
+            'orgWing:id,departmentId',
+            'orgWing.department:id,name',
+            'orgSection:id,departmentId',
+            'orgSection.department:id,name',
             'orgRegionalOffice:id,name',
             'orgSubOffice:id,name',
-            'orgHead:id,name',
-            'designation:id,name,orgWingId',
-            'designation.orgWing:id,name',
+            'orgHead:id,departmentId',
+            'orgHead.department:id,name',
+            'designation:id,name',
             'currentPosting',
         ]);
 
@@ -37,28 +39,15 @@ final class HrmsAttendancePlacement
 
         $postingWingId = (int) ($employee->currentPosting?->orgWingId ?? 0);
         if ($postingWingId > 0) {
-            $postingWing = trim((string) (HrmsOrgWing::query()->whereKey($postingWingId)->value('name') ?? ''));
-            if ($postingWing !== '') {
-                return $postingWing;
-            }
-        }
-
-        $designationWing = trim((string) ($employee->designation?->orgWing?->name ?? ''));
-        if ($designationWing !== '') {
-            return $designationWing;
-        }
-
-        if (filled($employee->currentPosting?->designationId)) {
-            $fromPostingDesignation = trim((string) (
-                HrmsDesignation::query()
-                    ->whereKey((int) $employee->currentPosting->designationId)
-                    ->with('orgWing:id,name')
+            $postingWing = trim((string) (
+                HrmsOrgWing::query()
+                    ->with('department:id,name')
+                    ->whereKey($postingWingId)
                     ->first()
-                    ?->orgWing
                     ?->name ?? ''
             ));
-            if ($fromPostingDesignation !== '') {
-                return $fromPostingDesignation;
+            if ($postingWing !== '') {
+                return $postingWing;
             }
         }
 

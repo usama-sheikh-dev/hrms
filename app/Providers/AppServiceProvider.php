@@ -39,6 +39,14 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // Debugbar on every Livewire update makes the first post-load click feel frozen.
+        if (
+            class_exists(\Barryvdh\Debugbar\Facades\Debugbar::class)
+            && (request()->is('livewire/*') || request()->headers->has('X-Livewire'))
+        ) {
+            \Barryvdh\Debugbar\Facades\Debugbar::disable();
+        }
+
         RateLimiter::for('hrms-mail-send', function () {
             $perSecond = (int) config('hrms_notifications.mail_rate_per_second', 1);
 

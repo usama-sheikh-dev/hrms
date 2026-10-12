@@ -204,9 +204,9 @@ final class HrmsEmployeeRoleOrgPlacement
         $level = match ($unit::class) {
             \App\Models\HrmsOrgHead::class => HrmsOrganogram::LEVEL_HEAD,
             \App\Models\HrmsOrgWing::class => HrmsOrganogram::LEVEL_WING,
-            \App\Models\HrmsOrgSection::class => HrmsOrganogram::LEVEL_SECTION,
-            \App\Models\HrmsOrgSection1::class => HrmsOrganogram::LEVEL_SUB_SECTION_1,
-            \App\Models\HrmsOrgSection2::class => HrmsOrganogram::LEVEL_SUB_SECTION_2,
+            \App\Models\HrmsOrgDirector::class => HrmsOrganogram::LEVEL_SECTION,
+            \App\Models\HrmsOrgDeputyDirector::class => HrmsOrganogram::LEVEL_SUB_SECTION_1,
+            \App\Models\HrmsOrgAssistantDirector::class => HrmsOrganogram::LEVEL_SUB_SECTION_2,
             default => null,
         };
 
@@ -247,12 +247,18 @@ final class HrmsEmployeeRoleOrgPlacement
         }
 
         if ($scope === HrmsOfficeScope::SUB_OFFICE) {
-            if (blank($placement['orgRegionalOfficeId'] ?? null)) {
-                return 'Select a regional office.';
-            }
-
             if (blank($placement['orgSubOfficeId'] ?? null)) {
                 return 'Select a sub office.';
+            }
+
+            // Org-style flat SO picker: derive parent RO when the form only stores SO.
+            if (blank($placement['orgRegionalOfficeId'] ?? null)) {
+                $derivedRo = HrmsEmployeeOrgPlacement::regionalOfficeIdForSubOffice(
+                    (int) $placement['orgSubOfficeId']
+                );
+                if (! $derivedRo) {
+                    return 'Select a sub office.';
+                }
             }
         }
 
@@ -349,9 +355,9 @@ final class HrmsEmployeeRoleOrgPlacement
             'orgRegionalOfficeId' => $placement['orgRegionalOfficeId'] ?? null,
             'orgSubOfficeId' => $placement['orgSubOfficeId'] ?? null,
             'orgWingId' => null,
-            'orgSectionId' => null,
-            'orgSubSection1Id' => null,
-            'orgSubSection2Id' => null,
+            'directorId' => null,
+            'deputyDirectorId' => null,
+            'assistantDirectorId' => null,
         ];
     }
 }

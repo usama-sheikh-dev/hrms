@@ -18,7 +18,7 @@
   @apply -mt-2.5 #{!important};
 }
 .ti-dropdown-item {
-    @apply py-2 px-[0.9375rem] text-[0.8125rem] font-medium flex w-full  text-gray-800 hover:bg-primary/[0.05] hover:text-primary focus:ring-0 focus:ring-primary dark:text-white/80 dark:hover:bg-primary/5 dark:hover:text-primary;
+    @apply py-2 px-[0.9375rem] text-[0.8125rem] font-medium flex w-full items-center text-gray-800 hover:bg-primary/[0.05] hover:text-primary focus:ring-0 focus:ring-primary dark:text-white/80 dark:hover:bg-primary/5 dark:hover:text-primary;
     &.active{
         @apply bg-primary text-white #{!important};
     }

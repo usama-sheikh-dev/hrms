@@ -192,12 +192,13 @@ final class HrmsEmployeeReportingManager
         }
 
         $query = HrmsEmployee::query()
-            ->with('designation')
+            ->with('designation.orgType')
             ->where('status', 'active')
             ->where('isActive', true)
-            ->whereIn('roleLevelCode', $supervisorCodes)
             ->where($field, $unitId)
             ->orderBy('fullName');
+
+        HrmsDesignationPlacement::constrainEmployeesByRoleCodes($query, $supervisorCodes);
 
         if ($excludeEmployeeId) {
             $query->whereKeyNot($excludeEmployeeId);

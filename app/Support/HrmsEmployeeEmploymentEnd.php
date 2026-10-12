@@ -177,7 +177,7 @@ final class HrmsEmployeeEmploymentEnd
         $code = (string) ($employee->employeeType?->code ?? '');
 
         return match ($code) {
-            'contract', 'contract_psdp', 'contract_spps', 'short_term_expert', 'resource_person' => 'days',
+            'contract', 'contract_1', 'contract_2', 'contract_psdp', 'contract_spps', 'short_term_expert', 'resource_person' => 'days',
             default => 'months',
         };
     }

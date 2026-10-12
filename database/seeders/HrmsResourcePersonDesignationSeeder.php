@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployeeType;
+use App\Models\HrmsPayScale;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -37,8 +38,7 @@ class HrmsResourcePersonDesignationSeeder extends Seeder
             $payload = [
                 'name' => 'Resource Person',
                 'projectId' => null,
-                'payScaleGrade' => null,
-                'allowsTimeScale' => false,
+                'payScaleId' => HrmsPayScale::idForEmployeeTypeAndName($typeId, 'Lump-Sum Pay'),
                 'status' => 'active',
                 'employeeTypeId' => $typeId,
             ];

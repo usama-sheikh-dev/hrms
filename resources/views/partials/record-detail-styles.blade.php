@@ -1,5 +1,35 @@
 {{-- Shared detail-page styles (aligned with Registration / Affiliation institute view). --}}
 <style>
+    /* Family Tree Add/Remove — hover must win without waiting on a Vite rebuild of filament-hrms.css */
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn {
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease !important;
+        cursor: pointer !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-soft-danger:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-soft-danger:focus-visible:not(:disabled) {
+        background-color: rgb(var(--danger)) !important;
+        color: #fff !important;
+        border-color: rgb(var(--danger)) !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-outline-primary:hover:not(:disabled),
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn.ti-btn-outline-primary:focus-visible:not(:disabled) {
+        background-color: rgb(var(--primary)) !important;
+        color: #fff !important;
+        border-color: rgb(var(--primary)) !important;
+    }
+    .hrms-employee-create-form-wrap .hrms-family-members-field .hrms-family-action-btn:disabled {
+        opacity: 0.65 !important;
+        cursor: wait !important;
+    }
+
+    @keyframes hrms-family-btn-spin {
+        to { transform: rotate(360deg); }
+    }
+    .hrms-family-members-field .hrms-family-btn-spinner {
+        display: inline-block;
+        animation: hrms-family-btn-spin 0.7s linear infinite;
+    }
+
     .ir-record-page {
         --ir-primary: rgb(var(--primary-rgb));
         --ir-primary-soft: rgb(var(--primary-rgb) / 0.12);
@@ -223,5 +253,53 @@
         .ir-record-page .ir-card {
             padding: 20px;
         }
+    }
+
+    /*
+     | Compact breadcrumb band on View/Edit employee (beats theme mb-7 + container pad).
+     | Inline so it applies without a Vite rebuild.
+     */
+    .hrms-record-view-page .main-content.app-content,
+    .hrms-employee-view-page .main-content.app-content,
+    .hrms-employee-form.hrms-record-view-page .main-content.app-content {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+    }
+    .hrms-record-view-page .main-content .container-fluid.ir-record-page,
+    .hrms-employee-view-page .main-content .container-fluid.ir-record-page,
+    .hrms-employee-form.hrms-record-view-page .main-content .container-fluid.ir-record-page,
+    .hrms-record-view-page .hrms-employee-record-top,
+    .hrms-employee-view-page .hrms-employee-record-top,
+    .hrms-employee-form.hrms-record-view-page .hrms-employee-record-top,
+    .fi-resource-edit-record-page .hrms-employee-record-top,
+    .fi-resource-view-record-page .hrms-employee-record-top {
+        /* Same top inset on View + Edit under fixed app header */
+        padding-top: 1.5rem !important;
+        margin-top: 0 !important;
+    }
+    .hrms-record-view-page .page-header-breadcrumb,
+    .hrms-employee-view-page .page-header-breadcrumb,
+    .hrms-employee-form.hrms-record-view-page .page-header-breadcrumb,
+    .fi-resource-edit-record-page .page-header-breadcrumb,
+    .fi-resource-view-record-page .page-header-breadcrumb {
+        margin-top: 0 !important;
+        margin-bottom: 0.75rem !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        min-height: 0 !important;
+    }
+    .hrms-record-view-page .page-header-breadcrumb .btn-list .ti-btn,
+    .hrms-employee-view-page .page-header-breadcrumb .btn-list .ti-btn,
+    .hrms-employee-form.hrms-record-view-page .page-header-breadcrumb .btn-list .ti-btn {
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    /* Inline failsafe: kill .page flex whitespace strut above Livewire root (no Vite rebuild needed). */
+    html.nvqf-filament-theme-blend .page {
+        line-height: 0 !important;
+    }
+    html.nvqf-filament-theme-blend .page > * {
+        line-height: normal !important;
     }
 </style>

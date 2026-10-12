@@ -497,7 +497,7 @@ final class HrmsEmployeeNotificationService
                 'rows' => [
                     ['label' => 'Employee', 'value' => $name],
                     ['label' => 'File number', 'value' => filled($employee->empNumber) ? (string) $employee->empNumber : 'F.NO 1-001/2026-Admin'],
-                    ['label' => 'Employment type', 'value' => 'Contract (SPPS)'],
+                    ['label' => 'Employment type', 'value' => 'Contract'],
                     ['label' => 'Period type', 'value' => 'Contract'],
                     ['label' => 'End date', 'value' => now()->addDays(15)->format('d-m-Y')],
                     ['label' => 'Days remaining', 'value' => '15'],

@@ -34,20 +34,28 @@
     <x-reusable-text-field wireModel="houseRequisitionForm.payScaleGrade" :label="__('Pay Scale')" :readonly="true" :colSpan="$twoCol" />
     <x-reusable-text-field wireModel="houseRequisitionForm.employmentType" :label="__('Employment Type')" :readonly="true" :colSpan="$twoCol" />
     <x-reusable-text-field wireModel="houseRequisitionForm.remainingPeriodOfDeputationService" :label="__('Remaining period of deputation / Service')" errorKey="houseRequisitionForm.remainingPeriodOfDeputationService" :placeholder="__('D/M/Y')" :colSpan="$twoCol" />
-    <x-hrms.form-select-field
-        wireModel="houseRequisitionForm.typeOfAccommodation"
-        :label="__('Type of Accommodation')"
-        :required="true"
-        :reactive="true"
-        errorKey="houseRequisitionForm.typeOfAccommodation"
-        :colSpan="$twoCol"
-        :options="HrmsHouseRequisitionOptions::accommodationTypeOptions()"
-    />
+    <div class="{{ $twoCol }}">
+        <x-hrms.form-select-field
+            wireModel="houseRequisitionForm.typeOfAccommodation"
+            :label="__('Type of Accommodation')"
+            :required="true"
+            :reactive="true"
+            errorKey="houseRequisitionForm.typeOfAccommodation"
+            colSpan="col-span-12"
+            :options="HrmsHouseRequisitionOptions::accommodationTypeOptions()"
+        />
+        <x-hrms.field-loading-overlay wireTarget="houseRequisitionForm.typeOfAccommodation" />
+    </div>
 </div>
 
 @if($isGovt)
     <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('In case of Government Owned') }}</h4>
-    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="house-govt-fields">
+    <div
+        class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
+        wire:key="house-govt-fields"
+        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+        wire:target="houseRequisitionForm.typeOfAccommodation"
+    >
         <x-hrms.form-select-field
             wireModel="houseRequisitionForm.accommodationAllottedBy"
             :label="__('Accommodation allotted by')"
@@ -91,7 +99,12 @@
 
 @if($isHired)
     <h4 class="text-sm font-semibold text-slate-800 mb-3 border-t border-slate-100 pt-4">{{ __('In case of Hiring') }}</h4>
-    <div class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4" wire:key="house-hired-fields">
+    <div
+        class="grid grid-cols-12 sm:gap-x-6 gap-y-3 mb-4"
+        wire:key="house-hired-fields"
+        wire:loading.delay.none.class="opacity-60 pointer-events-none hrms-cascade-loading-active"
+        wire:target="houseRequisitionForm.typeOfAccommodation"
+    >
         <x-hrms.form-select-field
             wireModel="houseRequisitionForm.hiringType"
             :label="__('Type')"
@@ -193,14 +206,16 @@
     />
 </div>
 
-<div class="flex justify-end gap-2">
-    @unless($inline ?? false)
-        <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
-    @endunless
-    <x-reusable-livewire-save-button
-        wireTarget="saveHouseRequisitionAction"
-        :text="__('Save record')"
-        :loadingText="__('Saving...')"
-        icon="ri-save-line"
-    />
-</div>
+@unless($suppressInlineSave ?? false)
+    <div class="flex justify-end gap-2">
+        @unless($inline ?? false)
+            <button type="button" class="ti-btn ti-btn-outline-secondary btn-wave inline-flex items-center" wire:click="closeEmployeeActionModal"><i class="ri-close-line me-1"></i>{{ __('Cancel') }}</button>
+        @endunless
+        <x-reusable-livewire-save-button
+            wireTarget="saveHouseRequisitionAction"
+            :text="__('Save record')"
+            :loadingText="__('Saving...')"
+            icon="ri-save-line"
+        />
+    </div>
+@endunless

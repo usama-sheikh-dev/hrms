@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasHrmsOfficeId;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsOrganogram;
 use App\Support\HrmsOrganogramTierBridge;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HrmsOrgUnit extends Model
 {
+    use HasHrmsOfficeId;
+
     protected $table = 'hrms_org_units';
 
     public static $snakeAttributes = false;
@@ -28,9 +31,8 @@ class HrmsOrgUnit extends Model
     protected $fillable = [
         'externalId',
         'level',
-        'officeScope',
+        'officeId',
         'name',
-        'code',
         'parentId',
         'sortOrder',
         'isFixed',
@@ -41,6 +43,7 @@ class HrmsOrgUnit extends Model
     {
         return [
             'parentId' => 'integer',
+            'officeId' => 'integer',
             'sortOrder' => 'integer',
             'isFixed' => 'boolean',
             'createdAt' => 'datetime',
@@ -115,9 +118,9 @@ class HrmsOrgUnit extends Model
             ->where(function ($q) {
                 $q->where('orgHeadId', $this->id)
                     ->orWhere('orgWingId', $this->id)
-                    ->orWhere('orgSectionId', $this->id)
-                    ->orWhere('orgSubSection1Id', $this->id)
-                    ->orWhere('orgSubSection2Id', $this->id);
+                    ->orWhere('directorId', $this->id)
+                    ->orWhere('deputyDirectorId', $this->id)
+                    ->orWhere('assistantDirectorId', $this->id);
             })
             ->count();
     }

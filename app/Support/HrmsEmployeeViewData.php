@@ -17,7 +17,7 @@ final class HrmsEmployeeViewData
     {
         return [
             'project',
-            'designation.orgWing',
+            'designation.payScale',
             'employeeType',
             'orgHead',
             'orgRegionalOffice',
@@ -44,6 +44,7 @@ final class HrmsEmployeeViewData
             'postings.orgSubSection1',
             'postings.orgSubSection2',
             'postings.designation',
+            'postings.opsDesignation.payScale',
             'currentPosting',
             'serviceRecords',
             'familyMembers',
@@ -55,6 +56,148 @@ final class HrmsEmployeeViewData
             'appointmentPeriods.employeeType',
             'deputations.deputationAgainstDesignation',
         ];
+    }
+
+    /**
+     * Lightweight relations for View Employee header + accordion titles (no heavy collections).
+     *
+     * @return list<string>
+     */
+    public static function headerRelations(): array
+    {
+        return [
+            'project',
+            'designation.payScale',
+            'employeeType',
+            'orgHead',
+            'orgRegionalOffice',
+            'orgSubOffice',
+            'orgWing',
+            'orgSection',
+            'orgSubSection1',
+            'orgSubSection2',
+            'domicileProvince',
+            'domicileDistrict',
+            'hrQualification',
+            'quota',
+            'currentPosting',
+        ];
+    }
+
+    /**
+     * Relations required when a View Employee accordion section is first opened.
+     *
+     * @return list<string>
+     */
+    public static function sectionRelations(string $sectionKey): array
+    {
+        return match ($sectionKey) {
+            'personal' => [
+                'domicileProvince',
+                'domicileDistrict',
+            ],
+            'family_tree' => [
+                'familyMembers',
+            ],
+            'employment' => [
+                'project',
+                'designation.payScale',
+                'employeeType',
+                'quota',
+                'deputations.deputationAgainstDesignation',
+                'orgWing',
+            ],
+            'hierarchy' => [
+                'orgHead',
+                'orgRegionalOffice',
+                'orgSubOffice',
+                'orgWing',
+                'orgSection',
+                'orgSubSection1',
+                'orgSubSection2',
+                'currentPosting',
+                'designation.payScale',
+            ],
+            'posting' => [
+                'postings.orgHead',
+                'postings.orgRegionalOffice',
+                'postings.orgSubOffice',
+                'postings.orgWing',
+                'postings.orgSection',
+                'postings.orgSubSection1',
+                'postings.orgSubSection2',
+                'postings.designation',
+                'postings.opsDesignation.payScale',
+                'currentPosting',
+                ...array_map(
+                    static fn (string $relation): string => 'transfers.'.$relation,
+                    HrmsEmployeeTransfer::relationNames(),
+                ),
+            ],
+            'service_records' => [
+                'serviceRecords',
+            ],
+            'extension' => [
+                'appointmentPeriods.employeeType',
+            ],
+            'transfer' => array_map(
+                static fn (string $relation): string => 'transfers.'.$relation,
+                HrmsEmployeeTransfer::relationNames(),
+            ),
+            'death_case' => [
+                'deathCases',
+            ],
+            'disciplinary' => [
+                'disciplinaryActions',
+            ],
+            'deputation' => [
+                'deputations.deputationAgainstDesignation',
+            ],
+            'education' => [
+                'educations.qualification',
+                'hrQualification',
+            ],
+            'training' => [
+                'trainings',
+            ],
+            'documents' => [
+                'documents',
+            ],
+            'house_requisition' => [
+                'houseRequisitions',
+            ],
+            'medical_reimbursement' => [
+                'medicalReimbursements',
+            ],
+            default => [],
+        };
+    }
+
+    /**
+     * Apply withCount attributes used by View accordion headers (avoids hydrating collections).
+     */
+    public static function applyHeaderCounts(HrmsEmployee $employee): void
+    {
+        $employee->loadCount([
+            'familyMembers',
+            'postings',
+            'serviceRecords',
+            'transfers',
+            'deathCases',
+            'disciplinaryActions',
+            'deputations',
+            'educations',
+            'trainings',
+            'documents',
+            'houseRequisitions',
+            'medicalReimbursements',
+            'appointmentPeriods as extension_appointment_periods_count' => static function ($query): void {
+                $query->where(function ($q): void {
+                    $q->whereNotNull('extensionFrom')
+                        ->orWhereNotNull('extensionTo');
+                });
+            },
+        ]);
     }
 
     public static function forLoginUser(int $loginId): ?HrmsEmployee
@@ -140,9 +283,9 @@ final class HrmsEmployeeViewData
      *     orgRegionalOfficeId: ?int,
      *     orgSubOfficeId: ?int,
      *     orgWingId: ?int,
-     *     orgSectionId: ?int,
-     *     orgSubSection1Id: ?int,
-     *     orgSubSection2Id: ?int
+     *     directorId: ?int,
+     *     deputyDirectorId: ?int,
+     *     assistantDirectorId: ?int
      * }
      */
     public static function resolvedPlacementIds(HrmsEmployee $employee): array
@@ -175,9 +318,9 @@ final class HrmsEmployeeViewData
             'orgRegionalOfficeId' => $pick('orgRegionalOfficeId'),
             'orgSubOfficeId' => $pick('orgSubOfficeId'),
             'orgWingId' => $pick('orgWingId'),
-            'orgSectionId' => $pick('orgSectionId'),
-            'orgSubSection1Id' => $pick('orgSubSection1Id'),
-            'orgSubSection2Id' => $pick('orgSubSection2Id'),
+            'directorId' => $pick('directorId'),
+            'deputyDirectorId' => $pick('deputyDirectorId'),
+            'assistantDirectorId' => $pick('assistantDirectorId'),
         ];
 
         $placement = HrmsOrganogramTierBridge::enrichPlacementFromTierIds($placement);
@@ -187,9 +330,9 @@ final class HrmsEmployeeViewData
             'orgRegionalOfficeId' => isset($placement['orgRegionalOfficeId']) && filled($placement['orgRegionalOfficeId']) ? (int) $placement['orgRegionalOfficeId'] : null,
             'orgSubOfficeId' => isset($placement['orgSubOfficeId']) && filled($placement['orgSubOfficeId']) ? (int) $placement['orgSubOfficeId'] : null,
             'orgWingId' => isset($placement['orgWingId']) && filled($placement['orgWingId']) ? (int) $placement['orgWingId'] : null,
-            'orgSectionId' => isset($placement['orgSectionId']) && filled($placement['orgSectionId']) ? (int) $placement['orgSectionId'] : null,
-            'orgSubSection1Id' => isset($placement['orgSubSection1Id']) && filled($placement['orgSubSection1Id']) ? (int) $placement['orgSubSection1Id'] : null,
-            'orgSubSection2Id' => isset($placement['orgSubSection2Id']) && filled($placement['orgSubSection2Id']) ? (int) $placement['orgSubSection2Id'] : null,
+            'directorId' => isset($placement['directorId']) && filled($placement['directorId']) ? (int) $placement['directorId'] : null,
+            'deputyDirectorId' => isset($placement['deputyDirectorId']) && filled($placement['deputyDirectorId']) ? (int) $placement['deputyDirectorId'] : null,
+            'assistantDirectorId' => isset($placement['assistantDirectorId']) && filled($placement['assistantDirectorId']) ? (int) $placement['assistantDirectorId'] : null,
         ];
     }
 
@@ -233,10 +376,12 @@ final class HrmsEmployeeViewData
             if (! filled($name)) {
                 $unit = $relationByLevel[$level] ?? null;
                 if ($unit && filled($unit->name ?? null)) {
-                    $name = (string) $unit->name;
-                    if (filled($unit->code ?? null)) {
-                        $name .= ' · '.$unit->code;
-                    }
+                    $raw = (string) $unit->name;
+                    $name = match ($level) {
+                        HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOfficeScope::formatOfficeBranchLabel($raw, 'RO'),
+                        HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOfficeScope::formatOfficeBranchLabel($raw, 'SO'),
+                        default => $raw,
+                    };
                 }
             }
 
@@ -272,9 +417,7 @@ final class HrmsEmployeeViewData
         }
 
         $employee->loadMissing([
-            'orgWing:id,name',
-            'designation:id,orgWingId',
-            'designation.orgWing:id,name',
+            'orgWing',
             'currentPosting',
         ]);
 
@@ -293,9 +436,7 @@ final class HrmsEmployeeViewData
             }
         }
 
-        $designationWing = trim((string) ($employee->designation?->orgWing?->name ?? ''));
-
-        return $designationWing !== '' ? $designationWing : null;
+        return null;
     }
 
     /**
@@ -355,9 +496,9 @@ final class HrmsEmployeeViewData
             $ids['orgRegionalOfficeId'],
             $ids['orgSubOfficeId'],
             $ids['orgWingId'],
-            $ids['orgSectionId'],
-            $ids['orgSubSection1Id'],
-            $ids['orgSubSection2Id'],
+            $ids['directorId'],
+            $ids['deputyDirectorId'],
+            $ids['assistantDirectorId'],
         );
 
         if ($path !== '') {

@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Models\Concerns\HasHrmsOfficeId;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** Assistant Director (AD) — organogram tier. */
+class HrmsOrgAssistantDirector extends Model
+{
+    use HasHrmsOfficeId;
+
+    protected $table = 'hrms_org_assistant_directors';
+
+    public static $snakeAttributes = false;
+
+    const CREATED_AT = 'createdAt';
+
+    const UPDATED_AT = 'updatedAt';
+
+    protected $fillable = [
+        'deputyDirectorId',
+        'officeId',
+        'designationId',
+        'departmentId',
+        'sortOrder',
+        'isFixed',
+        'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'deputyDirectorId' => 'integer',
+            'officeId' => 'integer',
+            'designationId' => 'integer',
+            'departmentId' => 'integer',
+            'sortOrder' => 'integer',
+            'isFixed' => 'boolean',
+            'createdAt' => 'datetime',
+            'updatedAt' => 'datetime',
+        ];
+    }
+
+    public function deputyDirector(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgDeputyDirector::class, 'deputyDirectorId');
+    }
+
+    public function designation(): BelongsTo
+    {
+        return $this->belongsTo(HrmsDesignation::class, 'designationId');
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(HrmsOrgDepartment::class, 'departmentId');
+    }
+
+    /**
+     * Display name is the linked Department name (no name column on assistant directors).
+     */
+    public function getNameAttribute(): ?string
+    {
+        if ($this->relationLoaded('department')) {
+            $name = $this->department?->name;
+
+            return filled($name) ? (string) $name : null;
+        }
+
+        $departmentId = isset($this->attributes['departmentId'])
+            ? (int) $this->attributes['departmentId']
+            : 0;
+
+        if ($departmentId <= 0) {
+            return null;
+        }
+
+        $name = HrmsOrgDepartment::query()->whereKey($departmentId)->value('name');
+
+        return filled($name) ? (string) $name : null;
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    public static function selectOptions(): array
+    {
+        return static::query()
+            ->active()
+            ->with('department:id,name')
+            ->orderBy('sortOrder')
+            ->orderBy('id')
+            ->get(['id', 'departmentId', 'sortOrder'])
+            ->mapWithKeys(fn (self $row): array => [
+                (string) $row->id => (string) ($row->name ?: '—'),
+            ])
+            ->all();
+    }
+}

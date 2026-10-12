@@ -97,9 +97,9 @@ final class HrmsDesignationPlacement
                 NavttcHqHierarchyMapper::hierarchyKeysFromEmployee(
                     is_string($roleCode) ? $roleCode : null,
                     isset($data['orgWingId']) ? (int) $data['orgWingId'] : null,
-                    isset($data['orgSectionId']) ? (int) $data['orgSectionId'] : null,
-                    isset($data['orgSubSection1Id']) ? (int) $data['orgSubSection1Id'] : null,
-                    isset($data['orgSubSection2Id']) ? (int) $data['orgSubSection2Id'] : null,
+                    isset($data['directorId']) ? (int) $data['directorId'] : null,
+                    isset($data['deputyDirectorId']) ? (int) $data['deputyDirectorId'] : null,
+                    isset($data['assistantDirectorId']) ? (int) $data['assistantDirectorId'] : null,
                 ),
             );
         }
@@ -119,19 +119,13 @@ final class HrmsDesignationPlacement
     }
 
     /**
+     * Designations no longer store organogram placement (employees/posts do).
+     *
      * @return array<string, mixed>
      */
     public static function fromRecord(HrmsDesignation $designation): array
     {
-        return [
-            'orgHeadId' => $designation->orgHeadId,
-            'orgRegionalOfficeId' => $designation->orgRegionalOfficeId,
-            'orgSubOfficeId' => $designation->orgSubOfficeId,
-            'orgWingId' => $designation->orgWingId,
-            'orgSectionId' => $designation->orgSectionId,
-            'orgSubSection1Id' => $designation->orgSubSection1Id,
-            'orgSubSection2Id' => $designation->orgSubSection2Id,
-        ];
+        return [];
     }
 
     /**
@@ -145,39 +139,20 @@ final class HrmsDesignationPlacement
             'orgRegionalOfficeId' => $data['orgRegionalOfficeId'] ?? null,
             'orgSubOfficeId' => $data['orgSubOfficeId'] ?? null,
             'orgWingId' => $data['orgWingId'] ?? null,
-            'orgSectionId' => $data['orgSectionId'] ?? null,
-            'orgSubSection1Id' => $data['orgSubSection1Id'] ?? null,
-            'orgSubSection2Id' => $data['orgSubSection2Id'] ?? null,
+            'directorId' => $data['directorId'] ?? null,
+            'deputyDirectorId' => $data['deputyDirectorId'] ?? null,
+            'assistantDirectorId' => $data['assistantDirectorId'] ?? null,
         ];
     }
 
     public static function hasStoredPlacement(HrmsDesignation $designation): bool
     {
-        return filled($designation->orgRegionalOfficeId)
-            || filled($designation->orgSubOfficeId)
-            || filled($designation->orgWingId)
-            || filled($designation->orgSectionId)
-            || filled($designation->orgSubSection1Id)
-            || filled($designation->orgSubSection2Id);
+        return false;
     }
 
     public static function treeLabel(HrmsDesignation $designation): string
     {
-        if (! self::hasStoredPlacement($designation)) {
-            return '';
-        }
-
-        $path = HrmsEmployeeOrgPlacement::formatPlacementPath(
-            $designation->orgHeadId ? (int) $designation->orgHeadId : null,
-            $designation->orgRegionalOfficeId ? (int) $designation->orgRegionalOfficeId : null,
-            $designation->orgSubOfficeId ? (int) $designation->orgSubOfficeId : null,
-            $designation->orgWingId ? (int) $designation->orgWingId : null,
-            $designation->orgSectionId ? (int) $designation->orgSectionId : null,
-            $designation->orgSubSection1Id ? (int) $designation->orgSubSection1Id : null,
-            $designation->orgSubSection2Id ? (int) $designation->orgSubSection2Id : null,
-        );
-
-        return $path !== '' ? $path : '';
+        return '';
     }
 
     /**
@@ -188,26 +163,6 @@ final class HrmsDesignationPlacement
         array $placement,
         ?string $employeeRoleCode,
     ): bool {
-        if (! self::hasStoredPlacement($designation)) {
-            return true;
-        }
-
-        if (filled($designation->roleLevelCode) && filled($employeeRoleCode)
-            && ! self::roleCodesCompatible($designation->roleLevelCode, $employeeRoleCode)) {
-            return false;
-        }
-
-        foreach (HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL as $field) {
-            $stored = $designation->{$field} ?? null;
-            if (! filled($stored)) {
-                continue;
-            }
-            $picked = $placement[$field] ?? null;
-            if (! filled($picked) || (int) $stored !== (int) $picked) {
-                return false;
-            }
-        }
-
         return true;
     }
 
@@ -216,41 +171,7 @@ final class HrmsDesignationPlacement
      */
     public static function mappingSteps(HrmsDesignation $designation): array
     {
-        $roleCode = $designation->roleLevelCode
-            ?? self::inferRoleCodeFromName((string) $designation->name);
-
-        $steps = [];
-        $labels = [
-            HrmsOrganogram::LEVEL_HEAD => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_HEAD] ?? 'Head',
-            HrmsOrganogram::LEVEL_REGIONAL_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_REGIONAL_OFFICE] ?? 'Regional Office',
-            HrmsOrganogram::LEVEL_SUB_OFFICE => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_OFFICE] ?? 'Sub Office',
-            HrmsOrganogram::LEVEL_WING => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_WING] ?? 'Wing',
-            HrmsOrganogram::LEVEL_SECTION => 'Director (section)',
-            HrmsOrganogram::LEVEL_SUB_SECTION_1 => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_1] ?? 'Section 1',
-            HrmsOrganogram::LEVEL_SUB_SECTION_2 => HrmsOrganogram::LEVEL_SINGULAR_LABELS[HrmsOrganogram::LEVEL_SUB_SECTION_2] ?? 'Section 2',
-        ];
-
-        foreach (HrmsEmployeeOrgPlacement::LEVEL_ORDER as $level) {
-            if ($roleCode && ! HrmsEmployeeRoleOrgPlacement::isLevelVisible($roleCode, $level)) {
-                continue;
-            }
-            $field = HrmsEmployeeOrgPlacement::FIELD_BY_LEVEL[$level];
-            $id = $designation->{$field} ?? null;
-            if (! filled($id)) {
-                continue;
-            }
-            $name = self::tierNameForLevel($level, (int) $id);
-            if ($name === null) {
-                continue;
-            }
-            $steps[] = [
-                'level' => $level,
-                'label' => $labels[$level] ?? $level,
-                'value' => $name,
-            ];
-        }
-
-        return $steps;
+        return [];
     }
 
     public static function roleCodesCompatible(?string $designationRoleCode, ?string $employeeRoleCode): bool
@@ -268,24 +189,6 @@ final class HrmsDesignationPlacement
             && in_array($employeeRoleCode, $adPostRoles, true);
     }
 
-    private static function tierNameForLevel(string $level, int $id): ?string
-    {
-        if (HrmsOrganogram::usesTierTables()) {
-            return match ($level) {
-                HrmsOrganogram::LEVEL_HEAD => \App\Models\HrmsOrgHead::query()->whereKey($id)->value('name'),
-                HrmsOrganogram::LEVEL_REGIONAL_OFFICE => \App\Models\HrmsOrgRegionalOffice::query()->whereKey($id)->value('name'),
-                HrmsOrganogram::LEVEL_SUB_OFFICE => \App\Models\HrmsOrgSubOffice::query()->whereKey($id)->value('name'),
-                HrmsOrganogram::LEVEL_WING => \App\Models\HrmsOrgWing::query()->whereKey($id)->value('name'),
-                HrmsOrganogram::LEVEL_SECTION => \App\Models\HrmsOrgSection::query()->whereKey($id)->value('name'),
-                HrmsOrganogram::LEVEL_SUB_SECTION_1 => \App\Models\HrmsOrgSection1::query()->whereKey($id)->value('name'),
-                HrmsOrganogram::LEVEL_SUB_SECTION_2 => \App\Models\HrmsOrgSection2::query()->whereKey($id)->value('name'),
-                default => null,
-            };
-        }
-
-        return \App\Models\HrmsOrgUnit::query()->whereKey($id)->value('name');
-    }
-
     public static function inferRoleCodeFromName(string $designationName): ?string
     {
         foreach (HrmsNavttcRoleLevels::HQ_HIERARCHY_CODES as $roleCode) {
@@ -295,5 +198,222 @@ final class HrmsDesignationPlacement
         }
 
         return null;
+    }
+
+    /**
+     * Org Type on the designation is the source of truth for HQ organogram seats
+     * (Regular BPS ≥ 17 with Head / DG / Director / DD / AD).
+     * Without Org Type the designation does not occupy an HQ seat.
+     */
+    public static function occupiesHqOrganogramSeat(?HrmsDesignation $designation): bool
+    {
+        return self::roleCodeFromOrgType($designation) !== null;
+    }
+
+    /**
+     * Resolve employee roleLevelCode from designation Org Type (preferred).
+     * Falls back to ROLE_EMPLOYEE when the designation has no HQ Org Type.
+     */
+    public static function roleLevelCodeForDesignation(?HrmsDesignation $designation): ?string
+    {
+        if (! $designation) {
+            return null;
+        }
+
+        $fromOrgType = self::roleCodeFromOrgType($designation);
+        if ($fromOrgType !== null) {
+            return HrmsNavttcRoleLevels::normalizeEmployeeFormRole($fromOrgType);
+        }
+
+        return HrmsNavttcRoleLevels::ROLE_EMPLOYEE;
+    }
+
+    /**
+     * Map designation.orgTypeId → NAVTTC role code used by existing placement/capacity code.
+     * Head: Chairman vs Executive Director distinguished by designation name when needed.
+     */
+    public static function roleCodeFromOrgType(?HrmsDesignation $designation): ?string
+    {
+        if (! $designation || ! filled($designation->orgTypeId)) {
+            return null;
+        }
+
+        $orgTypeName = $designation->relationLoaded('orgType')
+            ? ($designation->orgType?->name)
+            : \App\Models\HrmsOrgType::query()->whereKey((int) $designation->orgTypeId)->value('name');
+
+        if (! is_string($orgTypeName) || $orgTypeName === '') {
+            return null;
+        }
+
+        return match ($orgTypeName) {
+            \App\Models\HrmsOrgType::NAME_HEAD => self::headRoleCodeFromDesignationName((string) $designation->name),
+            \App\Models\HrmsOrgType::NAME_DIRECTOR_GENERAL_WING => HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL,
+            \App\Models\HrmsOrgType::NAME_DIRECTOR => HrmsNavttcRoleLevels::ROLE_DIRECTOR,
+            \App\Models\HrmsOrgType::NAME_DEPUTY_DIRECTOR => HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR,
+            \App\Models\HrmsOrgType::NAME_ASSISTANT_DIRECTOR => HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+            default => null,
+        };
+    }
+
+    private static function headRoleCodeFromDesignationName(string $name): string
+    {
+        $t = strtolower(trim($name));
+
+        if ($t !== '' && (bool) preg_match('/chairman/', $t)) {
+            return HrmsNavttcRoleLevels::ROLE_CHAIRMAN;
+        }
+
+        return HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR;
+    }
+
+    /**
+     * Org type catalog name(s) that correspond to a role code.
+     *
+     * @return list<string>
+     */
+    public static function orgTypeNamesForRoleCode(string $roleCode): array
+    {
+        return match ($roleCode) {
+            HrmsNavttcRoleLevels::ROLE_CHAIRMAN,
+            HrmsNavttcRoleLevels::ROLE_EXECUTIVE_DIRECTOR => [\App\Models\HrmsOrgType::NAME_HEAD],
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR_GENERAL => [\App\Models\HrmsOrgType::NAME_DIRECTOR_GENERAL_WING],
+            HrmsNavttcRoleLevels::ROLE_DIRECTOR => [\App\Models\HrmsOrgType::NAME_DIRECTOR],
+            HrmsNavttcRoleLevels::ROLE_DEPUTY_DIRECTOR => [\App\Models\HrmsOrgType::NAME_DEPUTY_DIRECTOR],
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT_DIRECTOR,
+            HrmsNavttcRoleLevels::ROLE_ASSISTANT => [\App\Models\HrmsOrgType::NAME_ASSISTANT_DIRECTOR],
+            default => [],
+        };
+    }
+
+    /**
+     * @param  list<string>  $roleCodes
+     * @return list<int>
+     */
+    public static function orgTypeIdsForRoleCodes(array $roleCodes): array
+    {
+        $names = [];
+        foreach ($roleCodes as $code) {
+            if (! is_string($code) || $code === '') {
+                continue;
+            }
+            foreach (self::orgTypeNamesForRoleCode($code) as $name) {
+                $names[$name] = true;
+            }
+        }
+
+        if ($names === []) {
+            return [];
+        }
+
+        if (! \Illuminate\Support\Facades\Schema::hasTable('hrms_org_types')) {
+            return [];
+        }
+
+        return \App\Models\HrmsOrgType::query()
+            ->whereIn('name', array_keys($names))
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<string>  $roleCodes
+     */
+    public static function includesNonHqRoleCodes(array $roleCodes): bool
+    {
+        return in_array(HrmsNavttcRoleLevels::ROLE_EMPLOYEE, $roleCodes, true);
+    }
+
+    /**
+     * Constrain an employee query by designation Org Type (replaces whereIn roleLevelCode).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Models\HrmsEmployee>  $query
+     * @param  list<string>  $roleCodes
+     */
+    public static function constrainEmployeesByRoleCodes($query, array $roleCodes): void
+    {
+        $orgTypeIds = self::orgTypeIdsForRoleCodes($roleCodes);
+        $includeNonHq = self::includesNonHqRoleCodes($roleCodes);
+
+        if ($orgTypeIds === [] && ! $includeNonHq) {
+            $query->whereRaw('0 = 1');
+
+            return;
+        }
+
+        $query->where(function ($outer) use ($orgTypeIds, $includeNonHq): void {
+            if ($orgTypeIds !== []) {
+                $outer->whereHas('designation', function ($designationQuery) use ($orgTypeIds): void {
+                    $designationQuery->whereIn('orgTypeId', $orgTypeIds);
+                });
+            }
+
+            if ($includeNonHq) {
+                $method = $orgTypeIds !== [] ? 'orWhere' : 'where';
+                $outer->{$method}(function ($inner): void {
+                    $inner->whereNull('designationId')
+                        ->orWhereHas('designation', function ($designationQuery): void {
+                            $designationQuery->whereNull('orgTypeId');
+                        });
+                });
+            }
+        });
+    }
+
+    /**
+     * Raw-query helper when joining hrms_employees as alias (e.g. e).
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  list<string>  $roleCodes
+     */
+    public static function constrainEmployeesTableByRoleCodes($query, array $roleCodes, string $employeeAlias = 'e'): void
+    {
+        $orgTypeIds = self::orgTypeIdsForRoleCodes($roleCodes);
+        $includeNonHq = self::includesNonHqRoleCodes($roleCodes);
+        $designationTable = 'hrms_designations';
+
+        if ($orgTypeIds === [] && ! $includeNonHq) {
+            $query->whereRaw('0 = 1');
+
+            return;
+        }
+
+        $query->where(function ($outer) use ($orgTypeIds, $includeNonHq, $employeeAlias, $designationTable): void {
+            if ($orgTypeIds !== []) {
+                $outer->whereIn($employeeAlias.'.designationId', function ($sub) use ($orgTypeIds, $designationTable): void {
+                    $sub->select('id')
+                        ->from($designationTable)
+                        ->whereIn('orgTypeId', $orgTypeIds);
+                });
+            }
+
+            if ($includeNonHq) {
+                $method = $orgTypeIds !== [] ? 'orWhere' : 'where';
+                $outer->{$method}(function ($inner) use ($employeeAlias, $designationTable): void {
+                    $inner->whereNull($employeeAlias.'.designationId')
+                        ->orWhereIn($employeeAlias.'.designationId', function ($sub) use ($designationTable): void {
+                            $sub->select('id')
+                                ->from($designationTable)
+                                ->whereNull('orgTypeId');
+                        });
+                });
+            }
+        });
+    }
+
+    /**
+     * Map role code → orgTypeId for designation writes.
+     */
+    public static function orgTypeIdForRoleCode(?string $roleCode): ?int
+    {
+        if (! filled($roleCode)) {
+            return null;
+        }
+
+        $ids = self::orgTypeIdsForRoleCodes([(string) $roleCode]);
+
+        return $ids[0] ?? null;
     }
 }

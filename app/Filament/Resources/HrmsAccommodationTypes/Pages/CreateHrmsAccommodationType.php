@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsAccommodationTypes\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsAccommodationTypes\HrmsAccommodationTypeResource;
 use App\Models\HrmsAccommodationType;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -36,11 +37,8 @@ class CreateHrmsAccommodationType extends CreateRecord
     {
         parent::mount();
 
-        $this->data['code'] = filled($this->data['code'] ?? null)
-            ? (string) $this->data['code']
-            : \App\Services\HrmsCodeGenerator::next('ACC', 'hrms_accommodation_types', 'code');
         $this->data['name'] = $this->data['name'] ?? '';
-        $this->data['status'] = $this->data['status'] ?? 'active';
+        $this->data['status'] = $this->data['status'] ?? null;
     }
 
     public function form(Schema $schema): Schema
@@ -75,27 +73,21 @@ class CreateHrmsAccommodationType extends CreateRecord
         $data = array_merge($this->data ?? [], $data);
 
         $data['name'] = trim((string) ($data['name'] ?? ''));
-        $data['code'] = \App\Services\HrmsCodeGenerator::nextOrKeep(
-            (string) ($data['code'] ?? ''),
-            'ACC',
-            'hrms_accommodation_types',
-            'code',
-        );
         $data['sortOrder'] = (int) (HrmsAccommodationType::query()->max('sortOrder') ?? 0) + 1;
-        $data['status'] = 'active';
+        $data['status'] = in_array(($data['status'] ?? null), ['active', 'inactive'], true)
+            ? (string) $data['status']
+            : null;
+
+        unset($data['code']);
 
         return $data;
     }
 
     protected function beforeValidate(): void
     {
-        if (! filled($this->data['code'] ?? null)) {
-            $this->data['code'] = \App\Services\HrmsCodeGenerator::next('ACC', 'hrms_accommodation_types', 'code');
-        }
-
         $this->validate([
-            'data.code' => ['required', 'string', 'max:50', Rule::unique('hrms_accommodation_types', 'code')],
             'data.name' => ['required', 'string', 'max:100'],
+            'data.status' => ['required', 'string', Rule::in(['active', 'inactive'])],
         ]);
     }
 
@@ -108,6 +100,7 @@ class CreateHrmsAccommodationType extends CreateRecord
     {
         return [
             'name' => 'Name',
+            'status' => 'Status',
         ];
     }
 
@@ -118,10 +111,12 @@ class CreateHrmsAccommodationType extends CreateRecord
 
     protected function getCreatedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Accommodation type saved successfully.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterCreate(): void
+    {
+        HrmsPageAlert::success(__('Accommodation type saved successfully.'));
     }
 
     /**

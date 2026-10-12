@@ -79,6 +79,9 @@
                 this.silentSet('listSearch', '');
                 this.silentSet('searchInput', '');
                 this.silentSet('statusFilter', '');
+                this.silentSet('employeeFilter', '');
+                this.silentSet('designationFilter', '');
+                this.silentSet('wingFilter', '');
                 this.silentSet('leaveTypeFilter', '');
                 this.silentSet('employeeTypeFilter', '');
                 this.silentSet('sortColumn', null);

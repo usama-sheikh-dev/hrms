@@ -59,24 +59,24 @@
                             <div class="flex items-center gap-2 sm:gap-3 flex-wrap flex-1 min-w-0 justify-end">
                                 <div class="w-[200px] min-w-[180px] max-w-[220px] relative">
                                     <x-reusable-dropdown
-                                        :options="$employmentTypeOptions"
-                                        valueField="id"
-                                        displayField="name"
-                                        wireModel="employmentTypeFilter"
-                                    placeholder="Employment Types"
-                                    searchPlaceholder="Search employment types..."
-                                        :reactive="true"
-                                        colSpan=""
-                                    />
-                                </div>
-                                <div class="w-[200px] min-w-[180px] max-w-[220px] relative">
-                                    <x-reusable-dropdown
                                         :options="$designationOptions"
                                         valueField="id"
                                         displayField="name"
                                         wireModel="designationFilter"
                                         placeholder="All Designations"
                                         searchPlaceholder="Search designations..."
+                                        :reactive="true"
+                                        colSpan=""
+                                    />
+                                </div>
+                                <div class="w-[200px] min-w-[180px] max-w-[220px] relative">
+                                    <x-reusable-dropdown
+                                        :options="$employmentTypeOptions"
+                                        valueField="id"
+                                        displayField="name"
+                                        wireModel="employmentTypeFilter"
+                                        placeholder="Employment Types"
+                                        searchPlaceholder="Search employment types..."
                                         :reactive="true"
                                         colSpan=""
                                     />
@@ -98,7 +98,8 @@
                                         type="search"
                                         wire:model.live.debounce.300ms="listSearch"
                                         class="form-control pr-12 w-full"
-                                        placeholder="Search employees..."
+                                        placeholder="Search name, file no, email..."
+                                        title="{{ __('Search by name, file number, employee code, email, phone, CNIC, designation, or employment type') }}"
                                         style="padding: 0.6rem 0.75rem !important; height: 40px; box-sizing: border-box;"
                                     >
                                 </div>
@@ -108,7 +109,7 @@
 
                         <div class="box-body overflow-visible" id="hrms-employees-list-box-body">
                             <div class="table-bordered overflow-auto relative min-h-[120px]">
-                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover">
+                                <table class="ti-custom-table ti-striped-table ti-custom-table-hover hrms-employees-table">
                                     <thead class="bg-light dark:bg-bodybg border-b border-defaultborder dark:border-defaultborder/10">
                                         <tr>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('fullName')">
@@ -135,7 +136,7 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('email')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 hrms-employees-cell-wrap hrms-employees-col-email" wire:click="sortTableColumn('email')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Email') }}</span>
                                                     @if ($this->getSortDirection('email') === 'asc')
@@ -147,7 +148,7 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700" wire:click="sortTableColumn('designation')">
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80 cursor-pointer select-none hover:bg-gray-200 dark:hover:bg-gray-700 hrms-employees-cell-wrap hrms-employees-col-designation" wire:click="sortTableColumn('designation')">
                                                 <div class="flex items-center gap-2">
                                                     <span>{{ __('Designation') }}</span>
                                                     @if ($this->getSortDirection('designation') === 'asc')
@@ -183,7 +184,7 @@
                                                     @endif
                                                 </div>
                                             </th>
-                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment ends in') }}</th>
+                                            <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Employment Ends In') }}</th>
                                             <th class="text-start text-defaulttextcolor dark:text-defaulttextcolor/80">{{ __('Actions') }}</th>
                                         </tr>
                                     </thead>
@@ -211,8 +212,8 @@
                                                     @endif
                                                 </td>
                                                 <td class="text-start font-mono text-sm">{{ filled($employee->empNumber) ? $employee->empNumber : '—' }}</td>
-                                                <td>{{ $employee->email ?: '—' }}</td>
-                                                <td>{{ $employee->designation ? HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
+                                                <td class="hrms-employees-cell-wrap hrms-employees-col-email !whitespace-normal break-words">{{ $employee->email ?: '—' }}</td>
+                                                <td class="hrms-employees-cell-wrap hrms-employees-col-designation !whitespace-normal break-words">{{ $employee->designation ? HrmsNavttcRoleLevels::designationDisplayName($employee->designation, $employee) : '—' }}</td>
                                                 <td>{{ $employee->employeeType?->name ?: '—' }}</td>
                                                 <td>
                                                     @if ($employee->isCurrentlyActive())

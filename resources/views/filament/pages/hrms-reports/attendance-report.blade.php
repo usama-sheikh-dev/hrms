@@ -6,8 +6,10 @@
     $listBoxTitleResolved = $isDaily
         ? __('Daily Attendance')
         : ($isEmployeeWise ? __('Employee Wise Attendance') : __('Monthly Attendance'));
+    $filtersUiKey = $filtersUiKey ?? $this->filtersUiKey ?? 0;
 @endphp
 
+{{-- Tab + filter shell matches /admin/attendances and registration_sys Applications: filters stay visible; overlay only while setActiveTab runs. --}}
 <div @class(array_merge(['fi-hrms-shell', 'hrms-ui-ref', 'hrms-report-page'], $this->getPageClasses()))>
     @include('filament.pages.hrms-reports.common-styles')
 
@@ -40,30 +42,26 @@
             <div class="grid grid-cols-12 gap-6">
                 <div class="col-span-12">
                     <div class="box relative" id="attendance-report-box">
-                        @if($isEmployeeWise)
-                            <x-hrms.list-box-header :title="$listBoxTitleResolved" layout="toolbar" class="overflow-visible">
-                                <div class="flex flex-wrap items-center gap-2 justify-end w-full min-w-0">
-                                    <x-hrms.list-filter-search
-                                        :placeholder="__('Search name, designation, wing...')"
-                                        wireModel="tableSearch"
-                                        :compact="true"
-                                    />
-                                    <x-hrms.list-filter-reset :show="$showFiltersReset" :clear-dates-on-reset="true" />
-                                </div>
-                            </x-hrms.list-box-header>
-                        @else
-                            <div wire:key="attendance-report-filters-{{ $activeTab }}">
-                                @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
-                                    'boxTitle' => $listBoxTitleResolved,
-                                    'activeTab' => $activeTab,
-                                    'statusOptions' => $statusOptions,
-                                    'showReset' => $showFiltersReset,
-                                    'showExport' => true,
-                                ])
-                            </div>
-                        @endif
+                        <div wire:key="attendance-report-filters-{{ $activeTab }}-{{ $filtersUiKey }}">
+                            @include('filament.pages.hrms-reports.partials.attendance-report-filters', [
+                                'boxTitle' => $listBoxTitleResolved,
+                                'activeTab' => $activeTab,
+                                'filtersUiKey' => $filtersUiKey,
+                                'statusOptions' => $statusOptions,
+                                'employeeOptions' => $employeeOptions ?? [],
+                                'designationOptions' => $designationOptions ?? [],
+                                'wingOptions' => $wingOptions ?? [],
+                                'showReset' => $showFiltersReset,
+                                'showExport' => true,
+                                'isExporting' => $this->isExporting ?? false,
+                            ])
+                        </div>
 
-                        <div class="box-body" id="hrms-attendance-report-box-body" wire:key="attendance-tab-{{ $activeTab }}">
+                        <div
+                            class="box-body relative min-h-[120px]"
+                            id="hrms-attendance-report-box-body"
+                            wire:key="attendance-view-{{ $activeTab }}-{{ $filtersUiKey }}"
+                        >
                             @if($isDaily)
                                 @include('filament.pages.hrms-reports.partials.attendance-tab-daily')
                             @elseif($isEmployeeWise)
@@ -77,22 +75,7 @@
                             @endif
                         </div>
 
-                        <div
-                            wire:loading.flex
-                            wire:target="setActiveTab"
-                            class="absolute inset-0 z-[1105] flex items-center justify-center bg-white/70 dark:bg-black/65 backdrop-blur-md pointer-events-auto rounded-sm"
-                            aria-live="polite"
-                            aria-busy="true"
-                        >
-                            <div class="flex flex-col items-center gap-2 rounded-md bg-white dark:bg-bodybg px-5 py-3 shadow-lg border border-defaultborder dark:border-defaultborder/20 text-primary">
-                                <span
-                                    class="inline-block size-10 shrink-0 rounded-full border-[3px] border-primary/20 border-t-primary animate-spin motion-reduce:animate-none motion-reduce:border-t-primary/40"
-                                    role="status"
-                                    aria-label="{{ __('Loading list') }}"
-                                ></span>
-                                <span class="text-sm font-semibold">{{ __('Loading list…') }}</span>
-                            </div>
-                        </div>
+                        <x-hrms.list-tab-loading-overlay wireTarget="setActiveTab" />
                     </div>
                 </div>
             </div>
@@ -101,5 +84,4 @@
 
     @include('filament.resources.hrms.partials.livewire-page-tail')
     <x-hrms.flatpickr-date-init />
-    <x-hrms.list-filter-month-init />
 </div>

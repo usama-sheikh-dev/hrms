@@ -25,15 +25,6 @@ final class HrmsAccommodationTypeForm
                             ->required()
                             ->maxLength(100)
                             ->placeholder('Enter name'),
-                        TextInput::make('code')
-                            ->label('Code')
-                            ->required()
-                            ->maxLength(50)
-                            ->disabled()
-                            ->dehydrated()
-                            ->default(fn (): string => $isCreate
-                                ? \App\Services\HrmsCodeGenerator::next('ACC', 'hrms_accommodation_types', 'code')
-                                : ''),
                         Select::make('status')
                             ->label('Status')
                             ->options([
@@ -42,8 +33,7 @@ final class HrmsAccommodationTypeForm
                             ])
                             ->searchable()
                             ->placeholder('Select status')
-                            ->required(! $isCreate)
-                            ->visible(! $isCreate),
+                            ->required(),
                     ])
                     ->columns($cols),
             ]);

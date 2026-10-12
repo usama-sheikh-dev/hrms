@@ -14,6 +14,7 @@ use App\Services\Hrms\HrmsLeaveWorkflowService;
 use App\Support\Hrms;
 use App\Support\HrmsLeaveAccess;
 use App\Support\HrmsLeaveNature;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -195,14 +196,16 @@ class CreateHrmsLeaveRequest extends CreateRecord
 
     protected function getCreatedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(
-                HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())
-                    ? __('Leave recorded in the system.')
-                    : __('Leave request submitted (pending approval).')
-            )
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterCreate(): void
+    {
+        HrmsPageAlert::success(
+            HrmsLeaveAccess::maySubmitLeaveOnBehalfOfOthers(auth()->user())
+                ? __('Leave recorded in the system.')
+                : __('Leave request submitted (pending approval).')
+        );
     }
 
     /**

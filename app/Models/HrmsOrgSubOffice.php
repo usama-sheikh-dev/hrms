@@ -19,9 +19,7 @@ class HrmsOrgSubOffice extends Model
     const UPDATED_AT = 'updatedAt';
 
     protected $fillable = [
-        'externalId',
         'regionalOfficeId',
-        'code',
         'name',
         'sortOrder',
         'isFixed',

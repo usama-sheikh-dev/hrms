@@ -7,6 +7,7 @@ namespace App\Filament\Resources\HrmsQuotas\Pages;
 use App\Filament\Resources\Concerns\InteractsWithHrmsFilamentTheme;
 use App\Filament\Resources\HrmsQuotas\HrmsQuotaResource;
 use App\Models\HrmsQuota;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Component;
@@ -104,10 +105,12 @@ class CreateHrmsQuota extends CreateRecord
 
     protected function getCreatedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Quota saved successfully.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterCreate(): void
+    {
+        HrmsPageAlert::success(__('Quota saved successfully.'));
     }
 
     /**

@@ -13,7 +13,7 @@ final class HrmsEmployeeScopedOrgTierForm
 {
     public static function scopedDdHasAdPosts(callable $get): bool
     {
-        $ddId = $get('orgSubSection1Id');
+        $ddId = $get('deputyDirectorId');
         if (! filled($ddId)) {
             return false;
         }

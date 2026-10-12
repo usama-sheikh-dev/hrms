@@ -49,24 +49,31 @@
                         <div class="">
                             <button
                                 type="button"
-                                class="ti-btn !py-1 !px-2 !text-[0.75rem] !font-medium ti-btn-outline-danger m-1"
+                                class="ti-btn !py-1 !px-2 !text-[0.75rem] !font-medium ti-btn-outline-primary m-1 inline-flex items-center"
                                 :class="{ 'opacity-50 pointer-events-none': processing }"
                                 @click="if (!processing) decline()"
                                 :disabled="processing"
                                 :aria-disabled="processing ? 'true' : 'false'"
                                 :tabindex="processing ? -1 : 0"
-                                x-text="cancelText || 'Cancel'"
-                            ></button>
+                            >
+                                <i class="me-1" :class="cancelIcon || 'ri-close-line'"></i>
+                                <span x-text="cancelText || 'Cancel'"></span>
+                            </button>
                             <button
                                 type="button"
-                                class="ti-btn !py-1 !px-2 !text-[0.75rem] !font-medium bg-primary text-white m-1"
+                                class="ti-btn !py-1 !px-2 !text-[0.75rem] !font-medium m-1 inline-flex items-center text-white"
+                                :class="(variant === 'danger') ? 'bg-danger' : 'bg-primary'"
                                 @click="accept()"
                                 :disabled="processing"
+                                :aria-disabled="processing ? 'true' : 'false'"
                             >
-                                <span x-show="!processing" x-text="acceptText || 'Confirm'"></span>
-                                <span x-show="processing" class="inline-flex items-center gap-1.5">
-                                    <i class="ri-loader-4-line animate-spin"></i>
-                                    Processing...
+                                <span x-show="!processing" class="inline-flex items-center">
+                                    <i class="me-1" :class="acceptIcon || ((variant === 'danger') ? 'ri-delete-bin-line' : 'ri-check-line')"></i>
+                                    <span x-text="acceptText || 'Confirm'"></span>
+                                </span>
+                                <span x-show="processing" x-cloak class="inline-flex items-center gap-1.5">
+                                    <i class="ri-loader-4-line animate-spin" aria-hidden="true"></i>
+                                    <span x-text="(variant === 'danger') ? 'Removing...' : 'Processing...'"></span>
                                 </span>
                             </button>
                         </div>
@@ -86,6 +93,8 @@
             message: null,
             acceptText: null,
             cancelText: null,
+            acceptIcon: null,
+            cancelIcon: null,
             variant: 'primary', // primary|danger|warning|secondary
             processing: false,
             pendingRequests: 0,
@@ -98,6 +107,8 @@
                     this.message = d.message || null;
                     this.acceptText = d.acceptText || null;
                     this.cancelText = d.cancelText || null;
+                    this.acceptIcon = d.acceptIcon || null;
+                    this.cancelIcon = d.cancelIcon || null;
                     this.variant = d.variant || 'primary';
                     this.processing = false;
                     this.open = true;
@@ -144,5 +155,3 @@
         };
     };
 </script>
-
-

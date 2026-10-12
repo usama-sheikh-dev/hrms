@@ -10,7 +10,7 @@
 
     $colspan = 7;
     $fromReports = (bool) $fromReports;
-    $loadingTargets = 'tableSearch,tableRecordsPerPage,sortTableColumn,resetFilters,setActiveTab,gotoPage,nextPage,previousPage';
+    $loadingTargets = 'tableSearch,tableRecordsPerPage,sortTableColumn,resetFilters,setActiveTab,gotoPage,nextPage,previousPage,calendarMonth,dateFrom,dateTo,statusFilter,employeeFilter,designationFilter,wingFilter';
 @endphp
 
 <div class="table-bordered overflow-auto relative min-h-[120px]">
@@ -92,8 +92,9 @@
                     <td class="tabular-nums">{{ number_format((float) $summary['attendancePercent'], 1) }}%</td>
                     <td onclick="event.stopPropagation()">
                         <div
-                            class="hs-dropdown ti-dropdown"
+                            class="hs-dropdown ti-dropdown relative inline-flex --prevent-on-load-init"
                             wire:key="hrms-att-emp-wise-dd-{{ $employee->id }}"
+                            data-table-actions-dropdown
                             data-hs-dropdown-strategy="fixed"
                         >
                             <button

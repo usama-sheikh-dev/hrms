@@ -50,7 +50,10 @@ class ViewHrmsOrgUnit extends ViewRecord
     protected function getViewData(): array
     {
         /** @var HrmsOrgUnit $unit */
-        $unit = $this->record->load(['parent.parent.parent.parent', 'children' => fn ($q) => $q->where('status', 'active')->orderBy('name')]);
+        $unit = $this->record->load([
+            'parent.parent.parent.parent.parent',
+            'children' => fn ($q) => $q->where('status', 'active')->orderBy('sortOrder')->orderBy('id'),
+        ]);
         /** @var class-string<HrmsOrgUnitResource> $resource */
         $resource = static::getResource();
         $childLevel = HrmsOrganogram::childLevelFor($unit->level);
@@ -69,7 +72,6 @@ class ViewHrmsOrgUnit extends ViewRecord
                     HrmsOrganogram::routeParametersForRecord($unit)
                 ))
                 : null,
-            'ancestorChain' => HrmsOrganogram::ancestorChain($unit),
             'childLevelLabel' => $childLevel
                 ? (HrmsOrganogram::LEVEL_SINGULAR_LABELS[$childLevel] ?? null)
                 : null,

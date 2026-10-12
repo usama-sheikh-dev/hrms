@@ -727,7 +727,6 @@ if (document.querySelector("#registration-trends")) {
         { name: "Head Office", data: series.head_office || [] },
         { name: "Regional Office", data: series.regional_office || [] },
         { name: "Sub Office", data: series.sub_office || [] },
-        { name: "Admin Pool", data: series.admin_pool || [] },
       ];
     }
     var chartSeries = [];
@@ -751,7 +750,6 @@ if (document.querySelector("#registration-trends")) {
       "rgb(" + getNvqfPaletteRgb(1, "92, 103, 247") + ")",
       "rgb(" + getNvqfPaletteRgb(4, "245, 158, 11") + ")",
       "rgb(" + getNvqfPaletteRgb(3, "16, 185, 129") + ")",
-      "rgb(" + getNvqfPaletteRgb(5, "236, 72, 153") + ")",
     ];
   }
 
@@ -978,7 +976,7 @@ if (document.querySelector("#registration-trends")) {
         offsetY: 0,
         // One Head on the x-axis — do not list "Head" next to "Head Office".
         customLegendItems: isOrganizationChart
-          ? ["Head Office", "Regional Office", "Sub Office", "Admin Pool"]
+          ? ["Head Office", "Regional Office", "Sub Office"]
           : undefined,
         markers: {
           width: 8,
@@ -1075,7 +1073,7 @@ if (document.querySelector("#registration-trends")) {
   function feeCollectionTrendsHasData(feeData) {
     var series = (feeData && feeData.series) || {};
     if (feeData && feeData.organizationChart) {
-      var officeKeys = ["head", "head_office", "regional_office", "sub_office", "admin_pool"];
+      var officeKeys = ["head", "head_office", "regional_office", "sub_office"];
       return officeKeys.some(function (key) {
         var arr = series[key];
         return Array.isArray(arr) && arr.some(function (value) {

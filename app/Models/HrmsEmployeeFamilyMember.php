@@ -17,12 +17,6 @@ class HrmsEmployeeFamilyMember extends Model
 
     public const UPDATED_AT = 'updatedAt';
 
-    public const GENDER_MALE = 'male';
-
-    public const GENDER_FEMALE = 'female';
-
-    public const GENDER_OTHER = 'other';
-
     protected $fillable = [
         'employeeId',
         'name',
@@ -37,6 +31,8 @@ class HrmsEmployeeFamilyMember extends Model
         return [
             'employeeId' => 'integer',
             'dateOfBirth' => 'date',
+            'gender' => 'integer',
+            'relationship' => 'integer',
             'sortOrder' => 'integer',
             'createdAt' => 'datetime',
             'updatedAt' => 'datetime',
@@ -44,46 +40,42 @@ class HrmsEmployeeFamilyMember extends Model
     }
 
     /**
-     * @return array<string, string>
+     * Form select options from tbl_ref_gender.
+     *
+     * @return array<int, string>
      */
     public static function genderOptions(): array
     {
-        return [
-            self::GENDER_MALE => __('Male'),
-            self::GENDER_FEMALE => __('Female'),
-            self::GENDER_OTHER => __('Other'),
-        ];
+        return RefGender::formSelectOptions();
     }
 
-    public static function genderLabel(?string $value): string
+    public static function genderLabel(int|string|null $value): string
     {
-        return self::genderOptions()[$value] ?? (string) ($value ?: '—');
+        return RefGender::labelFor($value);
     }
 
     /**
-     * @return array<string, string>
+     * Form select options from hrms_relationship.
+     *
+     * @return array<int, string>
      */
     public static function relationshipOptions(): array
     {
-        return [
-            'spouse' => __('Spouse'),
-            'father' => __('Father'),
-            'mother' => __('Mother'),
-            'son' => __('Son'),
-            'daughter' => __('Daughter'),
-            'brother' => __('Brother'),
-            'sister' => __('Sister'),
-            'other' => __('Other'),
-        ];
+        return HrmsRelationship::formSelectOptions();
     }
 
-    public static function relationshipLabel(?string $value): string
+    public static function relationshipLabel(int|string|null $value): string
     {
-        return self::relationshipOptions()[$value] ?? (string) ($value ?: '—');
+        return HrmsRelationship::labelFor($value);
     }
 
     public function employee(): BelongsTo
     {
         return $this->belongsTo(HrmsEmployee::class, 'employeeId');
+    }
+
+    public function relationshipRef(): BelongsTo
+    {
+        return $this->belongsTo(HrmsRelationship::class, 'relationship');
     }
 }

@@ -9,6 +9,7 @@ use App\Filament\Resources\HrmsAttendances\Concerns\NormalizesAttendancePayload;
 use App\Filament\Resources\HrmsAttendances\HrmsAttendanceResource;
 use App\Services\Hrms\HrmsAttendanceService;
 use App\Support\HrmsAttendanceStatuses;
+use App\Support\HrmsPageAlert;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Component;
@@ -122,10 +123,12 @@ class EditHrmsAttendance extends EditRecord
 
     protected function getSavedNotification(): ?Notification
     {
-        return Notification::make()
-            ->success()
-            ->title(__('Attendance updated.'))
-            ->seconds(6);
+        return null;
+    }
+
+    protected function afterSave(): void
+    {
+        HrmsPageAlert::success(__('Attendance updated.'));
     }
 
     /**

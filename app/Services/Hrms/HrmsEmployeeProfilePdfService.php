@@ -97,7 +97,7 @@ final class HrmsEmployeeProfilePdfService
         $sections = HrmsEmployeeProfilePdfSections::sanitize($sections);
 
         $designationLabel = $employee->designation
-            ? trim($employee->designation->name.(filled($employee->designation->payScaleGrade) ? ' — '.$employee->designation->payScaleGrade : ''))
+            ? trim($employee->designation->name.(filled($employee->designation->payScaleLabel()) ? ' — '.$employee->designation->payScaleLabel() : ''))
             : self::EMPTY;
 
         $isActive = $employee->isCurrentlyActive();
@@ -106,9 +106,9 @@ final class HrmsEmployeeProfilePdfService
             $employee->orgRegionalOfficeId ?? null,
             $employee->orgSubOfficeId ?? null,
             $employee->orgWingId,
-            $employee->orgSectionId,
-            $employee->orgSubSection1Id,
-            $employee->orgSubSection2Id,
+            $employee->directorId,
+            $employee->deputyDirectorId,
+            $employee->assistantDirectorId,
         );
         $employmentEndsIn = HrmsEmployeeEmploymentEnd::summarize($employee)['label'] ?? self::EMPTY;
 
@@ -443,29 +443,29 @@ final class HrmsEmployeeProfilePdfService
 
         $fields = [
             ['label' => __('Full Name'), 'value' => $employee->full_name ?: $employee->fullName],
-            ['label' => __("Father's name"), 'value' => $employee->fatherName],
-            ['label' => __('Marital status'), 'value' => $maritalStatusLabel($employee->maritalStatus)],
+            ['label' => __("Father's Name"), 'value' => $employee->fatherName],
+            ['label' => __('Marital Status'), 'value' => $maritalStatusLabel($employee->maritalStatus)],
             [
                 'label' => __('Spouse Name'),
                 'value' => $employee->spouseName,
                 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true),
             ],
             [
-                'label' => __('Whether spouse is in-service?'),
+                'label' => __('Whether Spouse Is In-Service?'),
                 'value' => $yesNoLabel($employee->spouseInService),
                 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true),
             ],
             [
-                'label' => __('Name of department with city'),
+                'label' => __('Name of Department with City'),
                 'value' => $employee->spouseDepartment,
                 'visible' => in_array($employee->maritalStatus, ['married', 'yes'], true) && $employee->spouseInService === 'yes',
             ],
-            ['key' => 'email', 'label' => __('Email Address (Personal)'), 'value' => $employee->email],
-            ['label' => __('Email Address (Official) (If any)'), 'value' => $employee->officialEmail],
+            ['key' => 'email', 'label' => __('Personal Email Address'), 'value' => $employee->email],
+            ['label' => __('Official Email Address (If any)'), 'value' => $employee->officialEmail],
             ['label' => __('Mobile Number'), 'value' => $employee->phone],
-            ['label' => __('Office Phone No. (If any)'), 'value' => $employee->officePhone],
-            ['label' => __('Emergency contact number'), 'value' => $employee->emergencyContactNumber],
-            ['label' => __('Name of the person to contact in case of emergency'), 'value' => $employee->emergencyContactName],
+            ['label' => __('Office Phone Number (If any)'), 'value' => $employee->officePhone],
+            ['label' => __('Emergency Contact Number'), 'value' => $employee->emergencyContactNumber],
+            ['label' => __('Emergency Contact Name'), 'value' => $employee->emergencyContactName],
             ['label' => __('Relationship'), 'value' => $employee->emergencyContactRelationship],
             ['label' => __('Dual Nationality'), 'value' => $yesNoLabel($employee->dualNationality)],
             [
@@ -473,16 +473,16 @@ final class HrmsEmployeeProfilePdfService
                 'value' => $employee->dualNationalityCountry,
                 'visible' => $employee->dualNationality === 'yes',
             ],
-            ['label' => __('CNIC No.'), 'value' => $employee->cnic],
-            ['label' => __('Passport No. (Optional)'), 'value' => $employee->passportNo],
+            ['label' => __('CNIC Number'), 'value' => $employee->cnic],
+            ['label' => __('Passport Number'), 'value' => $employee->passportNo],
             ['label' => __('Date of Birth'), 'value' => $this->formatDate($employee->dateOfBirth)],
-            ['label' => __('Domicile (Province)'), 'value' => $employee->domicileProvince?->provinceName],
-            ['label' => __('Domicile (District)'), 'value' => $employee->domicileDistrict?->districtName],
+            ['label' => __('Domicile Province'), 'value' => $employee->domicileProvince?->provinceName],
+            ['label' => __('Domicile District'), 'value' => $employee->domicileDistrict?->districtName],
             ['label' => __('Place of Birth'), 'value' => $employee->placeOfBirth],
-            ['label' => __('Gender'), 'value' => $employee->gender ? ucfirst((string) $employee->gender) : null],
-            ['label' => __('Blood group'), 'value' => $employee->bloodGroup],
-            ['key' => 'profile_photo', 'label' => __('Profile photo'), 'value' => $employee->profilePhoto],
-            ['label' => __('Chronic Disease (if any)'), 'value' => $employee->chronicDisease],
+            ['label' => __('Gender'), 'value' => $employee->gender ? \App\Models\RefGender::labelFor($employee->gender) : null],
+            ['label' => __('Blood Group'), 'value' => $employee->bloodGroup],
+            ['key' => 'profile_photo', 'label' => __('Profile Photo'), 'value' => $employee->profilePhoto],
+            ['label' => __('Chronic Disease (If any)'), 'value' => $employee->chronicDisease],
             ['label' => __('Residential/Postal Address'), 'value' => $employee->address],
             ['label' => __('Permanent Address'), 'value' => $employee->permanentAddress],
             ['label' => __('Bank / Branch Name'), 'value' => $employee->bankBranchName],
@@ -532,7 +532,7 @@ final class HrmsEmployeeProfilePdfService
             ['label' => __('Designation'), 'value' => $designationLabel !== self::EMPTY ? $designationLabel : null],
             ['label' => __('Date of joining in NAVTTC'), 'value' => $this->formatDate($employee->joiningDate)],
             ['label' => __('Pay scale'), 'value' => $employee->resolvedPayScaleGrade() ?: $employee->payScaleGrade],
-            ['label' => __('Employment ends in'), 'value' => $employmentEndsIn !== '—' ? $employmentEndsIn : null],
+            ['label' => __('Employment Ends In'), 'value' => $employmentEndsIn !== '—' ? $employmentEndsIn : null],
             ['label' => __('Organizational placement'), 'value' => $placementPath !== '' ? $placementPath : null],
         ];
 
@@ -556,18 +556,16 @@ final class HrmsEmployeeProfilePdfService
     {
         return $employee->postings
             ->map(function (HrmsEmployeePosting $row): array {
-                $designation = $row->sanctionedDesignation
-                    ?: $row->workingAsDesignation
-                    ?: $row->designation?->name;
+                $designation = $row->designation?->name;
 
                 $placement = HrmsEmployeeOrgPlacement::formatPlacementPath(
                     $row->orgHeadId,
                     $row->orgRegionalOfficeId,
                     $row->orgSubOfficeId,
                     $row->orgWingId,
-                    $row->orgSectionId,
-                    $row->orgSubSection1Id,
-                    $row->orgSubSection2Id,
+                    $row->directorId ?? $row->directorId,
+                    $row->deputyDirectorId ?? $row->deputyDirectorId,
+                    $row->assistantDirectorId ?? $row->assistantDirectorId,
                 );
                 if ($placement === '' && filled($row->officeScope)) {
                     $placement = HrmsOfficeScope::label($row->officeScope);
