@@ -59,6 +59,49 @@ class HrmsDeputation extends Model
     }
 
     /**
+     * Employment Detail / legacy period dropdowns (1 year, 2 years, …).
+     *
+     * @return array<int, string>
+     */
+    public static function yearOptions(int $max = 5): array
+    {
+        $options = [];
+        for ($i = 1; $i <= $max; $i++) {
+            $options[$i] = $i === 1 ? '1 year' : $i.' years';
+        }
+
+        return $options;
+    }
+
+    /**
+     * Employment Detail: first-time posting Yes/No.
+     *
+     * @return array<string, string>
+     */
+    public static function firstTimeOptions(): array
+    {
+        return [
+            'yes' => 'Yes',
+            'no' => 'No',
+        ];
+    }
+
+    /**
+     * Employment Detail: deputation term when first-time = No.
+     *
+     * @return array<string, string>
+     */
+    public static function termOptions(): array
+    {
+        return [
+            '2nd' => '2nd',
+            '3rd' => '3rd',
+            '4th' => '4th',
+            '5th' => '5th',
+        ];
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function statusOptions(): array
