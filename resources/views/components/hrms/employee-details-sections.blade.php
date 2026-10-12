@@ -422,8 +422,8 @@
         'posting' => $countOrRelation('postings', 'postings_count'),
         'service_records' => $countOrRelation('serviceRecords', 'service_records_count'),
         'family_tree' => $countOrRelation('familyMembers', 'family_members_count'),
-        'extension' => $employee->relationLoaded('appointmentPeriods')
-            ? $employee->appointmentPeriods->filter(fn ($row) => $row->isExtensionRecord())->count()
+        'extension' => $employee->relationLoaded('extensions')
+            ? $employee->extensions->filter(fn ($row) => $row->isExtensionRecord())->count()
             : (int) ($employee->extension_appointment_periods_count ?? 0),
         'death_case' => $countOrRelation('deathCases', 'death_cases_count'),
         'disciplinary' => $countOrRelation('disciplinaryActions', 'disciplinary_actions_count'),

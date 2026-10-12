@@ -164,7 +164,7 @@ final class HrmsEmployeeEmploymentEnd
         }
 
         // Transition fallback for rows not yet backfilled onto dateOfRetirement.
-        $fromPeriod = HrmsEmployeeAppointmentPeriodWriter::latestEndDate($employee);
+        $fromPeriod = HrmsEmployeeExtensionWriter::latestEndDate($employee);
 
         return self::asCarbon($fromPeriod);
     }

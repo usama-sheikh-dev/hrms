@@ -48,7 +48,7 @@ final class HrmsEmployeeViewData
             'serviceRecords',
             'familyMembers',
             'disciplinaryActions',
-            'appointmentPeriods.employeeType',
+            'extensions.employeeType',
             'deputations',
         ];
     }
@@ -129,7 +129,7 @@ final class HrmsEmployeeViewData
                 'serviceRecords',
             ],
             'extension' => [
-                'appointmentPeriods.employeeType',
+                'extensions.employeeType',
             ],
             'death_case' => [
                 'deathCases',
@@ -177,7 +177,7 @@ final class HrmsEmployeeViewData
             'documents',
             'houseRequisitions',
             'medicalReimbursements',
-            'appointmentPeriods as extension_appointment_periods_count' => static function ($query): void {
+            'extensions as extension_appointment_periods_count' => static function ($query): void {
                 $query->where(function ($q): void {
                     $q->whereNotNull('extensionFrom')
                         ->orWhereNotNull('extensionTo');

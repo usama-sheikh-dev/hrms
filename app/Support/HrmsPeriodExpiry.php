@@ -87,13 +87,13 @@ final class HrmsPeriodExpiry
         if ($kind === self::KIND_DEPUTATION) {
             $parsed = self::asCarbon($employee->deputationCompletionDate)
                 ?? self::asCarbon($employee->dateOfRetirement)
-                ?? self::asCarbon(HrmsEmployeeAppointmentPeriodWriter::latestEndDate($employee));
+                ?? self::asCarbon(HrmsEmployeeExtensionWriter::latestEndDate($employee));
 
             return $parsed;
         }
 
         return self::asCarbon($employee->dateOfRetirement)
-            ?? self::asCarbon(HrmsEmployeeAppointmentPeriodWriter::latestEndDate($employee));
+            ?? self::asCarbon(HrmsEmployeeExtensionWriter::latestEndDate($employee));
     }
 
     /**

@@ -1473,13 +1473,13 @@ final class HrmsEmployeeReportFilterCatalog
         $record = match ($module) {
             'posting' => $employee->currentPosting ?? $employee->postings?->first(),
             'service' => $employee->serviceRecords?->first(),
-            'extension' => $employee->appointmentPeriods
+            'extension' => $employee->extensions
                 ?->filter(static fn ($period): bool => method_exists($period, 'isExtensionRecord')
                     ? $period->isExtensionRecord()
                     : true)
                 ?->sortByDesc('id')
                 ->first()
-                ?? $employee->appointmentPeriods?->sortByDesc('id')->first(),
+                ?? $employee->extensions?->sortByDesc('id')->first(),
             'death' => $employee->deathCases?->sortByDesc('id')->first(),
             'disciplinary' => $employee->disciplinaryActions?->first(),
             'deputation' => $employee->deputations?->sortByDesc('id')->first(),

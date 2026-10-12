@@ -6,7 +6,7 @@ namespace App\Services\Hrms;
 
 use App\Models\HrmsDeputation;
 use App\Models\HrmsEmployee;
-use App\Models\HrmsEmployeeAppointmentPeriod;
+use App\Models\HrmsEmployeeExtension;
 use App\Models\HrmsEmployeeDeathCase;
 use App\Models\HrmsEmployeeDisciplinaryAction;
 use App\Models\HrmsEmployeeDocument;
@@ -712,10 +712,10 @@ final class HrmsEmployeeProfilePdfService
      */
     private function extensionRows(HrmsEmployee $employee): array
     {
-        return $employee->appointmentPeriods
-            ->filter(fn (HrmsEmployeeAppointmentPeriod $row): bool => $row->isExtensionRecord())
+        return $employee->extensions
+            ->filter(fn (HrmsEmployeeExtension $row): bool => $row->isExtensionRecord())
             ->values()
-            ->map(function (HrmsEmployeeAppointmentPeriod $row): array {
+            ->map(function (HrmsEmployeeExtension $row): array {
                 $ctx = is_array($row->context) ? $row->context : [];
                 $chargeTypeCode = (string) ($ctx['chargeType'] ?? '');
                 $chargeTypeLabel = $chargeTypeCode !== ''

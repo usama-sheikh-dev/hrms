@@ -6,7 +6,7 @@ namespace App\Filament\Resources\HrmsEmployees\Concerns;
 
 use App\Filament\Resources\HrmsEmployees\HrmsEmployeeResource;
 use App\Models\HrmsDeputation;
-use App\Models\HrmsEmployeeAppointmentPeriod;
+use App\Models\HrmsEmployeeExtension;
 use App\Models\HrmsDesignation;
 use App\Models\HrmsEmployee;
 use App\Models\HrmsEmployeeDeathCase;
@@ -32,7 +32,7 @@ use App\Support\HrmsDisciplinaryPenalties;
 use App\Support\HrmsEmailActivityType;
 use App\Support\HrmsEmployeeDocumentStorage;
 use App\Support\HrmsEmployeeEmploymentTypeChange;
-use App\Support\HrmsEmployeeAppointmentPeriodWriter;
+use App\Support\HrmsEmployeeExtensionWriter;
 use App\Support\HrmsEmployeeOrgPlacement;
 use App\Support\HrmsEmployeeReportFilterCatalog;
 use App\Support\HrmsEmployeeRoleOrgPlacement;
@@ -2807,7 +2807,7 @@ trait ManagesHrmsEmployeeActionModals
     protected function initializeExtensionForm(): void
     {
         $employee = HrmsEmployee::query()
-            ->with(['employeeType', 'designation', 'appointmentPeriods'])
+            ->with(['employeeType', 'designation', 'extensions'])
             ->find($this->actionEmployeeId);
         $typeId = $employee?->employeeTypeId;
         $mode = 'unsupported';
@@ -2827,9 +2827,9 @@ trait ManagesHrmsEmployeeActionModals
 
         $latest = null;
         if ($this->shouldPrefillActionFormsFromExistingRecords() && $employee) {
-            $latest = $employee->appointmentPeriods
+            $latest = $employee->extensions
                 ->sortByDesc('id')
-                ->first(fn (HrmsEmployeeAppointmentPeriod $row): bool => $row->isExtensionRecord());
+                ->first(fn (HrmsEmployeeExtension $row): bool => $row->isExtensionRecord());
         }
 
         $chargeType = (string) ($latest?->contextValue('chargeType') ?: '');
@@ -2957,7 +2957,7 @@ trait ManagesHrmsEmployeeActionModals
             return;
         }
 
-        HrmsEmployeeAppointmentPeriod::query()->create([
+        HrmsEmployeeExtension::query()->create([
             'employeeId' => (int) $employee->getKey(),
             'employeeTypeId' => $employee->employeeTypeId,
             'periodFrom' => $form['chargePeriodFrom'] ?? null,
@@ -3010,10 +3010,10 @@ trait ManagesHrmsEmployeeActionModals
             }
         };
 
-        return HrmsEmployeeAppointmentPeriod::query()
+        return HrmsEmployeeExtension::query()
             ->where('employeeId', $employeeId)
             ->get()
-            ->contains(function (HrmsEmployeeAppointmentPeriod $row) use ($designationId, $periodFrom, $periodTo, $normalizeDate): bool {
+            ->contains(function (HrmsEmployeeExtension $row) use ($designationId, $periodFrom, $periodTo, $normalizeDate): bool {
                 if (! $row->isExtensionRecord()) {
                     return false;
                 }
@@ -3552,7 +3552,7 @@ trait ManagesHrmsEmployeeActionModals
         $employee->fill(HrmsEmployeeEmploymentTypeChange::stripTermFormFields($payload));
         $employee->save();
 
-        HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($employee, [
+        HrmsEmployeeExtensionWriter::recordInitialTerm($employee, [
             'source' => 'employment_type_change',
         ]);
 

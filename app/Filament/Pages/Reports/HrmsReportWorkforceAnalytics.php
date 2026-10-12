@@ -520,7 +520,7 @@ class HrmsReportWorkforceAnalytics extends Page
                 'postings.orgSubSection1',
                 'postings.orgSubSection2',
                 'serviceRecords',
-                'appointmentPeriods',
+                'extensions',
                 'deathCases',
                 'disciplinaryActions',
                 'deputations',

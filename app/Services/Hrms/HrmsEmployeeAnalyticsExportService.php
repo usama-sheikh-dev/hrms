@@ -160,7 +160,7 @@ final class HrmsEmployeeAnalyticsExportService
                 'postings.orgSubSection1',
                 'postings.orgSubSection2',
                 'serviceRecords',
-                'appointmentPeriods',
+                'extensions',
                 'deathCases',
                 'disciplinaryActions',
                 'deputations.deputationAgainstDesignation',

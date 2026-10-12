@@ -15,7 +15,7 @@ use App\Services\Hrms\HrmsEmployeeLoginProvisioner;
 use App\Services\Hrms\HrmsEmployeeNotificationService;
 use App\Services\HrmsEmployeeFileNumber;
 use App\Support\HrmsAdPortalAccess;
-use App\Support\HrmsEmployeeAppointmentPeriodWriter;
+use App\Support\HrmsEmployeeExtensionWriter;
 use App\Support\HrmsEmployeeDeputationWriter;
 use App\Support\HrmsEmployeeDesignationOptions;
 use App\Support\HrmsEmployeeDocumentStorage;
@@ -599,7 +599,7 @@ class CreateHrmsEmployee extends CreateRecord
             $this->syncFamilyMembersForEmployee($this->record);
         }
 
-        HrmsEmployeeAppointmentPeriodWriter::recordInitialTerm($this->record);
+        HrmsEmployeeExtensionWriter::recordInitialTerm($this->record);
         HrmsEmployeeDeputationWriter::syncFromEmployeeForm($this->record, $this->data ?? []);
 
         $credentials = HrmsEmployeeLoginProvisioner::pullLastCredentials();

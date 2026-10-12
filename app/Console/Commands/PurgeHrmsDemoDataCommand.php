@@ -385,7 +385,7 @@ class PurgeHrmsDemoDataCommand extends Command
             'hrms_attendance' => 'employeeId',
             'hrms_leave_balances' => 'employeeId',
             'hrms_leave_requests' => 'employeeId',
-            'hrms_employee_appointment_periods' => 'employeeId',
+            'hrms_employee_extensions' => 'employeeId',
             'hrms_employee_death_cases' => 'employeeId',
             'hrms_employee_disciplinary_actions' => 'employeeId',
             'hrms_employee_house_requisitions' => 'employeeId',

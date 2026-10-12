@@ -34,10 +34,9 @@
     $medicalReimbursements = $employee->relationLoaded('medicalReimbursements')
         ? $employee->medicalReimbursements
         : $employee->medicalReimbursements()->get();
-    $appointmentPeriods = ($employee->relationLoaded('appointmentPeriods')
-        ? $employee->appointmentPeriods
-        : $employee->appointmentPeriods()->with('employeeType')->get()
-    )->filter(fn ($row) => $row->isExtensionRecord())->values();
+    $appointmentPeriods = $employee->relationLoaded('extensions')
+        ? $employee->extensions
+        : $employee->extensions()->with('employeeType')->get();
     $deputations = $employee->relationLoaded('deputations')
         ? $employee->deputations
         : $employee->deputations()->get();

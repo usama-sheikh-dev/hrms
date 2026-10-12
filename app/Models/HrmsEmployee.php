@@ -338,9 +338,17 @@ class HrmsEmployee extends Model
         return $this->hasMany(HrmsEmployeeDeathCase::class, 'employeeId')->orderByDesc('dateOfDeath');
     }
 
+    public function extensions(): HasMany
+    {
+        return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('periodFrom');
+    }
+
+    /**
+     * @deprecated Use {@see extensions()}. Alias kept so existing eager-loads keep working.
+     */
     public function appointmentPeriods(): HasMany
     {
-        return $this->hasMany(HrmsEmployeeAppointmentPeriod::class, 'employeeId')->orderByDesc('periodFrom');
+        return $this->hasMany(HrmsEmployeeExtension::class, 'employeeId')->orderByDesc('periodFrom');
     }
 
     public function deputations(): HasMany
